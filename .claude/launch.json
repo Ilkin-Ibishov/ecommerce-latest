@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api-server",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file=artifacts/api-server/.env", "--enable-source-maps", "artifacts/api-server/dist/index.mjs"],
+      "port": 5000
+    },
+    {
+      "name": "store",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file=artifacts/store/.env", "artifacts/store/node_modules/vite/bin/vite.js", "--config", "artifacts/store/vite.config.ts", "--host", "0.0.0.0"],
+      "port": 5173
+    }
+  ]
+}
