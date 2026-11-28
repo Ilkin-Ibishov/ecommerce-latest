@@ -42,6 +42,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [loading, setLoading] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
+  const [placedFee, setPlacedFee] = useState<number | null>(null);
   const [orderId, setOrderId] = useState("");
   const [error, setError] = useState("");
   const [couponCode, setCouponCode] = useState("");
@@ -223,6 +224,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       }
       setOrderId(data.orderId);
       setPlacedTotal(data.total ?? total);
+      setPlacedFee(data.delivery_fee ?? null);
       setPlaced(true);
       clearCart();
       localStorage.removeItem(PROMO_STORAGE_KEY);
@@ -240,7 +242,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       <p className="text-muted-foreground mb-2">{t("Checkout.thankYou").replace("{name}", form.customer_name)}</p>
       <p className="text-sm text-muted-foreground mb-1">{t("Checkout.orderId")} <span className="font-mono font-medium">#{orderId.slice(0, 8).toUpperCase()}</span></p>
       <p className="text-sm text-muted-foreground mb-8">
-        {t("Checkout.courierWillCall").replace("{phone}", form.customer_phone).replace("{amount}", placedTotal.toFixed(2))}
+        {t(placedFee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall").replace("{phone}", form.customer_phone).replace("{amount}", placedTotal.toFixed(2))}
       </p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         <Link href={`/${locale}/profile`} className="inline-block bg-primary text-primary-foreground px-8 py-3 rounded-xl font-semibold hover:bg-primary/90 transition">

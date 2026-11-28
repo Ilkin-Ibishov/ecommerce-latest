@@ -295,6 +295,8 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     recipient: customer_phone,
     payload: {
       order_id: order.id,
+      goods: netGoods,
+      delivery_fee: deliveryFee,
       total: totalAzn,
       item_count: orderItems.length,
       status: "confirmed",

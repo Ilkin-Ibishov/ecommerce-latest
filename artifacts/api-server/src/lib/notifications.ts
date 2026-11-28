@@ -51,6 +51,8 @@ export async function queueNotification(params: {
         recipient,
         payload.order_id,
         payload.item_count ?? 1,
+        Number(payload.goods ?? payload.total ?? 0),
+        payload.delivery_fee === null || payload.delivery_fee === undefined ? null : Number(payload.delivery_fee),
         Number(payload.total ?? 0),
       );
     } else if (type === "status_changed") {

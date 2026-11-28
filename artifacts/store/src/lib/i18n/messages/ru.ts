@@ -191,6 +191,7 @@ const ru: MessageSchema = {
       thankYou: "Спасибо, {name}. Ваш заказ принят.",
       orderId: "Номер заказа:",
       courierWillCall: "Курьер позвонит на {phone} перед доставкой. При доставке оплатите {amount} AZN наличными.",
+      courierWillCallGoods: "Курьер свяжется с вами. Сумма товаров {amount} AZN; стоимость доставки сообщим при подтверждении.",
       trackOrder: "Отследить заказ",
       continueShopping: "Продолжить покупки",
       emptyCart: "Ваша корзина пуста.",

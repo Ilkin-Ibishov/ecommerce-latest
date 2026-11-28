@@ -273,7 +273,11 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
 
         {/* Order total */}
         <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
-          <span className="font-semibold">{t("OrderTracking.orderTotal")}</span>
+          <span className="font-semibold">
+            {order.delivery_fee_azn === null || order.delivery_fee_azn === undefined
+              ? t("Checkout.goodsTotal")
+              : t("OrderTracking.orderTotal")}
+          </span>
           <span className="font-bold text-lg">{formatCurrency(order.total_azn)}</span>
         </div>
       </section>

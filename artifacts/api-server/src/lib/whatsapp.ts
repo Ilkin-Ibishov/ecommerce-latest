@@ -57,20 +57,34 @@ export async function sendWhatsAppOTP(phone: string, code: string): Promise<void
   await sendMessage(phone, message);
 }
 
+/** Delivery-fee and grand-total lines shared by every message that states a known fee. */
+function feeAndTotalLines(deliveryFee: number, totalAzn: number): { feeLine: string; totalLine: string } {
+  const feeLine = Number(deliveryFee) > 0
+    ? `🚚 Çatdırılma: ${Number(deliveryFee).toFixed(2)} ₼`
+    : `🚚 Çatdırılma: pulsuz`;
+  const totalLine = `💵 Yekun: ${Number(totalAzn).toFixed(2)} ₼ — çatdırılmada nağd`;
+  return { feeLine, totalLine };
+}
+
 export async function sendWhatsAppOrderConfirmed(
   phone: string,
   orderId: string,
   itemCount: number,
+  goodsAzn: number,
+  deliveryFee: number | null,
   totalAzn: number,
 ): Promise<{ ok: boolean; error?: string }> {
   const shortId = orderId.slice(0, 8).toUpperCase();
-  const goodsAzn = totalAzn.toFixed(2);
+  let tail = `🚚 Çatdırılma: təsdiq zamanı bildirilir\n💵 Ödəniş: Çatdırılmada nağd`;
+  if (deliveryFee !== null) {
+    const { feeLine, totalLine } = feeAndTotalLines(deliveryFee, totalAzn);
+    tail = `${feeLine}\n${totalLine}`;
+  }
   const message =
     `✅ ${STORE_NAME}\n\n` +
     `Sifariş #${shortId} qəbul edildi!\n` +
-    `📦 ${itemCount} məhsul · ${goodsAzn} ₼\n` +
-    `🚚 Çatdırılma: təsdiq zamanı bildirilir\n` +
-    `💵 Ödəniş: Çatdırılmada nağd\n\n` +
+    `📦 ${itemCount} məhsul · ${goodsAzn.toFixed(2)} ₼\n` +
+    `${tail}\n\n` +
     `Sualınız üçün: ${ADMIN_PHONE}`;
   return sendMessage(phone, message);
 }
@@ -89,13 +103,8 @@ export async function sendWhatsAppStatusUpdate(
     `Sifarişiniz təsdiqləndi və hazırlanmağa başlandı.`;
 
   if (deliveryFee !== null && deliveryFee !== undefined) {
-    const feeLine = Number(deliveryFee) > 0
-      ? `🚚 Çatdırılma: ${Number(deliveryFee).toFixed(2)} ₼`
-      : `🚚 Çatdırılma: pulsuz`;
-    const totalLine = totalAzn !== undefined
-      ? `\n💵 Yekun: ${Number(totalAzn).toFixed(2)} ₼ — çatdırılmada nağd`
-      : "";
-    phoneVerifiedMsg += `\n${feeLine}${totalLine}`;
+    const { feeLine, totalLine } = feeAndTotalLines(deliveryFee, totalAzn ?? 0);
+    phoneVerifiedMsg += `\n${feeLine}${totalAzn !== undefined ? `\n${totalLine}` : ""}`;
   }
 
   const statusMessages: Record<string, string> = {
@@ -131,10 +140,7 @@ export async function sendWhatsAppDeliveryFeeSet(
   totalAzn: number,
 ): Promise<{ ok: boolean; error?: string }> {
   const shortId = orderId.slice(0, 8).toUpperCase();
-  const feeLine = Number(deliveryFee) > 0
-    ? `🚚 Çatdırılma: ${Number(deliveryFee).toFixed(2)} ₼`
-    : `🚚 Çatdırılma: pulsuz`;
-  const totalLine = `💵 Yekun: ${Number(totalAzn).toFixed(2)} ₼ — çatdırılmada nağd`;
+  const { feeLine, totalLine } = feeAndTotalLines(deliveryFee, totalAzn);
   const message =
     `📋 ${STORE_NAME} — Sifariş #${shortId}\n\n` +
     `${feeLine}\n` +
