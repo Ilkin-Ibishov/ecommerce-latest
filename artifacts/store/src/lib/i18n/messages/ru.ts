@@ -488,7 +488,7 @@ const ru: MessageSchema = {
         settings: "Настройки",
         receipts: "Поступления",
         suppliers: "Поставщики",
-        margins: "Отчет по марже",
+        margins: "Отчет по марже",
         stocktakes: "Инвентаризация",
         counter: "Касса",
         reservations: "Бронирования",

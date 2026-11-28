@@ -10,8 +10,8 @@ repository; nothing important is only in a chat transcript.
 
 **`main` is at `d607abf`** (#42 merged): `Architectural invariants` run 46166719361 success; `Test` run
 46166719398 was still running at handoff — confirm it first. No builder or sub-agent is running.
-One PR from this session is open: **#43**, line endings normalised to LF (`.gitattributes`), green
-locally, line endings only — merge it when CI is green.
+#43 (line endings normalised to LF, `.gitattributes`) merges after it; check `main`'s run after #43
+too. No PR from this session is open.
 
 ```bash
 gh run list -b main -L 2 --json name,conclusion,headSha       # expect success at d607abf or later
@@ -23,7 +23,6 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Do this first
 
-0. **Merge #43** once its CI is green, then confirm `main`'s run after it.
 1. **Finish the test project's delivery migration.** `site_settings_delivery` was applied without
    its last line (the tool declined the `DELETE` twice). Run once on `jcvsnoiacrknzejouxah`:
    `DELETE FROM public.store_settings WHERE key = 'free_delivery_threshold';` — nothing reads it.
@@ -32,7 +31,7 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
    invariants only). Both phases were audited *before* their fix rounds; the fix rounds were
    reviewed against the diff by the orchestrator, not audited cold.
 
-### What this session put on `main` (#38–#42; #43 open)
+### What this session put on `main` (#38–#44)
 
 - **#41 M4b store notifications** and **#42 delivery cost at confirmation**. Each had a
   clean-context audit (M4b: 2 major / 8 minor; delivery: 6 major / 8 minor) and one fix round
@@ -86,7 +85,7 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Branches
 
-`main`, `chore/normalize-line-endings` (PR #43), `fix/otp-bypass-production` (production gate — keep), `docs/messaging-specs` (open PR #37,
+`main`, `fix/otp-bypass-production` (production gate — keep), `docs/messaging-specs` (open PR #37,
 backlog specs, unreviewed), `m4/stock-signals` (pre-existing, not touched here). Cleanup rules:
 `docs/agent-workflow.md` "Branches".
 

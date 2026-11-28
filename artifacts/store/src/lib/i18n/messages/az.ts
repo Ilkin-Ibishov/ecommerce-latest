@@ -484,7 +484,7 @@ const az = {
         settings: "Parametrlər",
         receipts: "Mal qəbzi",
         suppliers: "Təchizatçılar",
-        margins: "Marja hesabatı",
+        margins: "Marja hesabatı",
         stocktakes: "Sayım",
         counter: "Kassa",
         reservations: "Rezervasiyalar",

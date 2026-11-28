@@ -1,0 +1,18 @@
+# One line ending in the repository: LF. Mixed CRLF/LF files made agents' small edits show
+# as whole-file diffs (2026-11-28). Windows-only scripts keep CRLF in the working tree.
+* text=auto eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
