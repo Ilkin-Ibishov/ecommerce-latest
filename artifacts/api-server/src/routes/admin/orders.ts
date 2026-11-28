@@ -80,9 +80,10 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
   const { status, delivery_fee_azn } = parsed.data;
   const admin = ctx.admin;
 
-  // 1. Fee present -> set_order_delivery_fee RPC
+  // 1. Fee present -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed)
+  let feeChanged = false;
   if (delivery_fee_azn !== undefined) {
-    const { error: feeErr } = await (admin as any).rpc("set_order_delivery_fee", {
+    const { data: feeRows, error: feeErr } = await (admin as any).rpc("set_order_delivery_fee", {
       p_actor: ctx.user.id,
       p_order: rawId,
       p_fee: Number(delivery_fee_azn),
@@ -100,6 +101,9 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       res.status(500).json({ error: feeErr.message });
       return;
     }
+    const feeRow = Array.isArray(feeRows) ? feeRows[0] : feeRows;
+    const toQ = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v) * 100));
+    feeChanged = feeRow ? toQ(feeRow.old_fee) !== toQ(feeRow.new_fee) : true;
   }
 
   // Read order state after step 1
@@ -203,9 +207,9 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       }
     }
 
-    const effectiveStatus = status ?? oldStatus;
-    const isPastPending = effectiveStatus !== "pending";
-    if (delivery_fee_azn !== undefined && isPastPending && status !== "phone_verified") {
+    // One fee message per change: phone_verified carries it when this request moves there.
+    const phoneVerifiedMoved = status === "phone_verified" && status !== oldStatus;
+    if (feeChanged && !phoneVerifiedMoved) {
       queueNotification({
         type: "delivery_fee_set",
         recipient: order.customer_phone,
