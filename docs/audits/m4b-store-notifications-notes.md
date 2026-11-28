@@ -192,3 +192,9 @@ All invariant checks passed.
   was stopped after making no change. Diff reviewed against the checklist: no test removed, no new
   `as any`, dictionaries' line endings untouched.
 - Not verified: the integration tier (CI only).
+- **Test moved (renamed), 2026-11-28:** `artifacts/api-server/tests/m4b-inbox.integration.test.ts` →
+  `artifacts/api-server/tests/serial/m4b-inbox.serial.test.ts`, content unchanged except the helper
+  import paths. Its cases assert exact deltas of the admin's global inbox count, which other test
+  files running in parallel move (every order they place is an unread event); CI failed twice with
+  the count 1-2 above the expected value. The serial project runs alone after the parallel tier.
+  No assertion changed.
