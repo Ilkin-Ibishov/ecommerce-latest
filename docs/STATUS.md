@@ -98,6 +98,9 @@ engineering phases shipped and a sixth was specced.**
    further phase raises the sunk cost without raising the chance of revenue, and negotiating a
    price from a finished product is harder than from an unfinished one, because the other side
    can see it was built anyway.
+**Production and the "Create your own store" homepage** (owner request, 2026-11-28): business plan
+in `docs/planning/self-serve-store-creation.md`; six owner decisions in its §10.
+
 3. **Answered 2026-11-28 (owner):**
    - *Gift wrapping, gift card/message, engraving* — build for both: the shop decides per service
      whether it is charged. Each is a `track_stock = false` variant: it sells, prints on the

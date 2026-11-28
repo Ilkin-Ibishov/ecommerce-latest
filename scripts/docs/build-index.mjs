@@ -24,6 +24,7 @@ const ARCHIVED = 'Finished phases only, kept as a record. `.ignore` hides docs/a
 const TARGETS = [
   { dir: 'docs/audits', what: 'Reviews, verdicts and every agent\'s own notes for work still open. Move them to docs/archive/audits/ when the phase merges.' },
   { dir: 'docs/tasks', status: true, what: 'Specs. Architect-owned: agents read them, never edit them. Each carries a `Status:` line under its title (active | deferred); a shipped spec moves to docs/archive/tasks/.' },
+  { dir: 'docs/planning', what: 'Business plans for the owner: what to build and in what order, with the gates between phases. Not specs; each phase still gets one in docs/tasks/.' },
   { dir: 'docs/design-notes', what: 'The implementer\'s proposal for a phase, written and reviewed before any code.' },
   { dir: 'prompts', what: 'The launch prompt each builder round was given. A record, not live configuration.' },
   { dir: 'docs/archive/status', what: 'Superseded handoffs. Nothing here is read at session start.' },
