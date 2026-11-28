@@ -107,8 +107,8 @@ log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` 
   values for `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` and a 32-character
   `SESSION_SECRET`: `pnpm exec vitest --run --project api-integration <file>`. The api-server
   `tsconfig` excludes `tests/`, so typecheck never sees test files.
-- **`gh pr merge --delete-branch` keeps the remote branch** when the branch is checked out in a local
-  worktree. Check `git branch -r` after merging and delete what is merged.
+- **GitHub deletes a PR's head branch on merge** (repository setting). The local branch stays when
+  it is checked out in a worktree; delete it when that worktree goes.
 - **Builder-written tests have been wrong more often than builder code**: random-id `users` rows
   (`users.id → auth.users`), invented columns, assertions that pass vacuously on a shared database
   with 55 admins, E2E text the dictionaries do not contain. Read every new test at acceptance.
@@ -128,45 +128,26 @@ log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` 
 
 ## Branches
 
-Measured 2026-11-18 at `main` `ab4afaa`: 51 remote branches, ~90 local, 29 worktrees. Only four
-remote branches carry live work. How the sprawl happened, and the rules that stop it:
+Trunk-based: `main` plus short-lived PR branches named `<type>/<scope>`. No `develop`, no release
+branches. Since 2026-11-28 GitHub enforces the rules that were only written down before:
 
-- **Merged branches are never deleted.** 25 remote branches are fully merged (`git branch -r
-  --merged origin/main`). Rule: delete the head branch when its PR merges.
-- **`main` is unprotected, and most of its history is direct pushes.** 46 of the last 60
-  first-parent commits on `main` are not PR merges (handoffs, `merge:` commits made locally), so
-  CI ran after the fact. Rule: every change reaches `main` through a PR whose checks are green.
-- **Audit and prompt branches never merge.** `audit/*` and `prompts/*` were cut beside the phase
-  branch, so six audits exist only on unmerged branches. Rule: an audit's notes are committed to
-  the phase branch (or a docs PR) and merge with it.
-- **Design notes waited on side branches** until 167 commits behind. Rule: open the design-note
-  PR as soon as the note is written; review happens on the PR and it merges with its verdict.
-- **Each session leaves a worktree and branch** (`claude/*`, `worktree-agent-*`, `swarm-*`).
-  Rule: a session that ends merged removes its worktree (`git worktree remove`) and local branch.
+- **Ruleset `main`**: changes arrive only through a PR, merged as a merge commit, with `invariants`,
+  `unit` and `integration-e2e` green. No force-push, no deletion. Repository admins may bypass on a
+  PR only (a cancelled `integration-e2e` run, a Supabase quota outage) — say why in the PR.
+- **Automatically delete head branches** is on; squash and rebase merges are off.
+- **Audit and prompt notes merge with their phase branch** (or a docs PR); design notes get their
+  own PR as soon as they are written. Side branches that never merge are how records got lost.
+- **A record that must outlive its branch gets a tag** `archive/<name>` before the branch goes.
+- **A session that ends merged removes its worktree and local branch.** A worktree that is the
+  `cwd` of an unarchived Claude session belongs to that session: archive the session first.
+- **Windows leaves the folder behind** after `git worktree remove` (pnpm junctions). Delete it with
+  `cmd /c rmdir /s /q <dir>`, which does not follow junctions.
 
-Cleanup **done 2026-11-18** with the owner's yes, as planned below (the design branches went once the review PR merged):
+Cleanups: 2026-11-18 (51 remote branches to 4) and 2026-11-28 (~70 local branches, 20 worktrees,
+23 orphan folders). The second found `fix/otp-bypass-production` 286 commits behind with no PR —
+a production security fix forgotten on a "keep" list; it merged as #45. A branch kept for later
+needs a PR the same day, or it is forgotten.
 
-| Group | Branches | Action |
-|---|---|---|
-| Merged | the 25 in `git branch -r --merged origin/main` | Delete — lossless |
-| Superseded, content on `main` in another form | `chore/agent-skills`, `chore/agent-subagents`, `chore/docs-index`, `chore/i18n-key-invariant`, `chore/native-agent-context`, `docs/status-split`, `docs/handoff-2026-11-11`, `docs/handoff-2026-11-16b`, `docs/handoff-2026-11-17`, `docs/handoff-2026-11-17-evening`, `fix/main-live-defects`, `feat/testing-and-i18n`, `fix/scoutqa-accessibility-and-page-creation` | Delete |
-| Records not on `main` | `audit/counter-sale-confirmation`, `audit/counter-sale-confirmation-round-1`, `audit/m4-stock-signals-core`, `audit/storefront-mobile-spa`, `audit/storefront-mobile-spa-round-1`, `prompts/m4-audit` | Tag `archive/<name>`, then delete the branch |
-| Live | `fix/otp-bypass-production` (production gate), `feat/staff-provisioning` (until that phase merges), `design/*` and `draft/delivery-fee-subagent` (until the review PR merges) | Keep |
-
-Local: remove worktrees whose branch is merged or superseded (check `git status` first — two had
-uncommitted files on 2026-11-18), then `git worktree prune` and delete their local branches. The
-main checkout sits on a stale `m4/stock-signals`; put it back on `main`. Repository settings worth
-turning on (owner's call): *Automatically delete head branches*, and a `main` ruleset requiring a
-PR with the `Architectural invariants` and `Test` checks green.
-
-Left after the cleanup, deliberately:
-- **Session-owned worktrees** (the `cwd` of an unarchived Claude session) — removing one breaks
-  that session. Archive the session first, then remove its worktree.
-- **Local branches with commits on no remote** — `audit/m4-stock-signals` (+30), `audit-ro` (+10),
-  the five `swarm-*` branches (+6 to +13), and the local copies of branches deleted remotely as
-  superseded (`chore/*`, `design/*`, `docs/handoff-2026-11-16b`, `docs/status-split`,
-  `draft/delivery-fee-subagent`, `fix/main-live-defects`). Last copies of those commits; delete
-  only on purpose.
-- **Eleven orphan directories** under `.claude/worktrees/` (`agent-*`, `fix-*`) that git no longer
-  tracks: `git worktree remove` failed to delete them on Windows and a session cannot write another
-  worktree. Delete them from a plain shell with `rmdir /s /q` — it does not follow pnpm's junctions.
+Left on 2026-11-28, deliberately: `docs/messaging-specs` (PR #37); five worktrees of unarchived
+sessions (`busy-stonebraker-47d34b` holds an uncommitted edit to an applied migration, which must
+not be committed as is); their local branches.

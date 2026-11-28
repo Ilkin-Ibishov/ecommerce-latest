@@ -8,10 +8,10 @@ repository; nothing important is only in a chat transcript.
 
 ## Start here — first thing to do in a new session (2026-11-28)
 
-**`main` is at `d607abf`** (#42 merged): `Architectural invariants` run 46166719361 success; `Test` run
-46166719398 was still running at handoff — confirm it first. No builder or sub-agent is running.
-#43 (line endings normalised to LF, `.gitattributes`) merges after it; check `main`'s run after #43
-too. No PR from this session is open.
+**`main` is at `06a0e3c`** (2026-11-28 branch cleanup): #45 turned the fixed OTP test bypass off
+in production (it had sat unmerged since 2026-11-15) and #43 normalised line endings to LF.
+`Architectural invariants` run 46170919377 success; `Test` run 46170919271 was running when this
+was written — confirm it first. No builder or sub-agent is running.
 
 ```bash
 gh run list -b main -L 2 --json name,conclusion,headSha       # expect success at d607abf or later
@@ -85,9 +85,8 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Branches
 
-`main`, `fix/otp-bypass-production` (production gate — keep), `docs/messaging-specs` (open PR #37,
-backlog specs, unreviewed), `m4/stock-signals` (pre-existing, not touched here). Cleanup rules:
-`docs/agent-workflow.md` "Branches".
+`main` and `docs/messaging-specs` (PR #37, deferred backlog specs). `main` is protected by a
+ruleset since 2026-11-28; `docs/agent-workflow.md` "Branches".
 
 
 ## Open — business, blocking go-live, not engineering
