@@ -151,10 +151,15 @@ beforeEach(() => {
   process.env.STORE_ID = THIS_STORE_ID;
   process.env.STORE_PLATFORM_SECRET = THIS_STORE_SECRET;
 
-  // Default success-shaped data: 3 orders summing to 35.50, 7 products, 2 admins.
+  // Default success-shaped data: 3 orders whose goods revenue (subtotal - discount) sums to 35.50,
+  // 7 products, 2 admins. The route reads subtotal_azn/discount_azn: a delivery fee is not revenue.
   mockOrdersResult = {
     count: 3,
-    data: [{ total_azn: "10.00" }, { total_azn: "20.50" }, { total_azn: "5" }],
+    data: [
+      { subtotal_azn: "12.00", discount_azn: "2.00" },
+      { subtotal_azn: "20.50", discount_azn: "0" },
+      { subtotal_azn: "5", discount_azn: "0" },
+    ],
     error: null,
   };
   mockProductsResult = { count: 7, error: null };
