@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
-import { loginTestUser, type AuthSession } from "./helpers/auth.js";
-import { cleanupTestUser } from "./helpers/cleanup.js";
-import { generatePhone } from "./helpers/isolation.js";
-import { createStockedVariant } from "./helpers/stocked-variant.js";
+import { loginTestUser, type AuthSession } from "../helpers/auth.js";
+import { cleanupTestUser } from "../helpers/cleanup.js";
+import { generatePhone } from "../helpers/isolation.js";
+import { createStockedVariant } from "../helpers/stocked-variant.js";
 
 /**
  * M4b inbox integration tests:
