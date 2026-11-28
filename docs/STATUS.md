@@ -61,8 +61,6 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
    the `track_stock` read in `trg_apply_stock_movement`; 13 `'in_progress'` stocktake status).
 4. **Two product decisions:** M4 minor 7 (date floor for "not selling"); the dashboard `stock < 10`
    banner. **City/region field on orders** before any zone work.
-5. **Repository settings:** *Automatically delete head branches* and a `main` ruleset requiring PR +
-   green checks (`docs/agent-workflow.md` "Branches").
 
 ### Still open, ordered by what blocks what
 
@@ -85,8 +83,8 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Branches
 
-`main` and `docs/messaging-specs` (PR #37, deferred backlog specs). `main` is protected by a
-ruleset since 2026-11-28; `docs/agent-workflow.md` "Branches".
+Only `main` (PR #37 merged 2026-11-28). `main` is protected by a ruleset since 2026-11-28;
+`docs/agent-workflow.md` "Branches".
 
 
 ## Open — business, blocking go-live, not engineering
@@ -100,18 +98,17 @@ engineering phases shipped and a sixth was specced.**
    further phase raises the sunk cost without raising the chance of revenue, and negotiating a
    price from a finished product is harder than from an unfinished one, because the other side
    can see it was built anyway.
-3. **Do you charge for gift wrapping, a gift card/message or engraving?** From the M3 §16 rework
-   (`docs/archive/tasks/warehouse-m3-section-16-decisions.md` §16.11). Delivery is covered by its own
-   spec now. A yes means a `track_stock = false` variant — sells, prints on the receipt, earns
-   revenue, writes no stock movement. Cheap either way, and the `track_stock` defect behind it
-   (item 3 of the list above) needs fixing whatever the answer is.
-   ~~Do you sell gift certificates or store credit?~~ **Answered 2026-11-18: no.** The deferred
-   row in `docs/tasks/warehouse-roadmap.md` stands; re-open only as its own phase.
-4. **The second shop has not been asked about internet reliability.** §16.5 was answered for one
-   shop only, and M3b (the offline queue) was dropped on that answer.
-5. Minor, blocks nothing: whether the receipt must carry named fields (VÖEN, address) — one change
-   to the M3 spec §11. The accountant's "a plain non-fiscal receipt is enough" is confirmed in
-   writing (2026-11-13) and should be filed under `docs/knowledgebase/`.
+3. **Answered 2026-11-28 (owner):**
+   - *Gift wrapping, gift card/message, engraving* — build for both: the shop decides per service
+     whether it is charged. Each is a `track_stock = false` variant: it sells, prints on the
+     receipt, writes no stock movement. Free means price 0 — not verified that every price check
+     accepts 0. Needs "Still open" item 1 (`track_stock`) first.
+   - *Second shop's internet* — fully reliable. M3b (the offline queue) stays dropped for both shops.
+   - *Named fields on the receipt (VÖEN, address)* — no; the M3 spec §11 stays as it is. The
+     accountant's written "a plain non-fiscal receipt is enough" (2026-11-13) is still to be filed
+     under `docs/knowledgebase/`.
+   - *Gift certificates or store credit* — no (answered 2026-11-18). The deferred row in
+     `docs/tasks/warehouse-roadmap.md` stands; re-open only as its own phase.
 
 The numbered technical open items from earlier phases are in
 `docs/archive/status/phase-state-m1-m4.md`.
