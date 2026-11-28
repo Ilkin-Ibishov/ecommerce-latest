@@ -155,12 +155,13 @@ describe("[3.2] size_guides preservation: public read + service-role write (Prop
   let ready = false;
 
   beforeAll(async () => {
-    // A valid category_id is required by the size_guides.category_id FK.
+    // A valid category_id is required by the size_guides.category_id FK. A fresh one: the
+    // column is UNIQUE and other size_guides test files run in parallel.
     const { data: category } = await admin
       .from("categories")
+      .insert({ slug: `test-cat-preserve-${Date.now()}` })
       .select("id")
-      .limit(1)
-      .maybeSingle();
+      .single();
     categoryId = category?.id ?? null;
     ready = categoryId != null;
   });
@@ -168,6 +169,9 @@ describe("[3.2] size_guides preservation: public read + service-role write (Prop
   afterAll(async () => {
     if (insertedId) {
       await admin.from("size_guides").delete().eq("id", insertedId);
+    }
+    if (categoryId) {
+      await admin.from("categories").delete().eq("id", categoryId);
     }
   });
 

@@ -159,8 +159,9 @@ describe("SEC-002 RLS integration (task 16): size_guides not client-writable (Pr
   let sec002FixLive = false;
 
   beforeAll(async () => {
-    const { data } = await admin.from("categories").select("id").limit(4);
-    categoryIds = (data ?? []).map((c) => c.id);
+    // Fresh categories only: size_guides.category_id is UNIQUE, and the other size_guides test
+    // files run in parallel, so reusing the first existing categories made them collide.
+    categoryIds = [];
     while (categoryIds.length < 4) {
       const slug = `test-cat-rls-${Date.now()}-${categoryIds.length}`;
       const { data: created, error: catErr } = await admin

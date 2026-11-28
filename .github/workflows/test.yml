@@ -8,6 +8,29 @@ on:
   workflow_dispatch: {}
 
 jobs:
+  # ─── Docs-only PRs skip the shared-database job ───────────────────────────
+  # integration-e2e holds the one Supabase test project for ~7 min, and PRs queue for it. A PR
+  # that changes only docs/, prompts/ or Markdown cannot change what it tests (no test there reads
+  # those files), so it skips it; a skipped job counts as passed for the `main` ruleset. Pushes to
+  # main always run everything.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: diff
+        run: |
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only HEAD^1 HEAD | grep -qvE '^(docs|prompts)/|\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # ─── Reliable gate: typecheck + pure unit/property tests ──────────────────
   # No external dependencies (no DB secrets, no running servers, no browsers).
   # This job must always pass and gates every push to main.
@@ -22,7 +45,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
@@ -38,6 +61,8 @@ jobs:
   # Runs in parallel with `unit` (both must pass; waiting for unit cost ~45s). Needs repo
   # secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
   integration-e2e:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     # Chromium and its system libraries come preinstalled. `playwright install --with-deps`
     # took 45-270s, mostly apt downloading 32 MB at ~140 kB/s (2026-11-18).
@@ -126,8 +151,10 @@ jobs:
           done
           echo "API server is healthy"
 
+      # The tests wait on network round trips to the test project (ap-south-1), not on CPU, so
+      # more workers than the runner's 4 cores help: 3 default workers ran 348 s of tests in 133 s.
       - name: Run API integration tests
-        run: pnpm exec vitest --run --project api-integration --project env-validation
+        run: pnpm exec vitest --run --project api-integration --project env-validation --maxWorkers=8 --minWorkers=4
         env:
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
 

@@ -103,8 +103,9 @@ describe("SEC-002 exploration: size_guides world-writable via anon client (Prope
   const sizeGuideIds = new Set<string>();
 
   beforeAll(async () => {
-    const { data } = await admin.from("categories").select("id").limit(3);
-    categoryIds = (data ?? []).map((c) => c.id);
+    // Fresh categories only: size_guides.category_id is UNIQUE, and the other size_guides test
+    // files run in parallel, so reusing the first existing categories made them collide.
+    categoryIds = [];
     while (categoryIds.length < 3) {
       const slug = `test-cat-p1-${Date.now()}-${categoryIds.length}`;
       const { data: created, error: catErr } = await admin
