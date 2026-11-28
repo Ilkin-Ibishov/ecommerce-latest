@@ -107,15 +107,18 @@ describe("counter_sale_payments integration (spec §6)", () => {
     // The table outgrows PostgREST's 1000-row cap on the shared test project, so neither check
     // may read it in one select: the first compares two exact counts, the second pages by id.
 
-    // 1. Every sale has at least one payment row: all sales vs sales with an inner-joined payment.
+    // 1. Every sale has at least one payment row: count the sales with none (an anti-join), in one
+    //    query. Comparing two separate counts raced with other files posting sales in between
+    //    (4001 vs 3999 with 8 workers, 2026-11-28); post_counter_sale writes both in one transaction.
     const all = await db.from("counter_sales").select("id", { count: "exact", head: true });
     expect(all.error).toBeNull();
-    const paid = await db
-      .from("counter_sales")
-      .select("id, counter_sale_payments!inner(sale_id)", { count: "exact", head: true });
-    expect(paid.error).toBeNull();
     expect(all.count).not.toBeNull();
-    expect(paid.count).toBe(all.count);
+    const unpaid = await db
+      .from("counter_sales")
+      .select("id, counter_sale_payments(sale_id)", { count: "exact", head: true })
+      .is("counter_sale_payments", null);
+    expect(unpaid.error).toBeNull();
+    expect(unpaid.count).toBe(0);
 
     // 2. Every sale's payments sum to its total. Keyset paging by id, 1000 rows a page, until a
     //    short page: rows inserted meanwhile by other tests cannot make it skip one.
