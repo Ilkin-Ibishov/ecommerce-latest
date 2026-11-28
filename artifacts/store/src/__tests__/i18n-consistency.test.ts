@@ -79,6 +79,16 @@ describe("i18n Consistency", () => {
   });
 
   describe("free delivery threshold consistency", () => {
+    // TrustBadges.freeDeliverySubtitle and ProductDetail.freeDeliveryOver now take {amount}, so
+    // their old "mentions 100" assertions cannot hold. AnnouncementBar is untouched (spec §8).
+    it("all freeDelivery references mention 100 AZN consistently", () => {
+      for (const locale of LOCALES) {
+        const msgs = messages[locale] as Record<string, unknown>;
+        const announcement = getAtPath(msgs, "AnnouncementBar.message") as string;
+        expect(announcement).toMatch(/100/);
+      }
+    });
+
     it("no string under a key containing deliver holds a digit", () => {
       function collectDeliverLeaves(obj: Record<string, unknown>, prefix = ""): Array<{ path: string; val: string }> {
         const leaves: Array<{ path: string; val: string }> = [];

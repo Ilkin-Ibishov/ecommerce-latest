@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
 import { loginTestUser, type AuthSession } from "../helpers/auth";
@@ -14,6 +14,39 @@ const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABAS
 });
 
 let adminSession: AuthSession;
+let originalSettings: { delivery_fee_azn: number | null; free_delivery_threshold_azn: number | null } | null = null;
+let productId = "";
+let productPrice = 0;
+
+const ANY_ROW = "00000000-0000-0000-0000-000000000000";
+
+/** Set the shop-wide delivery settings; afterAll puts the originals back. */
+async function setShopSettings(fee: number | null, threshold: number | null = null) {
+  const { error } = await db
+    .from("site_settings")
+    .update({ delivery_fee_azn: fee, free_delivery_threshold_azn: threshold } as any)
+    .neq("id", ANY_ROW);
+  if (error) throw new Error(`site_settings update: ${error.message}`);
+}
+
+/** Place an order through POST /orders as a fresh customer. */
+async function placeOrder(displayedFee?: number) {
+  const phone = generatePhone();
+  const session = await loginTestUser(ORIGIN, phone);
+  const res = await fetch(`${ORIGIN}/api/orders`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.accessToken}` },
+    body: JSON.stringify({
+      items: [{ product_id: productId, quantity: 1 }],
+      customer_name: "Customer",
+      customer_phone: phone,
+      delivery_address: "Baku, Nizami 10",
+      displayed_total: productPrice,
+      ...(displayedFee !== undefined ? { displayed_delivery_fee: displayedFee } : {}),
+    }),
+  });
+  return { res, body: (await res.json()) as any, userId: session.userId };
+}
 
 async function createCustomer(fullName = "Test Customer"): Promise<{ id: string; phone: string }> {
   const phone = generatePhone();
@@ -58,13 +91,55 @@ function adminPatch(path: string, body: any) {
 describe("Delivery cost at confirmation serial integration suite", () => {
   beforeAll(async () => {
     adminSession = await loginTestUser(ORIGIN, "+994550000001");
+
+    const { data: settings } = await db.from("site_settings").select("delivery_fee_azn, free_delivery_threshold_azn").limit(1).maybeSingle();
+    originalSettings = settings
+      ? {
+          delivery_fee_azn: (settings as any).delivery_fee_azn ?? null,
+          free_delivery_threshold_azn: (settings as any).free_delivery_threshold_azn ?? null,
+        }
+      : null;
+
+    const { data: product } = await db
+      .from("products")
+      .select("id, price, product_variants(price, is_default)")
+      .eq("slug", "test-product-1")
+      .single();
+    if (!product) throw new Error("test-product-1 not found; seed products before running this suite");
+    const variants = ((product as any).product_variants ?? []) as any[];
+    const def = variants.find((v) => v.is_default) ?? variants[0];
+    productId = product.id;
+    productPrice = def ? Number(def.price) : Number(product.price);
+    await (db as any).rpc("increment_stock", { p_product_id: productId, p_qty: 20 });
+  });
+
+  afterAll(async () => {
+    if (originalSettings) await setShopSettings(originalSettings.delivery_fee_azn, originalSettings.free_delivery_threshold_azn);
   });
 
   it("an order is placed with the fee NULL; total_azn equals subtotal_azn - discount_azn", async () => {
-    const cust = await createCustomer();
-    const order = await insertOrder(cust.id, cust.phone, null);
-    expect(order.delivery_fee_azn).toBeNull();
-    expect(Number(order.total_azn)).toBe(Number(order.subtotal_azn) - Number(order.discount_azn));
+    await setShopSettings(null);
+    const { res, body } = await placeOrder();
+    expect(res.status).toBe(201);
+    expect(body.delivery_fee).toBeNull();
+    const { data: order } = await db.from("orders").select("delivery_fee_azn, subtotal_azn, discount_azn, total_azn").eq("id", body.orderId).single();
+    expect(order!.delivery_fee_azn).toBeNull();
+    expect(Number(order!.total_azn)).toBe(Number(order!.subtotal_azn) - Number(order!.discount_azn));
+  });
+
+  it("POST /orders answers 409 total_changed when displayed_delivery_fee differs from the server's, and when none was sent but the shop has a fee", async () => {
+    await setShopSettings(5);
+    const wrongFee = await placeOrder(3);
+    expect(wrongFee.res.status).toBe(409);
+    expect(wrongFee.body.error).toBe("total_changed");
+    expect(wrongFee.body.delivery_fee).toBe(5);
+
+    const noFee = await placeOrder();
+    expect(noFee.res.status).toBe(409);
+    expect(noFee.body.error).toBe("total_changed");
+
+    const rightFee = await placeOrder(5);
+    expect(rightFee.res.status).toBe(201);
   });
 
   it("the fee is set to 7.50 on confirmation; total_azn moves by exactly 7.50 and the audit entry carries the change", async () => {
@@ -158,24 +233,34 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     const order = await insertOrder(cust.id, cust.phone, 5);
     const { data: initial } = await db.from("orders").select("delivery_fee_azn, total_azn").eq("id", order.id).single();
 
-    await db.from("site_settings").update({ delivery_fee_azn: 20 } as any).neq("id", "00000000-0000-0000-0000-000000000000");
+    await setShopSettings(20); // afterAll restores the original value
     const { data: after } = await db.from("orders").select("delivery_fee_azn, total_azn").eq("id", order.id).single();
     expect(after).toEqual(initial);
   });
 
   it("revenue and the margin report are unchanged by a fee, and a NULL fee is not read as 0", async () => {
-    const cust = await createCustomer();
-    const orderWithFee = await insertOrder(cust.id, cust.phone, 15);
-    const orderNullFee = await insertOrder(cust.id, cust.phone, null);
+    await setShopSettings(null);
+    const { res: placed, body: placedBody } = await placeOrder();
+    expect(placed.status).toBe(201);
+    const window = `startDate=2000-01-01&endDate=2100-01-01`;
+    const margins = async () => {
+      const res = await fetch(`${ORIGIN}/api/admin/reports/margins?${window}`, {
+        headers: { Authorization: `Bearer ${adminSession.accessToken}` },
+      });
+      expect(res.status).toBe(200);
+      return (await res.json()) as { total_revenue: number };
+    };
 
-    const res = await fetch(`${ORIGIN}/api/admin/metrics/overview`, {
-      headers: { Authorization: `Bearer ${adminSession.accessToken}` },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      expect(data).toHaveProperty("revenue");
-    }
-    expect(orderNullFee.delivery_fee_azn).toBeNull();
-    expect(Number(orderWithFee.delivery_fee_azn)).toBe(15);
+    const before = await margins();
+    const feeRes = await adminPatch(`/admin/orders/${placedBody.orderId}/status`, { delivery_fee_azn: "15.00" });
+    expect(feeRes.status).toBe(200);
+    const after = await margins();
+    expect(after.total_revenue).toBe(before.total_revenue);
+
+    // A second order that never got a fee still reads NULL, not 0.
+    const { res: second, body: secondBody } = await placeOrder();
+    expect(second.status).toBe(201);
+    const { data: nullOrder } = await db.from("orders").select("delivery_fee_azn").eq("id", secondBody.orderId).single();
+    expect(nullOrder!.delivery_fee_azn).toBeNull();
   });
 });
