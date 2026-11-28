@@ -919,6 +919,206 @@ checks.push(
       return hits;
     },
   },
+  {
+    id: 'm4b-no-functions-on-stock-or-sales',
+    why: 'No migration named *_m4b_* may contain FUNCTION together with stock_movements, counter_sales or counter_sale_payments.',
+    run: (files) => {
+      const hits = [];
+      const migs = files.filter(
+        ({ file }) => isSql(file) && /^supabase\/migrations\/.*_m4b_.*\.sql$/i.test(rel(file))
+      );
+      for (const { file, text } of migs) {
+        const r = rel(file);
+        const clean = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+        if (/\bFUNCTION\b/i.test(clean) && /\b(stock_movements|counter_sales|counter_sale_payments)\b/i.test(clean)) {
+          hits.push({
+            file: r,
+            line: 0,
+            text: `M4b migration "${r}" contains FUNCTION together with stock_movements, counter_sales or counter_sale_payments`,
+          });
+        }
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'no-client-grants-on-admin-inbox-seen',
+    why: 'admin_inbox_seen contains admin read markers; no GRANT TO anon or TO authenticated is permitted.',
+    run: (files) => {
+      const migs = files.filter(
+        ({ file }) => isSql(file) && /^supabase\/migrations\//.test(rel(file))
+      );
+      const hits = [];
+      const grantRe = /\bGRANT\s+([^;]+?)\s+ON\s+([^;]+?)\s+TO\s+([^;]+);/gi;
+      const tableMatchRe = /(?:^|[\s,])(?:"?public"?\s*\.\s*)?"?admin_inbox_seen"?(?:[\s,]|$)/i;
+
+      for (const { file, text } of migs) {
+        const r = rel(file);
+        const clean = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+
+        for (const m of clean.matchAll(grantRe)) {
+          const privs = m[1].toUpperCase();
+          const targetObjects = m[2].trim();
+          const targetRoles = m[3].toLowerCase();
+          const targetsClient = /\b(anon|authenticated)\b/.test(targetRoles);
+          if (!targetsClient) continue;
+
+          const isAllTables = /\bALL\s+TABLES\s+IN\s+SCHEMA\b/i.test(targetObjects);
+          const mentionsTable = tableMatchRe.test(targetObjects);
+
+          if (isAllTables || mentionsTable) {
+            hits.push({
+              file: r,
+              line: 0,
+              text: `Migration grants ${privs.trim()} on ${isAllTables ? targetObjects : 'admin_inbox_seen'} to client role: ${m[3].trim()}`,
+            });
+          }
+        }
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'delivery-fee-azn-writers',
+    why: 'delivery_fee_azn on orders must be written only by set_order_delivery_fee RPC and the order insert in routes/orders.ts.',
+    run: (files) => {
+      const hits = [];
+      const orderFeeWritePat = /\.from\(\s*['"]orders['"]\s*\)[\s\S]{0,400}?\.(?:update|upsert|insert)\s*\(\s*\{[\s\S]{0,400}?\bdelivery_fee_azn\b/;
+      for (const { file, text } of files) {
+        if (!isCode(file)) continue;
+        const r = rel(file);
+        if (!r.startsWith('artifacts/api-server/src/') && !r.startsWith('artifacts/store/src/')) continue;
+        if (r === 'artifacts/api-server/src/routes/orders.ts') continue;
+        if (/\/__tests__\//.test(r) || /\.(test|spec)\.tsx?$/.test(r)) continue;
+
+        let m;
+        const re = new RegExp(orderFeeWritePat.source, 'g');
+        while ((m = re.exec(text)) !== null) {
+          const line = text.slice(0, m.index).split('\n').length;
+          hits.push({ file: r, line, text: m[0].replace(/\s+/g, ' ').slice(0, 140) });
+        }
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'total-azn-writers',
+    why: 'total_azn on orders must be written by no code under artifacts/ except the order insert in routes/orders.ts.',
+    run: (files) => {
+      const hits = [];
+      const totalWritePat = /\.from\(\s*['"]orders['"]\s*\)[\s\S]{0,400}?\.(?:update|upsert|insert)\s*\(\s*\{[\s\S]{0,400}?\btotal_azn\b/;
+      for (const { file, text } of files) {
+        if (!isCode(file)) continue;
+        const r = rel(file);
+        if (!r.startsWith('artifacts/')) continue;
+        if (r === 'artifacts/api-server/src/routes/orders.ts') continue;
+        if (/\/__tests__\//.test(r) || /\.(test|spec)\.tsx?$/.test(r)) continue;
+
+        let m;
+        const re = new RegExp(totalWritePat.source, 'g');
+        while ((m = re.exec(text)) !== null) {
+          const line = text.slice(0, m.index).split('\n').length;
+          hits.push({ file: r, line, text: m[0].replace(/\s+/g, ' ').slice(0, 140) });
+        }
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'no-coalesce-delivery-fee',
+    why: 'NULL delivery_fee_azn means fee not yet agreed; COALESCE or ?? 0 silently turns unknown fee into free delivery.',
+    run: (files) => {
+      const hits = [];
+      const coalescePat = /\bCOALESCE\s*\(\s*delivery_fee_azn\b/i;
+      const nullishZeroPat = /\bdelivery_fee_azn\s*\?\?\s*0\b/;
+      for (const { file, text } of files) {
+        if (!isCode(file) && !isSql(file)) continue;
+        const r = rel(file);
+        if (!r.startsWith('artifacts/') && !r.startsWith('supabase/migrations/')) continue;
+        if (/\/__tests__\//.test(r) || /\.(test|spec)\.tsx?$/.test(r)) continue;
+
+        text.split('\n').forEach((line, i) => {
+          if (/^\s*(\/\/|\/\*|\*|--)/.test(line)) return;
+          if (coalescePat.test(line) || nullishZeroPat.test(line)) {
+            hits.push({ file: r, line: i + 1, text: line.trim().slice(0, 140) });
+          }
+        });
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'delivery-fee-single-source',
+    why: 'No numeric literal assigned to a delivery identifier under store/src; no digit under a deliver dictionary key; quoteDelivery and orderTotal defined only in lib/order-pricing.',
+    run: (files) => {
+      const hits = [];
+      const assignLiteralPat = /\b([a-zA-Z0-9_]*delivery[a-zA-Z0-9_]*)\s*(?::\s*number\s*)?=\s*\d+(?:\.\d+)?\b/i;
+
+      for (const { file, text } of files) {
+        if (!isCode(file)) continue;
+        const r = rel(file);
+
+        // 1. In artifacts/store/src (excluding tests): no numeric literal assigned to an identifier containing 'delivery'
+        if (r.startsWith('artifacts/store/src/')) {
+          if (!/\/__tests__\//.test(r) && !/\.(test|spec)\.tsx?$/.test(r)) {
+            text.split('\n').forEach((line, i) => {
+              if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
+              if (assignLiteralPat.test(line)) {
+                hits.push({ file: r, line: i + 1, text: `Numeric literal assigned to delivery identifier: ${line.trim().slice(0, 120)}` });
+              }
+            });
+          }
+        }
+
+        // 2. Dictionary strings under deliver keys cannot hold digits (except estimatedDelivery)
+        if (r.startsWith('artifacts/store/src/lib/i18n/messages/')) {
+          text.split('\n').forEach((line, i) => {
+            const m = /^\s*([a-zA-Z0-9_]+)\s*:\s*["'`]/.exec(line);
+            if (m) {
+              const k = m[1];
+              if (/deliver/i.test(k) && k !== 'estimatedDelivery' && /\d/.test(line)) {
+                hits.push({ file: r, line: i + 1, text: `Digit found under deliver key "${k}": ${line.trim().slice(0, 120)}` });
+              }
+            }
+          });
+        }
+
+        // 3. quoteDelivery and orderTotal defined only in lib/order-pricing
+        if (r.startsWith('artifacts/')) {
+          if (/(?:function\s+quoteDelivery\b|const\s+quoteDelivery\s*=)/.test(text)) {
+            hits.push({ file: r, line: 0, text: `quoteDelivery defined outside lib/order-pricing in ${r}` });
+          }
+          if (/(?:function\s+orderTotal\b|const\s+orderTotal\s*=)/.test(text)) {
+            hits.push({ file: r, line: 0, text: `orderTotal defined outside lib/order-pricing in ${r}` });
+          }
+        }
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'orders-status-writers',
+    why: 'orders.status must be written only by routes/admin/orders.ts and the cancel-restock path.',
+    run: (files) => {
+      const hits = [];
+      const statusWritePat = /\.from\(\s*['"]orders['"]\s*\)[\s\S]{0,300}?\.(?:update|upsert)\s*\(\s*\{[\s\S]{0,300}?\bstatus\b/;
+      for (const { file, text } of files) {
+        if (!isCode(file)) continue;
+        const r = rel(file);
+        if (!r.startsWith('artifacts/api-server/src/') && !r.startsWith('artifacts/store/src/')) continue;
+        if (r === 'artifacts/api-server/src/routes/admin/orders.ts') continue;
+        if (/\/__tests__\//.test(r) || /\.(test|spec)\.tsx?$/.test(r)) continue;
+
+        let m;
+        const re = new RegExp(statusWritePat.source, 'g');
+        while ((m = re.exec(text)) !== null) {
+          const line = text.slice(0, m.index).split('\n').length;
+          hits.push({ file: r, line, text: m[0].replace(/\s+/g, ' ').slice(0, 140) });
+        }
+      }
+      return hits;
+    },
+  },
 );
 
 /* ------------------------------------------------------------------- main */

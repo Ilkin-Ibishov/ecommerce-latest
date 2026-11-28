@@ -20,6 +20,17 @@ vi.mock("@/lib/cart/context", () => ({
     removeItem: vi.fn(),
     clearCart: vi.fn(),
     updateQty: vi.fn(),
+    setPrice: vi.fn(),
+  }),
+}));
+
+vi.mock("@/lib/settings/context", () => ({
+  useSettings: () => ({
+    settings: {
+      delivery_fee_azn: null,
+      free_delivery_threshold_azn: null,
+    },
+    updateSettings: vi.fn(),
   }),
 }));
 

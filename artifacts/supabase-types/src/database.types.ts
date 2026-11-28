@@ -34,6 +34,29 @@ export type Database = {
   };
   public: {
     Tables: {
+      admin_inbox_seen: {
+        Row: {
+          seen_at: string;
+          user_id: string;
+        };
+        Insert: {
+          seen_at: string;
+          user_id: string;
+        };
+        Update: {
+          seen_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "admin_inbox_seen_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -501,6 +524,7 @@ export type Database = {
           customer_name: string;
           customer_phone: string;
           delivery_address: string;
+          delivery_fee_azn: number | null;
           discount_azn: number;
           id: string;
           notes: string | null;
@@ -517,6 +541,7 @@ export type Database = {
           customer_name: string;
           customer_phone: string;
           delivery_address: string;
+          delivery_fee_azn?: number | null;
           discount_azn?: number;
           id?: string;
           notes?: string | null;
@@ -533,6 +558,7 @@ export type Database = {
           customer_name?: string;
           customer_phone?: string;
           delivery_address?: string;
+          delivery_fee_azn?: number | null;
           discount_azn?: number;
           id?: string;
           notes?: string | null;
@@ -1179,6 +1205,8 @@ export type Database = {
           updated_at: string;
           working_hours: Json;
           allow_negative_stock: boolean;
+          delivery_fee_azn: number | null;
+          free_delivery_threshold_azn: number | null;
         };
         Insert: {
           colors?: Json;
@@ -1193,6 +1221,8 @@ export type Database = {
           updated_at?: string;
           working_hours?: Json;
           allow_negative_stock?: boolean;
+          delivery_fee_azn?: number | null;
+          free_delivery_threshold_azn?: number | null;
         };
         Update: {
           colors?: Json;
@@ -1207,6 +1237,8 @@ export type Database = {
           updated_at?: string;
           working_hours?: Json;
           allow_negative_stock?: boolean;
+          delivery_fee_azn?: number | null;
+          free_delivery_threshold_azn?: number | null;
         };
         Relationships: [];
       };
@@ -2162,6 +2194,19 @@ export type Database = {
       set_user_role: {
         Args: { p_actor: string; p_user: string; p_role: string };
         Returns: string;
+      };
+      set_order_delivery_fee: {
+        Args: {
+          p_actor: string;
+          p_order: string;
+          p_fee: number;
+        };
+        Returns: {
+          new_fee: number;
+          old_fee: number | null;
+          status: string;
+          total_azn: number;
+        }[];
       };
     };
     Enums: {

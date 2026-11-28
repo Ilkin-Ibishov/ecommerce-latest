@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Trash2, Tag, CheckCircle, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
+import { useSettings } from "@/lib/settings/context";
+import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { createClient } from "@/lib/supabase/client";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { apiUrl } from "@/lib/api";
@@ -29,9 +31,10 @@ function loadCheckoutDraft() {
 }
 
 export default function CheckoutPage({ locale }: { locale: string }) {
-  const { items, subtotal, removeItem, clearCart, updateQty } = useCart();
+  const { items, subtotal, removeItem, clearCart, updateQty, setPrice } = useCart();
   const supabase = createClient();
   const { profile } = useProfile();
+  const { settings, refreshSettings } = useSettings();
   const { t } = useI18n();
 
   const [user, setUser] = useState<any>(null);
@@ -39,6 +42,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [loading, setLoading] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [placedTotal, setPlacedTotal] = useState(0);
+  const [placedFee, setPlacedFee] = useState<number | null>(null);
   const [orderId, setOrderId] = useState("");
   const [error, setError] = useState("");
   const [couponCode, setCouponCode] = useState("");
@@ -82,16 +86,19 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           } else if (server.available === null) {
             // Non-tracked item is unlimited — do not remove and do not clamp its quantity; still apply a price change
             if (server.price !== item.price) {
-              item.price = server.price;
-              updateQty(item.product_id, item.quantity);
+              setPrice(item.product_id, server.price);
             }
           } else {
             const serverStock = typeof server.available === "number" ? server.available : server.stock;
             if (serverStock <= 0) {
               removeItem(item.product_id);
-            } else if (server.price !== item.price || item.quantity > serverStock) {
-              item.price = server.price;
-              updateQty(item.product_id, Math.min(item.quantity, serverStock));
+            } else {
+              if (server.price !== item.price) {
+                setPrice(item.product_id, server.price);
+              }
+              if (item.quantity > serverStock) {
+                updateQty(item.product_id, serverStock);
+              }
             }
           }
         }
@@ -134,7 +141,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   }, []);
 
   const discountAmount = coupon?.discount_amount ?? 0;
-  const total = Math.max(0, subtotal - discountAmount);
+  const goodsAmt = goodsTotal(subtotal, discountAmount);
+  const deliveryQuote = quoteDelivery(subtotal, {
+    delivery_fee_azn: settings.delivery_fee_azn,
+    free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
+  });
+  const total = deliveryQuote !== null ? orderTotal(subtotal, discountAmount, deliveryQuote.fee) : goodsAmt;
 
   const applyCoupon = async (code?: string) => {
     const codeToApply = (code ?? couponCode).trim();
@@ -190,12 +202,30 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
           ...form,
           coupon_code: coupon ? couponCode : undefined,
+          displayed_total: goodsAmt,
+          displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
         }),
       });
       const data = await res.json();
-      if (!res.ok) { setError(data.error ?? "Failed to place order"); return; }
+      if (!res.ok) {
+        if (res.status === 409 && data.error === "total_changed") {
+          if (data.prices) {
+            for (const item of items) {
+              if (data.prices[item.product_id] !== undefined) {
+                setPrice(item.product_id, data.prices[item.product_id]);
+              }
+            }
+          }
+          await refreshSettings();
+          setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
+          return;
+        }
+        setError(data.error ?? "Failed to place order");
+        return;
+      }
       setOrderId(data.orderId);
-      setPlacedTotal(total);
+      setPlacedTotal(data.total ?? total);
+      setPlacedFee(data.delivery_fee ?? null);
       setPlaced(true);
       clearCart();
       localStorage.removeItem(PROMO_STORAGE_KEY);
@@ -213,7 +243,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       <p className="text-muted-foreground mb-2">{t("Checkout.thankYou").replace("{name}", form.customer_name)}</p>
       <p className="text-sm text-muted-foreground mb-1">{t("Checkout.orderId")} <span className="font-mono font-medium">#{orderId.slice(0, 8).toUpperCase()}</span></p>
       <p className="text-sm text-muted-foreground mb-8">
-        {t("Checkout.courierWillCall").replace("{phone}", form.customer_phone).replace("{amount}", placedTotal.toFixed(2))}
+        {t(placedFee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall").replace("{phone}", form.customer_phone).replace("{amount}", placedTotal.toFixed(2))}
       </p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         <Link href={`/${locale}/profile`} className="inline-block bg-primary text-primary-foreground px-8 py-3 rounded-xl font-semibold hover:bg-primary/90 transition">
@@ -296,7 +326,11 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
           <button type="submit" disabled={loading}
             className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl hover:bg-primary/90 transition disabled:opacity-60 text-lg">
-            {loading ? t("Checkout.placingOrder") : `${t("Checkout.placeOrder")} · ${total.toFixed(2)} AZN`}
+            {loading
+              ? t("Checkout.placingOrder")
+              : deliveryQuote === null
+              ? `${t("Checkout.goodsTotal")} · ${goodsAmt.toFixed(2)} AZN`
+              : `${t("Checkout.placeOrder")} · ${total.toFixed(2)} AZN`}
           </button>
           <p className="text-xs text-center text-muted-foreground">{t("Checkout.cashPayment")}</p>
         </form>
@@ -327,11 +361,28 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             <div className="border-t border-border mt-4 pt-4 space-y-2">
               <div className="flex justify-between text-sm"><span>{t("Checkout.subtotal")}</span><span>{subtotal.toFixed(2)} AZN</span></div>
               {coupon && <div className="flex justify-between text-sm text-green-600"><span>{t("Checkout.discount")}</span><span>-{discountAmount.toFixed(2)} AZN</span></div>}
-              <div className="flex justify-between text-sm"><span>{t("Checkout.delivery")}</span><span className="text-green-600">{t("Checkout.free")}</span></div>
+              <div className="flex justify-between text-sm">
+                <span>{t("Checkout.delivery")}</span>
+                <span>
+                  {deliveryQuote === null ? (
+                    <span className="text-muted-foreground">{t("Checkout.deliveryToldAtConfirmation")}</span>
+                  ) : deliveryQuote.fee === 0 ? (
+                    <span className="text-green-600">{t("Checkout.free")}</span>
+                  ) : (
+                    <span>{deliveryQuote.fee.toFixed(2)} AZN</span>
+                  )}
+                </span>
+              </div>
               <div className="flex justify-between font-bold text-lg border-t border-border pt-3 mt-1">
-                <span>{t("Checkout.total")}</span><span className="text-primary">{total.toFixed(2)} AZN</span>
+                <span>{deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.total")}</span>
+                <span className="text-primary">{(deliveryQuote === null ? goodsAmt : total).toFixed(2)} AZN</span>
               </div>
             </div>
+            {deliveryQuote === null && (
+              <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">
+                {t("Checkout.deliveryExplanation")}
+              </p>
+            )}
           </div>
         </div>
       </div>

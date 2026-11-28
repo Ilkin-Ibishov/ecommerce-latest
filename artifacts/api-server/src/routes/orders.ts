@@ -8,6 +8,7 @@ import { queueNotification } from "../lib/notifications";
 import { calculateDiscount } from "../lib/coupon-calc";
 import { decrementOrderStock, decrementStockSafe, incrementStock } from "../lib/rpc";
 import { orderRateLimit } from "../middlewares/rateLimits";
+import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { OrderBodySchema } from "./admin/schemas";
 
 const router = Router();
@@ -21,7 +22,16 @@ interface OrderItemInput {
 router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLimit, validate(OrderBodySchema), async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const { items, customer_name, customer_phone, delivery_address, notes, coupon_code } = req.body;
+  const {
+    items,
+    customer_name,
+    customer_phone,
+    delivery_address,
+    notes,
+    coupon_code,
+    displayed_total,
+    displayed_delivery_fee,
+  } = req.body;
 
   const admin = getAdminSupabase();
   const productIds = (items as OrderItemInput[]).map((i) => i.product_id);
@@ -113,7 +123,49 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     }
   }
 
-  const totalAzn = subtotal - discountAmount;
+  const { data: siteSettings } = await admin
+    .from("site_settings")
+    .select("delivery_fee_azn, free_delivery_threshold_azn")
+    .maybeSingle();
+
+  const settings = {
+    delivery_fee_azn: siteSettings?.delivery_fee_azn !== undefined ? siteSettings.delivery_fee_azn : null,
+    free_delivery_threshold_azn:
+      siteSettings?.free_delivery_threshold_azn !== undefined ? siteSettings.free_delivery_threshold_azn : null,
+  };
+
+  const quote = quoteDelivery(subtotal, settings);
+  const deliveryFee = quote !== null ? quote.fee : null;
+  const netGoods = goodsTotal(subtotal, discountAmount);
+  const totalAzn = deliveryFee !== null ? orderTotal(subtotal, discountAmount, deliveryFee) : netGoods;
+
+  // Verify displayed_total (and optional displayed_delivery_fee) before mutating stock
+  const displayedTotalQ = Math.round(Number(displayed_total) * 100);
+  const expectedGoodsTotalQ = Math.round(netGoods * 100);
+  const isTotalMismatch = displayedTotalQ !== expectedGoodsTotalQ;
+  // A page that sent no fee displayed none ("told at confirmation"); that must match a null server fee.
+  const displayedFeeQ = typeof displayed_delivery_fee === "number" ? Math.round(displayed_delivery_fee * 100) : null;
+  const serverFeeQ = deliveryFee === null ? null : Math.round(deliveryFee * 100);
+  const isDeliveryFeeMismatch = displayedFeeQ !== serverFeeQ;
+
+  if (isTotalMismatch || isDeliveryFeeMismatch) {
+    const prices: Record<string, number> = {};
+    for (const p of products) {
+      const variants = ((p as any).product_variants ?? []) as any[];
+      const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
+      prices[p.id] = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
+    }
+
+    res.status(409).json({
+      error: "total_changed",
+      subtotal,
+      discount: discountAmount,
+      delivery_fee: deliveryFee,
+      total: totalAzn,
+      prices,
+    });
+    return;
+  }
 
   // M2c C1: Atomically lock variants in ascending order and decrement stock in one DB call
   const orderId = crypto.randomUUID();
@@ -144,6 +196,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
         notes: notes ?? null,
         subtotal_azn: subtotal,
         discount_azn: discountAmount,
+        delivery_fee_azn: deliveryFee,
         total_azn: totalAzn,
         coupon_id: couponId,
       })
@@ -243,13 +296,21 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     recipient: customer_phone,
     payload: {
       order_id: order.id,
+      goods: netGoods,
+      delivery_fee: deliveryFee,
       total: totalAzn,
       item_count: orderItems.length,
       status: "confirmed",
     },
   }).catch(() => {});
 
-  return res.status(201).json({ success: true, orderId: order.id });
+  res.status(201).json({
+    success: true,
+    orderId: order.id,
+    total: totalAzn,
+    delivery_fee: deliveryFee,
+  });
+  return;
 });
 
 router.get("/profile/orders", requireUser, async (req, res) => {
@@ -274,7 +335,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order — support full UUID (36 chars) or short ID (prefix match)
   let orderQuery = admin
     .from("orders")
-    .select("id, status, customer_name, customer_phone, delivery_address, total_azn, discount_azn, created_at, user_id");
+    .select("id, status, customer_name, customer_phone, delivery_address, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id");
 
   if (id.length === 36) {
     orderQuery = orderQuery.eq("id", id);
@@ -321,6 +382,8 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     delivery_address: order.delivery_address,
     total_azn: order.total_azn,
     discount_azn: order.discount_azn,
+    subtotal_azn: order.subtotal_azn,
+    delivery_fee_azn: order.delivery_fee_azn,
     created_at: order.created_at,
     order_items,
     status_history: history ?? [],

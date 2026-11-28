@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import CheckoutPage from "@/pages/storefront/CheckoutPage";
 import { CartProvider } from "@/lib/cart/context";
+import { SettingsProvider } from "@/lib/settings/context";
 import { Router } from "wouter";
 
 const mockCartItems = [
@@ -30,7 +31,9 @@ test("line totals and subtotal", async ({ mount, page }) => {
   const component = await mount(
     <CartProvider>
       <Router>
-        <CheckoutPage locale="az" />
+        <SettingsProvider>
+          <CheckoutPage locale="az" />
+        </SettingsProvider>
       </Router>
     </CartProvider>,
   );
@@ -62,7 +65,9 @@ test("required field validation", async ({ mount, page }) => {
   const component = await mount(
     <CartProvider>
       <Router>
-        <CheckoutPage locale="az" />
+        <SettingsProvider>
+          <CheckoutPage locale="az" />
+        </SettingsProvider>
       </Router>
     </CartProvider>,
   );
@@ -103,7 +108,9 @@ test("fields visible and editable", async ({ mount, page }) => {
   const component = await mount(
     <CartProvider>
       <Router>
-        <CheckoutPage locale="az" />
+        <SettingsProvider>
+          <CheckoutPage locale="az" />
+        </SettingsProvider>
       </Router>
     </CartProvider>,
   );
