@@ -34,7 +34,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const { items, subtotal, removeItem, clearCart, updateQty, setPrice } = useCart();
   const supabase = createClient();
   const { profile } = useProfile();
-  const { settings } = useSettings();
+  const { settings, refreshSettings } = useSettings();
   const { t } = useI18n();
 
   const [user, setUser] = useState<any>(null);
@@ -216,7 +216,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               }
             }
           }
-          setError(data.message || `Total updated to ${data.total} AZN. Please review and confirm.`);
+          await refreshSettings();
+          setError(data.message || t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
           return;
         }
         setError(data.error ?? "Failed to place order");

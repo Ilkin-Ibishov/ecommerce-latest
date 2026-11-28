@@ -192,6 +192,7 @@ const ru: MessageSchema = {
       orderId: "Номер заказа:",
       courierWillCall: "Курьер позвонит на {phone} перед доставкой. При доставке оплатите {amount} AZN наличными.",
       courierWillCallGoods: "Курьер свяжется с вами. Сумма товаров {amount} AZN; стоимость доставки сообщим при подтверждении.",
+      totalChanged: "Сумма изменилась. Новая сумма {amount} AZN. Проверьте и подтвердите заказ.",
       trackOrder: "Отследить заказ",
       continueShopping: "Продолжить покупки",
       emptyCart: "Ваша корзина пуста.",

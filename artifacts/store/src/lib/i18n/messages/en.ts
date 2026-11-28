@@ -192,6 +192,7 @@ const en: MessageSchema = {
       orderId: "Order ID:",
       courierWillCall: "The courier will call {phone} before delivery. You will pay {amount} AZN cash on delivery.",
       courierWillCallGoods: "The courier will contact you. Goods total {amount} AZN; we tell you the delivery fee at confirmation.",
+      totalChanged: "The total changed. New total {amount} AZN. Please review and confirm.",
       trackOrder: "Track Order",
       continueShopping: "Continue Shopping",
       emptyCart: "Your cart is empty.",

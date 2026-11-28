@@ -143,9 +143,10 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   const displayedTotalQ = Math.round(Number(displayed_total) * 100);
   const expectedGoodsTotalQ = Math.round(netGoods * 100);
   const isTotalMismatch = displayedTotalQ !== expectedGoodsTotalQ;
-  const isDeliveryFeeMismatch =
-    typeof displayed_delivery_fee === "number" &&
-    (deliveryFee === null || Math.round(displayed_delivery_fee * 100) !== Math.round(deliveryFee * 100));
+  // A page that sent no fee displayed none ("told at confirmation"); that must match a null server fee.
+  const displayedFeeQ = typeof displayed_delivery_fee === "number" ? Math.round(displayed_delivery_fee * 100) : null;
+  const serverFeeQ = deliveryFee === null ? null : Math.round(deliveryFee * 100);
+  const isDeliveryFeeMismatch = displayedFeeQ !== serverFeeQ;
 
   if (isTotalMismatch || isDeliveryFeeMismatch) {
     const prices: Record<string, number> = {};

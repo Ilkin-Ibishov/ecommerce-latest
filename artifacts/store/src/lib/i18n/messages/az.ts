@@ -188,6 +188,7 @@ const az = {
       orderId: "Sifariş ID:",
       courierWillCall: "Kuryer çatdırılmadan əvvəl {phone} nömrəsinə zəng edəcək. Çatdırılmada {amount} AZN nağd ödəyəcəksiniz.",
       courierWillCallGoods: "Kuryer sizinlə əlaqə saxlayacaq. Məhsulların məbləği {amount} AZN; çatdırılma haqqını təsdiq zamanı bildiririk.",
+      totalChanged: "Məbləğ dəyişdi. Yeni məbləğ {amount} AZN. Zəhmət olmasa yoxlayıb təsdiqləyin.",
       trackOrder: "Sifarişi izlə",
       continueShopping: "Alış-verişə davam et",
       emptyCart: "Səbətiniz boşdur.",
