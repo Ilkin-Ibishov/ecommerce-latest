@@ -3,10 +3,10 @@
 ## Commits
 
 1. `256de1b feat(schema): delivery fee columns, trigger, function and site settings`
-   - `supabase/migrations/20261118140000_orders_delivery_fee.sql`: Added nullable `delivery_fee_azn numeric(10,2) CHECK (>= 0)` to `orders` and created trigger `trg_orders_compute_total` computing `total_azn = subtotal_azn - discount_azn + delivery_fee_azn`.
-   - `supabase/migrations/20261118140100_set_order_delivery_fee.sql`: Created RPC `set_order_delivery_fee` (`ST050` when order missing, `ST051` when closed status `delivered`, `refused_at_delivery`, `cancelled`; updates `delivery_fee_azn` and creates `audit_log` row with action `set_delivery_fee`; `REVOKE ALL FROM PUBLIC, anon, authenticated` and `GRANT EXECUTE TO service_role`).
-   - `supabase/migrations/20261118140200_orders_fee_before_dispatch.sql`: Added valid `CHECK (status NOT IN ('courier_assigned','shipped','delivered') OR delivery_fee_azn IS NOT NULL)` on `orders`.
-   - `supabase/migrations/20261118140300_site_settings_delivery.sql`: Added nullable `delivery_fee_azn` and `free_delivery_threshold_azn` to `site_settings`; deleted unread `store_settings` row `free_delivery_threshold`.
+   - `supabase/migrations/20261118170000_orders_delivery_fee.sql`: Added nullable `delivery_fee_azn numeric(10,2) CHECK (>= 0)` to `orders` and created trigger `trg_orders_compute_total` computing `total_azn = subtotal_azn - discount_azn + delivery_fee_azn`.
+   - `supabase/migrations/20261118170100_set_order_delivery_fee.sql`: Created RPC `set_order_delivery_fee` (`ST050` when order missing, `ST051` when closed status `delivered`, `refused_at_delivery`, `cancelled`; updates `delivery_fee_azn` and creates `audit_log` row with action `set_delivery_fee`; `REVOKE ALL FROM PUBLIC, anon, authenticated` and `GRANT EXECUTE TO service_role`).
+   - `supabase/migrations/20261118170200_orders_fee_before_dispatch.sql`: Added `CHECK (status NOT IN ('courier_assigned','shipped','delivered') OR delivery_fee_azn IS NOT NULL)` on `orders`.
+   - `supabase/migrations/20261118170300_site_settings_delivery.sql`: Added nullable `delivery_fee_azn` and `free_delivery_threshold_azn` to `site_settings`; deleted unread `store_settings` row `free_delivery_threshold`.
    - `artifacts/supabase-types/src/database.types.ts`: Generator-style typing for new columns and RPC function.
 
 2. `9f0775e feat(pricing): add @workspace/order-pricing package and offline tests`
