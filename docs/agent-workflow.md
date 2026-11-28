@@ -112,6 +112,17 @@ log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` 
 - **Builder-written tests have been wrong more often than builder code**: random-id `users` rows
   (`users.id → auth.users`), invented columns, assertions that pass vacuously on a shared database
   with 55 admins, E2E text the dictionaries do not contain. Read every new test at acceptance.
+- **A test asserting an exact delta of a global count** (inbox count, low-stock count) goes in
+  `artifacts/api-server/tests/serial/`: parallel test files place orders and move the count.
+- **After a merge that adds a workspace package** (e.g. `@workspace/order-pricing`), run
+  `pnpm install --frozen-lockfile` in every worktree before trusting a typecheck failure.
+- **Playwright component tests leave `artifacts/store/playwright/.cache/`**, which
+  `audit:invariants` scans: delete it before running the invariants locally.
+- **Line endings are LF by `.gitattributes`** (#43). If a sub-agent's small edit shows as a
+  whole-file diff, compare with `git diff --ignore-cr-at-eol` before reading it.
+- **Claude sub-agents as builders** (owner's instruction, 2026-11-28): Sonnet built two fix rounds
+  well at ~150k tokens each; Haiku suits mechanical work and stopped correctly on a judgement item.
+  Put "no new `as any`" and "never show server text" in the prompt — both came back once otherwise.
 - E2E failures: skill `e2e-diagnose`. Locale assertions: skill `locale-key-add`. Locator and SPA
   timing traps: `docs/knowledgebase/ci-testing-gotchas.md`.
 
