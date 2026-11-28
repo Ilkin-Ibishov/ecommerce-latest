@@ -173,3 +173,26 @@ All invariant checks passed.
    Start at  23:02:57
    Duration  53.97s (transform 18.75s, setup 0ms, collect 74.35s, tests 62.30s, environment 86.74s, prepare 139.57s)
 ```
+
+## Fix round 1
+
+Prompt: `prompts/delivery-cost-fix-1.md`. Branch `agent/delivery-fix-1`.
+
+### Blocked / Assumptions / Not verified
+- **Item 2 NOT done (stopped).** The prompt says to read the old fee "from the row the route already loads". In `PATCH /admin/orders/:id/status` that row (`orders ... .select(...delivery_fee_azn...)`) is read *after* the `set_order_delivery_fee` RPC has already written the new fee, so it holds the new value and cannot give the old one. Getting the old fee needs either reading the order before the RPC (an added query, which the prompt forbids) or using the RPC's `old_fee` return column (`RETURNS TABLE (old_fee, new_fee, ...)` in `20261118170100_set_order_delivery_fee.sql`), which the route currently discards. The second looks like the right fix and needs no extra query, but it is a different fix from the one specified, so I did not apply it. The two item-5 tests for item 2 (fee written while `pending` queues one `delivery_fee_set`; same fee again queues none) were not written for the same reason.
+- Item 3 tracking page: the prompt's "goods-amount label (§13, the key this branch already added)" is `Checkout.goodsTotal`; there is no `OrderTracking.*` goods key, so the page reads the `Checkout` one.
+- Item 4 refetch: `SettingsContext` had no way to force a fetch, so I added `refreshSettings()` (fetch `/site-settings` with `cache: "no-store"`, replace state and cache). Not in the prompt; needed for "bypassing the local cache".
+- Item 5 revenue test: the only revenue route is `GET /admin/reports/margins` (`total_revenue`). The test asserts `total_revenue` is unchanged after a fee is set on a placed order. It cannot be run here.
+- Integration tier (`api-integration`, serial tests) needs Supabase credentials and a running server: **not run, not claimed passed.** Edited `delivery-cost.serial.test.ts` is only typechecked.
+
+### Per item
+1. Migrations renamed with `git mv` to `20261118170000`..`170300`; `chk_orders_fee_before_dispatch` is now `NOT VALID` with the comment explaining why. Old names referenced only in this notes file (updated) and in historical prompts (`prompts/delivery-cost*.md`, left as the record). `scripts/audit/check-invariants.mjs` had no reference to them.
+2. Not done (see above).
+3. `sendWhatsAppOrderConfirmed(phone, orderId, itemCount, goodsAzn, deliveryFee, totalAzn)`; fee/total lines come from one shared `feeAndTotalLines` also used by the `phone_verified` and `delivery_fee_set` messages. `routes/orders.ts` passes `goods`, `delivery_fee`, `total`. `CheckoutPage` uses new key `Checkout.courierWillCallGoods` (az/ru/en) when the server fee is null; `OrderTrackingPage` uses `Checkout.goodsTotal` as the total label when the fee is null.
+4. Missing `displayed_delivery_fee` counts as null; any difference from the server fee (in qəpik) answers `409 total_changed`. On that 409 `CheckoutPage` awaits `refreshSettings()`, and shows new key `Checkout.totalChanged` (az/ru/en) instead of hard-coded English.
+5. `delivery-cost.serial.test.ts`: original `site_settings` delivery values read in `beforeAll`, restored in `afterAll`; NULL-fee test now places the order through `POST /orders`; new test "POST /orders answers 409 total_changed when displayed_delivery_fee differs ..."; revenue test now calls `/admin/reports/margins` and asserts unconditionally. Changed by name: "an order is placed with the fee NULL; ...", "revenue and the margin report are unchanged by a fee, ...", "raising the shop-wide setting later ..." (uses the restoring helper). `i18n-consistency.test.ts`: restored "all freeDelivery references mention 100 AZN consistently" with only its `AnnouncementBar.message` assertion; the `TrustBadges.freeDeliverySubtitle` / `ProductDetail.freeDeliveryOver` assertions are not restored because those keys now hold `{amount}` and no digit; the branch's "no string under a key containing deliver holds a digit" test is kept. Tests deleted/skipped: none.
+
+### Command output (local)
+- `pnpm run typecheck`: exit 0 (all packages Done, incl. api-server and store).
+- `pnpm test:unit`: `Test Files 75 passed (75)`, `Tests 788 passed (788)`.
+- `pnpm run audit:invariants`: `All invariant checks passed.`

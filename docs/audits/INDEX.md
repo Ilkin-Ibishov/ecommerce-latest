@@ -9,5 +9,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. | 13 KB |
+| [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. Prompt: `prompts/delivery-cost-fix-1.md`. | 17 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 31 KB |
