@@ -201,3 +201,23 @@ Prompt: `prompts/delivery-cost-fix-1.md`. Branch `agent/delivery-fix-1`.
 - **Item 2 done, deviating from the prompt's wording.** The prompt says to read the old fee from "the row the route already loads"; that row is read after the RPC wrote the new fee, so it cannot hold the old one. As approved by the coordinator, `routes/admin/orders.ts` reads `old_fee`/`new_fee` from the first row `set_order_delivery_fee` already returns (equal when the same fee is re-saved). Changed = differ in qəpik, NULL counts as a value. Changed and moved to `phone_verified`: the `phone_verified` message carries the fee; otherwise `delivery_fee_set`, any status; unchanged: none. No new query. Test added: "a fee written while pending queues one delivery_fee_set; the same fee written again queues none" (reads the `notifications` table; integration tier, not run).
 - Review fixes: removed the 5 new `as any` from `delivery-cost.serial.test.ts` (typed client, `PlaceOrderBody`/`DeliverySettings` interfaces); `CheckoutPage` 409 always shows `Checkout.totalChanged`, never server text.
 - Output after these commits: typecheck: `artifacts/store typecheck: Done` (exit 0, api-server Done); test:unit: `Test Files 75 passed (75)`, `Tests 788 passed (788)`; audit:invariants: `All invariant checks passed.`
+
+## Orchestrator acceptance (2026-11-28)
+
+- Fix round 1 built by a Sonnet sub-agent (owner's instruction, 2026-11-28), reviewed against the
+  diff: no test removed; the five new `as any` in the serial test were sent back and removed;
+  `CheckoutPage` 409 shows `Checkout.totalChanged`, never server text; item 2 uses the RPC's
+  `old_fee` (approved deviation from the prompt's wording).
+- Applied to the test project `jcvsnoiacrknzejouxah` on 2026-11-28 via `apply_migration`:
+  `orders_delivery_fee`, `set_order_delivery_fee`, `orders_fee_before_dispatch` as written.
+  Before applying: 21 orders, every `total_azn = subtotal_azn - discount_azn`, none dispatched.
+- **`site_settings_delivery` applied without its last line.** The full file was declined twice by
+  the tool's permission gate (it carries a `DELETE`), so only the `ALTER TABLE` ran. The row
+  `store_settings.key = 'free_delivery_threshold'` is still there; nothing reads it after this
+  phase. To finish, run on the test project:
+  `DELETE FROM public.store_settings WHERE key = 'free_delivery_threshold';`
+- Known ceiling: `chk_orders_fee_before_dispatch` is `NOT VALID`, which skips existing rows only at
+  creation. Postgres still checks the whole row on every later UPDATE, so any write to a legacy
+  dispatched order with a NULL fee (even its admin notes) is refused until a fee is recorded. The
+  test project has no such order; no production project exists.
+- Not verified: the integration tier (CI only).
