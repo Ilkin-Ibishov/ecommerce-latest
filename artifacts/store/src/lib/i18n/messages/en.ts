@@ -488,7 +488,7 @@ const en: MessageSchema = {
         settings: "Settings",
         receipts: "Goods Receipts",
         suppliers: "Suppliers",
-        margins: "Margin Report",
+        margins: "Margin Report",
         stocktakes: "Stocktakes",
         counter: "Counter",
         reservations: "Reservations",
