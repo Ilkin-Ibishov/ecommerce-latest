@@ -1,4 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+// The checkout form, not the header's search form (it has its own input and submit button).
+const checkoutForm = (page: Page) => page.locator("form").filter({ has: page.locator('input[type="tel"]') });
 
 /**
  * E2E: Checkout delivery cost at confirmation (spec §11).
@@ -31,7 +34,7 @@ test.describe("Checkout Delivery Cost at Confirmation", () => {
     await expect(goodsLabel).toBeVisible({ timeout: 10_000 });
 
     // Submit button also shows "Məhsulların məbləği"
-    const submitBtn = page.locator('button[type="submit"]');
+    const submitBtn = checkoutForm(page).locator('button[type="submit"]');
     await expect(submitBtn).toBeVisible();
     await expect(submitBtn).toContainText("Məhsulların məbləği");
 
@@ -44,20 +47,20 @@ test.describe("Checkout Delivery Cost at Confirmation", () => {
     await page.goto("/az/checkout");
     await page.waitForLoadState("networkidle");
 
-    const nameInput = page.locator("input").nth(0);
+    const nameInput = checkoutForm(page).locator("input").nth(0);
     const phoneInput = page.locator('input[type="tel"]');
-    const addressInput = page.locator("input").nth(2);
+    const addressInput = checkoutForm(page).locator("input").nth(2);
 
     await expect(nameInput).toHaveAttribute("maxLength", "100");
-    await expect(phoneInput).toHaveAttribute("maxLength", "20");
-    await expect(addressInput).toHaveAttribute("maxLength", "300");
+    await expect(phoneInput).toHaveAttribute("maxLength", "25");
+    await expect(addressInput).toHaveAttribute("maxLength", "250");
 
     await nameInput.fill("Test Customer");
     await phoneInput.fill("+994501112233");
     await addressInput.fill("Baku, Nizami 123");
 
     // Submit button is disabled or triggers auth login if unauthenticated
-    const submitBtn = page.locator('button[type="submit"]');
+    const submitBtn = checkoutForm(page).locator('button[type="submit"]');
     await submitBtn.click();
 
     // Prompts login modal for unauthenticated user

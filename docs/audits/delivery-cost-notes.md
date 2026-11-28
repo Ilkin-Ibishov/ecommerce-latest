@@ -221,3 +221,12 @@ Prompt: `prompts/delivery-cost-fix-1.md`. Branch `agent/delivery-fix-1`.
   dispatched order with a NULL fee (even its admin notes) is refused until a fee is recorded. The
   test project has no such order; no production project exists.
 - Not verified: the integration tier (CI only).
+- **E2E locators fixed, 2026-11-28** (CI run 46160947197, 5 failures): `checkout-flow.spec.ts` found the
+  submit button by the text "Sifariş", which spec §13 replaces with the goods-amount label; both
+  checkout specs' bare `button[type="submit"]` / `input` locators also matched the header's search
+  form. All now scope to the checkout form (`checkoutForm(page)`). `delivery-cost-checkout.spec.ts`
+  asserted `maxLength` 20 (phone) and 300 (address); the code and `main` have 25 and 250 — the test
+  now asserts the real values. No assertion removed.
+- **Component and metrics tests fixed:** `CartDrawer.spec.tsx` / `CheckoutPage.spec.tsx` mount inside
+  `SettingsProvider`; `store-metrics-endpoint.integration.test.ts` mocks `subtotal_azn`/`discount_azn`
+  (same expected 35.50).

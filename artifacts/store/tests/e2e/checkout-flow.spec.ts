@@ -1,4 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+// The checkout form, not the header's search form (it has its own input and submit button).
+const checkoutForm = (page: Page) => page.locator("form").filter({ has: page.locator('input[type="tel"]') });
 
 /**
  * E2E: Checkout Flow
@@ -43,7 +46,7 @@ test.describe("Checkout Flow", () => {
     await page.waitForLoadState("networkidle");
 
     // Click submit without filling form
-    const submitBtn = page.locator('button[type="submit"]').filter({ hasText: "Sifariş" });
+    const submitBtn = checkoutForm(page).locator('button[type="submit"]');
     await expect(submitBtn).toBeVisible({ timeout: 10_000 });
     await submitBtn.click();
 
@@ -58,16 +61,16 @@ test.describe("Checkout Flow", () => {
     await page.waitForLoadState("networkidle");
 
     // Fill name and address but invalid phone
-    const nameInput = page.locator("input").nth(0);
+    const nameInput = checkoutForm(page).locator("input").nth(0);
     const phoneInput = page.locator('input[type="tel"]');
-    const addressInput = page.locator("input").nth(2);
+    const addressInput = checkoutForm(page).locator("input").nth(2);
 
     await nameInput.fill("Test User");
     await phoneInput.fill("12345"); // invalid phone
     await addressInput.fill("Baku, Test Street");
 
     // Submit
-    const submitBtn = page.locator('button[type="submit"]').filter({ hasText: "Sifariş" });
+    const submitBtn = checkoutForm(page).locator('button[type="submit"]');
     await submitBtn.click();
 
     // Should show phone validation error
@@ -103,16 +106,16 @@ test.describe("Checkout Flow", () => {
     await page.waitForLoadState("networkidle");
 
     // Fill in valid form data
-    const nameInput = page.locator("input").nth(0);
+    const nameInput = checkoutForm(page).locator("input").nth(0);
     const phoneInput = page.locator('input[type="tel"]');
-    const addressInput = page.locator("input").nth(2);
+    const addressInput = checkoutForm(page).locator("input").nth(2);
 
     await nameInput.fill("Test User");
     await phoneInput.fill("+994501234567");
     await addressInput.fill("Baku, Narimanov, Test Street 12");
 
     // Submit form
-    const submitBtn = page.locator('button[type="submit"]').filter({ hasText: "Sifariş" });
+    const submitBtn = checkoutForm(page).locator('button[type="submit"]');
     await submitBtn.click();
 
     // Should prompt for login (since we're not authenticated)
