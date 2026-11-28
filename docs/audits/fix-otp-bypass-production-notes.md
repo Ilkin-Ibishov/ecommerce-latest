@@ -56,3 +56,20 @@ ok    post-counter-sale-writes-payments 0 total, 0 new
 
 All invariant checks passed.
 ```
+
+## Replayed onto `main` (2026-11-28)
+
+The branch sat 286 commits behind `main` with no PR; `main` still accepted `999999` for the
+three test phones in production. The one commit was cherry-picked onto `origin/main` `d5021d0`
+without conflicts. Without the `otp.ts` change the new test fails (`1 failed | 1 passed`); with it:
+
+`pnpm run typecheck` — exit 0. `pnpm test:unit` — exit 0:
+```
+ Test Files  79 passed (79)
+      Tests  801 passed (801)
+```
+`pnpm run audit:invariants` — exit 0, `All invariant checks passed.`
+
+Not verified: whether the production database holds users for the three test phones, and their
+roles. `api-integration` / `env-validation` not run locally (CI runs them with `NODE_ENV: development`).
+Tests deleted, renamed or weakened: none.
