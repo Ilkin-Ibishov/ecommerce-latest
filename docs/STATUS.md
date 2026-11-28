@@ -1,62 +1,56 @@
 # Project status — current state only
 
-Last updated: 2026-11-18 night. The entry point for
+Last updated: 2026-11-28. The entry point for
 a new session: what is true now,
 what is open, and what waits on the owner. Superseded handoffs live in `docs/archive/status/`;
 how work runs here lives in `docs/agent-workflow.md`. Everything referenced lives in this
 repository; nothing important is only in a chat transcript.
 
-## Start here — first thing to do in a new session (2026-11-18, night)
+## Start here — first thing to do in a new session (2026-11-28)
 
-**`main` is green at `84ea1c3`** (both CI runs success). No open PR. Two phase branches are pushed,
-built and **not yet audited**:
+**`main` is at `d607abf`** (#42 merged): `Architectural invariants` run 46166719361 success; `Test` run
+46166719398 was still running at handoff — confirm it first. No builder or sub-agent is running.
+One PR from this session is open: **#43**, line endings normalised to LF (`.gitattributes`), green
+locally, line endings only — merge it when CI is green.
 
 ```bash
-gh run list -b main -L 2 --json name,conclusion,headSha       # expect success at 84ea1c3 or later
-git fetch -q origin && git log --oneline origin/main..origin/phase/m4b-store-notifications
-git log --oneline origin/main..origin/phase/delivery-cost
+gh run list -b main -L 2 --json name,conclusion,headSha       # expect success at d607abf or later
 ```
 
 The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER_ADMIN_E2E`).
 **Read `.claude/skills/session-start/SKILL.md` for your role.** No production project exists
-(`docs/knowledgebase/supabase-projects.md`). The owner delegated design-note review and git
-mechanics to the architect; product decisions stay the owner's.
+(`docs/knowledgebase/supabase-projects.md`).
 
-### Do this first, in this order
+### Do this first
 
-1. **Accept M4b** — `phase/m4b-store-notifications` at `b3b01b5`, AGY round 1 (resumed once after a
-   network outage) finished with exit 0. Run the `builder-round-accept` checklist against
-   `git diff origin/main...origin/phase/m4b-store-notifications`; notes file
-   `docs/audits/m4b-store-notifications-notes.md` (the builder's, unchecked). Then apply
-   `supabase/migrations/20261118130000_m4b_admin_inbox_seen.sql` to the test project (the owner's
-   yes for this phase's migrations was given 2026-11-18), open the PR, get CI green, merge, and run a
-   clean-context adversarial audit (spec + diff + invariants only — it found 2 majors in staff
-   provisioning *after* merge).
-2. **Accept delivery cost** — `phase/delivery-cost` at `dc6e312`, AGY round 1 (resumed once) finished
-   with exit 0, every item committed and pushed; builder's notes `docs/audits/delivery-cost-notes.md`,
-   unchecked. Accept it the same way, apply its four `supabase/migrations/20261118140*` migrations,
-   PR, merge, audit. Read every new test closely (see `docs/agent-workflow.md` operational notes).
-   Merge M4b first; both edit the three dictionaries.
+0. **Merge #43** once its CI is green, then confirm `main`'s run after it.
+1. **Finish the test project's delivery migration.** `site_settings_delivery` was applied without
+   its last line (the tool declined the `DELETE` twice). Run once on `jcvsnoiacrknzejouxah`:
+   `DELETE FROM public.store_settings WHERE key = 'free_delivery_threshold';` — nothing reads it.
+   Detail: `docs/audits/delivery-cost-notes.md`, "Orchestrator acceptance".
+2. **Clean-context adversarial audit of both fix rounds** (spec + `git diff` of the round + the
+   invariants only). Both phases were audited *before* their fix rounds; the fix rounds were
+   reviewed against the diff by the orchestrator, not audited cold.
 
-### What this session put on `main` (#21–#34)
+### What this session put on `main` (#38–#42; #43 open)
 
-- **Staff provisioning (#30)** — admin can add staff by phone, change roles; admin shell open to
-  staff with a role-filtered sidebar; last-admin guard; `set_user_role` + audit line. Post-merge
-  adversarial audit → **#34** fixed 6 of 7 findings (the 7th, test phones holding roles on the test
-  project, is the owner's decision). Record: `docs/audits/staff-provisioning-notes.md`.
-- **Fixes:** #21 sign-in no longer demotes legacy-format staff/admin; #23 CI lifts the global API
-  rate limit (`E2E_DISABLE_GLOBAL_RATELIMIT`); #25 till shows "lookup failed" for errors,
-  `GET /platform/notifications` is `requireAdmin`; #27 search stale suggestions; #29 till holds
-  Complete during a scan, 9999 cap on scans, rejected-quantity message; #31 `CounterPage` → 165
-  lines (`useCounterSale`).
-- **Tests vs the 1000-row cap:** #28, #32 (backfill paged), #33 (dead-stock route `variant_ids`).
-- **Design notes:** #22 reviews (staff provisioning, M4b approved; delivery-fee folded in), #26
-  `docs/design-notes/delivery-cost-at-confirmation.md`.
-- **Migrations applied to the test project** (via `apply_migration`, now tracked in
-  `supabase_migrations`): `20261118120000`, `…120100` (without its no-op `DROP TRIGGER` line),
-  `…120200`, `…150000`.
-- **Branches:** remote is `main`, `fix/otp-bypass-production` (production gate — keep) and the two
-  phase branches. Cleanup rules: `docs/agent-workflow.md` "Branches".
+- **#41 M4b store notifications** and **#42 delivery cost at confirmation**. Each had a
+  clean-context audit (M4b: 2 major / 8 minor; delivery: 6 major / 8 minor) and one fix round
+  (`prompts/m4b-store-notifications-fix-1.md`, `prompts/delivery-cost-fix-1.md`), recorded in
+  `docs/audits/m4b-store-notifications-notes.md` and `docs/audits/delivery-cost-notes.md`.
+  Migrations re-timed after `20261118150000` (`…160000` M4b, `…170000-170300` delivery) and applied
+  to the test project.
+- **Fixes:** #38 stocktake and receipt scans read the scan route's array (both read `.matches`,
+  every scan found nothing); #39 till shows translated messages for refused sales, never raw server
+  text; #40 the order page's WhatsApp log reads `notifications` (it read a missing
+  `notification_queue`).
+- **How it was built:** on the owner's instruction (2026-11-28) the fix rounds and fixes were
+  written by Claude sub-agents (Sonnet, Haiku) in their own worktrees, not AGY; the AGY M4b run was
+  stopped after 15 minutes with no change. Every diff was checked by the `builder-round-accept`
+  list; two needed line endings restored (the cause, fixed by #43), one had five new `as any` sent
+  back. CI then found four test-only defects, all fixed: a timestamp compared as a string, an inbox
+  suite moved to `tests/serial/` (it asserts global-count deltas), component specs missing
+  `SettingsProvider`, checkout E2E locators matching the header search form.
 
 ### Waiting on the owner
 
@@ -73,21 +67,28 @@ mechanics to the architect; product decisions stay the owner's.
 
 ### Still open, ordered by what blocks what
 
-1. **`StocktakeCountPage` scan is broken** (found by the audit): it reads `res.matches`, but
-   `/inventory/scan` returns an array, so counting by scan finds nothing. Staff can reach the page
-   since #30. Small fix, its own PR.
-2. **`track_stock` — mostly stale as previously written.** Every `stock_movements` writer is
-   backstopped by the ST030 trigger (`20261113231000…:19-30`). Open: the minor-10 race (unlocked
-   writers: `increment_stock`, goods receipts, manual adjustment, opening balance);
-   `increment_stock`, `fulfil_reservation` and goods receipts *raise* ST030 for non-tracked lines
-   instead of skipping them (cancel logs "Failed to restock"); the invariant
-   `no-non-tracked-variant-movements` misses schema-qualified or dropped triggers.
-3. **Counter sale 4xx shows raw English server text** (some with UUIDs) to the cashier.
-   Recommendation: map 401/403/429, ST001/ST002 and bundle errors to till keys, fall back to
-   `errorFallback`, log the raw text.
-4. Other defects from the M4b note §9 still on `main`: the order page's WhatsApp log reads a
-   missing `notification_queue`; `m4-stock-signals.unit.test.ts:67-92,219-256` tests a function
-   defined in the test. Older minors: `docs/archive/status/2026-11-18-evening.md`.
+1. **`track_stock`.** Every `stock_movements` writer is backstopped by the ST030 trigger
+   (`20261113231000…:19-30`). Open: the minor-10 race (unlocked writers: `increment_stock`, goods
+   receipts, manual adjustment, opening balance); `increment_stock`, `fulfil_reservation` and goods
+   receipts *raise* ST030 for non-tracked lines instead of skipping them (cancel logs "Failed to
+   restock"); the invariant `no-non-tracked-variant-movements` misses schema-qualified or dropped
+   triggers.
+2. **`chk_orders_fee_before_dispatch` is `NOT VALID`**, which Postgres still enforces on every
+   later UPDATE: a legacy dispatched order with a NULL fee refuses any write (even admin notes)
+   until a fee is recorded. None exists on the test project; decide before the first real import.
+3. **`public.notifications` exists only in `supabase/schema.sql`** — no migration creates it, so a
+   project built from migrations alone lacks the table every WhatsApp message is queued in.
+4. **`m4-stock-signals.unit.test.ts:67-92,219-256` tests functions defined in the test.** There is
+   no TypeScript implementation to import — the logic lives only in the SQL RPCs
+   (`20261113231500_m4_stock_signals_rpcs.sql`). Move these cases to the integration tier against
+   the RPCs; do not delete them.
+5. Older minors: `docs/archive/status/2026-11-18-evening.md`.
+
+### Branches
+
+`main`, `chore/normalize-line-endings` (PR #43), `fix/otp-bypass-production` (production gate — keep), `docs/messaging-specs` (open PR #37,
+backlog specs, unreviewed), `m4/stock-signals` (pre-existing, not touched here). Cleanup rules:
+`docs/agent-workflow.md` "Branches".
 
 
 ## Open — business, blocking go-live, not engineering
@@ -123,6 +124,7 @@ Superseded handoffs, archived verbatim. Nothing here is read at session start.
 
 | File | Session |
 |---|---|
+| `docs/archive/status/2026-11-18-late-night.md` | 2026-11-18 night block — superseded by the 2026-11-28 session (M4b and delivery cost accepted and merged, #38–#42) |
 | `docs/archive/status/2026-11-18-night.md` | 2026-11-18 evening block — superseded by the night session (staff provisioning shipped and audited, #21–#34) |
 | `docs/archive/status/2026-11-18-evening.md` | 2026-11-18 afternoon block — superseded by the evening review session (three notes reviewed, #21) |
 | `docs/archive/status/2026-11-18-afternoon.md` | 2026-11-18 afternoon — docs archived and deduplicated, CI fixed and sped up (#15-#19) |
