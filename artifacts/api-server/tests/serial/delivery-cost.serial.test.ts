@@ -14,9 +14,19 @@ const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABAS
 });
 
 let adminSession: AuthSession;
-let originalSettings: { delivery_fee_azn: number | null; free_delivery_threshold_azn: number | null } | null = null;
+let originalSettings: DeliverySettings | null = null;
 let productId = "";
 let productPrice = 0;
+
+interface DeliverySettings {
+  delivery_fee_azn: number | null;
+  free_delivery_threshold_azn: number | null;
+}
+interface PlaceOrderBody {
+  orderId: string;
+  delivery_fee: number | null;
+  error?: string;
+}
 
 const ANY_ROW = "00000000-0000-0000-0000-000000000000";
 
@@ -24,7 +34,7 @@ const ANY_ROW = "00000000-0000-0000-0000-000000000000";
 async function setShopSettings(fee: number | null, threshold: number | null = null) {
   const { error } = await db
     .from("site_settings")
-    .update({ delivery_fee_azn: fee, free_delivery_threshold_azn: threshold } as any)
+    .update({ delivery_fee_azn: fee, free_delivery_threshold_azn: threshold })
     .neq("id", ANY_ROW);
   if (error) throw new Error(`site_settings update: ${error.message}`);
 }
@@ -45,7 +55,7 @@ async function placeOrder(displayedFee?: number) {
       ...(displayedFee !== undefined ? { displayed_delivery_fee: displayedFee } : {}),
     }),
   });
-  return { res, body: (await res.json()) as any, userId: session.userId };
+  return { res, body: (await res.json()) as PlaceOrderBody, userId: session.userId };
 }
 
 async function createCustomer(fullName = "Test Customer"): Promise<{ id: string; phone: string }> {
@@ -94,10 +104,7 @@ describe("Delivery cost at confirmation serial integration suite", () => {
 
     const { data: settings } = await db.from("site_settings").select("delivery_fee_azn, free_delivery_threshold_azn").limit(1).maybeSingle();
     originalSettings = settings
-      ? {
-          delivery_fee_azn: (settings as any).delivery_fee_azn ?? null,
-          free_delivery_threshold_azn: (settings as any).free_delivery_threshold_azn ?? null,
-        }
+      ? { delivery_fee_azn: settings.delivery_fee_azn ?? null, free_delivery_threshold_azn: settings.free_delivery_threshold_azn ?? null }
       : null;
 
     const { data: product } = await db
@@ -106,11 +113,11 @@ describe("Delivery cost at confirmation serial integration suite", () => {
       .eq("slug", "test-product-1")
       .single();
     if (!product) throw new Error("test-product-1 not found; seed products before running this suite");
-    const variants = ((product as any).product_variants ?? []) as any[];
+    const variants = product.product_variants ?? [];
     const def = variants.find((v) => v.is_default) ?? variants[0];
     productId = product.id;
     productPrice = def ? Number(def.price) : Number(product.price);
-    await (db as any).rpc("increment_stock", { p_product_id: productId, p_qty: 20 });
+    await db.rpc("increment_stock", { p_product_id: productId, p_qty: 20 });
   });
 
   afterAll(async () => {

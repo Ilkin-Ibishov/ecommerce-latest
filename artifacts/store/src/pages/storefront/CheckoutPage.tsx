@@ -217,7 +217,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             }
           }
           await refreshSettings();
-          setError(data.message || t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
+          setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
           return;
         }
         setError(data.error ?? "Failed to place order");
