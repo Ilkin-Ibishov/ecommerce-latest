@@ -112,7 +112,8 @@ describe("M4b admin inbox integration", () => {
         .select("seen_at")
         .eq("user_id", adminSessionA.userId)
         .single();
-      expect(markerRow?.seen_at).toBe(initialSeenAt);
+      // Postgres returns "+00:00" where toISOString() wrote "Z": compare the instant, not the string.
+      expect(new Date(markerRow?.seen_at ?? 0).getTime()).toBe(new Date(initialSeenAt).getTime());
     } finally {
       // Posted sales have ledger rows and cannot be deleted; void so no needs_owner row lingers.
       await call(adminSessionA, "POST", `/admin/counter/sales/${saleId}/void`, { reason: "test cleanup" });
