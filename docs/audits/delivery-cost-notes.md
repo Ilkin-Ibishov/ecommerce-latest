@@ -196,3 +196,8 @@ Prompt: `prompts/delivery-cost-fix-1.md`. Branch `agent/delivery-fix-1`.
 - `pnpm run typecheck`: exit 0 (all packages Done, incl. api-server and store).
 - `pnpm test:unit`: `Test Files 75 passed (75)`, `Tests 788 passed (788)`.
 - `pnpm run audit:invariants`: `All invariant checks passed.`
+
+### Fix round 1 — addendum (item 2 and review fixes)
+- **Item 2 done, deviating from the prompt's wording.** The prompt says to read the old fee from "the row the route already loads"; that row is read after the RPC wrote the new fee, so it cannot hold the old one. As approved by the coordinator, `routes/admin/orders.ts` reads `old_fee`/`new_fee` from the first row `set_order_delivery_fee` already returns (equal when the same fee is re-saved). Changed = differ in qəpik, NULL counts as a value. Changed and moved to `phone_verified`: the `phone_verified` message carries the fee; otherwise `delivery_fee_set`, any status; unchanged: none. No new query. Test added: "a fee written while pending queues one delivery_fee_set; the same fee written again queues none" (reads the `notifications` table; integration tier, not run).
+- Review fixes: removed the 5 new `as any` from `delivery-cost.serial.test.ts` (typed client, `PlaceOrderBody`/`DeliverySettings` interfaces); `CheckoutPage` 409 always shows `Checkout.totalChanged`, never server text.
+- Output after these commits: typecheck: `artifacts/store typecheck: Done` (exit 0, api-server Done); test:unit: `Test Files 75 passed (75)`, `Tests 788 passed (788)`; audit:invariants: `All invariant checks passed.`
