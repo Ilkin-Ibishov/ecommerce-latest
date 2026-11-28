@@ -47,6 +47,8 @@ export interface SiteSettings {
   contact: ContactInfo;
   working_hours: Record<string, string>;
   footer_text: Record<string, string>;
+  delivery_fee_azn: number | null;
+  free_delivery_threshold_azn: number | null;
   updated_at: string;
 }
 
@@ -69,6 +71,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   contact: { phone: "", email: "", address: "", social_links: {} },
   working_hours: { az: "", ru: "", en: "" },
   footer_text: { az: "", ru: "", en: "" },
+  delivery_fee_azn: null,
+  free_delivery_threshold_azn: null,
   updated_at: "",
 };
 
@@ -79,6 +83,8 @@ interface SettingsContextValue {
   getStoreName: (locale: string) => string;
   getWorkingHours: (locale: string) => string;
   getFooterText: (locale: string) => string;
+  /** Fetch settings now, bypassing the local cache and its freshness rules. */
+  refreshSettings: () => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -230,6 +236,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return cleanup;
   }, [location, revalidate]);
 
+  const refreshSettings = useCallback(async () => {
+    try {
+      const res = await fetch(apiUrl("/site-settings"), { cache: "no-store" });
+      if (!res.ok) return;
+      const serverSettings: SiteSettings = await res.json();
+      setSettings(serverSettings);
+      writeCachedSettings(serverSettings);
+    } catch {
+      // keep current settings; the next navigation revalidates
+    }
+  }, []);
+
   const getStoreName = useCallback(
     (locale: string): string => {
       const name = settings.store_name[locale];
@@ -264,7 +282,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <SettingsContext.Provider value={{ settings, getStoreName, getWorkingHours, getFooterText }}>
+    <SettingsContext.Provider value={{ settings, getStoreName, getWorkingHours, getFooterText, refreshSettings }}>
       {children}
     </SettingsContext.Provider>
   );

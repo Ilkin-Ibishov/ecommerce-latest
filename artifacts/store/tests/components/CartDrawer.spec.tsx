@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import CartDrawer from "@/components/storefront/CartDrawer";
 import { CartProvider } from "@/lib/cart/context";
+import { SettingsProvider } from "@/lib/settings/context";
 import { Router } from "wouter";
 
 const mockItems = [
@@ -30,7 +31,9 @@ test("renders items with title, quantity, price", async ({ mount, page }) => {
   const component = await mount(
     <CartProvider>
       <Router>
-        <CartDrawer open={true} onClose={() => {}} locale="az" />
+        <SettingsProvider>
+          <CartDrawer open={true} onClose={() => {}} locale="az" />
+        </SettingsProvider>
       </Router>
     </CartProvider>,
   );
@@ -56,7 +59,9 @@ test("remove item", async ({ mount, page }) => {
   const component = await mount(
     <CartProvider>
       <Router>
-        <CartDrawer open={true} onClose={() => {}} locale="az" />
+        <SettingsProvider>
+          <CartDrawer open={true} onClose={() => {}} locale="az" />
+        </SettingsProvider>
       </Router>
     </CartProvider>,
   );
@@ -81,7 +86,9 @@ test("empty state", async ({ mount, page }) => {
   const component = await mount(
     <CartProvider>
       <Router>
-        <CartDrawer open={true} onClose={() => {}} locale="az" />
+        <SettingsProvider>
+          <CartDrawer open={true} onClose={() => {}} locale="az" />
+        </SettingsProvider>
       </Router>
     </CartProvider>,
   );
@@ -97,7 +104,9 @@ test("increment quantity", async ({ mount, page }) => {
   const component = await mount(
     <CartProvider>
       <Router>
-        <CartDrawer open={true} onClose={() => {}} locale="az" />
+        <SettingsProvider>
+          <CartDrawer open={true} onClose={() => {}} locale="az" />
+        </SettingsProvider>
       </Router>
     </CartProvider>,
   );
