@@ -137,14 +137,6 @@ export default function DashboardPage() {
         .lt("stock", LOW_STOCK_THRESHOLD).order("stock", { ascending: true }).limit(10),
     ]);
 
-    // ── Order items for selected range ──
-    const thisOrderIds: string[] = (ordersThisRes.data ?? []).map((o) => o.id);
-    const orderItemsThisRes = thisOrderIds.length > 0
-      ? await supabase.from("order_items")
-          .select("product_id, product_title_snapshot, line_total, quantity")
-          .in("order_id", thisOrderIds)
-      : { data: [] };
-
     // ── KPIs ──
     const thisOrders = ordersThisRes.data ?? [];
     const prevOrders = ordersPrevRes.data ?? [];
@@ -195,7 +187,34 @@ export default function DashboardPage() {
     }
     setDailyRevenue(Array.from(byDate.entries()).map(([date, revenue]) => ({ date, revenue })));
 
+    // ── Status breakdown (all-time) ──
+    const allOrders = allOrdersStatusRes.data ?? [];
+    const statusMap = new Map<string, number>();
+    for (const o of allOrders) statusMap.set(o.status, (statusMap.get(o.status) ?? 0) + 1);
+    const breakdown: StatusBucket[] = [...statusMap.entries()]
+      .map(([name, value]) => ({ name, value, color: PIE_COLORS[name] ?? "#9ca3af" }))
+      .sort((a, b) => b.value - a.value);
+    setStatusBreakdown(breakdown);
+
+    // ── Low stock ──
+    const lowStockData = (lowStockRes.data ?? []).map((p) => {
+      const title = getTranslatedField(p.product_translations, "az", "title", "Unknown");
+      const sortedImgs = [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+      return { id: p.id, stock: p.stock, title, image: sortedImgs[0]?.url ?? null };
+    });
+    setLowStockProducts(lowStockData);
+
+    // Everything above came from the one parallel batch: show it now. Top products, revenue by
+    // category and stock signals need further round trips and fill in when they arrive.
+    setLoading(false);
+
     // ── Top products ──
+    const thisOrderIds: string[] = (ordersThisRes.data ?? []).map((o) => o.id);
+    const orderItemsThisRes = thisOrderIds.length > 0
+      ? await supabase.from("order_items")
+          .select("product_id, product_title_snapshot, line_total, quantity")
+          .in("order_id", thisOrderIds)
+      : { data: [] };
     const items = orderItemsThisRes.data ?? [];
     const productMap = new Map<string, { title: string; units: number; revenue: number }>();
     for (const item of items) {
@@ -261,23 +280,6 @@ export default function DashboardPage() {
       setRevenueByCategory([]);
     }
 
-    // ── Status breakdown (all-time) ──
-    const allOrders = allOrdersStatusRes.data ?? [];
-    const statusMap = new Map<string, number>();
-    for (const o of allOrders) statusMap.set(o.status, (statusMap.get(o.status) ?? 0) + 1);
-    const breakdown: StatusBucket[] = [...statusMap.entries()]
-      .map(([name, value]) => ({ name, value, color: PIE_COLORS[name] ?? "#9ca3af" }))
-      .sort((a, b) => b.value - a.value);
-    setStatusBreakdown(breakdown);
-
-    // ── Low stock ──
-    const lowStockData = (lowStockRes.data ?? []).map((p) => {
-      const title = getTranslatedField(p.product_translations, "az", "title", "Unknown");
-      const sortedImgs = [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
-      return { id: p.id, stock: p.stock, title, image: sortedImgs[0]?.url ?? null };
-    });
-    setLowStockProducts(lowStockData);
-
     // ── Stock Signals Summary ──
     try {
       const sigRes = await adminFetch(apiUrl("/admin/inventory/signals/summary"));
@@ -288,8 +290,6 @@ export default function DashboardPage() {
     } catch {
       // Signals are non-blocking for core dashboard
     }
-
-    setLoading(false);
   }, [dateRange]);
 
   useEffect(() => { load(); }, [load]);
