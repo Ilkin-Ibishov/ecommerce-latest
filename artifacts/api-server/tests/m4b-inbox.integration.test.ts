@@ -74,13 +74,16 @@ describe("M4b admin inbox integration", () => {
       seen_at: initialSeenAt,
     });
 
+    // The fixture stays above any low-stock threshold before and after the sale (50 → held,
+    // +100 → 99 left), so only the held sale moves the count. Measured after it exists.
+    const variantId = await createStockedVariant(db, adminSessionA.userId, 50, 10);
+
     const resBefore = await call(adminSessionA, "GET", "/admin/inbox/count");
     expect(resBefore.status).toBe(200);
     const countBefore = (await resBefore.json()).count;
 
     // 2. Sell more than is on hand through the API: post_counter_sale holds it as needs_owner
-    const variantId = await createStockedVariant(db, adminSessionA.userId, 1, 10);
-    const body = saleBody(variantId, 2);
+    const body = saleBody(variantId, 51);
     const saleId = body.id;
     const created = await call(adminSessionA, "POST", "/admin/counter/sales", body);
     expect(created.status).toBe(201);
@@ -94,7 +97,7 @@ describe("M4b admin inbox integration", () => {
 
       // 3. Fix the stock, then post the held sale
       const { error: stockErr } = await db.from("stock_movements").insert({
-        variant_id: variantId, quantity_delta: 10, reason: "opening_balance", reference_type: "manual", actor_id: adminSessionA.userId,
+        variant_id: variantId, quantity_delta: 100, reason: "opening_balance", reference_type: "manual", actor_id: adminSessionA.userId,
       });
       expect(stockErr).toBeNull();
       const postRes = await call(adminSessionA, "POST", `/admin/counter/sales/${saleId}/post-pending`);
