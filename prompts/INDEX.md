@@ -4,7 +4,7 @@
 
 The launch prompt each builder round was given. A record, not live configuration.
 
-4 files. The subject column is the file's own first sentence, so a
+7 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -12,4 +12,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`delivery-cost-fix-1.md`](delivery-cost-fix-1.md) | Delivery cost — fix round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md` and `artifacts/store/AGENTS.md`. | 7 KB |
 | [`delivery-cost-resume.md`](delivery-cost-resume.md) | Delivery cost — build round 1, resumed | Round 1 (`prompts/delivery-cost.md`) stopped on a network error. | 1 KB |
 | [`delivery-cost.md`](delivery-cost.md) | Delivery cost agreed at confirmation — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/delivery-cost-at-confirmation.md` an | 7 KB |
+| [`m4b-store-notifications-fix-1.md`](m4b-store-notifications-fix-1.md) | M4b store notifications — fix round 1 | Read `AGENTS.md` and `artifacts/api-server/AGENTS.md`. | 6 KB |
+| [`m4b-store-notifications-resume.md`](m4b-store-notifications-resume.md) | M4b — build round 1, resumed | Round 1 (`prompts/m4b-store-notifications.md`) stopped on a network error. | 1 KB |
+| [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/m4b-store-notifications.md` and the | 6 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/staff-provisioning.md` and the appro | 9 KB |

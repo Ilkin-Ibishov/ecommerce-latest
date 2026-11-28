@@ -888,7 +888,7 @@ checks.push(
   },
   {
     id: 'role-written-only-by-users-route',
-    why: 'Role mutations must go through set_user_role so audit_log records the actor and old role, and trg_users_keep_one_admin enforces that at least one admin remains. No file in the API may write role to users directly, and set_user_role may only be called by the admin users route.',
+    why: 'Role mutations must go through set_user_role so audit_log records the actor and old role, and trg_users_keep_one_admin enforces that at least one admin remains. No file in the API may write role to users directly, and set_user_role may only be called by the admin users route and the first-run bootstrap route.',
     run: (files) => {
       const hits = [];
       const setRolePat = /\bset_user_role\b/;
@@ -898,7 +898,9 @@ checks.push(
         const r = rel(file);
         if (!r.startsWith('artifacts/api-server/src/')) continue;
 
-        if (r !== 'artifacts/api-server/src/routes/admin/users.ts') {
+        const mayCallSetRole = r === 'artifacts/api-server/src/routes/admin/users.ts'
+          || r === 'artifacts/api-server/src/routes/bootstrap.ts'; // first admin: the role still goes through set_user_role
+        if (!mayCallSetRole) {
           text.split('\n').forEach((line, i) => {
             if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
             if (setRolePat.test(line)) {
@@ -907,14 +909,70 @@ checks.push(
           });
         }
 
-        // bootstrap.ts is the first-run zero-admin bootstrap endpoint (refuses once any admin exists)
-        if (r === 'artifacts/api-server/src/routes/bootstrap.ts') continue;
-
         let m;
         const re = new RegExp(roleWritePat.source, 'g');
         while ((m = re.exec(text)) !== null) {
           const line = text.slice(0, m.index).split('\n').length;
           hits.push({ file: r, line, text: m[0].replace(/\s+/g, ' ').slice(0, 140) });
+        }
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'm4b-no-functions-on-stock-or-sales',
+    why: 'No migration named *_m4b_* may contain FUNCTION together with stock_movements, counter_sales or counter_sale_payments.',
+    run: (files) => {
+      const hits = [];
+      const migs = files.filter(
+        ({ file }) => isSql(file) && /^supabase\/migrations\/.*_m4b_.*\.sql$/i.test(rel(file))
+      );
+      for (const { file, text } of migs) {
+        const r = rel(file);
+        const clean = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+        if (/\bFUNCTION\b/i.test(clean) && /\b(stock_movements|counter_sales|counter_sale_payments)\b/i.test(clean)) {
+          hits.push({
+            file: r,
+            line: 0,
+            text: `M4b migration "${r}" contains FUNCTION together with stock_movements, counter_sales or counter_sale_payments`,
+          });
+        }
+      }
+      return hits;
+    },
+  },
+  {
+    id: 'no-client-grants-on-admin-inbox-seen',
+    why: 'admin_inbox_seen contains admin read markers; no GRANT TO anon or TO authenticated is permitted.',
+    run: (files) => {
+      const migs = files.filter(
+        ({ file }) => isSql(file) && /^supabase\/migrations\//.test(rel(file))
+      );
+      const hits = [];
+      const grantRe = /\bGRANT\s+([^;]+?)\s+ON\s+([^;]+?)\s+TO\s+([^;]+);/gi;
+      const tableMatchRe = /(?:^|[\s,])(?:"?public"?\s*\.\s*)?"?admin_inbox_seen"?(?:[\s,]|$)/i;
+
+      for (const { file, text } of migs) {
+        const r = rel(file);
+        const clean = text.replace(/--.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+
+        for (const m of clean.matchAll(grantRe)) {
+          const privs = m[1].toUpperCase();
+          const targetObjects = m[2].trim();
+          const targetRoles = m[3].toLowerCase();
+          const targetsClient = /\b(anon|authenticated)\b/.test(targetRoles);
+          if (!targetsClient) continue;
+
+          const isAllTables = /\bALL\s+TABLES\s+IN\s+SCHEMA\b/i.test(targetObjects);
+          const mentionsTable = tableMatchRe.test(targetObjects);
+
+          if (isAllTables || mentionsTable) {
+            hits.push({
+              file: r,
+              line: 0,
+              text: `Migration grants ${privs.trim()} on ${isAllTables ? targetObjects : 'admin_inbox_seen'} to client role: ${m[3].trim()}`,
+            });
+          }
         }
       }
       return hits;
