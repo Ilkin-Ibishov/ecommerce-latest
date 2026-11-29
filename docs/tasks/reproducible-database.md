@@ -1,6 +1,6 @@
 # One command builds the database from the repository
 
-Status: active — next phase (orchestrator, 2026-11-29). Awaiting the owner's approval of §4 and §9.
+Status: active — next phase. Owner approved §4 (squash to a baseline) on 2026-11-29; §9 actions 2–3 pending.
 
 Spec, 2026-11-29. Written by the architect.
 
