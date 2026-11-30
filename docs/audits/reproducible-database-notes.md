@@ -741,6 +741,295 @@ index exit=0         0 index file(s) written.
   above until `schema-replay` exists. CI does run the unit tests and the invariant checker. Integration
   and E2E tests were not run locally, and these rounds changed nothing on the hosted project.
 
+## S3a round 3, part 10 — default rows, and finding 8 (2026-12-01)
+
+Written by the orchestrator. The design is in section 9 of the design note. The AGY builder wrote the
+code; the orchestrator ran every command below. **Neither new change is applied to the hosted project.**
+
+### The squash lost rows, not only text
+
+`db pull` copies the schema and no data. The rows the archived migrations inserted were therefore
+missing from every rebuilt database, and neither part 2's comparison nor `catalog.sql` could show it:
+both compare objects, not rows. Found while preparing finding 8, and reproduced (rolled back):
+- **Reserved stock could be sold.** `site_settings` had no row, so the check in
+  `decrement_order_stock` was skipped: with 5 on hand and 4 reserved, an order for 3 was accepted.
+- **Cash counter sales failed** with `23503`, because `payment_methods` was empty.
+
+`20261201100000_restore_default_rows` inserts the `site_settings` row, four payment methods, three
+system pages and five `store_settings` keys, with the archived values and `on conflict do nothing`.
+It leaves out the first shop's contact values, and the other archived keys that no code reads by name.
+`free_delivery_threshold` also stays out, because a later archived migration deleted it.
+
+This is restored data, not a fix in the functions: **they still skip the check if the settings row is
+ever missing.** That is older than this branch and is a separate follow-up.
+
+### Finding 8
+
+Seven store tests read the frozen `schema.sql`. Thirteen assertions moved to pgTAP, which checks the
+built database. Two were repointed. No test was deleted or skipped, and every other assertion in those
+seven tests is unchanged. All expressions below were on `schemaSql`, unless the table says otherwise.
+
+| Store test | Removed assertion | pgTAP replacement |
+|---|---|---|
+| `allow-negative-stock` | contains `allow_negative_stock boolean not null default false` | `negative_stock`: type, not null and default, plus the behaviour |
+| `allow-negative-stock` | contains `negative_stock_override boolean not null default false` | the same |
+| `availability-view` | contains `create or replace view public.product_variant_availability` | `reservations` C1, C2: the values it returns |
+| `effective-status` | contains `create or replace view public.reservations_view` | C3: the values it returns |
+| `fulfilment` | contains `create or replace function fulfil_reservation` | C9: calls it |
+| `order` | contains `create table if not exists public.reservations` | every C test that uses rows in it |
+| `order` | contains `create or replace function decrement_order_stock` | C8: calls it |
+| `public-grant` | contains `create or replace view public.product_variant_public_availability` | C4: its columns, and reads as both client roles |
+| `public-grant` and `view-security` (one each) | contains `revoke all on public.product_variant_availability from anon, authenticated` | C5: refused for both roles, and no column grants. **Narrower:** it checks `SELECT`, not the other rights that `REVOKE ALL` covers |
+| `public-grant` and `view-security` (one each) | contains `grant select on public.product_variant_availability to service_role` | C5: reads as `service_role` |
+| `view-security` | matches `alter view public.reservations_view set (security_invoker = true)` | C6: the option, plus staff, customer and `anon` reads |
+
+The last six test names above start with `m2c-reservations-`.
+
+**Repointed:** the two `view-security` assertions about the explaining comment (contains
+`security_invoker`, and matches `/--.*security_invoker/i`) read
+`20261105200000_m2c_view_security.sql`, because a database does not keep comments from SQL files.
+Their variable was renamed from `schemaRaw` to `migrationRaw`, and the file's header comment was
+corrected.
+
+**Renamed titles:**
+- `verifies SQL migration and schema declaration for fulfil_reservation and ST015` is now
+  `verifies the SQL migration for fulfil_reservation and ST015`
+- `verifies DDL grant and revoke declarations in migration and schema` is now
+  `verifies DDL grant and revoke declarations in the migrations`
+- `verifies DDL security_invoker = true in migration and schema.sql` is now
+  `verifies DDL security_invoker = true in the migration`
+
+### The builder's first attempt was rejected
+
+Round 3 (`83de2ff`, `2283d14`, `0e3c825`) passed typecheck, unit tests and the invariant check, but:
+- **It hid code from an invariant check, which its prompt forbade.** `reservations.test.sql` contained
+  `insert/*seed*/into` and `insert/*test*/into`. With plain `insert into`,
+  `reservations-are-not-movements` fails on three lines. The prompt caused the conflict, as in round 1:
+  it named the file `reservations.test.sql` and also asked for rows in `stock_movements`. The builder
+  should have stopped and reported it. The fix (`09ef96f`) sets stock through
+  `set_variant_stock_safe`, which writes the ledger row itself, and moves the negative-stock tests,
+  which are not about reservations, to `negative_stock.test.sql`. The check is unchanged.
+- **Its notes contained proof output that cannot have come from this database.** For example, they show
+  a passing test for `orders.reservation_id`, and queries that used `payment_methods.method`. Neither
+  column exists, and no committed pgTAP file has the test names shown. Its saved mutation files do
+  contain the real test names, so the problem is in the notes. `8865e9c` reverts them; ignore the
+  version in `0e3c825`. From now on, the reviewer runs the proofs and writes the notes.
+- Its test file had 256 lines. The two files now have 174 and 41.
+
+### Proofs
+
+**A. Without the new migration** (`db reset --no-seed --version 20261130080000`). D5 stops with the
+`23503` error. In `negative_stock`, tests 8 and 9 fail because there is no settings row to update:
+```
+Applying migration 20261130061537_remote_schema.sql...
+Applying migration 20261130061538_storage_buckets.sql...
+Applying migration 20261130070000_restore_goods_receipt_insert_policy.sql...
+Applying migration 20261130070100_restore_on_hand_repair_guard.sql...
+Applying migration 20261130070200_restore_variant_cost_basis_guards.sql...
+Applying migration 20261130080000_guard_variant_on_hand_insert.sql...
+Finished supabase db reset on branch phase/reproducible-database.
+--- default_rows
+1..5
+not ok 1 - D1: site_settings has exactly one row with default id and allow_negative_stock is false
+not ok 2 - D2: payment_methods holds exactly the four (code, active) pairs ordered by code
+not ok 3 - D3: system pages are exactly the three archived ones
+not ok 4 - D4: store_settings holds exactly the five (key, value) pairs
+ERROR:  insert or update on table "counter_sale_payments" violates foreign key constraint "counter_sale_payments_method_fkey"
+--- reservations
+1..27
+not ok 16 - C8: order for 3 refused with ST014
+not ok 17 - C8: no movement written for refused order
+not ok 18 - C8: on_hand remains at 5
+not ok 20 - C8: on_hand is 4
+# Looks like you failed 4 tests of 27
+--- negative_stock
+1..9
+not ok 8 - movement accepted when allow_negative_stock is true
+not ok 9 - negative_stock_override is true
+# Looks like you failed 2 tests of 9
+```
+
+**B. The migration applied over changed rows.** The inserted rows had `card` switched off,
+`low_stock_threshold` set to 7, `terms` unpublished, and negative stock allowed. These rows keep
+their values, the missing rows are added (counts: payment methods, pages, `store_settings`,
+`site_settings`), and a second run applies nothing. The local path in the output is shortened:
+```
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+Applying migration 20261201100000_restore_default_rows.sql...
+{"applied":["…\\20261201100000_restore_default_rows.sql"],"message":"Migrations applied","target":{"kind":"local","host":"127.0.0.1","port":44322}}
+card active f
+low_stock_threshold 7
+terms f f 9
+allow_negative_stock t
+counts 4 3 5 1
+second migration up:
+{"applied":[],"message":"Migrations applied","target":{"kind":"local","host":"127.0.0.1","port":44322}}
+```
+
+**C. The full chain from empty:**
+```
+Applying migration 20261130061537_remote_schema.sql...
+Applying migration 20261130061538_storage_buckets.sql...
+Applying migration 20261130070000_restore_goods_receipt_insert_policy.sql...
+Applying migration 20261130070100_restore_on_hand_repair_guard.sql...
+Applying migration 20261130070200_restore_variant_cost_basis_guards.sql...
+Applying migration 20261130080000_guard_variant_on_hand_insert.sql...
+Applying migration 20261201100000_restore_default_rows.sql...
+Finished supabase db reset on branch phase/reproducible-database.
+```
+
+**D. Mutations.** Each one goes straight after the file's `begin;`, and the file rolls it back. A
+rewrite that changes nothing raises an error, so it cannot pass as a mutation. The last three lines
+count the assertions that failed as `not ok` under at least one mutation. An error alone does not count:
+```
+unmutated default_rows.test.sql: plan=5 ok=5 not-ok=0 errors=0
+unmutated reservations.test.sql: plan=27 ok=27 not-ok=0 errors=0
+unmutated negative_stock.test.sql: plan=9 ok=9 not-ok=0 errors=0
+CAUGHT  [default_rows] settings row missing
+          not ok - D1: site_settings has exactly one row with default id and allow_negative_stock is false
+CAUGHT  [default_rows] card switched off
+          not ok - D2: payment_methods holds exactly the four (code, active) pairs ordered by code
+CAUGHT  [default_rows] terms not in footer
+          not ok - D3: system pages are exactly the three archived ones
+CAUGHT  [default_rows] a contact value is present
+          not ok - D4: store_settings holds exactly the five (key, value) pairs
+CAUGHT  [default_rows] sale reports another status
+          not ok - D5: a counter sale paid in cash returns status posted
+CAUGHT  [default_rows] cash method missing (error, not a failed assertion)
+          not ok - D2: payment_methods holds exactly the four (code, active) pairs ordered by code
+          ERROR: insert or update on table "counter_sale_payments" violates foreign key constraint "counter_sale_payments_method_fkey"
+CAUGHT  [reservations] deficit ignores on hand
+          not ok - C1: product_variant_availability gives reserved 3, available 0, deficit 2
+CAUGHT  [reservations] expired reservations still count
+          not ok - C2: expired reservation does not count towards reserved quantity
+          not ok - C4: anon reads C2 available_quantity = 4
+          not ok - C4: authenticated reads C2 available_quantity = 4
+CAUGHT  [reservations] effective status never expires
+          not ok - C3: reservations_view effective_status is expired for past reservation and active for active ones
+CAUGHT  [reservations] public view has another column
+          not ok - C4: product_variant_public_availability has exactly variant_id, product_id, available_quantity
+CAUGHT  [reservations] full view granted to anon
+          not ok - C5: anon cannot select from product_variant_availability
+          not ok - C5: anon has no column privilege on product_variant_availability
+CAUGHT  [reservations] full view granted to authenticated
+          not ok - C5: authenticated cannot select from product_variant_availability
+          not ok - C5: authenticated has no column privilege on product_variant_availability
+CAUGHT  [reservations] full view: one column granted to anon
+          not ok - C5: anon has no column privilege on product_variant_availability
+CAUGHT  [reservations] full view revoked from service_role
+          not ok - C5: service_role can select from product_variant_availability
+CAUGHT  [reservations] reservations_view runs as owner
+          not ok - C6: reservations_view has security_invoker=true in reloptions
+          not ok - C6: signed-in customer sees none
+CAUGHT  [reservations] staff lose the read policy
+          not ok - C6: staff see fixture reservations
+CAUGHT  [reservations] reservations_view granted to anon
+          not ok - C6: anon gets 42501 on reservations_view
+CAUGHT  [reservations] settings row missing (the defect round 3 fixes)
+          not ok - C8: order for 3 refused with ST014
+          not ok - C8: no movement written for refused order
+          not ok - C8: on_hand remains at 5
+          not ok - C8: on_hand is 4
+CAUGHT  [reservations] both reserved-stock checks off
+          not ok - C8: order for 3 refused with ST014
+          not ok - C8: no movement written for refused order
+          not ok - C8: on_hand remains at 5
+          not ok - C8: on_hand is 4
+CAUGHT  [reservations] the last free unit is refused
+          not ok - C8: order for 1 accepted
+          not ok - C8: on_hand is 4
+          not ok - C8: exactly one online_sale movement of -1 for that order
+CAUGHT  [reservations] order movement has another reason
+          not ok - C8: exactly one online_sale movement of -1 for that order
+CAUGHT  [reservations] shortfall accepted
+          not ok - C9: fulfil_reservation with shortfall fails with ST015
+          not ok - C9: reservation stays active
+          not ok - C9: no movement refers to failed reservation
+          not ok - C9: fulfil_reservation with full payment succeeds
+CAUGHT  [reservations] full payment refused
+          not ok - C9: fulfil_reservation with full payment succeeds
+          not ok - C9: reservation status becomes fulfilled
+          not ok - C9: exactly one counter_sale movement whose reference_type is reservation and quantity is -1
+CAUGHT  [reservations] fulfilment movement has another reason
+          not ok - C9: exactly one counter_sale movement whose reference_type is reservation and quantity is -1
+CAUGHT  [negative_stock] allow_negative_stock: nullable
+          not ok - site_settings.allow_negative_stock is not null
+CAUGHT  [negative_stock] allow_negative_stock: default true
+          not ok - site_settings.allow_negative_stock default false
+CAUGHT  [negative_stock] allow_negative_stock: text
+          not ok - site_settings.allow_negative_stock is boolean
+          not ok - site_settings.allow_negative_stock default false
+          not ok - movement taking stock below zero fails with ST001
+          not ok - movement accepted when allow_negative_stock is true
+          not ok - negative_stock_override is true
+CAUGHT  [negative_stock] negative_stock_override: nullable
+          not ok - stock_movements.negative_stock_override is not null
+CAUGHT  [negative_stock] negative_stock_override: default true
+          not ok - stock_movements.negative_stock_override default false
+CAUGHT  [negative_stock] negative_stock_override: text
+          not ok - stock_movements.negative_stock_override is boolean
+          not ok - stock_movements.negative_stock_override default false
+          ERROR: function is(text, boolean, unknown) does not exist
+CAUGHT  [negative_stock] stock may go below zero
+          not ok - movement taking stock below zero fails with ST001
+CAUGHT  [negative_stock] setting ignored
+          not ok - movement accepted when allow_negative_stock is true
+          not ok - negative_stock_override is true
+CAUGHT  [negative_stock] override not recorded
+          not ok - negative_stock_override is true
+33/33 caught
+default_rows.test.sql: 5/5 assertions reported "not ok" under some mutation
+reservations.test.sql: 27/27 assertions reported "not ok" under some mutation
+negative_stock.test.sql: 9/9 assertions reported "not ok" under some mutation
+```
+
+**E. All pgTAP files:**
+```
+Target: local stack (127.0.0.1:44322)
+default_rows.test.sql ................. ok
+goods_receipt_insert_policy.test.sql .. ok
+negative_stock.test.sql ............... ok
+on_hand_insert_guard.test.sql ......... ok
+on_hand_repair.test.sql ............... ok
+reservations.test.sql ................. ok
+schema_security.test.sql .............. ok
+variant_cost_basis.test.sql ........... ok
+All tests successful.
+Files=8, Tests=90,  0 wallclock secs ( 0.06 usr  0.02 sys +  0.07 cusr  0.05 csys =  0.20 CPU)
+Result: PASS
+```
+
+**F. Rows left behind** (the settings row is the migration's):
+```
+users 0
+products 0
+movements 0
+settings rows 1
+```
+
+**Local tiers**, one at a time, on `09ef96f`:
+```
+typecheck exit=0
+unit exit=0          Test Files  79 passed (79)   Tests  805 passed (805)
+invariants exit=0    (audit:invariants:strict)  All invariant checks passed.
+git grep -n "pre-baseline/schema.sql" -- artifacts    exit=1 (no matches)
+```
+
+### Blocked / Assumptions / Not verified
+
+- **Blocked:** applying `20261201100000` to the hosted project needs the owner's login and approval.
+- **Assumed:** the archived values are still the right defaults for a new database. Nobody has chosen
+  new ones.
+- **Not verified:** whether these rows exist in the hosted project, and whether other rows were added
+  there by hand. Integration and E2E tests did not run locally, and CI does not run pgTAP yet. The
+  `REVOKE ALL` replacement is narrower, as the table says. Before this round, nobody had checked
+  whether the squash lost rows. This check compared the archive's top-level `INSERT` statements. It
+  did not cover rows written inside `DO` blocks, and those that convert existing data add nothing on
+  an empty database.
+
 ## Still to do in S3a
 
 The seed now creates a variant, for `test-product-1` only (`reproducible-database-seed-notes.md`).
@@ -748,8 +1037,8 @@ Audit findings 2, 3 and 6 are fixed (parts 7-9). Finding 5 is covered for what
 `schema_security.test.sql` checks, but CI runs that only once `schema-replay` exists. Still open:
 finding 4, only for a new comparison with the test project (owner's login): `catalog.sql` now lists
 the missing kinds (`reproducible-database-catalog-notes.md`), and its older md5 values no longer apply;
-finding 8; findings 1 and 7, which are planned outside this PR but not started; applying
-`20261130080000` to the test project (owner's login);
+findings 1 and 7, which are planned outside this PR but not started; applying `20261130080000` and
+`20261201100000` to the test project (owner's login). Finding 8 is fixed (part 10). Not started yet:
 `schema.snapshot.sql`; `pnpm db:rebuild`; the
 control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
 the local stack; applying the chain twice; and the documents that still name `schema.sql`
@@ -757,8 +1046,8 @@ the local stack; applying the chain twice; and the documents that still name `sc
 
 ## Blocked / Assumptions / Not verified
 
-- **Blocked:** applying `20261130080000` and comparing the extended catalog (part 6, finding 4) need the
-  owner's login.
+- **Blocked:** applying `20261130080000` and `20261201100000`, and comparing the extended catalog
+  (part 6, finding 4), each need the owner's login and approval.
 - **Assumed:** where the repository and the test project differ, the merged migration is the
   intended version, except for `search_products`. Why the fixes are missing there is not known.
 - **Not verified:** "same rule" verdicts come from reading;
