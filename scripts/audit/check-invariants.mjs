@@ -128,13 +128,30 @@ checks.push(
         const ts = /^supabase\/migrations\/(\d{14})/.exec(r)?.[1];
         return Boolean(ts && ts >= '20261130061537');
       };
-      const ddlPat = /\b(?:create\s+(?:(?:temp|temporary|unlogged|unique)\s+)*(?:table|index|schema|sequence|extension|type|domain)\s+(?:concurrently\s+)?if\s+not\s+exists|(?:drop|alter)\s+(?:(?:\w+)\s+){1,3}if\s+exists|add\s+(?:column\s+)?if\s+not\s+exists)\b/gi;
-      const catPat = /\bif\s+(?:not\s+)?exists\s*\(\s*select\b([^;()]+?)\bfrom\s+([^\s,;()]+)/gi;
+      const ddlPat = /\b(?:(?:create|drop|alter)\s+(?:\w+\s+){1,4}|add\s+(?:\w+\s+){0,4})if\s+(?:not\s+)?exists\b/gi;
+      const catPat = /\bif\s+(?:not\s+)?exists\s*\(\s*select\b((?:(?!\bselect\b)[^;])+?)\bfrom\s+([^\s,;()]+)/gi;
+      const stripLineComment = (line) => {
+        let inString = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === "'") {
+            if (inString) {
+              if (line[i + 1] === "'") i++;
+              else inString = false;
+            } else {
+              inString = true;
+            }
+          } else if (ch === '-' && !inString && line[i + 1] === '-') {
+            return line.slice(0, i);
+          }
+        }
+        return line;
+      };
       const hits = [];
       for (const { file, text } of files) {
         const r = rel(file);
         if (!isTargetMigration(r)) continue;
-        const stripped = text.split('\n').map((l) => l.replace(/--.*$/, '')).join('\n');
+        const stripped = text.split('\n').map(stripLineComment).join('\n');
         const lines = text.split('\n');
         const fileHits = [];
         for (const m of stripped.matchAll(ddlPat)) {
@@ -142,7 +159,8 @@ checks.push(
           fileHits.push({ file: r, line: lineNum, text: lines[lineNum - 1].trim().slice(0, 140) });
         }
         for (const m of stripped.matchAll(catPat)) {
-          if (/^(?:pg_|pg_catalog\.|information_schema\.)/i.test(m[2])) {
+          const table = m[2].replace(/"/g, '');
+          if (/^(?:pg_|pg_catalog\.|information_schema\.)/i.test(table)) {
             const lineNum = stripped.slice(0, m.index).split('\n').length;
             fileHits.push({ file: r, line: lineNum, text: lines[lineNum - 1].trim().slice(0, 140) });
           }
