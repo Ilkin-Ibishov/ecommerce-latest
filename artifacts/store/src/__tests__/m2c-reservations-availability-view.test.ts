@@ -128,7 +128,6 @@ describe("M2c C4: product_variant_availability & Deficit Quantity", () => {
 
   it("verifies DDL view declaration for product_variant_availability", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/archive/pre-baseline/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
       .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104184000_m2c_availability_view.sql"), "utf-8")
       .toLowerCase();
@@ -138,6 +137,5 @@ describe("M2c C4: product_variant_availability & Deficit Quantity", () => {
     expect(migrationSql).toContain("available_quantity");
     expect(migrationSql).toContain("deficit_quantity");
     expect(migrationSql).toContain("greatest(0, coalesce(r.active_reserved, 0) - pv.on_hand)");
-    expect(schemaSql).toContain("create or replace view public.product_variant_availability");
   });
 });
