@@ -13,16 +13,15 @@ It is not ready in three ways that decide the order of work:
 
 1. **No production exists**, and the database cannot be rebuilt from the repository alone
    (`docs/knowledgebase/supabase-projects.md`). Nothing can be sold until store #1 runs in production.
-2. **Every store is its own stack** — its own Supabase project, Railway API and Vercel storefront
-   (`docs/tasks/store-provisioning.md` §1). That makes each sign-up cost money and ~10–15 minutes of
-   provisioning, so an *instant, free, anonymous* sign-up button would pay for every spam account.
+2. **The code serves one store per stack.** On 2026-11-30 the owner chose the shared model before
+   first production (`docs/tasks/shared-multi-tenancy.md`): one database and one deployment for
+   every store. Its spec is approved; it is not built.
 3. **No price and no signed customer** (`docs/STATUS.md`, "Open — business"). A sign-up page sells a
    price; there is none yet.
 
-**Recommendation: build the button now, but put a human approval behind it until shared
-multi-tenancy exists.** The shop owner sees a self-serve flow; the platform owner approves each new
-store with one click, and provisioning runs automatically. Instant self-serve comes when the
-economics allow it (§7, phase 3).
+**Order (owner, 2026-11-30): rebuildable database → shared multi-tenancy → first production store →
+homepage.** An approval step can stay at first, as a guard against spam and fraud rather than cost.
+The owner accepted that this delays the first store.
 
 ## 2. Who it is for
 
@@ -61,8 +60,8 @@ mobile app (`docs/tasks/mobile-app.md`, not built), templates/themes (one design
 
 - A **"New store requests"** queue in the platform console: request details, phone verified, a
   duplicate check (same phone or similar name), **Approve** / **Reject**.
-- **Approve** runs provisioning (`docs/tasks/store-provisioning.md`, the CLI's steps behind the
-  `/platform/stores/provision` endpoint that spec defers) and shows each step's status.
+- **Approve** runs the resumable store creation of `docs/tasks/shared-multi-tenancy.md` §6 and shows
+  each step's status.
 - Existing control-plane tools then apply: plans, invoices, grace periods, suspension, offboarding,
   impersonation for support.
 
@@ -74,7 +73,7 @@ Costs from `docs/tasks/store-provisioning.md` §10 (list prices, 2026-11-25; 1 U
 |---|---|
 | Platform fixed: Supabase Pro + Vercel Pro + Railway Pro | ≈ $65 ≈ 110 AZN |
 | Each additional store, isolated model: Supabase compute + Railway usage | ≈ $12–15 ≈ 20–25 AZN |
-| Each additional store, shared multi-tenancy (later) | close to 0 until load grows |
+| Each additional store, shared model (chosen 2026-11-30) | no separate stack; usage grows with load, not measured |
 | Owner's time per new store today (manual setup) | about one day (`store-provisioning.md` §1) |
 
 **Price hypothesis — to be tested with the design partner, not published yet:**
@@ -85,37 +84,36 @@ Costs from `docs/tasks/store-provisioning.md` §10 (list prices, 2026-11-25; 1 U
 | Biznes | 99 | store + counter till + warehouse | 2 points, 2 000 products, 5 staff |
 | Pro | 179 | several points, priority support | higher limits, own domain set up for you |
 
-Yearly payment: two months free. Break-even on infrastructure alone, isolated model:
-**4–5 stores on Start** (110 ÷ (49 − 20…25)) or **2 on Biznes** (110 ÷ (99 − 20…25)); corrected
-2026-11-30 from "3 on Start". The real cost is support and onboarding time — measure it from
+Yearly payment: two months free. Break-even on infrastructure alone, shared model at list prices
+and before usage: **3 stores on Start** (110 ÷ 49) or **2 on Biznes** (110 ÷ 99). The isolated model
+needs 4–5 and 2. Development and support time are in neither figure. The real cost is support and onboarding time — measure it from
 store #1 (§8) before lowering any price.
 
 ## 6. Tenancy model — the decision that drives everything else
 
-| | Isolated (today) | Shared (roadmap item 26) |
+| | Isolated (current code) | Shared (chosen 2026-11-30, not built) |
 |---|---|---|
-| Cost per store | ≈ 20–25 AZN/month | ≈ 0 |
-| Time to create a store | 10–15 min, automated by the provisioning CLI | seconds (a row) |
-| A free trial | costs money every time | costs nothing |
+| Cost per store | ≈ 20–25 AZN/month | no separate stack; usage only |
+| Time to create a store | 10–15 min (estimate; the CLI is not built) | no infrastructure to create; not measured |
+| A free trial | needs a stack every time | usage only |
 | Schema change | applied to N databases | applied once |
-| Isolation | strong, by construction | by RLS; one policy mistake exposes every shop |
+| Isolation | strong, by construction | by RLS, composite keys and tests; one mistake can affect several shops |
 | Effort | the CLI (one phase) | "Very High" — every table, route and auth path |
 
-**Recommendation:** stay isolated until **8–10 paying stores** (the roadmap's own threshold). The
-approval step makes the isolated model safe for sign-ups. Start the shared-tenancy spec when the
-eighth store is signed, not before.
+**Decision (owner, 2026-11-30): shared, before first production.** This replaces the 8–10 store
+threshold. With no production store, there is no live store to migrate. The cost is a later launch
+and a security boundary that must pass the spec's isolation tests and independent review first.
 
 ## 7. Phases and the gate each must pass
 
 | Phase | What ships | Gate to start the next |
 |---|---|---|
-| **0. First production** | Reproducible database (the "S3" work); provisioning CLI; production control plane; store #1 (the design partner) live; a signed agreement and a price | Store #1 has sold for 30 days; support hours per week measured |
-| **1. Homepage + approved sign-up** | Platform homepage and pricing; the sign-up flow of §3; request queue and Approve button of §4; terms of service and privacy policy | Two stores created from requests with no manual fix (the provisioning spec's own gate); 3–5 paying |
+| **0. First production** | Reproducible database (S3a, S3b); shared multi-tenancy T0–T5 and its security review; production control plane; store #1 (the design partner) live; a signed agreement and a price | Store #1 has sold for 30 days; support hours per week measured |
+| **1. Homepage + approved sign-up** | Platform homepage and pricing; the sign-up flow of §3; request queue and Approve button of §4; terms of service and privacy policy | Two stores created from requests with no manual fix; 3–5 paying |
 | **2. Billing that runs itself** | Invoices sent automatically by WhatsApp; bank transfer or local card acquiring for the subscription; automatic suspension after grace | Trial → paid conversion measured over 10+ sign-ups |
-| **3. Instant self-serve** | Shared multi-tenancy, or approval removed for verified phones; live progress screen | — |
+| **3. Instant self-serve** | Approval removed for verified phones if abuse is low; live progress screen | — |
 
-Phase 0 is the critical path. The homepage is worth little while no store runs in production, and
-the provisioning CLI cannot run until the database can be rebuilt from the repository.
+Phase 0 is the critical path: first a database that can be rebuilt, then the shared model on top.
 
 ## 8. How we will know it works
 
@@ -126,7 +124,7 @@ the provisioning CLI cannot run until the database can be rebuilt from the repos
 | Go-live → first order | ≤ 7 days |
 | Trial → paid | ≥ 40 % |
 | Monthly churn of paying stores | ≤ 5 % |
-| Infrastructure cost per store | ≤ 25 AZN |
+| Infrastructure cost per store | measure on the shared stack, then set |
 | Support time per store per month | measure on store #1; it sets the real price floor |
 
 ## 9. Risks
@@ -135,8 +133,9 @@ the provisioning CLI cannot run until the database can be rebuilt from the repos
 |---|---|
 | Building the platform before anyone pays | Phase 0 gate: a signed design partner and a price before phase 1 starts |
 | Spam or fraudulent shops under our domain | OTP-verified phone, one request per phone, manual approval, terms with a takedown clause; suspension exists in the control plane |
-| A shared credential reaches every shop | `APP_ROLE=store` and fresh per-store secrets (`store-provisioning.md` §3–4); the OTP bypass of #45 shows why checks belong in the smoke test |
-| Migrations drift across N isolated databases | One replay command for all stores, run by CI; a reason to move to shared tenancy at 8–10 stores |
+| One flaw or leaked key reaches several shops | Database-enforced store boundary, narrow service-role use, two-store tests on every route and an independent review (`shared-multi-tenancy.md` §4, §8) |
+| A shop owner reads another shop admin's sign-in code | One account per store and phone (`shared-multi-tenancy.md` §4.1) |
+| A restore rewinds every shop, or an outage stops them all | Single-store restore and export tested before the first paying store; per-store quotas |
 | Provider terms or prices change | Recheck at launch (`store-provisioning.md` §12); keep the price above cost × 2 |
 | Personal data of shop customers | Privacy policy and data-processing terms before phase 1; legal review of Azerbaijani personal-data law — not done |
 | No online payment | Cash on delivery and bank transfer at first; local card acquiring is phase 2, chosen from what Azerbaijani banks offer |
@@ -149,8 +148,8 @@ the provisioning CLI cannot run until the database can be rebuilt from the repos
    waiting screen).
 4. **The legal entity** that signs contracts and issues invoices.
 5. **Trial:** 14 days from go-live (recommended), or another length, or none (paid first month).
-6. **Confirm the order:** phase 0 before the homepage (recommended), or build the homepage now in
-   parallel as a lead-collection page only (no provisioning behind it).
+6. **Launch delay: accepted 2026-11-30.** The first real store waits for the shared model and its
+   security review. Still open: whether to build a lead-collection homepage in parallel.
 
 ## 11. Not verified / assumptions
 
@@ -160,5 +159,6 @@ the provisioning CLI cannot run until the database can be rebuilt from the repos
 - The exchange rate is taken as 1.70 AZN per USD.
 - The auth-hardening spec (slices S1, S3) that `store-provisioning.md` depends on is not in this
   repository; nor is `.kiro/specs/shared-multi-tenancy/requirements.md`, which the roadmap cites.
-  Both have to be found or rewritten before phase 0 and phase 3.
+  `reproducible-database.md` (S3) and `shared-multi-tenancy.md` now replace S3 and that file. S1 is
+  still missing; two messaging specs depend on it.
 - Infrastructure prices are the provisioning spec's 2026-11-25 list prices, not quotes.

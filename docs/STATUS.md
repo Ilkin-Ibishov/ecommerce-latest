@@ -53,9 +53,10 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Waiting on the owner
 
-0. **`docs/tasks/reproducible-database.md` §9:** the test project's connection string (run the
-   dump yourself, or store it as the GitHub secret `SUPABASE_DB_URL`) and Docker Desktop for local
-   runs. §4 (squash to a baseline) approved 2026-11-29.
+0. **S3a design note, draft PR #51: approval needed.** It is next to build.
+   `reproducible-database.md` §4 is approved; §9 still needs the owner's database access, kept from
+   agents, and Docker Desktop. `docs/tasks/shared-multi-tenancy.md` (approved 2026-11-30) starts
+   after S3a and S3b; its T0 result returns for review, and T4 needs the platform domain.
 1. **Staff recording the delivery fee** (spec's wording) needs staff to read orders — names, phones,
    addresses, totals. Staff provisioning keeps orders admin-only. Yes/no.
 2. **`AnnouncementBar`** content once its 100 AZN message goes (recommendation on record in

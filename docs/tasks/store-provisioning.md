@@ -1,6 +1,6 @@
 # One command creates a new store
 
-Status: deferred — backlog (owner request, 2026-11-25). Hard prerequisite: the reproducible-database work (auth-hardening slice S3). Owner decisions taken (§10).
+Status: deferred — do not build as written: the owner chose the shared model on 2026-11-30 (`shared-multi-tenancy.md`). Kept for reusable parts; rewrite after T0.
 
 Spec, 2026-11-25. Written by the architect.
 
