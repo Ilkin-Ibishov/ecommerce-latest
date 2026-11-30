@@ -15,13 +15,13 @@ It is not ready in three ways that decide the order of work:
    (`docs/knowledgebase/supabase-projects.md`). Nothing can be sold until store #1 runs in production.
 2. **The code serves one store per stack.** On 2026-11-30 the owner chose the shared model before
    first production (`docs/tasks/shared-multi-tenancy.md`): one database and one deployment for
-   every store. It is not built, and its spec awaits approval.
+   every store. Its spec is approved; it is not built.
 3. **No price and no signed customer** (`docs/STATUS.md`, "Open — business"). A sign-up page sells a
    price; there is none yet.
 
 **Order (owner, 2026-11-30): rebuildable database → shared multi-tenancy → first production store →
 homepage.** An approval step can stay at first, as a guard against spam and fraud rather than cost.
-This delays the first store; §10 asks the owner to confirm that.
+The owner accepted that this delays the first store.
 
 ## 2. Who it is for
 
@@ -148,8 +148,8 @@ Phase 0 is the critical path: first a database that can be rebuilt, then the sha
    waiting screen).
 4. **The legal entity** that signs contracts and issues invoices.
 5. **Trial:** 14 days from go-live (recommended), or another length, or none (paid first month).
-6. **Confirm the launch delay:** the first real store waits for the shared model and its security
-   review. A homepage that only collects leads could be built in parallel.
+6. **Launch delay: accepted 2026-11-30.** The first real store waits for the shared model and its
+   security review. Still open: whether to build a lead-collection homepage in parallel.
 
 ## 11. Not verified / assumptions
 

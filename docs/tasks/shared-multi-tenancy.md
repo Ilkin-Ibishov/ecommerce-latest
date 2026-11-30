@@ -1,6 +1,6 @@
 # One database and one deployment serve every store
 
-Status: deferred — starts after S3a and S3b of `reproducible-database.md`. Owner chose the shared model before first production (2026-11-30); §4 and §10 await approval.
+Status: deferred — starts after S3a and S3b of `reproducible-database.md`. Owner approved §4 and §10 items 1–3 on 2026-11-30, the later launch included; the T0 result returns for review, and the platform domain (§10.4) is needed by T4.
 
 Spec, 2026-11-30. Written by the architect.
 
