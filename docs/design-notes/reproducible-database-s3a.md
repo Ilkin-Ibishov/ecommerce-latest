@@ -132,6 +132,8 @@ PostgREST `POST /rest/v1/rpc/post_counter_sale` with the anon key must answer `4
 - Not verified: whether `db pull` emits `CREATE EXTENSION` for `pg_trgm` and `unaccent` in
   `public`; the CLI's exact `-x` service names; whether the local stack's image is Postgres 17.x;
   the job's time with image pulls. Each is a line in the notes.
-- File length: `rebuild.mjs` and the workflow stay under 200 lines; the baseline and the snapshot
+- File length: `20261130070200_restore_variant_cost_basis_guards.sql` (223 lines, added in round 1)
+  holds one function, which Postgres replaces only as a whole;
+  `rebuild.mjs` and the workflow stay under 200 lines; the baseline and the snapshot
   are generated and exempt by nature — said here as the rule asks.
 - Tests deleted, renamed or weakened: none planned; fifteen repointed (§5).

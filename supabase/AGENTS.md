@@ -30,6 +30,8 @@ Some tables in this schema are append-only ledgers. For those:
 - An opening-balance row needs a defensible timestamp, actor and cost basis. Say what you chose.
 
 ## Before you finish
+- Test database behaviour with pgTAP in `supabase/tests/` (`pnpm exec supabase test db`, local
+  stack). A TypeScript copy of a function's logic does not test the function.
 - Apply the migration locally and confirm the app still boots.
 - If the schema changed in a way the OpenAPI spec describes, regenerate:
   `pnpm --filter @workspace/api-spec run codegen`.

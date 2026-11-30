@@ -127,7 +127,7 @@ function is missing. The rest:
 |---|---|---|
 | policy `GoodsReceipts: staff draft insert` | Live lacks `posted_by IS NULL AND posted_at IS NULL AND transaction_id IS NULL`. **Reproduced locally:** a staff user inserted a draft with all three set; a customer was refused | **Restore the tracked version** |
 | `trg_guard_variant_on_hand_update` | Live ignores `inventory.allow_on_hand_repair`. **Reproduced locally:** `rebuild_on_hand` fails on a wrong `on_hand`, so the repair tool does not work | **Restore the tracked version** |
-| `recompute_variant_cost` | Live lacks the negative-basis clamp and zero-division guard (`20261104170000`). Read, not reproduced | **Restore the tracked version** |
+| `recompute_variant_cost` | Live lacks the negative-basis clamp and zero-division guard (`20261104170000`). Reproduced in part 3 | **Restore the tracked version** |
 | `search_products` | Live uses prefix search on `products.search_vector`; the knowledge base already calls it the newer version | Keep live |
 | policies `Pages: admin all`, `Stocktakes: staff draft update`, `store_settings` admin write | Same rule, written differently (`is_admin()` or its inline form; `NOT … IS DISTINCT FROM`; qualified names) | Keep live |
 | policy `comments_own_insert` | Not in the baseline; `Comments: own insert` applies the same rule (own row, `approved = false`) | Keep live |
@@ -149,19 +149,84 @@ rebuild_on_hand             ERROR: Direct update of product_variants.on_hand is 
 after both rollbacks        users 0, products 0, receipts 0
 ```
 
+## S3a round 1, part 3 — the three restoring migrations (2026-11-30)
+
+The owner approved restoring them. The function text is copied from the archived migrations, not
+retyped; only the guard's schema name was added.
+
+| Migration | Restores | From |
+|---|---|---|
+| `20261130070000_restore_goods_receipt_insert_policy` | the policy's three conditions | `20261104100000` |
+| `20261130070100_restore_on_hand_repair_guard` | the guard that lets `rebuild_on_hand` work | `20261104110000` |
+| `20261130070200_restore_variant_cost_basis_guards` | the zero-division guard and the clamp | `20261104170000` |
+
+The last file is 223 lines, over the 200-line limit: Postgres replaces a function only as a whole.
+
+**Why no test caught these.** `receiving-cost-integrity.test.ts` copies the cost and repair logic
+into TypeScript and never calls the database. No test called these two functions, and none tried a
+forged posting field. A likely cause for the policy: `20261104100000` creates it only `IF NOT
+EXISTS`, so it would keep a weaker policy of the same name. How the two functions fell behind is
+unknown.
+
+**New tests** are pgTAP files in `supabase/tests/`, run by `supabase test db` on the **local** stack.
+In `api-integration` they would fail until the test project has the migrations. **CI does not run
+them yet;** `schema-replay` will. The baseline has 8 failures out of 16, each for its expected reason:
+```
+goods_receipt_insert_policy  3 of 6 fail   caught: no exception, wanted: 42501 (posted_by, posted_at, transaction_id)
+on_hand_repair               2 of 4 fail   55000 Direct update of product_variants.on_hand is forbidden; have 7.000, want 5
+variant_cost_basis           3 of 6 fail   22012 division by zero; have NULL, want (0,4); have -3.000, want 0
+```
+With the migrations, on an empty database and on a filled one:
+```
+Files=3, Tests=16   Result: PASS
+```
+So the cost difference, until now found only by reading, is reproduced. It needs a negative
+`opening_balance`: one that brings the basis to exactly zero divides by zero, and a negative first
+one leaves the basis negative.
+
+**Filled database** (the baseline, then rows, then `supabase migration up`). The rows included a draft
+receipt that already breaks the stricter policy:
+```
+receipts 1, variants 1, movements 1, costs 1, movement costs 1    rows: identical
+objects listed: 1068
+objects that changed:
+  function recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone)
+  function trg_guard_variant_on_hand_update()
+  policy public.goods_receipts.GoodsReceipts: staff draft insert
+second run: no change
+```
+Grants are among the listed objects, so they did not change. Costs saved earlier stay as they are
+until each variant is recomputed. No production data exists; on the test project this was not checked.
+
+**Invariant checker:** `on-hand-repair-setting-isolation` now allows the guard's migration, because
+the guard reads the setting. `no-direct-variant-costs-writes` skips `.test.sql` files as it already
+skips `.test.ts`. Both still fail on the same violation in another SQL file, and the eight bad
+baseline statements are still caught.
+
+**Seen, not changed:** `rebuild_on_hand` leaves `inventory.allow_on_hand_repair` on until its
+transaction ends. This is harmless when each call is its own transaction, but a larger one would
+keep the guard off.
+
+```
+pnpm run typecheck          exit 0
+pnpm test:unit              exit 0   Test Files  79 passed (79)   Tests  801 passed (801)
+pnpm run audit:invariants   All invariant checks passed.
+```
+
 ## Still to do in S3a
 
-The three restoring migrations and their tests; `schema.snapshot.sql`; `pnpm db:rebuild`; the
+Applying the three migrations to the test project (owner's access); `schema.snapshot.sql`; `pnpm db:rebuild`; the
 control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
 the local stack; applying the chain twice; and the documents that still name `schema.sql`
 (`artifacts/supabase-types/README.md`, `docs/knowledgebase/supabase-projects.md`, `docs/STATUS.md`).
 
 ## Blocked / Assumptions / Not verified
 
-- **Blocked:** applying the three migrations to the test project needs the owner's access again.
+- **Blocked:** applying the three migrations, and recording the buckets migration, on the test
+  project needs the owner's access again. Until then, it keeps all three problems.
 - **Assumed:** where the repository and the test project differ, the merged migration is the
   intended version, except for `search_products`. Why the fixes are missing there is not known.
-- **Not verified:** the cost difference was not reproduced; "same rule" verdicts come from reading;
+- **Not verified:** "same rule" verdicts come from reading;
   integration and E2E tests have not run against the rebuilt database; the origin of `ensure_rls`.
 - **Table grants:** the baseline grants `anon` and `authenticated` broad rights on tables such as
   `goods_receipts`, including `TRUNCATE`, which RLS does not restrict. It matches the test project.
