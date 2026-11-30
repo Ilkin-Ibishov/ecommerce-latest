@@ -1,13 +1,17 @@
--- Every schema object this project owns, one row each (kind, name, def), in a stable order.
+-- Schema objects this project owns, one row each (kind, name, def), in a stable order.
 -- Run it on two databases and compare: equal output means no difference in the kinds listed below,
--- not an equal schema. Grants included. An empty search_path makes Postgres print fully qualified
--- names on every server. CR is stripped, because some live function bodies were created with CRLF.
--- Column order is ignored.
--- Left out on purpose: rls_auto_enable (see docs/audits/reproducible-database-notes.md), objects
--- owned by extensions, comments, table data, role attributes and memberships, aggregates,
--- composite and range types, operators, statistics objects, foreign servers, extensions installed
--- in an excluded schema, event triggers owned by supabase_admin, and everything in the excluded
--- schemas apart from storage policies and buckets.
+-- not an equal schema. Grants compared: schemas, relations, columns, sequences, functions, domains
+-- and enums, and the default privileges of postgres. An empty search_path makes Postgres print
+-- fully qualified names on every server. CR is stripped, because some live function bodies were
+-- created with CRLF. Column order is ignored.
+-- Left out on purpose: rls_auto_enable (see docs/audits/reproducible-database-notes.md), only
+-- relations and functions owned by extensions (the other blocks do not filter them), comments,
+-- table data, role attributes and memberships, aggregates, composite and range types, operators,
+-- statistics objects, foreign servers, extensions installed in an excluded schema, event triggers
+-- owned by supabase_admin, supabase_realtime_messages_publication, default privileges of roles
+-- other than postgres, collations of domains and columns, table storage options, partition keys,
+-- the difference between a publication column list that names every column and no list, and
+-- everything in the excluded schemas apart from storage policies and buckets.
 set search_path = '';
 
 with
@@ -47,6 +51,13 @@ acls as (
   select 'grant schema', s.nspname::text, coalesce(s.nspacl, pg_catalog.acldefault('n', s.nspowner))
   from schemas s
   union all
+  select 'grant type',
+         case when s.nspname = 'public' then t.typname::text else s.nspname || '.' || t.typname end,
+         coalesce(t.typacl, pg_catalog.acldefault('T', t.typowner))
+  from pg_catalog.pg_type t
+  join schemas s on s.oid = t.typnamespace
+  where t.typtype in ('d', 'e')
+  union all
   select 'grant function', sig, coalesce(proacl, pg_catalog.acldefault('f', proowner)) from fns
   union all
   select 'grant column', r.relname || '.' || a.attname, a.attacl
@@ -82,9 +93,9 @@ catalog (kind, name, def) as (
          concat_ws(' ',
                    pg_catalog.format_type(t.typbasetype, t.typtypmod),
                    case when t.typnotnull then 'not null' end,
-                   'default ' || t.typdefault,
+                   'default ' || pg_catalog.pg_get_expr(t.typdefaultbin, 0),
                    (select string_agg(pg_catalog.pg_get_constraintdef(c.oid), ', ' order by c.conname collate "C")
-                    from pg_catalog.pg_constraint c where c.contypid = t.oid))
+                    from pg_catalog.pg_constraint c where c.contypid = t.oid and c.contype <> 'n'))
   from pg_catalog.pg_type t
   join schemas s on s.oid = t.typnamespace
   where t.typtype = 'd'
@@ -172,10 +183,10 @@ catalog (kind, name, def) as (
   from storage.buckets
   union all
   select a.kind, a.name,
-         string_agg(case x.grantee when 0 then 'public' else pg_catalog.pg_get_userbyid(x.grantee) end
+         coalesce(string_agg(case x.grantee when 0 then 'public' else pg_catalog.pg_get_userbyid(x.grantee) end
                     || ':' || x.privilege_type || case when x.is_grantable then '*' else '' end, ', '
-                    order by pg_catalog.pg_get_userbyid(x.grantee)::text collate "C", x.privilege_type collate "C")
-  from acls a, pg_catalog.aclexplode(a.acl) x group by a.kind, a.name
+                    order by pg_catalog.pg_get_userbyid(x.grantee)::text collate "C", x.privilege_type collate "C"), 'none')
+  from acls a left join lateral pg_catalog.aclexplode(a.acl) x on true group by a.kind, a.name
 )
 select kind, name, replace(def, chr(13), '') as def
 from catalog
