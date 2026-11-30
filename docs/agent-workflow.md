@@ -125,6 +125,23 @@ log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` 
   Put "no new `as any`" and "never show server text" in the prompt — both came back once otherwise.
 - E2E failures: skill `e2e-diagnose`. Locale assertions: skill `locale-key-add`. Locator and SPA
   timing traps: `docs/knowledgebase/ci-testing-gotchas.md`.
+- **Supabase CLI v3 (pinned on #51)** targets the local database unless `--remote` is given, and
+  `--yes` confirms hosted changes. Read `--help` for the pinned version; most examples online are for
+  v2. Write the project ref in `--remote=<ref>`, run `db push --dry-run` first, and go on only if it
+  lists exactly what you expect. The owner logs in and approves each hosted change; run
+  `supabase logout` when done. "production" in its output is a Supabase label; check the ref.
+- **Windows reserves blocks of TCP ports from 49152 up**, and they can include Supabase's default
+  5432x. "Access forbidden" on a port means this
+  (`netsh interface ipv4 show excludedportrange protocol=tcp`). #51 uses 4432x.
+- **A green check proves nothing until it has failed once.** Before relying on a check, break what it
+  guards. On #51 the invariant checker missed 5 of 8 bad statements in generated SQL, and some tests
+  skip, rather than fail, when their file is missing. Compare each test's status, not only totals.
+- **A TypeScript copy of a database function does not test the function.** On #51 three merged fixes
+  were missing from the test project while CI was green.
+- **Never call a change lossless, safe or done beyond what was checked.** Say what was compared and
+  what was not; the owner approves on the strength of it.
+- **Keep large output out of the context.** Write long query results, documentation and logs to a
+  file and read a summary; put a limit on every query. One phase per session, then hand off.
 
 ## Branches
 
