@@ -137,3 +137,88 @@ PostgREST `POST /rest/v1/rpc/post_counter_sale` with the anon key must answer `4
   `rebuild.mjs` and the workflow stay under 200 lines; the baseline and the snapshot
   are generated and exempt by nature — said here as the rule asks.
 - Tests deleted, renamed or weakened: none planned; fifteen repointed (§5).
+
+## 9. Addendum, 2026-12-01 — the rest of S3a
+
+Written by the orchestrator under the owner's standing instruction (2026-11-30) to make technical
+choices and report them. Where it differs from §§2-6, this section is right. It covers no change to
+the hosted project: applying a migration there still needs the owner's login and approval.
+
+### 9.1 The squash lost rows, not only text
+
+`db pull` copies the schema and no data, so the rows the archived chain inserted are missing from a
+rebuilt database. §4 compared definitions, and `catalog.sql` does not list rows, so neither could
+see it. The first two were reproduced on a fresh build and rolled back:
+
+| Missing | What happens without it |
+|---|---|
+| the one `site_settings` row | `SELECT … INTO` finds no row, so `v_allow_negative` is `NULL` and the reserved-stock check is skipped: with 5 on hand and 4 reserved, an online order for 3 is **accepted**. With the row, it is refused (`ST014`). By reading, the settings page also has no row to update |
+| four `payment_methods` | a cash `post_counter_sale` fails: `23503 … (method)=(cash) is not present`. With the `cash` row it posts. By reading, the other methods fail too |
+| three system `pages` | by reading: there are no delivery, returns or terms pages |
+| `store_settings` keys | by reading: the code that uses them falls back to the same numbers, so only the stored keys are missing |
+
+**Fix:** a new migration after the baseline, `20261201100000_restore_default_rows.sql`, with the
+archived values and `ON CONFLICT DO NOTHING`.
+- *Empty database:* it gets the archived rows, except those left out below. *Existing rows:*
+  unchanged, including a payment method the shop switched off. It only adds rows that are missing, so
+  a row removed by hand comes back. By reading, the API refuses to delete a system page.
+- *Which earlier decisions it meets:* the `single_row` check fixes the `site_settings` id, and the
+  PATCH route updates that id. `20261118170300` deleted `free_delivery_threshold`, so it stays out.
+- **Left out on purpose:** the first shop's phone and e-mail (`store-provisioning.md` §1), and the
+  city, social links, announcement texts and `installment_months`. A name search of `artifacts/**/src`,
+  `lib` and `scripts` finds none of these keys. `GET /admin/settings` lists whatever keys exist.
+- **Not changed here:** the functions still skip the check if the settings row is ever missing. That
+  is older than this branch and is a separate follow-up.
+
+### 9.2 Finding 8
+
+Six `m2c-reservations-*` files and `allow-negative-stock` check objects in the frozen `schema.sql`.
+Those checks move to pgTAP, which runs the functions and reads the views and grants on the built
+database. The seven tests stay, and keep every check of a committed migration. Each moved assertion
+is listed in the notes with its replacement.
+
+### 9.3 The snapshot is `supabase/schema.snapshot.txt`
+
+It is a listing, not SQL that can run, and the invariant checker reads every `.sql` file. `.txt` is
+also the extension in the spec (§5.3). The control plane gets its own.
+
+### 9.4 The control-plane chain
+
+`--workdir` must be the folder that **contains** `supabase/`. So `supabase/control-plane/` becomes the
+workdir, and the nine files move unchanged, with `git mv`, to `supabase/control-plane/supabase/migrations/`.
+Two tests read the old path: `sec007-control-plane-migration-structure` and `sec005-007-p2`. The
+second **skips** when the file is missing, so each test's status is compared before and after.
+
+Tried in a throwaway project: all nine files apply from empty, with their `001_` names, using Postgres
+alone (84 MB, no other container). A second `migration up` applies nothing, and `catalog.sql` runs.
+
+### 9.5 `pnpm db:rebuild` is the whole of spec §5, and CI runs the same command
+
+One script for both, so CI and a developer cannot test different things. It runs in this order:
+
+1. **Control plane:** start Postgres, `db reset --no-seed`, snapshot, `migration up`, snapshot again
+   (must be equal), stop.
+2. **Store:** the same steps on a stack with only the services the tests need, then pgTAP and the anon
+   probe. `start` can restore an old volume, so `reset` always runs. A "skipping" notice fails the run.
+3. **API** (`--skip-api` leaves this out): `seed:test`, the API server, `api-integration` and the
+   serial tests, with the `test.yml` toggles.
+
+Plain `db:rebuild` writes the snapshots. `--check` fails if a committed one differs, and CI uses it.
+**It must never reach a hosted database.** It passes no `--remote`, takes the URL and keys from the
+local `supabase status`, stops unless the URL is a loopback address, and sets every database name the
+seed, the server and the tests read, so `.env` cannot supply a hosted one. It prints no key.
+
+**Anon probe:** `schema_security.test.sql` already holds the allow-list (three functions;
+`rls_auto_enable` is not in the baseline). The script adds the PostgREST half: `post_counter_sale` as
+`anon` must return `42501`. `is_admin` as `anon` must return `false`, so an API that is down or
+refuses everything cannot pass as a refusal.
+
+**CI:** the CLI comes from the pinned devDependency, not `supabase/setup-cli`, so CI and local runs
+use the same version. The job needs no secrets. It also runs when the seed, `package.json` or the
+lockfile changes.
+
+### 9.6 Not verified when this was written
+
+Whether `api-integration` passes on a rebuilt database, and how long the CI job takes. If tests depend
+on other rows in the hosted project, they will fail here. Each failure is a finding: a missing
+default is restored by a migration, and test data goes in the seed. The test is not weakened.

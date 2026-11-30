@@ -4,7 +4,7 @@
 
 The launch prompt each builder round was given. A record, not live configuration.
 
-13 files. The subject column is the file's own first sentence, so a
+14 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -17,6 +17,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/m4b-store-notifications.md` and the | 6 KB |
 | [`reproducible-database-s3a-1.md`](reproducible-database-s3a-1.md) | Reproducible database S3a, round 1: close the audit's checker and test gaps | Four small, exact changes on `phase/reproducible-database` (PR #51). | 7 KB |
 | [`reproducible-database-s3a-2.md`](reproducible-database-s3a-2.md) | Reproducible database S3a, round 2: three corrections to round 1 | Three small, exact changes on `phase/reproducible-database` (PR #51), on top of round 1. | 6 KB |
+| [`reproducible-database-s3a-3.md`](reproducible-database-s3a-3.md) | Reproducible database S3a, round 3: default rows, and finding 8 | Three small, exact changes on `phase/reproducible-database` (PR #51). | 11 KB |
 | [`reproducible-database-s3a-catalog-2.md`](reproducible-database-s3a-catalog-2.md) | Reproducible database S3a: `catalog.sql` round 2 | A small fix round on branch `claude/s3a-catalog-77dfda`. | 5 KB |
 | [`reproducible-database-s3a-catalog.md`](reproducible-database-s3a-catalog.md) | Reproducible database S3a: list the missing kinds in `catalog.sql` | One small, exact change on branch `claude/s3a-catalog-77dfda`. | 8 KB |
 | [`reproducible-database-s3a-seed-2.md`](reproducible-database-s3a-seed-2.md) | Reproducible database S3a: seed variants, round 2 | A small follow-up on branch `claude/s3a-seed-38e009`. | 5 KB |
