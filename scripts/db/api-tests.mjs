@@ -9,6 +9,8 @@ const CMD_SEED = "pnpm run seed:test";
 const CMD_BUILD = "pnpm --filter @workspace/api-server run build";
 const CMD_TEST_5 = "pnpm exec vitest --run --project api-integration --project env-validation --maxWorkers=2 --minWorkers=1";
 const CMD_TEST_6 = "pnpm --filter @workspace/api-server exec vitest --run --config vitest.config.serial.ts";
+// Run 5 skips four tests in coupons.test.ts, whose setup fails (test.yml skips them too), and the live
+// control-plane check in sec005-007-p2. More skips can mean that the server died: those tests skip.
 const RUN_5_MAX_SKIPPED = 5, RUN_6_MAX_SKIPPED = 0;
 
 export function assertNoEnvFiles() {
@@ -144,6 +146,8 @@ export async function runApiTests({ apiUrl, anonKey, serviceRoleKey }) {
       throw new Error("Server failed to become healthy within 30s");
     }
 
+    // The serial tests sign in as this admin, and the database refuses to demote its last admin. The phone
+    // has a known test code: NEVER create it as an admin on a hosted database, and never in the seed.
     console.log("API: setting up standing admin...");
     try {
       const mRes = await fetch("http://localhost:5000/api/dev/mock-otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone: "+994550000001" }) });
@@ -167,16 +171,13 @@ export async function runApiTests({ apiUrl, anonKey, serviceRoleKey }) {
     const res5 = checkTestResults((r5.stdout || "") + (r5.stderr || ""), RUN_5_MAX_SKIPPED);
     let s5Err = null;
     try { await assertServerRunning(serverProc); } catch (e) { s5Err = e; }
-
     console.log("API: running serial tests...");
     const r6 = spawnSync(CMD_TEST_6, { shell: true, env, encoding: "utf8", maxBuffer: 30 * 1024 * 1024 });
     const res6 = checkTestResults((r6.stdout || "") + (r6.stderr || ""), RUN_6_MAX_SKIPPED);
     let s6Err = null;
     try { await assertServerRunning(serverProc); } catch (e) { s6Err = e; }
-
     if (res5.line) console.log(res5.line);
     if (res6.line) console.log(res6.line);
-
     const fails = [], reasons = [];
     if (!res5.ok || s5Err || r5.status !== 0) {
       fails.push((r5.stdout || "") + (r5.stderr || ""));
