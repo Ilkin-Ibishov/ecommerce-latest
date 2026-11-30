@@ -2,7 +2,7 @@
 -- variant can be inserted with stock and no ledger row. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000c0', 'admin@example.invalid'),
@@ -62,13 +62,6 @@ select throws_ok(
   '55000', null, 'admin cannot insert a variant with stock');
 reset role;
 reset request.jwt.claims;
-
-select set_config('inventory.' || 'allow_on_hand_repair', 'true', true);
-select throws_ok(
-  $$insert into public.product_variants (id, product_id, price, on_hand)
-    values ('00000000-0000-4000-8000-0000000000e9', '00000000-0000-4000-8000-0000000000d1', 1, 100)$$,
-  '55000', null, 'insert with stock is refused with allow_on_hand_repair true');
-select set_config('inventory.' || 'allow_on_hand_repair', 'false', true);
 
 create temp table temp_trigger_caller (val int);
 create or replace function pg_temp.trg_insert_variant_caller()

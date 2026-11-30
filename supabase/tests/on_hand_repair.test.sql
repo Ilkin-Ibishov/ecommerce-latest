@@ -2,7 +2,7 @@
 -- ledger sum. A direct update stays refused. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000b3', 'staff-repair@example.invalid');
@@ -55,6 +55,14 @@ select is(
 select is(
   (select count(*) from public.stock_movements where variant_id = '00000000-0000-4000-8000-0000000000b2'),
   1::bigint, 'the repair writes no movement');
+
+-- Earlier in this file, rebuild_on_hand() repairs a real mismatch, which turns the setting
+-- on for the rest of the transaction. This tests the same rule through the only supported path;
+-- it must stay last.
+select throws_ok(
+  $$insert into public.product_variants (id, product_id, price, on_hand, is_default)
+    values ('00000000-0000-4000-8000-0000000000b4', '00000000-0000-4000-8000-0000000000b1', 1, 100, false)$$,
+  '55000', null, 'the repair does not let a variant be inserted with stock');
 
 select * from finish();
 rollback;
