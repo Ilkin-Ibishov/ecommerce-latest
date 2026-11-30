@@ -135,7 +135,7 @@ function is missing. The rest:
 **Restore through new migrations after the baseline, not by editing it.** The test project already
 records the baseline as applied, so an edit would never reach it. Each needs a test that fails on
 the live version. Until they are applied to the test project, the catalogs differ in exactly these
-three objects. Nothing was changed on the test project apart from its migration history.
+three objects. At this point only the test project's migration history had changed; part 4 applied them.
 
 ### Output after part 2
 ```
@@ -196,7 +196,7 @@ objects that changed:
 second run: no change
 ```
 Grants are among the listed objects, so they did not change. Costs saved earlier stay as they are
-until each variant is recomputed. No production data exists; on the test project this was not checked.
+until each variant is recomputed. No production data exists; part 4 checks the test project.
 
 **Invariant checker:** `on-hand-repair-setting-isolation` now allows the guard's migration, because
 the guard reads the setting. `no-direct-variant-costs-writes` skips `.test.sql` files as it already
@@ -213,17 +213,52 @@ pnpm test:unit              exit 0   Test Files  79 passed (79)   Tests  801 pas
 pnpm run audit:invariants   All invariant checks passed.
 ```
 
+## S3a round 1, part 4 — applied to the test project (2026-11-30)
+
+The owner logged in and told the agent to apply them. `db push --dry-run` listed exactly four
+migrations, with no seeds or roles. `db push --skip-vault --yes` applied them, a second dry run said
+`Remote database is up to date`, and the agent logged out (`AccessTokenRequiredError` on the next
+remote read). No test run was using the project.
+
+The catalog was compared again with a fresh local build of all five migrations. The two changed
+kinds now have the same digest on both sides (function `590b13e3…`, policy `dade9276…`). Every other
+digest is as in part 2, including the one equivalent `CHECK`. The pgTAP tests ran only on the local
+stack (16 of 16 pass), not on the test project.
+
+Traces of the old problems in the test project's data (read-only):
+```
+draft receipts with posting fields set            0
+cost rows with a negative basis                   0
+variants with a negative opening_balance          0
+variants whose on_hand differs from the ledger    1 of 5714
+```
+So no saved cost there shows the old fault. The one variant is the CI seed product (`TST-001-V1`):
+`on_hand` 10268, ledger 10248. Its ledger starts without an opening movement, so it was probably
+inserted with `on_hand = 20`; that is not proven. It was not repaired: nobody asked to change data.
+
+### New finding, not fixed: staff can add stock without a ledger row
+
+`product_variants_guard_on_hand` runs on `UPDATE` only, and staff may insert variants. Reproduced
+locally and rolled back:
+```
+staff inserts a variant with on_hand = 100      ACCEPTED: on_hand=100.000, ledger rows=0
+customer does the same                          ERROR: new row violates row-level security policy
+```
+This breaks the rule that every stock change writes a movement. It is older than the squash: the
+archived migrations define the guard the same way. The fix needs its own decision (for example,
+refuse a non-zero `on_hand` on insert), after checking every insert path and the CI seed. It is
+outside the three approved fixes.
+
 ## Still to do in S3a
 
-Applying the three migrations to the test project (owner's access); `schema.snapshot.sql`; `pnpm db:rebuild`; the
+`schema.snapshot.sql`; `pnpm db:rebuild`; the
 control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
 the local stack; applying the chain twice; and the documents that still name `schema.sql`
 (`artifacts/supabase-types/README.md`, `docs/knowledgebase/supabase-projects.md`, `docs/STATUS.md`).
 
 ## Blocked / Assumptions / Not verified
 
-- **Blocked:** applying the three migrations, and recording the buckets migration, on the test
-  project needs the owner's access again. Until then, it keeps all three problems.
+- **Blocked:** nothing. The staff insert gap (part 4) needs the owner's decision.
 - **Assumed:** where the repository and the test project differ, the merged migration is the
   intended version, except for `search_products`. Why the fixes are missing there is not known.
 - **Not verified:** "same rule" verdicts come from reading;

@@ -53,13 +53,13 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Waiting on the owner
 
-0. **S3a, draft PR #51: apply four migrations to the test project (owner's access).** The baseline is
-   in, builds from empty and matched the test project. Its review found three merged fixes missing
-   there: staff can insert receipt drafts with posting fields set, `rebuild_on_hand` cannot repair
-   stock, and the cost recompute can divide by zero. #51 restores them, tested locally; **the test
-   project still has all three problems.** The fourth migration records the existing buckets. Do not
-   merge #51 yet: `docs/audits/reproducible-database-notes.md` lists what is left. Shared
-   multi-tenancy (approved 2026-11-30) starts after S3a and S3b; T4 needs the platform domain.
+0. **Decide: staff can add stock without a ledger row.** The `on_hand` guard covers updates, not
+   inserts, so staff can insert a variant with any `on_hand`. Reproduced locally; older than S3a and
+   not fixed (`docs/audits/reproducible-database-notes.md`, part 4).
+   **S3a, draft PR #51:** the baseline builds from empty, and the three merged fixes missing from the
+   test project were restored and applied there on 2026-11-30. The catalogs match. Do not merge it
+   yet; the notes list what is left. Shared multi-tenancy (approved 2026-11-30) starts after S3a and
+   S3b; T4 needs the platform domain.
 1. **Staff recording the delivery fee** (spec's wording) needs staff to read orders — names, phones,
    addresses, totals. Staff provisioning keeps orders admin-only. Yes/no.
 2. **`AnnouncementBar`** content once its 100 AZN message goes (recommendation on record in
