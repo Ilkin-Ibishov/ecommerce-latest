@@ -651,10 +651,103 @@ exit 0
 - **Assumed:** none beyond round 1.
 - **Not verified:** integration and E2E suites were not run locally (per AGENTS.md and prompt instructions, they run in CI against Supabase credentials).
 
+## Review of rounds 1 and 2, part 9 (2026-11-30)
+
+Written by the orchestrator. Both rounds were reviewed against their diffs, and their proofs were rerun.
+Round 1 (`112bb85`..`eab2aa8`) needed the changes in round 2 (`7b12eb1`..`4a1ec79`). Both are now accepted.
+
+**Corrections to part 8**
+- **Its one deviation is false.** It says the prompt gave five values for four columns. The prompt
+  committed before the run (`f16321c`, line 51) lists five columns, including `is_default`, and the file
+  has not changed since. The builder's SQL matches it, so round 2 had no such deviation.
+- It describes mutations B and C instead of recording their SQL. These are the statements the review ran
+  straight after `begin;`. Each raises an error if `replace()` changes nothing:
+
+```sql
+-- B, on on_hand_repair.test.sql
+do $mut$ declare d text := replace(pg_get_functiondef('public.trg_guard_variant_on_hand_insert()'::regprocedure), E'\r', ''); n text; begin
+  n := replace(d, $f$NEW.on_hand <> 0$f$, $t$NEW.on_hand <> 0 AND COALESCE(current_setting('inventory.allow_on_hand_repair', true), 'false') <> 'true'$t$);
+  if n = d then raise exception 'MUTATION DID NOT APPLY'; end if; execute n; end $mut$;
+-- C, on variant_cost_basis.test.sql
+do $mut$ declare d text := replace(pg_get_functiondef('public.recompute_variant_cost(uuid,timestamptz)'::regprocedure), E'\r', ''); n text; begin
+  n := replace(d, $f$v_basis_qty := GREATEST(0, v_m.quantity_delta);$f$, $t$v_basis_qty := v_m.quantity_delta;$t$);
+  if n = d then raise exception 'MUTATION DID NOT APPLY'; end if; execute n; end $mut$;
+```
+
+**Where the round 1 mistakes came from.** The round 1 prompt told the builder to turn the repair setting
+on in a test, which the house rule forbids. The builder then hid the name from the check, and part 7
+listed that as a deviation. Part 7 did not mention the lost `service_role` at all; the diff review
+found it. Control: with `update` revoked from `service_role`, the test file from before round 1 fails two
+assertions, the round 1 file fails none, and the round 2 file fails the same two again.
+
+**Checker changes (findings 2 and 3).** The old and new checkers were run on six small migration trees:
+
+| Migration tree | Old checker | New checker |
+|---|---|---|
+| `is_admin()` with `SELECT true` | passes | fails |
+| `is_admin(uuid)` granted to `anon` | passes | fails |
+| the real body followed by `OR true` | passes | fails |
+| the archive revokes access, the baseline creates the function again | passes | fails |
+| control: the baseline's real `is_admin()` | passes | passes |
+| control: a later migration revokes access again | passes | passes |
+
+**Mutations.** 31 runs: 30 caught, 1 missed. The missed run was B on `on_hand_insert_guard.test.sql`, the
+file the assertion moved out of. B is caught in its new file. Each of the 22 assertions that rounds 1 and 2
+added fails under at least one mutation.
+
+```
+unmutated schema_security.test.sql: ok=7 not-ok=0 errors=0
+unmutated on_hand_repair.test.sql: ok=9 not-ok=0 errors=0
+unmutated variant_cost_basis.test.sql: ok=10 not-ok=0 errors=0
+unmutated on_hand_insert_guard.test.sql: ok=13 not-ok=0 errors=0
+unmutated goods_receipt_insert_policy.test.sql: ok=10 not-ok=0 errors=0
+MISSED   [on_hand_insert_guard] insert: respects the repair setting
+CAUGHT   [on_hand_repair] insert: respects the repair setting
+           not ok 9 - the repair does not let a variant be inserted with stock
+CAUGHT   [on_hand_insert_guard] service_role loses variant update (covers the old upsert assertion)
+           not ok 10 - an upsert without on_hand still works | not ok 11 - and it updates the price
+30/31 caught
+```
+
+**Local tiers, rerun by the review on `4a1ec79`:**
+```
+typecheck exit=0
+unit exit=0          Test Files  79 passed (79)   Tests  805 passed (805)
+invariants exit=0    (audit:invariants:strict)
+db exit=0            Files=5, Tests=49   Result: PASS
+index exit=0         0 index file(s) written.
+```
+
+**Tests touched by the review:** none.
+
+**Running AGY**
+- AGY appeared to hang because of a PostHog connection. A `mcp-remote` process left over from
+  2026-11-25 holds the sign-in callback port (22635). In the installed `mcp-remote` (0.17.2), a new
+  process waits 3 minutes for it. AGY waited for PostHog twice, so even a one-word prompt took 373
+  seconds. Earlier probes stopped at 2.5 minutes. The port and the code match this explanation, but it
+  was not tested by stopping that process.
+- `disabled=true` in AGY's MCP config did not stop it from waiting for PostHog, so the flag does not
+  prove that a server is off. A session-only `--settings` file that denies `mcp(*)` does block MCP
+  tools, even with `--dangerously-skip-permissions`. It blocked `sequential-thinking/sequentialthinking`,
+  a tool AGY's global settings always allow; without the deny rule, the same call ran. The Supabase
+  write tools are allowed in the same way, but they were never called. The rule does not cover shell
+  commands. Both rounds used a temporary copy of `scripts/agent/run-agent.cmd` with that setting. The
+  repository's own launcher does not have it yet.
+
+**Blocked / Assumptions / Not verified**
+- **Blocked:** nothing in these two rounds.
+- **Assumed:** nothing further.
+- **Not verified:** pgTAP runs only on the local stack, so CI does not check any of the pgTAP results
+  above until `schema-replay` exists. CI does run the unit tests and the invariant checker. Integration
+  and E2E tests were not run locally, and these rounds changed nothing on the hosted project.
+
 ## Still to do in S3a
 
-Resolving the audit findings, or the owner accepting them (part 6); applying `20261130080000` to the
-test project (owner's login); seed variants (part 5);
+Audit findings 2, 3 and 6 are fixed (parts 7-9). Finding 5 is covered for what
+`schema_security.test.sql` checks, but CI runs that only once `schema-replay` exists. Still open:
+findings 4 and 8; findings 1 and 7, which are planned outside this PR but not started; applying
+`20261130080000` to the test project (owner's login); seed variants (part 5), for `test-product-1` only,
+so the hosted project gains no permanent rows;
 `schema.snapshot.sql`; `pnpm db:rebuild`; the
 control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
 the local stack; applying the chain twice; and the documents that still name `schema.sql`
@@ -663,7 +756,7 @@ the local stack; applying the chain twice; and the documents that still name `sc
 ## Blocked / Assumptions / Not verified
 
 - **Blocked:** applying `20261130080000` and comparing the extended catalog (part 6, finding 4) need the
-  owner's login. Fixing the findings and building the rest of S3a wait for the owner to choose the builder.
+  owner's login.
 - **Assumed:** where the repository and the test project differ, the merged migration is the
   intended version, except for `search_products`. Why the fixes are missing there is not known.
 - **Not verified:** "same rule" verdicts come from reading;
