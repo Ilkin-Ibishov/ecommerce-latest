@@ -1,0 +1,65 @@
+[
+  {
+    "version": "20261118153448",
+    "name": "20261118120000_audit_log_tracked",
+    "statements": [
+      "-- Tracked DDL for public.audit_log (A2 amendment, design note §12).\n-- audit_log exists on the live/test project but previously had no tracked migration.\n-- Policy \"audit_admin_read\" is already created by 20260627111906_sec005_is_admin_helper_and_policies.sql.\n\nCREATE TABLE IF NOT EXISTS public.audit_log (\n  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),\n  actor_id   uuid REFERENCES public.users(id) ON DELETE SET NULL,\n  action     text NOT NULL,\n  entity     text NOT NULL,\n  entity_id  uuid,\n  changes    jsonb NOT NULL DEFAULT '{}'::jsonb,\n  created_at timestamptz NOT NULL DEFAULT now()\n);\nCREATE INDEX IF NOT EXISTS audit_log_actor_idx   ON public.audit_log (actor_id);\nCREATE INDEX IF NOT EXISTS audit_log_entity_idx  ON public.audit_log (entity, entity_id);\nCREATE INDEX IF NOT EXISTS audit_log_created_idx ON public.audit_log (created_at DESC);\nALTER TABLE public.audit_log ENABLE ROW LEVEL SECURITY;"
+    ]
+  },
+  {
+    "version": "20261118153503",
+    "name": "20261118120200_set_user_role",
+    "statements": [
+      "-- Role mutation helper and auth user phone lookup (spec §3, design note §3).\n-- set_user_role: atomic update + audit_log insert; service_role only.\n-- find_auth_user_by_phone: lookup auth.users by normalized digits; service_role only.\n\nCREATE OR REPLACE FUNCTION public.set_user_role(\n  p_actor uuid,\n  p_user uuid,\n  p_role text\n) RETURNS text\nLANGUAGE plpgsql\nSET search_path = ''\nAS $$\nDECLARE\n  v_old_role text;\nBEGIN\n  SELECT role INTO v_old_role\n  FROM public.users\n  WHERE id = p_user\n  FOR UPDATE;\n\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'User not found' USING ERRCODE = 'ST041';\n  END IF;\n\n  IF v_old_role = p_role THEN\n    RETURN v_old_role;\n  END IF;\n\n  UPDATE public.users\n  SET role = p_role\n  WHERE id = p_user;\n\n  INSERT INTO public.audit_log (actor_id, action, entity, entity_id, changes)\n  VALUES (\n    p_actor,\n    'change_user_role',\n    'user',\n    p_user,\n    jsonb_build_object('old_role', v_old_role, 'new_role', p_role)\n  );\n\n  RETURN v_old_role;\nEND;\n$$;\n\nCREATE OR REPLACE FUNCTION public.find_auth_user_by_phone(\n  p_phone text\n) RETURNS uuid\nLANGUAGE sql\nSECURITY DEFINER\nSET search_path = ''\nAS $$\n  SELECT id FROM auth.users WHERE phone = p_phone LIMIT 1;\n$$;\n\nREVOKE EXECUTE ON FUNCTION public.set_user_role(uuid, uuid, text) FROM public, anon, authenticated;\nGRANT EXECUTE ON FUNCTION public.set_user_role(uuid, uuid, text) TO service_role;\n\nREVOKE EXECUTE ON FUNCTION public.find_auth_user_by_phone(text) FROM public, anon, authenticated;\nGRANT EXECUTE ON FUNCTION public.find_auth_user_by_phone(text) TO service_role;"
+    ]
+  },
+  {
+    "version": "20261118154140",
+    "name": "20261118120100_users_keep_one_admin",
+    "statements": [
+      "-- Ensure at least one admin remains in public.users (spec §5, design note §2).\n-- Applied without the file's DROP TRIGGER IF EXISTS line: the trigger did not exist on this project.\n\nCREATE OR REPLACE FUNCTION public.ensure_an_admin_remains()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = ''\nAS $$\nBEGIN\n  PERFORM pg_advisory_xact_lock(hashtext('public.users.admin_count'));\n  IF NOT EXISTS (SELECT 1 FROM public.users WHERE role = 'admin') THEN\n    RAISE EXCEPTION 'At least one admin must remain' USING ERRCODE = 'ST040';\n  END IF;\n  RETURN NULL;\nEND;\n$$;\n\nCREATE TRIGGER trg_users_keep_one_admin\n  AFTER UPDATE OF role OR DELETE ON public.users\n  FOR EACH ROW\n  WHEN (OLD.role = 'admin')\n  EXECUTE FUNCTION public.ensure_an_admin_remains();"
+    ]
+  },
+  {
+    "version": "20261118174222",
+    "name": "20261118150000_users_keep_one_admin_hardening",
+    "statements": [
+      "-- Hardens trg_users_keep_one_admin (20261118120100) after the staff-provisioning adversarial audit.\n-- 1. Refuse admin demotion/deletion outside READ COMMITTED (ST042): the guard's proof needs it.\n-- 2. Row triggers do not fire on TRUNCATE; a statement trigger refuses it (ST040).\n\nCREATE OR REPLACE FUNCTION public.ensure_an_admin_remains()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = ''\nAS $$\nBEGIN\n  IF current_setting('transaction_isolation') <> 'read committed' THEN\n    RAISE EXCEPTION 'Admin role changes require READ COMMITTED isolation' USING ERRCODE = 'ST042';\n  END IF;\n  PERFORM pg_advisory_xact_lock(hashtext('public.users.admin_count'));\n  IF NOT EXISTS (SELECT 1 FROM public.users WHERE role = 'admin') THEN\n    RAISE EXCEPTION 'At least one admin must remain' USING ERRCODE = 'ST040';\n  END IF;\n  RETURN NULL;\nEND;\n$$;\n\nCREATE OR REPLACE FUNCTION public.refuse_users_truncate()\nRETURNS trigger\nLANGUAGE plpgsql\nSET search_path = ''\nAS $$\nBEGIN\n  RAISE EXCEPTION 'public.users cannot be truncated: at least one admin must remain' USING ERRCODE = 'ST040';\nEND;\n$$;\n\nCREATE TRIGGER trg_users_refuse_truncate\n  BEFORE TRUNCATE ON public.users\n  FOR EACH STATEMENT\n  EXECUTE FUNCTION public.refuse_users_truncate();"
+    ]
+  },
+  {
+    "version": "20261128130716",
+    "name": "m4b_admin_inbox_seen",
+    "statements": [
+      "CREATE TABLE public.admin_inbox_seen (\n  user_id uuid PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,\n  seen_at timestamptz NOT NULL\n);\nALTER TABLE public.admin_inbox_seen ENABLE ROW LEVEL SECURITY;\nCREATE POLICY \"AdminInboxSeen: service role\" ON public.admin_inbox_seen\n  FOR ALL TO service_role USING (true) WITH CHECK (true);\nREVOKE ALL ON public.admin_inbox_seen FROM public, anon, authenticated;\nGRANT ALL ON public.admin_inbox_seen TO service_role;"
+    ]
+  },
+  {
+    "version": "20261128131043",
+    "name": "orders_delivery_fee",
+    "statements": [
+      "ALTER TABLE public.orders ADD COLUMN delivery_fee_azn numeric(10,2) NULL\n  CHECK (delivery_fee_azn >= 0);\n\nCREATE FUNCTION public.orders_compute_total() RETURNS trigger LANGUAGE plpgsql\n  SET search_path = '' AS $$\nBEGIN\n  NEW.total_azn := NEW.subtotal_azn - NEW.discount_azn\n    + CASE WHEN NEW.delivery_fee_azn IS NULL THEN 0 ELSE NEW.delivery_fee_azn END;\n  RETURN NEW;\nEND $$;\n\nCREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF\n  subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders\n  FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total();"
+    ]
+  },
+  {
+    "version": "20261128131045",
+    "name": "set_order_delivery_fee",
+    "statements": [
+      "CREATE OR REPLACE FUNCTION public.set_order_delivery_fee(\n  p_actor uuid,\n  p_order uuid,\n  p_fee numeric\n)\nRETURNS TABLE (\n  old_fee numeric,\n  new_fee numeric,\n  total_azn numeric,\n  status text\n)\nLANGUAGE plpgsql\nSET search_path = ''\nAS $$\nDECLARE\n  v_old_fee numeric;\n  v_old_total numeric;\n  v_status public.order_status;\n  v_new_total numeric;\nBEGIN\n  SELECT o.delivery_fee_azn, o.total_azn, o.status\n  INTO v_old_fee, v_old_total, v_status\n  FROM public.orders AS o\n  WHERE o.id = p_order\n  FOR UPDATE;\n\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'Order not found' USING ERRCODE = 'ST050';\n  END IF;\n\n  IF v_status IN ('delivered', 'cancelled', 'refused_at_delivery') THEN\n    RAISE EXCEPTION 'Order status closed for fee modification' USING ERRCODE = 'ST051';\n  END IF;\n\n  IF v_old_fee IS NOT NULL AND v_old_fee = p_fee THEN\n    old_fee := v_old_fee;\n    new_fee := p_fee;\n    total_azn := v_old_total;\n    status := v_status::text;\n    RETURN NEXT;\n    RETURN;\n  END IF;\n\n  UPDATE public.orders AS o\n  SET delivery_fee_azn = p_fee\n  WHERE o.id = p_order\n  RETURNING o.total_azn INTO v_new_total;\n\n  INSERT INTO public.audit_log (actor_id, action, entity, entity_id, changes)\n  VALUES (\n    p_actor,\n    'set_delivery_fee',\n    'order',\n    p_order,\n    jsonb_build_object(\n      'old_fee', v_old_fee,\n      'new_fee', p_fee,\n      'old_total', v_old_total,\n      'new_total', v_new_total\n    )\n  );\n\n  old_fee := v_old_fee;\n  new_fee := p_fee;\n  total_azn := v_new_total;\n  status := v_status::text;\n  RETURN NEXT;\n  RETURN;\nEND;\n$$;\n\nREVOKE ALL ON FUNCTION public.set_order_delivery_fee(uuid, uuid, numeric) FROM PUBLIC, anon, authenticated;\nGRANT EXECUTE ON FUNCTION public.set_order_delivery_fee(uuid, uuid, numeric) TO service_role;"
+    ]
+  },
+  {
+    "version": "20261128131047",
+    "name": "orders_fee_before_dispatch",
+    "statements": [
+      "ALTER TABLE public.orders\n  ADD CONSTRAINT chk_orders_fee_before_dispatch\n  CHECK (status NOT IN ('courier_assigned', 'shipped', 'delivered') OR delivery_fee_azn IS NOT NULL)\n  NOT VALID;"
+    ]
+  },
+  {
+    "version": "20261128131130",
+    "name": "site_settings_delivery",
+    "statements": [
+      "ALTER TABLE public.site_settings\n  ADD COLUMN delivery_fee_azn numeric(10,2) NULL CHECK (delivery_fee_azn >= 0),\n  ADD COLUMN free_delivery_threshold_azn numeric(10,2) NULL CHECK (free_delivery_threshold_azn > 0);"
+    ]
+  }
+]
