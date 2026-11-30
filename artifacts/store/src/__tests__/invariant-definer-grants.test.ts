@@ -97,6 +97,32 @@ GRANT EXECUTE ON FUNCTION public.is_admin(uuid) TO anon, service_role;
     expect(r.stdout).toMatch(/ok\s+security-definer-service-role-privileges\s+0 total/);
     expect(r.status).toBe(0);
   });
+
+  it("clears definers and roles when reaching the baseline migration", () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "inv-"));
+    const archiveDir = path.join(dir, "supabase", "archive", "pre-baseline", "migrations");
+    const migsDir = path.join(dir, "supabase", "migrations");
+    fs.mkdirSync(archiveDir, { recursive: true });
+    fs.mkdirSync(migsDir, { recursive: true });
+
+    // Archived migration creates and closes drain_stock
+    fs.writeFileSync(
+      path.join(archiveDir, "20261110000000_old.sql"),
+      fn +
+        "REVOKE EXECUTE ON FUNCTION public.drain_stock(uuid) FROM public, anon, authenticated;\n" +
+        "GRANT EXECUTE ON FUNCTION public.drain_stock(uuid) TO service_role;\n",
+    );
+
+    // Baseline creates it again without a REVOKE
+    fs.writeFileSync(
+      path.join(migsDir, "20261130061537_remote_schema.sql"),
+      fn,
+    );
+
+    const r = spawnSync(process.execPath, [checker, "--root", dir], { encoding: "utf8" });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('"drain_stock" ends with EXECUTE for public, anon, authenticated');
+  });
 });
 
 describe("no-client-insert-policy-on-stock-movements", () => {

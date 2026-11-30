@@ -381,6 +381,13 @@ checks.push(
 
       for (const { file, text } of migs) {
         const r = rel(file);
+        // A fresh database builds from the baseline onwards, never running archived migrations.
+        // Clear definers and roles when reaching the baseline so prior archived REVOKEs do not
+        // mask open privileges on functions recreated by the baseline.
+        if (r === 'supabase/migrations/20261130061537_remote_schema.sql') {
+          definers.clear();
+          roles.clear();
+        }
         // Statements in file order, so a REVOKE after a CREATE in the same file applies.
         const events = [];
         for (const m of text.matchAll(fnRe)) events.push({ at: m.index, fn: m });
