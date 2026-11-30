@@ -12,5 +12,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. Prompt: `prompts/delivery-cost-fix-1.md`. | 20 KB |
 | [`fix-otp-bypass-production-notes.md`](fix-otp-bypass-production-notes.md) | fix/otp-bypass-production — notes | Owner approved 2026-11-15 ("Waiting on the owner" item 1 in `docs/STATUS.md`). | 3 KB |
 | [`m4b-store-notifications-notes.md`](m4b-store-notifications-notes.md) | M4b Store Notifications Build Round 1 Audit Notes | Branch `agent/m4b-fix-1`, one commit per item. | 12 KB |
-| [`reproducible-database-notes.md`](reproducible-database-notes.md) | Reproducible database — implementation notes | Spec: `docs/tasks/reproducible-database.md`. | 16 KB |
+| [`reproducible-database-notes.md`](reproducible-database-notes.md) | Reproducible database — implementation notes | Spec: `docs/tasks/reproducible-database.md`. | 18 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |

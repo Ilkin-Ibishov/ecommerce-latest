@@ -236,7 +236,7 @@ So no saved cost there shows the old fault. The one variant is the CI seed produ
 `on_hand` 10268, ledger 10248. Its ledger starts without an opening movement, so it was probably
 inserted with `on_hand = 20`; that is not proven. It was not repaired: nobody asked to change data.
 
-### New finding, not fixed: staff can add stock without a ledger row
+### New finding: staff can add stock without a ledger row (fixed in part 5)
 
 `product_variants_guard_on_hand` runs on `UPDATE` only, and staff may insert variants. Reproduced
 locally and rolled back:
@@ -245,12 +245,48 @@ staff inserts a variant with on_hand = 100      ACCEPTED: on_hand=100.000, ledge
 customer does the same                          ERROR: new row violates row-level security policy
 ```
 This breaks the rule that every stock change writes a movement. It is older than the squash: the
-archived migrations define the guard the same way. The fix needs its own decision (for example,
-refuse a non-zero `on_hand` on insert), after checking every insert path and the CI seed. It is
-outside the three approved fixes.
+archived migrations define the guard the same way. It was outside the three approved fixes; the owner
+approved fixing it separately.
+
+## S3a round 1, part 5 — no stock on variant insert (2026-11-30)
+
+`20261130080000_guard_variant_on_hand_insert` adds a `BEFORE INSERT` trigger that refuses a non-zero
+`on_hand` (55000) for every role, with no bypass. The orchestrator decided the design and a Sonnet
+sub-agent built it (`15d88bb`). The orchestrator then read the diff and reran the tests and the
+existing-row check. One test did not do what its name said: the upsert "without `on_hand`" sent
+`on_hand = 0` and never checked the price. It is corrected in `54a3011`.
+
+```
+without the migration   Files=4, Tests=27   3 fail: staff 100, staff -1, service_role 100
+                        (caught: no exception, wanted: 55000)
+with it, from empty     Files=4, Tests=27   Result: PASS
+existing variant        on_hand 20, no ledger row: same row hash before and after; a price update still works
+objects 1068 -> 1071    only the new function, its grants and its trigger
+also refused            multi-row insert with one bad row; COPY; admin
+NULL on_hand            refused by the NOT NULL constraint, not by the trigger
+typecheck 0, test:unit 0 (79 files, 801 tests), audit:invariants passed
+```
+
+**Insert paths.** The three API routes (`admin/products.ts` twice, `inventory.ts`) and the five tests
+that insert variants in the database all use 0, and then add stock through a movement where they
+need it. No tracked code upserts variants, and no current migration inserts them. **Limit:** an upsert
+that resends an existing variant's non-zero `on_hand` is now refused too, because the trigger runs
+before the conflict is resolved.
+
+**Not applied to the test project** (owner's login needed): staff can still add stock without a
+ledger row there.
+
+### A problem for `schema-replay`: the seed creates no variants
+
+`scripts/seed-test-data.ts` writes `products.stock` but no variant. The variants that the seed
+products have in the hosted project do not come from it. `orders.test.ts`, `delivery-cost.serial.test.ts`
+and `cart-flow.spec.ts` use `test-product-1`, so tests that need its variant will probably fail on
+a rebuilt database; they have not been run there. Before `schema-replay` runs `api-integration`,
+the seed must create each variant at 0 and add its stock through a movement.
 
 ## Still to do in S3a
 
+Applying `20261130080000` to the test project (owner's login); seed variants (part 5);
 `schema.snapshot.sql`; `pnpm db:rebuild`; the
 control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
 the local stack; applying the chain twice; and the documents that still name `schema.sql`
@@ -258,7 +294,7 @@ the local stack; applying the chain twice; and the documents that still name `sc
 
 ## Blocked / Assumptions / Not verified
 
-- **Blocked:** nothing. The staff insert gap (part 4) needs the owner's decision.
+- **Blocked:** only applying `20261130080000` to the test project, which needs the owner's login.
 - **Assumed:** where the repository and the test project differ, the merged migration is the
   intended version, except for `search_products`. Why the fixes are missing there is not known.
 - **Not verified:** "same rule" verdicts come from reading;
