@@ -1,5 +1,7 @@
 # Reproducible database: catalog coverage — notes
 
+Round 2 updates (fixes, probes, and corrections): [Round 2](#round-2).
+
 Spec: `docs/tasks/reproducible-database.md`. Finding: finding 4 in `docs/audits/reproducible-database-s3a-audit.md`.
 Prompt: `prompts/reproducible-database-s3a-catalog.md`. Branch: `claude/s3a-catalog-77dfda`.
 
@@ -144,3 +146,40 @@ None.
 ### Not verified
 - The new query was not run on the hosted project and no hosted comparison was made. The old parity result covers only the old kinds.
 - Integration tests (`api-integration`) and end-to-end tests (`e2e`) were not run (they require hosted or live API server credentials and run in CI per `AGENTS.md`).
+
+## Round 2
+
+Round 2 prompt: `prompts/reproducible-database-s3a-catalog-2.md`. Branch: `claude/s3a-catalog-77dfda`.
+
+### What changed, tests touched, deviations
+- Changes in `scripts/db/catalog.sql` (193 lines, within 200-line limit):
+  1. Domain default: replaced `'default ' || t.typdefault` with `'default ' || pg_catalog.pg_get_expr(t.typdefaultbin, 0)`.
+  2. Domain constraints: added `and c.contype <> 'n'` after `c.contypid = t.oid` so `not null` prints once.
+  3. Empty ACLs: replaced inner join with `from acls a left join lateral pg_catalog.aclexplode(a.acl) x on true` and wrapped `string_agg` in `coalesce(..., 'none')`.
+  4. Type grants: added `grant type` in `acls` for domains and enums (`typtype in ('d', 'e')`) using `coalesce(t.typacl, pg_catalog.acldefault('T', t.typowner))`.
+  5. Header comments: removed "every", clarified grants compared and specific exclusions.
+- Tests touched: None.
+- Deviations: None.
+
+### Corrections to round 1
+1. The `table` rows that changed in round 1 were 51, not 52.
+2. The earlier diffs and probe samples in round 1 were retyped summaries, not command output.
+
+### Real probe outputs
+Lines counted via unified diff (`^[+-]` lines, excluding file headers). Unchanged DB gains exactly 2 `grant type` rows (`order_status`, `stock_movement_reason`) vs round 1; running twice produces identical output; final run matches pre-probe baseline.
+- Probe 1 (domain default binding): R1 0 changed lines; R2 2 changed lines (`-domain | d | integer default zzp_a.f()` / `+domain | d | integer default zzp_b.f()`).
+- Probe 2 (search path binding): R1 2 changed lines (`-domain | zzp_d | public.zzp_e default 'v1'::zzp_e` / `+domain | zzp_d | public.zzp_e default 'v1'::public.zzp_e`); R2 0 changed lines.
+- Probe 3 († default privileges revoke): R1 0 changed lines; R2 1 changed line (`+default privileges | postgres f all schemas | none`).
+- Probe 4 (revoke type usage): R1 0 changed lines; R2 2 changed lines each (`-grant type | zzp_t_dom | postgres:USAGE, public:USAGE` / `+grant type | zzp_t_dom | postgres:USAGE` and `-grant type | zzp_t_enum | postgres:USAGE, public:USAGE` / `+grant type | zzp_t_enum | postgres:USAGE`).
+- Probe 5 (control domain): 0 changed lines; `not null` prints once: `domain | zzp_ctrl | integer not null default 5`.
+- Probe 6 (unchanged DB): against round 1, exactly 2 `grant type` rows added; output identical across runs and post-probe check.
+
+### Real command output
+- Invariant audit (`pnpm run audit:invariants:strict`): `All invariant checks passed.` (30 ok checks, 0 total, 0 new)
+- Full typecheck (`pnpm run typecheck`): `artifacts/api-server typecheck: Done`, `artifacts/store typecheck: Done` (exit 0)
+- Unit tests (`pnpm test:unit`): `Test Files  79 passed (79)`, `Tests  805 passed (805)` (exit 0)
+
+### Blocked / Assumptions / Not verified
+- Blocked: None.
+- Assumptions: None.
+- Not verified: The query was not run on the hosted project and no hosted comparison was made. Integration tests (`api-integration`) and E2E tests (`e2e`) were not run (they require hosted/live API credentials per `AGENTS.md`).
