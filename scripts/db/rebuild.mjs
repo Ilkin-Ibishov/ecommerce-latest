@@ -2,13 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
+import { runApiTests } from "./api-tests.mjs";
 
 const CP_START = "pnpm exec supabase db start --workdir supabase/control-plane";
 const CP_RESET = "pnpm exec supabase db reset --workdir supabase/control-plane --no-seed";
 const CP_UP = "pnpm exec supabase migration up --workdir supabase/control-plane --output-format json";
 const CP_STOP = "pnpm exec supabase stop --project-id ecommerce-control-plane";
-const STORE_START =
-  "pnpm exec supabase start -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor";
+const STORE_START = "pnpm exec supabase start -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor";
 const STORE_RESET = "pnpm exec supabase db reset --no-seed";
 const STORE_UP = "pnpm exec supabase migration up --output-format json";
 const STORE_TEST = "pnpm exec supabase test db";
@@ -28,11 +28,7 @@ function printSafeError(status, output) {
 
 function readCatalog(projectId) {
   const sql = fs.readFileSync("scripts/db/catalog.sql");
-  const r = spawnSync(
-    "docker",
-    ["exec", "-i", `supabase_db_${projectId}`, "psql", "-X", "-q", "-At", "-F", " | ", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"],
-    { input: sql, shell: false, maxBuffer: 20 * 1024 * 1024 }
-  );
+  const r = spawnSync("docker", ["exec", "-i", `supabase_db_${projectId}`, "psql", "-X", "-q", "-At", "-F", " | ", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"], { input: sql, shell: false, maxBuffer: 20 * 1024 * 1024 });
   if (r.status !== 0) throw new Error(`Catalog query failed for ${projectId} (${r.status}): ${r.stderr?.toString()}`);
   const out = (r.stdout || "").toString().replace(/\r/g, "");
   if (!out.trim()) throw new Error(`Catalog for ${projectId} is empty`);
@@ -107,8 +103,8 @@ async function runStoreTestsAndProbe() {
   const env = Object.fromEntries(
     [...stRes.output.matchAll(/^\s*([A-Za-z0-9_]+)=(.*)$/gm)].map(([, k, v]) => [k, v.trim().replace(/^["']|["']$/g, "")])
   );
-  const { API_URL, ANON_KEY } = env;
-  if (!API_URL || !ANON_KEY) throw new Error("Missing API_URL or ANON_KEY. Run 'pnpm exec supabase stop' and try again.");
+  const { API_URL, ANON_KEY, SERVICE_ROLE_KEY } = env;
+  if (!API_URL || !ANON_KEY || !SERVICE_ROLE_KEY) throw new Error("Missing API_URL or ANON_KEY. Run 'pnpm exec supabase stop' and try again.");
   const host = new URL(API_URL).hostname;
   if (host !== "127.0.0.1" && host !== "localhost") throw new Error(`API_URL hostname ${host} is neither 127.0.0.1 nor localhost`);
 
@@ -129,35 +125,28 @@ async function runStoreTestsAndProbe() {
   let code = "";
   try { code = JSON.parse(saleText)?.code; } catch {}
   if (code !== "42501") throw new Error(`post_counter_sale expected 42501, got HTTP ${saleRes.status} code ${code || "none"}`);
+  return { apiUrl: API_URL, anonKey: ANON_KEY, serviceRoleKey: SERVICE_ROLE_KEY };
 }
 
 async function main() {
   const args = process.argv.slice(2);
-  let isCheck = false;
-  if (args.length === 1 && args[0] === "--check") {
-    isCheck = true;
-  } else if (args.length > 0) {
-    console.error("Usage: node scripts/db/rebuild.mjs [--check]");
+  const isCheck = args.includes("--check");
+  const skipApi = args.includes("--skip-api");
+  const valid = args.length === 0 || (args.length === 1 && (isCheck || skipApi)) || (args.length === 2 && isCheck && skipApi);
+  if (!valid) {
+    console.error("Usage: node scripts/db/rebuild.mjs [--check] [--skip-api]");
     process.exitCode = 2;
     return;
   }
 
-  const cpChain = {
-    name: "Control plane",
-    startCmd: CP_START,
-    resetCmd: CP_RESET,
-    upCmd: CP_UP,
-    projectId: "ecommerce-control-plane",
-    snapshotPath: "supabase/control-plane/schema.snapshot.txt",
-  };
-  const storeChain = {
-    name: "Store",
-    startCmd: STORE_START,
-    resetCmd: STORE_RESET,
-    upCmd: STORE_UP,
-    projectId: "ecommerce-latest",
-    snapshotPath: "supabase/schema.snapshot.txt",
-  };
+  if (!skipApi) {
+    for (const f of [".env", ".env.test", "scripts/.env", "artifacts/api-server/.env", "artifacts/api-server/.env.test"]) {
+      if (fs.existsSync(f)) throw new Error(`Found ${f}. Remove it or run with --skip-api.`);
+    }
+  }
+
+  const cpChain = { name: "Control plane", startCmd: CP_START, resetCmd: CP_RESET, upCmd: CP_UP, projectId: "ecommerce-control-plane", snapshotPath: "supabase/control-plane/schema.snapshot.txt" };
+  const storeChain = { name: "Store", startCmd: STORE_START, resetCmd: STORE_RESET, upCmd: STORE_UP, projectId: "ecommerce-latest", snapshotPath: "supabase/schema.snapshot.txt" };
 
   let cpOk = false;
   try {
@@ -178,7 +167,11 @@ async function main() {
     return;
   }
 
-  await runStoreTestsAndProbe();
+  const storeEnv = await runStoreTestsAndProbe();
+  if (!skipApi) {
+    await runApiTests(storeEnv);
+    console.log("The local database now holds test rows. Run 'pnpm db:rebuild --skip-api' to get a clean one.");
+  }
   console.log("To stop the store stack: pnpm exec supabase stop");
 }
 
