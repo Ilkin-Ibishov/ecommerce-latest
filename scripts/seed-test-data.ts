@@ -90,7 +90,7 @@ async function seed(): Promise<void> {
 
   const productMap = new Map(upsertedProducts.map((p) => [p.slug, p.id as string]));
 
-  // 2. Ensure product variants and opening stock movements in ledger
+  // 1b. Ensure product variants and opening stock movements in ledger
   interface VariantRow {
     id: string;
     sku: string | null;
@@ -100,7 +100,14 @@ async function seed(): Promise<void> {
   let variantsCreated = 0;
   let movementsCreated = 0;
 
-  for (const p of products) {
+  // Only test-product-1 gets a variant and stock, because the tests use only it
+  // and ledger rows on the shared hosted test project cannot be deleted.
+  // A variant with the seed's SKU, on_hand 0 and no movements gets the opening
+  // movement, which also finishes a run that stopped between the two inserts.
+  // Any other existing variant is left alone: another SKU is not the seed's, and
+  // for one with stock or movements, adding stock would count it again when CI
+  // reruns the seed.
+  for (const p of products.filter((p) => p.slug === "test-product-1")) {
     const productId = productMap.get(p.slug);
     if (!productId) {
       throw new Error(`Product ${p.slug} not found in productMap`);
@@ -108,7 +115,7 @@ async function seed(): Promise<void> {
 
     const seedSku = `${p.sku}-V1`;
 
-    // 1. Read the product's variants (id, sku, on_hand) from product_variants
+    // Read the product's variants (id, sku, on_hand) from product_variants
     const { data: existingVariants, error: readVariantsError } = await supabase
       .from("product_variants")
       .select("id, sku, on_hand")
@@ -120,7 +127,7 @@ async function seed(): Promise<void> {
       );
     }
 
-    // 2. If there are none, insert one; if there are any, insert nothing.
+    // If there are none, insert one; if there are any, insert nothing.
     let variants: VariantRow[] = existingVariants ?? [];
     if (variants.length === 0) {
       const { data: insertedVariants, error: insertVariantError } = await supabase
@@ -145,22 +152,18 @@ async function seed(): Promise<void> {
       variantsCreated += variants.length;
     }
 
-    // Steps 3 to 6 also finish a run that stopped between the two inserts (variant
-    // created at on_hand 0, but script stopped before inserting the opening stock movement).
-    // An existing variant is left alone because it was not created by this seed (e.g. pre-existing
-    // variants with their own configuration or sold-out stock), and adding stock would duplicate it.
-    // 3. Find the variant whose sku is seedSku
+    // Find the variant whose sku is seedSku
     const targetVariant = variants.find((v) => v.sku === seedSku);
     if (!targetVariant) {
       continue;
     }
 
-    // 4. If on_hand is not 0, go to next product (PostgREST numeric may be returned as a string)
+    // If on_hand is not 0, go to next product (PostgREST numeric may be returned as a string)
     if (Number(targetVariant.on_hand) !== 0) {
       continue;
     }
 
-    // 5. Count stock_movements rows with head: true, count: "exact"
+    // Count stock_movements rows with head: true, count: "exact"
     const { count, error: countError } = await supabase
       .from("stock_movements")
       .select("id", { count: "exact", head: true })
@@ -182,7 +185,7 @@ async function seed(): Promise<void> {
       continue;
     }
 
-    // 6. Insert one stock_movements row
+    // Insert one stock_movements row
     const { error: movementError } = await supabase
       .from("stock_movements")
       .insert({
@@ -202,7 +205,7 @@ async function seed(): Promise<void> {
     movementsCreated++;
   }
 
-  // 3. Upsert product_translations
+  // 2. Upsert product_translations
   const translationRows = productTranslations.map((t) => ({
     product_id: productMap.get(t.slug)!,
     lang_code: t.lang_code,
@@ -218,7 +221,7 @@ async function seed(): Promise<void> {
     throw new Error(`Failed to upsert product_translations: ${translationsError.message}`);
   }
 
-  // 4. Upsert categories
+  // 3. Upsert categories
   const { data: upsertedCategories, error: categoriesError } = await supabase
     .from("categories")
     .upsert(
@@ -233,7 +236,7 @@ async function seed(): Promise<void> {
 
   const categoryMap = new Map(upsertedCategories.map((c) => [c.slug, c.id as string]));
 
-  // 5. Upsert category_translations
+  // 4. Upsert category_translations
   const catTranslationRows = categoryTranslations.map((ct) => ({
     category_id: categoryMap.get(ct.slug)!,
     lang_code: ct.lang_code,
@@ -248,7 +251,7 @@ async function seed(): Promise<void> {
     throw new Error(`Failed to upsert category_translations: ${catTransError.message}`);
   }
 
-  // 6. Upsert product_categories (link all products to both categories)
+  // 5. Upsert product_categories (link all products to both categories)
   const productCategoryRows: { product_id: string; category_id: string }[] = [];
   for (const [, productId] of productMap) {
     for (const [, categoryId] of categoryMap) {
@@ -264,7 +267,7 @@ async function seed(): Promise<void> {
     throw new Error(`Failed to upsert product_categories: ${prodCatError.message}`);
   }
 
-  // 7. Upsert coupons
+  // 6. Upsert coupons
   const { error: couponsError } = await supabase
     .from("coupons")
     .upsert(coupons, { onConflict: "code" });
