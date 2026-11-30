@@ -23,10 +23,10 @@ describe("Orders Integration Tests", () => {
       // Authenticate a test user
       session = await loginTestUser(BASE_URL, TEST_PHONE);
 
-      // Use test-product-1: on the test project it is the only seeded product with a
-      // variant (test-product-2/3 have none, and stock lives on variants). Picking
-      // "any test-product-%" with no ORDER BY returned whichever row Postgres saw first,
-      // which changed as the seed re-upserts them and broke this setup on 2026-11-18.
+      // Use test-product-1: the seed gives each test product a variant (and stock
+      // lives on variants). Picking "any test-product-%" with no ORDER BY returned
+      // whichever row Postgres saw first, which changed as the seed re-upserts them
+      // and broke this setup on 2026-11-18.
       // Previous CI runs may have depleted stock, so it is topped up below.
       const { data: product } = await admin
         .from("products")
