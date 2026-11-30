@@ -131,3 +131,84 @@ Exit code: 0.
   - The seed was not run on any database (local or hosted); per prompt rules, the reviewer runs it against a local database.
   - Integration and E2E tests were not run.
   - CI does not prove any of this.
+
+## Review (2026-11-30)
+
+Written by the orchestrator, who reviewed the diff and merged it. The sections above are the builder's. This
+review replaces its "the seed was not run on any database".
+
+**Run on the local database only.** The script stops unless the API address is exactly
+`http://127.0.0.1:44321`. It sets the address and the key itself, so `.env` cannot replace them. Each state
+below is `sku/on_hand/movements/ledger sum/is_default`. Cases 5 to 7 were set up with triggers off, and
+case 8 by briefly taking away `service_role`'s right to insert movements. In case 4, a temporary copy of
+the seed skips the movement-count check. The `catalog.sql` md5 was `e1881857fc41b0c0ad0394d0982e9609`
+before and after, so the grant was restored.
+
+```
+target: http://127.0.0.1:44321
+PASS  1 new database
+      exit=0 ✓ Seed complete: 3 products (1 variants, 1 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:TST-001-V1/20/1/20/t  test-product-2:no variant  test-product-3:no variant
+PASS  2 second run adds nothing
+      exit=0 ✓ Seed complete: 3 products (0 variants, 0 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:TST-001-V1/20/1/20/t  test-product-2:no variant  test-product-3:no variant
+PASS  3 sold out stays at 0
+      exit=0 ✓ Seed complete: 3 products (0 variants, 0 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:TST-001-V1/0/2/0/t  test-product-2:no variant  test-product-3:no variant
+PASS  4 control: without the count check, stock is added again
+      exit=0 ✓ Seed complete: 3 products (0 variants, 1 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:TST-001-V1/20/3/20/t
+PASS  5 finishes a run that stopped after the variant insert
+      exit=0 ✓ Seed complete: 3 products (0 variants, 1 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:TST-001-V1/20/1/20/t  test-product-2:no variant  test-product-3:no variant
+PASS  6 hosted-like variant, stock differs from its ledger: untouched
+      exit=0 ✓ Seed complete: 3 products (0 variants, 0 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:TST-001-V1/10268/1/10248/t  test-product-2:no variant  test-product-3:no variant
+PASS  7 someone else's variant only: untouched
+      exit=0 ✓ Seed complete: 3 products (0 variants, 0 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:OTHER/0/0/0/t  test-product-2:no variant  test-product-3:no variant
+PASS  8 a failed movement insert fails the seed
+      exit=1 Seed failed: Failed to insert stock movement for variant 2bb60cad-307b-4a61-8568-cbfea0e525d7: permission denied for table stock_movements
+      test-product-1:TST-001-V1/0/0/0/t  test-product-2:no variant  test-product-3:no variant
+PASS  9 the next run finishes it
+      exit=0 ✓ Seed complete: 3 products (0 variants, 1 opening movements created), 2 categories, 2 coupons upserted
+      test-product-1:TST-001-V1/20/1/20/t  test-product-2:no variant  test-product-3:no variant
+all passed
+```
+
+This is the third run; each run started with no products. All nine cases failed in the first run, because
+the script expected `true` where Postgres prints `t`, and expected exit code 1 in case 8. The script was
+corrected. In the second run, cases 3 and 7 failed because of the exit code below. In both runs, the
+variants and movements were as expected in every case. The local test data stays until the next reset.
+
+**Exit code on Windows, fixed in this review.** After a successful seed, Node sometimes exited with
+3221226505 and `Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file srcwinasync.c, line 76`.
+The seed from before this branch does the same, so the variant change did not cause it. The script now
+sets `process.exitCode` instead of calling `process.exit()` when the seed ends. The two early exits for
+missing variables are unchanged. Ten runs each, on Node 24.12.0, before the fix was made in the script:
+
+```
+before this branch (dc8c078): exit codes {"0":3,"3221226505":7} of 10
+merged seed: exit codes {"0":3,"3221226505":7} of 10
+merged seed, natural exit: exit codes {"0":10} of 10
+```
+
+The review also corrected one comment that said "go to next product", because only one product is handled.
+
+**Known limits**
+- A variant that already has the SKU `TST-001-V1`, 0 stock and no movements gets the opening 20, whoever
+  created it. The seed cannot tell it apart from its own interrupted run.
+- Two seeds running at the same time could both add the opening stock. CI runs one database job at a time;
+  a local run against the same project at the same time is not covered.
+- The first commit message (`eb32cf7`) still says that every seeded product gets a variant. `6757880`
+  replaced that.
+
+**Tests touched by the review:** none. **Not verified:** the seed was not run on the hosted project, and its
+`TST-001-V1` was not checked again. Integration and E2E tests were not run locally.
+
+**Local tiers, rerun by the review on the merged branch with the exit-code fix:**
+```
+typecheck exit=0
+unit exit=0          Test Files  79 passed (79)   Tests  805 passed (805)
+invariants exit=0    (audit:invariants:strict)
+```

@@ -743,11 +743,11 @@ index exit=0         0 index file(s) written.
 
 ## Still to do in S3a
 
+The seed now creates a variant, for `test-product-1` only (`reproducible-database-seed-notes.md`).
 Audit findings 2, 3 and 6 are fixed (parts 7-9). Finding 5 is covered for what
 `schema_security.test.sql` checks, but CI runs that only once `schema-replay` exists. Still open:
 findings 4 and 8; findings 1 and 7, which are planned outside this PR but not started; applying
-`20261130080000` to the test project (owner's login); seed variants (part 5), for `test-product-1` only,
-so the hosted project gains no permanent rows;
+`20261130080000` to the test project (owner's login);
 `schema.snapshot.sql`; `pnpm db:rebuild`; the
 control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
 the local stack; applying the chain twice; and the documents that still name `schema.sql`
