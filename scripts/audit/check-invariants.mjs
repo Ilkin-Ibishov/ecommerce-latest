@@ -56,7 +56,10 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/')
 // The Supabase CLI writes "public"."name" and "anon", which the checks' patterns do not match, so
 // generated SQL would pass unread. Unquote schema-qualified names and roles. Policy names keep their
 // quotes, and no line moves.
+// Replace each block comment with one space when it is on one line and contains no quote (' or ")
+// and no semicolon (;). This limit keeps a string such as 'image/*' from hiding code after it.
 const readableSql = (text) => text
+  .replace(/\/\*[^\r\n'";]*?\*\//g, ' ')
   .replace(/"(\w+)"\."(\w+)"/g, '$1.$2')
   .replace(/"(anon|authenticated|service_role|postgres)"/g, '$1');
 const isCode = (f) => /\.(ts|tsx|js|mjs|cjs)$/.test(f);
@@ -116,6 +119,40 @@ const checks = [
 ];
 
 checks.push(
+  {
+    id: 'no-silent-skips-in-migrations',
+    why: 'The chain always starts from empty and the history records what has run, so a skip can only hide a conflict. Postgres reports one only as a notice, and the CLI does not print it. A skipped policy is the likely cause of the weaker receipt policy (main notes, part 3).',
+    run: (files) => {
+      const isTargetMigration = (r) => {
+        if (r.startsWith('supabase/control-plane/supabase/migrations/') && r.endsWith('.sql')) return true;
+        const ts = /^supabase\/migrations\/(\d{14})/.exec(r)?.[1];
+        return Boolean(ts && ts >= '20261130061537');
+      };
+      const ddlPat = /\b(?:create\s+(?:(?:temp|temporary|unlogged|unique)\s+)*(?:table|index|schema|sequence|extension|type|domain)\s+(?:concurrently\s+)?if\s+not\s+exists|(?:drop|alter)\s+(?:(?:\w+)\s+){1,3}if\s+exists|add\s+(?:column\s+)?if\s+not\s+exists)\b/gi;
+      const catPat = /\bif\s+(?:not\s+)?exists\s*\(\s*select\b([^;()]+?)\bfrom\s+([^\s,;()]+)/gi;
+      const hits = [];
+      for (const { file, text } of files) {
+        const r = rel(file);
+        if (!isTargetMigration(r)) continue;
+        const stripped = text.split('\n').map((l) => l.replace(/--.*$/, '')).join('\n');
+        const lines = text.split('\n');
+        const fileHits = [];
+        for (const m of stripped.matchAll(ddlPat)) {
+          const lineNum = stripped.slice(0, m.index).split('\n').length;
+          fileHits.push({ file: r, line: lineNum, text: lines[lineNum - 1].trim().slice(0, 140) });
+        }
+        for (const m of stripped.matchAll(catPat)) {
+          if (/^(?:pg_|pg_catalog\.|information_schema\.)/i.test(m[2])) {
+            const lineNum = stripped.slice(0, m.index).split('\n').length;
+            fileHits.push({ file: r, line: lineNum, text: lines[lineNum - 1].trim().slice(0, 140) });
+          }
+        }
+        fileHits.sort((a, b) => a.line - b.line);
+        hits.push(...fileHits);
+      }
+      return hits;
+    },
+  },
   {
     id: 'no-has-variants-flag',
     why: 'Every product has variants; some have one. A flag reintroduces the branch it removes.',
