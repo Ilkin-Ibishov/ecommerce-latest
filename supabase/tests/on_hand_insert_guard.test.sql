@@ -87,6 +87,7 @@ select throws_ok(
   $$insert into temp_trigger_caller (val) values (1)$$,
   '55000', null, 'insert with stock is refused from inside another trigger');
 
+set local role service_role;
 -- Staff may not change prices and have no insert policy on stock_movements, so these run as the
 -- service role, the way the API does.
 select lives_ok(
