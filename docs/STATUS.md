@@ -53,9 +53,11 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Waiting on the owner
 
-0. **Review `docs/design-notes/reproducible-database-s3a.md`** (squash approved 2026-11-29). Its
-   §6 steps 3 and 5 are yours, once: with Docker Desktop running, `supabase login`, `link` (you
-   type the database password), `migration repair`, `db pull`, then one catalog query.
+0. **S3a design note, draft PR #51: approval needed** (`docs/design-notes/reproducible-database-s3a.md`).
+   It is next to build. After approval its §6 steps 3 and 5 are the owner's, once: Docker Desktop
+   running, the Supabase login and database password typed by the owner, never seen by agents.
+   `docs/tasks/shared-multi-tenancy.md` (approved 2026-11-30) starts after S3a and S3b; its T0
+   result returns for review, and T4 needs the platform domain.
 1. **Staff recording the delivery fee** (spec's wording) needs staff to read orders — names, phones,
    addresses, totals. Staff provisioning keeps orders admin-only. Yes/no.
 2. **`AnnouncementBar`** content once its 100 AZN message goes (recommendation on record in
