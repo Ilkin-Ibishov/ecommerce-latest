@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
-import { runApiTests } from "./api-tests.mjs";
+import { runApiTests, assertNoEnvFiles } from "./api-tests.mjs";
 
 const CP_START = "pnpm exec supabase db start --workdir supabase/control-plane";
 const CP_RESET = "pnpm exec supabase db reset --workdir supabase/control-plane --no-seed";
@@ -139,11 +139,7 @@ async function main() {
     return;
   }
 
-  if (!skipApi) {
-    for (const f of [".env", ".env.test", "scripts/.env", "artifacts/api-server/.env", "artifacts/api-server/.env.test"]) {
-      if (fs.existsSync(f)) throw new Error(`Found ${f}. Remove it or run with --skip-api.`);
-    }
-  }
+  if (!skipApi) assertNoEnvFiles();
 
   const cpChain = { name: "Control plane", startCmd: CP_START, resetCmd: CP_RESET, upCmd: CP_UP, projectId: "ecommerce-control-plane", snapshotPath: "supabase/control-plane/schema.snapshot.txt" };
   const storeChain = { name: "Store", startCmd: STORE_START, resetCmd: STORE_RESET, upCmd: STORE_UP, projectId: "ecommerce-latest", snapshotPath: "supabase/schema.snapshot.txt" };
