@@ -51,6 +51,52 @@ describe("security-definer-service-role-privileges", () => {
     );
     expect(r.stdout).toMatch(/ok\s+security-definer-service-role-privileges\s+0 total/);
   });
+
+  it("reports public.is_admin() with the body SELECT true", () => {
+    const fakeAdmin = `CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS boolean
+LANGUAGE sql
+SECURITY DEFINER
+AS $$
+SELECT true
+$$;
+`;
+    const r = run(fakeAdmin);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('"is_admin" ends with EXECUTE for public, anon, authenticated');
+  });
+
+  it("reports public.is_admin(p uuid) RETURNS void, SECURITY DEFINER, granted to anon", () => {
+    const fakeOverload = `CREATE OR REPLACE FUNCTION public.is_admin(p uuid)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.is_admin(uuid) FROM public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin(uuid) TO anon, service_role;
+`;
+    const r = run(fakeOverload);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('"is_admin" ends with EXECUTE for anon');
+  });
+
+  it("gives 0 hits for the baseline's real is_admin() read from its migration file", () => {
+    const baselinePath = path.resolve(
+      import.meta.dirname,
+      "../../../../supabase/migrations/20261130061537_remote_schema.sql",
+    );
+    const baselineSql = fs.readFileSync(baselinePath, "utf8");
+    const match = baselineSql.match(
+      /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.is_admin\s*\(\s*\)[\s\S]*?\$\w*\$;/i,
+    );
+    expect(match).not.toBeNull();
+    const r = run(match![0]);
+    expect(r.stdout).toMatch(/ok\s+security-definer-service-role-privileges\s+0 total/);
+    expect(r.status).toBe(0);
+  });
 });
 
 describe("no-client-insert-policy-on-stock-movements", () => {

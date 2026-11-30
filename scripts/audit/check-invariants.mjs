@@ -393,7 +393,14 @@ checks.push(
             const name = qname.split('.').pop();
             // RLS policies call is_admin() as the signed-in caller, so it needs auth.uid() and client
             // EXECUTE. Its original migration predates this check; the baseline brings it into scope.
-            if (name === 'is_admin') continue;
+            // Exempt only the known public.is_admin() signature and body, not any function with that name.
+            if (
+              /^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.is_admin\s*\(\s*\)\s*RETURNS\s+boolean\b/i.test(e.fn[0]) &&
+              body.toLowerCase().trim().replace(/\s+/g, ' ') ===
+                "select exists ( select 1 from public.users where id = auth.uid() and role = 'admin' )"
+            ) {
+              continue;
+            }
             if (!/SECURITY\s+DEFINER/i.test(pre + post) || /^trigger$/i.test(returns)) continue;
             definers.set(name, r);
             if (!roles.has(name)) roles.set(name, new Set(['public', 'anon', 'authenticated']));
