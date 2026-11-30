@@ -53,11 +53,12 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Waiting on the owner
 
-0. **S3a: pull the baseline** (design note approved 2026-11-30). Run the commands once, from the
-   worktree on `phase/reproducible-database` (PR #51), with Docker Desktop running:
-   `docs/audits/reproducible-database-notes.md`, "Owner's step". Do not merge #51 before that.
-   `docs/tasks/shared-multi-tenancy.md` (approved 2026-11-30) starts after S3a and S3b; its T0
-   result returns for review, and T4 needs the platform domain.
+0. **S3a, draft PR #51: the baseline is pulled, builds from empty and matches the test project.** Its
+   review found three merged fixes missing there: staff can insert receipt drafts with posting fields
+   set, `rebuild_on_hand` cannot repair stock, and the cost recompute lacks a zero-division guard.
+   Each needs a new migration; applying them there needs the owner's access. Do not merge #51 yet.
+   Details and remaining work: `docs/audits/reproducible-database-notes.md`. Shared multi-tenancy
+   (approved 2026-11-30) starts after S3a and S3b; T4 needs the platform domain.
 1. **Staff recording the delivery fee** (spec's wording) needs staff to read orders — names, phones,
    addresses, totals. Staff provisioning keeps orders admin-only. Yes/no.
 2. **`AnnouncementBar`** content once its 100 AZN message goes (recommendation on record in

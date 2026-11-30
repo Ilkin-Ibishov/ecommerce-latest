@@ -5,8 +5,8 @@ approved by the owner on 2026-11-30. Branch: `phase/reproducible-database` (PR #
 
 ## S3a round 1, part 1 — everything that needs no database access (2026-11-30)
 
-Done: design note §6 steps 1 and 2. Steps 3–7 wait for the owner's `db pull`. **This branch must not
-merge yet:** `supabase/migrations/` does not exist until the baseline is pulled.
+Design note §6 steps 1 and 2. Part 2 below covers the pull, the review and the comparison. **This
+branch must not merge yet:** see "Still to do".
 
 - `supabase` 3.4.0 pinned exactly; `supabase init` config: `project_id` `ecommerce-latest`, Postgres
   17, `db.seed.enabled` false. The editor setting `init` added to `.vscode/settings.json` was reverted.
@@ -70,43 +70,99 @@ pnpm install --frozen-lockfile   exit 0
 `pnpm-lock.yaml` adds the CLI and its dependencies. The lines it removes are existing packages at
 the same versions, relabelled for the `@noble/hashes` peer.
 
-## Owner's step: pull the baseline (once, from this worktree)
+## S3a round 1, part 2 — the baseline (2026-11-30)
 
-`migration repair` deletes these nine rows from the test project's migration history, including any
-SQL stored in them. It does not change the schema. They are listed here as the record:
+**Who ran it.** The owner logged in, linked the project and listed the nine expected versions, then
+told the agent to continue. With that login and `--remote=jcvsnoiacrknzejouxah`, the agent ran
+`migration repair --status reverted`, `db pull remote_schema` and `migration list`, using `--yes` for
+the two hosted changes, then `logout`. A remote read after that failed with
+`AccessTokenRequiredError`. No password was used. The nine removed history rows (version, name and
+SQL) were saved first, in `supabase/archive/pre-baseline/remote-history.json`. The CLI calls this
+project "production"; it is the test project (`docs/knowledgebase/supabase-projects.md`).
 
-| Version | Name |
+The first pull failed before writing anything, because Windows had reserved ports 54250–54349. The
+local ports are now 44320–44329, below the range Windows reserves from.
+
+**Changes to the pulled file** (`20261130061537_remote_schema.sql`): CRLF became LF, and
+`rls_auto_enable` and its `ensure_rls` event trigger were left out, as the design note says. **The
+note's reason is not proven:** it calls them platform-created, but `ensure_rls` is owned by
+`postgres`. They enable RLS on new `public` tables; the `rls-on-new-tables` check also requires it.
+Find their origin before creating production. v3 also pulled `trg_new_user` and the four storage
+policies, so the second migration holds only the two buckets.
+
+**It builds from empty.** `supabase start` and `db reset --no-seed` both exit 0 on Postgres 17.11.
+
+**It matches the test project.** `scripts/db/catalog.sql`, run on both databases (read-only on the
+hosted one) and compared as one md5 per kind. Not compared: comments, the left-out pair, and
+platform-managed objects. CR is ignored: four live function bodies contain it.
+
+| Same on both | Differs |
 |---|---|
-| 20261118153448 | `20261118120000_audit_log_tracked` |
-| 20261118153503 | `20261118120200_set_user_role` |
-| 20261118154140 | `20261118120100_users_keep_one_admin` |
-| 20261118174222 | `20261118150000_users_keep_one_admin_hardening` |
-| 20261128130716 | `m4b_admin_inbox_seen` |
-| 20261128131043 | `orders_delivery_fee` |
-| 20261128131045 | `set_order_delivery_fee` |
-| 20261128131047 | `orders_fee_before_dispatch` |
-| 20261128131130 | `site_settings_delivery` |
+| bucket 2, column 401, default privileges 3, enum 2, extension 2, function 44, index 122, policy 96, sequence 1, table 51, trigger 28, view 3; grants on columns 2, functions 44, relations 54, sequence 1 | constraint 212: only `page_translations_locale_check`. The baseline has the live text; after running it, Postgres prints the same `az/ru/en` rule another way |
 
+`db query` accepts one statement only, so the catalog (which sets `search_path`) runs through `psql`
+in the database container. This corrects the `db query` row in the table above.
+
+### The invariant checker could not read the baseline
+
+The CLI writes `"public"."name"`, `"anon"` and `REVOKE ALL`, which the checks' patterns did not match.
+Eight bad statements, added to the baseline one at a time in that style:
 ```
-pnpm exec supabase login
-pnpm exec supabase link jcvsnoiacrknzejouxah
-pnpm exec supabase migration list --remote
-pnpm exec supabase migration repair 20261118153448 20261118153503 20261118154140 20261118174222 20261128130716 20261128131043 20261128131045 20261128131047 20261128131130 --status reverted --remote
-pnpm exec supabase db pull remote_schema --remote
-pnpm exec supabase migration list --remote
-pnpm exec supabase logout
+before: 3 caught, 5 MISSED (definer EXECUTE for anon; definer REVOKE from service_role; client INSERT
+        policy on stock_movements; cost column granted to anon; cost view without security_invoker)
+after:  8 caught
 ```
-Stop before `repair` if the first list differs from the table. Both `repair` and `db pull` ask for
-confirmation, and the default answer is No. `db pull` writes the new files and records them in the
-test project's history. `logout` removes the login token, so no agent can use it later.
+The checker now unquotes schema-qualified names and roles in every SQL file, and reads `ALL` on a
+function as `EXECUTE`. This covers the eight statements tried, not every check. The baseline's real
+findings were: the `on_hand` repair function (its allow-list gains the baseline) and `is_admin` (now
+exempt: RLS calls it as the signed-in user, and its original migration predates this check). The
+others came from `rls_auto_enable`, two of them false ("table `as`").
+
+### Baseline compared with the latest tracked definitions
+
+Comments and formatting ignored. 41 of 44 functions and 92 of 96 policies are the same. No tracked
+function is missing. The rest:
+
+| Object | Difference | Verdict |
+|---|---|---|
+| policy `GoodsReceipts: staff draft insert` | Live lacks `posted_by IS NULL AND posted_at IS NULL AND transaction_id IS NULL`. **Reproduced locally:** a staff user inserted a draft with all three set; a customer was refused | **Restore the tracked version** |
+| `trg_guard_variant_on_hand_update` | Live ignores `inventory.allow_on_hand_repair`. **Reproduced locally:** `rebuild_on_hand` fails on a wrong `on_hand`, so the repair tool does not work | **Restore the tracked version** |
+| `recompute_variant_cost` | Live lacks the negative-basis clamp and zero-division guard (`20261104170000`). Read, not reproduced | **Restore the tracked version** |
+| `search_products` | Live uses prefix search on `products.search_vector`; the knowledge base already calls it the newer version | Keep live |
+| policies `Pages: admin all`, `Stocktakes: staff draft update`, `store_settings` admin write | Same rule, written differently (`is_admin()` or its inline form; `NOT … IS DISTINCT FROM`; qualified names) | Keep live |
+| policy `comments_own_insert` | Not in the baseline; `Comments: own insert` applies the same rule (own row, `approved = false`) | Keep live |
+
+**Restore through new migrations after the baseline, not by editing it.** The test project already
+records the baseline as applied, so an edit would never reach it. Each needs a test that fails on
+the live version. Until they are applied to the test project, the catalogs differ in exactly these
+three objects. Nothing was changed on the test project apart from its migration history.
+
+### Output after part 2
+```
+pnpm run typecheck          exit 0
+pnpm test:unit              exit 0   Test Files  79 passed (79)   Tests  801 passed (801)
+pnpm run audit:invariants   All invariant checks passed.
+static SQL tests            same status for every test as before the move
+staff draft insert          ACCEPTED: PROBE-1 posted_by set=true posted_at set=true
+customer draft insert       ERROR: new row violates row-level security policy for table "goods_receipts"
+rebuild_on_hand             ERROR: Direct update of product_variants.on_hand is forbidden.
+after both rollbacks        users 0, products 0, receipts 0
+```
+
+## Still to do in S3a
+
+The three restoring migrations and their tests; `schema.snapshot.sql`; `pnpm db:rebuild`; the
+control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
+the local stack; applying the chain twice; and the documents that still name `schema.sql`
+(`artifacts/supabase-types/README.md`, `docs/knowledgebase/supabase-projects.md`, `docs/STATUS.md`).
 
 ## Blocked / Assumptions / Not verified
 
-- **Blocked:** the baseline, auth and storage migration, catalog, `db:rebuild`, `schema-replay`, the
-  control-plane chain and the anon probe all wait for the step above.
-- **Assumed:** `db pull` needs the repair first, as the old history does not match the empty folder.
-- **Not verified:** the commands above, checked only against `--help`; whether v3's `db pull`
-  includes the `auth.users` trigger and storage policies (if so, the second migration must not
-  repeat them); whether the invariant checks give false results on generated SQL.
-- **Still to update with the snapshot:** `artifacts/supabase-types/README.md`,
-  `docs/knowledgebase/supabase-projects.md` and the `schema.sql` item in `docs/STATUS.md`.
+- **Blocked:** applying the three migrations to the test project needs the owner's access again.
+- **Assumed:** where the repository and the test project differ, the merged migration is the
+  intended version, except for `search_products`. Why the fixes are missing there is not known.
+- **Not verified:** the cost difference was not reproduced; "same rule" verdicts come from reading;
+  integration and E2E tests have not run against the rebuilt database; the origin of `ensure_rls`.
+- **Table grants:** the baseline grants `anon` and `authenticated` broad rights on tables such as
+  `goods_receipts`, including `TRUNCATE`, which RLS does not restrict. It matches the test project.
+  Review before production; not changed here.
