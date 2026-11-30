@@ -358,7 +358,7 @@ describe("SEC-005 migration rewrites in-scope policies to public.is_admin() (Fix
 describe("SEC-007 control-plane deny-by-default (task 23, Property 7 [3.7])", () => {
   const CP_MIGRATIONS_DIR = resolve(
     import.meta.dirname,
-    "../../../supabase/control-plane/migrations",
+    "../../../supabase/control-plane/supabase/migrations",
   );
   const CANONICAL = "009_assert_deny_by_default.sql";
 
@@ -377,7 +377,7 @@ describe("SEC-007 control-plane deny-by-default (task 23, Property 7 [3.7])", ()
     const migration = findDenyByDefaultMigration();
     if (!migration) {
       ctx.skip(
-        `Control-plane deny-by-default migration not found in supabase/control-plane/migrations ` +
+        `Control-plane deny-by-default migration not found in supabase/control-plane/supabase/migrations ` +
           `(looked for ${CANONICAL} or a *assert*deny*.sql file) — pending task 20.2, the ` +
           "expected test-first state.",
       );

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "ecommerce-control-plane",
+  "db": {
+    "port": 44332,
+    "shadow_port": 44330,
+    "major_version": 17,
+    "seed": { "enabled": false }
+  }
+}
