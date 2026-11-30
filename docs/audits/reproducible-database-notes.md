@@ -33,8 +33,9 @@ wrong path would have passed CI unnoticed. Every test's status was therefore com
 
 ## Tests touched
 
-Deleted, renamed, skipped or weakened: none. Only file paths changed, from `supabase/…` to
-`supabase/archive/pre-baseline/…`:
+Deleted, renamed or skipped: none. **Weakened: seven** (corrected in part 6, finding 8): the
+`allow-negative-stock` test and the six `m2c-reservations-*` tests that read `schema.sql`. Only file
+paths changed, from `supabase/…` to `supabase/archive/pre-baseline/…`:
 
 - store: `allow-negative-stock`, `invariant-stock-signals-schema`, `m1-schema-additions-migration`,
   `m2c-reservations-` `availability-view`, `bypass-and-fulfil`, `effective-status`, `fulfilment`,
@@ -284,9 +285,51 @@ and `cart-flow.spec.ts` use `test-product-1`, so tests that need its variant wil
 a rebuilt database; they have not been run there. Before `schema-replay` runs `api-integration`,
 the seed must create each variant at 0 and add its stock through a movement.
 
+## S3a round 1, part 6 — independent audit (2026-11-30)
+
+The `auditor` agent audited `0533ee3` with a clean context: `docs/audits/reproducible-database-s3a-audit.md`,
+verdict **FIX**. The orchestrator then checked the findings with its own probes: separate `git archive`
+copies for the checker, and rolled-back transactions on the local database. **Nothing is fixed yet.**
+
+| # | Checked by the orchestrator | Proposed, waiting for the owner |
+|---|---|---|
+| 1 `admin_notes` | SQL error reproduced; route and page read. The spec's and design note's "read by no code" is wrong. Until now these notes never recorded that the column was left out | Keep it out of #51 and fix it in its own PR (below) |
+| 2 `is_admin` exemption | both cases: `main` exit 1, HEAD exit 0 | exempt only the known function, not the name |
+| 3 archive hides REVOKEs | with the client REVOKE lines removed (21 by this probe's wider filter, 19 in the audit): exit 0 with the archive, exit 1 with 15 hits without it. The intact baseline passes without the archive. `DROP` + `CREATE` also passes | start the check's role state afresh at the baseline, and clear it on `DROP` |
+| 4 `catalog.sql` | five invisible changes gave the same md5 (schema grant, rule, another schema, event trigger, domain); the table-grant control differed. Publications and replica identity were not rerun | add the missing kinds, correct the claim, and compare with the hosted project again (owner's login) |
+| 5 generated SQL | four missed cases (RLS on a similarly named table, quoted `RETURNS`, `security_invoker=false`, `DISABLE ROW LEVEL SECURITY`); the control was caught. The rest were not rerun | check the built database in `schema-replay` instead of adding more patterns |
+| 6 pgTAP | four of the nine survivors (the update guard skipping `authenticated`, the repair grant, the insert guard's repair setting, the receipt UPDATE policy). Four clean runs passed, and dropping the insert guard failed 3 tests. The other five were not rerun | add the missing assertions |
+| 7 `search_products` | `syntax error in tsquery: "kofta blue:*"` as `anon`; fallback read | separate follow-up, older than this branch |
+| 8 frozen `schema.sql` | seven files on `main` read it; its last content change was 2026-11-07 | move what they check to the built database |
+
+**Do not simply restore `orders.admin_notes`.** The audit did not cover this. Customers may read their own
+`orders` row, and `orders` has a table-wide `SELECT` grant. With the column added (rolled back), as `authenticated`:
+```
+owner sees: INTERNAL
+other customer rows: 0
+```
+By reading, `GET /profile/orders` and `/profile/orders/:id` also return `select("*")`, through the service
+role, so hiding the column from clients is not enough. Notes need an admin-only table, and the route must
+return a failure when the write fails.
+
+**The local stack can start from an old volume.** `supabase start` said "Starting database from backup" and
+restored an earlier session's database, with its one leftover product (`old`) and one variant. It ran
+PostgreSQL 17.12 (part 2 says 17.11). `db reset --no-seed` then applied all six migrations from empty, and
+`catalog.sql` gave the same output before and after, within the limits in finding 4. So `db:rebuild` must
+reset every time: a successful `supabase start` does not prove a build from empty. After the orchestrator's
+probes the catalog md5 was unchanged, and there were no users, orders or products.
+
+**CI on `0533ee3`** (run 46376117373). Attempt 1 failed one `api-integration` test: in
+`m4-stock-signals.integration.test.ts`, test 1 got 500 instead of 200. Only documents changed since
+`22cf57e`, whose Test run 46375262397 passed. Another session found a statement timeout in the hosted
+logs at about that time; the link rests on timing, and this session did not check those logs. Attempt 2
+(failed jobs only, run once) passed. **This is a flake, not a fix: the cause is unknown.** If it happens
+again, try fewer workers before changing the setting; do not raise the timeout or weaken the test.
+
 ## Still to do in S3a
 
-Applying `20261130080000` to the test project (owner's login); seed variants (part 5);
+Resolving the audit findings, or the owner accepting them (part 6); applying `20261130080000` to the
+test project (owner's login); seed variants (part 5);
 `schema.snapshot.sql`; `pnpm db:rebuild`; the
 control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
 the local stack; applying the chain twice; and the documents that still name `schema.sql`
@@ -294,7 +337,8 @@ the local stack; applying the chain twice; and the documents that still name `sc
 
 ## Blocked / Assumptions / Not verified
 
-- **Blocked:** only applying `20261130080000` to the test project, which needs the owner's login.
+- **Blocked:** applying `20261130080000` and comparing the extended catalog (part 6, finding 4) need the
+  owner's login. Fixing the findings and building the rest of S3a wait for the owner to choose the builder.
 - **Assumed:** where the repository and the test project differ, the merged migration is the
   intended version, except for `search_products`. Why the fixes are missing there is not known.
 - **Not verified:** "same rule" verdicts come from reading;
