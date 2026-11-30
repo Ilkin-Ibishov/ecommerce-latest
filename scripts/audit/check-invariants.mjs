@@ -53,6 +53,12 @@ async function walk(dir, out = []) {
 // reads it, in the same order, and baseline.json entries still match.
 const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/')
   .replace(/^supabase\/archive\/pre-baseline\/(migrations\/|schema\.sql$)/, 'supabase/$1');
+// The Supabase CLI writes "public"."name" and "anon", which the checks' patterns do not match, so
+// generated SQL would pass unread. Unquote schema-qualified names and roles. Policy names keep their
+// quotes, and no line moves.
+const readableSql = (text) => text
+  .replace(/"(\w+)"\."(\w+)"/g, '$1.$2')
+  .replace(/"(anon|authenticated|service_role|postgres)"/g, '$1');
 const isCode = (f) => /\.(ts|tsx|js|mjs|cjs)$/.test(f);
 const isSql = (f) => /\.sql$/.test(f);
 // Migrations from M1 on (20261104...), whatever their exact timestamp.
@@ -164,6 +170,7 @@ checks.push(
     run: (files) => {
       const ALLOWED = new Set([
         'supabase/migrations/20261104110000_m2a_functions_triggers.sql',
+        'supabase/migrations/20261130061537_remote_schema.sql', // the squashed baseline holds the same function
         'scripts/audit/check-invariants.mjs',
       ]);
       const pat = /inventory\.allow_on_hand_repair/;
@@ -363,7 +370,7 @@ checks.push(
         .sort((a, b) => rel(a.file).localeCompare(rel(b.file)));
 
       const fnRe = /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([\w.]+)\s*\(.*?\)\s*RETURNS\s+(\w+)(.*?)\$(\w*)\$(.*?)\$\4\$([^;]*);/gis;
-      const grantRe = /\b(GRANT|REVOKE)\s+EXECUTE\s+ON\s+FUNCTION\s+([\w.]+)\s*\(.*?\)\s+(?:TO|FROM)\s+([^;]+);/gis;
+      const grantRe = /\b(GRANT|REVOKE)\s+(?:EXECUTE|ALL(?:\s+PRIVILEGES)?)\s+ON\s+FUNCTION\s+([\w.]+)\s*\(.*?\)\s+(?:TO|FROM)\s+([^;]+);/gis;
 
       const definers = new Map(); // name -> file of last definition
       // Supabase's default privileges grant EXECUTE on new public functions to anon and
@@ -383,6 +390,9 @@ checks.push(
           if (e.fn) {
             const [, qname, returns, pre, , body, post] = e.fn;
             const name = qname.split('.').pop();
+            // RLS policies call is_admin() as the signed-in caller, so it needs auth.uid() and client
+            // EXECUTE. Its original migration predates this check; the baseline brings it into scope.
+            if (name === 'is_admin') continue;
             if (!/SECURITY\s+DEFINER/i.test(pre + post) || /^trigger$/i.test(returns)) continue;
             definers.set(name, r);
             if (!roles.has(name)) roles.set(name, new Set(['public', 'anon', 'authenticated']));
@@ -1134,7 +1144,8 @@ for (const f of await walk(ROOT)) {
   try {
     const s = await stat(f);
     if (s.size > 2_000_000) continue;
-    files.push({ file: f, text: await readFile(f, 'utf8') });
+    const text = await readFile(f, 'utf8');
+    files.push({ file: f, text: isSql(f) ? readableSql(text) : text });
   } catch { /* unreadable, skip */ }
 }
 
