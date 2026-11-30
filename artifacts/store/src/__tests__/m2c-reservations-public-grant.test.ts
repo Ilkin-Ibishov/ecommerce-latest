@@ -100,12 +100,12 @@ describe("M2c C5: Public Availability Grant & Column Privacy", () => {
 
   it("verifies DDL grant and revoke declarations in migration and schema", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8").toLowerCase();
+    const schemaSql = fs.readFileSync(path.join(root, "supabase/archive/pre-baseline/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261104185000_m2c_public_availability_grant.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104185000_m2c_public_availability_grant.sql"), "utf-8")
       .toLowerCase();
     const fixMigrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
       .toLowerCase();
 
     // Verify anon revoked from full view and granted only to public view

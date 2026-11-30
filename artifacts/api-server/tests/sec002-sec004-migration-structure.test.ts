@@ -26,7 +26,7 @@ import path from "node:path";
 
 const MIGRATIONS_DIR = path.resolve(
   import.meta.dirname,
-  "../../../supabase/migrations",
+  "../../../supabase/archive/pre-baseline/migrations",
 );
 
 type Migration = { file: string; sql: string };

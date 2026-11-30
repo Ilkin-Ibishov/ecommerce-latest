@@ -128,9 +128,9 @@ describe("M2c C4: product_variant_availability & Deficit Quantity", () => {
 
   it("verifies DDL view declaration for product_variant_availability", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8").toLowerCase();
+    const schemaSql = fs.readFileSync(path.join(root, "supabase/archive/pre-baseline/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261104184000_m2c_availability_view.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104184000_m2c_availability_view.sql"), "utf-8")
       .toLowerCase();
 
     expect(migrationSql).toContain("create or replace view public.product_variant_availability");

@@ -297,7 +297,7 @@ describe("SEC-005 RLS integration (task 23): public.is_admin() + access decision
 //   (is_admin absent pre-fix).
 // ───────────────────────────────────────────────────────────────────────────
 describe("SEC-005 migration rewrites in-scope policies to public.is_admin() (Fix-Checking, Property 5 [3.5])", () => {
-  const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../supabase/migrations");
+  const MIGRATIONS_DIR = resolve(import.meta.dirname, "../../../supabase/archive/pre-baseline/migrations");
   const CANONICAL = "20240105_sec005_is_admin_helper_and_policies.sql";
 
   function findSec005Migration(): { file: string; sqlNorm: string } | null {

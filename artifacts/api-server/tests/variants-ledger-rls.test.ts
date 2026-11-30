@@ -5,7 +5,7 @@ import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
-const MIGRATIONS_DIR = path.resolve(import.meta.dirname, "../../../supabase/migrations");
+const MIGRATIONS_DIR = path.resolve(import.meta.dirname, "../../../supabase/archive/pre-baseline/migrations");
 const M1_MIGRATION = "20261102100000_m1_variants_ledger.sql";
 const F3_MIGRATION = "20261103201000_create_variant_barcodes.sql";
 const A1_A4_MIGRATION = "20261103210000_m1_schema_additions.sql";

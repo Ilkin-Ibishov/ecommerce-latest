@@ -70,7 +70,7 @@ describe("Orders Integration Tests", () => {
         if (rpcErr.code === "PGRST202") {
           console.warn(
             `[orders.test] SKIPPING: decrement_stock_safe function not found in Supabase. ` +
-            `Run the migration from supabase/schema.sql to deploy it.`
+            `Apply the migrations in supabase/migrations to deploy it.`
           );
           throw new Error("RPC not deployed");
         }

@@ -49,7 +49,10 @@ async function walk(dir, out = []) {
   return out;
 }
 
-const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
+// The SQL archived when the schema was squashed keeps its original path here, so every check still
+// reads it, in the same order, and baseline.json entries still match.
+const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/')
+  .replace(/^supabase\/archive\/pre-baseline\/(migrations\/|schema\.sql$)/, 'supabase/$1');
 const isCode = (f) => /\.(ts|tsx|js|mjs|cjs)$/.test(f);
 const isSql = (f) => /\.sql$/.test(f);
 // Migrations from M1 on (20261104...), whatever their exact timestamp.

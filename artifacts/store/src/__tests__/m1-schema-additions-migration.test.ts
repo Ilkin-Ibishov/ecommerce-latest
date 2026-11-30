@@ -101,7 +101,7 @@ function simulateM1AdditionsMigration(db: MockPostgresEngine, migrationTime: str
 describe("M1 Schema Additions: Empty & Populated Migration Verification", () => {
   const MIGRATION_PATH = path.resolve(
     import.meta.dirname,
-    "../../../../supabase/migrations/20261103210000_m1_schema_additions.sql"
+    "../../../../supabase/archive/pre-baseline/migrations/20261103210000_m1_schema_additions.sql"
   );
 
   it("migration file exists and uses idempotent IF NOT EXISTS constructs", () => {

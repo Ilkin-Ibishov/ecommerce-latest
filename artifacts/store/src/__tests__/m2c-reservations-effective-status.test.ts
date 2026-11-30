@@ -139,9 +139,9 @@ describe("M2c C3: Unified effective_status & Expiration Exclusion", () => {
 
   it("verifies DDL view declaration for reservations_view and effective_status", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8").toLowerCase();
+    const schemaSql = fs.readFileSync(path.join(root, "supabase/archive/pre-baseline/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261104183000_m2c_effective_status.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104183000_m2c_effective_status.sql"), "utf-8")
       .toLowerCase();
 
     expect(migrationSql).toContain("create or replace view public.reservations_view");

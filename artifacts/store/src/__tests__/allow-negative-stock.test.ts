@@ -83,9 +83,9 @@ describe("M2a F2 — allow_negative_stock setting and movement override", () => 
 
   describe("DDL & Trigger Structural Verification", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSqlPath = path.join(root, "supabase/schema.sql");
-    const funcMigrationPath = path.join(root, "supabase/migrations/20261104110000_m2a_functions_triggers.sql");
-    const schemaMigrationPath = path.join(root, "supabase/migrations/20261104100000_m2a_schema_tables.sql");
+    const schemaSqlPath = path.join(root, "supabase/archive/pre-baseline/schema.sql");
+    const funcMigrationPath = path.join(root, "supabase/archive/pre-baseline/migrations/20261104110000_m2a_functions_triggers.sql");
+    const schemaMigrationPath = path.join(root, "supabase/archive/pre-baseline/migrations/20261104100000_m2a_schema_tables.sql");
 
     it("declares allow_negative_stock in site_settings with default false", () => {
       const schemaSql = fs.readFileSync(schemaSqlPath, "utf-8");

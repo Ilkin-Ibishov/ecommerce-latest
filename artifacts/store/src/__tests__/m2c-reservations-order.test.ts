@@ -166,9 +166,9 @@ describe("M2c C1: decrement_order_stock & Multi-Item Order Atomicity", () => {
 
   it("verifies DDL declarations for reservations table and decrement_order_stock", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8").toLowerCase();
+    const schemaSql = fs.readFileSync(path.join(root, "supabase/archive/pre-baseline/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261104181000_m2c_order_stock_decrement.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104181000_m2c_order_stock_decrement.sql"), "utf-8")
       .toLowerCase();
 
     // Check function declaration and locks
