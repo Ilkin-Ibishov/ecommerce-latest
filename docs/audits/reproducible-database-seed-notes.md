@@ -5,41 +5,42 @@ Implementation notes for S3a: seeding product variants and initial inventory thr
 ## What changed
 
 ### 1. `scripts/seed-test-data.ts`
-- Added variant and stock ledger seeding immediately after the `products` upsert and before `product_translations`.
-- Iterates through each entry in `products` sequentially (`p` in `products`, with `seedSku = `${p.sku}-V1``):
-  1. Reads existing variants (`id, sku, on_hand`) for `p.id` from `product_variants`.
-  2. If none exist, inserts a single default variant (`product_id`, `sku: seedSku`, `price: p.price`, `on_hand: 0`, `unit_of_measure: "pcs"`, `is_default: true`) and reads back `id, sku, on_hand`. If any variants already exist, inserts nothing.
-  3. Locates the variant matching `seedSku`. If missing, skips to the next product (its variants are not the seed's).
-  4. If `on_hand` is not 0 (compared via `Number(targetVariant.on_hand)` to handle numeric strings from PostgREST), skips to the next product.
-  5. Counts `stock_movements` rows for `targetVariant.id` using `.select("id", { count: "exact", head: true })`. If `count` is `null`, throws an error (never treats an unknown count as 0). If `count > 0`, skips to the next product (even though `on_hand` is 0, indicating the variant sold out, preventing duplicate stock addition).
-  6. Inserts one `stock_movements` ledger row (`variant_id: targetVariant.id`, `quantity_delta: p.stock`, `reason: "opening_balance"`, `reference_type: "manual"`, and note `"Initial stock seeded by seed-test-data"`). `actor_id` is omitted because it is nullable and no user runs the seed.
-- Added explanatory comment stating that steps 3 to 6 also finish a run that stopped between the two inserts, and why existing variants are left alone.
+- Added variant and stock ledger seeding under section `// 1b.` immediately after the `products` upsert (`// 1.`) and before `product_translations` (`// 2.`).
+- Runs only for `test-product-1` (via `products.filter((p) => p.slug === "test-product-1")`), because the tests use only `test-product-1` and ledger rows on the shared hosted test project cannot be deleted. Products 2 and 3 get no variant, so on a new database they cannot be sold.
+- For `test-product-1` (`p`, with `productId = productMap.get(p.slug)` and `seedSku` as `` `${p.sku}-V1` ``):
+  - Reads existing variants (`id, sku, on_hand`) for `productId` from `product_variants`.
+  - If none exist, inserts a single default variant (`product_id: productId`, `sku: seedSku`, `price: p.price`, `on_hand: 0`, `unit_of_measure: "pcs"`, `is_default: true`) and reads back `id, sku, on_hand`. If any variants already exist, inserts nothing.
+  - Locates the variant matching `seedSku`. If missing, skips (its variants are not the seed's).
+  - If `on_hand` is not 0 (compared via `Number(targetVariant.on_hand)` to handle numeric strings from PostgREST), skips.
+  - Counts `stock_movements` rows for `targetVariant.id` using `.select("id", { count: "exact", head: true })`. If `count` is `null`, throws an error (never treats an unknown count as 0). If `count > 0`, skips (even though `on_hand` is 0, indicating the variant sold out, preventing duplicate stock addition).
+  - Inserts one `stock_movements` ledger row (`variant_id: targetVariant.id`, `quantity_delta: p.stock`, `reason: "opening_balance"`, `reference_type: "manual"`, and note `"Initial stock seeded by seed-test-data"`). `actor_id` is omitted because it is nullable and no user runs the seed.
+- Added explanatory comment placed above the loop stating:
+  - only `test-product-1` gets a variant and stock, because the tests use only it and ledger rows on the shared hosted test project cannot be deleted;
+  - a variant with the seed's SKU, `on_hand` 0 and no movements gets the opening movement, which also finishes a run that stopped between the two inserts;
+  - any other existing variant is left alone: another SKU is not the seed's, and for one with stock or movements, adding stock would count it again when CI reruns the seed.
+- Removed step numbers from comments inside the loop and restored original section numbering `// 2.` through `// 6.` for subsequent sections.
 - Checks `error` after each Supabase call and throws on failure.
 - Never updates, upserts, or deletes a variant or movement row; never writes `on_hand` other than 0 upon variant insert.
 - Does not write `variant_costs` (respecting `no-direct-variant-costs-writes`).
 - Leaves `products` upsert and its `stock` column intact.
-- Updated the final summary console log line to include the counts of variants created and opening movements created.
+- Preserved the final summary console log line including the counts of variants created and opening movements created.
 
 ### 2. `artifacts/api-server/tests/orders.test.ts`
-- Updated the comment preceding the `test-product-1` query in `beforeAll`.
-- Replaced the claim that `test-product-2/3` have no variant with the statement that the seed gives each test product a variant (and stock lives on variants).
-- Retained the explanation for selecting one product by slug (an unordered pick broke setup on 2026-11-18) and the line about topping up stock.
-- Changed no code.
+`orders.test.ts` ends up unchanged. Round 1 edited a comment preceding the `test-product-1` query in `beforeAll` regarding variant presence, and round 2 restored the file exactly to commit `735615c` (`git diff 735615c -- artifacts/api-server/tests/orders.test.ts` prints nothing). The comment that products 2 and 3 have no variant stays true.
 
 ### 3. Shared hosted test project safety
-CI runs this seed against a shared hosted test project on every run. It must be safe to run again: it must never add the same stock twice, and never change a variant that was there before. There, `test-product-1` already has the variant `TST-001-V1`, with movements and its own quantity. The implementation satisfies this:
-- If a product already has variants and none match `seedSku`, it is skipped.
-- If the variant has non-zero `on_hand`, it is skipped.
-- If the variant has any `stock_movements` rows, it is skipped even if `on_hand` is 0.
+CI runs this seed against a shared hosted test project on every run. It must be safe to run again: it must never add the same stock twice, and never change a variant that was there before. There, `test-product-1` already has the variant `TST-001-V1`, with movements and its own quantity. Ledger rows on the shared hosted test project cannot be deleted.
+A variant with the seed's SKU, `on_hand` 0 and no movements gets the opening movement, which also finishes a run that stopped between the two inserts.
+Any other existing variant is left alone: another SKU is not the seed's, and for one with stock or movements, adding stock would count it again when CI reruns the seed.
 
 ## Tests touched
 
 None.
-No test was deleted, renamed, weakened, or skipped. The comment in `artifacts/api-server/tests/orders.test.ts` was updated; no test code was changed.
+No test was deleted, renamed, weakened, or skipped. `orders.test.ts` ends up unchanged: round 1 edited a comment there and round 2 restored the file.
 
 ## Deviations
 
-None.
+Scope change from round 1: the variant and opening movement are now created for `test-product-1` only, rather than for each entry in `products`. The tests use only `test-product-1`, and ledger rows on the shared hosted test project cannot be deleted. Products 2 and 3 get no variant, so on a new database they cannot be sold. Correspondingly, `artifacts/api-server/tests/orders.test.ts` was restored to commit `735615c`.
 
 ## Command output
 
@@ -53,9 +54,9 @@ None.
 > tsc --build
 
 Scope: 5 of 12 workspace projects
+artifacts/supabase-types typecheck$ tsc -p tsconfig.json --noEmit
 artifacts/mockup-sandbox typecheck$ tsc -p tsconfig.json --noEmit
 scripts typecheck$ tsc -p tsconfig.json --noEmit
-artifacts/supabase-types typecheck$ tsc -p tsconfig.json --noEmit
 artifacts/supabase-types typecheck: Done
 scripts typecheck: Done
 artifacts/mockup-sandbox typecheck: Done
@@ -77,8 +78,8 @@ Exit code: 0.
 
  Test Files  79 passed (79)
       Tests  805 passed (805)
-   Start at  19:24:06
-   Duration  43.68s (transform 31.29s, setup 0ms, collect 115.84s, tests 66.86s, environment 45.54s, prepare 105.57s)
+   Start at  19:49:29
+   Duration  113.12s (transform 93.05s, setup 0ms, collect 252.61s, tests 123.11s, environment 82.52s, prepare 461.25s)
 ```
 Exit code: 0.
 
