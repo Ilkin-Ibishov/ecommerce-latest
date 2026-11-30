@@ -1038,10 +1038,11 @@ Audit findings 2, 3 and 6 are fixed (parts 7-9). Finding 5 is covered for what
 finding 4, only for a new comparison with the test project (owner's login): `catalog.sql` now lists
 the missing kinds (`reproducible-database-catalog-notes.md`), and its older md5 values no longer apply;
 findings 1 and 7, which are planned outside this PR but not started; applying `20261130080000` and
-`20261201100000` to the test project (owner's login). Finding 8 is fixed (part 10). Not started yet:
-`schema.snapshot.sql`; `pnpm db:rebuild`; the
-control-plane chain; `schema-replay.yml` with the anon probe, the seed and `api-integration` against
-the local stack; applying the chain twice; and the documents that still name `schema.sql`
+`20261201100000` to the test project (owner's login). Finding 8 is fixed (part 10). Built and tested
+in round 4, with one check that does not work yet: the snapshots (`.txt`, not `.sql`; design section
+9.3), `pnpm db:rebuild` without its API step, its second `migration up`, and the control-plane chain
+(`reproducible-database-rebuild-notes.md`). Not started: `schema-replay.yml` with the anon probe, the seed and `api-integration` against
+the local stack; and the documents that still name `schema.sql`
 (`artifacts/supabase-types/README.md`, `docs/knowledgebase/supabase-projects.md`, `docs/STATUS.md`).
 
 ## Blocked / Assumptions / Not verified
