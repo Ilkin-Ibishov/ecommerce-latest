@@ -2,7 +2,7 @@
 -- post_goods_receipt() may write those. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000a1', 'staff@example.invalid'),
@@ -18,6 +18,24 @@ set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000a1","r
 select lives_ok(
   $$insert into public.goods_receipts (receipt_number, status) values ('T-CLEAN', 'draft')$$,
   'staff can insert a clean draft');
+
+with upd as (
+  update public.goods_receipts set note = 'updated draft'
+  where receipt_number = 'T-CLEAN'
+  returning 1
+)
+select is((select count(*) from upd), 1::bigint,
+  'an allowed update of that draft changes exactly one row');
+
+select throws_ok(
+  $$update public.goods_receipts set posted_by = '00000000-0000-4000-8000-0000000000a1' where receipt_number = 'T-CLEAN'$$,
+  '42501', null, 'staff cannot update a draft to set posted_by');
+select throws_ok(
+  $$update public.goods_receipts set posted_at = now() where receipt_number = 'T-CLEAN'$$,
+  '42501', null, 'staff cannot update a draft to set posted_at');
+select throws_ok(
+  $$update public.goods_receipts set transaction_id = gen_random_uuid() where receipt_number = 'T-CLEAN'$$,
+  '42501', null, 'staff cannot update a draft to set transaction_id');
 select throws_ok(
   $$insert into public.goods_receipts (receipt_number, status, posted_by)
     values ('T-BY', 'draft', '00000000-0000-4000-8000-0000000000a1')$$,

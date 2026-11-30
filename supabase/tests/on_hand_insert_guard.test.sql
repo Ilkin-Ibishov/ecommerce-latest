@@ -2,13 +2,15 @@
 -- variant can be inserted with stock and no ledger row. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(14);
 
 insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-0000000000c0', 'admin@example.invalid'),
   ('00000000-0000-4000-8000-0000000000c1', 'staff@example.invalid'),
   ('00000000-0000-4000-8000-0000000000c2', 'customer@example.invalid');
 -- Roles are normally changed through set_user_role(); the fixture skips its triggers.
 set local session_replication_role = replica;
+update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000000c0';
 update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000000c1';
 set local session_replication_role = origin;
 
@@ -51,6 +53,39 @@ select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
     values ('00000000-0000-4000-8000-0000000000e7', '00000000-0000-4000-8000-0000000000d1', 1, 100)$$,
   '55000', null, 'service_role cannot insert a variant with on_hand = 100');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c0","role":"authenticated"}';
+select throws_ok(
+  $$insert into public.product_variants (id, product_id, price, on_hand)
+    values ('00000000-0000-4000-8000-0000000000e8', '00000000-0000-4000-8000-0000000000d1', 1, 100)$$,
+  '55000', null, 'admin cannot insert a variant with stock');
+reset role;
+reset request.jwt.claims;
+
+select set_config('inventory.' || 'allow_on_hand_repair', 'true', true);
+select throws_ok(
+  $$insert into public.product_variants (id, product_id, price, on_hand)
+    values ('00000000-0000-4000-8000-0000000000e9', '00000000-0000-4000-8000-0000000000d1', 1, 100)$$,
+  '55000', null, 'insert with stock is refused with allow_on_hand_repair true');
+select set_config('inventory.' || 'allow_on_hand_repair', 'false', true);
+
+create temp table temp_trigger_caller (val int);
+create or replace function pg_temp.trg_insert_variant_caller()
+returns trigger language plpgsql as $$
+begin
+  insert into public.product_variants (id, product_id, price, on_hand)
+  values ('00000000-0000-4000-8000-0000000000ea', '00000000-0000-4000-8000-0000000000d1', 1, 100);
+  return new;
+end;
+$$;
+create trigger trg_test_nested_insert
+before insert on temp_trigger_caller
+for each row execute function pg_temp.trg_insert_variant_caller();
+
+select throws_ok(
+  $$insert into temp_trigger_caller (val) values (1)$$,
+  '55000', null, 'insert with stock is refused from inside another trigger');
 
 -- Staff may not change prices and have no insert policy on stock_movements, so these run as the
 -- service role, the way the API does.

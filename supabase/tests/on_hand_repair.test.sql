@@ -2,7 +2,13 @@
 -- ledger sum. A direct update stays refused. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(8);
+
+insert into auth.users (id, email) values
+  ('00000000-0000-4000-8000-0000000000b3', 'staff-repair@example.invalid');
+set local session_replication_role = replica;
+update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000000b3';
+set local session_replication_role = origin;
 
 insert into public.products (id, slug, price)
 values ('00000000-0000-4000-8000-0000000000b1', 'pgtap-on-hand', 1);
@@ -15,6 +21,25 @@ values ('00000000-0000-4000-8000-0000000000b2', 5, 'manual_adjustment');
 select throws_ok(
   $$update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'$$,
   '55000', null, 'a direct on_hand update is refused');
+
+set local role service_role;
+select throws_ok(
+  $$update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'$$,
+  '55000', null, 'direct on_hand update is refused for service_role');
+reset role;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b3","role":"authenticated"}';
+select throws_ok(
+  $$update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'$$,
+  '55000', null, 'direct on_hand update is refused for staff');
+reset role;
+reset request.jwt.claims;
+
+select ok(not has_function_privilege('anon', 'public.rebuild_on_hand(uuid)', 'EXECUTE'),
+  'anon cannot execute rebuild_on_hand(uuid)');
+select ok(not has_function_privilege('authenticated', 'public.rebuild_on_hand(uuid)', 'EXECUTE'),
+  'authenticated cannot execute rebuild_on_hand(uuid)');
 
 -- Make the cached quantity disagree with the ledger, skipping the triggers.
 set local session_replication_role = replica;
