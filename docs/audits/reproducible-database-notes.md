@@ -328,6 +328,8 @@ again, try fewer workers before changing the setting; do not raise the timeout o
 
 ## S3a round 1, part 7 — closing audit findings 2, 3, 5, 6 (2026-11-30)
 
+Part 8 corrects this section: role restoration in on_hand_insert_guard, moved repair assertion, and missing mutation C proof.
+
 Addressed findings 2, 3, 5, and 6 from the independent audit without MCP tools or hosted DB contact.
 
 ### 1. Invariant checker: exempt known `is_admin()`, not its name (finding 2)
@@ -514,6 +516,139 @@ exit 0
 ### Blocked / Assumptions / Not verified
 - **Blocked:** none for round 1. Applying `20261130080000` to the test project and comparing the extended catalog still wait for the owner's login.
 - **Assumed:** `product_variant_public_availability` remains the only intentional security-definer view accessible to shoppers (M2c).
+- **Not verified:** integration and E2E suites were not run locally (per AGENTS.md and prompt instructions, they run in CI against Supabase credentials).
+
+## S3a round 2, part 8 — three corrections to round 1 (2026-11-30)
+
+Three corrections on top of round 1: restoring the role in `on_hand_insert_guard.test.sql`, moving and renaming the repair-setting assertion, and supplying the missing mutation proof for `variant_cost_basis.test.sql`.
+
+### 1. What was wrong in round 1
+
+- **Lost role in `on_hand_insert_guard.test.sql`**:
+  The new admin test block introduced in round 1 ended with `reset role; reset request.jwt.claims;`, which reset the role to `postgres`. Before round 1, assertions ran as `service_role`.
+  This weakened four existing assertions and two intervening inserts by running them as `postgres` (superuser):
+  1. `an upsert without on_hand still works`
+  2. `and it updates the price`
+  3. `a +5 movement moves on_hand to 5`
+  4. `with exactly one ledger row`
+  as well as the variant insert (`('00000000-0000-4000-8000-0000000000e5', ...)`) and stock movement insert (`('00000000-0000-4000-8000-0000000000e5', 5, 'manual_adjustment')`).
+  As proven by Mutation A below, revoking `update` on `product_variants` from `service_role` went unnoticed in round 1 because `postgres` bypassed the grant requirement.
+  Restored `set local role service_role;` directly above `-- Staff may not change prices and have no insert policy on stock_movements, so these run as the service role, the way the API does.`.
+- **String that evaded the invariant check**:
+  To evade `on-hand-repair-setting-isolation`, round 1 split the repair setting into `'inventory.' || 'allow_on_hand_repair'` in `on_hand_insert_guard.test.sql`.
+  Hiding forbidden text from an invariant check violates repository rules. The prompt's requirement in round 1 conflicted with `.claude/skills/inventory-domain/SKILL.md` (which forbids naming the repair setting outside its own migration). Evading the check was the wrong way to resolve the conflict.
+
+### 2. Move and rename the repair-setting assertion
+
+- In `supabase/tests/on_hand_insert_guard.test.sql`:
+  Removed `select set_config('inventory.' || 'allow_on_hand_repair', ...)` and the assertion `insert with stock is refused with allow_on_hand_repair true`. Plan updated from 14 to 13.
+- In `supabase/tests/on_hand_repair.test.sql`:
+  Added the replacement assertion after `the repair writes no movement` and before `select * from finish();`:
+  Name: `the repair does not let a variant be inserted with stock`.
+  Plan updated from 8 to 9.
+  Earlier in `on_hand_repair.test.sql`, `rebuild_on_hand()` repairs a real mismatch, which turns on the repair setting for the remainder of the transaction. This tests the refusal through the only supported path and stays last, without naming the setting.
+- `git grep -n "allow_on_hand_repair" -- supabase/tests` prints nothing.
+
+### 3. Part 7 assertion count gap & Mutation C
+
+- Part 7 stated every new assertion was proven, but its mutation proof table contained 21 rows for 22 new assertions.
+- The assertion `the -5 row has basis 0 and average 0` in `supabase/tests/variant_cost_basis.test.sql` had no mutation proof in part 7.
+- Mutation C supplies this proof.
+
+### 4. Mutation proofs
+
+Mutations were inserted straight after each file's `begin;` and executed through `psql`. Copies are kept in the operating system's temporary directory.
+
+| File | Assertion | Mutation SQL | Failing Output |
+|---|---|---|---|
+| `on_hand_insert_guard.test.sql` | 10. `an upsert without on_hand still works`<br>11. `and it updates the price` | `revoke update on public.product_variants from service_role;` | `not ok 10 - an upsert without on_hand still works`<br>`# Failed test 10: "an upsert without on_hand still works"`<br>`#     died: 42501: permission denied for table product_variants`<br>`not ok 11 - and it updates the price`<br>`# Failed test 11: "and it updates the price"`<br>`#         have: 1.00`<br>`#         want: 7`<br>(followed by expected `permission denied` on `trg_apply_stock_movement` during stock movement insert and transaction abort) |
+| `on_hand_insert_guard.test.sql` (round 1: `308e469`) | None (proves round 1 flaw) | `revoke update on public.product_variants from service_role;` | Catches nothing: all 14 tests pass (`ok 1` .. `ok 14`) because post-admin assertions ran as `postgres`. |
+| `on_hand_repair.test.sql` | 9. `the repair does not let a variant be inserted with stock` | Rewrote `trg_guard_variant_on_hand_insert()` via DO block with `replace()` checking for changes to skip refusal when `current_setting('inventory.allow_on_hand_repair', true) = 'true'`. | `not ok 9 - the repair does not let a variant be inserted with stock`<br>`# Failed test 9: "the repair does not let a variant be inserted with stock"`<br>`#       caught: no exception`<br>`#       wanted: 55000`<br>(Only the new assertion fails; tests 1-8 all pass) |
+| `variant_cost_basis.test.sql` | 10. `the -5 row has basis 0 and average 0` | In `recompute_variant_cost(uuid, timestamptz)`, via DO block with `replace()` checking for changes, replaced `v_basis_qty := GREATEST(0, v_m.quantity_delta);` with `v_basis_qty := v_m.quantity_delta;`. | `not ok 10 - the -5 row has basis 0 and average 0`<br>`# Failed test 10: "the -5 row has basis 0 and average 0"`<br>`#     Results differ beginning at row 1:`<br>`#         have: (-5.000,0.0000)`<br>`#         want: (0,0)`<br>(Only assertion 10 fails; tests 1-9 all pass) |
+
+All three test files also ran unmutated through `psql` and passed completely.
+Mutated files preserved in `$env:TEMP`:
+- `mutation_a_on_hand_insert_guard.sql`
+- `mutation_a_round1_on_hand_insert_guard.sql`
+- `mutation_b_on_hand_repair.sql`
+- `mutation_c_variant_cost_basis.sql`
+
+### Deviations
+- In `supabase/tests/on_hand_repair.test.sql`, the prompt's SQL snippet for test 9 provided 5 values (`... 1, 100, false`) for 4 target columns `(id, product_id, price, on_hand)`, causing PostgreSQL syntax error 42601 (`INSERT has more expressions than target columns`) rather than the expected trigger error 55000. `is_default` was added to the target column list `(id, product_id, price, on_hand, is_default)` to match the 5 provided values.
+
+### Real command output
+```
+pnpm run typecheck
+exit 0
+Scope: 5 of 12 workspace projects
+artifacts/mockup-sandbox typecheck: Done
+scripts typecheck: Done
+artifacts/supabase-types typecheck: Done
+artifacts/store typecheck: Done
+artifacts/api-server typecheck: Done
+
+pnpm test:unit
+exit 0
+Test Files  79 passed (79)
+     Tests  805 passed (805)
+
+pnpm run audit:invariants:strict
+exit 0
+ok    ledger-only-stock-writes         0 total, 0 new
+ok    rls-on-new-tables                0 total, 0 new
+ok    no-has-variants-flag             0 total, 0 new
+ok    no-customer-industry-naming      0 total, 0 new
+ok    reservations-are-not-movements   0 total, 0 new
+ok    on-hand-repair-setting-isolation 0 total, 0 new
+ok    no-direct-variant-costs-writes   0 total, 0 new
+ok    no-cost-column-on-staff-tables   0 total, 0 new
+ok    no-private-columns-on-anon-grants 0 total, 0 new
+ok    no-expected-quantity-on-staff-endpoints 0 total, 0 new
+ok    security-definer-service-role-privileges 0 total, 0 new
+ok    no-client-insert-policy-on-stock-movements 0 total, 0 new
+ok    stocktake-mutations-check-draft-status 0 total, 0 new
+ok    no-on-hand-reads-on-storefront   0 total, 0 new
+ok    no-sensitive-columns-in-exposed-views 0 total, 0 new
+ok    no-client-writes-on-counter-sale-payments 0 total, 0 new
+ok    post-counter-sale-writes-payments 0 total, 0 new
+ok    no-non-tracked-variant-movements 0 total, 0 new
+ok    signals-have-one-derivation      0 total, 0 new
+ok    no-undispatched-notification-type 0 total, 0 new
+ok    i18n-keys-exist-in-dictionaries  0 total, 0 new
+ok    no-auth-metadata-role-reads      0 total, 0 new
+ok    role-written-only-by-users-route 0 total, 0 new
+ok    m4b-no-functions-on-stock-or-sales 0 total, 0 new
+ok    no-client-grants-on-admin-inbox-seen 0 total, 0 new
+ok    delivery-fee-azn-writers         0 total, 0 new
+ok    total-azn-writers                0 total, 0 new
+ok    no-coalesce-delivery-fee         0 total, 0 new
+ok    delivery-fee-single-source       0 total, 0 new
+ok    orders-status-writers            0 total, 0 new
+All invariant checks passed.
+
+pnpm exec supabase test db
+exit 0
+Target: local stack (127.0.0.1:44322)
+/Users/user/Documents/ecommerce-latest/.claude/worktrees/gracious-newton-1908b0/supabase/tests/goods_receipt_insert_policy.test.sql .. ok
+/Users/user/Documents/ecommerce-latest/.claude/worktrees/gracious-newton-1908b0/supabase/tests/on_hand_insert_guard.test.sql ......... ok
+/Users/user/Documents/ecommerce-latest/.claude/worktrees/gracious-newton-1908b0/supabase/tests/on_hand_repair.test.sql ............... ok
+/Users/user/Documents/ecommerce-latest/.claude/worktrees/gracious-newton-1908b0/supabase/tests/schema_security.test.sql .............. ok
+/Users/user/Documents/ecommerce-latest/.claude/worktrees/gracious-newton-1908b0/supabase/tests/variant_cost_basis.test.sql ........... ok
+All tests successful.
+Files=5, Tests=49,  0 wallclock secs ( 0.04 usr  0.01 sys +  0.03 cusr  0.01 csys =  0.09 CPU)
+Result: PASS
+
+git grep -n "allow_on_hand_repair" -- supabase/tests
+exit 1 (prints nothing)
+
+pnpm run docs:index
+exit 0
+1 index file(s) written.
+```
+
+### Blocked / Assumptions / Not verified
+- **Blocked:** none for round 2. Applying `20261130080000` to the test project and comparing the extended catalog still wait for the owner's login.
+- **Assumed:** none beyond round 1.
 - **Not verified:** integration and E2E suites were not run locally (per AGENTS.md and prompt instructions, they run in CI against Supabase credentials).
 
 ## Still to do in S3a
