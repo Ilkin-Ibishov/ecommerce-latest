@@ -85,8 +85,9 @@ Costs from `docs/tasks/store-provisioning.md` §10 (list prices, 2026-11-25; 1 U
 | Biznes | 99 | store + counter till + warehouse | 2 points, 2 000 products, 5 staff |
 | Pro | 179 | several points, priority support | higher limits, own domain set up for you |
 
-Yearly payment: two months free. Break-even on infrastructure alone, isolated model: about
-**3 stores on Start or 2 on Biznes**. The real cost is support and onboarding time — measure it from
+Yearly payment: two months free. Break-even on infrastructure alone, isolated model:
+**4–5 stores on Start** (110 ÷ (49 − 20…25)) or **2 on Biznes** (110 ÷ (99 − 20…25)); corrected
+2026-11-30 from "3 on Start". The real cost is support and onboarding time — measure it from
 store #1 (§8) before lowering any price.
 
 ## 6. Tenancy model — the decision that drives everything else
