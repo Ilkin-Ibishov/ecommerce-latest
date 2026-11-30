@@ -1,6 +1,8 @@
 # Database Agent Guidelines
 
-This directory (`supabase`) holds the schema: migrations, the control plane, and `schema.sql`.
+This directory (`supabase`) holds the schema: `migrations/` (the pulled baseline and everything
+after it), the control plane, and `archive/pre-baseline/` (the old `schema.sql` and 79 migrations:
+read-only history, never applied and never edited).
 Loaded by scope, so these rules apply to any SQL work here. Never run a migration against a
 production project — local or branch database only.
 

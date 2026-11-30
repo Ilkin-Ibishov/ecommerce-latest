@@ -53,9 +53,9 @@ The one permanent skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER
 
 ### Waiting on the owner
 
-0. **S3a design note, draft PR #51: approval needed** (`docs/design-notes/reproducible-database-s3a.md`).
-   It is next to build. After approval its §6 steps 3 and 5 are the owner's, once: Docker Desktop
-   running, the Supabase login and database password typed by the owner, never seen by agents.
+0. **S3a: pull the baseline** (design note approved 2026-11-30). Run the commands once, from the
+   worktree on `phase/reproducible-database` (PR #51), with Docker Desktop running:
+   `docs/audits/reproducible-database-notes.md`, "Owner's step". Do not merge #51 before that.
    `docs/tasks/shared-multi-tenancy.md` (approved 2026-11-30) starts after S3a and S3b; its T0
    result returns for review, and T4 needs the platform domain.
 1. **Staff recording the delivery fee** (spec's wording) needs staff to read orders — names, phones,

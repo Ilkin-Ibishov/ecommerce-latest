@@ -1,8 +1,10 @@
 # Design note — reproducible database, slice S3a (baseline and rebuild)
 
 Spec: `docs/tasks/reproducible-database.md` (§4 squash approved by the owner, 2026-11-29).
-Branch: `phase/reproducible-database`. Written by the orchestrator, 2026-11-29. **Stop here for
-review**; nothing below is built yet.
+Branch: `phase/reproducible-database`. Written by the orchestrator, 2026-11-29. **Approved by the
+owner, 2026-11-30.** Round 1 corrected several points below, including the CLI commands, the
+config file name, the test count and what the directory-scan tests can catch. Where they differ,
+`docs/audits/reproducible-database-notes.md` is right.
 
 ## 1. Facts this note rests on (read on 2026-11-29)
 
