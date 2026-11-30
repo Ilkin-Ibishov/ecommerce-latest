@@ -90,6 +90,121 @@ async function seed(): Promise<void> {
 
   const productMap = new Map(upsertedProducts.map((p) => [p.slug, p.id as string]));
 
+  // 1b. Ensure product variants and opening stock movements in ledger
+  interface VariantRow {
+    id: string;
+    sku: string | null;
+    on_hand: number | string;
+  }
+
+  let variantsCreated = 0;
+  let movementsCreated = 0;
+
+  // Only test-product-1 gets a variant and stock, because the tests use only it
+  // and ledger rows on the shared hosted test project cannot be deleted.
+  // A variant with the seed's SKU, on_hand 0 and no movements gets the opening
+  // movement, which also finishes a run that stopped between the two inserts.
+  // Any other existing variant is left alone: another SKU is not the seed's, and
+  // for one with stock or movements, adding stock would count it again when CI
+  // reruns the seed.
+  for (const p of products.filter((p) => p.slug === "test-product-1")) {
+    const productId = productMap.get(p.slug);
+    if (!productId) {
+      throw new Error(`Product ${p.slug} not found in productMap`);
+    }
+
+    const seedSku = `${p.sku}-V1`;
+
+    // Read the product's variants (id, sku, on_hand) from product_variants
+    const { data: existingVariants, error: readVariantsError } = await supabase
+      .from("product_variants")
+      .select("id, sku, on_hand")
+      .eq("product_id", productId);
+
+    if (readVariantsError) {
+      throw new Error(
+        `Failed to read variants for product ${p.slug}: ${readVariantsError.message}`
+      );
+    }
+
+    // If there are none, insert one; if there are any, insert nothing.
+    let variants: VariantRow[] = existingVariants ?? [];
+    if (variants.length === 0) {
+      const { data: insertedVariants, error: insertVariantError } = await supabase
+        .from("product_variants")
+        .insert({
+          product_id: productId,
+          sku: seedSku,
+          price: p.price,
+          on_hand: 0,
+          unit_of_measure: "pcs",
+          is_default: true,
+        })
+        .select("id, sku, on_hand");
+
+      if (insertVariantError) {
+        throw new Error(
+          `Failed to insert variant for product ${p.slug}: ${insertVariantError.message}`
+        );
+      }
+
+      variants = insertedVariants ?? [];
+      variantsCreated += variants.length;
+    }
+
+    // Find the variant whose sku is seedSku
+    const targetVariant = variants.find((v) => v.sku === seedSku);
+    if (!targetVariant) {
+      continue;
+    }
+
+    // If on_hand is not 0, go to next product (PostgREST numeric may be returned as a string)
+    if (Number(targetVariant.on_hand) !== 0) {
+      continue;
+    }
+
+    // Count stock_movements rows with head: true, count: "exact"
+    const { count, error: countError } = await supabase
+      .from("stock_movements")
+      .select("id", { count: "exact", head: true })
+      .eq("variant_id", targetVariant.id);
+
+    if (countError) {
+      throw new Error(
+        `Failed to count stock movements for variant ${targetVariant.id}: ${countError.message}`
+      );
+    }
+
+    if (count === null) {
+      throw new Error(
+        `Exact count of stock movements returned null for variant ${targetVariant.id}`
+      );
+    }
+
+    if (count > 0) {
+      continue;
+    }
+
+    // Insert one stock_movements row
+    const { error: movementError } = await supabase
+      .from("stock_movements")
+      .insert({
+        variant_id: targetVariant.id,
+        quantity_delta: p.stock,
+        reason: "opening_balance",
+        reference_type: "manual",
+        note: "Initial stock seeded by seed-test-data",
+      });
+
+    if (movementError) {
+      throw new Error(
+        `Failed to insert stock movement for variant ${targetVariant.id}: ${movementError.message}`
+      );
+    }
+
+    movementsCreated++;
+  }
+
   // 2. Upsert product_translations
   const translationRows = productTranslations.map((t) => ({
     product_id: productMap.get(t.slug)!,
@@ -163,7 +278,7 @@ async function seed(): Promise<void> {
 
   // ─── Summary ─────────────────────────────────────────────────────────────────
   console.log(
-    `✓ Seed complete: ${products.length} products, ${categories.length} categories, ${coupons.length} coupons upserted`
+    `✓ Seed complete: ${products.length} products (${variantsCreated} variants, ${movementsCreated} opening movements created), ${categories.length} categories, ${coupons.length} coupons upserted`
   );
 }
 
