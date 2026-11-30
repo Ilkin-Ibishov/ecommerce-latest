@@ -148,6 +148,11 @@ Cleanups: 2026-11-18 (51 remote branches to 4) and 2026-11-28 (~70 local branche
 a production security fix forgotten on a "keep" list; it merged as #45. A branch kept for later
 needs a PR the same day, or it is forgotten.
 
+The 2026-11-28 cleanup deleted local branches that were the last copy of their commits (`chore/*`,
+`design/*`, some `docs/handoff-*`) with only three archive tags. Recovered on 2026-11-30: 18 local,
+unpushed tags `rescue/2026-11-28/<sha>` in the owner's clone. "The feature is on `main`" does not
+prove a branch is redundant; check `git cherry origin/main <branch>` and tag what it lists.
+
 Left on 2026-11-28, deliberately: `docs/messaging-specs` (PR #37); five worktrees of unarchived
 sessions (`busy-stonebraker-47d34b` holds an uncommitted edit to an applied migration, which must
 not be committed as is); their local branches.
