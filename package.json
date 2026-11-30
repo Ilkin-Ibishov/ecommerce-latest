@@ -11,6 +11,7 @@
     "test:unit": "vitest --run --project store-unit --project env-validation",
     "test:integration": "vitest --run --project api-integration",
     "seed:test": "tsx scripts/seed-test-data.ts",
+    "db:rebuild": "node scripts/db/rebuild.mjs",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck",
     "audit:invariants": "node scripts/audit/check-invariants.mjs",
