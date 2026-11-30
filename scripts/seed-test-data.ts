@@ -158,7 +158,7 @@ async function seed(): Promise<void> {
       continue;
     }
 
-    // If on_hand is not 0, go to next product (PostgREST numeric may be returned as a string)
+    // If on_hand is not 0, leave it alone (PostgREST may return a numeric as a string)
     if (Number(targetVariant.on_hand) !== 0) {
       continue;
     }
@@ -282,9 +282,10 @@ async function seed(): Promise<void> {
   );
 }
 
+// Set the exit code instead of calling process.exit(): on Windows, Node can crash when it is forced to
+// exit while fetch is still closing its connections, so a successful seed looked like a failure.
 seed()
-  .then(() => process.exit(0))
   .catch((err: unknown) => {
     process.stderr.write(`Seed failed: ${err instanceof Error ? err.message : String(err)}\n`);
-    process.exit(1);
+    process.exitCode = 1;
   });
