@@ -2,7 +2,7 @@
 -- variant can be inserted with stock and no ledger row. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000000c1', 'staff@example.invalid'),
@@ -55,10 +55,13 @@ select throws_ok(
 -- Staff may not change prices and have no insert policy on stock_movements, so these run as the
 -- service role, the way the API does.
 select lives_ok(
-  $$insert into public.product_variants (id, product_id, price, on_hand)
-    values ('00000000-0000-4000-8000-0000000000e0', '00000000-0000-4000-8000-0000000000d1', 1, 0)
+  $$insert into public.product_variants (id, product_id, price)
+    values ('00000000-0000-4000-8000-0000000000e0', '00000000-0000-4000-8000-0000000000d1', 1)
     on conflict (id) do update set price = 7$$,
-  'an upsert that updates price, without on_hand, still works');
+  'an upsert without on_hand still works');
+select is(
+  (select price from public.product_variants where id = '00000000-0000-4000-8000-0000000000e0'),
+  7::numeric, 'and it updates the price');
 
 -- Supported path: insert at 0, then a movement.
 insert into public.product_variants (id, product_id, price)
