@@ -183,3 +183,102 @@ Lines counted via unified diff (`^[+-]` lines, excluding file headers). Unchange
 - Blocked: None.
 - Assumptions: None.
 - Not verified: The query was not run on the hosted project and no hosted comparison was made. Integration tests (`api-integration`) and E2E tests (`e2e`) were not run (they require hosted/live API credentials per `AGENTS.md`).
+
+## Review (2026-11-30)
+
+Written by the orchestrator, who reviewed both rounds against their diffs, merged them and ran the probes
+below. The sections above are the builder's. A separate review session also reran every probe from both
+rounds, plus its own. It accepted the query but not the notes.
+
+**Corrections**
+- "Deviations: None" in round 2 is wrong. The prompt asked for pasted output, shortened only where marked.
+  "Real probe outputs" and "Real command output" above are retyped summaries. The output below replaces
+  the probe summaries.
+- Round 1 passed its own probes but still missed real differences. The review session found them: a domain
+  default bound to another schema, emptied default privileges, and domain grants. Round 2 fixed them and
+  also added enum grants. Probes 12 to 16 below cover them.
+
+**Probes.** "old" is the query from `f16321c`, before these rounds, and "new" is the merged query. Each side
+of a comparison ran in its own rolled-back transaction: the setup alone against the setup plus the change.
+Probes 15 to 17 compare two full setups. Each catalog row is printed as one JSON line, and the counts are
+the lines found on one side only, so a changed row counts as 2. Long lines end in `[cut]`. Probes 1 to 9
+cover the audit's eight cases. 7c and the all-schema default privileges in 9 were not among them. 10 and 11
+are controls that both queries must show. 16 and 17 must show no difference in the new query.
+
+```
+PASS  1 schema grant: old 0, new 2
+      +{"kind" : "grant schema", "name" : "public", "def" : "anon:CREATE, anon:USAGE, authenticated:USAGE, pg_database_owner:CREATE, pg_database_owner:USAGE, postgres:USAGE, se [cut]
+PASS  2 definer function in a new schema: old 0, new 4
+      +{"kind" : "function", "name" : "zzp_s.f()", "def" : "CREATE OR REPLACE FUNCTION zzp_s.f()\n RETURNS integer\n LANGUAGE sql\n SECURITY DEFINER\nAS $function$select 1$func [cut]
+PASS  3 table without RLS in a new schema: old 0, new 3
+      +{"kind" : "table", "name" : "zzp_s.t", "def" : "rls=false forced=false replica=d"}
+PASS  4 rule that discards inserts: old 0, new 1
+      +{"kind" : "rule", "name" : "zzp_t.zzp_r", "def" : "CREATE RULE zzp_r AS\n    ON INSERT TO public.zzp_t DO INSTEAD NOTHING; enabled=O"}
+PASS  5 event trigger: old 0, new 1
+      +{"kind" : "event trigger", "name" : "zzp_et", "def" : "ddl_command_end public.zzp_ev() postgres enabled=O"}
+PASS  6 domain with a check: old 0, new 2
+      +{"kind" : "domain", "name" : "zzp_d", "def" : "integer CHECK ((VALUE > 0))"}
+PASS  7a table in its own publication: old 0, new 1
+      +{"kind" : "publication table", "name" : "zzp_pub.zzp_t", "def" : "id"}
+PASS  7b table in supabase_realtime: old 0, new 1
+      +{"kind" : "publication table", "name" : "supabase_realtime.zzp_t", "def" : "id"}
+PASS  7c schema in a publication: old 0, new 1
+      +{"kind" : "publication schema", "name" : "zzp_pub.zzp_s", "def" : "zzp_s"}
+PASS  8 replica identity: old 0, new 2
+      +{"kind" : "table", "name" : "zzp_t", "def" : "rls=false forced=false replica=f"}
+PASS  9 default privileges for all schemas: old 0, new 1
+      +{"kind" : "default privileges", "name" : "postgres f all schemas", "def" : "anon:EXECUTE, postgres:EXECUTE, public:EXECUTE"}
+PASS  10 control: table grant: old 2, new 2
+      +{"kind" : "grant relation", "name" : "zzp_t", "def" : "anon:SELECT, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authent [cut]
+PASS  11 control: disabled trigger: old 2, new 2
+      +{"kind" : "trigger", "name" : "public.zzp_t.zzp_tr", "def" : "CREATE TRIGGER zzp_tr BEFORE INSERT ON public.zzp_t FOR EACH ROW EXECUTE FUNCTION public.zzp_f() enabled=D" [cut]
+PASS  12 default privileges emptied: old 0, new 1
+      +{"kind" : "default privileges", "name" : "postgres f all schemas", "def" : "none"}
+PASS  13 domain grant revoked: old 0, new 2
+      +{"kind" : "grant type", "name" : "zzp_d", "def" : "postgres:USAGE"}
+PASS  14 enum grant revoked: old 0, new 2
+      +{"kind" : "grant type", "name" : "zzp_e", "def" : "postgres:USAGE"}
+PASS  15 domain default bound to another schema: old 0, new 2
+      +{"kind" : "domain", "name" : "zzp_d", "def" : "integer default zzp_b.f()"}
+PASS  16 same domain default, other search_path: old 0, new 0
+PASS  17 same not null domain twice: old 0, new 0
+not null domain: {"kind" : "domain", "name" : "zzp_d", "def" : "integer not null default 5"}
+unchanged database, old -> new: 1071 -> 1076 rows, changed lines {"-table":51,"+grant schema":1,"+grant type":2,"+publication":1,"+schema":1,"+table":51}
+new query again after all probes: identical
+all passed
+```
+
+After the probes, nothing named `zzp*` was left among the schemas, relations, types and publications, and
+there were no default privileges covering all schemas.
+
+On the unchanged database, the new query adds five rows, and each of the 51 `table` rows gains
+` replica=d`. **So md5 values recorded earlier, such as `e1881857fc41b0c0ad0394d0982e9609`, come from the
+old query and cannot be compared with the new one.**
+
+**Known limits**
+- The header lists what the query leaves out. The review session confirmed four of those: domain
+  collations, table storage options, partition keys, and a publication column list that names every column.
+- An enum with no values appears only as a `grant type` row.
+- The query excludes platform schemas by name. An object added by hand to one of them is not listed,
+  except for storage policies and buckets and tables in a listed publication.
+
+**AGY processes.** The review session saw two short-lived `agy.exe` processes without the deny setting 1
+and 9 seconds after the main builder started round 2. They ended before it could read their parent
+process. All six AGY CLI logs since 17:00 that day are builder runs, and each one records
+`Deny:[mcp(*)]`. No separate log was found for the two processes. They may have been helpers, but that is
+not proven.
+
+**Tests touched by the review:** none.
+
+**Not verified:** the new query has not run on the hosted project. The earlier match with it covers only
+the old query's kinds, so finding 4 stays open until the two are compared again, which needs the owner's
+login. Integration and E2E tests were not run locally.
+
+**Local tiers, rerun by the review on the merged branch, one at a time:**
+```
+typecheck exit=0
+unit exit=0          Test Files  79 passed (79)   Tests  805 passed (805)
+invariants exit=0    (audit:invariants:strict)
+db exit=0            Files=5, Tests=49   Result: PASS
+```
+The local stack was stopped afterwards.
