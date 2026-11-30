@@ -199,14 +199,16 @@ One script for both, so CI and a developer cannot test different things. It runs
 1. **Control plane:** start Postgres, `db reset --no-seed`, snapshot, `migration up`, snapshot again
    (must be equal), stop.
 2. **Store:** the same steps on a stack with only the services the tests need, then pgTAP and the anon
-   probe. `start` can restore an old volume, so `reset` always runs. A "skipping" notice fails the run.
+   probe. `start` can restore an old volume, so `reset` always runs. A skipped object is caught by the
+   invariant checker, not here (9.7).
 3. **API** (`--skip-api` leaves this out): `seed:test`, the API server, `api-integration` and the
    serial tests, with the `test.yml` toggles.
 
 Plain `db:rebuild` writes the snapshots. `--check` fails if a committed one differs, and CI uses it.
 **It must never reach a hosted database.** It passes no `--remote`, takes the URL and keys from the
 local `supabase status`, stops unless the URL is a loopback address, and sets every database name the
-seed, the server and the tests read, so `.env` cannot supply a hosted one. It prints no key.
+seed, the server and the tests read. The API step also stops if a `.env` file exists, because the tests
+would read it. It prints no key.
 
 **Anon probe:** `schema_security.test.sql` already holds the allow-list (three functions;
 `rls_auto_enable` is not in the baseline). The script adds the PostgREST half: `post_counter_sale` as
@@ -222,3 +224,27 @@ lockfile changes.
 Whether `api-integration` passes on a rebuilt database, and how long the CI job takes. If tests depend
 on other rows in the hosted project, they will fail here. Each failure is a finding: a missing
 default is restored by a migration, and test data goes in the seed. The test is not weakened.
+
+### 9.7 What rounds 3 and 4 showed (2026-12-01)
+
+- **The API tests pass on a rebuilt database, with one addition.** The orchestrator ran them on a fresh
+  local build before round 5. The first run had 1 failure in `api-integration` and 8 in the serial
+  tests, and it skipped the whole `staff-provisioning` file. The hosted project has a standing admin
+  (`+994550000001`) that no tracked file creates. With that admin, after another fresh rebuild, nothing
+  failed: `api-integration` and `env-validation` had 1203 passed and 5 skipped, and the serial tests
+  had 25 passed. The notes will record the full output from the finished script.
+- **`db:rebuild` creates that admin, and the seed does not.** The phone has a known test code, and CI
+  runs the seed against the hosted project. Creating it in the seed would give a hosted database an
+  admin that anyone who knows the code could use, wherever the test bypass is on. The step works only
+  in the local container, after the loopback check. S3b will need the same step.
+- **Skips are limited, not only failures.** Many API tests skip themselves when the server is
+  unreachable, so exit code 0 alone proves little.
+- **Silent skips are a checker rule.** CLI 3.4.0 does not print Postgres notices in any mode tried, so
+  spec §5.1's "no notice of a skipped object" cannot be read from its output. No migration in either
+  chain uses `IF [NOT] EXISTS` in DDL today, so the checker forbids it, along with catalog checks that
+  do the same inside a `do` block. *Ordinary flow:* a migration creates or drops an object directly and
+  fails loudly if it conflicts. *Intersects:* the rule that a migration must apply to an empty and a
+  filled database. It still does, because each migration runs once per database. It does not catch
+  `create or replace`, `on conflict do nothing` (default rows need it), or dynamic SQL.
+- **Comments cannot hide text from the checker.** Round 3 used `insert/*seed*/into`. One-line block
+  comments without quotes or semicolons are now read as a space. Longer or quoted ones are not covered.
