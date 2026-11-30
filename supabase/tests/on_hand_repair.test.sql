@@ -1,0 +1,35 @@
+-- rebuild_on_hand() is the only way past the on_hand guard: it resets the cached quantity to the
+-- ledger sum. A direct update stays refused. Every row is rolled back.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(4);
+
+insert into public.products (id, slug, price)
+values ('00000000-0000-4000-8000-0000000000b1', 'pgtap-on-hand', 1);
+insert into public.product_variants (id, product_id, price, is_default)
+values ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000b1', 1, false);
+insert into public.stock_movements (variant_id, quantity_delta, reason)
+values ('00000000-0000-4000-8000-0000000000b2', 5, 'manual_adjustment');
+
+-- Checked before the repair: rebuild_on_hand leaves its setting on until the transaction ends.
+select throws_ok(
+  $$update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'$$,
+  '55000', null, 'a direct on_hand update is refused');
+
+-- Make the cached quantity disagree with the ledger, skipping the triggers.
+set local session_replication_role = replica;
+update public.product_variants set on_hand = 7 where id = '00000000-0000-4000-8000-0000000000b2';
+set local session_replication_role = origin;
+
+select lives_ok(
+  $$select * from public.rebuild_on_hand('00000000-0000-4000-8000-0000000000b2')$$,
+  'rebuild_on_hand can repair a wrong on_hand');
+select is(
+  (select on_hand from public.product_variants where id = '00000000-0000-4000-8000-0000000000b2'),
+  5::numeric, 'on_hand equals the ledger sum after the repair');
+select is(
+  (select count(*) from public.stock_movements where variant_id = '00000000-0000-4000-8000-0000000000b2'),
+  1::bigint, 'the repair writes no movement');
+
+select * from finish();
+rollback;

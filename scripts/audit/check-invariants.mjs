@@ -171,6 +171,7 @@ checks.push(
       const ALLOWED = new Set([
         'supabase/migrations/20261104110000_m2a_functions_triggers.sql',
         'supabase/migrations/20261130061537_remote_schema.sql', // the squashed baseline holds the same function
+        'supabase/migrations/20261130070100_restore_on_hand_repair_guard.sql', // the guard reads the setting
         'scripts/audit/check-invariants.mjs',
       ]);
       const pat = /inventory\.allow_on_hand_repair/;
@@ -207,7 +208,7 @@ checks.push(
         if (!isCode(file) && !isSql(file)) continue;
         const r = rel(file);
         if (ALLOWED.some((re) => re.test(r))) continue;
-        if (/\.test\.(ts|js|mjs)$/.test(r) || /\/__tests__\//.test(r)) continue;
+        if (/\.test\.(ts|js|mjs|sql)$/.test(r) || /\/__tests__\//.test(r)) continue;
         text.split('\n').forEach((line, i) => {
           if (pat.test(line)) {
             hits.push({ file: r, line: i + 1, text: line.trim().slice(0, 140) });
