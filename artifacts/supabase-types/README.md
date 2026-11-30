@@ -31,42 +31,40 @@ export type Tables<T extends keyof Database["public"]["Tables"]> =
 ## Regenerating the types
 
 `src/database.types.ts` is **generated — do not edit by hand**. Regenerate it
-whenever the database schema changes (i.e. whenever `supabase/schema.sql` or a
-new migration in `supabase/migrations/` changes the live schema).
+whenever a new migration in `supabase/migrations/` changes the schema.
 
-### Preferred: Supabase CLI (live schema)
+### From the local database
 
-Run from the repository root. Requires Supabase CLI access — either a project
-ref + access token, or a running local stack:
+Run from the repository root, with Docker Desktop running. Build the database from the migrations
+first, so the types match the repository and not a database that may be behind it:
 
 ```bash
-# Against a remote project (set SUPABASE_PROJECT_ID + SUPABASE_ACCESS_TOKEN)
-supabase gen types typescript --project-id "$SUPABASE_PROJECT_ID" \
-  > artifacts/supabase-types/src/database.types.ts
-
-# Or against a local supabase stack
-supabase gen types typescript --local \
-  > artifacts/supabase-types/src/database.types.ts
+pnpm db:rebuild
+pnpm exec supabase gen types typescript > artifacts/supabase-types/src/database.types.ts
 ```
+
+CLI 3.4.0 uses the local database by default, and its help for `gen types` lists no `--local` flag.
+The command was checked against that help only; it has not been used to regenerate this file.
+Review the diff before committing it: the committed file came from the hosted project (see below), so
+the first local run may also change or remove unrelated types. In Windows PowerShell 5.1, `>` can
+write a byte-order mark; use Git Bash.
 
 After regenerating, re-add the file header comment documenting the method, then
 run `pnpm run typecheck` and `pnpm run test` to confirm the workspace stays
 green.
 
-### Fallback: derive from `supabase/schema.sql`
+### Without Docker
 
-If the Supabase CLI is unavailable and no project ref / local stack is
-reachable, hand-author `database.types.ts` from the canonical schema in
-`supabase/schema.sql` (plus the migrations under `supabase/migrations/`),
-matching the standard `supabase gen types typescript` output shape
-(`Database` with `public.Tables`, `Enums`, `Functions`, plus the `Tables` /
-`TablesInsert` / `TablesUpdate` helpers).
+Do not write this file by hand from SQL. `supabase/schema.snapshot.txt` lists the current schema for
+reading, but the types must be generated.
 
 ## How the current file was generated
 
 The committed `src/database.types.ts` was generated from the **live schema**
 (equivalent to `supabase gen types typescript`) because the local `supabase`
-CLI binary was not installed. The live schema is ahead of the checked-in
-`supabase/schema.sql` snapshot, so the generated types include tables/columns
-not yet reflected there (for example `products.brand`, `product_specs`,
+CLI binary was not installed. It came from the hosted
+project, before this repository's migrations could build the schema, so it may
+not match `supabase/schema.snapshot.txt`. For example, the snapshot has no
+`product_specs` table. When it was generated, it included tables and columns
+missing from the old `schema.sql` (for example `products.brand`, `product_specs`,
 `pages`, `page_translations`, `site_settings`, and `banners`).

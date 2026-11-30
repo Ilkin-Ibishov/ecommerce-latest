@@ -12,31 +12,25 @@ The one project that's actually related to this codebase. This is the project al
 one `.github/workflows/test.yml`'s `integration-e2e` job runs against. CI has been green against
 it since 2026-11-10 (run 42864949947).
 
-- Schema was originally applied by direct SQL / some tool other than `supabase db push` from this
-  repo, so its migration-history tracking table does **not** match `supabase/migrations/`
-  filenames or timestamps. **Do not run `supabase db push --remote=jcvsnoiacrknzejouxah
-  --include-all`** expecting it to fill gaps — it has historically failed immediately on
-  pre-existing drift (e.g. `fix_search_products_ambiguous_column` tried to change the return type
-  of a function whose live, more-advanced implementation already differed from what the migration
-  assumed).
-- **This repo's own tracked SQL (`supabase/schema.sql` + `supabase/migrations/`) is itself
-  incomplete**, independent of the live project — this was the single biggest source of CI
-  failures this session, not a mismatch between the repo and the live DB. Confirmed gaps found
-  and fixed this session: `products.brand`, `products.original_price` (used across the *entire*
-  storefront for sale pricing), `comments.rating`, 8 of 11 M2a
-  cost-engine/receipt-posting objects (`post_goods_receipt`, `reverse_goods_receipt`,
-  `get_margin_report`, etc. — `supabase/migrations/20261104110000_m2a_functions_triggers.sql`),
-  and a real `comments_public_read` RLS policy gap. **Assume this list is not exhaustive** — when
-  a PostgREST/Supabase-js call fails with "column/function X does not exist" against this project,
-  check first whether `X` is simply missing from this repo's own tracked SQL before assuming it's
-  a live-project-only gap.
+- **Its schema comes from this repository's migrations** (S3a, 2026-11-30). `supabase/migrations/`
+  starts with a baseline pulled from this project, and the project's history records it as applied.
+  Later migrations may not be applied there yet: `docs/audits/reproducible-database-notes.md` lists
+  them. Each hosted change needs the owner's login and approval. The old `schema.sql` and the 79
+  earlier migrations are read-only history in `supabase/archive/pre-baseline/`. Neither was complete,
+  which caused many CI failures in November 2026.
+- **To see what the schema contains, read `supabase/schema.snapshot.txt`.** `pnpm db:rebuild` generates
+  it from an empty local database. It lists objects and grants, not rows. If a call fails with
+  "column/function X does not exist", look there first. If X is in the snapshot, check whether its
+  migration has been applied to this project. The snapshot describes the repository, not this
+  project: the two were last compared in S3a, with an older and narrower query.
 - The CLI and advisors label this project's environment as **`production`** (Supabase gives every
   project a "production" branch even when nothing else distinguishes it). Don't let that label
   alone stop test/CI use, but do treat it as the thing `AGENTS.md`'s "never migrate against
   production" rule is about — see the harness-restrictions note below.
 - Seed data used by tests: `test-product-1/2/3` (slugs, upserted by `scripts/seed-test-data.ts`
-  every CI run, with `az`+`en` translations). **Only `test-product-1` has a variant** (checked
-  2026-11-18); `-2` and `-3` have none, and the seed script creates no variants. Tests that need
+  every CI run, with `az`+`en` translations). **Only `test-product-1` has a variant**; `-2` and
+  `-3` have none. On a new database, the seed creates that variant and its opening stock movement. On
+  this project it leaves the existing variant alone. Tests that need
   stock must name `test-product-1`, never "any `test-product-%`". Without a variant the
   storefront's add-to-cart button never renders.
 - Integration runs leave permanent orphan products by design — see
@@ -76,10 +70,12 @@ blocked attempt means the whole tool is unusable:
   time), `ALTER TABLE ... ADD COLUMN`, `GRANT`/`REVOKE`, plain `INSERT`, and plain `UPDATE` on
   non-privilege columns (e.g. setting an `original_price`, inserting a `product_translations` row).
 
-Net effect: you can apply almost an entire migration file through `execute_sql` piece by piece,
-but `CREATE TRIGGER`, mass `DELETE`, and role/privilege `UPDATE`s reliably need a human to run
-them. Don't keep retrying those three kinds of statement through this tool — hand them to the user
-with the exact SQL instead (as a file via `SendUserFile` if it's long).
+**These blocks are there to be respected. Do not work around one by splitting the SQL or by using
+another tool.** An earlier version of this page suggested applying migrations through `execute_sql`
+piece by piece. Do not: it goes around a safety check, and it is how this project's schema drifted
+from the repository. A schema change reaches a database only as a committed migration
+(`docs/tasks/reproducible-database.md` §3). On this project that also needs the owner's login and
+approval for that change. If a block stops other work, ask the owner.
 
 ## Production: there is none (verified 2026-11-11)
 
@@ -127,9 +123,11 @@ Consequences to keep in mind:
 - Product data imported now goes into `ecommerce-warehouse`, so the import script must be re-runnable
   against the future production project.
 
-Before production can be created, the schema needs one reproducible source: neither `schema.sql`
-nor `supabase/migrations/` alone rebuilds it (see above). The test project is the only database CI
-has proven end to end, so a schema-only dump of it is the practical baseline.
+Production needs a schema that the repository alone can build. S3a provides that locally: a baseline
+pulled from the test project, plus later migrations (`docs/tasks/reproducible-database.md`). **The
+baseline copied no rows.** The default rows that the old migrations inserted were lost and came back
+in `20261201100000_restore_default_rows`. Without them, reserved stock can be sold, and cash counter
+sales fail.
 
 ## Other projects seen in this account
 
