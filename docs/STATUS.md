@@ -62,7 +62,11 @@ before you launch AGY.** No production project exists.
 
 ### Waiting on the owner
 
-0. **Merge #51?** Yes/no. It changes nothing on the hosted test project. It stays a draft until then.
+0. **Merge #51?** Yes/no. It stays a draft until then, and nothing in its workflows migrates the hosted test
+   project. **First check the Supabase GitHub integration** (owner's dashboard). It is still linked to another
+   project, `pnzhfqgrlcmwjzcdduxh`, whose host does not resolve; deleted or paused is unknown. Its check
+   failed on the free-project limit on each of the last 25 `main` commits, so we don't know what it would do
+   without that limit. It may apply migrations on a push to `main`. Turn that off or disconnect it.
 1. **Hosted test project** (`jcvsnoiacrknzejouxah`), from a checkout of #51's branch. Each step needs the
    owner's login and its own new approval. Pass the target explicitly, dry-run first, and log out after.
    - **Apply `20261130080000`:** until then, staff can add a new variant there with stock and no ledger row.
