@@ -1046,8 +1046,10 @@ Findings 1 and 7 are planned outside this PR and not started.
 `pnpm db:rebuild` with every step in spec §5, the control-plane chain, and the second `migration up`.
 The "no notice of a skipped object" rule is now an invariant check with known limits. The live
 documents that named `schema.sql` as the current schema are updated, except `docs/STATUS.md`, which
-changes at close-out. Proofs: `reproducible-database-rebuild-notes.md`. `schema-replay` must still pass
-in CI, and a last independent audit of the whole branch is still to come.
+changes at close-out. Proofs: `reproducible-database-rebuild-notes.md`. `schema-replay`
+passed on its first CI run (`9f4e749`). A second independent audit of the changes since `0533ee3`
+found ten problems, and all ten are fixed (`reproducible-database-s3a-audit-2.md`). `docs/STATUS.md`
+is still to be updated.
 
 ## Blocked / Assumptions / Not verified
 

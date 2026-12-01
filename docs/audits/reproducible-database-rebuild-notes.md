@@ -616,3 +616,306 @@ All invariant checks passed.
 - **Not verified when written:** `schema-replay` had never run. A real process killed by a signal was not
   tried; only a missing exit status was simulated. The last-admin error in `sec005-007-p2` was not
   captured. E2E tests do not run on a rebuilt database.
+
+# Round 6 — the second audit's findings (2026-12-01)
+
+Prompts: `prompts/reproducible-database-s3a-6.md` and `…-6-fix-1.md`. Findings and fixes:
+`reproducible-database-s3a-audit-2.md`. AGY wrote the code, now with `gemini-4-hydrogen-high`, and no
+notes. The orchestrator ran everything below. On `9f4e749`, before this round, `schema-replay` passed on
+its first CI run (46542610608, 158 s): 90 pgTAP tests, 1203 API tests passed and 5 skipped, and 25
+serial tests passed. Test and the invariant workflow passed too, and the hosted seed printed
+`0 variants, 0 opening movements created`.
+
+**AGY's model changed.** The first launch failed with `--effort is not supported for model
+"gemini-3.8-flash-high"`. The program had not changed since 2026-11-30 15:15, but its model list no
+longer has that model. The Gemini models are now `gemini-4-hydrogen-*`, with the effort in the name, so
+the launcher's effort is `none`. The MCP block was tested on this program with an earlier model, not
+with this one. `scripts/agent/run-agent.cmd` still uses the old model by default (a follow-up outside
+this PR).
+
+## Changes beyond the findings
+
+- `scripts/db/redact.mjs` is new. Its permanent test is
+  `artifacts/store/src/__tests__/db-redact.test.ts`.
+- The new check reads the raw SQL file, because `readableSql` replaces one-line comments and would
+  break nested ones. The builder chose this and listed it; the review accepted it. With that line
+  switched off, the nested-comment test fails.
+- Both comments restored in round 5 are still there. No other comment was removed.
+
+## Tests touched
+
+No test was deleted, renamed, skipped or weakened. Changed: the `'image/*'` test (stronger input) and
+`default_rows.test.sql` (one new assertion; its plan goes from 5 to 6). New:
+`invariant-silent-skips-forms.test.ts` and `db-redact.test.ts`. pgTAP went from 90 tests to 91.
+
+## Mistakes in the orchestrator's own work
+
+- The round 6 prompt caused the table problem above.
+- A command that only prepared proof scripts was blocked by a safety check, because its quoting could
+  not be read. It deleted nothing, and it never ran. The check allows such a command again in plain
+  syntax, and it was sent that way. A run that had already started with the old scripts was stopped. The
+  tree was unchanged, port 5000 was free, and no proof process was left. Its output is not used here.
+
+## Proofs, API step
+
+Local stack only. The first foreign server starts after the build, before the second port check. The
+second takes the port after that check, before our server starts. The F2 cases load the repository's
+real dotenv from a test file with an invalid address, and connect to nothing:
+
+```
+PASS  control: fixed good results pass  [6s, port 5000 listeners after: 0, leaked: none]
+      RESULT ok
+      ✓ Seed complete: 3 products (1 variants, 1 opening movements created), 2 categories, 2 coupons upserted
+      Tests  1203 passed | 5 skipped (1208)
+      Tests  25 passed (25)
+PASS  guard: a listed env file exists  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Found scripts/package.json. Remove it or run with --skip-api.
+PASS  guard: not a loopback URL  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API_URL hostname example.invalid is neither 127.0.0.1 nor localhost
+PASS  guard: port 5000 in use on 127.0.0.1
+      RESULT error: Port 5000 on 127.0.0.1 is in use. Run with --skip-api.
+PASS  guard: port 5000 in use on ::1
+      RESULT error: Port 5000 on ::1 is in use. Run with --skip-api.
+PASS  F1: a foreign server starts during the build  [2s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Port 5000 on 127.0.0.1 is in use. Run with --skip-api.
+PASS        the foreign server received: nothing
+PASS  F1: a foreign server takes the port after the second check, before our server has it  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Server process exited prematurely with code 1
+PASS        the foreign server received: nothing
+PASS  F2: DOTENV_* set in the shell: the seed keeps the local URL  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: seed:test failed with exit code 3
+      Seed complete: would use http://127.0.0.1:44321, DOTENV_ names left: 0
+PASS  F2 control: without the filter, the same setting changes the URL (the probe does not connect)  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: seed:test failed with exit code 3
+      Seed complete: would use https://hosted.example.invalid, DOTENV_ names left: 3
+PASS  seed fails  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: seed:test failed with exit code 3
+PASS  server exits at start: the log is shown  [3s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Server process exited prematurely with code 1
+      --- Server log (last 40 lines) ---
+      Error: Cannot find module '<repo>/artifacts\api-server\dist\zz-missing.mjs'
+PASS  server never becomes healthy (the copy waits 3s)  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Server failed to become healthy within 30s
+PASS  promotion matches no row  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Standing admin expected 'admin', got ''
+PASS  promotion returns two rows  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Standing admin expected 'admin', got 'admin
+PASS  sign-in fails: the server log is shown  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: mock-otp failed with HTTP 404
+      --- Server log (last 40 lines) ---
+PASS  server dies before run 5, although both runs print good results  [6s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Server exited with signal SIGTERM; run 6 failed: Server exited with signal SIGTERM
+PASS  run 5: a failed test, exit code 0  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: 1 test(s) failed
+PASS  run 5: good line, exit code 1  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: exit code 1
+PASS  run 5: one more skipped test  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Skipped 6 tests (max allowed: 5)
+PASS  run 5: no summary line  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Missing Tests summary line
+PASS  run 5: nothing passed  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: No tests passed
+PASS  run 6: one skipped test  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 6 failed: Skipped 1 tests (max allowed: 0)
+PASS  run 6: a failed test  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 6 failed: 1 test(s) failed
+PASS  both runs fail: both outputs are shown  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Missing Tests summary line; run 6 failed: Missing Tests summary line
+      ZZ-RUN-5 output
+      ZZ-RUN-6 output
+      --- Server log (last 40 lines) ---
+PASS  keys and tokens in a failing test output are hidden  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Missing Tests summary line
+      anon=[REDACTED_ANON_KEY]
+      service=[REDACTED_SERVICE_KEY]
+      jwt=[REDACTED_JWT]
+      [REDACTED_KEY] [REDACTED_KEY]
+PASS  real run 5 with the server dead (real tests, not a fixed result)  [50s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Skipped 56 tests (max allowed: 5); run 6 failed: Server exited with signal SIGTERM
+      Tests  1152 passed | 56 skipped (1208)
+      Tests  25 passed (25)
+      Tests  25 passed (25)
+done
+```
+
+## Proofs, `rebuild.mjs` and the checker's unit tests
+
+On `5256865`, before the fix, the F8 case failed on the two table rows, and the other 24 passed. All
+results here, and in every section of this round, are from `a978d2a`:
+
+```
+PASS  usage error: --chekc  [exit=2, 0s, tree clean: true, key printed: false]
+      Usage: node scripts/db/rebuild.mjs [--check] [--skip-api]
+PASS  usage error: --check --check  [exit=2, 0s, tree clean: true, key printed: false]
+      Usage: node scripts/db/rebuild.mjs [--check] [--skip-api]
+PASS  usage error: --skip-api --check x  [exit=2, 0s, tree clean: true, key printed: false]
+      Usage: node scripts/db/rebuild.mjs [--check] [--skip-api]
+PASS  a failed control-plane stop fails the run (copy: the stop command exits 4)  [exit=1, 39s, tree clean: true, key printed: false]
+      To stop the store stack: pnpm exec supabase stop
+      Command failed with exit code 4
+PASS  status without a URL or keys suggests what to do (copy: status prints X=1)  [exit=1, 39s, tree clean: true, key printed: false]
+      Missing API_URL or ANON_KEY. Run 'pnpm exec supabase stop' and try again.
+PASS  a command with no exit status counts as a failure (copy: status comes back as null)  [exit=1, 2s, tree clean: true, key printed: false]
+      Command failed with exit code 1
+      Control plane start failed
+PASS  F8: a failed start shows the SQL error and hides the values (copy: start prints fixed text)  [exit=1, 2s, tree clean: true, key printed: false]
+      ERROR: duplicate key value violates unique constraint "payment_methods_pkey" (SQLSTATE 23505)
+      Key (code)=(cash) already exists.
+      JWT_SECRET=[REDACTED]
+      │ Access Key │ [REDACTED] │
+      │ Secret Key │ [REDACTED]  │
+      postgresql://postgres:[REDACTED]@127.0.0.1:5432/postgres
+PASS  F9: with SUPABASE_WORKDIR set, status alone follows it (store found: false); with --workdir . it does not (store found: true)
+PASS  F9: the whole script with SUPABASE_WORKDIR pointing elsewhere  [exit=0, 77s, tree clean: true, key printed: false]
+      Files=8, Tests=91,  1 wallclock secs ( 0.05 usr  0.02 sys +  0.07 cusr  0.03 csys =  0.17 CPU)
+PASS  --skip-api --check  [exit=0, 70s, tree clean: true, key printed: false]
+      Files=8, Tests=91,  0 wallclock secs ( 0.03 usr  0.04 sys +  0.10 cusr  0.02 csys =  0.19 CPU)
+      To stop the store stack: pnpm exec supabase stop
+PASS  --check --skip-api  [exit=0, 70s, tree clean: true, key printed: false]
+      Files=8, Tests=91,  1 wallclock secs ( 0.04 usr  0.02 sys +  0.08 cusr  0.04 csys =  0.18 CPU)
+      To stop the store stack: pnpm exec supabase stop
+PASS  --skip-api alone writes the same snapshots  [exit=0, 72s, tree clean: true, key printed: false]
+      Control plane: writing snapshot...
+      Store: writing snapshot...
+      Files=8, Tests=91,  1 wallclock secs ( 0.05 usr  0.02 sys +  0.09 cusr  0.02 csys =  0.18 CPU)
+      To stop the store stack: pnpm exec supabase stop
+PASS  --check, the whole run with the API step (the CI command)  [exit=0, 132s, tree clean: true, key printed: false]
+      Files=8, Tests=91,  1 wallclock secs ( 0.04 usr  0.04 sys +  0.07 cusr  0.04 csys =  0.19 CPU)
+      ✓ Seed complete: 3 products (1 variants, 1 opening movements created), 2 categories, 2 coupons upserted
+      Tests  1203 passed | 5 skipped (1208)
+      Tests  25 passed (25)
+      The local database now holds test rows. Run 'pnpm db:rebuild --skip-api' to get a clean one.
+      To stop the store stack: pnpm exec supabase stop
+PASS  unit tests: unchanged checker: all pass  [45 passed, 0 failed]
+PASS  unit tests: new check off: every "reports" test for it fails  [17 passed, 28 failed]
+PASS  unit tests: DDL pattern off  [26 passed, 19 failed]
+PASS  unit tests: catalog pattern off  [41 passed, 4 failed]
+PASS  unit tests: comments not removed  [38 passed, 7 failed]
+PASS  unit tests: -- inside a string treated as a comment  [44 passed, 1 failed]
+PASS  unit tests: block comments not replaced  [44 passed, 1 failed]
+PASS  unit tests: raw file not read: nested comments break  [44 passed, 1 failed]
+PASS  unit tests: duplicate_ handlers not checked  [42 passed, 3 failed]
+PASS  unit tests: to_reg functions not checked  [43 passed, 2 failed]
+PASS  unit tests: F7: a careless multi-line regex in readableSql  [43 passed, 2 failed]
+PASS  unit tests: F7: no limit on quotes and semicolons  [44 passed, 1 failed]
+tree clean at the end: true
+```
+
+## Proofs, redaction of the real CLI output
+
+Each real local secret is looked for in the output after redaction, with agent detection on and off. No
+secret is printed:
+
+```
+secrets checked: ANON_KEY, JWT_SECRET, PUBLISHABLE_KEY, S3_PROTOCOL_ACCESS_KEY_ID, S3_PROTOCOL_ACCESS_KEY_SECRET, SECRET_KEY, SERVICE_ROLE_KEY
+PASS  supabase status --workdir . -o env  [raw shows 7 secrets; still visible: none]
+PASS  supabase status --workdir .  [raw shows 7 secrets; still visible: none]
+PASS  supabase status --workdir . -o json  [raw shows 7 secrets; still visible: none]
+PASS  supabase status --workdir . -o yaml  [raw shows 7 secrets; still visible: none]
+PASS  supabase status --workdir . -o pretty  [raw shows 4 secrets; still visible: none]
+PASS  supabase status --workdir . --output-format json  [raw shows 7 secrets; still visible: none]
+PASS  supabase status --workdir . --agent no  [raw shows 4 secrets; still visible: none]
+PASS  supabase start --workdir . --agent no -x realtime -x   [raw shows 4 secrets; still visible: none]
+PASS  supabase start --workdir . -x realtime -x imgproxy -x  [raw shows 7 secrets; still visible: none]
+PASS  kept as is: ERROR: duplicate key value violates unique constraint "payment_methods_pkey" (SQLSTATE 23505)
+PASS  kept as is: Key (slug)=(terms) already exists.
+PASS  kept as is: insert or update on table "a" violates foreign key constraint "b_fkey"
+PASS  kept as is: DETAIL:  Key (method)=(cash) is not present in table "payment_methods".
+PASS  kept as is: At statement: 2
+no problem found
+```
+
+## Proofs, D5 (F5) and the SQL forms
+
+The database was rebuilt before the D5 mutations. Each mutation is rolled back by the file:
+
+```
+unmutated: plan=6
+   ok 5 - D5: a counter sale paid in cash returns status posted
+   ok 6 - D5: the sale passes the checks that run at commit
+the payment row is never inserted: plan=6
+   ok 5 - D5: a counter sale paid in cash returns status posted
+   not ok 6 - D5: the sale passes the checks that run at commit
+   #     died: ST027: Counter sale 00000000-0000-4000-8000-0000000000d3 requires payment rows summing to total 10.00 (found 0 rows summing to 0.00)
+the payment has the wrong amount: plan=6
+   ok 5 - D5: a counter sale paid in cash returns status posted
+   not ok 6 - D5: the sale passes the checks that run at commit
+   #     died: ST027: Counter sale 00000000-0000-4000-8000-0000000000d3 requires payment rows summing to total 10.00 (found 1 rows summing to 11.00)
+```
+
+```
+PASS  want 1, got 1  alter type add value
+PASS  want 1, got 1  materialized view
+PASS  want 1, got 1  foreign table
+PASS  want 1, got 1  server
+PASS  want 1, got 1  statistics
+PASS  want 1, got 1  local temporary table
+PASS  want 1, got 1  drop after -- inside a string
+PASS  want 1, got 1  drop after a doubled quote and --
+PASS  want 1, got 1  catalog: count(*)
+PASS  want 1, got 1  catalog: max(a.b)
+PASS  want 1, got 1  catalog: quoted
+PASS  want 1, got 1  catalog: select from
+PASS  want 1, got 1  information_schema
+PASS  want 1, got 1  drop trigger
+PASS  want 1, got 1  drop function
+PASS  want 1, got 1  drop index concurrently
+PASS  want 1, got 1  alter table if exists
+PASS  want 1, got 1  alter materialized view if exists
+PASS  want 1, got 1  add column
+PASS  want 1, got 1  add, without the word column
+PASS  want 1, got 1  drop constraint
+PASS  want 1, got 1  drop identity
+PASS  want 1, got 1  comment between words
+PASS  want 1, got 1  line break
+PASS  want 2, got 2  two in one file
+PASS  want 1, got 1  control plane
+PASS  want 0, got 0  plain create and drop
+PASS  want 0, got 0  public table after begin
+PASS  want 0, got 0  plpgsql in a function after create function
+PASS  want 0, got 0  join to a catalog, first table public (documented limit)
+PASS  want 0, got 0  drop trigger variable then if exists
+PASS  want 0, got 0  -- comment
+PASS  want 0, got 0  -- comment after a string with a quote
+PASS  want 0, got 0  before the baseline
+PASS  want 0, got 0  archived
+PASS  want 0, got 0  pgTAP file
+36/36 as expected
+```
+
+## Redaction test without its fix, and the local tiers
+
+Three of the four tests fail without the table separator. The fourth checks text that must stay
+unchanged. Unit tests went from 834 in 80 files (round 5) to 854 in 82:
+
+```
+commit: a978d2a
+db-redact test without the table separator:
+   ×  hides secret values across table rows, env/json/colon pairs, tokens, and postgres URLs
+   ×  preserves table layout with row names and closing box-drawing separator
+   ✓  leaves non-secret database errors and ASCII-pipe catalog lines unchanged
+   ×  sanitizes unnamed known secrets alongside table rows
+        Tests  3 failed | 1 passed (4)
+db-redact test as committed:
+   ✓  hides secret values across table rows, env/json/colon pairs, tokens, and postgres URLs
+   ✓  preserves table layout with row names and closing box-drawing separator
+   ✓  leaves non-secret database errors and ASCII-pipe catalog lines unchanged
+   ✓  sanitizes unnamed known secrets alongside table rows
+        Tests  4 passed (4)
+typecheck exit=0
+unit exit=0
+  Test Files  82 passed (82)
+  Tests  854 passed (854)
+audit:invariants:strict exit=0
+  All invariant checks passed.
+docs:index:check exit=0
+  All indexes current.
+tree clean at the end: true
+```
+
+## Blocked / Assumptions / Not verified
+
+- **Blocked:** nothing in this round. The hosted project was not contacted.
+- **Assumed:** nothing further.
+- **Not verified:** the new `concurrency` rule and paths in `schema-replay.yml` by anything but reading:
+  GitHub has not run them on `main`. See also "Left as known limits" in the audit file.
