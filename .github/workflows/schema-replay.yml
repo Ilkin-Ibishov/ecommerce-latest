@@ -3,6 +3,7 @@
 # catalog stability across migration up, schema snapshot equality, pgTAP tests,
 # anon RPC probes, seed data, api-server build, standing admin promotion, and API test suites.
 # Does NOT prove anything about the hosted project, and E2E tests do not run on this database.
+# Pull requests also trigger on api-server, lib, and workspace config because the job runs the API tests and limits how many may skip, so a change there can break it.
 
 name: Schema Replay
 
@@ -16,13 +17,17 @@ on:
       - "supabase/**"
       - "scripts/db/**"
       - "scripts/seed-test-data.ts"
+      - "artifacts/api-server/**"
+      - "lib/**"
+      - "vitest.workspace.ts"
+      - "pnpm-workspace.yaml"
       - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/schema-replay.yml"
 
 concurrency:
-  group: schema-replay-${{ github.ref }}
-  cancel-in-progress: true
+  group: schema-replay-${{ github.event_name == 'pull_request' && github.ref || (github.event_name == 'push' && github.sha || format('manual-{0}', github.run_id)) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
