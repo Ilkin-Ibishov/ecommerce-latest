@@ -4,6 +4,7 @@ import os from "node:os";
 import net from "node:net";
 import crypto from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
+import { sanitize } from "./redact.mjs";
 
 const CMD_SEED = "pnpm run seed:test";
 const CMD_BUILD = "pnpm --filter @workspace/api-server run build";
@@ -16,15 +17,6 @@ const RUN_5_MAX_SKIPPED = 5, RUN_6_MAX_SKIPPED = 0;
 export function assertNoEnvFiles() {
   const files = [".env", ".env.test", "scripts/.env", "artifacts/api-server/.env", "artifacts/api-server/.env.test"];
   for (const f of files) if (fs.existsSync(f)) throw new Error(`Found ${f}. Remove it or run with --skip-api.`);
-}
-
-function sanitize(text, { anonKey, serviceRoleKey, sessionSecret }) {
-  if (!text) return "";
-  let s = String(text);
-  if (anonKey) s = s.replaceAll(anonKey, "[REDACTED_ANON_KEY]");
-  if (serviceRoleKey) s = s.replaceAll(serviceRoleKey, "[REDACTED_SERVICE_KEY]");
-  if (sessionSecret) s = s.replaceAll(sessionSecret, "[REDACTED_SESSION_SECRET]");
-  return s.replace(/eyJ[A-Za-z0-9_\-\.]+/g, "[REDACTED_JWT]").replace(/sb_(?:secret|publishable)_[A-Za-z0-9_\-]+/gi, "[REDACTED_KEY]");
 }
 
 function printFailure(cmdOutputs, logFile, secrets) {
@@ -60,7 +52,8 @@ async function stopServer(proc) {
 
 function buildChildEnv({ apiUrl, anonKey, serviceRoleKey, sessionSecret }) {
   const env = {};
-  const filter = /^(VITE_|SUPABASE_|CONTROL_PLANE_|PLATFORM_|STORE_|ULTRAMSG_|DATABASE_URL|BOOTSTRAP_|ADMIN_PHONE|API_URL|E2E_|OTP_|AUTH_|MESSAGING_)/i;
+  // Strip DOTENV_* so DOTENV_CONFIG_PATH / DOTENV_CONFIG_OVERRIDE cannot make seed's dotenv/config overwrite local URL/key with a hosted project.
+  const filter = /^(VITE_|SUPABASE_|CONTROL_PLANE_|PLATFORM_|STORE_|ULTRAMSG_|DATABASE_URL|BOOTSTRAP_|ADMIN_PHONE|API_URL|E2E_|OTP_|AUTH_|MESSAGING_|DOTENV_)/i;
   for (const [k, v] of Object.entries(process.env)) if (!filter.test(k) && k.toUpperCase() !== "FORCE_COLOR") env[k] = v;
   return {
     ...env, SUPABASE_URL: apiUrl, VITE_SUPABASE_URL: apiUrl, SUPABASE_ANON_KEY: anonKey, VITE_SUPABASE_ANON_KEY: anonKey,
@@ -125,20 +118,25 @@ export async function runApiTests({ apiUrl, anonKey, serviceRoleKey }) {
   const logPath = path.join(tmpDir, "server.log"), logFd = fs.openSync(logPath, "w");
   let serverProc = null;
   try {
+    await checkPortFree("127.0.0.1", 5000);
+    await checkPortFree("::1", 5000);
     console.log("API: starting server...");
     serverProc = spawn(process.execPath, ["--enable-source-maps", "./dist/index.mjs"], {
       cwd: "artifacts/api-server", env, shell: false, stdio: ["ignore", logFd, logFd],
     });
     let healthy = false;
+    // Check our child's log for "Server listening" before hitting port 5000 so we never talk to another server that started meanwhile.
     for (let i = 0; i < 30; i++) {
       if (isStopped(serverProc)) {
         printFailure("", logPath, secrets);
         throw new Error(`Server process exited prematurely with ${exitDesc(serverProc)}`);
       }
-      try {
-        const res = await fetch("http://localhost:5000/api/healthz");
-        if (res.ok) { healthy = true; break; }
-      } catch {}
+      if (fs.readFileSync(logPath, "utf8").includes("Server listening")) {
+        try {
+          const res = await fetch("http://localhost:5000/api/healthz");
+          if (res.ok && !isStopped(serverProc)) { healthy = true; break; }
+        } catch {}
+      }
       await new Promise((r) => setTimeout(r, 1000));
     }
     if (!healthy) {
