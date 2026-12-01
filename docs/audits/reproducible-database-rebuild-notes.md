@@ -18,6 +18,8 @@ The AGY builder wrote the code (`e650324`, `a9af68c`, `12fb6b4`) and no notes.
 
 ## Findings
 
+**All four findings below are fixed in [round 5](#round-5--the-api-step-silent-skips-and-the-ci-job-2026-12-01).**
+
 **The skip-notice check does not work (proof c, FAIL).** The script searches the reset output for
 `skipping`. The CLI never prints Postgres's notices, so a migration with
 `create table if not exists public.products (id uuid)` did nothing and the run passed. Spec §5.1
@@ -350,3 +352,267 @@ All invariant checks passed.
 - **Assumed:** the local image gives the same catalog on Linux. Only Windows has been tested.
 - **Not verified:** CI does not run `db:rebuild` yet. The API tests have not run on a rebuilt database.
   Integration and E2E tests did not run locally. No control-plane project was compared with its snapshot.
+
+# Round 5 — the API step, silent skips and the CI job (2026-12-01)
+
+Prompts: `prompts/reproducible-database-s3a-5.md` and `…-5-fix-1.md`. Design: sections 9.5-9.7. AGY
+wrote the code (`250a726`, `cc2a6bd`, `f6aabd5`, `702251b`, then `9e87569` and `65bfb09`) and no notes.
+The orchestrator ran everything below, and restored two comments (`8c4bb89`).
+
+## The API tests pass on a database built only from the repository
+
+**Before round 5,** the orchestrator ran the API tests on a fresh local build with its own script:
+
+| | `api-integration` + `env-validation` | serial tests |
+|---|---|---|
+| no admin | 1 failed, 1202 passed, 5 skipped | 8 failed, 10 passed, 7 skipped |
+| with the standing admin, after another rebuild | 0 failed, 1203 passed, 5 skipped | 25 passed |
+
+**The cause:** the hosted project has an admin, `+994550000001`, that no tracked file creates.
+- The `sec005-007-p2` failure looked like a leak: a customer could read an `audit_log` row. It was not.
+  As a fresh customer on the same database (rolled back), the count was 0 and `is_admin()` was false.
+  By reading, the cause is that the test demotes its own user without checking for an error, and the
+  database refuses to demote the last admin (`ST040`). The error itself was not captured, but the test
+  passes when another admin exists.
+- The serial tests sign in with that phone, so admin routes answered 403, and the setup of
+  `staff-provisioning` failed.
+
+`db:rebuild` now creates that admin in the **local** container only. It is not in the seed: the phone
+has a known test code, and CI runs the seed against the hosted project.
+
+**The finished command** (`pnpm db:rebuild --check`, the same one CI runs) gives the result in "Proofs,
+`rebuild.mjs`" below: 90 pgTAP tests, 1203 passed and 5 skipped, and 25 serial tests. E2E tests do not
+run there.
+
+**The skips:** the four `coupons.test.ts` tests skip because their setup fails. They skip in `test.yml`
+too, so this is older than the rebuild; the reason was not investigated. The fifth needs a live
+control-plane connection.
+
+## What changed
+
+- **`scripts/db/api-tests.mjs`** (199 lines) is the API step: guards, seed, build, server, standing admin
+  and both test runs. `--skip-api` leaves it out. It fails if too many tests skip, because **exit code
+  0 is not enough**. With the server stopped, the real run 5 had 1152 passed, **56 skipped and no
+  failed test**. The skip limit stopped it. The server check would also have caught that server.
+- **`rebuild.mjs`** (177 lines): the three small defects from round 4 are fixed. The skip-notice search
+  that could not work is gone.
+- **`no-silent-skips-in-migrations`**, a new invariant, replaces that search. It forbids
+  `IF [NOT] EXISTS` in the DDL of both chains, and `IF [NOT] EXISTS (SELECT … FROM <catalog>)`.
+  **Limits:** it does not see `create or replace`, `to_regclass(…) is null`, dynamic SQL, a catalog that
+  is not the first table, a nested `select` before the first table, or text that is hidden in other
+  ways. It tracks strings one line at a time: `--` in a string that started on an earlier line still
+  counts as a comment.
+- **Comments cannot split a forbidden statement.** The checker now reads a one-line block comment
+  without quotes or a `;` as a space. Round 3's `insert/*seed*/into` is therefore reported.
+- **`.github/workflows/schema-replay.yml`** runs `pnpm db:rebuild --check`, without secrets.
+
+## Review of round 5: what needed fixing
+
+1. **Two tests passed with the new check switched off.** They looked for the check's name, which the
+   checker prints even when it passes. Their SQL also broke another check, which made the run fail.
+   Every "reports" test for the new check now needs its `FAIL … 1 total` line and the reported line.
+2. **The first pattern missed 8 real forms,** such as `alter type … add value if not exists`.
+3. **Failures hid output:** a failed admin step showed no server log, and when both runs failed, only
+   run 5's output was shown.
+4. **The fix removed two comments that the prompt required, without saying so:** the list of allowed
+   skips, and the warning never to create this admin on a hosted database. The likely reason is the
+   200-line limit. The orchestrator restored both. Code lines were compared before and after, ignoring
+   comments and blank lines: they are the same.
+
+**Mistakes in the orchestrator's own proof scripts,** all fixed before the final runs below:
+- Two cases first reported PASS after checking only the error message, not the missing output. They now
+  require the output.
+- The case where both runs fail then reported FAIL, because its pattern had lost an escape. Each
+  condition was checked before the script was changed, and all 22 cases were run again.
+- One form case used an archived file with an impossible date.
+- Messages to the owner said 24 API cases. There are **22**: 21 that break something, and one control.
+
+## Tests touched
+
+New: `invariant-silent-skips.test.ts` (29 tests, 192 lines). No existing test was deleted, renamed,
+skipped or weakened. Unit tests went from 805 in 79 files to 834 in 80.
+
+## Proofs, API step (local stack only)
+
+"Copy" means `api-tests.mjs` with the named text replaced. Cases with fixed results replace the test
+commands with ones that print a set line, so they test how results are read, not the tests. No `.env`
+file was created or read: the guard case makes the copy look for a file that does exist. "Leaked" means
+that the output contains the real anon key or service key, a JWT or an `sb_` key. `SESSION_SECRET` is
+also replaced by value, but this was not tested. A child process printed the port guard's two results,
+and those runs were not checked for keys. Local folders are shortened to `<repo>`:
+
+```
+PASS  control: fixed good results pass  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT ok
+      ✓ Seed complete: 3 products (0 variants, 0 opening movements created), 2 categories, 2 coupons upserted
+      Tests  1203 passed | 5 skipped (1208)
+      Tests  25 passed (25)
+PASS  guard: a listed env file exists  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Found scripts/package.json. Remove it or run with --skip-api.
+PASS  guard: not a loopback URL  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API_URL hostname example.invalid is neither 127.0.0.1 nor localhost
+PASS  guard: port 5000 in use on 127.0.0.1
+      RESULT error: Port 5000 on 127.0.0.1 is in use. Run with --skip-api.
+PASS  guard: port 5000 in use on ::1
+      RESULT error: Port 5000 on ::1 is in use. Run with --skip-api.
+PASS  seed fails  [0s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: seed:test failed with exit code 3
+PASS  server exits at start: the log is shown  [3s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Server process exited prematurely with code 1
+      --- Server log (last 40 lines) ---
+      Error: Cannot find module '<repo>/artifacts\api-server\dist\zz-missing.mjs'
+PASS  server never becomes healthy (the copy waits 3s)  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Server failed to become healthy within 30s
+PASS  promotion matches no row  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Standing admin expected 'admin', got ''
+PASS  promotion returns two rows  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: Standing admin expected 'admin', got 'admin
+PASS  sign-in fails: the server log is shown  [4s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: mock-otp failed with HTTP 404
+      --- Server log (last 40 lines) ---
+PASS  server dies before run 5, although both runs print good results  [6s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Server exited with signal SIGTERM; run 6 failed: Server exited with signal SIGTERM
+PASS  run 5: a failed test, exit code 0  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: 1 test(s) failed
+PASS  run 5: good line, exit code 1  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: exit code 1
+PASS  run 5: one more skipped test  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Skipped 6 tests (max allowed: 5)
+PASS  run 5: no summary line  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Missing Tests summary line
+PASS  run 5: nothing passed  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: No tests passed
+PASS  run 6: one skipped test  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 6 failed: Skipped 1 tests (max allowed: 0)
+PASS  run 6: a failed test  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 6 failed: 1 test(s) failed
+PASS  both runs fail: both outputs are shown  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Missing Tests summary line; run 6 failed: Missing Tests summary line
+      ZZ-RUN-5 output
+      ZZ-RUN-6 output
+      --- Server log (last 40 lines) ---
+PASS  keys and tokens in a failing test output are hidden  [5s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Missing Tests summary line
+      anon=[REDACTED_ANON_KEY]
+      service=[REDACTED_SERVICE_KEY]
+      jwt=[REDACTED_JWT]
+      [REDACTED_KEY] [REDACTED_KEY]
+PASS  real run 5 with the server dead (real tests, not a fixed result)  [34s, port 5000 listeners after: 0, leaked: none]
+      RESULT error: API test run 5 failed: Skipped 56 tests (max allowed: 5); run 6 failed: Server exited with signal SIGTERM
+      Tests  1152 passed | 56 skipped (1208)
+      Tests  25 passed (25)
+      Tests  25 passed (25)
+done
+```
+
+## Proofs, `rebuild.mjs` and the checker's unit tests
+
+A command that ends without an exit status was simulated in a copy. The failed control-plane stop ran
+no control plane. The unit test lines switch off part of the checker and expect the matching tests to
+fail. With the new check off, all 19 of its "reports" tests fail. The other 10 test something else.
+
+```
+PASS  usage error: --chekc  [exit=2, 0s, tree clean: true, key printed: false]
+      Usage: node scripts/db/rebuild.mjs [--check] [--skip-api]
+PASS  usage error: --check --check  [exit=2, 0s, tree clean: true, key printed: false]
+      Usage: node scripts/db/rebuild.mjs [--check] [--skip-api]
+PASS  usage error: --skip-api --check x  [exit=2, 0s, tree clean: true, key printed: false]
+      Usage: node scripts/db/rebuild.mjs [--check] [--skip-api]
+PASS  a failed control-plane stop fails the run (copy: the stop command exits 4)  [exit=1, 25s, tree clean: true, key printed: false]
+      To stop the store stack: pnpm exec supabase stop
+      Command failed with exit code 4
+PASS  status without a URL or keys suggests what to do (copy: status prints X=1)  [exit=1, 24s, tree clean: true, key printed: false]
+      Missing API_URL or ANON_KEY. Run 'pnpm exec supabase stop' and try again.
+PASS  a command with no exit status counts as a failure (copy: status comes back as null)  [exit=1, 2s, tree clean: true, key printed: false]
+      Command failed with exit code 1
+      Control plane start failed
+PASS  --skip-api --check  [exit=0, 49s, tree clean: true, key printed: false]
+      Files=8, Tests=90,  1 wallclock secs ( 0.02 usr  0.01 sys +  0.03 cusr  0.04 csys =  0.10 CPU)
+      To stop the store stack: pnpm exec supabase stop
+PASS  --check --skip-api  [exit=0, 48s, tree clean: true, key printed: false]
+      Files=8, Tests=90,  0 wallclock secs ( 0.02 usr  0.02 sys +  0.03 cusr  0.04 csys =  0.11 CPU)
+      To stop the store stack: pnpm exec supabase stop
+PASS  --skip-api alone writes the same snapshots  [exit=0, 49s, tree clean: true, key printed: false]
+      Control plane: writing snapshot...
+      Store: writing snapshot...
+      Files=8, Tests=90,  1 wallclock secs ( 0.02 usr  0.01 sys +  0.05 cusr  0.02 csys =  0.10 CPU)
+      To stop the store stack: pnpm exec supabase stop
+PASS  --check, the whole run with the API step (the CI command)  [exit=0, 91s, tree clean: true, key printed: false]
+      Files=8, Tests=90,  0 wallclock secs ( 0.04 usr  0.00 sys +  0.04 cusr  0.02 csys =  0.10 CPU)
+      ✓ Seed complete: 3 products (1 variants, 1 opening movements created), 2 categories, 2 coupons upserted
+      Tests  1203 passed | 5 skipped (1208)
+      Tests  25 passed (25)
+      The local database now holds test rows. Run 'pnpm db:rebuild --skip-api' to get a clean one.
+      To stop the store stack: pnpm exec supabase stop
+PASS  unit tests: unchanged checker: all pass  [29 passed, 0 failed]
+PASS  unit tests: new check off: every "reports" test for it fails  [10 passed, 19 failed]
+PASS  unit tests: DDL pattern off  [13 passed, 16 failed]
+PASS  unit tests: catalog pattern off  [26 passed, 3 failed]
+PASS  unit tests: -- comments not removed  [27 passed, 2 failed]
+PASS  unit tests: -- inside a string treated as a comment  [28 passed, 1 failed]
+PASS  unit tests: block comments not replaced  [28 passed, 1 failed]
+tree clean at the end: true
+```
+
+## Proofs, SQL forms
+
+The last group must give 0 hits:
+
+```
+PASS  want 1, got 1  alter type add value
+PASS  want 1, got 1  materialized view
+PASS  want 1, got 1  foreign table
+PASS  want 1, got 1  server
+PASS  want 1, got 1  statistics
+PASS  want 1, got 1  local temporary table
+PASS  want 1, got 1  drop after -- inside a string
+PASS  want 1, got 1  drop after a doubled quote and --
+PASS  want 1, got 1  catalog: count(*)
+PASS  want 1, got 1  catalog: max(a.b)
+PASS  want 1, got 1  catalog: quoted
+PASS  want 1, got 1  catalog: select from
+PASS  want 1, got 1  information_schema
+PASS  want 1, got 1  drop trigger
+PASS  want 1, got 1  drop function
+PASS  want 1, got 1  drop index concurrently
+PASS  want 1, got 1  alter table if exists
+PASS  want 1, got 1  alter materialized view if exists
+PASS  want 1, got 1  add column
+PASS  want 1, got 1  add, without the word column
+PASS  want 1, got 1  drop constraint
+PASS  want 1, got 1  drop identity
+PASS  want 1, got 1  comment between words
+PASS  want 1, got 1  line break
+PASS  want 2, got 2  two in one file
+PASS  want 1, got 1  control plane
+PASS  want 0, got 0  plain create and drop
+PASS  want 0, got 0  public table after begin
+PASS  want 0, got 0  plpgsql in a function after create function
+PASS  want 0, got 0  join to a catalog, first table public (documented limit)
+PASS  want 0, got 0  drop trigger variable then if exists
+PASS  want 0, got 0  -- comment
+PASS  want 0, got 0  -- comment after a string with a quote
+PASS  want 0, got 0  before the baseline
+PASS  want 0, got 0  archived
+PASS  want 0, got 0  pgTAP file
+36/36 as expected
+```
+
+## Local tiers, on `8c4bb89`
+
+```
+typecheck exit=0
+unit exit=0
+ Test Files  80 passed (80)
+      Tests  834 passed (834)
+invariants exit=0    (audit:invariants:strict)
+All invariant checks passed.
+```
+
+## Blocked / Assumptions / Not verified
+
+- **Blocked:** nothing in this round. The hosted project was not contacted.
+- **Assumed:** CI's Linux image gives the same catalog, and two test workers are enough there.
+- **Not verified when written:** `schema-replay` had never run. A real process killed by a signal was not
+  tried; only a missing exit status was simulated. The last-admin error in `sec005-007-p2` was not
+  captured. E2E tests do not run on a rebuilt database.

@@ -1032,18 +1032,22 @@ git grep -n "pre-baseline/schema.sql" -- artifacts    exit=1 (no matches)
 
 ## Still to do in S3a
 
-The seed now creates a variant, for `test-product-1` only (`reproducible-database-seed-notes.md`).
-Audit findings 2, 3 and 6 are fixed (parts 7-9). Finding 5 is covered for what
-`schema_security.test.sql` checks, but CI runs that only once `schema-replay` exists. Still open:
-finding 4, only for a new comparison with the test project (owner's login): `catalog.sql` now lists
-the missing kinds (`reproducible-database-catalog-notes.md`), and its older md5 values no longer apply;
-findings 1 and 7, which are planned outside this PR but not started; applying `20261130080000` and
-`20261201100000` to the test project (owner's login). Finding 8 is fixed (part 10). Built and tested
-in round 4, with one check that does not work yet: the snapshots (`.txt`, not `.sql`; design section
-9.3), `pnpm db:rebuild` without its API step, its second `migration up`, and the control-plane chain
-(`reproducible-database-rebuild-notes.md`). Not started: `schema-replay.yml` with the anon probe, the seed and `api-integration` against
-the local stack; and the documents that still name `schema.sql`
-(`artifacts/supabase-types/README.md`, `docs/knowledgebase/supabase-projects.md`, `docs/STATUS.md`).
+**Waiting on the owner.** Each item needs their login and its own approval:
+- applying `20261130080000` to the hosted test project
+- applying `20261201100000` to it
+- comparing the extended catalog with that project, read-only (finding 4). The older md5 values no
+  longer apply.
+
+**Audit findings.** 2, 3, 6 and 8 are fixed (parts 7-10). `catalog.sql` now lists the kinds in finding
+4. Finding 5 is covered for what `schema_security.test.sql` checks, and `schema-replay` runs it.
+Findings 1 and 7 are planned outside this PR and not started.
+
+**Done:** the seed's variant, the default rows (part 10), the snapshots (`.txt`; design section 9.3),
+`pnpm db:rebuild` with every step in spec §5, the control-plane chain, and the second `migration up`.
+The "no notice of a skipped object" rule is now an invariant check with known limits. The live
+documents that named `schema.sql` as the current schema are updated, except `docs/STATUS.md`, which
+changes at close-out. Proofs: `reproducible-database-rebuild-notes.md`. `schema-replay` must still pass
+in CI, and a last independent audit of the whole branch is still to come.
 
 ## Blocked / Assumptions / Not verified
 
