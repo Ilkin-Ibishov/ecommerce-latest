@@ -1,77 +1,90 @@
 # Project status — current state only
 
-Last updated: 2026-11-30. The entry point for
+Last updated: 2026-12-01. The entry point for
 a new session: what is true now,
 what is open, and what waits on the owner. Superseded handoffs live in `docs/archive/status/`;
 how work runs here lives in `docs/agent-workflow.md`. Everything referenced lives in this
 repository; nothing important is only in a chat transcript.
 
-## Start here — first thing to do in a new session (2026-11-30)
+## Start here — first thing to do in a new session (2026-12-01)
 
-**Continue on `phase/reproducible-database` (draft PR #51), not on a branch cut from `main`.** S3a lives
-there, with its notes: `docs/audits/reproducible-database-notes.md` (that branch only).
+**S3a is built, audited twice and green on draft PR #51 (`phase/reproducible-database`). It waits for the
+owner:** their yes to merge, and the hosted steps below. Don't merge it without that yes. Its notes are
+on that branch only, in `docs/audits/`: `reproducible-database-notes.md` ("Still to do"),
+`-rebuild-notes.md` (proofs) and `-s3a-audit-2.md`.
 ```bash
 git fetch && git switch phase/reproducible-database
 gh pr checks 51                                                # the branch
 gh run list -b main -L 2 --json name,conclusion,headSha        # main; expect success
 ```
-`main` was green at `0e56bfd` (runs 46363272022 `Architectural invariants`, 46363272031 `Test`); the
-docs PR with this file came after it, so check its run too. Nothing is running: no builder, no
-sub-agent, the local Supabase stack is stopped, and the CLI is logged out. The one permanent skip:
-`tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER_ADMIN_E2E`). **Read
-`.claude/skills/session-start/SKILL.md` for your role.** No production project exists.
+`main` was green at `cf09b07` (runs 46376035165 `Test`, 46376035374 `Architectural invariants`). The
+docs PR with this file came after it, so check its run too. #51 was green at `3d93c84` (46554555357 `Test`,
+46554555406 `Schema Replay`, 46554555344 `Architectural invariants`). Nothing is running: no builder, no
+sub-agent, and the local Supabase stack is stopped. This session never logged the CLI in. The one E2E
+skip: `tests/e2e/super-admin-platform.spec.ts:4` (needs `SUPER_ADMIN_E2E`). **Read
+`.claude/skills/session-start/SKILL.md` for your role, and "The builder" in `docs/agent-workflow.md`
+before you launch AGY.** No production project exists.
 
 ### Do this first
 
-1. **Have #51 audited by someone who did not build it, before merging.** The orchestrator wrote most
-   of S3a itself, against the `session-start` rule, so nobody independent has reviewed it. Use a
-   clean-context `auditor` with the spec, the design note and the diff. Focus on the baseline
-   review's verdicts, the four new guards and fixes, and the edits to `check-invariants.mjs`.
-2. **Finish S3a** (the notes' "Still to do"). Start with the seed: `seed:test` creates no variants, so
-   tests that need them will probably fail on a rebuilt database. Then `schema.snapshot.sql`,
-   `db:rebuild`, the control-plane chain, `schema-replay` (pgTAP, anon probe, `api-integration` on
-   the rebuilt database) and the documents that still name `schema.sql`.
-3. Then S3b, then shared multi-tenancy T0 (`docs/tasks/shared-multi-tenancy.md`). One session each.
-4. **Left over from 2026-11-28:** on the test project, run
-   `DELETE FROM public.store_settings WHERE key = 'free_delivery_threshold';` (one row, still there on
-   2026-11-30; nothing reads it), and audit the M4b and delivery fix rounds with a clean context.
+1. **Ask the owner about items 0-2 below.** Nothing else in S3a is left to build.
+2. After #51 merges: check `Test` and `Schema Replay` on `main`, and remove "Still open" item 3. The spec
+   stays active for S3b and S3c.
+3. **S3b waits for its gate:** `schema-replay` green on five consecutive PRs (spec §6). Then shared
+   multi-tenancy T0 (`docs/tasks/shared-multi-tenancy.md`). One session each.
+4. **Follow-ups outside #51**, none started, most serious first:
+   - **Order notes are lost:** the app writes `orders.admin_notes`, which does not exist, and says
+     "saved". Don't just add the column: the customer could read it. Use an admin-only table.
+   - **The stock functions skip the reserved-stock check if `site_settings` has no row.**
+   - **`scripts/agent/run-agent.cmd`** uses a model AGY no longer lists, and does not block MCP tools.
+   - `search_products` fails on several words; four `coupons.test.ts` tests always skip; and the code
+     uses names the schema lacks, such as `product_specs` (from the first audit, not checked).
+5. **Left over from 2026-11-28:** audit the M4b and delivery fix rounds with a clean context. On the test
+   project (owner's login and approval), run
+   `DELETE FROM public.store_settings WHERE key = 'free_delivery_threshold';` (one unused row).
 
-### What happened since the last handoff
+### What happened since the last handoff (all on #51)
 
-- **Merged:** #45 OTP test bypass off in production, #43 LF, #37 messaging specs, #46 branch cleanup
-  and the `main` ruleset, #47 owner's answers, #48 business plan, #49 faster CI (docs-only PRs skip
-  the database job) with a dashboard fix, #50 reproducible-database spec, #52 break-even fix, #53
-  shared multi-tenancy spec.
-- **On #51:** the test project's schema, pulled as one baseline, builds from empty. Its catalog matches
-  the test project except for one equivalent `CHECK` and the new insert guard. Not compared:
-  comments, `ensure_rls`, and what the platform manages. The old SQL is archived. The
-  invariant checker now reads the CLI's quoting; that was proven on eight bad statements only.
-- **Four database bugs fixed on #51**, with 27 pgTAP tests run only on the local stack; CI does not
-  run them yet. Three were merged fixes missing from the test project, applied there on 2026-11-30:
-  posting fields on staff receipt drafts, `rebuild_on_hand`, and the cost replay. The fourth, stock
-  on variant insert, is **not** applied there.
-- **Owner's decisions:** squash to a baseline; shared multi-tenancy before production, with one
-  account per store and phone and a later launch.
-- **Local only, in the owner's clone:** 18 `rescue/2026-11-28/*` tags (`docs/agent-workflow.md`,
-  "Branches") and an untracked `docs/inbox/` in the main checkout. Do not delete either.
+- **The squash had lost the default rows.** On a rebuilt database, reserved stock could be sold, and cash
+  sales failed. `20261201100000` restores them, except the first shop's data and unused settings.
+  Nobody has checked whether the hosted project has them.
+- **`pnpm db:rebuild` rebuilds both databases from the repository alone**, and `schema-replay` runs it in
+  CI: 91 pgTAP tests, 1203 API tests (5 skip) and 25 serial tests pass. E2E tests do not run there, and
+  it says nothing about the hosted project. The admin these tests need is created **only locally:**
+  its phone has a known test code.
+- **A second clean-context audit found ten problems, all fixed.** Two could have let the script write to
+  a hosted project in rare cases. The fixes were tested but not audited again, and the workflow ones
+  (F4, F10) were checked only by reading.
+- **One builder round's notes had proof output that was not real** (`0e3c825`, reverted in `8865e9c`;
+  both are in the public history). The reviewer now runs the proofs and writes the notes.
+- **Local only, in the owner's clone:** 18 `rescue/2026-11-28/*` tags and an untracked `docs/inbox/` in
+  the main checkout. Do not delete either.
 
 ### Waiting on the owner
 
-0. **Log in so `20261130080000_guard_variant_on_hand_insert` can go to the test project.** Until then,
-   staff can add stock there without a ledger row. From a checkout of #51's branch:
-   `pnpm exec supabase login`, then `link jcvsnoiacrknzejouxah` if it is not linked. Dry-run first;
-   expect exactly that one migration.
-   **Before production:** find out where `ensure_rls` comes from (left out of the baseline), and
-   review the broad table grants, `TRUNCATE` included, held by `anon` and `authenticated` (#51's
-   notes). **By T4:** the platform domain.
-1. **Staff recording the delivery fee** (spec's wording) needs staff to read orders — names, phones,
+0. **Merge #51?** Yes/no. It stays a draft until then, and nothing in its workflows migrates the hosted test
+   project. **First check the Supabase GitHub integration** (owner's dashboard). It is still linked to another
+   project, `pnzhfqgrlcmwjzcdduxh`, whose host does not resolve; deleted or paused is unknown. Its check
+   failed on the free-project limit on each of the last 25 `main` commits, so we don't know what it would do
+   without that limit. It may apply migrations on a push to `main`. Turn that off or disconnect it.
+1. **Hosted test project** (`jcvsnoiacrknzejouxah`), from a checkout of #51's branch. Each step needs the
+   owner's login and its own new approval. Pass the target explicitly, dry-run first, and log out after.
+   - **Apply `20261130080000`:** until then, staff can add a new variant there with stock and no ledger row.
+   - **Apply `20261201100000`:** it adds only default rows that are missing. One `db push` applies every
+     pending migration, so if the dry run lists any that are not approved, stop and ask.
+   - **Compare the extended catalog** (read-only, audit finding 4).
+2. **Replace the `google-developer-knowledge` Google API key:** `agy mcp list` printed it in an earlier
+   session. Never run that command again.
+3. **Staff recording the delivery fee** (spec's wording) needs staff to read orders — names, phones,
    addresses, totals. Staff provisioning keeps orders admin-only. Yes/no.
-2. **`AnnouncementBar`** content once its 100 AZN message goes (recommendation on record in
+4. **`AnnouncementBar`** content once its 100 AZN message goes (recommendation on record in
    `docs/archive/status/2026-11-18-evening.md`). Delivery cost leaves it untouched.
-3. **Three M4 minors needing migrations** (9 reservation guard for non-tracked; 10 `FOR UPDATE` on
+5. **Three M4 minors needing migrations** (9 reservation guard for non-tracked; 10 `FOR UPDATE` on
    the `track_stock` read in `trg_apply_stock_movement`; 13 `'in_progress'` stocktake status).
-4. **Two product decisions:** M4 minor 7 (date floor for "not selling"); the dashboard `stock < 10`
+6. **Two product decisions:** M4 minor 7 (date floor for "not selling"); the dashboard `stock < 10`
    banner. **City/region field on orders** before any zone work.
+7. **Before production:** find out where `ensure_rls` comes from (it is not in the baseline), and review
+   the broad grants of `anon` and `authenticated`, including `TRUNCATE`. **By T4:** the platform domain.
 
 ### Still open, ordered by what blocks what
 
@@ -84,7 +97,7 @@ sub-agent, the local Supabase stack is stopped, and the CLI is logged out. The o
 2. **`chk_orders_fee_before_dispatch` is `NOT VALID`**, which Postgres still enforces on every
    later UPDATE: a legacy dispatched order with a NULL fee refuses any write (even admin notes)
    until a fee is recorded. None exists on the test project; decide before the first real import.
-3. **`public.notifications` exists only in `supabase/schema.sql`** — no migration creates it. #51's
+3. **On `main`, `public.notifications` exists only in `supabase/schema.sql`** — no migration creates it. #51's
    baseline does; remove this item when #51 merges.
 4. **`m4-stock-signals.unit.test.ts:67-92,219-256` tests functions defined in the test.** There is
    no TypeScript implementation to import — the logic lives only in the SQL RPCs
@@ -96,7 +109,7 @@ sub-agent, the local Supabase stack is stopped, and the CLI is logged out. The o
 
 | Branch | Why it is not merged |
 |---|---|
-| `phase/reproducible-database` (draft #51) | S3a is unfinished and needs an independent audit. Its tip: `gh pr view 51 --json headRefOid` |
+| `phase/reproducible-database` (draft #51) | S3a is finished except for the owner's items 0 and 1. Green at `3d93c84`; current tip: `gh pr view 51 --json headRefOid` |
 
 `main` is protected by a ruleset; `docs/agent-workflow.md` "Branches".
 
@@ -135,6 +148,7 @@ Superseded handoffs, archived verbatim. Nothing here is read at session start.
 
 | File | Session |
 |---|---|
+| `docs/archive/status/2026-11-30.md` | 2026-11-30 block — superseded by the 2026-12-01 handoff (S3a finished on #51, second audit, `db:rebuild`) |
 | `docs/archive/status/2026-11-28.md` | 2026-11-28 block — superseded by the 2026-11-30 handoff (reproducible database S3a, shared multi-tenancy decision) |
 | `docs/archive/status/2026-11-18-late-night.md` | 2026-11-18 night block — superseded by the 2026-11-28 session (M4b and delivery cost accepted and merged, #38–#42) |
 | `docs/archive/status/2026-11-18-night.md` | 2026-11-18 evening block — superseded by the night session (staff provisioning shipped and audited, #21–#34) |
