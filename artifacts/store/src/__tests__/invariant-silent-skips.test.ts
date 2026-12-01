@@ -182,7 +182,7 @@ describe("no-silent-skips-in-migrations", () => {
   });
 
   it("reports plain insert after string 'image/*' via reservations-are-not-movements", () => {
-    const sql = "SELECT 'image/*';\ninsert into public.stock_movements (id) values ('00000000-0000-0000-0000-000000000000');\n";
+    const sql = "SELECT 'image/*';\ninsert into public.stock_movements (id) values ('00000000-0000-0000-0000-000000000000');\nselect 1 /* c */;\n";
     const r = runSql("supabase/tests/reservations.test.sql", sql);
     expect(r.status).toBe(1);
     expect(r.stdout).toMatch(/FAIL\s+reservations-are-not-movements\s+1 total/);
