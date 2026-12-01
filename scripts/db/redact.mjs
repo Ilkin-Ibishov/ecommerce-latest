@@ -1,5 +1,5 @@
 const NAMED_SECRET_RE =
-  /((?:["'][A-Za-z0-9_ ]*(?:KEY_ID|KEY|SECRET|TOKEN|PASSWORD)["']|[A-Za-z0-9_ ]*(?:KEY_ID|KEY|SECRET|TOKEN|PASSWORD))[ \t]*[:=][ \t]*)("(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|[^\s\r\n]+)/gi;
+  /((?:["'][A-Za-z0-9_ ]*(?:KEY_ID|KEY|SECRET|TOKEN|PASSWORD)["']|[A-Za-z0-9_ ]*(?:KEY_ID|KEY|SECRET|TOKEN|PASSWORD))[ \t]*[:=│][ \t]*)("(?:\\.|[^"\\\r\n])*"|'(?:\\.|[^'\\\r\n])*'|[^\s\r\n│]+)/gi;
 const URL_PASSWORD_RE =
   /([a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^:/?#\s@"']+:)(?:[^/?#\s@"']+)(@)/g;
 
