@@ -4,7 +4,7 @@
 
 The launch prompt each builder round was given. A record, not live configuration.
 
-19 files. The subject column is the file's own first sentence, so a
+20 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -22,6 +22,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-s3a-4.md`](reproducible-database-s3a-4.md) | Reproducible database S3a, round 4: `pnpm db:rebuild`, the control plane and the snapshots | Three exact changes on `phase/reproducible-database` (PR #51). | 9 KB |
 | [`reproducible-database-s3a-5-fix-1.md`](reproducible-database-s3a-5-fix-1.md) | Reproducible database S3a, round 5 fix: complete the new check, and show every failure | Three small, exact changes on `phase/reproducible-database` (PR #51), on top of round 5. | 6 KB |
 | [`reproducible-database-s3a-5.md`](reproducible-database-s3a-5.md) | Reproducible database S3a, round 5: the API step, silent skips and the CI job | Four exact changes on `phase/reproducible-database` (PR #51). | 13 KB |
+| [`reproducible-database-s3a-6-fix-1.md`](reproducible-database-s3a-6-fix-1.md) | Reproducible database S3a, round 6 fix: redact the CLI's table, and keep a test for it | One small change on `phase/reproducible-database` (PR #51). | 4 KB |
 | [`reproducible-database-s3a-6.md`](reproducible-database-s3a-6.md) | Reproducible database S3a, round 6: the second audit's findings | Four exact changes on `phase/reproducible-database` (PR #51). | 10 KB |
 | [`reproducible-database-s3a-catalog-2.md`](reproducible-database-s3a-catalog-2.md) | Reproducible database S3a: `catalog.sql` round 2 | A small fix round on branch `claude/s3a-catalog-77dfda`. | 5 KB |
 | [`reproducible-database-s3a-catalog.md`](reproducible-database-s3a-catalog.md) | Reproducible database S3a: list the missing kinds in `catalog.sql` | One small, exact change on branch `claude/s3a-catalog-77dfda`. | 8 KB |
