@@ -3,7 +3,13 @@
 -- 20260611163907 (site_settings), 20261113230100 (payment_methods),
 -- 20260608211548 (pages), and 20260606110418 + 20261113231300 (store_settings).
 -- Existing rows are never changed (ON CONFLICT DO NOTHING preserves customized data).
--- The first shop's contact values and free_delivery_threshold are left out on purpose.
+-- Store settings rows left out on purpose:
+-- - contact_phone, contact_email, contact_city, instagram_url, facebook_url, telegram_url:
+--   the first shop's contact details, or links that belong to each shop;
+-- - announcement_message_az, announcement_message_ru, announcement_message_en:
+--   they promise the first shop's free delivery over 100 AZN;
+-- - installment_months: no code reads it;
+-- - free_delivery_threshold: 20261118170300 deleted it.
 
 INSERT INTO public.site_settings (id)
 VALUES ('00000000-0000-0000-0000-000000000001')

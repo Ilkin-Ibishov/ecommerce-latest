@@ -2,7 +2,7 @@
 -- D1-D4 read the migrated rows; only D5 adds rows. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(6);
 
 -- D1: site_settings has exactly one row with the well-known id and allow_negative_stock is false
 select results_eq(
@@ -86,6 +86,12 @@ select is(
   'D5: a counter sale paid in cash returns status posted'
 );
 reset role;
+-- trg_counter_sale_payments_sum and trg_counter_sales_has_payments are deferred until commit,
+-- and this test rolls back; force them to fire now so D5 proves the cash sale would commit.
+select lives_ok(
+  $$set constraints all immediate$$,
+  'D5: the sale passes the checks that run at commit'
+);
 
 select * from finish();
 rollback;
