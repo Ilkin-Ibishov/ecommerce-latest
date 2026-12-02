@@ -62,9 +62,8 @@ separate variant per case. Keep the file under 200 lines.
 
 - **Use no MCP tools at all.** Contact no hosted database: no `supabase login` or `link`, no `--remote`,
   no `db push`, `db pull` or `migration repair`.
-- Use only local tools. Run the new test with `pnpm exec supabase test db` on the local stack if it is
-  running; do not start, stop or reset the stack and do not touch other containers. If it is not running,
-  stop and say so.
+- Do not start, stop or reset the local Supabase stack, and do not touch other containers. Do not run the
+  database tests yourself: the reviewer runs them.
 - Do not regenerate or edit `supabase/schema.snapshot.txt`: the reviewer does, with `pnpm db:rebuild`
   (without `--check`), after reviewing your diff.
 - Change only the two new files. Do not push, switch branches, stash, amend, rebase, reset or revert.
