@@ -52,13 +52,13 @@ log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` 
 - **Models change without the program changing** (2026-12-01: `gemini-3.8-flash-high` disappeared, the
   run stopped after seconds with `--effort is not supported`, and `agy.exe` was the same file). List
   the names with `agy models`. For Gemini, effort is part of the model id, so pass
-  `gemini-4-hydrogen-high none`. The wrapper's default model is out of date. The cost and quota of the
+  `gemini-4-hydrogen-high none`. The wrapper's default is `gemini-4-hydrogen-high` with effort `none` (2026-12-02). The cost and quota of the
   new family were not checked.
 - **Block MCP tools on every run.** AGY's global settings always allow the Supabase `apply_migration` and
   `execute_sql` tools. Add `--settings <file>` with `{"permissions":{"deny":["mcp(*)"]}}`. In a test,
   it blocked an MCP tool even with `--dangerously-skip-permissions`, and without it the same call ran.
   It was tested with an earlier model only, and does not cover shell commands, so the prompt must state
-  the limits too. Until the wrapper has this setting, use a copy that does. After the launch, check that
+  the limits too. `run-agent.cmd` passes this setting on every run. After the launch, check that
   the process's command line names the settings file, and print only true or false. **Never run
   `agy mcp list`: it prints an API key.**
 - **Expect minutes of silence at the start** (a PostHog connection that AGY waits for twice; a one-word

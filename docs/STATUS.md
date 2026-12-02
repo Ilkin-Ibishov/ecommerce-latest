@@ -36,7 +36,6 @@ before you launch AGY.** No production project exists.
    - **Order notes are lost:** the app writes `orders.admin_notes`, which does not exist, and says
      "saved". Don't just add the column: the customer could read it. Use an admin-only table.
    - **The stock functions skip the reserved-stock check if `site_settings` has no row.**
-   - **`scripts/agent/run-agent.cmd`** uses a model AGY no longer lists, and does not block MCP tools.
    - `search_products` fails on several words; four `coupons.test.ts` tests always skip; and the code
      uses names the schema lacks, such as `product_specs` (from the first audit, not checked).
 5. **Left over from 2026-11-28:** audit the M4b and delivery fix rounds with a clean context. On the test
