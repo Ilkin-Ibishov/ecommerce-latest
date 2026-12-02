@@ -15,7 +15,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications-fix-1.md`](m4b-store-notifications-fix-1.md) | M4b store notifications — fix round 1 | Read `AGENTS.md` and `artifacts/api-server/AGENTS.md`. | 6 KB |
 | [`m4b-store-notifications-resume.md`](m4b-store-notifications-resume.md) | M4b — build round 1, resumed | Round 1 (`prompts/m4b-store-notifications.md`) stopped on a network error. | 1 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/m4b-store-notifications.md` and the | 6 KB |
-| [`order-admin-notes.md`](order-admin-notes.md) | Order admin notes: saved, and private to admins | Branch `fix/order-admin-notes` is checked out. | 5 KB |
+| [`order-admin-notes.md`](order-admin-notes.md) | Order admin notes: saved, and private to admins | Branch `fix/order-admin-notes` is checked out. | 6 KB |
 | [`reproducible-database-s3a-1.md`](reproducible-database-s3a-1.md) | Reproducible database S3a, round 1: close the audit's checker and test gaps | Four small, exact changes on `phase/reproducible-database` (PR #51). | 7 KB |
 | [`reproducible-database-s3a-2.md`](reproducible-database-s3a-2.md) | Reproducible database S3a, round 2: three corrections to round 1 | Three small, exact changes on `phase/reproducible-database` (PR #51), on top of round 1. | 6 KB |
 | [`reproducible-database-s3a-3-fix-1.md`](reproducible-database-s3a-3-fix-1.md) | Reproducible database S3a, round 3 fix: remove the hidden text and split the test | One small change on `phase/reproducible-database` (PR #51): two pgTAP files. | 5 KB |

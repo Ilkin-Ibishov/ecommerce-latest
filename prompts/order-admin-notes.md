@@ -10,9 +10,10 @@ item and say so in your final message. Never write code that hides text from a c
 ## Rules for this run
 - No MCP tools. No `supabase`, `docker` or `psql` command, no database, local or hosted.
 - Do not push, switch branches, stash, amend or rebase. No sub-agents. Read no `.env` file or secret.
-- Change only the five files named below. **Do not edit `artifacts/supabase-types/src/database.types.ts`**
-  (its README forbids hand edits) **or `supabase/schema.snapshot.txt`**: the reviewer generates both
-  after your run, with `pnpm db:rebuild`. Write no notes file; the reviewer writes it.
+- Change only the five files named below. **Do not edit or generate
+  `artifacts/supabase-types/src/database.types.ts`** (design §1.6; its README forbids hand edits) **or
+  `supabase/schema.snapshot.txt`**. The reviewer generates both after your run from the local rebuilt
+  database; run no generator yourself. Write no notes file; the reviewer writes it.
 - No `as any`, `@ts-ignore`, `@ts-expect-error`, `.skip(` or new dependency. Delete no test.
 - One commit per item, `<type>(<scope>): <what>`, each ending with one trailer naming your model.
 
@@ -25,8 +26,8 @@ A header comment says why this is a table and not a column on `orders` (the poli
   using (public.is_admin()) with check (public.is_admin())`.
 - `revoke all on table public.order_admin_notes from public, anon, authenticated;` then
   `grant select, insert, update, delete on table public.order_admin_notes to authenticated;`.
-  `authenticated` is in the revoke on purpose: Supabase's default privileges would otherwise leave it
-  `TRUNCATE`, which RLS does not filter.
+  `authenticated` is in the revoke on purpose (design §1.2): Supabase's default privileges would
+  otherwise leave it `TRUNCATE`, which RLS does not filter.
 
 ## 2. Route: `artifacts/api-server/src/routes/admin/orders.ts`, lines 229-238
 Current: `router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res) => {` reads

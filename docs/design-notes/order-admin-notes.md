@@ -21,8 +21,13 @@ phase: a bug fix that needs one new table.
    per order at most. No `updated_by`: `writeAudit` already records who changed it.
 2. **RLS enabled, one policy:** `FOR ALL TO authenticated USING (public.is_admin()) WITH CHECK
    (public.is_admin())`. `is_admin()` is `role = 'admin'` on `public.users`, the same rule as
-   `"Orders: admin all"`. **Grants:** `REVOKE ALL` from `PUBLIC` and `anon`, and `SELECT, INSERT, UPDATE,
-   DELETE` to `authenticated`, so that RLS decides. The API uses the service role.
+   `"Orders: admin all"`. **Grants:** `REVOKE ALL` from `PUBLIC`, `anon` and `authenticated`, then grant
+   `SELECT, INSERT, UPDATE, DELETE` to `authenticated`, so that RLS decides. Supabase's default privileges
+   give `authenticated` every privilege on a new table, `TRUNCATE` included, and RLS does not filter
+   `TRUNCATE`. The same shape is used for `counter_sale_payments`. The API uses the service role.
+6. **Types:** `artifacts/supabase-types/src/database.types.ts` is generated, never written by hand. It is
+   regenerated from the local rebuilt database, after the migration, as its own commit. If the generator
+   changes types this change does not explain, stop and report before going on.
 3. **Route:** trim the note. If it is empty, delete the row; otherwise upsert on `order_id`. A missing
    order returns 404 (check it first, or map the foreign-key error `23503`). Any other database error
    returns 500. The audit entry is written only after a successful write. Remove the `as any` casts this
@@ -54,7 +59,7 @@ is applied.
 
 ## 4. Tests
 
-- pgTAP `supabase/tests/order_admin_notes.test.sql`: RLS on; `anon` cannot select (`42501`); a customer
+- pgTAP `supabase/tests/order_admin_notes.test.sql`: RLS on; `authenticated` has no `TRUNCATE`; `anon` cannot select (`42501`); a customer
   who owns the order sees 0 rows and cannot insert; an admin can insert, read, update and delete; deleting
   the order deletes the note.
 - API: success, empty note (row deleted), unknown order (404), and a failed write that returns an error and
