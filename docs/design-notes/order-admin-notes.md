@@ -28,6 +28,12 @@ phase: a bug fix that needs one new table.
 6. **Types:** `artifacts/supabase-types/src/database.types.ts` is generated, never written by hand. It is
    regenerated from the local rebuilt database, after the migration, as its own commit. If the generator
    changes types this change does not explain, stop and report before going on.
+   **Decided on 2026-12-02, after the stop:** a full run changes about 2,800 lines. It drops
+   `product_specs` and `otp_codes`, which the code still uses but no migration creates, and adds
+   unrelated tables and functions. That is its own task, not this fix. So this change copies **only the
+   generator's own output** for this fix, unchanged, from that run: the `order_admin_notes` entry, and the
+   removal of `admin_notes` from `orders`. No line is written by hand and no cast is added. The next full
+   regeneration produces the same lines. Full regeneration is a separate follow-up.
 3. **Route:** trim the note. If it is empty, delete the row; otherwise upsert on `order_id`. A missing
    order returns 404 (check it first, or map the foreign-key error `23503`). Any other database error
    returns 500. The audit entry is written only after a successful write. Remove the `as any` casts this
