@@ -3,31 +3,19 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
 const h = vi.hoisted(() => {
-  const state: {
-    orderFound: boolean;
-    orderError: { message: string } | null;
-    writeError: { message: string } | null;
-    upsertCalls: Array<{ values: Record<string, unknown>; options: unknown }>;
-    deleteCalls: Array<{ col: string; val: unknown }>;
-  } = {
+  const init = () => ({
     orderFound: true,
-    orderError: null,
-    writeError: null,
-    upsertCalls: [],
-    deleteCalls: [],
-  };
-
+    orderError: null as { message: string } | null,
+    writeError: null as { message: string } | null,
+    upsertCalls: [] as Array<{ values: Record<string, unknown>; options: unknown }>,
+    deleteCalls: [] as Array<{ col: string; val: unknown }>,
+  });
+  const state = init();
   const writeAudit = vi.fn();
-
-  function reset() {
-    state.orderFound = true;
-    state.orderError = null;
-    state.writeError = null;
-    state.upsertCalls = [];
-    state.deleteCalls = [];
+  const reset = () => {
+    Object.assign(state, init());
     writeAudit.mockReset();
-  }
-
+  };
   return { state, writeAudit, reset };
 });
 
@@ -42,39 +30,28 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
       from(table: string) {
         if (table === "orders") {
           return {
-            select(_cols: string) {
-              return {
-                eq(_col: string, id: string) {
-                  return {
-                    maybeSingle() {
-                      if (h.state.orderError) {
-                        return Promise.resolve({ data: null, error: h.state.orderError });
-                      }
-                      return Promise.resolve({
-                        data: h.state.orderFound ? { id } : null,
-                        error: null,
-                      });
-                    },
-                  };
-                },
-              };
-            },
+            select: (_cols: string) => ({
+              eq: (_col: string, id: string) => ({
+                maybeSingle: async () =>
+                  h.state.orderError
+                    ? { data: null, error: h.state.orderError }
+                    : { data: h.state.orderFound ? { id } : null, error: null },
+              }),
+            }),
           };
         }
         if (table === "order_admin_notes") {
           return {
-            upsert(values: Record<string, unknown>, options: unknown) {
+            upsert: async (values: Record<string, unknown>, options: unknown) => {
               h.state.upsertCalls.push({ values, options });
-              return Promise.resolve({ error: h.state.writeError });
+              return { error: h.state.writeError };
             },
-            delete() {
-              return {
-                eq(col: string, val: unknown) {
-                  h.state.deleteCalls.push({ col, val });
-                  return Promise.resolve({ error: h.state.writeError });
-                },
-              };
-            },
+            delete: () => ({
+              eq: async (col: string, val: unknown) => {
+                h.state.deleteCalls.push({ col, val });
+                return { error: h.state.writeError };
+              },
+            }),
           };
         }
         throw new Error(`Unexpected table: ${table}`);
@@ -114,13 +91,16 @@ beforeEach(() => {
   h.reset();
 });
 
+const patchNotes = (id: string, notes: string) =>
+  fetch(`${baseUrl}/admin/orders/${id}/notes`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ notes }),
+  });
+
 describe("PATCH /admin/orders/:id/notes", () => {
   it("upserts a trimmed note and writes an audit entry (200)", async () => {
-    const res = await fetch(`${baseUrl}/admin/orders/order-123/notes`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notes: "  Call before delivery  " }),
-    });
+    const res = await patchNotes("order-123", "  Call before delivery  ");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true });
@@ -147,11 +127,7 @@ describe("PATCH /admin/orders/:id/notes", () => {
   });
 
   it("deletes the row on a blank note and writes an audit entry (200)", async () => {
-    const res = await fetch(`${baseUrl}/admin/orders/order-123/notes`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notes: "   \n\t  " }),
-    });
+    const res = await patchNotes("order-123", "   \n\t  ");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true });
@@ -172,11 +148,7 @@ describe("PATCH /admin/orders/:id/notes", () => {
   it("returns 404 for an unknown order with no write and no audit", async () => {
     h.state.orderFound = false;
 
-    const res = await fetch(`${baseUrl}/admin/orders/missing-order/notes`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notes: "Some note" }),
-    });
+    const res = await patchNotes("missing-order", "Some note");
 
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({ error: "not_found" });
@@ -188,11 +160,7 @@ describe("PATCH /admin/orders/:id/notes", () => {
   it("returns 500 on a failed upsert and does not call writeAudit", async () => {
     h.state.writeError = { message: "write failed" };
 
-    const res = await fetch(`${baseUrl}/admin/orders/order-123/notes`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notes: "Some note" }),
-    });
+    const res = await patchNotes("order-123", "Some note");
 
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "write failed" });
