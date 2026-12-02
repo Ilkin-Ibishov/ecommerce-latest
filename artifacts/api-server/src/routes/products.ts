@@ -49,34 +49,32 @@ router.post("/products/prices", platformStatus("storefront_read"), async (req, r
   res.json(priceMap);
 });
 
-// GET /api/products/:id/related — uses product_specs (product_categories table doesn't exist)
+// GET /api/products/:id/related — uses product_categories
 router.get("/products/:id/related", platformStatus("storefront_read"), async (req, res) => {
   const admin = getAdminSupabase();
   const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
-  // Find categories for this product via product_specs
-  const { data: catSpecs } = await admin
-    .from("product_specs")
-    .select("spec_value")
-    .eq("product_id", id)
-    .eq("spec_key", "__category");
+  // Find categories for this product via product_categories
+  const { data: catLinks } = await admin
+    .from("product_categories")
+    .select("category_id")
+    .eq("product_id", id);
 
-  if (!catSpecs || catSpecs.length === 0) return res.json([]);
+  if (!catLinks || catLinks.length === 0) return res.json([]);
 
-  const categoryIds = catSpecs.map((s) => s.spec_value);
+  const categoryIds = catLinks.map((s) => s.category_id);
 
   // Find sibling products in same categories
-  const { data: siblingSpecs } = await admin
-    .from("product_specs")
+  const { data: siblingLinks } = await admin
+    .from("product_categories")
     .select("product_id")
-    .in("spec_value", categoryIds)
-    .eq("spec_key", "__category")
+    .in("category_id", categoryIds)
     .neq("product_id", id)
     .limit(20);
 
-  if (!siblingSpecs || siblingSpecs.length === 0) return res.json([]);
+  if (!siblingLinks || siblingLinks.length === 0) return res.json([]);
 
-  const productIds = [...new Set(siblingSpecs.map((p) => p.product_id))].slice(0, 8);
+  const productIds = [...new Set(siblingLinks.map((p) => p.product_id))].slice(0, 8);
 
   const { data: products } = await admin
     .from("products")
@@ -113,19 +111,6 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
   }
 
   return res.json(products ?? []);
-});
-
-// GET /api/products/:id/specs
-router.get("/products/:id/specs", platformStatus("storefront_read"), async (req, res) => {
-  const admin = getAdminSupabase();
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { data } = await admin
-    .from("product_specs")
-    .select("id, spec_key, spec_value, sort_order")
-    .eq("product_id", id)
-    .neq("spec_key", "__category")
-    .order("sort_order");
-  return res.json(data ?? []);
 });
 
 export default router;

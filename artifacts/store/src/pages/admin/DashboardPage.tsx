@@ -130,7 +130,7 @@ export default function DashboardPage() {
         .gte("created_at", compareFromISO).lte("created_at", compareToISO),
       // Coupon usages in range
       supabase.from("coupon_usages").select("id", { count: "exact", head: true })
-        .gte("used_at", fromISO).lte("used_at", toISO),
+        .gte("created_at", fromISO).lte("created_at", toISO),
       // Low stock products
       supabase.from("products")
         .select("id, stock, product_translations(lang_code, title), product_images(url, sort_order)")
@@ -234,17 +234,16 @@ export default function DashboardPage() {
     }
     setTopProducts(top5Raw.map((p) => ({ ...p, image: imageMap.get(p.product_id) ?? null })));
 
-    // ── Revenue by category (uses product_specs __category rows) ──
+    // ── Revenue by category (uses product_categories rows) ──
     const productIdsInOrders = [...new Set(items.map((i) => i.product_id).filter((id): id is string => Boolean(id)))];
     if (productIdsInOrders.length > 0) {
-      const { data: catSpecs } = await supabase
-        .from("product_specs")
-        .select("product_id, spec_value")
-        .eq("spec_key", "__category")
+      const { data: catLinks } = await supabase
+        .from("product_categories")
+        .select("product_id, category_id")
         .in("product_id", productIdsInOrders);
 
-      if (catSpecs && catSpecs.length > 0) {
-        const catIds = [...new Set(catSpecs.map((s) => s.spec_value))];
+      if (catLinks && catLinks.length > 0) {
+        const catIds = [...new Set(catLinks.map((s) => s.category_id))];
         const { data: catTranslations } = await supabase
           .from("category_translations")
           .select("category_id, title")
@@ -255,7 +254,7 @@ export default function DashboardPage() {
           (catTranslations ?? []).map((t) => [t.category_id, t.title])
         );
         const prodToCat = new Map<string, string>();
-        catSpecs.forEach((s) => prodToCat.set(s.product_id, s.spec_value));
+        catLinks.forEach((s) => prodToCat.set(s.product_id, s.category_id));
 
         const catRevMap = new Map<string, { title: string; revenue: number }>();
         items.forEach((item) => {
