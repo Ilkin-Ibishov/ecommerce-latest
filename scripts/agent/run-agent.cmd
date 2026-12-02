@@ -11,8 +11,8 @@ setlocal
 set PROMPT_FILE=%~1
 set MODEL=%~2
 set EFFORT=%~3
-if "%MODEL%"=="" set MODEL=gemini-3.8-flash-high
-if "%EFFORT%"=="" set EFFORT=high
+if "%MODEL%"=="" set MODEL=gemini-4-hydrogen-high
+if "%EFFORT%"=="" set EFFORT=none
 
 set AGY=%LOCALAPPDATA%\agy\bin\agy.exe
 if not exist "%AGY%" (
