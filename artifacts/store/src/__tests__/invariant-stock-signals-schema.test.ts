@@ -3,8 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const rootDir = path.resolve(import.meta.dirname, "../../../../");
-const lowStockMigrationPath = path.join(rootDir, "supabase/migrations/20261113231500_m4_stock_signals_rpcs.sql");
-const signalsMigrationPath = path.join(rootDir, "supabase/migrations/20261116100100_m4_signals_net_order_returns.sql");
+const lowStockMigrationPath = path.join(rootDir, "supabase/archive/pre-baseline/migrations/20261113231500_m4_stock_signals_rpcs.sql");
+const signalsMigrationPath = path.join(rootDir, "supabase/archive/pre-baseline/migrations/20261116100100_m4_signals_net_order_returns.sql");
 const routePath = path.join(rootDir, "artifacts/api-server/src/routes/admin/inventory-signals.ts");
 
 export function extractReturnsTableColumns(sqlContent: string, functionName: string): string[] {

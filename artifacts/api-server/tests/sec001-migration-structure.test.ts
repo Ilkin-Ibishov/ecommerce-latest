@@ -26,7 +26,7 @@ import path from "node:path";
 
 const MIGRATIONS_DIR = path.resolve(
   import.meta.dirname,
-  "../../../supabase/migrations",
+  "../../../supabase/archive/pre-baseline/migrations",
 );
 const CANONICAL_NAME = "20240101_sec001_users_role_immutability.sql";
 

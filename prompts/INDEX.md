@@ -4,7 +4,7 @@
 
 The launch prompt each builder round was given. A record, not live configuration.
 
-9 files. The subject column is the file's own first sentence, so a
+22 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -16,5 +16,18 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications-fix-1.md`](m4b-store-notifications-fix-1.md) | M4b store notifications — fix round 1 | Read `AGENTS.md` and `artifacts/api-server/AGENTS.md`. | 6 KB |
 | [`m4b-store-notifications-resume.md`](m4b-store-notifications-resume.md) | M4b — build round 1, resumed | Round 1 (`prompts/m4b-store-notifications.md`) stopped on a network error. | 1 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/m4b-store-notifications.md` and the | 6 KB |
+| [`reproducible-database-s3a-1.md`](reproducible-database-s3a-1.md) | Reproducible database S3a, round 1: close the audit's checker and test gaps | Four small, exact changes on `phase/reproducible-database` (PR #51). | 7 KB |
+| [`reproducible-database-s3a-2.md`](reproducible-database-s3a-2.md) | Reproducible database S3a, round 2: three corrections to round 1 | Three small, exact changes on `phase/reproducible-database` (PR #51), on top of round 1. | 6 KB |
+| [`reproducible-database-s3a-3-fix-1.md`](reproducible-database-s3a-3-fix-1.md) | Reproducible database S3a, round 3 fix: remove the hidden text and split the test | One small change on `phase/reproducible-database` (PR #51): two pgTAP files. | 5 KB |
+| [`reproducible-database-s3a-3.md`](reproducible-database-s3a-3.md) | Reproducible database S3a, round 3: default rows, and finding 8 | Three small, exact changes on `phase/reproducible-database` (PR #51). | 11 KB |
+| [`reproducible-database-s3a-4.md`](reproducible-database-s3a-4.md) | Reproducible database S3a, round 4: `pnpm db:rebuild`, the control plane and the snapshots | Three exact changes on `phase/reproducible-database` (PR #51). | 9 KB |
+| [`reproducible-database-s3a-5-fix-1.md`](reproducible-database-s3a-5-fix-1.md) | Reproducible database S3a, round 5 fix: complete the new check, and show every failure | Three small, exact changes on `phase/reproducible-database` (PR #51), on top of round 5. | 6 KB |
+| [`reproducible-database-s3a-5.md`](reproducible-database-s3a-5.md) | Reproducible database S3a, round 5: the API step, silent skips and the CI job | Four exact changes on `phase/reproducible-database` (PR #51). | 13 KB |
+| [`reproducible-database-s3a-6-fix-1.md`](reproducible-database-s3a-6-fix-1.md) | Reproducible database S3a, round 6 fix: redact the CLI's table, and keep a test for it | One small change on `phase/reproducible-database` (PR #51). | 4 KB |
+| [`reproducible-database-s3a-6.md`](reproducible-database-s3a-6.md) | Reproducible database S3a, round 6: the second audit's findings | Four exact changes on `phase/reproducible-database` (PR #51). | 10 KB |
+| [`reproducible-database-s3a-catalog-2.md`](reproducible-database-s3a-catalog-2.md) | Reproducible database S3a: `catalog.sql` round 2 | A small fix round on branch `claude/s3a-catalog-77dfda`. | 5 KB |
+| [`reproducible-database-s3a-catalog.md`](reproducible-database-s3a-catalog.md) | Reproducible database S3a: list the missing kinds in `catalog.sql` | One small, exact change on branch `claude/s3a-catalog-77dfda`. | 8 KB |
+| [`reproducible-database-s3a-seed-2.md`](reproducible-database-s3a-seed-2.md) | Reproducible database S3a: seed variants, round 2 | A small follow-up on branch `claude/s3a-seed-38e009`. | 5 KB |
+| [`reproducible-database-s3a-seed.md`](reproducible-database-s3a-seed.md) | Reproducible database S3a: seed variants through the stock ledger | One small, exact change on branch `claude/s3a-seed-38e009`. | 5 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/staff-provisioning.md` and the appro | 9 KB |
 | [`test-deploy-config.md`](test-deploy-config.md) | Task: test-deploy config (Vercel + Railway + Supabase test project; Railway service settings are set by the owner, no `railway.json`) | Branch `chore/test-deploy-config`, cut from `origin/main`. | 2 KB |

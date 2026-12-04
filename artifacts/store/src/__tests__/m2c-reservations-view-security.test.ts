@@ -9,7 +9,7 @@ import path from "node:path";
  * - V1: reservations_view must evaluate underlying reservations RLS as security_invoker.
  *   - A customer (non-staff, non-admin) token returns zero rows.
  *   - A staff token returns seeded reservation rows.
- *   - Migration 20261105200000_m2c_view_security.sql and supabase/schema.sql must set security_invoker = true.
+ *   - Migration 20261105200000_m2c_view_security.sql sets security_invoker = true; supabase/tests/reservations.test.sql checks the built database.
  */
 
 interface ClientAuthContext {
@@ -97,23 +97,19 @@ describe("M2c V1: reservations_view security_invoker RLS enforcement", () => {
     }).toThrow(/403: Permission denied/);
   });
 
-  it("verifies DDL security_invoker = true in migration and schema.sql", () => {
+  it("verifies DDL security_invoker = true in the migration", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
       .toLowerCase();
 
     // Verify security_invoker setting on reservations_view in migration
     expect(migrationSql).toMatch(/alter\s+view\s+public\.reservations_view\s+set\s*\(\s*security_invoker\s*=\s*true\s*\)/);
 
-    // Verify security_invoker setting on reservations_view in schema.sql
-    expect(schemaSql).toMatch(/alter\s+view\s+public\.reservations_view\s+set\s*\(\s*security_invoker\s*=\s*true\s*\)/);
-
     // Verify comment explaining why security_invoker is present
-    const schemaRaw = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8");
-    expect(schemaRaw).toContain("security_invoker");
-    expect(schemaRaw).toMatch(/--.*security_invoker/i);
+    const migrationRaw = fs.readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8");
+    expect(migrationRaw).toContain("security_invoker");
+    expect(migrationRaw).toMatch(/--.*security_invoker/i);
   });
 });
 
@@ -174,16 +170,12 @@ describe("M2c V2: product_variant_availability privilege restriction", () => {
 
   it("verifies DDL revokes authenticated and grants service_role on product_variant_availability", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
       .toLowerCase();
 
     expect(migrationSql).toContain("revoke all on public.product_variant_availability from authenticated");
     expect(migrationSql).toContain("grant select on public.product_variant_availability to service_role");
-
-    expect(schemaSql).toContain("revoke all on public.product_variant_availability from anon, authenticated");
-    expect(schemaSql).toContain("grant select on public.product_variant_availability to service_role");
   });
 });
 

@@ -14,7 +14,7 @@
  * be adopted before the debt behind it is paid. A phase that claims to fix one must shrink it.
  */
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,7 +49,19 @@ async function walk(dir, out = []) {
   return out;
 }
 
-const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/');
+// The SQL archived when the schema was squashed keeps its original path here, so every check still
+// reads it, in the same order, and baseline.json entries still match.
+const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/')
+  .replace(/^supabase\/archive\/pre-baseline\/(migrations\/|schema\.sql$)/, 'supabase/$1');
+// The Supabase CLI writes "public"."name" and "anon", which the checks' patterns do not match, so
+// generated SQL would pass unread. Unquote schema-qualified names and roles. Policy names keep their
+// quotes, and no line moves.
+// Replace each block comment with one space when it is on one line and contains no quote (' or ")
+// and no semicolon (;). This limit keeps a string such as 'image/*' from hiding code after it.
+const readableSql = (text) => text
+  .replace(/\/\*[^\r\n'";]*?\*\//g, ' ')
+  .replace(/"(\w+)"\."(\w+)"/g, '$1.$2')
+  .replace(/"(anon|authenticated|service_role|postgres)"/g, '$1');
 const isCode = (f) => /\.(ts|tsx|js|mjs|cjs)$/.test(f);
 const isSql = (f) => /\.sql$/.test(f);
 // Migrations from M1 on (20261104...), whatever their exact timestamp.
@@ -108,6 +120,133 @@ const checks = [
 
 checks.push(
   {
+    id: 'no-silent-skips-in-migrations',
+    why: 'The chain always starts from empty and the history records what has run, so a skip can only hide a conflict. Postgres reports one only as a notice, and the CLI does not print it. A skipped policy is the likely cause of the weaker receipt policy (main notes, part 3).',
+    run: (files) => {
+      const isTargetMigration = (r) => {
+        if (r.startsWith('supabase/control-plane/supabase/migrations/') && r.endsWith('.sql')) return true;
+        const ts = /^supabase\/migrations\/(\d{14})/.exec(r)?.[1];
+        return Boolean(ts && ts >= '20261130061537');
+      };
+      const ddlPat = /\b(?:(?:create|alter)\s+(?:\w+\s+){1,4}|(?:add|drop)\s+(?:\w+\s+){0,4})if\s+(?:not\s+)?exists\b/gi;
+      const catPat = /\bif\s+(?:(?:not\s+)?exists\s*)?\(\s*select\b((?:(?!\bselect\b|\bthen\b)[^;])+?)\bfrom\s+([^\s,;()]+)/gi;
+      const toRegPat = /\b(?:if|elsif|elseif)\b(?:(?!\bthen\b|;)[\s\S])*?\bto_reg\w+\s*\(/gi;
+      const stripComments = (sql) => {
+        let out = '';
+        let i = 0;
+        while (i < sql.length) {
+          const ch = sql[i];
+          if (ch === "'") {
+            out += ch;
+            i++;
+            while (i < sql.length) {
+              out += sql[i];
+              if (sql[i] === "'") {
+                if (sql[i + 1] === "'") { out += sql[i + 1]; i += 2; continue; }
+                i++;
+                break;
+              }
+              i++;
+            }
+          } else if (ch === '"') {
+            out += ch;
+            i++;
+            while (i < sql.length) {
+              out += sql[i];
+              if (sql[i] === '"') {
+                if (sql[i + 1] === '"') { out += sql[i + 1]; i += 2; continue; }
+                i++;
+                break;
+              }
+              i++;
+            }
+          } else if (ch === '-' && sql[i + 1] === '-') {
+            out += '  ';
+            i += 2;
+            while (i < sql.length && sql[i] !== '\n') {
+              out += sql[i] === '\r' ? '\r' : ' ';
+              i++;
+            }
+          } else if (ch === '/' && sql[i + 1] === '*') {
+            let depth = 1;
+            out += '  ';
+            i += 2;
+            while (i < sql.length && depth > 0) {
+              if (sql[i] === '/' && sql[i + 1] === '*') {
+                depth++;
+                out += '  ';
+                i += 2;
+              } else if (sql[i] === '*' && sql[i + 1] === '/') {
+                depth--;
+                out += '  ';
+                i += 2;
+              } else {
+                out += sql[i] === '\n' || sql[i] === '\r' ? sql[i] : ' ';
+                i++;
+              }
+            }
+          } else {
+            out += ch;
+            i++;
+          }
+        }
+        return out;
+      };
+      const findExceptionDuplicates = (sql) => {
+        const indices = [];
+        const tokRe = /'(?:''|[^'])*'|"(?:""|[^"])*"|\b[a-z_][a-z0-9_]*\b|[;()]/gi;
+        const tokens = [];
+        for (const m of sql.matchAll(tokRe)) tokens.push({ val: m[0].toLowerCase(), idx: m.index });
+        for (let i = 0; i < tokens.length; i++) {
+          if (tokens[i].val !== 'exception') continue;
+          if (i > 0 && tokens[i - 1].val === 'raise') continue;
+          if (tokens[i + 1]?.val !== 'when') continue;
+          let depth = 0;
+          for (let j = i + 1; j < tokens.length; j++) {
+            const t = tokens[j].val;
+            if ((t === 'begin' || t === 'case') && (j === 0 || tokens[j - 1].val !== 'end')) depth++;
+            else if (t === 'end') {
+              const next = tokens[j + 1]?.val;
+              if (next === 'if' || next === 'loop') { j++; continue; }
+              if (depth === 0) break;
+              depth--;
+              if (next === 'case') j++;
+            } else if (depth === 0 && t === 'when') {
+              for (let k = j + 1; k < tokens.length && tokens[k].val !== 'then'; k++) {
+                if (/^duplicate_\w+$/.test(tokens[k].val)) { indices.push(tokens[k].idx); break; }
+              }
+            }
+          }
+        }
+        return indices;
+      };
+      const hits = [];
+      for (const { file, text } of files) {
+        const r = rel(file);
+        if (!isTargetMigration(r)) continue;
+        // Read raw SQL before readableSql strips single-line /*...*/ naively and breaks nested block comments.
+        const raw = existsSync(file) ? readFileSync(file, 'utf8') : text;
+        const stripped = stripComments(raw);
+        const lines = raw.split('\n');
+        const fileHits = [];
+        const pushAt = (idx) => {
+          const lineNum = stripped.slice(0, idx).split('\n').length;
+          fileHits.push({ file: r, line: lineNum, text: lines[lineNum - 1].trim().slice(0, 140) });
+        };
+        for (const m of stripped.matchAll(ddlPat)) pushAt(m.index);
+        for (const m of stripped.matchAll(catPat)) {
+          const table = m[2].replace(/"/g, '');
+          if (/^(?:pg_|pg_catalog\.|information_schema\.)/i.test(table)) pushAt(m.index);
+        }
+        for (const m of stripped.matchAll(toRegPat)) pushAt(m.index);
+        for (const idx of findExceptionDuplicates(stripped)) pushAt(idx);
+        fileHits.sort((a, b) => a.line - b.line);
+        hits.push(...fileHits);
+      }
+      return hits;
+    },
+  },
+  {
     id: 'no-has-variants-flag',
     why: 'Every product has variants; some have one. A flag reintroduces the branch it removes.',
     run: (files) => {
@@ -161,6 +300,8 @@ checks.push(
     run: (files) => {
       const ALLOWED = new Set([
         'supabase/migrations/20261104110000_m2a_functions_triggers.sql',
+        'supabase/migrations/20261130061537_remote_schema.sql', // the squashed baseline holds the same function
+        'supabase/migrations/20261130070100_restore_on_hand_repair_guard.sql', // the guard reads the setting
         'scripts/audit/check-invariants.mjs',
       ]);
       const pat = /inventory\.allow_on_hand_repair/;
@@ -197,7 +338,7 @@ checks.push(
         if (!isCode(file) && !isSql(file)) continue;
         const r = rel(file);
         if (ALLOWED.some((re) => re.test(r))) continue;
-        if (/\.test\.(ts|js|mjs)$/.test(r) || /\/__tests__\//.test(r)) continue;
+        if (/\.test\.(ts|js|mjs|sql)$/.test(r) || /\/__tests__\//.test(r)) continue;
         text.split('\n').forEach((line, i) => {
           if (pat.test(line)) {
             hits.push({ file: r, line: i + 1, text: line.trim().slice(0, 140) });
@@ -360,7 +501,7 @@ checks.push(
         .sort((a, b) => rel(a.file).localeCompare(rel(b.file)));
 
       const fnRe = /CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([\w.]+)\s*\(.*?\)\s*RETURNS\s+(\w+)(.*?)\$(\w*)\$(.*?)\$\4\$([^;]*);/gis;
-      const grantRe = /\b(GRANT|REVOKE)\s+EXECUTE\s+ON\s+FUNCTION\s+([\w.]+)\s*\(.*?\)\s+(?:TO|FROM)\s+([^;]+);/gis;
+      const grantRe = /\b(GRANT|REVOKE)\s+(?:EXECUTE|ALL(?:\s+PRIVILEGES)?)\s+ON\s+FUNCTION\s+([\w.]+)\s*\(.*?\)\s+(?:TO|FROM)\s+([^;]+);/gis;
 
       const definers = new Map(); // name -> file of last definition
       // Supabase's default privileges grant EXECUTE on new public functions to anon and
@@ -370,6 +511,13 @@ checks.push(
 
       for (const { file, text } of migs) {
         const r = rel(file);
+        // A fresh database builds from the baseline onwards, never running archived migrations.
+        // Clear definers and roles when reaching the baseline so prior archived REVOKEs do not
+        // mask open privileges on functions recreated by the baseline.
+        if (r === 'supabase/migrations/20261130061537_remote_schema.sql') {
+          definers.clear();
+          roles.clear();
+        }
         // Statements in file order, so a REVOKE after a CREATE in the same file applies.
         const events = [];
         for (const m of text.matchAll(fnRe)) events.push({ at: m.index, fn: m });
@@ -380,6 +528,16 @@ checks.push(
           if (e.fn) {
             const [, qname, returns, pre, , body, post] = e.fn;
             const name = qname.split('.').pop();
+            // RLS policies call is_admin() as the signed-in caller, so it needs auth.uid() and client
+            // EXECUTE. Its original migration predates this check; the baseline brings it into scope.
+            // Exempt only the known public.is_admin() signature and body, not any function with that name.
+            if (
+              /^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.is_admin\s*\(\s*\)\s*RETURNS\s+boolean\b/i.test(e.fn[0]) &&
+              body.toLowerCase().trim().replace(/\s+/g, ' ') ===
+                "select exists ( select 1 from public.users where id = auth.uid() and role = 'admin' )"
+            ) {
+              continue;
+            }
             if (!/SECURITY\s+DEFINER/i.test(pre + post) || /^trigger$/i.test(returns)) continue;
             definers.set(name, r);
             if (!roles.has(name)) roles.set(name, new Set(['public', 'anon', 'authenticated']));
@@ -1131,7 +1289,8 @@ for (const f of await walk(ROOT)) {
   try {
     const s = await stat(f);
     if (s.size > 2_000_000) continue;
-    files.push({ file: f, text: await readFile(f, 'utf8') });
+    const text = await readFile(f, 'utf8');
+    files.push({ file: f, text: isSql(f) ? readableSql(text) : text });
   } catch { /* unreadable, skip */ }
 }
 

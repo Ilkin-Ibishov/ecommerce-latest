@@ -147,17 +147,15 @@ describe("M2c C2: fulfil_reservation with Final Payment & ST015 Guard", () => {
     });
   });
 
-  it("verifies SQL migration and schema declaration for fulfil_reservation and ST015", () => {
+  it("verifies the SQL migration for fulfil_reservation and ST015", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const schemaSql = fs.readFileSync(path.join(root, "supabase/schema.sql"), "utf-8").toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261104182000_m2c_deposit_fulfilment.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104182000_m2c_deposit_fulfilment.sql"), "utf-8")
       .toLowerCase();
 
     expect(migrationSql).toContain("create or replace function fulfil_reservation");
     expect(migrationSql).toContain("errcode = 'st015'");
     expect(migrationSql).toContain("status = 'fulfilled'");
     expect(migrationSql).toContain("counter_sale");
-    expect(schemaSql).toContain("create or replace function fulfil_reservation");
   });
 });

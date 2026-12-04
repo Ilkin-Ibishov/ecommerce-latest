@@ -24,7 +24,7 @@ import path from "node:path";
  *     SEC-007 `vercel.json` credential-absence contract.
  *   • THIS file owns the ONE task-22 piece neither of the above covers: the
  *     STRUCTURAL assertion over the control-plane deny-by-default migration
- *     `supabase/control-plane/migrations/009_assert_deny_by_default.sql`
+ *     `supabase/control-plane/supabase/migrations/009_assert_deny_by_default.sql`
  *     (authored by task 20.2). It does not re-assert anything in those files.
  *
  * ── Why a file read, not a DB run (mirrors sec00{1,2,4}-migration-structure) ──
@@ -41,7 +41,7 @@ import path from "node:path";
 
 const CONTROL_PLANE_MIGRATIONS_DIR = path.resolve(
   import.meta.dirname,
-  "../../../supabase/control-plane/migrations",
+  "../../../supabase/control-plane/supabase/migrations",
 );
 const CANONICAL_NAME = "009_assert_deny_by_default.sql";
 
@@ -86,7 +86,7 @@ describe("SEC-007 control-plane deny-by-default assertion migration (Property 7 
     if (!migration) {
       throw new Error(
         `SEC-007 control-plane deny-by-default migration not found in ` +
-          `supabase/control-plane/migrations (looked for ${CANONICAL_NAME} or a ` +
+          `supabase/control-plane/supabase/migrations (looked for ${CANONICAL_NAME} or a ` +
           `*deny_by_default*.sql file — pending task 20.2, the expected RED state).`,
       );
     }

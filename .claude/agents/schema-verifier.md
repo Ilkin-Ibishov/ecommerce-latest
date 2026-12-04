@@ -12,13 +12,13 @@ context.
 
 ## Why this is not a one-line grep
 
-`supabase/schema.sql` and `supabase/migrations/*.sql` are **each independently incomplete**, and
+`supabase/archive/pre-baseline/`'s `schema.sql` and `migrations/*.sql` are **each independently incomplete**, and
 some columns that exist on the real project were applied by hand and are tracked nowhere. So a
 name absent from both may still exist in production, and a name present in an early migration may
 have been dropped by a later one. Check both trees, in timestamp order, and say which.
 
 ```bash
-grep -rn "<identifier>" supabase/migrations/ supabase/schema.sql
+grep -rn "<identifier>" supabase/migrations/ supabase/archive/pre-baseline/
 ls supabase/migrations/ | sort
 ```
 

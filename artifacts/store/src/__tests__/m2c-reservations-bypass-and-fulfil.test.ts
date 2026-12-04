@@ -158,7 +158,7 @@ describe("M2c C6: Availability Bypass Reasons & Fulfilment Ordering", () => {
       .readFileSync(path.join(root, ".claude/skills/inventory-domain/SKILL.md"), "utf-8")
       .toLowerCase();
     const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/migrations/20261104190000_m2c_trigger_bypass_reasons.sql"), "utf-8")
+      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104190000_m2c_trigger_bypass_reasons.sql"), "utf-8")
       .toLowerCase();
 
     // Verify rules text
