@@ -64,8 +64,8 @@ path is unchanged.
 ## Types: partial copy from the generator
 
 `pnpm exec supabase gen types typescript` (CLI 3.4.0, local stack after `pnpm db:rebuild`), formatted
-with the repo's `prettier`. A full copy would change about 2,800 lines. It would drop `product_specs` and
-`otp_codes`, which the code uses, and add unrelated tables and functions. Only these were copied
+with the repo's `prettier`. A full copy would change about 2,800 lines. It would drop `product_specs`, which the
+code uses, and `otp_codes`, which no code uses (renamed to `otp_requests` in `d401f80`), and add unrelated tables and functions. Only these were copied
 (commit `4756887`): the `order_admin_notes` entry, and `admin_notes` removed from `orders` Row, Insert and
 Update. The generator's `orders` block has no `admin_notes` (`grep -c admin_notes` → `0`).
 
@@ -157,8 +157,8 @@ Then `pnpm exec supabase stop`:
   Saving keeps the textarea value and does not fetch again, as the orchestrator accepted.
 - **Assumption:** a malformed order id returns 500, because the read error from the order check maps to
   500 (design §1.3: any other database error returns 500).
-- **Not verified:** a full type regeneration. It would drop `product_specs` and `otp_codes`, which the
-  code uses but no migration creates, and add unrelated types. That is a separate follow-up (design §1.6).
+- **Not verified:** a full type regeneration. It would drop `product_specs`, which the code uses but no
+  migration creates, and `otp_codes`, which no code uses (renamed to `otp_requests` in `d401f80`), and add unrelated types. That is a separate follow-up (design §1.6).
 - **Not verified:** the hosted test project. The migration is not applied there, so CI's E2E against that
   project would break the order page until it is (design §3). That needs the owner's login and approval.
 - **Not verified:** E2E (Playwright), and the order page in a browser. pgTAP, api-integration,

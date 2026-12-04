@@ -231,6 +231,11 @@ column | product_option_values.id | uuid not null default gen_random_uuid()
 column | product_option_values.option_type_id | uuid not null
 column | product_option_values.sort_order | integer not null default 0
 column | product_option_values.value | text not null
+column | product_specs.id | uuid not null default gen_random_uuid()
+column | product_specs.product_id | uuid not null
+column | product_specs.sort_order | integer not null default 0
+column | product_specs.spec_key | text not null
+column | product_specs.spec_value | text not null
 column | product_translations.description | text
 column | product_translations.id | uuid not null default gen_random_uuid()
 column | product_translations.lang_code | text not null
@@ -528,6 +533,8 @@ constraint | product_option_types.product_option_types_product_id_name_key | UNI
 constraint | product_option_values.product_option_values_option_type_id_fkey | FOREIGN KEY (option_type_id) REFERENCES public.product_option_types(id) ON DELETE CASCADE
 constraint | product_option_values.product_option_values_option_type_id_value_key | UNIQUE (option_type_id, value)
 constraint | product_option_values.product_option_values_pkey | PRIMARY KEY (id)
+constraint | product_specs.product_specs_pkey | PRIMARY KEY (id)
+constraint | product_specs.product_specs_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
 constraint | product_translations.product_translations_lang_code_check | CHECK ((lang_code = ANY (ARRAY['az'::text, 'ru'::text, 'en'::text])))
 constraint | product_translations.product_translations_pkey | PRIMARY KEY (id)
 constraint | product_translations.product_translations_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
@@ -2984,6 +2991,7 @@ grant relation | product_categories | anon:DELETE, anon:INSERT, anon:MAINTAIN, a
 grant relation | product_images | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | product_option_types | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | product_option_values | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | product_specs | anon:SELECT, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | product_translations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | product_variant_availability | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | product_variant_public_availability | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -3076,6 +3084,8 @@ index | product_option_types.product_option_types_pkey | CREATE UNIQUE INDEX pro
 index | product_option_types.product_option_types_product_id_name_key | CREATE UNIQUE INDEX product_option_types_product_id_name_key ON public.product_option_types USING btree (product_id, name)
 index | product_option_values.product_option_values_option_type_id_value_key | CREATE UNIQUE INDEX product_option_values_option_type_id_value_key ON public.product_option_values USING btree (option_type_id, value)
 index | product_option_values.product_option_values_pkey | CREATE UNIQUE INDEX product_option_values_pkey ON public.product_option_values USING btree (id)
+index | product_specs.product_specs_pkey | CREATE UNIQUE INDEX product_specs_pkey ON public.product_specs USING btree (id)
+index | product_specs.product_specs_product_id_idx | CREATE INDEX product_specs_product_id_idx ON public.product_specs USING btree (product_id)
 index | product_translations.product_translations_pkey | CREATE UNIQUE INDEX product_translations_pkey ON public.product_translations USING btree (id)
 index | product_translations.product_translations_product_id_lang_code_key | CREATE UNIQUE INDEX product_translations_product_id_lang_code_key ON public.product_translations USING btree (product_id, lang_code)
 index | product_variants.idx_product_variants_product_id_sort | CREATE INDEX idx_product_variants_product_id_sort ON public.product_variants USING btree (product_id, sort_order)
@@ -3241,6 +3251,8 @@ policy | public.product_option_values.OptionValues: admin/staff write | PERMISSI
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
 policy | public.product_option_values.OptionValues: public read | PERMISSIVE | SELECT | public | using true
+policy | public.product_specs.ProductSpecs: admin write | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
+policy | public.product_specs.ProductSpecs: public read | PERMISSIVE | SELECT | public | using true
 policy | public.product_translations.ProdTrans: admin write | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -3394,6 +3406,7 @@ table | product_categories | rls=true forced=false replica=d
 table | product_images | rls=true forced=false replica=d
 table | product_option_types | rls=true forced=false replica=d
 table | product_option_values | rls=true forced=false replica=d
+table | product_specs | rls=true forced=false replica=d
 table | product_translations | rls=true forced=false replica=d
 table | product_variants | rls=true forced=false replica=d
 table | products | rls=true forced=false replica=d

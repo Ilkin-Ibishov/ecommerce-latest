@@ -5,7 +5,7 @@ import { platformStatus } from "../middlewares/platformStatus";
 const router = Router();
 
 // GET /api/categories/:slug/products
-// Returns products for a category using product_specs (workaround for missing product_categories table)
+// Returns products for a category using product_categories
 router.get("/categories/:slug/products", platformStatus("storefront_read"), async (req, res) => {
   const admin = getAdminSupabase();
   const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
@@ -23,13 +23,12 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
   if (!cat) return res.status(404).json({ error: "Category not found" });
 
   // 2. Get all product ids linked to this category
-  const { data: specs } = await admin
-    .from("product_specs")
+  const { data: links } = await admin
+    .from("product_categories")
     .select("product_id")
-    .eq("spec_key", "__category")
-    .eq("spec_value", cat.id);
+    .eq("category_id", cat.id);
 
-  const allIds: string[] = (specs ?? []).map((s) => s.product_id);
+  const allIds: string[] = (links ?? []).map((s) => s.product_id);
   const total = allIds.length;
 
   if (total === 0) {

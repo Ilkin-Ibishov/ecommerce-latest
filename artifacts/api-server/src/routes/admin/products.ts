@@ -110,7 +110,11 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     await (admin as any).from("product_categories").insert(category_ids.map((cat_id: string) => ({ product_id: product.id, category_id: cat_id })));
   }
   if (specs?.length) {
-    await (admin as any).from("product_specs").insert(specs.map((s: any) => ({ product_id: product.id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order ?? 0 })));
+    const { error: specsErr } = await admin.from("product_specs").insert(specs.map((s: any) => ({ product_id: product.id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order ?? 0 })));
+    if (specsErr) {
+      res.status(500).json({ error: specsErr.message });
+      return;
+    }
   }
   writeAudit({ admin, req, actorId: ctx.user.id, action: "create_product", entityType: "product", entityId: product.id, details: req.body });
   return res.status(201).json({ id: product.id });
@@ -143,7 +147,7 @@ router.delete("/admin/products/bulk", requireAdmin, async (req, res) => {
 
 router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema), async (req, res) => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const { id } = req.params;
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { sku, slug, price, stock, is_featured, is_on_sale, is_deal_of_day, sort_order,
     brand, original_price, translations, images, category_ids, specs, cost_price } = req.body;
   const admin = ctx.admin;
@@ -207,8 +211,18 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   await (admin as any).from("product_categories").delete().eq("product_id", id);
   if (category_ids?.length) await (admin as any).from("product_categories").insert(category_ids.map((cat_id: string) => ({ product_id: id, category_id: cat_id })));
 
-  await (admin as any).from("product_specs").delete().eq("product_id", id);
-  if (specs?.length) await (admin as any).from("product_specs").insert(specs.map((s: any) => ({ product_id: id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order ?? 0 })));
+  const { error: specsDeleteErr } = await admin.from("product_specs").delete().eq("product_id", id);
+  if (specsDeleteErr) {
+    res.status(500).json({ error: specsDeleteErr.message });
+    return;
+  }
+  if (specs?.length) {
+    const { error: specsInsertErr } = await admin.from("product_specs").insert(specs.map((s: any) => ({ product_id: id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order ?? 0 })));
+    if (specsInsertErr) {
+      res.status(500).json({ error: specsInsertErr.message });
+      return;
+    }
+  }
 
   writeAudit({ admin, req, actorId: ctx.user.id, action: "update_product", entityType: "product", entityId: id as string, details: req.body });
   return res.json({ success: true });
@@ -268,9 +282,13 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res) => {
   const admin = ctx.admin;
   const [productRes, specsRes] = await Promise.all([
     (admin as any).from("products").select("*, product_translations(*), product_images(*), product_categories(category_id)").eq("id", rawId).single(),
-    (admin as any).from("product_specs").select("spec_key, spec_value, sort_order").eq("product_id", rawId).order("sort_order"),
+    admin.from("product_specs").select("spec_key, spec_value, sort_order").eq("product_id", rawId).order("sort_order"),
   ]);
   if (!productRes.data) return res.status(404).json({ error: "Product not found" });
+  if (specsRes.error) {
+    res.status(500).json({ error: specsRes.error.message });
+    return;
+  }
   const src = productRes.data;
   const newSlug = `${src.slug}-copy-${Date.now()}`;
   const { data: newProduct, error } = await (admin as any).from("products").insert({
@@ -307,7 +325,11 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res) => {
     await (admin as any).from("product_categories").insert(src.product_categories.map((pc: any) => ({ product_id: newProduct.id, category_id: pc.category_id })));
   }
   if (specsRes.data?.length) {
-    await (admin as any).from("product_specs").insert(specsRes.data.map((s: any) => ({ product_id: newProduct.id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order })));
+    const { error: specsInsertErr } = await admin.from("product_specs").insert(specsRes.data.map((s: any) => ({ product_id: newProduct.id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order })));
+    if (specsInsertErr) {
+      res.status(500).json({ error: specsInsertErr.message });
+      return;
+    }
   }
   writeAudit({ admin, req, actorId: ctx.user.id, action: "duplicate_product", entityType: "product", entityId: newProduct.id, details: { source_id: rawId } });
   return res.status(201).json({ id: newProduct.id });
