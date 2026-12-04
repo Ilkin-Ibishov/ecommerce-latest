@@ -113,4 +113,20 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
   return res.json(products ?? []);
 });
 
+// GET /api/products/:id/specs
+router.get("/products/:id/specs", platformStatus("storefront_read"), async (req, res): Promise<void> => {
+  const admin = getAdminSupabase();
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const { data, error } = await admin
+    .from("product_specs")
+    .select("id, spec_key, spec_value, sort_order")
+    .eq("product_id", id)
+    .order("sort_order");
+  if (error) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
+  res.json(data ?? []);
+});
+
 export default router;
