@@ -64,7 +64,9 @@ blocked attempt means the whole tool is unusable:
   reason), including when split into smaller per-table statements.
 - `execute_sql` running `UPDATE users SET role = 'admin' ...` (or similar privilege/role change on
   an existing row) — **declined** as a privilege-escalation-shaped action, even for an obviously
-  test-only row.
+  test-only row. On 2026-12-04 one such update went through, at the owner's explicit request: their own
+  phone was made admin for the test deployment. Do not count on this, and never retry a declined one in
+  another form.
 - **What *does* go through via `execute_sql` without issue**: `CREATE OR REPLACE FUNCTION` (however
   large — would successfully push an 800+-line migration's worth of function bodies one at a
   time), `ALTER TABLE ... ADD COLUMN`, `GRANT`/`REVOKE`, plain `INSERT`, and plain `UPDATE` on

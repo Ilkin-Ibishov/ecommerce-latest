@@ -4,11 +4,12 @@
 
 The launch prompt each builder round was given. A record, not live configuration.
 
-20 files. The subject column is the file's own first sentence, so a
+22 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`agy-launcher.md`](agy-launcher.md) | Launcher fix: default model, effort, and MCP block | Four items, each an exact edit. | 3 KB |
 | [`delivery-cost-fix-1.md`](delivery-cost-fix-1.md) | Delivery cost — fix round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md` and `artifacts/store/AGENTS.md`. | 7 KB |
 | [`delivery-cost-resume.md`](delivery-cost-resume.md) | Delivery cost — build round 1, resumed | Round 1 (`prompts/delivery-cost.md`) stopped on a network error. | 1 KB |
 | [`delivery-cost.md`](delivery-cost.md) | Delivery cost agreed at confirmation — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/delivery-cost-at-confirmation.md` an | 7 KB |
@@ -29,3 +30,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-s3a-seed-2.md`](reproducible-database-s3a-seed-2.md) | Reproducible database S3a: seed variants, round 2 | A small follow-up on branch `claude/s3a-seed-38e009`. | 5 KB |
 | [`reproducible-database-s3a-seed.md`](reproducible-database-s3a-seed.md) | Reproducible database S3a: seed variants through the stock ledger | One small, exact change on branch `claude/s3a-seed-38e009`. | 5 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/staff-provisioning.md` and the appro | 9 KB |
+| [`test-deploy-config.md`](test-deploy-config.md) | Task: test-deploy config (Vercel + Railway + Supabase test project; Railway service settings are set by the owner, no `railway.json`) | Branch `chore/test-deploy-config`, cut from `origin/main`. | 2 KB |

@@ -5,12 +5,5 @@
   "framework": "vite",
   "rewrites": [
     { "source": "/:path*", "destination": "/index.html" }
-  ],
-  "build": {
-    "env": {
-      "VITE_API_URL": "https://api-server-production-2fcc.up.railway.app/api",
-      "VITE_SUPABASE_URL": "https://pnzhfqgrlcmwjzcdduxh.supabase.co",
-      "VITE_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBuemhmcWdybGNtd2p6Y2RkdXhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MDM3NjAsImV4cCI6MjA5NDA3OTc2MH0.jT8SqGmNT-i6AKyS7Mu_QjeL5tIJbkOxXB-Wb37WOV4"
-    }
-  }
+  ]
 }
