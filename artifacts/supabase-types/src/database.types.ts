@@ -1448,6 +1448,39 @@ export type Database = {
           },
         ];
       };
+      product_specs: {
+        Row: {
+          id: string;
+          product_id: string;
+          sort_order: number;
+          spec_key: string;
+          spec_value: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          product_id: string;
+          sort_order?: number;
+          spec_key: string;
+          spec_value: string;
+        };
+        Update: {
+          id?: string;
+          product_id?: string;
+          sort_order?: number;
+          spec_key?: string;
+          spec_value?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_specs_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_translations: {
         Row: {
           description: string | null;
