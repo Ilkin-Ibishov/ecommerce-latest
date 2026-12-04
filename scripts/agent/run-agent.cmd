@@ -11,8 +11,8 @@ setlocal
 set PROMPT_FILE=%~1
 set MODEL=%~2
 set EFFORT=%~3
-if "%MODEL%"=="" set MODEL=gemini-3.8-flash-high
-if "%EFFORT%"=="" set EFFORT=high
+if "%MODEL%"=="" set MODEL=gemini-4-hydrogen-high
+if "%EFFORT%"=="" set EFFORT=none
 
 set AGY=%LOCALAPPDATA%\agy\bin\agy.exe
 if not exist "%AGY%" (
@@ -21,6 +21,10 @@ if not exist "%AGY%" (
 )
 if not exist "%PROMPT_FILE%" (
   echo ERROR: prompt file not found: %PROMPT_FILE%
+  exit /b 1
+)
+if not exist "%~dp0agy-deny-mcp.json" (
+  echo ERROR: MCP deny settings not found: %~dp0agy-deny-mcp.json
   exit /b 1
 )
 
@@ -36,7 +40,7 @@ set EFFORT_FLAG=--effort %EFFORT%
 if /i "%EFFORT%"=="none" set EFFORT_FLAG=
 echo %MODEL% | findstr /i /c:"claude" >nul && set EFFORT_FLAG=
 
-"%AGY%" -p "Read %PROMPT_FILE% and carry out exactly what it describes. Follow AGENTS.md. Commit your work as the prompt instructs." --model %MODEL% %EFFORT_FLAG% --mode accept-edits --dangerously-skip-permissions --print-timeout 0 > "%LOG%" 2>&1
+"%AGY%" -p "Read %PROMPT_FILE% and carry out exactly what it describes. Follow AGENTS.md. Commit your work as the prompt instructs." --model %MODEL% %EFFORT_FLAG% --mode accept-edits --settings "%~dp0agy-deny-mcp.json" --dangerously-skip-permissions --print-timeout 0 > "%LOG%" 2>&1
 
 REM Leave a completion marker so a watcher can tell "finished" from "still running"
 REM without guessing from process lists. One line: exit code, prompt, log path.
