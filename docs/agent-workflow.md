@@ -78,6 +78,15 @@ log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` 
 - **Test hiding of secrets on the CLI's real output, with `--agent no` too.** The Supabase CLI prints
   another format when it detects an agent. A person or CI may get a table, which once showed two local
   keys that the agent format hid.
+- **The Gemini quota can run out for days.** On 2026-12-04 a run exited with code 3, and its log ended with
+  `RESOURCE_EXHAUSTED (code 429): Individual quota reached ... Resets in 134h`. Read the log before rerunning.
+  Claude writes code instead only if the owner approves it for that change, and the notes must say so.
+- **Parallel sub-agents, two stages.** First, in parallel, each sub-agent reads the code and writes its AGY
+  prompt. Then the heavy stages run one at a time, on the orchestrator's "go": AGY, Docker, `db:rebuild`
+  and the test tiers. The machine has little memory, and the local stack's ports are fixed. Each
+  sub-agent breaks every new check once, writes the notes and commits locally. The orchestrator reviews the
+  diff, pushes and opens the PR. A flagged "security weaken" action was a temporary local break of a
+  policy for that proof: check that the committed file is the strong one.
 - `--output-format json` returns `finished_reason` (`print_timeout`, `interrupted`, `error`), absent
   on a normal finish. The wrapper captures only the exit code, so a quota death looks like a bare
   `exit 3` until you read the log.
