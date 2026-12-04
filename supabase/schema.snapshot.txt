@@ -721,9 +721,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'ST002';
   END IF;
-  SELECT COALESCE(allow_negative_stock, false) INTO v_allow_negative
-  FROM public.site_settings
-  LIMIT 1;
+  v_allow_negative := COALESCE((SELECT ss.allow_negative_stock FROM public.site_settings ss LIMIT 1), false);
   FOR v_rec IN
     WITH aggregated AS (
       SELECT
@@ -2516,9 +2514,7 @@ BEGIN
     RAISE EXCEPTION 'Stock movements cannot be created for non-tracked variant %', NEW.variant_id
       USING ERRCODE = 'ST030';
   END IF;
-  SELECT COALESCE(allow_negative_stock, false) INTO v_allow_negative
-  FROM public.site_settings
-  LIMIT 1;
+  v_allow_negative := COALESCE((SELECT ss.allow_negative_stock FROM public.site_settings ss LIMIT 1), false);
   IF NEW.reason = 'online_sale' AND NOT v_allow_negative THEN
     SELECT COALESCE(SUM(quantity), 0) INTO v_reserved
     FROM public.reservations
