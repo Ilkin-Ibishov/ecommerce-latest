@@ -1,20 +1,19 @@
-import { Trash2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { AlertTriangle, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
 export interface ReceiptLineItem {
   id: string;
+  receipt_id?: string;
   variant_id: string;
+  sku: string | null;
+  unit_of_measure?: string | null;
+  product_title: string | null;
   quantity: number;
+  sort_order?: number;
   unit_cost?: number | null;
   total_cost?: number | null;
-  product_variant?: {
-    sku: string | null;
-    unit_of_measure: string;
-    product?: {
-      title?: string;
-    };
-    options_summary?: string;
-  };
+  created_at?: string;
 }
 
 interface ReceiptLinesTableProps {
@@ -22,10 +21,88 @@ interface ReceiptLinesTableProps {
   isDraft: boolean;
   isAdmin: boolean;
   onDeleteLine: (lineId: string) => Promise<void>;
+  onUpdateLine?: (
+    lineId: string,
+    updates: { quantity?: number; unit_cost?: number },
+  ) => Promise<void>;
 }
 
-export function ReceiptLinesTable({ lines, isDraft, isAdmin, onDeleteLine }: ReceiptLinesTableProps) {
+export function ReceiptLinesTable({
+  lines,
+  isDraft,
+  isAdmin,
+  onDeleteLine,
+  onUpdateLine,
+}: ReceiptLinesTableProps) {
   const { t } = useI18n();
+  const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
+  const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
+  const [savingLineId, setSavingLineId] = useState<string | null>(null);
+  const [rowError, setRowError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const nextQty: Record<string, string> = {};
+    const nextCost: Record<string, string> = {};
+    for (const line of lines) {
+      nextQty[line.id] = String(line.quantity);
+      nextCost[line.id] = line.unit_cost != null ? String(line.unit_cost) : "";
+    }
+    setQtyDrafts(nextQty);
+    setCostDrafts(nextCost);
+  }, [lines]);
+
+  const commitQuantity = async (line: ReceiptLineItem) => {
+    if (!onUpdateLine) return;
+    const raw = qtyDrafts[line.id] ?? "";
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setRowError("Quantity must be greater than 0");
+      setQtyDrafts((prev) => ({ ...prev, [line.id]: String(line.quantity) }));
+      return;
+    }
+    if (parsed === Number(line.quantity)) return;
+
+    setSavingLineId(line.id);
+    setRowError(null);
+    try {
+      await onUpdateLine(line.id, { quantity: parsed });
+    } catch (err: unknown) {
+      setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setQtyDrafts((prev) => ({ ...prev, [line.id]: String(line.quantity) }));
+    } finally {
+      setSavingLineId(null);
+    }
+  };
+
+  const commitUnitCost = async (line: ReceiptLineItem) => {
+    if (!onUpdateLine || !isAdmin) return;
+    const raw = (costDrafts[line.id] ?? "").trim();
+    if (raw === "") return;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      setRowError("Unit cost must be a non-negative number");
+      setCostDrafts((prev) => ({
+        ...prev,
+        [line.id]: line.unit_cost != null ? String(line.unit_cost) : "",
+      }));
+      return;
+    }
+    if (line.unit_cost != null && parsed === Number(line.unit_cost)) return;
+
+    setSavingLineId(line.id);
+    setRowError(null);
+    try {
+      await onUpdateLine(line.id, { unit_cost: parsed });
+    } catch (err: unknown) {
+      setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setCostDrafts((prev) => ({
+        ...prev,
+        [line.id]: line.unit_cost != null ? String(line.unit_cost) : "",
+      }));
+    } finally {
+      setSavingLineId(null);
+    }
+  };
 
   if (lines.length === 0) {
     return (
@@ -37,6 +114,16 @@ export function ReceiptLinesTable({ lines, isDraft, isAdmin, onDeleteLine }: Rec
 
   return (
     <div className="border border-border rounded-xl overflow-hidden bg-card">
+      {rowError && (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="px-4 py-2 text-xs text-destructive bg-destructive/10 border-b border-destructive/20"
+        >
+          {rowError}
+        </div>
+      )}
+
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/40 border-b border-border text-xs text-muted-foreground">
@@ -55,24 +142,101 @@ export function ReceiptLinesTable({ lines, isDraft, isAdmin, onDeleteLine }: Rec
           </thead>
           <tbody className="divide-y divide-border">
             {lines.map((line) => {
-              const pv = line.product_variant;
-              const title = pv?.product?.title ?? "Product Variant";
-              const sku = pv?.sku ?? line.variant_id.slice(0, 8);
-              const uom = pv?.unit_of_measure ?? "pcs";
+              const title = line.product_title || line.sku || line.variant_id.slice(0, 8);
+              const sku = line.sku ?? line.variant_id.slice(0, 8);
+              const uom = line.unit_of_measure ?? "pcs";
+              const missingCost = isDraft && isAdmin && line.unit_cost == null;
+              const isSaving = savingLineId === line.id;
 
               return (
-                <tr key={line.id} className="hover:bg-muted/30 transition">
-                  <td className="px-4 py-3 font-medium text-foreground">{title}</td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs font-mono">
-                    {sku} {pv?.options_summary ? `(${pv.options_summary})` : ""}
+                <tr
+                  key={line.id}
+                  className={`transition ${
+                    missingCost ? "bg-amber-500/5 hover:bg-amber-500/10" : "hover:bg-muted/30"
+                  }`}
+                >
+                  <td className="px-4 py-3 font-medium text-foreground">
+                    <div className="flex items-center gap-2">
+                      <span>{title}</span>
+                      {missingCost && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                          <AlertTriangle size={11} aria-hidden="true" />
+                          Missing cost
+                        </span>
+                      )}
+                    </div>
                   </td>
+                  <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{sku}</td>
                   <td className="px-4 py-3 text-right font-medium">
-                    {line.quantity} <span className="text-xs text-muted-foreground font-normal">{uom}</span>
+                    {isDraft && onUpdateLine ? (
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          min="0.001"
+                          step="any"
+                          disabled={isSaving}
+                          aria-label={`${t("Admin.Receipts.quantity")} ${title}`}
+                          value={qtyDrafts[line.id] ?? String(line.quantity)}
+                          onChange={(e) => {
+                            setQtyDrafts((prev) => ({ ...prev, [line.id]: e.target.value }));
+                            if (rowError) setRowError(null);
+                          }}
+                          onBlur={() => void commitQuantity(line)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                              e.preventDefault();
+                              void commitQuantity(line);
+                            }
+                          }}
+                          className="w-20 px-2 py-1 text-right text-xs font-mono bg-background border border-border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+                        />
+                        <span className="text-xs text-muted-foreground font-normal">{uom}</span>
+                      </div>
+                    ) : (
+                      <>
+                        {line.quantity}{" "}
+                        <span className="text-xs text-muted-foreground font-normal">{uom}</span>
+                      </>
+                    )}
                   </td>
                   {isAdmin && (
                     <>
                       <td className="px-4 py-3 text-right font-mono text-xs">
-                        {line.unit_cost != null ? `${Number(line.unit_cost).toFixed(2)} ₼` : "—"}
+                        {isDraft && onUpdateLine ? (
+                          <div className="inline-flex items-center justify-end gap-1">
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              min="0"
+                              step="0.01"
+                              disabled={isSaving}
+                              placeholder="0.00"
+                              aria-label={`${t("Admin.Receipts.unitCost")} ${title}`}
+                              aria-invalid={missingCost || undefined}
+                              value={costDrafts[line.id] ?? ""}
+                              onChange={(e) => {
+                                setCostDrafts((prev) => ({ ...prev, [line.id]: e.target.value }));
+                                if (rowError) setRowError(null);
+                              }}
+                              onBlur={() => void commitUnitCost(line)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                                  e.preventDefault();
+                                  void commitUnitCost(line);
+                                }
+                              }}
+                              className={`w-24 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
+                                missingCost ? "border-amber-500" : "border-border"
+                              }`}
+                            />
+                            <span className="text-muted-foreground">₼</span>
+                          </div>
+                        ) : line.unit_cost != null ? (
+                          `${Number(line.unit_cost).toFixed(2)} ₼`
+                        ) : (
+                          "—"
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right font-mono font-medium text-xs">
                         {line.total_cost != null ? `${Number(line.total_cost).toFixed(2)} ₼` : "—"}
@@ -82,9 +246,12 @@ export function ReceiptLinesTable({ lines, isDraft, isAdmin, onDeleteLine }: Rec
                   {isDraft && (
                     <td className="px-4 py-3 text-right">
                       <button
-                        onClick={() => onDeleteLine(line.id)}
-                        className="p-1 rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition"
-                        title="Delete line"
+                        type="button"
+                        onClick={() => void onDeleteLine(line.id)}
+                        disabled={isSaving}
+                        className="p-1 rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition disabled:opacity-50"
+                        title={t("Admin.Common.delete")}
+                        aria-label={`${t("Admin.Common.delete")} ${title}`}
                       >
                         <Trash2 size={14} />
                       </button>
