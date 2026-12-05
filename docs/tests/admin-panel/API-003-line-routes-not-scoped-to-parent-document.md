@@ -44,3 +44,12 @@ draft receipt. Defence in depth: add a BEFORE UPDATE/DELETE trigger on `goods_re
 - `PATCH /admin/receipts/<draftId>/lines/<lineOfPostedReceipt>` returns 404 and the line is unchanged (api-integration test).
 - `DELETE /admin/stocktakes/<draftId>/lines/<lineOfPostedStocktake>` returns 404 and the line still exists.
 - A direct SQL `UPDATE goods_receipt_lines` on a posted receipt's line fails (pgTAP test).
+
+
+## Resolution (partial — API routes fixed)
+- **What changed:** Added `.eq("receipt_id", receiptId)` / `.eq("stocktake_id", stocktakeId)` scoping on line reads, updates, and deletes in `receipt-lines.ts` and `stocktake-lines.ts`, confirmed line ownership before upserting `goods_receipt_line_costs`, and returned 404 when no row matches.
+- **Commits:** `e5f2edb`, `a71580d`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`STK-004/API-003: receipt-lines PATCH/DELETE...`, `STK-004/API-003: stocktake-lines PATCH/DELETE...`)
+
+## Not fixed
+- Defence-in-depth `BEFORE UPDATE OR DELETE` SQL trigger migration on `goods_receipt_lines`, `goods_receipt_line_costs`, and `stocktake_lines` (and pgTAP/api-integration tests) was not added because Wave 1 rules prohibit touching `supabase/migrations/`. Reported under Blocked in `docs/tests/admin-panel/notes/STK-fix-notes.md`.

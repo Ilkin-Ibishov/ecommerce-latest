@@ -1,6 +1,6 @@
 # STK-001: Receipt list and receipt detail read a response shape the API never returns, so both pages are always empty
 
-Status: open
+Status: fixed
 Severity: critical
 Type: bug
 Area: Goods receipts (ReceiptsPage, ReceiptDetailPage, ReceiptLinesTable, ReceiptCostSummary)
@@ -35,3 +35,9 @@ Prefer generated types from `@workspace/api-client-react` so this drift becomes 
 - With one draft receipt in the database, `/admin/receipts` lists it with its supplier name.
 - `/admin/receipts/:id` renders the header, the note, each line's product title and SKU, and a total that includes `additional_costs`.
 - A unit test (e.g. `receipts-page.contract.test.ts`) renders both pages against a mocked API response in the real shape.
+
+
+## Resolution
+- **What changed:** Updated `ReceiptsPage` to read the bare array from `GET /admin/receipts` and display `supplier_name`; updated `ReceiptDetailPage` to read the bare receipt detail object directly (`supplier_name`, `note`, `reference_note`, `additional_costs`); aligned `ReceiptLinesTable` with flat `product_title`, `sku`, and `unit_of_measure` (added to `GET /admin/receipts/:id`); updated `ReceiptCostSummary` to treat `additionalCosts` as a numeric value included in the grand total.
+- **Commits:** `a71580d`, `4ae9318`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-receipts-ui.contract.test.ts` (`STK-001: ReceiptsPage renders bare array response with supplier_name`, `STK-001 & STK-006: ReceiptDetailPage renders bare detail object...`)

@@ -1,6 +1,6 @@
 # STK-006: Draft receipts cannot be edited in the UI — staff-entered lines without cost can never be posted, and drafts cannot be discarded
 
-Status: open
+Status: fixed
 Severity: high
 Type: ux
 Area: Goods receipts and stocktakes (ReceiptDetailPage, ReceiptLinesTable, StocktakesPage)
@@ -32,3 +32,9 @@ disable "Post" with a message while any line lacks one.
 - An owner can open a staff-entered draft, fill each line's unit cost inline, and post it.
 - Quantity, supplier, posting date and note of a draft receipt can be corrected in the UI.
 - Draft receipts and draft stocktakes can be discarded after a confirmation dialog.
+
+
+## Resolution
+- **What changed:** Added inline quantity (staff/admin) and unit cost (admin) editing to `ReceiptLinesTable` backed by `PATCH /admin/receipts/:id/lines/:lineId`, highlighted lines missing a unit cost with a banner and disabled Post until all lines carry a cost, added an inline draft header editor (`PATCH /admin/receipts/:id`) and `useConfirm()`-backed Discard Draft action (`DELETE /admin/receipts/:id`) on `ReceiptDetailPage`, and added owner-only Discard Draft actions (`DELETE /admin/stocktakes/:id` with `useConfirm()`) on `StocktakesPage` and `StocktakeVariancePage`.
+- **Commits:** `4ae9318`, `09b50d1`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-receipts-ui.contract.test.ts` (`STK-001 & STK-006`), `artifacts/store/src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts` (`STK-006: StocktakesPage allows owner to discard a draft stocktake after confirmation`)

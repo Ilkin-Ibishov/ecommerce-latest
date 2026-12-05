@@ -35,3 +35,12 @@ changes when the parent is not `draft`, in a new migration (one concern per file
 - `PATCH /admin/receipts/<draftId>/lines/<lineOfPostedReceipt>` returns 404 and changes nothing; same for DELETE and for stocktake lines.
 - A direct SQL update of a posted receipt's line or line cost raises an error.
 - Integration test `receipt-lines.scope.integration.test.ts` covers both cases.
+
+
+## Resolution (partial — API routes fixed)
+- **What changed:** Scoped all `PATCH` and `DELETE` line reads, updates, and deletes in `receipt-lines.ts` and `stocktake-lines.ts` with `.eq("receipt_id", receiptId)` / `.eq("stocktake_id", stocktakeId)`, returning 404 when no matching row exists, and verified line membership in the draft receipt before upserting `goods_receipt_line_costs`.
+- **Commits:** `e5f2edb`, `a71580d`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`STK-004/API-003: receipt-lines PATCH/DELETE reject line belonging to another (posted) receipt with 404`, `STK-004/API-003: stocktake-lines PATCH/DELETE reject line belonging to another stocktake with 404`)
+
+## Not fixed
+- Defence-in-depth `BEFORE UPDATE OR DELETE` SQL trigger migration on `goods_receipt_lines`, `goods_receipt_line_costs`, and `stocktake_lines` (and live DB integration/pgTAP test) was not added because Wave 1 rules prohibit touching `supabase/migrations/`. Reported under Blocked in `docs/tests/admin-panel/notes/STK-fix-notes.md`.

@@ -1,6 +1,6 @@
 # STK-002: New receipt modal cannot create a receipt, and on the API side half its fields are silently dropped
 
-Status: open
+Status: fixed
 Severity: critical
 Type: bug
 Area: Goods receipts (NewReceiptModal)
@@ -33,3 +33,9 @@ invoice number instead of a fake receipt number field), and send `additional_cos
 - Opening the modal lists active suppliers; submitting navigates to the new receipt with no error banner.
 - The stored receipt has the entered note and the entered additional cost.
 - No field in the request body is ignored by `POST /admin/receipts` (covered by a contract test).
+
+
+## Resolution
+- **What changed:** Updated `NewReceiptModal` (migrated to native `<dialog>`) to read active suppliers directly from the bare `GET /admin/suppliers` array, read `res.id` from `POST /admin/receipts`, replace the fake client-side receipt number with optional `reference_note`, send `note` instead of `notes`, and send a single numeric `additional_costs` value (validated with Zod in `POST /admin/receipts`).
+- **Commits:** `a71580d`, `4ae9318`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-receipts-ui.contract.test.ts` (`STK-002: NewReceiptModal loads bare suppliers array, submits exact API fields, and reads res.id`)

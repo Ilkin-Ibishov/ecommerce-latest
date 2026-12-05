@@ -1,6 +1,6 @@
 # STK-005: Opening count promises opening costs but no screen can enter them, so all opening stock posts with zero cost
 
-Status: open
+Status: fixed
 Severity: high
 Type: business
 Area: Stocktakes (NewStocktakeModal, StocktakeVariancePage)
@@ -31,3 +31,9 @@ counted item has no opening cost. Validate `opening_unit_cost` is a finite numbe
 - On a draft opening count the owner can enter and save a cost per counted variant; values persist on reload.
 - After posting, `variant_costs.opening_cost` equals the entered cost for each variant.
 - Posting with missing costs requires an explicit confirmation that names how many items are unvalued.
+
+
+## Resolution
+- **What changed:** Updated `POST /admin/stocktakes/:id/opening-costs` to validate `variant_id` (UUID), finite `opening_unit_cost >= 0`, draft status, and `is_opening_count = true`; updated `computeStocktakeVariance` to load saved `stocktake_opening_costs` rows and expose `opening_unit_cost` on each variance item so values persist across reloads; added per-item opening unit cost inputs, Save action, unvalued-item warning banner, unsaved-edits guard, and explicit unvalued-count confirmation dialog on `StocktakeVariancePage`.
+- **Commits:** `e5f2edb`, `09b50d1`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`STK-003/STK-005`, `STK-005 & API-006`), `artifacts/store/src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts` (`STK-005: StocktakeVariancePage saves opening costs and warns with exact unvalued count on Post`)

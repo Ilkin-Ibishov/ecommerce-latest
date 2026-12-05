@@ -1,6 +1,6 @@
 # STK-003: Stocktake routes select a non-existent `users.name` column, so every stocktake request is refused and the variance report is empty
 
-Status: open
+Status: fixed
 Severity: critical
 Type: bug
 Area: Stocktakes (API: stocktakes.ts, stocktake-lines.ts, lib/stocktake-variance.ts)
@@ -33,3 +33,9 @@ Delete the local `requireStaffOrAdmin` copies in `stocktakes.ts` and `stocktake-
 - `GET /admin/stocktakes/:id/variance` returns one item per counted variant with `counter_name` filled.
 - A failing lines query makes the variance endpoint return an error, not an empty report.
 - An integration test covers the staff list/create/count path.
+
+
+## Resolution
+- **What changed:** Removed private `requireStaffOrAdmin` copies from `stocktakes.ts` and `stocktake-lines.ts` in favor of shared `middlewares/requireStaffOrAdmin.ts` (which selects only `role` and returns 500 on profile-query error). Replaced `users(name)` with `users(full_name)` and `products(title)`/`categories(name)` with `product_translations`/`product_categories` in `stocktakes.ts`, `stocktake-lines.ts`, and `lib/stocktake-variance.ts`. Updated `computeStocktakeVariance` to throw when `stocktake_lines` or related queries return an error.
+- **Commits:** `e5f2edb`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`API-002: requireStaffOrAdmin returns 500 (not 403) when users profile query errors`, `STK-003/STK-005: computeStocktakeVariance throws on lines error, maps users.full_name, and loads opening costs`). Live HTTP integration test not run locally (no live Supabase/API server in offline checkout).

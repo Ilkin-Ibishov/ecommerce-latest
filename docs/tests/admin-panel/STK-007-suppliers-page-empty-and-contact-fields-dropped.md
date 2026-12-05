@@ -1,6 +1,6 @@
 # STK-007: Suppliers page is always empty, and supplier contact fields are sent to columns that do not exist
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Suppliers (SuppliersPage, SupplierModal)
@@ -34,3 +34,9 @@ migration first if the owner wants them separately — do not send fields the AP
 - `/admin/suppliers` lists existing suppliers; editing one shows its stored contact info and notes.
 - Saving a supplier persists `contact_info` and `notes`; a reload shows them.
 - Search matches on name and contact info.
+
+
+## Resolution
+- **What changed:** Updated `SuppliersPage` to read the bare array from `GET /admin/suppliers`, display and filter by `name`, `contact_info`, and `notes`, and confirm deletes via `useConfirm()` + `<ConfirmDialog />`. Updated `SupplierModal` (migrated to native `<dialog>`) to edit and submit only the real schema fields (`name`, `contact_info`, `notes`, `is_active`) and removed the ignored `contact_name`/`phone`/`email`/`address` fields.
+- **Commits:** `a71580d`, `7e46513`, `0d6ae55`
+- **Tests:** `artifacts/store/src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts` (`STK-007: SuppliersPage reads bare array, displays contact_info & notes, and filters by contact_info`, `STK-007: SupplierModal submits only schema fields (name, contact_info, notes, is_active)`)
