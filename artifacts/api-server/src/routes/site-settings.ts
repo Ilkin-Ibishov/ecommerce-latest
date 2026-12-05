@@ -1,4 +1,11 @@
-import { Router, type IRouter, type Request, type Response } from "express";
+import {
+  Router,
+  type IRouter,
+  type NextFunction,
+  type Request,
+  type RequestHandler,
+  type Response,
+} from "express";
 import multer from "multer";
 import type { Database } from "@workspace/supabase-types";
 import { getAdminSupabase } from "../lib/supabase";
@@ -295,8 +302,37 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
 // File upload endpoints
 // ---------------------------------------------------------------------------
 
-/** Multer configured for in-memory storage (buffer), single file field named 'file' */
-const upload = multer({ storage: multer.memoryStorage() });
+/** Category upload size caps — match asset-uploader.ts limits so oversized bodies are rejected before full buffering */
+const MAX_LOGO_UPLOAD_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_FAVICON_UPLOAD_BYTES = 512 * 1024; // 512 KB
+
+function createSingleFileUpload(maxBytes: number, maxLabel: string): RequestHandler {
+  const uploader = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: maxBytes, files: 1 },
+  }).single("file");
+
+  return (req: Request, res: Response, next: NextFunction): void => {
+    uploader(req, res, (err: unknown) => {
+      if (!err) {
+        next();
+        return;
+      }
+      if (err instanceof multer.MulterError) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+          res.status(413).json({ error: `File exceeds the maximum allowed size of ${maxLabel}` });
+          return;
+        }
+        res.status(400).json({ error: err.message });
+        return;
+      }
+      next(err);
+    });
+  };
+}
+
+const uploadLogo = createSingleFileUpload(MAX_LOGO_UPLOAD_BYTES, "2 MB");
+const uploadFavicon = createSingleFileUpload(MAX_FAVICON_UPLOAD_BYTES, "512 KB");
 
 /**
  * Shared upload handler for logo and favicon.
@@ -370,7 +406,7 @@ async function handleAssetUpload(
  * POST /api/site-settings/upload/logo
  * Admin-only — upload a logo image.
  */
-router.post("/site-settings/upload/logo", upload.single("file"), requireAdmin, async (req, res): Promise<void> => {
+router.post("/site-settings/upload/logo", requireAdmin, uploadLogo, async (req, res): Promise<void> => {
   await handleAssetUpload(req, res, "logo", "logo_url");
 });
 
@@ -378,7 +414,7 @@ router.post("/site-settings/upload/logo", upload.single("file"), requireAdmin, a
  * POST /api/site-settings/upload/favicon
  * Admin-only — upload a favicon image.
  */
-router.post("/site-settings/upload/favicon", upload.single("file"), requireAdmin, async (req, res): Promise<void> => {
+router.post("/site-settings/upload/favicon", requireAdmin, uploadFavicon, async (req, res): Promise<void> => {
   await handleAssetUpload(req, res, "favicon", "favicon_url");
 });
 
