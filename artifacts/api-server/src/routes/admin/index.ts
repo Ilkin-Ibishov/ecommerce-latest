@@ -23,6 +23,7 @@ import counterSales from "./counter-sales";
 import bundles from "./bundles";
 import inventorySignals from "./inventory-signals";
 import inbox from "./inbox";
+import dashboard from "./dashboard";
 
 const router: IRouter = Router();
 
@@ -62,5 +63,6 @@ router.use(counterSales);
 router.use(bundles);
 router.use(inventorySignals);
 router.use(inbox);
+router.use(dashboard);
 
 export default router;
