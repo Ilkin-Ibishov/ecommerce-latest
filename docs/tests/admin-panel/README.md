@@ -2,6 +2,8 @@
 
 Audit of the shop admin panel (`artifacts/store/src/pages/admin`, `components/admin`, `artifacts/api-server/src/routes/admin`), 2026-12-05. Six read-only sub-agents each covered one area and wrote one task file per verified finding, using [TEMPLATE.md](TEMPLATE.md). A fix flips `Status: open` to `Status: fixed` in the task file, in the same commit.
 
+**Progress (2026-12-05): all 123 open.** How they are split into fix rounds, the rules for each round and the history so far: [FIX-PLAN.md](FIX-PLAN.md).
+
 Prefixes: `CAT` catalog · `ORD` orders and sales · `STK` purchasing and stock · `CNT` content, settings, users · `SHL` shell and shared components · `API` admin API cross-cutting.
 
 ## Overlaps (fix once, close both)
