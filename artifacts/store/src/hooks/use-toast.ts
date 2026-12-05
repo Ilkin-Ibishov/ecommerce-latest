@@ -265,6 +265,48 @@ export function toastOutOfStock(t: (key: string) => string, _productName: string
   })
 }
 
+/**
+ * Shared admin error toast helper (SHL-004).
+ * Converts network errors, HTTP 401 session-expiry errors, and API error objects
+ * into a localized destructive toast so admin actions never fail silently.
+ */
+export function toastAdminError(
+  t: (key: string) => string,
+  err?: unknown,
+  fallbackKey = "Admin.Common.error",
+) {
+  let description: string
+  const status =
+    typeof err === "object" && err !== null && "status" in err
+      ? (err as { status?: unknown }).status
+      : undefined
+
+  if (status === 401) {
+    description = t("Admin.Counter.sessionExpired")
+  } else if (err instanceof TypeError) {
+    description = t("Admin.Common.networkError")
+  } else if (err instanceof Error && !(err instanceof SyntaxError) && err.message) {
+    description = err.message
+  } else {
+    description = t(fallbackKey)
+  }
+
+  return toast({
+    title: t("Admin.Common.error"),
+    description,
+    variant: "destructive",
+  })
+}
+
+/** Shared admin success toast helper (SHL-004). */
+export function toastAdminSuccess(description: string, title?: string) {
+  return toast({
+    title,
+    description,
+    variant: "success",
+  })
+}
+
 export { useToast, toast }
 export type { ToasterToast, Toast, ToastVariant }
 export { TOAST_LIMIT, DEFAULT_TOAST_DURATION }

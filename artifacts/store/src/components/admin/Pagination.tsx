@@ -6,6 +6,8 @@ export interface PaginationProps {
   totalPages: number;
   /** Builds the href for a given page number; preserves wouter <Link> URL behavior. */
   buildHref: (page: number) => string;
+  /** Optional localized total count label (e.g. "42 total"). */
+  totalLabel?: string;
 }
 
 /**
@@ -15,19 +17,23 @@ export interface PaginationProps {
  * is a single page or fewer. Uses wouter <Link> so URL behavior matches the
  * existing inline pagination.
  */
-export function Pagination({ page, totalPages, buildHref }: PaginationProps) {
+export function Pagination({ page, totalPages, buildHref, totalLabel }: PaginationProps) {
   const { t } = useI18n();
 
   if (totalPages <= 1) return null;
 
+  const clampedPage = Math.max(1, Math.min(page, totalPages));
+  const prevPage = Math.max(1, Math.min(page - 1, totalPages));
+  const nextPage = Math.min(totalPages, Math.max(1, page + 1));
+
   const windowSize = Math.min(totalPages, 7);
-  const windowStart = totalPages <= 7 ? 1 : Math.max(1, Math.min(page - 3, totalPages - 6));
+  const windowStart = totalPages <= 7 ? 1 : Math.max(1, Math.min(clampedPage - 3, totalPages - 6));
 
   return (
-    <nav className="flex items-center justify-center gap-1.5" aria-label="Pagination">
+    <nav className="flex items-center justify-center gap-1.5 flex-wrap" aria-label="Pagination">
       {page > 1 && (
         <Link
-          href={buildHref(page - 1)}
+          href={buildHref(prevPage)}
           aria-label="Previous page"
           className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-sm text-muted-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
@@ -36,7 +42,7 @@ export function Pagination({ page, totalPages, buildHref }: PaginationProps) {
       )}
       {Array.from({ length: windowSize }, (_, i) => {
         const p = windowStart + i;
-        const isCurrent = p === page;
+        const isCurrent = p === clampedPage;
         return (
           <Link
             key={p}
@@ -51,9 +57,9 @@ export function Pagination({ page, totalPages, buildHref }: PaginationProps) {
           </Link>
         );
       })}
-      {page < totalPages && (
+      {clampedPage < totalPages && (
         <Link
-          href={buildHref(page + 1)}
+          href={buildHref(nextPage)}
           aria-label="Next page"
           className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-sm text-muted-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
@@ -61,7 +67,8 @@ export function Pagination({ page, totalPages, buildHref }: PaginationProps) {
         </Link>
       )}
       <span className="text-xs text-muted-foreground ml-2">
-        {t("Admin.Common.pageOf").replace("{page}", String(page)).replace("{total}", String(totalPages))}
+        {t("Admin.Common.pageOf").replace("{page}", String(clampedPage)).replace("{total}", String(totalPages))}
+        {totalLabel ? ` · ${totalLabel}` : ""}
       </span>
     </nav>
   );
