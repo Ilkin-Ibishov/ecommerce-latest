@@ -93,6 +93,8 @@ function AdminLayoutInner({
   setAdminLocale: (locale: string) => void;
 }) {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [location, setLocation] = useLocation();
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -256,8 +258,8 @@ function AdminLayoutInner({
       setAuthStatus("unauthenticated");
       setInboxCount(0);
       toast({
-        title: t("Admin.Common.error"),
-        description: t("Admin.Counter.sessionExpired"),
+        title: tRef.current("Admin.Common.error"),
+        description: tRef.current("Admin.Counter.sessionExpired"),
         variant: "destructive",
       });
     };
@@ -267,7 +269,7 @@ function AdminLayoutInner({
       subscription.unsubscribe();
       window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
     };
-  }, [verifySession, fetchBootstrapStatus, t]);
+  }, [verifySession, fetchBootstrapStatus]);
 
   const handleSignOut = async (redirectTo: string | null = "/az") => {
     const supabase = createClient();
