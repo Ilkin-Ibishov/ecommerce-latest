@@ -26,10 +26,12 @@ import inbox from "./inbox";
 
 const router: IRouter = Router();
 
-// Wire platform-status gate on all admin routes:
+// Wire platform-status gate on /admin routes only (API-012):
 // - GET/HEAD/OPTIONS → admin_read (allowed while suspended)
 // - POST/PUT/PATCH/DELETE → admin_write (blocked while suspended)
-router.use((req, res, next) => {
+// Scoped to "/admin" so routers mounted after adminRouter in routes/index.ts
+// (cart, wishlist, comments, products, platform, etc.) never inherit the admin gate.
+router.use("/admin", (req, res, next) => {
   const method = req.method.toUpperCase();
   const isRead = method === "GET" || method === "HEAD" || method === "OPTIONS";
   const gate = platformStatus(isRead ? "admin_read" : "admin_write");
