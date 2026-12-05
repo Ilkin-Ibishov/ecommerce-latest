@@ -68,8 +68,12 @@ export function ImageSearchTab({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && isQueryValid && !loading) {
-      handleSearch();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+      if (isQueryValid && !loading) {
+        handleSearch();
+      }
     }
   }
 
