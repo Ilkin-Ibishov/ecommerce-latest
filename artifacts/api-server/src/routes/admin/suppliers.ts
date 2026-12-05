@@ -1,129 +1,188 @@
 import { Router, type Request, type Response } from "express";
-import { getAdminSupabase, getSupabase } from "../../lib/supabase";
+import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 
 const router = Router();
 
-async function requireStaffOrAdmin(req: Request, res: Response, next: () => void): Promise<void> {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  if (!token) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  const supabase = getSupabase(token);
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    res.status(401).json({ error: "Invalid token" });
-    return;
-  }
-  const admin = getAdminSupabase();
-  const { data: profile } = await (admin as any).from("users").select("role").eq("id", user.id).single();
-  if (profile?.role !== "admin" && profile?.role !== "staff") {
-    res.status(403).json({ error: "Forbidden: staff or admin required" });
-    return;
-  }
-  (req as any).user = user;
-  (req as any).userRole = profile.role;
-  (req as any).admin = admin;
-  next();
+const createSupplierSchema = z.object({
+  name: z.string().trim().min(1, "Supplier name is required"),
+  contact_info: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  is_active: z.boolean().optional(),
+});
+
+const updateSupplierSchema = z.object({
+  name: z.string().trim().min(1, "Supplier name cannot be empty").optional(),
+  contact_info: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  is_active: z.boolean().optional(),
+});
+
+function paramId(raw: string | string[] | undefined): string {
+  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
 }
 
 // GET /admin/suppliers
-router.get("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const { data, error } = await (admin as any)
+router.get("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const { data, error } = await admin
     .from("suppliers")
     .select("id, name, contact_info, notes, is_active, created_at, updated_at")
     .order("name", { ascending: true });
 
-  if (error) return res.status(500).json({ error: error.message });
-  return res.json(data ?? []);
+  if (error) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
+  res.json(data ?? []);
 });
 
 // GET /admin/suppliers/:id
-router.get("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { data, error } = await (admin as any)
+router.get("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const id = paramId(req.params.id);
+  const { data, error } = await admin
     .from("suppliers")
     .select("id, name, contact_info, notes, is_active, created_at, updated_at")
     .eq("id", id)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) return res.status(404).json({ error: "Supplier not found" });
-  return res.json(data);
+  if (error) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
+  if (!data) {
+    res.status(404).json({ error: "Supplier not found" });
+    return;
+  }
+  res.json(data);
 });
 
 // POST /admin/suppliers
-router.post("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const user = (req as any).user;
-  const { name, contact_info, notes, is_active } = req.body;
-
-  if (!name || typeof name !== "string" || !name.trim()) {
-    return res.status(400).json({ error: "Supplier name is required" });
+router.post("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const user = req.user!;
+  const parsed = createSupplierSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Supplier name is required" });
+    return;
   }
 
-  const { data, error } = await (admin as any)
+  const { name, contact_info, notes, is_active } = parsed.data;
+
+  const { data, error } = await admin
     .from("suppliers")
     .insert({
-      name: name.trim(),
-      contact_info: contact_info ? String(contact_info).trim() : null,
-      notes: notes ? String(notes).trim() : null,
-      is_active: is_active !== undefined ? !!is_active : true,
+      name,
+      contact_info: contact_info ? contact_info.trim() || null : null,
+      notes: notes ? notes.trim() || null : null,
+      is_active: is_active !== undefined ? is_active : true,
     })
     .select("id, name, contact_info, notes, is_active, created_at, updated_at")
     .single();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error || !data) {
+    res.status(400).json({ error: error?.message ?? "Failed to create supplier" });
+    return;
+  }
 
-  writeAudit({ admin, req, actorId: user.id, action: "create_supplier", entityType: "supplier", entityId: data.id, details: req.body });
-  return res.status(201).json(data);
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "create_supplier",
+    entityType: "supplier",
+    entityId: data.id,
+    details: parsed.data,
+  });
+  res.status(201).json(data);
 });
 
 // PATCH /admin/suppliers/:id
-router.patch("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const user = (req as any).user;
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { name, contact_info, notes, is_active } = req.body;
-
-  const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  if (name !== undefined) {
-    if (typeof name !== "string" || !name.trim()) {
-      return res.status(400).json({ error: "Supplier name cannot be empty" });
-    }
-    updates.name = name.trim();
+router.patch("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const user = req.user!;
+  const id = paramId(req.params.id);
+  const parsed = updateSupplierSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid supplier payload" });
+    return;
   }
-  if (contact_info !== undefined) updates.contact_info = contact_info ? String(contact_info).trim() : null;
-  if (notes !== undefined) updates.notes = notes ? String(notes).trim() : null;
-  if (is_active !== undefined) updates.is_active = !!is_active;
 
-  const { data, error } = await (admin as any)
+  const { name, contact_info, notes, is_active } = parsed.data;
+  const updates: {
+    updated_at: string;
+    name?: string;
+    contact_info?: string | null;
+    notes?: string | null;
+    is_active?: boolean;
+  } = { updated_at: new Date().toISOString() };
+  if (name !== undefined) updates.name = name;
+  if (contact_info !== undefined) updates.contact_info = contact_info ? contact_info.trim() || null : null;
+  if (notes !== undefined) updates.notes = notes ? notes.trim() || null : null;
+  if (is_active !== undefined) updates.is_active = is_active;
+
+  const { data, error } = await admin
     .from("suppliers")
     .update(updates)
     .eq("id", id)
     .select("id, name, contact_info, notes, is_active, created_at, updated_at")
-    .single();
+    .maybeSingle();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+  if (!data) {
+    res.status(404).json({ error: "Supplier not found" });
+    return;
+  }
 
-  writeAudit({ admin, req, actorId: user.id, action: "update_supplier", entityType: "supplier", entityId: id, details: updates });
-  return res.json(data);
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "update_supplier",
+    entityType: "supplier",
+    entityId: id,
+    details: updates,
+  });
+  res.json(data);
 });
 
 // DELETE /admin/suppliers/:id (Admin only)
-router.delete("/admin/suppliers/:id", requireAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const user = (req as any).user;
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+router.delete("/admin/suppliers/:id", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const user = req.user!;
+  const id = paramId(req.params.id);
 
-  const { error } = await (admin as any).from("suppliers").delete().eq("id", id);
-  if (error) return res.status(400).json({ error: error.message });
+  const { data: deleted, error } = await admin
+    .from("suppliers")
+    .delete()
+    .eq("id", id)
+    .select("id");
+  if (error) {
+    const status = error.code === "23503" ? 409 : 400;
+    res.status(status).json({ error: error.message });
+    return;
+  }
+  if (!deleted || deleted.length === 0) {
+    res.status(404).json({ error: "Supplier not found" });
+    return;
+  }
 
-  writeAudit({ admin, req, actorId: user?.id, action: "delete_supplier", entityType: "supplier", entityId: id, details: {} });
-  return res.json({ success: true });
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "delete_supplier",
+    entityType: "supplier",
+    entityId: id,
+    details: {},
+  });
+  res.json({ success: true });
 });
 
 export default router;

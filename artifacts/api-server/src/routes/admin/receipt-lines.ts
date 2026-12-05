@@ -1,47 +1,58 @@
 import { Router, type Request, type Response } from "express";
-import { getAdminSupabase, getSupabase } from "../../lib/supabase";
+import { z } from "zod";
+import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 
 const router = Router();
 
-async function requireStaffOrAdmin(req: Request, res: Response, next: () => void): Promise<void> {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  if (!token) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
-  }
-  const supabase = getSupabase(token);
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    res.status(401).json({ error: "Invalid token" });
-    return;
-  }
-  const admin = getAdminSupabase();
-  const { data: profile } = await (admin as any).from("users").select("role").eq("id", user.id).single();
-  if (profile?.role !== "admin" && profile?.role !== "staff") {
-    res.status(403).json({ error: "Forbidden: staff or admin required" });
-    return;
-  }
-  (req as any).user = user;
-  (req as any).userRole = profile.role;
-  (req as any).admin = admin;
-  next();
+const addReceiptLineSchema = z.object({
+  variant_id: z.string().uuid(),
+  quantity: z.number().finite().positive(),
+  unit_cost: z.number().finite().min(0).nullable().optional(),
+  sort_order: z.number().int().optional(),
+});
+
+const updateReceiptLineSchema = z.object({
+  quantity: z.number().finite().positive().optional(),
+  unit_cost: z.number().finite().min(0).optional(),
+  sort_order: z.number().int().optional(),
+});
+
+function paramId(raw: string | string[] | undefined): string {
+  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
 }
 
 // ─── Add Line to Draft Receipt ───────────────────────────────────────────────
-router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const userRole = (req as any).userRole;
-  const receiptId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { variant_id, quantity, unit_cost, sort_order } = req.body;
-
-  if (!variant_id || typeof quantity !== "number" || quantity <= 0) {
-    return res.status(400).json({ error: "Valid variant_id and positive quantity are required" });
+router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const userRole = req.userRole!;
+  const receiptId = paramId(req.params.id);
+  const parsed = addReceiptLineSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Valid variant_id and positive quantity are required" });
+    return;
   }
 
-  const { data: receipt } = await (admin as any).from("goods_receipts").select("status").eq("id", receiptId).single();
-  if (!receipt || receipt.status !== "draft") return res.status(400).json({ error: "Receipt is not in draft status" });
+  const { variant_id, quantity, unit_cost, sort_order } = parsed.data;
 
-  const { data: line, error } = await (admin as any)
+  const { data: receipt, error: recErr } = await admin
+    .from("goods_receipts")
+    .select("status")
+    .eq("id", receiptId)
+    .maybeSingle();
+  if (recErr) {
+    res.status(500).json({ error: recErr.message });
+    return;
+  }
+  if (!receipt) {
+    res.status(404).json({ error: "Goods receipt not found" });
+    return;
+  }
+  if (receipt.status !== "draft") {
+    res.status(400).json({ error: "Receipt is not in draft status" });
+    return;
+  }
+
+  const { data: line, error } = await admin
     .from("goods_receipt_lines")
     .insert({
       receipt_id: receiptId,
@@ -52,62 +63,154 @@ router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Reques
     .select("id, receipt_id, variant_id, quantity, sort_order, created_at")
     .single();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error || !line) {
+    res.status(400).json({ error: error?.message ?? "Failed to add receipt line" });
+    return;
+  }
 
-  if (userRole === "admin" && typeof unit_cost === "number" && unit_cost >= 0) {
-    await (admin as any).from("goods_receipt_line_costs").insert({
+  if (userRole === "admin" && typeof unit_cost === "number") {
+    const { error: costErr } = await admin.from("goods_receipt_line_costs").insert({
       line_id: line.id,
       unit_cost,
     });
-  }
-
-  return res.status(201).json({ ...line, ...(userRole === "admin" ? { unit_cost: unit_cost ?? null } : {}) });
-});
-
-// ─── Update Draft Line ───────────────────────────────────────────────────────
-router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const userRole = (req as any).userRole;
-  const receiptId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const lineId = Array.isArray(req.params.lineId) ? req.params.lineId[0] : req.params.lineId;
-  const { quantity, unit_cost, sort_order } = req.body;
-
-  const { data: receipt } = await (admin as any).from("goods_receipts").select("status").eq("id", receiptId).single();
-  if (!receipt || receipt.status !== "draft") return res.status(400).json({ error: "Receipt is not in draft status" });
-
-  const lineUpdates: Record<string, unknown> = {};
-  if (quantity !== undefined) {
-    if (typeof quantity !== "number" || quantity <= 0) return res.status(400).json({ error: "Quantity must be positive" });
-    lineUpdates.quantity = quantity;
-  }
-  if (sort_order !== undefined) lineUpdates.sort_order = sort_order;
-
-  if (Object.keys(lineUpdates).length > 0) {
-    const { error } = await (admin as any).from("goods_receipt_lines").update(lineUpdates).eq("id", lineId);
-    if (error) return res.status(400).json({ error: error.message });
-  }
-
-  if (userRole === "admin" && unit_cost !== undefined) {
-    if (typeof unit_cost === "number" && unit_cost >= 0) {
-      await (admin as any).from("goods_receipt_line_costs").upsert({ line_id: lineId, unit_cost });
+    if (costErr) {
+      await admin
+        .from("goods_receipt_lines")
+        .delete()
+        .eq("id", line.id)
+        .eq("receipt_id", receiptId);
+      res.status(400).json({ error: costErr.message });
+      return;
     }
   }
 
-  return res.json({ success: true });
+  res.status(201).json({
+    ...line,
+    ...(userRole === "admin" ? { unit_cost: unit_cost ?? null } : {}),
+  });
+});
+
+// ─── Update Draft Line ───────────────────────────────────────────────────────
+router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const userRole = req.userRole!;
+  const receiptId = paramId(req.params.id);
+  const lineId = paramId(req.params.lineId);
+  const parsed = updateReceiptLineSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid line update payload" });
+    return;
+  }
+
+  const { quantity, unit_cost, sort_order } = parsed.data;
+
+  const { data: receipt, error: recErr } = await admin
+    .from("goods_receipts")
+    .select("status")
+    .eq("id", receiptId)
+    .maybeSingle();
+  if (recErr) {
+    res.status(500).json({ error: recErr.message });
+    return;
+  }
+  if (!receipt) {
+    res.status(404).json({ error: "Goods receipt not found" });
+    return;
+  }
+  if (receipt.status !== "draft") {
+    res.status(400).json({ error: "Receipt is not in draft status" });
+    return;
+  }
+
+  // Scope check: verify the line belongs to this draft receipt before any write
+  const { data: existingLine, error: existingErr } = await admin
+    .from("goods_receipt_lines")
+    .select("id")
+    .eq("id", lineId)
+    .eq("receipt_id", receiptId)
+    .maybeSingle();
+  if (existingErr) {
+    res.status(500).json({ error: existingErr.message });
+    return;
+  }
+  if (!existingLine) {
+    res.status(404).json({ error: "Receipt line not found" });
+    return;
+  }
+
+  const lineUpdates: { quantity?: number; sort_order?: number } = {};
+  if (quantity !== undefined) lineUpdates.quantity = quantity;
+  if (sort_order !== undefined) lineUpdates.sort_order = sort_order;
+
+  if (Object.keys(lineUpdates).length > 0) {
+    const { data: updated, error } = await admin
+      .from("goods_receipt_lines")
+      .update(lineUpdates)
+      .eq("id", lineId)
+      .eq("receipt_id", receiptId)
+      .select("id");
+    if (error) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    if (!updated || updated.length === 0) {
+      res.status(404).json({ error: "Receipt line not found" });
+      return;
+    }
+  }
+
+  if (userRole === "admin" && unit_cost !== undefined) {
+    const { error: costErr } = await admin
+      .from("goods_receipt_line_costs")
+      .upsert({ line_id: lineId, unit_cost }, { onConflict: "line_id" });
+    if (costErr) {
+      res.status(400).json({ error: costErr.message });
+      return;
+    }
+  }
+
+  res.json({ success: true });
 });
 
 // ─── Delete Draft Line ───────────────────────────────────────────────────────
-router.delete("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const receiptId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const lineId = Array.isArray(req.params.lineId) ? req.params.lineId[0] : req.params.lineId;
+router.delete("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const receiptId = paramId(req.params.id);
+  const lineId = paramId(req.params.lineId);
 
-  const { data: receipt } = await (admin as any).from("goods_receipts").select("status").eq("id", receiptId).single();
-  if (!receipt || receipt.status !== "draft") return res.status(400).json({ error: "Receipt is not in draft status" });
+  const { data: receipt, error: recErr } = await admin
+    .from("goods_receipts")
+    .select("status")
+    .eq("id", receiptId)
+    .maybeSingle();
+  if (recErr) {
+    res.status(500).json({ error: recErr.message });
+    return;
+  }
+  if (!receipt) {
+    res.status(404).json({ error: "Goods receipt not found" });
+    return;
+  }
+  if (receipt.status !== "draft") {
+    res.status(400).json({ error: "Receipt is not in draft status" });
+    return;
+  }
 
-  const { error } = await (admin as any).from("goods_receipt_lines").delete().eq("id", lineId);
-  if (error) return res.status(400).json({ error: error.message });
-  return res.json({ success: true });
+  const { data: deleted, error } = await admin
+    .from("goods_receipt_lines")
+    .delete()
+    .eq("id", lineId)
+    .eq("receipt_id", receiptId)
+    .select("id");
+  if (error) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
+  if (!deleted || deleted.length === 0) {
+    res.status(404).json({ error: "Receipt line not found" });
+    return;
+  }
+  res.json({ success: true });
 });
 
 export default router;
