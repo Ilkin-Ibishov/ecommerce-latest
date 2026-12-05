@@ -37,6 +37,7 @@ export default function AdminProductsPage() {
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
 
@@ -123,12 +124,22 @@ export default function AdminProductsPage() {
   // Bulk actions
   const handleBulkFlag = async (field: string, value: boolean) => {
     const ids = [...selected];
-    await adminFetch(apiUrl("/admin/products/bulk-flag"), {
-      method: "PATCH",
-      body: JSON.stringify({ ids, field, value }),
-    });
-    setProducts((prev) => prev.map((p) => selected.has(p.id) ? { ...p, [field]: value } : p));
-    setSelected(new Set());
+    setActionError(null);
+    try {
+      const res = await adminFetch(apiUrl("/admin/products/bulk-flag"), {
+        method: "PATCH",
+        body: JSON.stringify({ ids, field, value }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setActionError(data.error ?? `Failed to update products (${res.status})`);
+        return;
+      }
+      setProducts((prev) => prev.map((p) => selected.has(p.id) ? { ...p, [field]: value } : p));
+      setSelected(new Set());
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+    }
   };
 
   const handleBulkDelete = () => {
@@ -139,13 +150,42 @@ export default function AdminProductsPage() {
       message: t("Admin.Products.bulkDeleteMessage").replace("{count}", String(ids.length)),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
-        await adminFetch(apiUrl("/admin/products/bulk"), {
-          method: "DELETE",
-          body: JSON.stringify({ ids }),
-        });
-        setProducts((prev) => prev.filter((p) => !selected.has(p.id)));
-        setCount((c) => c - ids.length);
-        setSelected(new Set());
+        setActionError(null);
+        try {
+          const res = await adminFetch(apiUrl("/admin/products/bulk"), {
+            method: "DELETE",
+            body: JSON.stringify({ ids }),
+          });
+          const data = await res.json().catch(() => ({}));
+          const deletedIds: string[] = Array.isArray(data.deleted)
+            ? data.deleted
+            : res.ok
+              ? ids
+              : [];
+          const failedList: Array<{ id: string; error: string }> = Array.isArray(data.failed) ? data.failed : [];
+
+          if (deletedIds.length > 0) {
+            const deletedSet = new Set(deletedIds);
+            setProducts((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+            setCount((c) => Math.max(0, c - deletedSet.size));
+            setSelected((prev) => {
+              const next = new Set(prev);
+              for (const did of deletedSet) next.delete(did);
+              return next;
+            });
+          }
+
+          if (!res.ok || failedList.length > 0) {
+            setActionError(
+              data.error ??
+                (failedList.length > 0
+                  ? `${failedList.length} product(s) could not be deleted: ${failedList[0].error}`
+                  : `Failed to delete products (${res.status})`),
+            );
+          }
+        } catch (err) {
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        }
       },
     });
   };
@@ -157,17 +197,42 @@ export default function AdminProductsPage() {
       message: t("Admin.Products.deleteMessage"),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
-        await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
-        setProducts((prev) => prev.filter((p) => p.id !== id));
-        setCount((c) => c - 1);
+        setActionError(null);
+        try {
+          const res = await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            setActionError(data.error ?? `Failed to delete product (${res.status})`);
+            return;
+          }
+          setProducts((prev) => prev.filter((p) => p.id !== id));
+          setCount((c) => Math.max(0, c - 1));
+          setSelected((prev) => {
+            if (!prev.has(id)) return prev;
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+        } catch (err) {
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        }
       },
     });
   };
 
   const handleDuplicate = async (id: string) => {
-    const res = await adminFetch(apiUrl(`/admin/products/${id}/duplicate`), { method: "POST" });
-    const data = await res.json();
-    if (data.id) navigate(`/admin/products/${data.id}/edit`);
+    setActionError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/products/${id}/duplicate`), { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(data.error ?? `Failed to duplicate product (${res.status})`);
+        return;
+      }
+      if (data.id) navigate(`/admin/products/${data.id}/edit`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+    }
   };
 
   const setFlag = (flag: FlagFilter) => {
@@ -239,6 +304,15 @@ export default function AdminProductsPage() {
           <span>{loadError}</span>
           <button type="button" onClick={load} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
             {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline hover:no-underline shrink-0">
+            {t("Admin.Common.cancel")}
           </button>
         </div>
       )}

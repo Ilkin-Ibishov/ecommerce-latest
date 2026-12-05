@@ -444,3 +444,114 @@ describe("CAT-004 API: PATCH /admin/products/:id/stock refuses multi-variant pro
     );
   });
 });
+
+describe("CAT-005 API: product delete checks FK errors, 404, per-id bulk reporting, and audit", () => {
+  it("DELETE /admin/products/:id returns 409 and writes no audit row when FK 23503 blocks delete", async () => {
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") {
+          return {
+            delete: () => ({
+              eq: () => ({
+                select: async () => ({
+                  data: null,
+                  error: { code: "23503", message: "violates foreign key constraint stock_movements_variant_id_fkey" },
+                }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "DELETE",
+      path: "/admin/products/:id",
+      params: { id: "p-history" },
+    });
+
+    expect(res.status).toBe(409);
+    expect((res.body as { error: string }).error).toMatch(/stock or sales history/i);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("DELETE /admin/products/:id returns 404 when row does not exist and writes no audit row", async () => {
+    mocks.mockAdmin = {
+      from: () => ({
+        delete: () => ({
+          eq: () => ({
+            select: async () => ({ data: [], error: null }),
+          }),
+        }),
+      }),
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "DELETE",
+      path: "/admin/products/:id",
+      params: { id: "p-missing" },
+    });
+
+    expect(res.status).toBe(404);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("DELETE /admin/products/bulk reports per-id deleted and failed for mixed products and audits only deleted", async () => {
+    mocks.mockAdmin = {
+      from: () => ({
+        delete: () => ({
+          eq: (_col: string, id: string) => ({
+            select: async () => {
+              if (id === "p-history") {
+                return { data: null, error: { code: "23503", message: "FK violation" } };
+              }
+              return { data: [{ id }], error: null };
+            },
+          }),
+        }),
+      }),
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "DELETE",
+      path: "/admin/products/bulk",
+      body: { ids: ["p-ok", "p-history"] },
+    });
+
+    expect(res.status).toBe(207);
+    const body = res.body as { deleted: string[]; failed: Array<{ id: string }>; count: number };
+    expect(body.deleted).toEqual(["p-ok"]);
+    expect(body.count).toBe(1);
+    expect(body.failed.map((f) => f.id)).toEqual(["p-history"]);
+    expect(mocks.writeAuditSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "bulk_delete_products",
+        details: expect.objectContaining({ ids: ["p-ok"], failed_count: 1 }),
+      }),
+    );
+  });
+
+  it("DELETE /admin/products/bulk returns 409 and skips audit when all deletes are blocked", async () => {
+    mocks.mockAdmin = {
+      from: () => ({
+        delete: () => ({
+          eq: () => ({
+            select: async () => ({ data: null, error: { code: "23503", message: "FK violation" } }),
+          }),
+        }),
+      }),
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "DELETE",
+      path: "/admin/products/bulk",
+      body: { ids: ["p-1", "p-2"] },
+    });
+
+    expect(res.status).toBe(409);
+    expect((res.body as { deleted: string[]; count: number }).deleted).toEqual([]);
+    expect((res.body as { deleted: string[]; count: number }).count).toBe(0);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+});

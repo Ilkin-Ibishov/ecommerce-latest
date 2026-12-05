@@ -297,14 +297,76 @@ router.patch("/admin/products/bulk-flag", requireAdmin, async (req, res) => {
   return res.json({ success: true, count: ids.length });
 });
 
-// Bulk delete
-router.delete("/admin/products/bulk", requireAdmin, async (req, res) => {
+const BulkDeleteProductsSchema = z.object({
+  ids: z.array(z.string().min(1)).min(1),
+});
+
+// Bulk delete (CAT-005: check errors per id, report deleted & failed, audit only deleted)
+router.delete("/admin/products/bulk", requireAdmin, validate(BulkDeleteProductsSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const { ids } = req.body as { ids: string[] };
-  if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ error: "ids array required" });
-  await (ctx.admin as any).from("products").delete().in("id", ids);
-  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "bulk_delete_products", entityType: "product", entityId: null, details: { ids } });
-  return res.json({ success: true, count: ids.length });
+  const { ids } = req.validatedBody as z.infer<typeof BulkDeleteProductsSchema>;
+  const uniqueIds = [...new Set(ids)];
+
+  const deleted: string[] = [];
+  const failed: Array<{ id: string; error: string; code?: string }> = [];
+
+  for (const id of uniqueIds) {
+    const { data, error } = await ctx.admin
+      .from("products")
+      .delete()
+      .eq("id", id)
+      .select("id");
+
+    if (error) {
+      const msg =
+        error.code === "23503"
+          ? "Cannot delete product because it has stock or sales history"
+          : error.message;
+      failed.push({ id, error: msg, code: error.code });
+    } else if (!data || data.length === 0) {
+      failed.push({ id, error: "Product not found", code: "NOT_FOUND" });
+    } else {
+      deleted.push(id);
+    }
+  }
+
+  if (deleted.length > 0) {
+    writeAudit({
+      admin: ctx.admin,
+      req,
+      actorId: ctx.user.id,
+      action: "bulk_delete_products",
+      entityType: "product",
+      entityId: null,
+      details: { ids: deleted, failed_count: failed.length },
+    });
+  }
+
+  if (failed.length === 0) {
+    res.json({ success: true, count: deleted.length, deleted, failed: [] });
+    return;
+  }
+
+  if (deleted.length === 0) {
+    const hasFkConflict = failed.some((f) => f.code === "23503");
+    const allNotFound = failed.every((f) => f.code === "NOT_FOUND");
+    const status = hasFkConflict ? 409 : allNotFound ? 404 : 400;
+    res.status(status).json({
+      error: failed[0].error,
+      count: 0,
+      deleted: [],
+      failed,
+    });
+    return;
+  }
+
+  res.status(207).json({
+    success: false,
+    error: `${failed.length} product(s) could not be deleted: ${failed[0].error}`,
+    count: deleted.length,
+    deleted,
+    failed,
+  });
 });
 
 router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema), async (req, res) => {
@@ -380,12 +442,32 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   return res.json({ success: true });
 });
 
-router.delete("/admin/products/:id", requireAdmin, async (req, res) => {
+router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const { id } = req.params;
-  await (ctx.admin as any).from("products").delete().eq("id", id);
-  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_product", entityType: "product", entityId: id as string, details: {} });
-  return res.json({ success: true });
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const { data, error } = await ctx.admin
+    .from("products")
+    .delete()
+    .eq("id", rawId)
+    .select("id");
+
+  if (error) {
+    if (error.code === "23503") {
+      res.status(409).json({ error: "Cannot delete product because it has stock or sales history" });
+      return;
+    }
+    const status = error.code === "22P02" ? 400 : 500;
+    res.status(status).json({ error: error.message });
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+
+  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_product", entityType: "product", entityId: rawId, details: {} });
+  res.json({ success: true });
 });
 
 const UpdateProductPriceSchema = z.object({
