@@ -119,14 +119,14 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       setError(t("Admin.ProductForm.validationError")); return;
     }
     setSaving(true); setError("");
-    const body = {
+    const body: Record<string, unknown> = {
       sku: sku.trim() || null,
       slug, price, stock, sort_order: sortOrder,
       is_featured: isFeatured, is_on_sale: isOnSale, is_deal_of_day: isDeal,
       brand: brand.trim() || null,
       original_price: originalPrice > 0 ? originalPrice : null,
       translations: translations.filter((t) => t.title.trim()),
-      images,
+      ...(!productId ? { images } : {}),
       category_ids: categoryIds,
       specs: specs.filter((s) => s.key.trim() && s.value.trim()).map((s, i) => ({
         spec_key: s.key.trim(), spec_value: s.value.trim(), sort_order: i,

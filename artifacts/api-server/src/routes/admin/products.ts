@@ -429,8 +429,10 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   await (admin as any).from("product_translations").delete().eq("product_id", id);
   if (translations?.length) await (admin as any).from("product_translations").insert(translations.map((t: any) => ({ ...t, product_id: id })));
 
-  await (admin as any).from("product_images").delete().eq("product_id", id);
-  if (images?.length) await (admin as any).from("product_images").insert(images.map((img: any, i: number) => ({ product_id: id, url: img.url, alt_text: img.alt_text ?? null, sort_order: i })));
+  if (Object.prototype.hasOwnProperty.call(req.body, "images") && images !== undefined) {
+    await (admin as any).from("product_images").delete().eq("product_id", id);
+    if (images?.length) await (admin as any).from("product_images").insert(images.map((img: any, i: number) => ({ product_id: id, url: img.url, alt_text: img.alt_text ?? null, sort_order: i })));
+  }
 
   await (admin as any).from("product_categories").delete().eq("product_id", id);
   if (category_ids?.length) await (admin as any).from("product_categories").insert(category_ids.map((cat_id: string) => ({ product_id: id, category_id: cat_id })));

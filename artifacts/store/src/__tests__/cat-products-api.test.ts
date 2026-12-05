@@ -555,3 +555,68 @@ describe("CAT-005 API: product delete checks FK errors, 404, per-id bulk reporti
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("CAT-006 API: PATCH /admin/products/:id preserves product_images when images is omitted", () => {
+  it("does not delete or re-insert product_images when images key is absent from PATCH body", async () => {
+    const touchedTables: string[] = [];
+
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        touchedTables.push(table);
+        if (table === "product_images") {
+          throw new Error("product_images must not be touched when images is omitted");
+        }
+        if (table === "products") {
+          return {
+            update: () => ({
+              eq: () => ({
+                select: async () => ({ data: [{ id: "p-1" }], error: null }),
+              }),
+            }),
+          };
+        }
+        if (table === "product_variants") {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({ data: { id: "v-1" }, error: null }),
+                }),
+              }),
+            }),
+            update: () => ({
+              eq: async () => ({ error: null }),
+            }),
+          };
+        }
+        if (table === "variant_costs") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { variant_id: "v-1" }, error: null }),
+              }),
+            }),
+          };
+        }
+        return {
+          delete: () => ({ eq: async () => ({ error: null }) }),
+          insert: async () => ({ error: null }),
+        };
+      },
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "PATCH",
+      path: "/admin/products/:id",
+      params: { id: "p-1" },
+      body: {
+        slug: "sample",
+        price: 55,
+        translations: [{ lang_code: "az", title: "Updated Title" }],
+      },
+    });
+
+    expect(res.status).toBe(200);
+    expect(touchedTables).not.toContain("product_images");
+  });
+});
