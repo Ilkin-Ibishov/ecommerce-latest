@@ -620,3 +620,226 @@ describe("CAT-006 API: PATCH /admin/products/:id preserves product_images when i
     expect(touchedTables).not.toContain("product_images");
   });
 });
+
+describe("CAT-007 / API-006 / API-007: product write error checks, 404, pre-validation, and orphan cleanup", () => {
+  it("PATCH /admin/products/:id with invalid category_id returns 400 and leaves existing categories untouched", async () => {
+    const deletedTables: string[] = [];
+
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "categories") {
+          return {
+            select: () => ({
+              in: async () => ({ data: [], error: null }),
+            }),
+          };
+        }
+        return {
+          delete: () => {
+            deletedTables.push(table);
+            return { eq: async () => ({ error: null }) };
+          },
+          update: () => {
+            throw new Error(`Must not update ${table} when category_ids is invalid`);
+          },
+        };
+      },
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "PATCH",
+      path: "/admin/products/:id",
+      params: { id: "p-1" },
+      body: {
+        slug: "sample",
+        price: 55,
+        category_ids: ["not-a-uuid"],
+      },
+    });
+
+    expect(res.status).toBe(400);
+    expect(deletedTables).toEqual([]);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+
+    // Also verify valid UUID that does not exist in categories table
+    const resMissingCat = await invokeRoute(productsRouter, {
+      method: "PATCH",
+      path: "/admin/products/:id",
+      params: { id: "p-1" },
+      body: {
+        slug: "sample",
+        price: 55,
+        category_ids: ["11111111-1111-4111-8111-111111111111"],
+      },
+    });
+
+    expect(resMissingCat.status).toBe(400);
+    expect(deletedTables).toEqual([]);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("PATCH /admin/products/:id returns 404 when product id does not exist", async () => {
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") {
+          return {
+            update: () => ({
+              eq: () => ({
+                select: async () => ({ data: [], error: null }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table touched after 404: ${table}`);
+      },
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "PATCH",
+      path: "/admin/products/:id",
+      params: { id: "00000000-0000-4000-8000-000000000000" },
+      body: { slug: "missing", price: 10 },
+    });
+
+    expect(res.status).toBe(404);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("POST /admin/products returns non-2xx and deletes orphan product if default variant insert fails", async () => {
+    const deletedProductIds: string[] = [];
+
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") {
+          return {
+            insert: () => ({
+              select: () => ({
+                single: async () => ({ data: { id: "orphan-prod-1" }, error: null }),
+              }),
+            }),
+            delete: () => ({
+              eq: async (_col: string, id: string) => {
+                deletedProductIds.push(id);
+                return { error: null };
+              },
+            }),
+          };
+        }
+        if (table === "product_variants") {
+          return {
+            insert: () => ({
+              select: () => ({
+                single: async () => ({ data: null, error: { code: "23505", message: "duplicate sku" } }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "POST",
+      path: "/admin/products",
+      body: { slug: "new-prod", price: 25, initial_quantity: 5 },
+    });
+
+    expect(res.status).toBe(409);
+    expect(deletedProductIds).toEqual(["orphan-prod-1"]);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("PATCH /admin/products/bulk-flag returns error and skips audit when DB update fails", async () => {
+    mocks.mockAdmin = {
+      from: () => ({
+        update: () => ({
+          in: () => ({
+            select: async () => ({ data: null, error: { code: "22P02", message: "invalid input syntax for type uuid" } }),
+          }),
+        }),
+      }),
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "PATCH",
+      path: "/admin/products/bulk-flag",
+      body: { ids: ["bad-uuid"], field: "is_featured", value: true },
+    });
+
+    expect(res.status).toBe(400);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("POST /admin/products/:id/duplicate cleans up orphan duplicate when variant insert fails", async () => {
+    const deletedIds: string[] = [];
+
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "products") {
+          return {
+            select: () => ({
+              eq: () => ({
+                single: async () => ({
+                  data: {
+                    id: "src-1",
+                    slug: "src",
+                    sku: "SKU-1",
+                    price: 10,
+                    is_on_sale: false,
+                    sort_order: 0,
+                    brand: null,
+                    original_price: null,
+                    product_translations: [],
+                    product_images: [],
+                    product_categories: [],
+                  },
+                  error: null,
+                }),
+              }),
+            }),
+            insert: () => ({
+              select: () => ({
+                single: async () => ({ data: { id: "dup-orphan-1" }, error: null }),
+              }),
+            }),
+            delete: () => ({
+              eq: async (_col: string, id: string) => {
+                deletedIds.push(id);
+                return { error: null };
+              },
+            }),
+          };
+        }
+        if (table === "product_specs") {
+          return {
+            select: () => ({
+              eq: () => ({
+                order: async () => ({ data: [], error: null }),
+              }),
+            }),
+          };
+        }
+        if (table === "product_variants") {
+          return {
+            insert: () => ({
+              select: () => ({
+                single: async () => ({ data: null, error: { code: "23505", message: "duplicate sku" } }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "POST",
+      path: "/admin/products/:id/duplicate",
+      params: { id: "src-1" },
+    });
+
+    expect(res.status).toBe(409);
+    expect(deletedIds).toEqual(["dup-orphan-1"]);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+});

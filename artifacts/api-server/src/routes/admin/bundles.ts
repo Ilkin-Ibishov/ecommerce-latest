@@ -11,8 +11,26 @@ const router = Router();
 
 type Lines = { variant_id: string; quantity: number }[];
 
+async function validateLineVariants(req: Request, lines: Lines): Promise<string | null> {
+  const variantIds = [...new Set(lines.map((l) => l.variant_id))];
+  if (variantIds.length === 0) return null;
+  const { data: existing, error } = await req.admin!
+    .from("product_variants")
+    .select("id")
+    .in("id", variantIds);
+  if (error) return error.message;
+  const found = new Set((existing ?? []).map((v) => v.id));
+  const missing = variantIds.filter((vid) => !found.has(vid));
+  if (missing.length > 0) {
+    return `Unknown variant_id(s): ${missing.join(", ")}`;
+  }
+  return null;
+}
+
 async function replaceLines(req: Request, id: string, lines: Lines): Promise<string | null> {
   const admin = req.admin!;
+  const validationErr = await validateLineVariants(req, lines);
+  if (validationErr) return validationErr;
   const del = await admin.from("bundle_lines").delete().eq("bundle_id", id);
   if (del.error) return del.error.message;
   const ins = await admin.from("bundle_lines").insert(lines.map((l) => ({ bundle_id: id, ...l })));
@@ -38,6 +56,11 @@ router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Reques
     return;
   }
   const { lines, ...fields } = parsed.data;
+  const variantErr = await validateLineVariants(req, lines);
+  if (variantErr) {
+    res.status(400).json({ error: variantErr });
+    return;
+  }
   const { data, error } = await req.admin!.from("bundles")
     .insert({ ...fields, created_by: req.user!.id }).select("id").single();
   if (error || !data) {
@@ -46,6 +69,7 @@ router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Reques
   }
   const lineErr = await replaceLines(req, data.id, lines);
   if (lineErr) {
+    await req.admin!.from("bundles").delete().eq("id", data.id);
     res.status(400).json({ error: lineErr });
     return;
   }
@@ -59,8 +83,13 @@ router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Req
     res.status(400).json({ error: "Invalid bundle" });
     return;
   }
-  const id = String(req.params.id);
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { lines, ...fields } = parsed.data;
+  const variantErr = await validateLineVariants(req, lines);
+  if (variantErr) {
+    res.status(400).json({ error: variantErr });
+    return;
+  }
   const { data, error } = await req.admin!.from("bundles")
     .update({ ...fields, updated_at: new Date().toISOString() }).eq("id", id).select("id");
   if (error) {
@@ -82,11 +111,15 @@ router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Req
 
 // Deactivate rather than delete: past sales reference the bundle.
 router.delete("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
-  const id = String(req.params.id);
-  const { error } = await req.admin!.from("bundles")
-    .update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", id);
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const { data, error } = await req.admin!.from("bundles")
+    .update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", id).select("id");
   if (error) {
     res.status(400).json({ error: error.message });
+    return;
+  }
+  if (!data?.length) {
+    res.status(404).json({ error: "Bundle not found" });
     return;
   }
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "deactivate_bundle", entityType: "bundle", entityId: id, details: {} });
