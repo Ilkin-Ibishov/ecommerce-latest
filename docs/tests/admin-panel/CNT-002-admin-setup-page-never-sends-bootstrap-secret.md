@@ -1,6 +1,6 @@
 # CNT-002: First-admin setup page can never succeed: it does not send the bootstrap secret
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Admin setup (`/admin/setup`)
@@ -40,3 +40,11 @@ Either way, fix the stale comment at `bootstrap.ts:10`.
 ## Acceptance
 - With `BOOTSTRAP_SECRET` set and no admin present, the setup page creates the first admin end to end.
 - Errors shown on the page come from `t()`, not raw server strings like `Forbidden` / `invalid_phone`.
+
+## Resolution
+- **Commit:** `6b7b6d7`
+- **Choice:** Option (a) — `docs/tasks/store-provisioning.md` is deferred and `AdminLayout.tsx` (owned by SHL) links to `/admin/setup` when bootstrap is available, so we added a user-entered secret input to `AdminSetupPage.tsx` without ever hardcoding a secret or touching `.env`.
+- **Changes:**
+  - `artifacts/store/src/pages/admin/AdminSetupPage.tsx`: added a required password input (`name="secret"`) with show/hide toggle and proper `<label htmlFor>` associations, sent `{ phone, name, secret }` to `POST /bootstrap/admin`, and routed all server/network error responses through `bootstrapErrorKey()` + `t()` so raw server strings are never displayed. Reused existing i18n keys (`Admin.Coupons.labelCode`, `Auth.enterCode`, `Admin.Counter.notAllowed`, `Admin.Users.error.*`, `Admin.Setup.*`) without modifying locale files (Wave 2 i18n can add dedicated `Admin.Setup.secretLabel` if desired).
+  - `artifacts/api-server/src/routes/bootstrap.ts`: fixed the stale comment at line 10, added Zod `.safeParse()` body validation, accepted `x-bootstrap-secret` header fallback when `body.secret` is omitted, removed `as any` casts, and replaced raw DB error strings with structured `req.log.error` + error codes (`bootstrap_disabled`, `bootstrap_check_failed`, `bootstrap_status_failed`).
+- **Tests:** `artifacts/store/src/__tests__/cnt-002-admin-setup.test.ts` (4 tests) and `artifacts/store/src/__tests__/cnt-002-bootstrap-route.test.ts` (4 tests).

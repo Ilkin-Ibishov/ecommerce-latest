@@ -1,6 +1,6 @@
 # CNT-001: Logo/favicon upload buffers any-size file in memory before the admin check
 
-Status: open
+Status: fixed
 Severity: high
 Type: security
 Area: Settings API (`/site-settings/upload/*`)
@@ -36,3 +36,8 @@ are the reference).
 - An unauthenticated multipart POST to `/api/site-settings/upload/logo` gets 403 before the body is buffered.
 - An admin upload over the size limit gets 413/400, not a 500 or an OOM.
 - A unit/integration test covers the 403-before-parse order for both routes.
+
+## Resolution
+- **Commit:** `93eba97`
+- **Changes:** Moved `requireAdmin` ahead of multer on `POST /site-settings/upload/logo` and `POST /site-settings/upload/favicon` in `artifacts/api-server/src/routes/site-settings.ts`, added category-specific multer `limits` (`2 MB` logo, `512 KB` favicon, `files: 1`) matching `asset-uploader.ts`, and wrapped `multer.MulterError` handling so oversized uploads return `413` (and malformed multipart errors return `400`) instead of `500`.
+- **Tests:** `artifacts/store/src/__tests__/cnt-001-site-settings-upload.test.ts` (6 tests covering 403-before-buffering on oversized unauthenticated logo/favicon POSTs, 413 on oversized admin logo/favicon uploads, 415 on non-image payloads, and 200 on valid PNG upload).
