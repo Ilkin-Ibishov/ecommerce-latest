@@ -150,8 +150,8 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
 });
 
 // ─── Sign Out ─────────────────────────────────────────────────────────────────
-router.post("/auth/signout", (_req, res) => {
-  return res.json({ success: true });
+router.post("/auth/signout", (_req, res): void => {
+  res.json({ success: true });
 });
 
 export default router;

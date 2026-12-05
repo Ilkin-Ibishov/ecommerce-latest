@@ -1,21 +1,45 @@
 import type { Request, Response, NextFunction } from "express";
-import { requireAdmin as resolveAdmin } from "../lib/supabase";
+import { getAdminSupabase, getSupabase } from "../lib/supabase";
 
-// requireAdmin: reproduces the prior inline outcome — 403 when the request does
-// not resolve to an admin context. Reuses the existing admin-resolution logic in
-// lib/supabase.ts (aliased as `resolveAdmin`) to avoid a naming clash and keep
-// behavior identical to the current inline `requireAdmin(req)` checks.
+/**
+ * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"`.
+ * - Missing or invalid/expired token → 401 (aligns with requireStaffOrAdmin; SHL-007)
+ * - Valid token for a non-admin user → 403 Forbidden
+ */
 export async function requireAdmin(
   req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const ctx = await resolveAdmin(req); // same logic as today's requireAdmin(req)
-  if (!ctx) {
-    res.status(403).json({ error: "Forbidden" }); // IDENTICAL to prior inline check
+  const rawAuth = req.headers.authorization;
+  const token =
+    typeof rawAuth === "string" && rawAuth.startsWith("Bearer ")
+      ? rawAuth.slice(7).trim()
+      : "";
+  if (!token) {
+    res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  req.user = ctx.user;
-  req.admin = ctx.admin;
+
+  const { data: { user } } = await getSupabase(token).auth.getUser();
+  if (!user) {
+    res.status(401).json({ error: "Invalid token" });
+    return;
+  }
+
+  const admin = getAdminSupabase();
+  const { data: profile, error: profileError } = await admin
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError || profile?.role !== "admin") {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  req.user = user;
+  req.admin = admin;
   next();
 }

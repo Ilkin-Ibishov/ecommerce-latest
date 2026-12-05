@@ -2,22 +2,20 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import type { Request, Response, NextFunction } from "express";
 
 // Mock the Supabase lib that both middlewares depend on.
-// - requireAdmin.ts imports `requireAdmin as resolveAdmin` from ../lib/supabase
+// - requireAdmin.ts imports `getSupabase` and `getAdminSupabase` from ../lib/supabase
 // - requireUser.ts imports `getSupabase` from ../lib/supabase
 // The mock path resolves to the same module the middleware sources import.
 vi.mock("../src/lib/supabase", () => ({
-  requireAdmin: vi.fn(),
   getSupabase: vi.fn(),
+  getAdminSupabase: vi.fn(),
 }));
 
 import * as supabaseLib from "../src/lib/supabase";
 import { requireAdmin } from "../src/middlewares/requireAdmin";
 import { requireUser } from "../src/middlewares/requireUser";
 
-// Reference to the mocked lib `requireAdmin` (aliased `resolveAdmin` inside the
-// middleware) and the mocked `getSupabase` factory.
-const mockedResolveAdmin = vi.mocked(supabaseLib.requireAdmin);
 const mockedGetSupabase = vi.mocked(supabaseLib.getSupabase);
+const mockedGetAdminSupabase = vi.mocked(supabaseLib.getAdminSupabase);
 
 // --- Fake req/res/next factories -------------------------------------------
 
@@ -51,11 +49,35 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("requireAdmin middleware (R3.7)", () => {
+describe("requireAdmin middleware (R3.7, SHL-007)", () => {
+  function mockAdminAuth(user: unknown, role: string | null = null) {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user } }),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+    const fakeAdminClient = {
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            single: vi.fn().mockResolvedValue({
+              data: role ? { role } : null,
+              error: null,
+            }),
+          })),
+        })),
+      })),
+    };
+    mockedGetAdminSupabase.mockReturnValueOnce(
+      fakeAdminClient as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>,
+    );
+    return fakeAdminClient;
+  }
+
   it("valid admin credential: attaches req.user + req.admin and calls next()", async () => {
-    const fakeUser = { id: "admin-1", role: "admin" };
-    const fakeAdminClient = { from: vi.fn() };
-    mockedResolveAdmin.mockResolvedValueOnce({ user: fakeUser, admin: fakeAdminClient });
+    const fakeUser = { id: "admin-1" };
+    const fakeAdminClient = mockAdminAuth(fakeUser, "admin");
 
     const req = createReq({ authorization: "Bearer valid-admin-token" });
     const res = createRes();
@@ -70,11 +92,10 @@ describe("requireAdmin middleware (R3.7)", () => {
     expect(res.json).not.toHaveBeenCalled();
   });
 
-  it("invalid credential (non-admin token): responds 403 { error: 'Forbidden' } and does not call next()", async () => {
-    // resolveAdmin returns null when the token does not resolve to an admin.
-    mockedResolveAdmin.mockResolvedValueOnce(null);
+  it("valid customer token (non-admin role): responds 403 { error: 'Forbidden' } and does not call next()", async () => {
+    mockAdminAuth({ id: "customer-1" }, "customer");
 
-    const req = createReq({ authorization: "Bearer not-an-admin-token" });
+    const req = createReq({ authorization: "Bearer customer-token" });
     const res = createRes();
     const next = createNext();
 
@@ -85,19 +106,48 @@ describe("requireAdmin middleware (R3.7)", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it("missing credential (no Authorization header): responds 403 { error: 'Forbidden' } and does not call next()", async () => {
-    // With no token, the underlying admin resolution yields null.
-    mockedResolveAdmin.mockResolvedValueOnce(null);
+  it("invalid/expired token (no user resolved): responds 401 { error: 'Invalid token' } and does not call next()", async () => {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
 
+    const req = createReq({ authorization: "Bearer expired-token" });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ error: "Invalid token" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("missing credential (no Authorization header): responds 401 { error: 'Unauthorized' } and does not call next()", async () => {
     const req = createReq({});
     const res = createRes();
     const next = createNext();
 
     await requireAdmin(req, res, next);
 
-    expect(res.status).toHaveBeenCalledWith(403);
-    expect(res.json).toHaveBeenCalledWith({ error: "Forbidden" });
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ error: "Unauthorized" });
     expect(next).not.toHaveBeenCalled();
+    expect(mockedGetSupabase).not.toHaveBeenCalled();
+  });
+
+  it("empty Bearer token ('Bearer '): responds 401 { error: 'Unauthorized' } and does not call next()", async () => {
+    const req = createReq({ authorization: "Bearer " });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ error: "Unauthorized" });
+    expect(next).not.toHaveBeenCalled();
+    expect(mockedGetSupabase).not.toHaveBeenCalled();
   });
 });
 
