@@ -1,16 +1,31 @@
 import { Router } from "express";
 import { timingSafeEqual } from "crypto";
+import { z } from "zod";
 import { getAdminSupabase } from "../lib/supabase";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../lib/otp";
 
 const router = Router();
 
+const BootstrapAdminBodySchema = z.object({
+  phone: z.string().optional(),
+  name: z.string().optional(),
+  secret: z.string().optional(),
+});
+
 // POST /bootstrap/admin
 // Creates the very first admin account. Disabled once any admin exists.
-// In production, also requires BOOTSTRAP_SECRET env var to match body.secret.
+// Always requires BOOTSTRAP_SECRET env var to match body.secret (or x-bootstrap-secret header)
+// and fails closed when BOOTSTRAP_SECRET is unset.
 router.post("/bootstrap/admin", async (req, res): Promise<void> => {
   const admin = getAdminSupabase();
-  const { phone, name, secret } = req.body as { phone?: string; name?: string; secret?: string };
+  const parsed = BootstrapAdminBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid_request" });
+    return;
+  }
+  const { phone, name } = parsed.data;
+  const headerSecret = req.headers["x-bootstrap-secret"];
+  const secret = parsed.data.secret ?? (typeof headerSecret === "string" ? headerSecret : undefined);
 
   // Fail-closed: if secret is not configured, reject all attempts
   const bootstrapSecret = process.env.BOOTSTRAP_SECRET;
@@ -37,19 +52,20 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
   }
 
   // Safety check: refuse if any admin already exists
-  const { data: existing, error: checkErr } = await (admin as any)
+  const { data: existing, error: checkErr } = await admin
     .from("users")
     .select("id")
     .eq("role", "admin")
     .limit(1);
 
   if (checkErr) {
-    res.status(500).json({ error: checkErr.message });
+    req.log.error({ error: checkErr }, "Failed to check existing admins during bootstrap");
+    res.status(500).json({ error: "bootstrap_check_failed" });
     return;
   }
 
   if (existing && existing.length > 0) {
-    res.status(403).json({ error: "An admin already exists. Bootstrap is disabled." });
+    res.status(403).json({ error: "bootstrap_disabled" });
     return;
   }
 
@@ -105,16 +121,17 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
 });
 
 // GET /bootstrap/status — returns whether bootstrap is still available
-router.get("/bootstrap/status", async (_req, res): Promise<void> => {
+router.get("/bootstrap/status", async (req, res): Promise<void> => {
   const admin = getAdminSupabase();
-  const { data, error } = await (admin as any)
+  const { data, error } = await admin
     .from("users")
     .select("id")
     .eq("role", "admin")
     .limit(1);
 
   if (error) {
-    res.status(500).json({ error: error.message });
+    req.log.error({ error }, "Failed to check bootstrap status");
+    res.status(500).json({ error: "bootstrap_status_failed" });
     return;
   }
   res.json({ available: !data || data.length === 0 });

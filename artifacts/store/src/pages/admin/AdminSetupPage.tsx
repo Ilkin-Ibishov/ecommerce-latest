@@ -1,20 +1,37 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { ShieldCheck, Loader2 } from "lucide-react";
+import { ShieldCheck, Loader2, Eye, EyeOff } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
+import type { MessageKey } from "@/lib/i18n/messages";
+
+export function bootstrapErrorKey(error: unknown, status?: number): MessageKey {
+  if (typeof error === "string") {
+    if (error === "invalid_phone") return "Admin.Users.error.invalid_phone";
+    if (error === "phone_reserved") return "Admin.Users.error.phone_reserved";
+    if (error === "phone is required" || error === "phone_required") return "Checkout.fieldRequired";
+    if (error === "bootstrap_disabled" || error === "An admin already exists. Bootstrap is disabled.") {
+      return "Admin.Setup.description";
+    }
+    if (error === "Forbidden" || error === "forbidden") return "Admin.Counter.notAllowed";
+  }
+  if (status === 403) return "Admin.Counter.notAllowed";
+  return "Admin.Setup.errorFallback";
+}
 
 export default function AdminSetupPage() {
   const [, navigate] = useLocation();
   const { t } = useI18n();
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
+  const [secret, setSecret] = useState("");
+  const [showSecret, setShowSecret] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone.trim()) return;
+    if (!phone.trim() || !secret.trim()) return;
     setStatus("loading");
     setMessage("");
 
@@ -22,21 +39,25 @@ export default function AdminSetupPage() {
       const res = await fetch(apiUrl("/bootstrap/admin"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: phone.trim(), name: name.trim() }),
+        body: JSON.stringify({
+          phone: phone.trim(),
+          name: name.trim(),
+          secret: secret.trim(),
+        }),
       });
-      const data = await res.json();
+      const data = (await res.json().catch(() => ({}))) as { error?: unknown };
 
       if (!res.ok) {
         setStatus("error");
-        setMessage(data.error ?? t("Admin.Setup.errorFallback"));
+        setMessage(t(bootstrapErrorKey(data.error, res.status)));
         return;
       }
 
       setStatus("done");
-      setMessage(data.message ?? t("Admin.Setup.successFallback"));
-    } catch (err: any) {
+      setMessage(t("Admin.Setup.successFallback"));
+    } catch {
       setStatus("error");
-      setMessage(err.message ?? t("Admin.Setup.networkError"));
+      setMessage(t("Admin.Setup.networkError"));
     }
   };
 
@@ -61,13 +82,17 @@ export default function AdminSetupPage() {
 
           {status === "done" ? (
             <div className="space-y-4">
-              <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 text-sm text-green-400">
+              <div
+                role="status"
+                className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 text-sm text-green-400"
+              >
                 {message}
               </div>
               <p className="text-sm text-muted-foreground text-center">
                 {t("Admin.Setup.successInstruction")}
               </p>
               <button
+                type="button"
                 onClick={handleSignIn}
                 className="w-full py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
               >
@@ -77,26 +102,35 @@ export default function AdminSetupPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">
-                  {t("Admin.Setup.phoneLabel")} <span className="text-red-400">*</span>
+                <label htmlFor="setup-phone" className="block text-xs text-muted-foreground mb-1.5">
+                  {t("Admin.Setup.phoneLabel")} <span className="text-red-400" aria-hidden="true">*</span>
                 </label>
                 <input
+                  id="setup-phone"
+                  name="phone"
                   type="tel"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+994501234567"
+                  aria-describedby="setup-phone-hint"
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 />
-                <p className="text-xs text-muted-foreground mt-1">{t("Admin.Setup.phoneHint")}</p>
+                <p id="setup-phone-hint" className="text-xs text-muted-foreground mt-1">
+                  {t("Admin.Setup.phoneHint")}
+                </p>
               </div>
 
               <div>
-                <label className="block text-xs text-muted-foreground mb-1.5">
+                <label htmlFor="setup-name" className="block text-xs text-muted-foreground mb-1.5">
                   {t("Admin.Setup.nameLabel")}
                 </label>
                 <input
+                  id="setup-name"
+                  name="name"
                   type="text"
+                  autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("Admin.Setup.namePlaceholder")}
@@ -104,15 +138,49 @@ export default function AdminSetupPage() {
                 />
               </div>
 
+              <div>
+                <label htmlFor="setup-secret" className="block text-xs text-muted-foreground mb-1.5">
+                  {t("Admin.Coupons.labelCode")} <span className="text-red-400" aria-hidden="true">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    id="setup-secret"
+                    name="secret"
+                    type={showSecret ? "text" : "password"}
+                    autoComplete="one-time-code"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={secret}
+                    onChange={(e) => setSecret(e.target.value)}
+                    placeholder={t("Auth.enterCode")}
+                    required
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecret((prev) => !prev)}
+                    aria-pressed={showSecret}
+                    aria-label={t("Admin.Coupons.labelCode")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground transition"
+                  >
+                    {showSecret ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
               {status === "error" && (
-                <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-sm text-red-400">
+                <div
+                  role="alert"
+                  className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-sm text-red-400"
+                >
                   {message}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={status === "loading" || !phone.trim()}
+                disabled={status === "loading"}
                 className="w-full py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {status === "loading" ? (

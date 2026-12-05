@@ -1,0 +1,141 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { createRequire } from "node:module";
+import type { Request, Response, NextFunction } from "express";
+
+const h = vi.hoisted(() => ({
+  existingAdmins: [] as Array<{ id: string }>,
+  createdUserId: "00000000-0000-4000-8000-000000000099",
+  roleRpcCalls: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock("../../../api-server/src/lib/supabase", () => ({
+  getAdminSupabase: () => ({
+    from: (table: string) => {
+      if (table !== "users") return {};
+      return {
+        select: () => ({
+          eq: () => ({
+            limit: async () => ({ data: h.existingAdmins, error: null }),
+          }),
+        }),
+        upsert: async () => ({ error: null }),
+      };
+    },
+    auth: {
+      admin: {
+        createUser: async () => ({ data: { user: { id: h.createdUserId } }, error: null }),
+      },
+    },
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      if (fn === "set_user_role") {
+        h.roleRpcCalls.push(args);
+      }
+      return { data: null, error: null };
+    },
+  }),
+}));
+
+vi.mock("../../../api-server/src/lib/logger", () => ({
+  logger: { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} },
+}));
+
+let server: Server;
+let baseUrl: string;
+let savedSecret: string | undefined;
+
+beforeAll(async () => {
+  savedSecret = process.env.BOOTSTRAP_SECRET;
+  const apiRequire = createRequire(new URL("../../../api-server/package.json", import.meta.url));
+  const express = apiRequire("express") as typeof import("express");
+  const bootstrapRouter = (await import("../../../api-server/src/routes/bootstrap")).default;
+
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => {
+    (req as unknown as { log: Record<string, () => void> }).log = {
+      error: () => {},
+      warn: () => {},
+      info: () => {},
+      debug: () => {},
+    };
+    next();
+  });
+  app.use("/api", bootstrapRouter);
+  app.use((_err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    res.status(500).json({ error: "Internal server error" });
+  });
+
+  await new Promise<void>((resolve) => {
+    server = app.listen(0, () => resolve());
+  });
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterAll(async () => {
+  if (savedSecret === undefined) delete process.env.BOOTSTRAP_SECRET;
+  else process.env.BOOTSTRAP_SECRET = savedSecret;
+  if (server) {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+beforeEach(() => {
+  h.existingAdmins = [];
+  h.roleRpcCalls = [];
+  delete process.env.BOOTSTRAP_SECRET;
+});
+
+describe("CNT-002: POST /api/bootstrap/admin secret verification", () => {
+  it("fails closed with 403 when BOOTSTRAP_SECRET is unset", async () => {
+    const res = await fetch(`${baseUrl}/api/bootstrap/admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: "+994501234567", name: "Owner", secret: "anything" }),
+    });
+    expect(res.status).toBe(403);
+    expect(h.roleRpcCalls).toHaveLength(0);
+  });
+
+  it("rejects wrong secret with 403", async () => {
+    process.env.BOOTSTRAP_SECRET = "expected-bootstrap-token";
+    const res = await fetch(`${baseUrl}/api/bootstrap/admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: "+994501234567", name: "Owner", secret: "wrong-token" }),
+    });
+    expect(res.status).toBe(403);
+    expect(h.roleRpcCalls).toHaveLength(0);
+  });
+
+  it("creates the first admin when body.secret matches BOOTSTRAP_SECRET", async () => {
+    process.env.BOOTSTRAP_SECRET = "expected-bootstrap-token";
+    const res = await fetch(`${baseUrl}/api/bootstrap/admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        phone: "+994501234567",
+        name: "Owner",
+        secret: "expected-bootstrap-token",
+      }),
+    });
+    expect(res.status).toBe(200);
+    expect(h.roleRpcCalls).toHaveLength(1);
+    expect(h.roleRpcCalls[0]).toMatchObject({ p_role: "admin", p_user: h.createdUserId });
+  });
+
+  it("also accepts x-bootstrap-secret header when body.secret is omitted", async () => {
+    process.env.BOOTSTRAP_SECRET = "header-bootstrap-token";
+    const res = await fetch(`${baseUrl}/api/bootstrap/admin`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-bootstrap-secret": "header-bootstrap-token",
+      },
+      body: JSON.stringify({ phone: "+994501234567", name: "Owner" }),
+    });
+    expect(res.status).toBe(200);
+    expect(h.roleRpcCalls).toHaveLength(1);
+  });
+});
