@@ -1,5 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
+import { z } from "zod";
 import { getAdminSupabase } from "../../lib/supabase";
 import { detectMimeType } from "../../lib/asset-uploader";
 import { requireAdmin } from "../../middlewares/requireAdmin";
@@ -220,6 +221,56 @@ router.delete("/admin/products/:id", requireAdmin, async (req, res) => {
   await (ctx.admin as any).from("products").delete().eq("id", id);
   writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_product", entityType: "product", entityId: id as string, details: {} });
   return res.json({ success: true });
+});
+
+const UpdateProductPriceSchema = z.object({
+  price: z.number().finite().min(0).max(9999999),
+});
+
+router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPriceSchema), async (req, res): Promise<void> => {
+  const ctx = { admin: req.admin!, user: req.user! };
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const { price } = req.validatedBody as z.infer<typeof UpdateProductPriceSchema>;
+
+  const { data: updated, error: prodErr } = await ctx.admin
+    .from("products")
+    .update({ price })
+    .eq("id", rawId)
+    .select("id");
+
+  if (prodErr) {
+    const status = prodErr.code === "22P02" ? 400 : 500;
+    res.status(status).json({ error: prodErr.message });
+    return;
+  }
+
+  if (!updated || updated.length === 0) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+
+  const { error: varErr } = await ctx.admin
+    .from("product_variants")
+    .update({ price })
+    .eq("product_id", rawId)
+    .eq("is_default", true);
+
+  if (varErr) {
+    res.status(500).json({ error: varErr.message });
+    return;
+  }
+
+  writeAudit({
+    admin: ctx.admin,
+    req,
+    actorId: ctx.user.id,
+    action: "update_product_price",
+    entityType: "product",
+    entityId: rawId,
+    details: { price },
+  });
+
+  res.json({ success: true, price });
 });
 
 // Task 10 — Quick stock adjustment via locked set_product_stock_safe RPC (F1)

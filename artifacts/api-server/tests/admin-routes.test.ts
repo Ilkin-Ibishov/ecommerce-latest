@@ -65,6 +65,7 @@ const EXPECTED_ROUTES = [
   "DELETE /admin/products/bulk",
   "PATCH /admin/products/:id",
   "DELETE /admin/products/:id",
+  "PATCH /admin/products/:id/price",
   "PATCH /admin/products/:id/stock",
   "POST /admin/products/:id/duplicate",
   // banners.ts

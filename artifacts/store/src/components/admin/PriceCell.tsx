@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 
@@ -12,44 +12,90 @@ export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) 
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(initialPrice));
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const savingRef = useRef(false);
 
   const save = async () => {
+    if (savingRef.current) return;
     const newPrice = parseFloat(value);
     if (isNaN(newPrice) || newPrice < 0 || newPrice === initialPrice) {
-      setValue(String(initialPrice)); setEditing(false); return;
+      setValue(String(initialPrice));
+      setEditing(false);
+      return;
     }
+    savingRef.current = true;
     setSaving(true);
-    await adminFetch(apiUrl(`/admin/products/${productId}`), {
-      method: "PATCH",
-      body: JSON.stringify({ price: newPrice }),
-    });
-    setSaving(false); setEditing(false);
-    onSaved(productId, newPrice);
+    setError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/products/${productId}/price`), {
+        method: "PATCH",
+        body: JSON.stringify({ price: newPrice }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? `Failed to update price (${res.status})`);
+      }
+      setEditing(false);
+      onSaved(productId, newPrice);
+    } catch (err) {
+      setValue(String(initialPrice));
+      setEditing(false);
+      setError(err instanceof Error ? err.message : "Failed to update price");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   if (editing) {
     return (
-      <input
-        type="number" min={0} step="0.01" value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={save}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") save();
-          if (e.key === "Escape") { setValue(String(initialPrice)); setEditing(false); }
-        }}
-        className="w-20 px-2 py-1 rounded border border-primary bg-background text-sm text-right focus:outline-none"
-        autoFocus
-      />
+      <div className="flex flex-col items-end gap-1">
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          value={value}
+          aria-invalid={error ? "true" : "false"}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={save}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+              save();
+            }
+            if (e.key === "Escape") {
+              setValue(String(initialPrice));
+              setError(null);
+              setEditing(false);
+            }
+          }}
+          className="w-20 px-2 py-1 rounded border border-primary bg-background text-sm text-right focus:outline-none"
+          autoFocus
+        />
+      </div>
     );
   }
 
   return (
-    <button
-      onClick={() => { setValue(String(initialPrice)); setEditing(true); }}
-      title="Click to edit price"
-      className="font-medium hover:underline cursor-text text-right w-full block"
-    >
-      {saving ? "…" : `${initialPrice.toFixed(2)}`}
-    </button>
+    <div className="flex flex-col items-end">
+      <button
+        type="button"
+        onClick={() => {
+          setValue(String(initialPrice));
+          setError(null);
+          setEditing(true);
+        }}
+        title="Click to edit price"
+        className="font-medium hover:underline cursor-text text-right w-full block"
+      >
+        {saving ? "…" : `${initialPrice.toFixed(2)}`}
+      </button>
+      {error && (
+        <span role="alert" className="text-[11px] text-destructive mt-0.5 text-right">
+          {error}
+        </span>
+      )}
+    </div>
   );
 }
