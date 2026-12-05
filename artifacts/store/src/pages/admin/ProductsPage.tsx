@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearch, useLocation } from "wouter";
 import { Plus, Pencil, Trash2, Copy } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -33,11 +32,11 @@ export default function AdminProductsPage() {
   const sortField = params.get("sort") ?? "sort_order";
   const sortDir = (params.get("dir") ?? "asc") as "asc" | "desc";
   const categoryFilter = params.get("cat") ?? "";
-  const offset = (page - 1) * PAGE_SIZE;
 
   const [products, setProducts] = useState<any[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
 
@@ -86,81 +85,33 @@ export default function AdminProductsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const supabase = createClient();
+    setLoadError(null);
+    const qs = new URLSearchParams({
+      page: String(page),
+      pageSize: String(PAGE_SIZE),
+      sort: sortField,
+      dir: sortDir,
+    });
+    if (searchQuery.trim()) qs.set("q", searchQuery.trim());
+    if (flagFilter) qs.set("flag", flagFilter);
+    if (categoryFilter) qs.set("cat", categoryFilter);
 
-    // Build select string - include sku and attempt product_categories join
-    let selectStr = "id, slug, sku, price, stock, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id)";
-
-    let query = (supabase as any)
-      .from("products")
-      .select(selectStr, { count: "exact" });
-
-    // Apply sorting: server-side for price, stock, sort_order
-    if (sortField === "price" || sortField === "stock" || sortField === "sort_order") {
-      query = query.order(sortField, { ascending: sortDir === "asc" });
-    } else {
-      // For "name" sort, we still need some server order, sort by sort_order, then sort client-side after fetch
-      query = query.order("sort_order", { ascending: true });
+    try {
+      const res = await adminFetch(apiUrl(`/admin/products?${qs.toString()}`));
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? `Failed to load products (${res.status})`);
+      }
+      const data = await res.json();
+      setProducts(data.products ?? []);
+      setCount(typeof data.total === "number" ? data.total : (data.products?.length ?? 0));
+      setSelected(new Set());
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+    } finally {
+      setLoading(false);
     }
-
-    query = query.range(offset, offset + PAGE_SIZE - 1);
-
-    // Full-text search on search_text column (task 5.1)
-    if (searchQuery.trim()) query = query.ilike("search_text", `%${searchQuery.trim()}%`);
-
-    // Flag filters
-    if (flagFilter === "featured") query = query.eq("is_featured", true);
-    else if (flagFilter === "sale") query = query.eq("is_on_sale", true);
-    else if (flagFilter === "deal") query = query.eq("is_deal_of_day", true);
-    else if (flagFilter === "low_stock") query = query.gt("stock", 0).lt("stock", 10);
-    else if (flagFilter === "out_of_stock") query = query.eq("stock", 0);
-
-    const { data, count: total, error } = await query;
-
-    let results = data ?? [];
-
-    // If product_categories join failed, strip that field gracefully
-    if (error && error.message?.includes("product_categories")) {
-      // Retry without the join
-      const fallbackQuery = (supabase as any)
-        .from("products")
-        .select("id, slug, sku, price, stock, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title)", { count: "exact" })
-        .order(sortField === "price" || sortField === "stock" || sortField === "sort_order" ? sortField : "sort_order", { ascending: sortDir === "asc" })
-        .range(offset, offset + PAGE_SIZE - 1);
-      if (searchQuery.trim()) fallbackQuery.ilike("search_text", `%${searchQuery.trim()}%`);
-      if (flagFilter === "featured") fallbackQuery.eq("is_featured", true);
-      else if (flagFilter === "sale") fallbackQuery.eq("is_on_sale", true);
-      else if (flagFilter === "deal") fallbackQuery.eq("is_deal_of_day", true);
-      else if (flagFilter === "low_stock") fallbackQuery.gt("stock", 0).lt("stock", 10);
-      else if (flagFilter === "out_of_stock") fallbackQuery.eq("stock", 0);
-      const fallback = await fallbackQuery;
-      results = fallback.data ?? [];
-      setCount(fallback.count ?? 0);
-    } else {
-      setCount(total ?? 0);
-    }
-
-    // Client-side category filter if needed
-    if (categoryFilter && results.length > 0) {
-      results = results.filter((p: any) =>
-        p.product_categories?.some((pc: any) => pc.category_id === categoryFilter)
-      );
-    }
-
-    // Client-side sort for "name" column (title comes from translations join)
-    if (sortField === "name") {
-      results = [...results].sort((a: any, b: any) => {
-        const aTitle = a.product_translations?.find((t: any) => t.lang_code === "az")?.title ?? "";
-        const bTitle = b.product_translations?.find((t: any) => t.lang_code === "az")?.title ?? "";
-        const cmp = aTitle.localeCompare(bTitle);
-        return sortDir === "asc" ? cmp : -cmp;
-      });
-    }
-
-    setProducts(results);
-    setSelected(new Set());
-    setLoading(false);
-  }, [page, searchQuery, flagFilter, sortField, sortDir, categoryFilter]);
+  }, [page, searchQuery, flagFilter, sortField, sortDir, categoryFilter, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -283,6 +234,15 @@ export default function AdminProductsPage() {
         onClear={() => setSelected(new Set())}
       />
 
+      {loadError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{loadError}</span>
+          <button type="button" onClick={load} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -346,8 +306,9 @@ export default function AdminProductsPage() {
                     <td className="px-4 py-3 text-right">
                       <StockCell
                         productId={p.id}
-                        initialStock={p.stock}
-                        onSaved={(id, stock) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, stock } : x))}
+                        initialStock={Number(p.on_hand ?? 0)}
+                        variantCount={typeof p.variant_count === "number" ? p.variant_count : undefined}
+                        onSaved={(id, onHand) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, on_hand: onHand } : x))}
                       />
                     </td>
                     <td className="px-4 py-3">

@@ -195,3 +195,252 @@ describe("CAT-002 API: PATCH /admin/products/:id/price", () => {
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("CAT-003 API: GET /admin/products aggregates variant on_hand, filters and sorts", () => {
+  function makeListAdmin(rows: Array<Record<string, unknown>>, lowSignalRows: Array<{ product_id: string }> = []) {
+    let selectedCols = "";
+    const inCalls: Array<{ col: string; vals: unknown[] }> = [];
+
+    const makeChain = () => {
+      const chain: Record<string, unknown> = {
+        ilike: () => chain,
+        eq: () => chain,
+        in: (col: string, vals: unknown[]) => {
+          inCalls.push({ col, vals });
+          return chain;
+        },
+        order: () => chain,
+        range: async () => ({ data: rows, count: rows.length, error: null }),
+        then: (resolve: (val: unknown) => unknown) =>
+          Promise.resolve({ data: rows, count: rows.length, error: null }).then(resolve),
+      };
+      return chain;
+    };
+
+    const admin = {
+      from: (table: string) => {
+        if (table !== "products") throw new Error(`Unexpected table: ${table}`);
+        return {
+          select: (cols: string) => {
+            selectedCols = cols;
+            return makeChain();
+          },
+        };
+      },
+      rpc: async (fn: string) => {
+        if (fn === "get_low_stock_signals") {
+          return { data: lowSignalRows, error: null };
+        }
+        throw new Error(`Unexpected rpc: ${fn}`);
+      },
+    };
+
+    return {
+      admin,
+      getSelectedCols: () => selectedCols,
+      inCalls,
+    };
+  }
+
+  it("sums product_variants.on_hand, computes variant_count, and never selects legacy products.stock", async () => {
+    const mock = makeListAdmin([
+      {
+        id: "p-1",
+        slug: "phone",
+        sku: "PH-1",
+        price: 500,
+        is_featured: false,
+        is_on_sale: false,
+        is_deal_of_day: false,
+        brand: "Acme",
+        sort_order: 1,
+        product_images: [],
+        product_translations: [{ lang_code: "az", title: "Phone" }],
+        product_categories: [],
+        product_variants: [
+          { id: "v-1", on_hand: 3, is_default: true },
+          { id: "v-2", on_hand: 4, is_default: false },
+        ],
+      },
+    ]);
+    mocks.mockAdmin = mock.admin;
+
+    const res = await invokeRoute(productsRouter, {
+      method: "GET",
+      path: "/admin/products",
+      query: { page: "1", pageSize: "25" },
+    });
+
+    expect(res.status).toBe(200);
+    expect(mock.getSelectedCols()).not.toMatch(/\bstock\b/);
+    const body = res.body as { products: Array<{ id: string; on_hand: number; variant_count: number }>; total: number };
+    expect(body.total).toBe(1);
+    expect(body.products[0]).toMatchObject({ id: "p-1", on_hand: 7, variant_count: 2 });
+  });
+
+  it("filters out_of_stock by real summed variant on_hand === 0 and sorts by real on_hand", async () => {
+    const mock = makeListAdmin([
+      {
+        id: "p-zero",
+        slug: "zero",
+        sku: null,
+        price: 10,
+        is_featured: false,
+        is_on_sale: false,
+        is_deal_of_day: false,
+        brand: null,
+        sort_order: 1,
+        product_images: [],
+        product_translations: [],
+        product_categories: [],
+        product_variants: [{ id: "v-z", on_hand: 0 }],
+      },
+      {
+        id: "p-low",
+        slug: "low",
+        sku: null,
+        price: 20,
+        is_featured: false,
+        is_on_sale: false,
+        is_deal_of_day: false,
+        brand: null,
+        sort_order: 2,
+        product_images: [],
+        product_translations: [],
+        product_categories: [],
+        product_variants: [{ id: "v-l", on_hand: 2 }],
+      },
+      {
+        id: "p-high",
+        slug: "high",
+        sku: null,
+        price: 30,
+        is_featured: false,
+        is_on_sale: false,
+        is_deal_of_day: false,
+        brand: null,
+        sort_order: 3,
+        product_images: [],
+        product_translations: [],
+        product_categories: [],
+        product_variants: [{ id: "v-h1", on_hand: 10 }, { id: "v-h2", on_hand: 5 }],
+      },
+    ]);
+    mocks.mockAdmin = mock.admin;
+
+    const outRes = await invokeRoute(productsRouter, {
+      method: "GET",
+      path: "/admin/products",
+      query: { flag: "out_of_stock" },
+    });
+    expect(outRes.status).toBe(200);
+    expect((outRes.body as { products: Array<{ id: string }> }).products.map((p) => p.id)).toEqual(["p-zero"]);
+
+    const sortedRes = await invokeRoute(productsRouter, {
+      method: "GET",
+      path: "/admin/products",
+      query: { sort: "stock", dir: "desc" },
+    });
+    expect(sortedRes.status).toBe(200);
+    expect((sortedRes.body as { products: Array<{ id: string; on_hand: number }> }).products.map((p) => [p.id, p.on_hand])).toEqual([
+      ["p-high", 15],
+      ["p-low", 2],
+      ["p-zero", 0],
+    ]);
+  });
+
+  it("filters low_stock using get_low_stock_signals RPC instead of hardcoded < 10", async () => {
+    const mock = makeListAdmin(
+      [
+        {
+          id: "p-signal",
+          slug: "signal",
+          sku: null,
+          price: 20,
+          is_featured: false,
+          is_on_sale: false,
+          is_deal_of_day: false,
+          brand: null,
+          sort_order: 1,
+          product_images: [],
+          product_translations: [],
+          product_categories: [],
+          product_variants: [{ id: "v-s", on_hand: 12 }],
+        },
+      ],
+      [{ product_id: "p-signal" }],
+    );
+    mocks.mockAdmin = mock.admin;
+
+    const res = await invokeRoute(productsRouter, {
+      method: "GET",
+      path: "/admin/products",
+      query: { flag: "low_stock" },
+    });
+    expect(res.status).toBe(200);
+    expect(mock.inCalls).toEqual([{ col: "id", vals: ["p-signal"] }]);
+    expect((res.body as { products: Array<{ id: string }> }).products.map((p) => p.id)).toEqual(["p-signal"]);
+  });
+});
+
+describe("CAT-004 API: PATCH /admin/products/:id/stock refuses multi-variant products", () => {
+  it("returns 409 and posts no movement when product has more than one variant", async () => {
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "product_variants") {
+          return {
+            select: () => ({
+              eq: async () => ({ data: [{ id: "v-1" }, { id: "v-2" }], error: null }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+
+    const res = await invokeRoute(productsRouter, {
+      method: "PATCH",
+      path: "/admin/products/:id/stock",
+      params: { id: "p-multi" },
+      body: { stock: 12, reason: "manual_adjustment" },
+    });
+
+    expect(res.status).toBe(409);
+    expect(mocks.setProductStockSafeSpy).not.toHaveBeenCalled();
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("allows stock adjustment on a single-variant product", async () => {
+    mocks.mockAdmin = {
+      from: (table: string) => {
+        if (table === "product_variants") {
+          return {
+            select: () => ({
+              eq: async () => ({ data: [{ id: "v-only" }], error: null }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      },
+    };
+    mocks.setProductStockSafeSpy.mockResolvedValueOnce({ data: 12, error: null });
+
+    const res = await invokeRoute(productsRouter, {
+      method: "PATCH",
+      path: "/admin/products/:id/stock",
+      params: { id: "p-single" },
+      body: { stock: 12, reason: "manual_adjustment" },
+    });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ success: true, stock: 12 });
+    expect(mocks.setProductStockSafeSpy).toHaveBeenCalledWith(
+      mocks.mockAdmin,
+      "p-single",
+      12,
+      "admin-1",
+      "manual_adjustment",
+      undefined,
+    );
+  });
+});

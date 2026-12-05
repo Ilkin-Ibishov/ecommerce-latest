@@ -52,6 +52,171 @@ router.post("/admin/upload", requireAdmin, upload.single("file"), async (req: an
   res.json({ url: publicUrl });
 });
 
+interface LowStockRpcClient {
+  rpc(
+    fn: "get_low_stock_signals",
+    args: { p_search: string | null; p_status: string | null },
+  ): Promise<{ data: Array<{ product_id: string }> | null; error: { message: string } | null }>;
+}
+
+interface RawAdminProductRow {
+  id: string;
+  slug: string;
+  sku: string | null;
+  price: number;
+  is_featured: boolean;
+  is_on_sale: boolean;
+  is_deal_of_day: boolean;
+  brand: string | null;
+  sort_order: number;
+  product_images?: Array<{ url: string; sort_order: number }>;
+  product_translations?: Array<{ lang_code: string; title: string }>;
+  product_categories?: Array<{ category_id: string }>;
+  product_variants?: Array<{ id: string; on_hand: number | string | null; is_default?: boolean }>;
+}
+
+export interface AdminProductListItem {
+  id: string;
+  slug: string;
+  sku: string | null;
+  price: number;
+  on_hand: number;
+  variant_count: number;
+  is_featured: boolean;
+  is_on_sale: boolean;
+  is_deal_of_day: boolean;
+  brand: string | null;
+  sort_order: number;
+  product_images: Array<{ url: string; sort_order: number }>;
+  product_translations: Array<{ lang_code: string; title: string }>;
+  product_categories: Array<{ category_id: string }>;
+}
+
+export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListItem {
+  const variants = row.product_variants ?? [];
+  const onHand = variants.reduce((sum, v) => sum + Number(v.on_hand ?? 0), 0);
+  return {
+    id: row.id,
+    slug: row.slug,
+    sku: row.sku ?? null,
+    price: Number(row.price),
+    on_hand: onHand,
+    variant_count: variants.length,
+    is_featured: !!row.is_featured,
+    is_on_sale: !!row.is_on_sale,
+    is_deal_of_day: !!row.is_deal_of_day,
+    brand: row.brand ?? null,
+    sort_order: Number(row.sort_order ?? 0),
+    product_images: row.product_images ?? [],
+    product_translations: row.product_translations ?? [],
+    product_categories: row.product_categories ?? [],
+  };
+}
+
+function getPrimaryTitle(row: AdminProductListItem): string {
+  return (
+    row.product_translations.find((t) => t.lang_code === "az")?.title ??
+    row.product_translations[0]?.title ??
+    ""
+  );
+}
+
+router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
+  const admin = req.admin!;
+  const rawPage = typeof req.query.page === "string" ? parseInt(req.query.page, 10) : 1;
+  const rawPageSize = typeof req.query.pageSize === "string" ? parseInt(req.query.pageSize, 10) : 25;
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const pageSize = Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.min(100, rawPageSize) : 25;
+  const offset = (page - 1) * pageSize;
+
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const flag = typeof req.query.flag === "string" ? req.query.flag : "";
+  const cat = typeof req.query.cat === "string" ? req.query.cat.trim() : "";
+  const sort = typeof req.query.sort === "string" && ["sort_order", "price", "stock", "name"].includes(req.query.sort)
+    ? req.query.sort
+    : "sort_order";
+  const dir = req.query.dir === "desc" ? "desc" : "asc";
+
+  let lowStockProductIds: string[] | null = null;
+  if (flag === "low_stock") {
+    const rpcClient = admin as unknown as LowStockRpcClient;
+    const { data: lowRows, error: lowErr } = await rpcClient.rpc("get_low_stock_signals", {
+      p_search: null,
+      p_status: "low",
+    });
+    if (lowErr) {
+      res.status(500).json({ error: lowErr.message });
+      return;
+    }
+    lowStockProductIds = [...new Set((lowRows ?? []).map((r) => r.product_id))];
+    if (lowStockProductIds.length === 0) {
+      res.json({ products: [], total: 0, page, pageSize });
+      return;
+    }
+  }
+
+  const selectCols =
+    "id, slug, sku, price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)";
+
+  const needsVariantPostProcessing =
+    Boolean(cat) || flag === "out_of_stock" || sort === "stock" || sort === "name";
+
+  let query = admin.from("products").select(selectCols, { count: "exact" });
+
+  if (q) query = query.ilike("search_text", `%${q}%`);
+  if (flag === "featured") query = query.eq("is_featured", true);
+  else if (flag === "sale") query = query.eq("is_on_sale", true);
+  else if (flag === "deal") query = query.eq("is_deal_of_day", true);
+  if (lowStockProductIds) query = query.in("id", lowStockProductIds);
+
+  if (!needsVariantPostProcessing) {
+    const dbSortCol = sort === "price" ? "price" : "sort_order";
+    query = query
+      .order(dbSortCol, { ascending: dir === "asc" })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    const { data, count, error } = await query;
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
+    }
+    const items = ((data ?? []) as unknown as RawAdminProductRow[]).map(mapAdminProductRow);
+    res.json({ products: items, total: count ?? items.length, page, pageSize });
+    return;
+  }
+
+  query = query.order("sort_order", { ascending: true }).order("id", { ascending: true });
+  const { data, error } = await query;
+  if (error) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
+
+  let items = ((data ?? []) as unknown as RawAdminProductRow[]).map(mapAdminProductRow);
+
+  if (cat) {
+    items = items.filter((p) => p.product_categories.some((pc) => pc.category_id === cat));
+  }
+  if (flag === "out_of_stock") {
+    items = items.filter((p) => p.on_hand <= 0);
+  }
+
+  items.sort((a, b) => {
+    let cmp = 0;
+    if (sort === "stock") cmp = a.on_hand - b.on_hand;
+    else if (sort === "price") cmp = a.price - b.price;
+    else if (sort === "name") cmp = getPrimaryTitle(a).localeCompare(getPrimaryTitle(b));
+    else cmp = a.sort_order - b.sort_order;
+    if (cmp !== 0) return dir === "asc" ? cmp : -cmp;
+    return a.id.localeCompare(b.id);
+  });
+
+  const total = items.length;
+  const paged = items.slice(offset, offset + pageSize);
+  res.json({ products: paged, total, page, pageSize });
+});
+
 router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(CreateProductSchema), async (req, res) => {
   const ctx = { admin: req.admin!, user: req.user! };
   const { sku, slug, price, stock, initial_quantity, unit_of_measure, cost_price, is_featured, is_on_sale, is_deal_of_day, sort_order,
@@ -274,12 +439,35 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
 });
 
 // Task 10 — Quick stock adjustment via locked set_product_stock_safe RPC (F1)
-router.patch("/admin/products/:id/stock", requireAdmin, async (req, res) => {
+router.patch("/admin/products/:id/stock", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { stock, reason, note } = req.body;
   if (typeof stock !== "number" || stock < 0 || !Number.isInteger(stock)) {
-    return res.status(400).json({ error: "stock must be a non-negative integer" });
+    res.status(400).json({ error: "stock must be a non-negative integer" });
+    return;
+  }
+
+  // CAT-004: Refuse product-level absolute stock edits on multi-variant products
+  const { data: variants, error: varErr } = await ctx.admin
+    .from("product_variants")
+    .select("id")
+    .eq("product_id", rawId);
+
+  if (varErr) {
+    const status = varErr.code === "22P02" ? 400 : 500;
+    res.status(status).json({ error: varErr.message });
+    return;
+  }
+  if (!variants || variants.length === 0) {
+    res.status(404).json({ error: "Product has no variants" });
+    return;
+  }
+  if (variants.length > 1) {
+    res.status(409).json({
+      error: "Cannot set product-level stock on a product with multiple variants. Adjust stock per variant instead.",
+    });
+    return;
   }
 
   const { data: resultingStock, error: rpcErr } = await setProductStockSafe(
@@ -292,9 +480,11 @@ router.patch("/admin/products/:id/stock", requireAdmin, async (req, res) => {
   );
 
   if (rpcErr) {
-    const message = (rpcErr as any).message || "Failed to set product stock";
-    const status = (rpcErr as any).code === "ST002" ? 404 : 400;
-    return res.status(status).json({ error: message });
+    const rpcError = rpcErr as { message?: string; code?: string };
+    const message = rpcError.message || "Failed to set product stock";
+    const status = rpcError.code === "ST002" ? 404 : 400;
+    res.status(status).json({ error: message });
+    return;
   }
 
   const finalStock = Number(resultingStock ?? stock);
@@ -309,7 +499,7 @@ router.patch("/admin/products/:id/stock", requireAdmin, async (req, res) => {
     details: { stock: finalStock, target: stock, reason },
   });
 
-  return res.json({ success: true, stock: finalStock });
+  res.json({ success: true, stock: finalStock });
 });
 
 // Task 10 — Duplicate product

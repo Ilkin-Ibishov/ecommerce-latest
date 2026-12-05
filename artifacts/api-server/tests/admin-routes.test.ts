@@ -60,6 +60,7 @@ const EXPECTED_ROUTES = [
   "GET /admin/usage",
   // products.ts
   "POST /admin/upload",
+  "GET /admin/products",
   "POST /admin/products",
   "PATCH /admin/products/bulk-flag",
   "DELETE /admin/products/bulk",
