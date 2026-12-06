@@ -54,6 +54,9 @@ jobs:
         run: pnpm run typecheck
 
       - name: Run unit tests (store)
+        # The store-unit suite outgrew Node's default heap on the 2-core runner (OOM in a worker).
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: pnpm exec vitest --run --project store-unit
 
   # ─── Integration + E2E: per-run local Supabase stack + running servers ────
