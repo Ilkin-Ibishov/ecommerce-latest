@@ -5,6 +5,7 @@ import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { isAllowedOrigin } from "./lib/origin";
 import { errorHandler } from "./middlewares/errorHandler";
 
 const app: Express = express();
@@ -22,7 +23,7 @@ app.use(
     origin:
       process.env.NODE_ENV === "production"
         ? (origin, callback) => {
-            if (!origin || allowedOrigins.includes(origin)) {
+            if (isAllowedOrigin(origin, allowedOrigins, process.env.PLATFORM_DOMAIN)) {
               callback(null, true);
             } else {
               callback(new Error("Not allowed by CORS"));

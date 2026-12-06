@@ -16,7 +16,7 @@ test.describe("Search and Navigation", () => {
     await page.waitForLoadState("networkidle");
 
     // Find and click search button/bar
-    const searchBtn = page.locator('[aria-label="Search"]').first();
+    const searchBtn = page.locator('[aria-label="Search"], [aria-label="Axtar"], [aria-label="Поиск"]').first();
     if (await searchBtn.isVisible()) {
       await searchBtn.click();
       await page.waitForTimeout(300);

@@ -1,5 +1,7 @@
+import { StoreHostGate } from "@/components/StoreHostGate";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { useEffect, lazy, Suspense } from "react";
+import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
@@ -188,7 +190,7 @@ function StorefrontRoutes({ locale }: { locale: string }) {
         <Route path={`/${locale}/policies/returns`}>{() => <ReturnsPage locale={locale} />}</Route>
         <Route path={`/${locale}/policies/terms`}>{() => <TermsPage locale={locale} />}</Route>
         <Route path={`/${locale}/page/:slug`}>{(params) => <CmsPage locale={locale} slug={params.slug} />}</Route>
-        <Route>{() => <Redirect to={`/${locale}`} />}</Route>
+        <Route>{() => <NotFound locale={locale} />}</Route>
       </Switch>
     </StorefrontLayout>
   );
@@ -289,10 +291,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <ScrollToTop />
-          <Router />
-        </WouterRouter>
+        <StoreHostGate>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <ScrollToTop />
+            <Router />
+          </WouterRouter>
+        </StoreHostGate>
         <Toaster />
       </CartProvider>
     </QueryClientProvider>

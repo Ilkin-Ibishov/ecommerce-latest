@@ -278,13 +278,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               </div>
             )}
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label={t("Checkout.nameLabel")} value={form.customer_name} onChange={(v) => { setForm((f) => ({ ...f, customer_name: v })); setFieldErrors((e) => ({ ...e, customer_name: "" })); }} placeholder={t("Checkout.namePlaceholder")} required maxLength={100} error={fieldErrors.customer_name} />
-              <Field label={t("Checkout.phoneLabel")} value={form.customer_phone} onChange={(v) => { setForm((f) => ({ ...f, customer_phone: v })); setFieldErrors((e) => ({ ...e, customer_phone: "" })); }} placeholder={t("Checkout.phonePlaceholder")} type="tel" required maxLength={25} error={fieldErrors.customer_phone} />
+              <Field id="checkout-name" autoComplete="name" label={t("Checkout.nameLabel")} value={form.customer_name} onChange={(v) => { setForm((f) => ({ ...f, customer_name: v })); setFieldErrors((e) => ({ ...e, customer_name: "" })); }} placeholder={t("Checkout.namePlaceholder")} required maxLength={100} error={fieldErrors.customer_name} />
+              <Field id="checkout-phone" autoComplete="tel" inputMode="tel" label={t("Checkout.phoneLabel")} value={form.customer_phone} onChange={(v) => { setForm((f) => ({ ...f, customer_phone: v })); setFieldErrors((e) => ({ ...e, customer_phone: "" })); }} placeholder={t("Checkout.phonePlaceholder")} type="tel" required maxLength={25} error={fieldErrors.customer_phone} />
             </div>
-            <Field label={t("Checkout.addressLabel")} value={form.delivery_address} onChange={(v) => { setForm((f) => ({ ...f, delivery_address: v })); setFieldErrors((e) => ({ ...e, delivery_address: "" })); }} placeholder={t("Checkout.addressPlaceholder")} required maxLength={250} error={fieldErrors.delivery_address} />
+            <Field id="checkout-address" autoComplete="street-address" label={t("Checkout.addressLabel")} value={form.delivery_address} onChange={(v) => { setForm((f) => ({ ...f, delivery_address: v })); setFieldErrors((e) => ({ ...e, delivery_address: "" })); }} placeholder={t("Checkout.addressPlaceholder")} required maxLength={250} error={fieldErrors.delivery_address} />
             <div>
-              <label className="block text-sm font-medium mb-1">{t("Checkout.notesLabel")}</label>
-              <textarea value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+              <label htmlFor="checkout-notes" className="block text-sm font-medium mb-1">{t("Checkout.notesLabel")}</label>
+              <textarea id="checkout-notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                 placeholder={t("Checkout.notesPlaceholder")} rows={2} maxLength={500}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
             </div>
@@ -307,7 +307,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
             ) : (
               <>
                 <div className="flex gap-2">
-                  <input type="text" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                  <label htmlFor="checkout-coupon" className="sr-only">{t("Checkout.promoCode")}</label>
+                  <input id="checkout-coupon" type="text" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                     onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyCoupon())}
                     placeholder={t("Checkout.enterCode")}
                     maxLength={50}
@@ -393,13 +394,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   );
 }
 
-function Field({ label, value, onChange, placeholder, type = "text", required, error, maxLength }: {
-  label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; required?: boolean; error?: string; maxLength?: number;
+function Field({ id, label, value, onChange, placeholder, type = "text", inputMode, autoComplete, required, error, maxLength }: {
+  id: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]; autoComplete?: string; required?: boolean; error?: string; maxLength?: number;
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium mb-1">{label}</label>
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} maxLength={maxLength}
+      <label htmlFor={id} className="block text-sm font-medium mb-1">{label}</label>
+      <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} maxLength={maxLength}
         className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${error ? "border-destructive" : "border-border"}`} />
       {error && <p className="text-destructive text-xs mt-1">{error}</p>}
     </div>

@@ -141,7 +141,7 @@ export function StorefrontBreadcrumb({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Breadcrumb aria-label="Breadcrumb">
+      <Breadcrumb aria-label={t("Aria.breadcrumb")}>
         <BreadcrumbList className="overflow-x-auto whitespace-nowrap flex-nowrap">
           {allSegments.map((segment, index) => (
             <BreadcrumbItem key={`${segment.href}-${index}`}>
