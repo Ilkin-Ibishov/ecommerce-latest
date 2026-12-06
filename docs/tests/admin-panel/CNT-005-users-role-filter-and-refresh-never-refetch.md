@@ -1,6 +1,6 @@
 # CNT-005: Users page role filter does nothing, and the list does not refresh after adding staff
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Users (`/admin/users`)
@@ -41,3 +41,9 @@ workarounds in Orders/Audit is optional.
 - Selecting "Admin" in the role filter shows only admins (unit test on `useAdminList` that a changed fetcher triggers a fetch).
 - After AddStaffModal succeeds, the new user appears without a reload.
 - `/admin/users?role=staff` survives reload and pagination links keep the role.
+
+## Resolution
+- **Commit:** `17b4980`
+- **Changes:** Updated `artifacts/store/src/pages/admin/UsersPage.tsx` to read and persist the `role` filter in the URL query string (`parseUsersRoleFilter`, `buildUsersHref`), reset `page` to 1 when changing role, preserve `role` in pagination links, and split into an outer `AdminUsersPage` + keyed `UsersListView` (`key={`${roleFilter}|${refreshKey}`}`) matching `OrdersPage.tsx` and `AuditPage.tsx` so changing the role filter or creating a staff member via `AddStaffModal` immediately refetches without modifying `useAdminList.ts`.
+- **Dependency note (`SHL-003`):** `artifacts/store/src/lib/hooks/useAdminList.ts` is owned by the SHL round (`SHL-003`) and was intentionally left untouched on this branch. Once `SHL-003` merges refetch support in `useAdminList`, `UsersPage.tsx` remains fully compatible (and the `key` remount can optionally be simplified later).
+- **Tests:** `artifacts/store/src/__tests__/cnt-005-users-role-filter.test.ts` (4 tests covering role filter refetch + page reset, `AddStaffModal` refresh, `/admin/users?role=staff` reload + pagination href preservation, and URL helpers).

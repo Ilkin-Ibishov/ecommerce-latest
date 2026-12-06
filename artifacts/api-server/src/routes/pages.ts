@@ -167,6 +167,44 @@ router.get("/admin/pages", requireAdmin, async (req, res): Promise<void> => {
 });
 
 /**
+ * GET /api/admin/pages/:id
+ * Admin-only — returns a single page (draft or published) with full translations.
+ */
+router.get("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => {
+  const ctx = { admin: req.admin!, user: req.user! };
+  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  if (!id) {
+    res.status(400).json({ error: "Invalid page id" });
+    return;
+  }
+
+  const { data: page, error } = await ctx.admin
+    .from("pages")
+    .select(
+      "id, slug, is_system, published, show_in_header, show_in_footer, sort_order, created_at, updated_at, page_translations(id, locale, title, content, meta_title, meta_description)",
+    )
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "22P02") {
+      res.status(404).json({ error: "Page not found" });
+      return;
+    }
+    req.log.error({ error, pageId: id }, "Failed to fetch admin page");
+    res.status(500).json({ error: "Internal server error" });
+    return;
+  }
+
+  if (!page) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+
+  res.json(page);
+});
+
+/**
  * POST /api/admin/pages
  * Admin-only — create a new page.
  * Validates slug format, uniqueness, title length, body length, and sort_order range.

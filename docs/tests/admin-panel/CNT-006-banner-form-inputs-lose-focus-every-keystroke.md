@@ -1,6 +1,6 @@
 # CNT-006: Banner form text fields lose focus after every typed character
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Banners (`/admin/banners`)
@@ -33,3 +33,8 @@ beyond that.
 ## Acceptance
 - Typing "Summer sale" into the banner title field in one go keeps focus and produces the full string.
 - A component test renders the modal, types several characters, and asserts the input is still `document.activeElement`.
+
+## Resolution
+- **Commit:** `9a65e54`
+- **Changes:** Hoisted the inline `F` input helper in `artifacts/store/src/pages/admin/BannersPage.tsx` to module scope as `BannerTextField` (with `useId()` `<label htmlFor>` association and `name` attributes) so React preserves component identity and DOM focus across keystrokes. Also moved `setSaving(false)` into `finally` in `handleSave`.
+- **Tests:** `artifacts/store/src/__tests__/cnt-006-banner-form-focus.test.ts` (2 tests verifying DOM node stability and `document.activeElement` retention across every keystroke in Title, Subtitle, CTA text, and CTA URL).

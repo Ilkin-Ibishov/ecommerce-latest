@@ -1,6 +1,6 @@
 # CNT-004: Page editor saves only the active language tab; edits in other tabs are silently lost
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Page editor
@@ -34,3 +34,8 @@ mark tabs with unsaved changes and block navigation (see CNT-019).
 ## Acceptance
 - Edit AZ, switch to RU, edit, Save: both AZ and RU are persisted (verify by reloading the editor).
 - A locale with no title and no content is not created as an empty translation.
+
+## Resolution
+- **Commit:** `45530cb`
+- **Changes:** Updated `artifacts/store/src/pages/admin/PageEditorPage.tsx` to snapshot initial translations per locale on load, normalize empty TipTap HTML (`<p></p>` / `<p><br></p>`), compute all edited non-empty locales via `getLocalesToSave()`, validate that every edited locale has a non-empty title, and `PUT /admin/pages/:id/translations/:locale` for every edited locale in `handleSave` while skipping untouched/empty locales. Also fixed the stale `slug` state read on new-page creation and removed TipTap `setContent` from inside a React state updater.
+- **Tests:** `artifacts/store/src/__tests__/cnt-004-page-editor-save.test.ts` (2 tests, including editing AZ + RU and peeking at empty EN in a single Save).

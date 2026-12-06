@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useId, useState, useRef } from "react";
 import { Plus, Pencil, Trash2, Upload, X, ImageIcon, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
@@ -23,6 +23,32 @@ const empty: Omit<Banner, "id"> = {
   title: "", subtitle: "", image_url: "", cta_text: "", cta_url: "",
   sort_order: 0, active: true,
 };
+
+interface BannerTextFieldProps {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  name?: string;
+}
+
+function BannerTextField({ label, value, onChange, placeholder, name }: BannerTextFieldProps) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium mb-1">{label}</label>
+      <input
+        id={id}
+        name={name}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      />
+    </div>
+  );
+}
 
 export default function BannersPage() {
   const { t } = useI18n();
@@ -93,7 +119,11 @@ export default function BannersPage() {
       }
       closeModal();
       await load();
-    } catch (e: any) { setError(e.message); setSaving(false); }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : t("Admin.Common.error"));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = (id: string) => {
@@ -117,14 +147,6 @@ export default function BannersPage() {
     });
     await load();
   };
-
-  const F = ({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) => (
-    <div>
-      <label className="block text-sm font-medium mb-1">{label}</label>
-      <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-    </div>
-  );
 
   return (
     <div className="space-y-6">
@@ -223,11 +245,11 @@ export default function BannersPage() {
                 <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
               </div>
 
-              <F label={t("Admin.Banners.labelTitle")} value={form.title} onChange={(v) => setForm((f) => ({ ...f, title: v }))} placeholder={t("Admin.Banners.placeholderTitle")} />
-              <F label={t("Admin.Banners.labelSubtitle")} value={form.subtitle} onChange={(v) => setForm((f) => ({ ...f, subtitle: v }))} placeholder={t("Admin.Banners.placeholderSubtitle")} />
+              <BannerTextField name="title" label={t("Admin.Banners.labelTitle")} value={form.title} onChange={(v) => setForm((f) => ({ ...f, title: v }))} placeholder={t("Admin.Banners.placeholderTitle")} />
+              <BannerTextField name="subtitle" label={t("Admin.Banners.labelSubtitle")} value={form.subtitle} onChange={(v) => setForm((f) => ({ ...f, subtitle: v }))} placeholder={t("Admin.Banners.placeholderSubtitle")} />
               <div className="grid grid-cols-2 gap-4">
-                <F label={t("Admin.Banners.labelCtaText")} value={form.cta_text} onChange={(v) => setForm((f) => ({ ...f, cta_text: v }))} placeholder={t("Admin.Banners.placeholderCtaText")} />
-                <F label={t("Admin.Banners.labelCtaUrl")} value={form.cta_url} onChange={(v) => setForm((f) => ({ ...f, cta_url: v }))} placeholder={t("Admin.Banners.placeholderCtaUrl")} />
+                <BannerTextField name="cta_text" label={t("Admin.Banners.labelCtaText")} value={form.cta_text} onChange={(v) => setForm((f) => ({ ...f, cta_text: v }))} placeholder={t("Admin.Banners.placeholderCtaText")} />
+                <BannerTextField name="cta_url" label={t("Admin.Banners.labelCtaUrl")} value={form.cta_url} onChange={(v) => setForm((f) => ({ ...f, cta_url: v }))} placeholder={t("Admin.Banners.placeholderCtaUrl")} />
               </div>
               <div className="grid grid-cols-2 gap-4 items-end">
                 <div>
