@@ -1062,3 +1062,56 @@ is still to be updated.
 - **Table grants:** the baseline grants `anon` and `authenticated` broad rights on tables such as
   `goods_receipts`, including `TRUNCATE`, which RLS does not restrict. It matches the test project.
   Review before production; not changed here.
+
+
+## S3b — a database per CI run (2026-12-06, PR #68)
+
+Design note: `docs/design-notes/reproducible-database-s3b.md`, approved by the owner on 2026-12-06.
+Branch: `feat/reproducible-database-s3b`.
+
+- Removed `container: mcr.microsoft.com/playwright:v1.60.0-noble` and `concurrency: supabase-test-project`
+  from `.github/workflows/test.yml` (`integration-e2e`). Runs on `ubuntu-24.04` + Node 24 with cached
+  Playwright Chromium (`~/.cache/ms-playwright`).
+- Added `scripts/db/ci-bootstrap-local.mjs` (`export-env` and `promote-users`), asserting
+  `127.0.0.1`/`localhost`, masking keys + ephemeral `SESSION_SECRET` with `::add-mask::`, and promoting
+  standing local-only test users (`+994550000001` admin, `+994550000002` staff).
+- Changed API integration Vitest workers from `--maxWorkers=8 --minWorkers=4` to `--maxWorkers=2 --minWorkers=1`.
+
+### Tests deleted, renamed, moved or weakened
+
+None.
+
+### Real command output
+
+Local checks on `f72422b`:
+```
+node --check scripts/db/ci-bootstrap-local.mjs   exit 0
+pnpm run typecheck                               exit 0
+pnpm test:unit                                   exit 0   Test Files  132 passed (132)   Tests  1058 passed (1058)
+pnpm run audit:invariants                        exit 0   All invariant checks passed. (31 checks)
+```
+
+PR #68 CI run `47664199233` (job `146128414204`, cold Playwright cache):
+```
+changes          pass   6s
+invariants       pass   9s
+unit             pass   1m21s
+schema-replay    pass   2m37s
+integration-e2e  pass   3m45s   (cold cache; warm cache on run 47664761289: 2m53s; baseline: 6m23s on run 46183269191; recent main: 6m06s–8m04s)
+```
+Inside `integration-e2e` (`146128414204`):
+```
+Run component tests                              54 passed (11.3s)
+Export local Supabase env                        Exported local Supabase env (http://127.0.0.1:44321) to GITHUB_ENV
+Promote standing test users (local DB only)      Standing admin ready: +994550000001 / Standing staff ready: +994550000002
+Run API integration tests                        Test Files 116 passed (116) | Tests 1229 passed | 5 skipped (1234) (22.54s)
+Run serial integration tests (global settings)   Test Files 4 passed (4)     | Tests 25 passed (25) (7.97s)
+Run E2E tests                                    51 passed | 1 skipped (40.5s)
+```
+
+### S3b Blocked / Assumptions / Not verified
+
+- **Blocked:** None.
+- **Assumptions:** Same 5 skips in `api-integration` (4 `coupons.test.ts` + 1 live control-plane check in
+  `sec005-007-p2`) and 1 skip in E2E as on `main`.
+- **Not verified locally:** `integration-e2e` and `schema-replay` ran in GitHub Actions CI, not locally.

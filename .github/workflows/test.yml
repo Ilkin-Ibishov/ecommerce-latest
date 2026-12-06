@@ -8,11 +8,10 @@ on:
   workflow_dispatch: {}
 
 jobs:
-  # ─── Docs-only PRs skip the shared-database job ───────────────────────────
-  # integration-e2e holds the one Supabase test project for ~7 min, and PRs queue for it. A PR
-  # that changes only docs/, prompts/ or Markdown cannot change what it tests (no test there reads
-  # those files), so it skips it; a skipped job counts as passed for the `main` ruleset. Pushes to
-  # main always run everything.
+  # ─── Docs-only PRs skip the full integration + E2E job ────────────────────
+  # A PR that changes only docs/, prompts/ or Markdown cannot change what integration-e2e tests
+  # (no test there reads those files), so it skips it; a skipped job counts as passed for the
+  # `main` ruleset. Pushes to main always run everything.
   changes:
     runs-on: ubuntu-latest
     outputs:
@@ -57,32 +56,16 @@ jobs:
       - name: Run unit tests (store)
         run: pnpm exec vitest --run --project store-unit
 
-  # ─── Integration + E2E: requires Supabase secrets and running servers ─────
-  # Runs in parallel with `unit` (both must pass; waiting for unit cost ~45s). Needs repo
-  # secrets: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY.
+  # ─── Integration + E2E: per-run local Supabase stack + running servers ────
+  # Runs in parallel with `unit` (both must pass). Uses a fresh local Supabase stack started in
+  # the job — no repo secrets and no shared-database concurrency queue (S3b).
   integration-e2e:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # Chromium and its system libraries come preinstalled. `playwright install --with-deps`
-    # took 45-270s, mostly apt downloading 32 MB at ~140 kB/s (2026-11-18).
-    # The tag MUST match @playwright/test in pnpm-lock.yaml (1.60.0); a mismatch fails loudly
-    # with "Executable doesn't exist".
-    container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble
     timeout-minutes: 20
-    # One shared Supabase test project: two runs at once delete each other's fixtures
-    # (orders.test "Variant not found", 2026-11-18). Queue them instead.
-    # ponytail: GitHub keeps one pending run per group, so a third queued run replaces the
-    # second; a per-run database (Supabase branch) would remove the queue if that ever hurts.
-    concurrency:
-      group: supabase-test-project
-      cancel-in-progress: false
 
     env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       # ─── Exploration-test fixed-state toggles ──────────────────────────────
       # The SEC-00x exploration files default to the UNFIXED expectation and flip
       # to the fixed-state assertion when these are set to "1". All fixes
@@ -105,14 +88,37 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Install Playwright Chromium
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            pnpm --filter @workspace/store exec playwright install-deps chromium
+          else
+            pnpm --filter @workspace/store exec playwright install --with-deps chromium
+          fi
+
       - name: Run component tests
         run: pnpm --filter @workspace/store run test:ct:ci
+
+      - name: Start local Supabase stack
+        run: |
+          pnpm exec supabase start --workdir . -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor
+          pnpm exec supabase db reset --workdir . --no-seed
+
+      - name: Export local Supabase env
+        run: node scripts/db/ci-bootstrap-local.mjs export-env
 
       - name: Seed test data
         run: pnpm run seed:test
@@ -121,13 +127,12 @@ jobs:
         run: pnpm --filter @workspace/api-server run build
 
       - name: Start API server
-        # nohup + a log file: in the container a bare `&` child did not outlive its step, and
-        # its output was lost. The log is printed if the job fails.
+        # nohup + a log file: ensure the background server outlives its step and captures logs
+        # printed if the job fails.
         run: nohup pnpm --filter @workspace/api-server run start > /tmp/api-server.log 2>&1 &
         env:
           PORT: "5000"
           NODE_ENV: development
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           # Test-only: bypass the SEC-004 auth rate limiter for this CI server.
           # The api-integration suite drives ~12 login-using files from one IP
           # with shuffle on, exceeding 10 req/min and tripping a 429 (60s window
@@ -151,25 +156,22 @@ jobs:
           done
           echo "API server is healthy"
 
-      # The tests wait on network round trips to the test project (ap-south-1), not on CPU, so
-      # more workers than the runner's 4 cores help: 3 default workers ran 348 s of tests in 133 s.
+      - name: Promote standing test users (local DB only)
+        run: node scripts/db/ci-bootstrap-local.mjs promote-users
+
+      # Local Docker Postgres + PostgREST + Express share the 4-vCPU runner; 2 workers match
+      # scripts/db/api-tests.mjs and avoid CPU contention.
       - name: Run API integration tests
-        run: pnpm exec vitest --run --project api-integration --project env-validation --maxWorkers=8 --minWorkers=4
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+        run: pnpm exec vitest --run --project api-integration --project env-validation --maxWorkers=2 --minWorkers=1
 
       # Runs alone because allow_negative_stock is a global tenant setting that breaks parallel stock tests.
       - name: Run serial integration tests (global settings)
         run: pnpm --filter @workspace/api-server exec vitest --run --config vitest.config.serial.ts
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
 
       - name: Start store dev server
         run: nohup pnpm --filter @workspace/store run dev > /tmp/store-dev.log 2>&1 &
         env:
           VITE_API_BASE_URL: http://localhost:5000/api
-          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
 
       - name: Wait for store server
         run: |
