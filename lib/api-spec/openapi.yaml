@@ -3094,6 +3094,220 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /admin/margins:
+    get:
+      operationId: getMarginReportAlias
+      tags: ["margins"]
+      summary: "Margin report (legacy alias of /admin/reports/margins)"
+      deprecated: true
+      description: "Same handler as /admin/reports/margins. The store still calls this path. Accepts from, to and category_id as aliases of startDate, endDate and categoryId. Owner only."
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          description: "Start of the range (date or date-time). Alias: from"
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          required: false
+          description: "End of the range (date or date-time). Alias: to"
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          required: false
+          description: "Alias: category_id"
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          description: Alias of startDate
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          description: Alias of endDate
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          required: false
+          description: Alias of categoryId
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarginReportResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/inventory/signals/summary:
+    get:
+      operationId: getInventorySignalsSummary
+      tags: ["inventory"]
+      summary: Inventory signal counts for the dashboard
+      description: Staff or admin. reorder_suggestions_count is null for staff.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventorySignalsSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/inventory/signals/low-stock:
+    get:
+      operationId: listLowStockSignals
+      tags: ["inventory"]
+      summary: Low and out of stock variants
+      description: Staff or admin. An unknown status value is ignored.
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["out","low"]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LowStockSignalList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/inventory/signals/dead-stock:
+    get:
+      operationId: listDeadStockSignals
+      tags: ["inventory"]
+      summary: Dead stock variants
+      description: "Staff or admin. unit_cost, capital_tied_up and total_dead_capital are returned to admins only. A days value that is not a positive integer falls back to the store setting dead_stock_days (default 90)."
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: variant_ids
+          in: query
+          required: false
+          description: "Comma-separated variant uuids, 1 to 100"
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeadStockSignalList"
+        "400":
+          description: invalid_variant_ids
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/inventory/signals/reorder:
+    get:
+      operationId: listReorderSuggestions
+      tags: ["inventory"]
+      summary: "Reorder suggestions (owner only)"
+      description: "Parameters that are not positive integers fall back to the store settings (defaults 28, 60, 3)."
+      parameters:
+        - name: windowDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: targetDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: minSales
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReorderSuggestionList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/inventory/availability:
+    get:
+      operationId: listVariantAvailability
+      tags: ["inventory"]
+      summary: "On-hand, reserved and available quantity per product"
+      description: "Staff or admin. Returns every row, ordered by product."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VariantAvailabilityList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
 components:
   parameters:
     IdPath:
@@ -5020,3 +5234,196 @@ components:
                 nullable: true
             required: ["id","stock","title","image"]
       required: ["kpis","dailyRevenue","statusBreakdown","topProducts","revenueByCategory","recentOrders","lowStockProducts"]
+    InventorySignalsSummary:
+      type: object
+      properties:
+        low_stock_count:
+          type: integer
+        out_of_stock_count:
+          type: integer
+        dead_stock_count:
+          type: integer
+        reorder_suggestions_count:
+          type: integer
+          nullable: true
+      required: ["low_stock_count","out_of_stock_count","dead_stock_count","reorder_suggestions_count"]
+    LowStockSignal:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+        threshold:
+          type: number
+        status:
+          type: string
+          enum: ["out","low"]
+      required: ["variant_id","product_id","product_title","variant_sku","barcode","unit_of_measure","on_hand","reserved_quantity","available_quantity","threshold","status"]
+    LowStockSignalList:
+      type: object
+      properties:
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/LowStockSignal"
+        count:
+          type: integer
+      required: ["variants","count"]
+    DeadStockSignal:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        days_since_last_sale:
+          type: integer
+          nullable: true
+        days_since_first_receipt:
+          type: integer
+          nullable: true
+        unit_cost:
+          type: number
+          description: Admin only
+          nullable: true
+        capital_tied_up:
+          type: number
+          description: Admin only
+          nullable: true
+      required: ["variant_id","product_id","product_title","variant_sku","barcode","unit_of_measure","on_hand","days_since_last_sale","days_since_first_receipt"]
+    DeadStockSignalList:
+      type: object
+      properties:
+        days:
+          type: integer
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeadStockSignal"
+        count:
+          type: integer
+        total_dead_capital:
+          type: number
+          description: Admin only
+      required: ["days","variants","count"]
+    ReorderSuggestion:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+        supplier_contact:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+        units_sold_window:
+          type: number
+        sales_count:
+          type: integer
+        velocity:
+          type: number
+        days_of_cover:
+          type: number
+          nullable: true
+        suggested_qty:
+          type: number
+          nullable: true
+        has_enough_data:
+          type: boolean
+      required: ["variant_id","product_id","product_title","variant_sku","barcode","unit_of_measure","supplier_id","supplier_name","supplier_contact","on_hand","reserved_quantity","available_quantity","units_sold_window","sales_count","velocity","days_of_cover","suggested_qty","has_enough_data"]
+    ReorderSuggestionList:
+      type: object
+      properties:
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReorderSuggestion"
+        count:
+          type: integer
+      required: ["suggestions","count"]
+    VariantAvailabilityList:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              on_hand:
+                type: number
+              reserved_quantity:
+                type: number
+              available_quantity:
+                type: number
+                nullable: true
+              deficit_quantity:
+                type: number
+            required: ["product_id","on_hand","reserved_quantity","available_quantity","deficit_quantity"]
+      required: ["rows"]

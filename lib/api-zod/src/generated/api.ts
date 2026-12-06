@@ -2287,3 +2287,208 @@ export const GetDashboardSummaryResponse = zod.object({
 })
 
 
+/**
+ * Same handler as /admin/reports/margins. The store still calls this path. Accepts from, to and category_id as aliases of startDate, endDate and categoryId. Owner only.
+ * @deprecated
+ * @summary Margin report (legacy alias of /admin/reports/margins)
+ */
+export const GetMarginReportAliasQueryParams = zod.object({
+  "startDate": zod.coerce.string().optional().describe('Start of the range (date or date-time). Alias: from'),
+  "endDate": zod.coerce.string().optional().describe('End of the range (date or date-time). Alias: to'),
+  "categoryId": zod.coerce.string().optional().describe('Alias: category_id'),
+  "from": zod.coerce.string().optional().describe('Alias of startDate'),
+  "to": zod.coerce.string().optional().describe('Alias of endDate'),
+  "category_id": zod.coerce.string().optional().describe('Alias of categoryId')
+})
+
+export const GetMarginReportAliasResponse = zod.object({
+  "start_date": zod.string(),
+  "end_date": zod.string(),
+  "total_revenue": zod.number(),
+  "total_cogs": zod.number(),
+  "total_gross_margin": zod.number(),
+  "total_margin_percent": zod.number(),
+  "total_units_sold": zod.number(),
+  "total_unpriced_units": zod.number().optional(),
+  "unpriced_units_out": zod.number().optional(),
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "categories": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "best_contributors": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "worst_contributors": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+}))
+})
+
+
+/**
+ * Staff or admin. reorder_suggestions_count is null for staff.
+ * @summary Inventory signal counts for the dashboard
+ */
+export const GetInventorySignalsSummaryResponse = zod.object({
+  "low_stock_count": zod.number(),
+  "out_of_stock_count": zod.number(),
+  "dead_stock_count": zod.number(),
+  "reorder_suggestions_count": zod.number().nullable()
+})
+
+
+/**
+ * Staff or admin. An unknown status value is ignored.
+ * @summary Low and out of stock variants
+ */
+export const ListLowStockSignalsQueryParams = zod.object({
+  "search": zod.coerce.string().optional(),
+  "status": zod.enum(['out', 'low']).optional()
+})
+
+export const ListLowStockSignalsResponse = zod.object({
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullable(),
+  "variant_sku": zod.string().nullable(),
+  "barcode": zod.string().nullable(),
+  "unit_of_measure": zod.string().nullable(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "threshold": zod.number(),
+  "status": zod.enum(['out', 'low'])
+})),
+  "count": zod.number()
+})
+
+
+/**
+ * Staff or admin. unit_cost, capital_tied_up and total_dead_capital are returned to admins only. A days value that is not a positive integer falls back to the store setting dead_stock_days (default 90).
+ * @summary Dead stock variants
+ */
+
+
+
+export const ListDeadStockSignalsQueryParams = zod.object({
+  "days": zod.coerce.number().min(1).optional(),
+  "variant_ids": zod.coerce.string().optional().describe('Comma-separated variant uuids, 1 to 100')
+})
+
+export const ListDeadStockSignalsResponse = zod.object({
+  "days": zod.number(),
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullable(),
+  "variant_sku": zod.string().nullable(),
+  "barcode": zod.string().nullable(),
+  "unit_of_measure": zod.string().nullable(),
+  "on_hand": zod.number(),
+  "days_since_last_sale": zod.number().nullable(),
+  "days_since_first_receipt": zod.number().nullable(),
+  "unit_cost": zod.number().nullish().describe('Admin only'),
+  "capital_tied_up": zod.number().nullish().describe('Admin only')
+})),
+  "count": zod.number(),
+  "total_dead_capital": zod.number().optional().describe('Admin only')
+})
+
+
+/**
+ * Parameters that are not positive integers fall back to the store settings (defaults 28, 60, 3).
+ * @summary Reorder suggestions (owner only)
+ */
+
+
+
+
+
+export const ListReorderSuggestionsQueryParams = zod.object({
+  "windowDays": zod.coerce.number().min(1).optional(),
+  "targetDays": zod.coerce.number().min(1).optional(),
+  "minSales": zod.coerce.number().min(1).optional()
+})
+
+export const ListReorderSuggestionsResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullable(),
+  "variant_sku": zod.string().nullable(),
+  "barcode": zod.string().nullable(),
+  "unit_of_measure": zod.string().nullable(),
+  "supplier_id": zod.string().uuid().nullable(),
+  "supplier_name": zod.string().nullable(),
+  "supplier_contact": zod.string().nullable(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "units_sold_window": zod.number(),
+  "sales_count": zod.number(),
+  "velocity": zod.number(),
+  "days_of_cover": zod.number().nullable(),
+  "suggested_qty": zod.number().nullable(),
+  "has_enough_data": zod.boolean()
+})),
+  "count": zod.number()
+})
+
+
+/**
+ * Staff or admin. Returns every row, ordered by product.
+ * @summary On-hand, reserved and available quantity per product
+ */
+export const ListVariantAvailabilityResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number().nullable(),
+  "deficit_quantity": zod.number()
+}))
+})
+
+

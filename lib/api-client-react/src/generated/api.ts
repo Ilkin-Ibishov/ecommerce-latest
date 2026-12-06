@@ -45,6 +45,7 @@ import type {
   CreateStocktakeRequest,
   CreatedId,
   DashboardSummary,
+  DeadStockSignalList,
   DeleteBundle200,
   ErrorResponse,
   ExportOrdersCsvParams,
@@ -53,6 +54,7 @@ import type {
   GetCounterSale200,
   GetDashboardSummaryParams,
   GetInboxCount200,
+  GetMarginReportAliasParams,
   GetMarginReportParams,
   GoodsReceipt,
   GoodsReceiptInput,
@@ -63,6 +65,7 @@ import type {
   GoodsReceiptReverseInput,
   HealthStatus,
   InboxResponse,
+  InventorySignalsSummary,
   ListAdminProductsParams,
   ListAdminUsersParams,
   ListAgedReservations200,
@@ -75,11 +78,15 @@ import type {
   ListCounterSales200,
   ListCounterSalesParams,
   ListCouponsParams,
+  ListDeadStockSignalsParams,
   ListGoodsReceiptsParams,
+  ListLowStockSignalsParams,
+  ListReorderSuggestionsParams,
   ListReservations200,
   ListReservationsParams,
   ListStocktakesParams,
   ListSuppliersParams,
+  LowStockSignalList,
   MarginReportResponse,
   MarkInboxSeenRequest,
   ModerateCommentRequest,
@@ -90,6 +97,7 @@ import type {
   RecordReservationPaymentRequest,
   ReleaseReservationRequest,
   ReorderBrandsRequest,
+  ReorderSuggestionList,
   Reservation,
   ResolveVariantRequest,
   RetryNotificationResult,
@@ -124,6 +132,7 @@ import type {
   UpdateUserRoleRequest,
   UpdateUserRoleResult,
   UploadResult,
+  VariantAvailabilityList,
   VoidCounterSale200,
   VoidCounterSaleRequest,
   WhatsappStatus,
@@ -7150,6 +7159,504 @@ export function useGetDashboardSummary<TData = Awaited<ReturnType<typeof getDash
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetDashboardSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetMarginReportAliasUrl = (params?: GetMarginReportAliasParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/margins?${stringifiedParams}` : `/api/admin/margins`
+}
+
+/**
+ * Same handler as /admin/reports/margins. The store still calls this path. Accepts from, to and category_id as aliases of startDate, endDate and categoryId. Owner only.
+ * @deprecated
+ * @summary Margin report (legacy alias of /admin/reports/margins)
+ */
+export const getMarginReportAlias = async (params?: GetMarginReportAliasParams, options?: RequestInit): Promise<MarginReportResponse> => {
+
+  return customFetch<MarginReportResponse>(getGetMarginReportAliasUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarginReportAliasQueryKey = (params?: GetMarginReportAliasParams,) => {
+    return [
+    `/api/admin/margins`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMarginReportAliasQueryOptions = <TData = Awaited<ReturnType<typeof getMarginReportAlias>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: GetMarginReportAliasParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarginReportAliasQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarginReportAlias>>> = ({ signal }) => getMarginReportAlias(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarginReportAliasQueryResult = NonNullable<Awaited<ReturnType<typeof getMarginReportAlias>>>
+export type GetMarginReportAliasQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @deprecated
+ * @summary Margin report (legacy alias of /admin/reports/margins)
+ */
+
+export function useGetMarginReportAlias<TData = Awaited<ReturnType<typeof getMarginReportAlias>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: GetMarginReportAliasParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarginReportAliasQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetInventorySignalsSummaryUrl = () => {
+
+
+
+
+  return `/api/admin/inventory/signals/summary`
+}
+
+/**
+ * Staff or admin. reorder_suggestions_count is null for staff.
+ * @summary Inventory signal counts for the dashboard
+ */
+export const getInventorySignalsSummary = async ( options?: RequestInit): Promise<InventorySignalsSummary> => {
+
+  return customFetch<InventorySignalsSummary>(getGetInventorySignalsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInventorySignalsSummaryQueryKey = () => {
+    return [
+    `/api/admin/inventory/signals/summary`
+    ] as const;
+    }
+
+
+export const getGetInventorySignalsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInventorySignalsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInventorySignalsSummary>>> = ({ signal }) => getInventorySignalsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInventorySignalsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getInventorySignalsSummary>>>
+export type GetInventorySignalsSummaryQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Inventory signal counts for the dashboard
+ */
+
+export function useGetInventorySignalsSummary<TData = Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInventorySignalsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListLowStockSignalsUrl = (params?: ListLowStockSignalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/low-stock?${stringifiedParams}` : `/api/admin/inventory/signals/low-stock`
+}
+
+/**
+ * Staff or admin. An unknown status value is ignored.
+ * @summary Low and out of stock variants
+ */
+export const listLowStockSignals = async (params?: ListLowStockSignalsParams, options?: RequestInit): Promise<LowStockSignalList> => {
+
+  return customFetch<LowStockSignalList>(getListLowStockSignalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListLowStockSignalsQueryKey = (params?: ListLowStockSignalsParams,) => {
+    return [
+    `/api/admin/inventory/signals/low-stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListLowStockSignalsQueryOptions = <TData = Awaited<ReturnType<typeof listLowStockSignals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListLowStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListLowStockSignalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listLowStockSignals>>> = ({ signal }) => listLowStockSignals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListLowStockSignalsQueryResult = NonNullable<Awaited<ReturnType<typeof listLowStockSignals>>>
+export type ListLowStockSignalsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Low and out of stock variants
+ */
+
+export function useListLowStockSignals<TData = Awaited<ReturnType<typeof listLowStockSignals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListLowStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListLowStockSignalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListDeadStockSignalsUrl = (params?: ListDeadStockSignalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/dead-stock?${stringifiedParams}` : `/api/admin/inventory/signals/dead-stock`
+}
+
+/**
+ * Staff or admin. unit_cost, capital_tied_up and total_dead_capital are returned to admins only. A days value that is not a positive integer falls back to the store setting dead_stock_days (default 90).
+ * @summary Dead stock variants
+ */
+export const listDeadStockSignals = async (params?: ListDeadStockSignalsParams, options?: RequestInit): Promise<DeadStockSignalList> => {
+
+  return customFetch<DeadStockSignalList>(getListDeadStockSignalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeadStockSignalsQueryKey = (params?: ListDeadStockSignalsParams,) => {
+    return [
+    `/api/admin/inventory/signals/dead-stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDeadStockSignalsQueryOptions = <TData = Awaited<ReturnType<typeof listDeadStockSignals>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListDeadStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeadStockSignalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeadStockSignals>>> = ({ signal }) => listDeadStockSignals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeadStockSignalsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeadStockSignals>>>
+export type ListDeadStockSignalsQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Dead stock variants
+ */
+
+export function useListDeadStockSignals<TData = Awaited<ReturnType<typeof listDeadStockSignals>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListDeadStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeadStockSignalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListReorderSuggestionsUrl = (params?: ListReorderSuggestionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/reorder?${stringifiedParams}` : `/api/admin/inventory/signals/reorder`
+}
+
+/**
+ * Parameters that are not positive integers fall back to the store settings (defaults 28, 60, 3).
+ * @summary Reorder suggestions (owner only)
+ */
+export const listReorderSuggestions = async (params?: ListReorderSuggestionsParams, options?: RequestInit): Promise<ReorderSuggestionList> => {
+
+  return customFetch<ReorderSuggestionList>(getListReorderSuggestionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReorderSuggestionsQueryKey = (params?: ListReorderSuggestionsParams,) => {
+    return [
+    `/api/admin/inventory/signals/reorder`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListReorderSuggestionsQueryOptions = <TData = Awaited<ReturnType<typeof listReorderSuggestions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListReorderSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReorderSuggestionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReorderSuggestions>>> = ({ signal }) => listReorderSuggestions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListReorderSuggestionsQueryResult = NonNullable<Awaited<ReturnType<typeof listReorderSuggestions>>>
+export type ListReorderSuggestionsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Reorder suggestions (owner only)
+ */
+
+export function useListReorderSuggestions<TData = Awaited<ReturnType<typeof listReorderSuggestions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListReorderSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListReorderSuggestionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListVariantAvailabilityUrl = () => {
+
+
+
+
+  return `/api/admin/inventory/availability`
+}
+
+/**
+ * Staff or admin. Returns every row, ordered by product.
+ * @summary On-hand, reserved and available quantity per product
+ */
+export const listVariantAvailability = async ( options?: RequestInit): Promise<VariantAvailabilityList> => {
+
+  return customFetch<VariantAvailabilityList>(getListVariantAvailabilityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVariantAvailabilityQueryKey = () => {
+    return [
+    `/api/admin/inventory/availability`
+    ] as const;
+    }
+
+
+export const getListVariantAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof listVariantAvailability>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVariantAvailabilityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVariantAvailability>>> = ({ signal }) => listVariantAvailability({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVariantAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof listVariantAvailability>>>
+export type ListVariantAvailabilityQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary On-hand, reserved and available quantity per product
+ */
+
+export function useListVariantAvailability<TData = Awaited<ReturnType<typeof listVariantAvailability>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVariantAvailabilityQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
