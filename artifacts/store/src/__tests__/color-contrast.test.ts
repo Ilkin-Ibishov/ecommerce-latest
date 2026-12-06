@@ -91,8 +91,11 @@ describe("MB-01/AD-06: @workspace/color-contrast & site-settings contrast valida
     fireEvent.click(screen.getByRole("button", { name: "Admin.Settings.saveChanges" }));
 
     await waitFor(() => {
-      const alerts = screen.getAllByRole("alert");
-      expect(alerts.some((el) => (el.textContent ?? "").includes("Admin.Settings.lowTextContrast"))).toBe(true);
+      const alert = screen.getByRole("alert");
+      expect(alert.textContent).toContain("Admin.Settings.lowTextContrast");
+      const errId = textInput.getAttribute("aria-describedby");
+      expect(errId).toBeTruthy();
+      expect(document.getElementById(errId!)?.textContent).toContain("Admin.Settings.lowTextContrast");
     });
     expect(mocks.adminFetchSpy).not.toHaveBeenCalled();
   });
