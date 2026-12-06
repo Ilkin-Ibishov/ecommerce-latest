@@ -1306,6 +1306,7 @@ const az = {
     },
     Toast: {
       cartAdd: "{name} səbətə əlavə edildi",
+      cartItemsRemoved: "Qiyməti və ya məlumatı etibarsız olan məhsul(lar) səbətdən silindi.",
       wishlistAdd: "İstək siyahısına əlavə edildi",
       couponApplied: "Kupon uğurla tətbiq edildi",
       outOfStock: "Bu məhsul hazırda stokda yoxdur",

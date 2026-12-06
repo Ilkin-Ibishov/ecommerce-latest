@@ -49,12 +49,14 @@ export default function WishlistPage({ locale }: { locale: string }) {
   const addToCart = (item: any) => {
     const product = item.products;
     if (!product) return;
+    const price = Number(product.price);
+    if (!Number.isFinite(price) || price <= 0) return;
     const title = getTranslatedField(product.product_translations, locale, "title", "Product");
     addItem({
       product_id: product.id,
       slug: product.slug,
       title,
-      price: product.price,
+      price,
       image: product.product_images?.[0]?.url ?? null,
     });
   };

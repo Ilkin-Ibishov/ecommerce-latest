@@ -1310,6 +1310,7 @@ const en: MessageSchema = {
     },
     Toast: {
       cartAdd: "{name} added to cart",
+      cartItemsRemoved: "Unavailable or invalid-price item(s) were removed from your cart.",
       wishlistAdd: "Added to wishlist",
       couponApplied: "Coupon applied successfully",
       outOfStock: "This item is currently out of stock",

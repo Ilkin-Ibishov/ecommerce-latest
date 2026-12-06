@@ -29,17 +29,17 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
     .eq("category_id", cat.id);
 
   const allIds: string[] = (links ?? []).map((s) => s.product_id);
-  const total = allIds.length;
 
-  if (total === 0) {
-    return res.json({ category: cat, products: [], total, page, pageSize });
+  if (allIds.length === 0) {
+    return res.json({ category: cat, products: [], total: 0, page, pageSize });
   }
 
   // 3. Fetch products with sorting
   let query = admin
     .from("products")
-    .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, sort_order, created_at, product_images(*), product_translations(*)")
-    .in("id", allIds);
+    .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, sort_order, created_at, product_images(*), product_translations(*)", { count: "exact" })
+    .in("id", allIds)
+    .gt("price", 0);
 
   if (sort === "price_asc") query = query.order("price", { ascending: true });
   else if (sort === "price_desc") query = query.order("price", { ascending: false });
@@ -49,7 +49,8 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
   const offset = (page - 1) * pageSize;
   query = query.range(offset, offset + pageSize - 1);
 
-  const { data: products } = await query;
+  const { data: products, count } = await query;
+  const total = count ?? (products ?? []).length;
 
   if (products && products.length > 0) {
     const productIds = products.map((p) => p.id);

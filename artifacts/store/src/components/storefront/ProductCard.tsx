@@ -57,6 +57,7 @@ export default function ProductCard({
     availableStock,
     available_quantity,
   });
+  const hasValidPrice = typeof price === "number" && Number.isFinite(price) && price > 0;
   const monthlyPrice = (price / INSTALLMENT_MONTHS).toFixed(2);
   const discount = originalPrice && originalPrice > price
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
@@ -65,11 +66,12 @@ export default function ProductCard({
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!productId || outOfStock) return;
-    addItem({ product_id: productId, slug, title, price, image }, 1);
-    toastCartAdd(t, title);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1800);
+    if (!productId || outOfStock || !hasValidPrice) return;
+    if (addItem({ product_id: productId, slug, title, price, image }, 1)) {
+      toastCartAdd(t, title);
+      setAdded(true);
+      setTimeout(() => setAdded(false), 1800);
+    }
   };
 
   const handleQuickView = (e: React.MouseEvent) => {
@@ -125,7 +127,7 @@ export default function ProductCard({
         </div>
 
         {/* Quick add button */}
-        {productId && !outOfStock && (
+        {productId && !outOfStock && hasValidPrice && (
           <button
             onClick={handleAddToCart}
             className={`absolute bottom-2 right-2 w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all duration-200

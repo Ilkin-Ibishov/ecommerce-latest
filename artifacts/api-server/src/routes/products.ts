@@ -43,6 +43,7 @@ router.post("/products/prices", platformStatus("storefront_read"), async (req, r
     const variants = ((p as any).product_variants ?? []) as any[];
     const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
     const chargedPrice = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
+    if (!Number.isFinite(chargedPrice) || chargedPrice <= 0) continue;
     priceMap[p.id] = { price: chargedPrice, stock: available === null ? (Number(p.stock) || 0) : available, available, slug: p.slug };
   }
 
@@ -80,6 +81,7 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
     .from("products")
     .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)")
     .in("id", productIds)
+    .gt("price", 0)
     .order("sort_order")
     .limit(8);
 

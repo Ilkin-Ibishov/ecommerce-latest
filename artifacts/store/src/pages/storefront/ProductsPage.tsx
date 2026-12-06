@@ -53,6 +53,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       let query = (supabase as any)
         .from("products")
         .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)", { count: "exact" })
+        .gt("price", 0)
         .range(offset, offset + pageSize - 1);
 
       if (sale === "true") query = query.eq("is_on_sale", true);

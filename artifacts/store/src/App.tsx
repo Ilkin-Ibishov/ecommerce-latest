@@ -8,6 +8,7 @@ import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
+import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
 
 // ─── Policies pages: small static content, keep synchronous ──────────────────
 import { DeliveryPage, ReturnsPage, TermsPage } from "@/pages/storefront/PoliciesPage";
@@ -109,6 +110,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
     <SettingsProvider>
       <ThemeApplier />
       <I18nProvider locale={locale}>
+        <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
           <StorefrontHeader locale={locale} />
           <main className="flex-1 pb-16 md:pb-0 w-full max-w-full overflow-x-clip">
