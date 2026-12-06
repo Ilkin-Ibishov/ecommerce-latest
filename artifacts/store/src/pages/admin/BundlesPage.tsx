@@ -1,6 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { LookupBox } from "@/components/admin/counter/LookupBox";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
 import { optionLabel, type LookupItem } from "@/components/admin/counter/types";
@@ -14,26 +18,52 @@ interface Draft { id?: string; name: string; price: string; lines: DraftLine[] }
 
 const empty: Draft = { name: "", price: "", lines: [] };
 
+const PAGE_SIZE = 25;
+
 // Owner-only bundle editor (M3 spec §10): a named list of variants and an optional price.
 // No stock, no assembly; the till adds the lines and the server computes the discount.
 export default function BundlesPage() {
-  const [bundles, setBundles] = useState<Bundle[]>([]);
+  const rawSearch = useSearch();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [picker, setPicker] = useState<LookupItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoadError(null);
-    try {
-      const data = await adminJson<Bundle[]>(apiUrl("/admin/bundles"));
-      setBundles(Array.isArray(data) ? data : []);
-    } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Dəstlər yüklənmədi");
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
+  const fetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      const data = await adminJson<Bundle[] | { items?: Bundle[]; total?: number }>(
+        `${apiUrl("/admin/bundles")}?${ps.toString()}`,
+        { signal: args.signal },
+      );
+      if (Array.isArray(data)) {
+        return { rows: data, count: data.length };
+      }
+      return {
+        rows: Array.isArray(data?.items) ? data.items : [],
+        count: typeof data?.total === "number" ? data.total : 0,
+      };
+    },
+    [],
+  );
+
+  const {
+    rows: bundles,
+    error: loadError,
+    refetch: load,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<Bundle>({
+    fetcher,
+    basePath: "/admin/bundles",
+    pageSize: PAGE_SIZE,
+  });
 
   const addLine = (item: LookupItem) => {
     setPicker(null);
@@ -72,14 +102,17 @@ export default function BundlesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Dəstlər</h1>
-        <button type="button" onClick={() => { setError(null); setDraft({ ...empty }); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">Yeni dəst</button>
+        <div className="flex items-center gap-3">
+          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+          <button type="button" onClick={() => { setError(null); setDraft({ ...empty }); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">Yeni dəst</button>
+        </div>
       </div>
 
       {loadError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
-          <span>{loadError}</span>
+          <span>{loadError.message}</span>
           <button type="button" onClick={() => void load()} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Yenidən cəhd et</button>
         </div>
       )}
@@ -140,6 +173,11 @@ export default function BundlesPage() {
           </li>
         ))}
       </ul>
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => buildAdminListHref("/admin/bundles", rawSearch, { page: p })}
+      />
       {picker && <VariantPicker items={picker} onPick={addLine} onClose={() => setPicker(null)} />}
     </div>
   );

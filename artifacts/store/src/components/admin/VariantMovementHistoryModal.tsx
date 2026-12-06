@@ -39,23 +39,33 @@ export function VariantMovementHistoryModal({
   variantLabel: string;
   onClose: () => void;
 }) {
+  const PAGE_SIZE = 25;
   const [movements, setMovements] = useState<MovementRecord[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const loadPage = async (offset: number, append: boolean) => {
+    if (append) setLoadingMore(true);
+    else setLoading(true);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/variants/${variantId}/movements?limit=${PAGE_SIZE}&offset=${offset}`));
+      if (!res.ok) throw new Error("Failed to load movement history");
+      const json = await res.json();
+      const pageRows: MovementRecord[] = json.movements || [];
+      setMovements((prev) => (append ? [...prev, ...pageRows] : pageRows));
+      setTotal(typeof json.total === "number" ? json.total : pageRows.length);
+    } catch (err: any) {
+      setError(err.message || "Failed to load movements");
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await adminFetch(apiUrl(`/admin/variants/${variantId}/movements`));
-        if (!res.ok) throw new Error("Failed to load movement history");
-        const json = await res.json();
-        setMovements(json.movements || []);
-      } catch (err: any) {
-        setError(err.message || "Failed to load movements");
-      } finally {
-        setLoading(false);
-      }
-    })();
+    void loadPage(0, false);
   }, [variantId]);
 
   return (
@@ -121,6 +131,18 @@ export function VariantMovementHistoryModal({
                   </div>
                 );
               })}
+              {movements.length < total && (
+                <div className="pt-2 text-center">
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => void loadPage(movements.length, true)}
+                    className="px-4 py-1.5 rounded-lg border border-border text-xs font-medium hover:bg-muted transition disabled:opacity-50"
+                  >
+                    {loadingMore ? "Loading..." : `Load more (${movements.length} / ${total})`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
