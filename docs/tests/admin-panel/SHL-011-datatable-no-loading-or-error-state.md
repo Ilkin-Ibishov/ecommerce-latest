@@ -1,6 +1,6 @@
 # SHL-011: Shared `DataTable` renders no loading or error state and mislabels every header as sortable
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: `components/admin/DataTable.tsx` (Orders, Users, Audit, Brands)
@@ -37,3 +37,10 @@ blanket `aria-sort="none"`.
 - First load of `/admin/orders` shows a loading row, then data.
 - A failing fetcher shows the error row with a Retry button.
 - No `aria-sort` attribute on non-sortable headers.
+
+## Resolution
+Verified `artifacts/store/src/components/admin/DataTable.tsx`:
+- Renders `aria-busy={loading}` on `<table>`, a loading row when `loading && rows.length === 0`, and dims prior rows (`opacity-60`) while reloading.
+- Renders a `role="alert"` error row with optional message and `onRetry` button when `error` is present.
+- Renders `aria-description="Sortable"` and the interactive sort `<button>` strictly when `col.sortable && onSort`, and sets `aria-sort` only on the active sorted column header (omitting it on non-sortable headers).
+- Covered by `artifacts/store/src/__tests__/shl-wave2b-medium.test.ts`.

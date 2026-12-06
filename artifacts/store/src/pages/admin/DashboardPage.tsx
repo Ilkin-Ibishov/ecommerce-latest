@@ -61,9 +61,12 @@ export default function DashboardPage() {
   const [lowStockProducts, setLowStockProducts] = useState<LowStockProduct[]>([]);
   const [revenueByCategory, setRevenueByCategory] = useState<RevenueByCat[]>([]);
   const [signals, setSignals] = useState<SignalsSummary | null>(null);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
+    const requestId = ++requestIdRef.current;
     const controller = new AbortController();
+    const isStale = () => controller.signal.aborted || requestId !== requestIdRef.current;
     const { from, to, compareFrom, compareTo } = dateRange;
     let tz = "Asia/Baku";
     try {
@@ -88,7 +91,7 @@ export default function DashboardPage() {
           `${apiUrl("/admin/dashboard/summary")}?${params.toString()}`,
           { signal: controller.signal },
         );
-        if (controller.signal.aborted) return;
+        if (isStale()) return;
 
         setKpis(data.kpis);
         setDailyRevenue(fillDailyRevenueBuckets(from, to, data.dailyRevenue ?? []));
@@ -99,7 +102,7 @@ export default function DashboardPage() {
         setLowStockProducts(data.lowStockProducts ?? []);
         setLoading(false);
       } catch (err: unknown) {
-        if (controller.signal.aborted) return;
+        if (isStale()) return;
         const message =
           err instanceof Error && !(err instanceof SyntaxError) && err.message
             ? err.message
@@ -115,10 +118,10 @@ export default function DashboardPage() {
         const sigRes = await adminFetch(apiUrl("/admin/inventory/signals/summary"), {
           signal: controller.signal,
         });
-        if (controller.signal.aborted) return;
+        if (isStale()) return;
         if (sigRes.ok) {
           const sigData: SignalsSummary = await sigRes.json();
-          if (!controller.signal.aborted) {
+          if (!isStale()) {
             setSignals(sigData);
           }
         }
