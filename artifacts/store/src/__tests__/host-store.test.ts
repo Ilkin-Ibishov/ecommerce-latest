@@ -20,9 +20,9 @@ describe("classifyHost", () => {
 });
 
 describe("vercel.json host rule", () => {
-  it("serves the landing only on hosts that match the platform domain", () => {
+  it("redirects / to the landing only on hosts that match the platform domain", () => {
     const v = JSON.parse(readFileSync(new URL("../../../../vercel.json", import.meta.url), "utf8"));
-    const landing = v.rewrites.find((r: { destination: string }) => r.destination === "/landing/index.html");
+    const landing = v.redirects.find((r: { destination: string }) => r.destination === "/landing/");
     const value: string = landing.has[0].value;
     const re = new RegExp(`^(${value})$`);
     const dom = config.domain;
