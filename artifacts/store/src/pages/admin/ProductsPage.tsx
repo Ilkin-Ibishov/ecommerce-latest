@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link, useSearch, useLocation } from "wouter";
 import { Plus, Pencil, Trash2, Copy } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -33,11 +32,12 @@ export default function AdminProductsPage() {
   const sortField = params.get("sort") ?? "sort_order";
   const sortDir = (params.get("dir") ?? "asc") as "asc" | "desc";
   const categoryFilter = params.get("cat") ?? "";
-  const offset = (page - 1) * PAGE_SIZE;
 
   const [products, setProducts] = useState<any[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
 
@@ -86,81 +86,33 @@ export default function AdminProductsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const supabase = createClient();
+    setLoadError(null);
+    const qs = new URLSearchParams({
+      page: String(page),
+      pageSize: String(PAGE_SIZE),
+      sort: sortField,
+      dir: sortDir,
+    });
+    if (searchQuery.trim()) qs.set("q", searchQuery.trim());
+    if (flagFilter) qs.set("flag", flagFilter);
+    if (categoryFilter) qs.set("cat", categoryFilter);
 
-    // Build select string - include sku and attempt product_categories join
-    let selectStr = "id, slug, sku, price, stock, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id)";
-
-    let query = (supabase as any)
-      .from("products")
-      .select(selectStr, { count: "exact" });
-
-    // Apply sorting: server-side for price, stock, sort_order
-    if (sortField === "price" || sortField === "stock" || sortField === "sort_order") {
-      query = query.order(sortField, { ascending: sortDir === "asc" });
-    } else {
-      // For "name" sort, we still need some server order, sort by sort_order, then sort client-side after fetch
-      query = query.order("sort_order", { ascending: true });
+    try {
+      const res = await adminFetch(apiUrl(`/admin/products?${qs.toString()}`));
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? `Failed to load products (${res.status})`);
+      }
+      const data = await res.json();
+      setProducts(data.products ?? []);
+      setCount(typeof data.total === "number" ? data.total : (data.products?.length ?? 0));
+      setSelected(new Set());
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+    } finally {
+      setLoading(false);
     }
-
-    query = query.range(offset, offset + PAGE_SIZE - 1);
-
-    // Full-text search on search_text column (task 5.1)
-    if (searchQuery.trim()) query = query.ilike("search_text", `%${searchQuery.trim()}%`);
-
-    // Flag filters
-    if (flagFilter === "featured") query = query.eq("is_featured", true);
-    else if (flagFilter === "sale") query = query.eq("is_on_sale", true);
-    else if (flagFilter === "deal") query = query.eq("is_deal_of_day", true);
-    else if (flagFilter === "low_stock") query = query.gt("stock", 0).lt("stock", 10);
-    else if (flagFilter === "out_of_stock") query = query.eq("stock", 0);
-
-    const { data, count: total, error } = await query;
-
-    let results = data ?? [];
-
-    // If product_categories join failed, strip that field gracefully
-    if (error && error.message?.includes("product_categories")) {
-      // Retry without the join
-      const fallbackQuery = (supabase as any)
-        .from("products")
-        .select("id, slug, sku, price, stock, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title)", { count: "exact" })
-        .order(sortField === "price" || sortField === "stock" || sortField === "sort_order" ? sortField : "sort_order", { ascending: sortDir === "asc" })
-        .range(offset, offset + PAGE_SIZE - 1);
-      if (searchQuery.trim()) fallbackQuery.ilike("search_text", `%${searchQuery.trim()}%`);
-      if (flagFilter === "featured") fallbackQuery.eq("is_featured", true);
-      else if (flagFilter === "sale") fallbackQuery.eq("is_on_sale", true);
-      else if (flagFilter === "deal") fallbackQuery.eq("is_deal_of_day", true);
-      else if (flagFilter === "low_stock") fallbackQuery.gt("stock", 0).lt("stock", 10);
-      else if (flagFilter === "out_of_stock") fallbackQuery.eq("stock", 0);
-      const fallback = await fallbackQuery;
-      results = fallback.data ?? [];
-      setCount(fallback.count ?? 0);
-    } else {
-      setCount(total ?? 0);
-    }
-
-    // Client-side category filter if needed
-    if (categoryFilter && results.length > 0) {
-      results = results.filter((p: any) =>
-        p.product_categories?.some((pc: any) => pc.category_id === categoryFilter)
-      );
-    }
-
-    // Client-side sort for "name" column (title comes from translations join)
-    if (sortField === "name") {
-      results = [...results].sort((a: any, b: any) => {
-        const aTitle = a.product_translations?.find((t: any) => t.lang_code === "az")?.title ?? "";
-        const bTitle = b.product_translations?.find((t: any) => t.lang_code === "az")?.title ?? "";
-        const cmp = aTitle.localeCompare(bTitle);
-        return sortDir === "asc" ? cmp : -cmp;
-      });
-    }
-
-    setProducts(results);
-    setSelected(new Set());
-    setLoading(false);
-  }, [page, searchQuery, flagFilter, sortField, sortDir, categoryFilter]);
+  }, [page, searchQuery, flagFilter, sortField, sortDir, categoryFilter, t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -172,12 +124,29 @@ export default function AdminProductsPage() {
   // Bulk actions
   const handleBulkFlag = async (field: string, value: boolean) => {
     const ids = [...selected];
-    await adminFetch(apiUrl("/admin/products/bulk-flag"), {
-      method: "PATCH",
-      body: JSON.stringify({ ids, field, value }),
-    });
-    setProducts((prev) => prev.map((p) => selected.has(p.id) ? { ...p, [field]: value } : p));
-    setSelected(new Set());
+    setActionError(null);
+    try {
+      const res = await adminFetch(apiUrl("/admin/products/bulk-flag"), {
+        method: "PATCH",
+        body: JSON.stringify({ ids, field, value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(data.error ?? `Failed to update products (${res.status})`);
+        return;
+      }
+      const confirmedIds = new Set<string>(
+        Array.isArray(data.updatedIds) ? data.updatedIds : ids,
+      );
+      setProducts((prev) => prev.map((p) => confirmedIds.has(p.id) ? { ...p, [field]: value } : p));
+      setSelected((prev) => {
+        const next = new Set(prev);
+        for (const id of confirmedIds) next.delete(id);
+        return next;
+      });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+    }
   };
 
   const handleBulkDelete = () => {
@@ -188,13 +157,42 @@ export default function AdminProductsPage() {
       message: t("Admin.Products.bulkDeleteMessage").replace("{count}", String(ids.length)),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
-        await adminFetch(apiUrl("/admin/products/bulk"), {
-          method: "DELETE",
-          body: JSON.stringify({ ids }),
-        });
-        setProducts((prev) => prev.filter((p) => !selected.has(p.id)));
-        setCount((c) => c - ids.length);
-        setSelected(new Set());
+        setActionError(null);
+        try {
+          const res = await adminFetch(apiUrl("/admin/products/bulk"), {
+            method: "DELETE",
+            body: JSON.stringify({ ids }),
+          });
+          const data = await res.json().catch(() => ({}));
+          const deletedIds: string[] = Array.isArray(data.deleted)
+            ? data.deleted
+            : res.ok
+              ? ids
+              : [];
+          const failedList: Array<{ id: string; error: string }> = Array.isArray(data.failed) ? data.failed : [];
+
+          if (deletedIds.length > 0) {
+            const deletedSet = new Set(deletedIds);
+            setProducts((prev) => prev.filter((p) => !deletedSet.has(p.id)));
+            setCount((c) => Math.max(0, c - deletedSet.size));
+            setSelected((prev) => {
+              const next = new Set(prev);
+              for (const did of deletedSet) next.delete(did);
+              return next;
+            });
+          }
+
+          if (!res.ok || failedList.length > 0) {
+            setActionError(
+              data.error ??
+                (failedList.length > 0
+                  ? `${failedList.length} product(s) could not be deleted: ${failedList[0].error}`
+                  : `Failed to delete products (${res.status})`),
+            );
+          }
+        } catch (err) {
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        }
       },
     });
   };
@@ -206,17 +204,42 @@ export default function AdminProductsPage() {
       message: t("Admin.Products.deleteMessage"),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
-        await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
-        setProducts((prev) => prev.filter((p) => p.id !== id));
-        setCount((c) => c - 1);
+        setActionError(null);
+        try {
+          const res = await adminFetch(apiUrl(`/admin/products/${id}`), { method: "DELETE" });
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            setActionError(data.error ?? `Failed to delete product (${res.status})`);
+            return;
+          }
+          setProducts((prev) => prev.filter((p) => p.id !== id));
+          setCount((c) => Math.max(0, c - 1));
+          setSelected((prev) => {
+            if (!prev.has(id)) return prev;
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+        } catch (err) {
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+        }
       },
     });
   };
 
   const handleDuplicate = async (id: string) => {
-    const res = await adminFetch(apiUrl(`/admin/products/${id}/duplicate`), { method: "POST" });
-    const data = await res.json();
-    if (data.id) navigate(`/admin/products/${data.id}/edit`);
+    setActionError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/products/${id}/duplicate`), { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(data.error ?? `Failed to duplicate product (${res.status})`);
+        return;
+      }
+      if (data.id) navigate(`/admin/products/${data.id}/edit`);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
+    }
   };
 
   const setFlag = (flag: FlagFilter) => {
@@ -283,6 +306,24 @@ export default function AdminProductsPage() {
         onClear={() => setSelected(new Set())}
       />
 
+      {loadError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{loadError}</span>
+          <button type="button" onClick={load} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline hover:no-underline shrink-0">
+            {t("Admin.Common.cancel")}
+          </button>
+        </div>
+      )}
+
       {/* Table */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -346,8 +387,9 @@ export default function AdminProductsPage() {
                     <td className="px-4 py-3 text-right">
                       <StockCell
                         productId={p.id}
-                        initialStock={p.stock}
-                        onSaved={(id, stock) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, stock } : x))}
+                        initialStock={Number(p.on_hand ?? 0)}
+                        variantCount={typeof p.variant_count === "number" ? p.variant_count : undefined}
+                        onSaved={(id, onHand) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, on_hand: onHand } : x))}
                       />
                     </td>
                     <td className="px-4 py-3">

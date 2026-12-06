@@ -516,22 +516,6 @@ router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, r
     return;
   }
 
-  // Reassign sort_order to maintain contiguity
-  const { data: remainingImages, error: remainingError } = await ctx.admin
-    .from("product_images")
-    .select("id")
-    .eq("product_id", productId)
-    .order("sort_order", { ascending: true });
-
-  if (!remainingError && remainingImages) {
-    for (let i = 0; i < remainingImages.length; i++) {
-      await ctx.admin
-        .from("product_images")
-        .update({ sort_order: i })
-        .eq("id", remainingImages[i].id);
-    }
-  }
-
   // If uploaded image, delete from storage (fire-and-forget)
   if (image.source === "upload") {
     const storagePath = extractStoragePath(image.url);
@@ -551,6 +535,36 @@ router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, r
         .catch((err: unknown) => {
           req.log.warn({ err, storagePath, imageId }, "Unexpected error deleting storage file");
         });
+    }
+  }
+
+  // Reassign sort_order to maintain contiguity
+  const { data: remainingImages, error: remainingError } = await ctx.admin
+    .from("product_images")
+    .select("id")
+    .eq("product_id", productId)
+    .order("sort_order", { ascending: true });
+
+  if (remainingError) {
+    req.log.error({ error: remainingError, productId, imageId }, "Failed to load remaining images for re-indexing");
+    res.status(500).json({ error: "Failed to re-index remaining images" });
+    return;
+  }
+
+  if (remainingImages) {
+    for (let i = 0; i < remainingImages.length; i++) {
+      const { error: reindexError } = await ctx.admin
+        .from("product_images")
+        .update({ sort_order: i })
+        .eq("id", remainingImages[i].id);
+      if (reindexError) {
+        req.log.error(
+          { error: reindexError, productId, imageId: remainingImages[i].id },
+          "Failed to re-index image sort_order"
+        );
+        res.status(500).json({ error: "Failed to re-index remaining images" });
+        return;
+      }
     }
   }
 

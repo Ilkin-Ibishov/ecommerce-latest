@@ -1,6 +1,6 @@
 # CAT-004: Inventory quick stock edit writes the product-wide total into the default variant
 
-Status: open
+Status: fixed
 Severity: high
 Type: business
 Area: Admin > Inventory (StockCell)
@@ -27,3 +27,8 @@ Do not offer an absolute product-level stock edit on aggregated rows. Either exp
 - On a product with more than one variant, the inventory row offers no product-level absolute stock edit, or the edit targets an explicit variant.
 - An API test: `PATCH /admin/products/:id/stock` on a multi-variant product returns 4xx and posts no movement.
 - On a single-variant product the edit still works, and the row shows the new on-hand after a reload.
+
+## Resolution
+- **What changed:** Updated `PATCH /admin/products/:id/stock` in `artifacts/api-server/src/routes/admin/products.ts` to check `product_variants` count and return `409` when `variants.length > 1` (and `404` when `0`) before calling `setProductStockSafe`; updated `StockCell.tsx` to accept `variantCount` and render a link to `/admin/products/:id/edit` instead of an inline editor when `variantCount > 1` (plus `isComposing` Enter guard); passed `variantCount` from `InventoryPage.tsx` and `ProductsPage.tsx`.
+- **Commit:** `144d66f`
+- **Tests:** `artifacts/store/src/__tests__/cat-products-price-stock-api.test.ts` (`CAT-004 API`, 2 tests) and `artifacts/store/src/__tests__/cat-stock-cell-guard.test.ts` (`CAT-004 UI`, 2 tests)

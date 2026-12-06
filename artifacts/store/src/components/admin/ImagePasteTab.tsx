@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { apiUrl } from "@/lib/api";
+import { adminFetch } from "@/lib/admin-fetch";
 import { getProxyUrl } from "@/lib/image-proxy";
 
 export interface ImagePasteTabProps {
@@ -76,12 +77,8 @@ export function ImagePasteTab({
     setError("");
 
     try {
-      const response = await fetch(apiUrl(`/admin/products/${productId}/images`), {
+      const response = await adminFetch(apiUrl(`/admin/products/${productId}/images`), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
-        },
         body: JSON.stringify({ url, source: "paste" }),
       });
 

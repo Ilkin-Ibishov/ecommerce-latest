@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import React from "react";
+import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
+import { PriceCell } from "@/components/admin/PriceCell";
+
+const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn() }));
+vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+beforeEach(() => vi.clearAllMocks());
+afterEach(() => cleanup());
+
+describe("CAT-002 UI: PriceCell", () => {
+  it("sends PATCH /admin/products/:id/price and calls onSaved on success", async () => {
+    mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ success: true, price: 49.99 }, 200));
+    const onSaved = vi.fn();
+    render(React.createElement(PriceCell, { productId: "p-1", initialPrice: 30, onSaved }));
+
+    fireEvent.click(screen.getByRole("button", { name: "30.00" }));
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "49.99" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith("p-1", 49.99));
+    expect(mocks.adminFetchSpy).toHaveBeenCalledWith(
+      expect.stringContaining("/admin/products/p-1/price"),
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ price: 49.99 }) }),
+    );
+  });
+
+  it("shows error and reverts without calling onSaved when save fails", async () => {
+    mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ error: "Price update failed" }, 500));
+    const onSaved = vi.fn();
+    render(React.createElement(PriceCell, { productId: "p-1", initialPrice: 30, onSaved }));
+
+    fireEvent.click(screen.getByRole("button", { name: "30.00" }));
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "99.5" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Price update failed");
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "30.00" })).toBeTruthy();
+  });
+
+  it("shows validation error and reverts when negative price is submitted", async () => {
+    const onSaved = vi.fn();
+    render(React.createElement(PriceCell, { productId: "p-1", initialPrice: 30, onSaved }));
+
+    fireEvent.click(screen.getByRole("button", { name: "30.00" }));
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "-10" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/valid price/i);
+    expect(mocks.adminFetchSpy).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("ignores Enter during IME composition", () => {
+    const onSaved = vi.fn();
+    render(React.createElement(PriceCell, { productId: "p-1", initialPrice: 30, onSaved }));
+
+    fireEvent.click(screen.getByRole("button", { name: "30.00" }));
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "45" } });
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+
+    expect(mocks.adminFetchSpy).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+});

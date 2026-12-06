@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { Search, Barcode, Link, Upload } from "lucide-react";
+import { Search, Barcode, Link, Upload, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
+import { adminFetch } from "@/lib/admin-fetch";
 import { ImageGrid, type ProductImage } from "./ImageGrid";
 import { ImageSearchTab } from "./ImageSearchTab";
 import { ImageBarcodeTab } from "./ImageBarcodeTab";
@@ -36,6 +37,8 @@ const TABS: { id: TabId; label: string; icon: typeof Search }[] = [
 export function ProductImagePanel({ productId }: ProductImagePanelProps) {
   const [images, setImages] = useState<ProductImage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<TabId>("search");
 
   const imageCount = images.length;
@@ -44,18 +47,18 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
   const existingUrls = images.map((img) => img.url);
 
   const fetchImages = useCallback(async () => {
+    setLoadError(null);
     try {
-      const res = await fetch(apiUrl(`/admin/products/${productId}/images`), {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
-        },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setImages(data.images ?? []);
+      const res = await adminFetch(apiUrl(`/admin/products/${productId}/images`));
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setLoadError(data.error ?? `Failed to load images (${res.status})`);
+        return;
       }
-    } catch {
-      // Silently fail — images will show as empty
+      const data = await res.json();
+      setImages(data.images ?? []);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : "Failed to load images");
     } finally {
       setLoading(false);
     }
@@ -70,26 +73,37 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
    * Posts each URL sequentially then refreshes the list.
    */
   async function handleImagesSelected(urls: string[], source: "search" | "barcode") {
+    setActionError(null);
+    const errors: string[] = [];
     for (const url of urls) {
-      await fetch(apiUrl(`/admin/products/${productId}/images`), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
-        },
-        body: JSON.stringify({ url, source }),
-      });
+      try {
+        const res = await adminFetch(apiUrl(`/admin/products/${productId}/images`), {
+          method: "POST",
+          body: JSON.stringify({ url, source }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          errors.push(data.error ?? `Failed to add image (${res.status})`);
+        }
+      } catch (err) {
+        errors.push(err instanceof Error ? err.message : "Network error adding image");
+      }
+    }
+    if (errors.length > 0) {
+      setActionError(errors[0]);
     }
     await fetchImages();
   }
 
   /** Called by Paste and Upload tabs after they successfully add an image. */
   function handleImageAdded() {
+    setActionError(null);
     fetchImages();
   }
 
   /** Called by ImageGrid after reorder or delete. */
   function handleGridChange() {
+    setActionError(null);
     fetchImages();
   }
 
@@ -122,18 +136,60 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
         />
       </div>
 
+      {/* Action error banner */}
+      {actionError && (
+        <div role="alert" className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
       {/* Image grid — existing images with reorder/delete */}
       {loading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
           Loading images...
         </div>
+      ) : loadError && images.length === 0 ? (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-3 text-sm text-destructive">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              fetchImages();
+            }}
+            className="text-xs font-medium underline hover:no-underline shrink-0"
+          >
+            Retry
+          </button>
+        </div>
       ) : (
-        <ImageGrid
-          productId={productId}
-          images={images}
-          onReorder={handleGridChange}
-          onDelete={handleGridChange}
-        />
+        <>
+          {loadError && (
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{loadError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={fetchImages}
+                className="text-xs font-medium underline hover:no-underline shrink-0"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          <ImageGrid
+            productId={productId}
+            images={images}
+            onReorder={handleGridChange}
+            onDelete={handleGridChange}
+          />
+        </>
       )}
 
       {/* Tab navigation */}

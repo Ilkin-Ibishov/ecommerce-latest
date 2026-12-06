@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { Check, X } from "lucide-react";
@@ -12,9 +13,10 @@ const REASONS = [
   { value: "return_to_supplier", label: "Return to Supplier" },
 ];
 
-export function StockCell({ productId, initialStock, onSaved }: {
+export function StockCell({ productId, initialStock, variantCount, onSaved }: {
   productId: string;
   initialStock: number;
+  variantCount?: number;
   onSaved: (id: string, stock: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -22,6 +24,21 @@ export function StockCell({ productId, initialStock, onSaved }: {
   const [reason, setReason] = useState("manual_adjustment");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (variantCount !== undefined && variantCount > 1) {
+    return (
+      <Link
+        href={`/admin/products/${productId}/edit`}
+        title={`Total across ${variantCount} variants. Open product to adjust stock per variant.`}
+        className={`font-medium hover:underline text-right w-full inline-flex items-center justify-end gap-1 ${
+          initialStock === 0 ? "text-red-400" : initialStock < 5 ? "text-orange-400" : ""
+        }`}
+      >
+        <span>{initialStock}</span>
+        <span className="text-[10px] font-normal text-muted-foreground">({variantCount})</span>
+      </Link>
+    );
+  }
 
   const save = async () => {
     const newStock = parseInt(value, 10);
@@ -75,7 +92,11 @@ export function StockCell({ productId, initialStock, onSaved }: {
             value={value}
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") save();
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                save();
+              }
               if (e.key === "Escape") cancel();
             }}
             className="w-16 px-2 py-0.5 rounded border border-primary bg-background text-sm text-right focus:outline-none"

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { apiUrl } from "@/lib/api";
+import { adminFetch } from "@/lib/admin-fetch";
 import { ImageCandidateGrid } from "./ImageCandidateGrid";
 
 export interface ImageBarcodeTabProps {
@@ -58,12 +59,8 @@ export function ImageBarcodeTab({
     setHasSearched(true);
 
     try {
-      const response = await fetch(apiUrl(`/admin/products/${productId}/images/barcode`), {
+      const response = await adminFetch(apiUrl(`/admin/products/${productId}/images/barcode`), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${localStorage.getItem("admin_token")}`,
-        },
         body: JSON.stringify({ barcode: trimmed }),
       });
 

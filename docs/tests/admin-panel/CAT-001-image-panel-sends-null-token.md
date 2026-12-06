@@ -1,6 +1,6 @@
 # CAT-001: Product image panel always sends `Bearer null` and every image call is rejected
 
-Status: open
+Status: fixed
 Severity: critical
 Type: bug
 Area: Admin > Products > Edit product > Images
@@ -27,3 +27,8 @@ Replace every hand-built `fetch(..., { headers: { Authorization: ... admin_token
 - On an existing product, the panel lists its images. Paste, upload, barcode and search-add each create a row. Reorder and delete persist after a reload.
 - A failed request shows an error message in the panel. The grid does not fall back to empty.
 - A unit test asserts that the image components call `adminFetch`, not `fetch` with `admin_token`.
+
+## Resolution
+- **What changed:** Replaced all `fetch(..., { headers: { Authorization: Bearer ${localStorage.getItem("admin_token")} } })` calls in `ProductImagePanel.tsx`, `ImageGrid.tsx`, `ImagePasteTab.tsx`, `ImageUploadTab.tsx`, and `ImageBarcodeTab.tsx` with `adminFetch` from `@/lib/admin-fetch`; checked `!res.ok` and surfaced `role="alert"` errors instead of falling back to an empty grid; added `event.isComposing` Enter guard in `ImageSearchTab.tsx`.
+- **Commits:** `19d1947`, `766431d`
+- **Tests:** `artifacts/store/src/__tests__/cat-image-panel-auth.test.ts` (7 tests) and `artifacts/store/src/__tests__/cat-image-delete-api.test.ts` (1 test)
