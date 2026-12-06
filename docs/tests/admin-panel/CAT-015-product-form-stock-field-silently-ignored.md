@@ -1,6 +1,6 @@
 # CAT-015: Stock field on the product edit form is editable but silently ignored on save
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Admin > Products > Edit product
@@ -23,3 +23,6 @@ In edit mode, render stock read-only as the sum of variant `on_hand`, with a lin
 ## Acceptance
 - In edit mode there is no editable stock input, and the displayed number equals the variants' total on-hand.
 - In create mode the field is labelled as opening stock, and the created product shows that quantity in the list.
+
+## Resolution
+- `ProductFormPage.tsx`: selected `product_variants(on_hand)` when loading an existing product and summed `on_hand` across variants; in edit mode rendered a read-only stock display (`data-testid="product-stock-readonly"`) with a link to `/admin/inventory` and omitted `stock` from the `PATCH` payload; in create mode labelled the stock input as Opening stock.
