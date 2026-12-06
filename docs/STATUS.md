@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-06 (docs cleanup). This file is the entry point for a new session and stays under 5 KB.
 Decisions already made: `docs/decisions.md`. Process: `docs/agent-workflow.md`. Superseded handoffs are in git
-history only, under the tag `archive/docs-2026-12-06`.
+history only, under commit `e652571` (the last `main` that had them).
 
 ## Where things stand
 

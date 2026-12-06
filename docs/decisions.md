@@ -2,7 +2,7 @@
 
 Decisions the owner made, one line each, newest first. Status says what is true now; this file
 says what was decided and must not be re-asked. The reasoning lived in handoffs that were deleted
-on 2026-12-06. Recover them with `git show archive/docs-2026-12-06:docs/archive/status/<file>.md`.
+on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md`.
 
 | Date | Decision | Where it applies |
 |---|---|---|

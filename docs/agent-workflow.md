@@ -14,7 +14,7 @@ where another file owns a topic, this file points to it instead of repeating it.
 4. `docs/archive/`: merged phases and fixed findings. `.ignore` hides it from search, so search it by path. When a
    phase merges, `git mv` its spec, note and audits there in the same PR and run `pnpm run docs:index`. Delete
    launch prompts once their round merges, because git history keeps them.
-5. Deleted on 2026-12-06 and kept under the tag `archive/docs-2026-12-06`: `prompts/`, `docs/archive/prompts/` and
+5. Deleted on 2026-12-06 and kept under commit `e652571` (the last `main` that had them): `prompts/`, `docs/archive/prompts/` and
    `docs/archive/status/` (superseded handoffs). `.kiro/` and `ltm/` were removed on 2026-11-18 (`ad17c6d`). Recover
    them with `git show 9d885f7:.kiro/specs/<name>/requirements.md`.
 
