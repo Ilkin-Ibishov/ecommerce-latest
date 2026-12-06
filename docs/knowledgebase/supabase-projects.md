@@ -14,7 +14,7 @@ it since 2026-11-10 (run 42864949947).
 
 - **Its schema comes from this repository's migrations** (S3a, 2026-11-30). `supabase/migrations/`
   starts with a baseline pulled from this project, and the project's history records it as applied.
-  Later migrations may not be applied there yet: `docs/audits/reproducible-database-notes.md` lists
+  Later migrations may not be applied there yet: `docs/archive/audits/reproducible-database-notes.md` lists
   them. Each hosted change needs the owner's login and approval. The old `schema.sql` and the 79
   earlier migrations are read-only history in `supabase/archive/pre-baseline/`. Neither was complete,
   which caused many CI failures in November 2026.
@@ -76,7 +76,7 @@ blocked attempt means the whole tool is unusable:
 another tool.** An earlier version of this page suggested applying migrations through `execute_sql`
 piece by piece. Do not: it goes around a safety check, and it is how this project's schema drifted
 from the repository. A schema change reaches a database only as a committed migration
-(`docs/tasks/reproducible-database.md` §3). On this project that also needs the owner's login and
+(`docs/archive/tasks/reproducible-database.md` §3). On this project that also needs the owner's login and
 approval for that change. If a block stops other work, ask the owner.
 
 ## Production: there is none (verified 2026-11-11)
@@ -126,7 +126,7 @@ Consequences to keep in mind:
   against the future production project.
 
 Production needs a schema that the repository alone can build. S3a provides that locally: a baseline
-pulled from the test project, plus later migrations (`docs/tasks/reproducible-database.md`). **The
+pulled from the test project, plus later migrations (`docs/archive/tasks/reproducible-database.md`). **The
 baseline copied no rows.** The default rows that the old migrations inserted were lost and came back
 in `20261201100000_restore_default_rows`. Without them, reserved stock can be sold, and cash counter
 sales fail.

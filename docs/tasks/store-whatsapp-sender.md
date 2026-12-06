@@ -133,7 +133,7 @@ caller's phone and ignores a `phone` in the body.
 `pnpm run typecheck`, `pnpm test:unit`, `pnpm run audit:invariants` pass. Migration applied to the
 test project with the owner's yes. Integration and E2E green in CI. The owner connects a number on
 the test project and receives the test message; recorded in
-`docs/audits/store-whatsapp-sender-notes.md` with the tiers that ran. The Railway
+`docs/archive/audits/store-whatsapp-sender-notes.md` with the tiers that ran. The Railway
 `ULTRAMSG_*` variables can then be removed in a follow-up release.
 
 ## 12. What is not verified

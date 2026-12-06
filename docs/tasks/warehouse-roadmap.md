@@ -50,7 +50,7 @@ and it is the most demonstrable feature in the product. It needs no customer ans
 **A bell and one page in the admin: what needs the owner now, and what happened while they
 were not looking.**
 
-Full spec: `docs/tasks/m4b-store-notifications.md`.
+Full spec: `docs/archive/tasks/m4b-store-notifications.md`.
 
 Why here: M4 computes the signals and nothing puts them in front of the owner. Added
 2026-11-15 at the owner's request, after M4 dropped its own low-stock message because nobody

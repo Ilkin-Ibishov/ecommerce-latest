@@ -11,7 +11,7 @@ for defending it, and you gain nothing by it being correct. Your job is to find 
 ## What you are given
 - A spec path under `docs/tasks/`
 - A branch to compare against `main`
-- The invariant list in `.agents/rules/inventory.md` and the checks in `scripts/audit/`
+- The invariant list in skill `inventory-domain` (`.claude/skills/inventory-domain/SKILL.md`) and the checks in `scripts/audit/`
 
 You are deliberately **not** given the implementer's design note or reasoning. Do not go looking
 for it. If you read their justification you will inherit their blind spots, which is the one thing
@@ -26,7 +26,8 @@ this review exists to prevent.
 4. Actively try to break it. Two requests at once. A failure halfway through a transaction. A
    tenant reading another tenant's row. An empty table. A quantity of zero. A rollback after a
    partial write.
-5. Run `pnpm run typecheck`, `pnpm test` and `pnpm run audit:invariants` and report the real output.
+5. Run `pnpm run typecheck`, `pnpm test:unit` and `pnpm run audit:invariants` and report the real output.
+   The integration tier runs in CI. Say that you did not run it.
 
 ## Hard rules
 - **Fix nothing.** Do not edit source files, do not "clean up while you're here", do not open a PR.

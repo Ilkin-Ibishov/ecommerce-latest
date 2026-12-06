@@ -1,0 +1,20 @@
+# Owner decisions
+
+Decisions the owner made, one line each, newest first. Status says what is true now; this file
+says what was decided and must not be re-asked. The reasoning lived in handoffs that were deleted
+on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md`.
+
+| Date | Decision | Where it applies |
+|---|---|---|
+| 2026-11-30 | Shared multi-tenancy (one database, `store_id` on rows) before the first production store. Do not use the project-per-store model. Each store gets its own account and phone. Launch is later as a result. | `docs/tasks/shared-multi-tenancy.md` §4, §10.1–3 |
+| 2026-11-30 | Order: rebuildable database → shared multi-tenancy → first production store → "Create your own store" homepage. Sign-up may keep a manual approval step at first. | `docs/planning/self-serve-store-creation.md` |
+| 2026-11-29 | Squash migrations to a pulled baseline (reproducible database §4). | `supabase/migrations/` |
+| 2026-11-28 | Gift wrapping, gift messages and engraving: build them for both shops. Each shop decides per service whether it costs money. Each is a `track_stock = false` variant. | Needs the `track_stock` fixes first |
+| 2026-11-28 | The second shop's internet is reliable. M3b (offline till queue) stays dropped for both shops. | — |
+| 2026-11-28 | No named fields (VÖEN, address) on the receipt. M3 spec §11 stands. | — |
+| 2026-11-28 | Claude sub-agents may build fix rounds. Sonnet handles normal rounds and Haiku handles mechanical work. | `docs/agent-workflow.md` |
+| 2026-11-18 | No gift certificates or store credit. Reopen only as a separate phase. | `docs/tasks/warehouse-roadmap.md` |
+| 2026-11-18 | The OTP test bypass stays in the test environment. It turns off with `NODE_ENV=production` (#45). | `docs/knowledgebase/supabase-projects.md` |
+| 2026-11-18 | The agent handles git: commits, branches, PRs, and merging PRs whose CI is green. The architect reviews design notes. Product decisions, specs and the database stay with the owner. | `AGENTS.md` |
+| 2026-11-18 | No production project exists yet. The only database is the test project `jcvsnoiacrknzejouxah`. | `docs/knowledgebase/supabase-projects.md` |
+| 2026-11-13 | A plain non-fiscal receipt is enough (the accountant confirmed). | M3 counter sale |

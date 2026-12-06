@@ -26,12 +26,10 @@ const TARGETS = [
   { dir: 'docs/tasks', status: true, what: 'Specs. Architect-owned: agents read them, never edit them. Each carries a `Status:` line under its title (active | deferred); a shipped spec moves to docs/archive/tasks/.' },
   { dir: 'docs/planning', what: 'Business plans for the owner: what to build and in what order, with the gates between phases. Not specs; each phase still gets one in docs/tasks/.' },
   { dir: 'docs/design-notes', what: 'The implementer\'s proposal for a phase, written and reviewed before any code.' },
-  { dir: 'prompts', what: 'The launch prompt each builder round was given. A record, not live configuration.' },
-  { dir: 'docs/archive/status', what: 'Superseded handoffs. Nothing here is read at session start.' },
   { dir: 'docs/archive/tasks', what: `Specs of merged phases. ${ARCHIVED}` },
   { dir: 'docs/archive/design-notes', what: `Design notes of merged phases. ${ARCHIVED}` },
   { dir: 'docs/archive/audits', what: `Reviews and agent notes of merged phases. ${ARCHIVED}` },
-  { dir: 'docs/archive/prompts', what: `Launch prompts of finished builder rounds. ${ARCHIVED}` },
+  { dir: 'docs/archive/admin-panel', what: `Admin panel findings that are fixed, with the fix rounds' notes and plan. ${ARCHIVED}` },
   { dir: 'docs/archive/planning', what: `Storefront roadmap, UI/UX plan and competitor snapshot from May–June 2026; most items shipped. ${ARCHIVED}` },
 ];
 
@@ -133,8 +131,26 @@ for (const { dir, what, status } of TARGETS) {
   written++;
 }
 
+// Admin panel findings: the folder holds open tasks only, and README.md links each of them.
+{
+  const dir = 'docs/tests/admin-panel';
+  let names = [];
+  try { names = await readdir(path.join(ROOT, dir)); } catch { /* absent */ }
+  const tasks = names.filter((n) => /^[A-Z]{3}-\d{3}-.*\.md$/.test(n));
+  const readme = tasks.length ? await readFile(path.join(ROOT, dir, 'README.md'), 'utf8') : '';
+  for (const name of tasks) {
+    const text = await readFile(path.join(ROOT, dir, name), 'utf8');
+    const st = /^Status: (\w+)/m.exec(text)?.[1];
+    if (st !== 'open') problems.push(`${dir}/${name}: Status: ${st ?? 'missing'} — git mv it to docs/archive/admin-panel/ and drop its README row`);
+    else if (!readme.includes(`(${name})`)) problems.push(`${dir}/README.md: no row for open task ${name}`);
+  }
+  for (const m of readme.matchAll(/\]\(([A-Z]{3}-\d{3}-[^)]+\.md)\)/g)) {
+    if (!tasks.includes(m[1])) problems.push(`${dir}/README.md: links ${m[1]}, which is not an open task here`);
+  }
+}
+
 if (problems.length) {
-  console.error(`\nFAILED: ${problems.length} spec status problem(s):\n  ${problems.join('\n  ')}`);
+  console.error(`\nFAILED: ${problems.length} doc status problem(s):\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
 if (CHECK && stale) {

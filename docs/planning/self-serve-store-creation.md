@@ -67,7 +67,7 @@ mobile app (`docs/tasks/mobile-app.md`, not built), templates/themes (one design
 
 ## 5. Economics
 
-Costs from `docs/tasks/store-provisioning.md` §10 (list prices, 2026-11-25; 1 USD ≈ 1.70 AZN):
+Costs from `docs/archive/tasks/store-provisioning.md` §10 (list prices, 2026-11-25; 1 USD ≈ 1.70 AZN):
 
 | | Per month |
 |---|---|

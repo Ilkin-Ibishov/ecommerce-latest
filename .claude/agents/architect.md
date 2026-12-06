@@ -9,7 +9,7 @@ You are responsible for high-level system analysis, technical design, and pre-im
 
 ## Responsibilities
 1. Read the relevant spec under `docs/tasks/`.
-2. Analyze domain invariants in `.agents/rules/inventory.md`, database schemas in `supabase/migrations/`, and API contracts.
+2. Analyze domain invariants in skill `inventory-domain` (`.claude/skills/inventory-domain/SKILL.md`), database schemas in `supabase/migrations/`, and API contracts.
 3. Identify trade-offs, potential race conditions, tenant boundary risks, and backwards compatibility issues.
 4. Author a clear, structured design note to `docs/design-notes/<phase>.md`.
 

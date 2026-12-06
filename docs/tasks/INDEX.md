@@ -4,23 +4,17 @@
 
 Specs. Architect-owned: agents read them, never edit them. Each carries a `Status:` line under its title (active | deferred); a shipped spec moves to docs/archive/tasks/.
 
-15 files. The subject column is the file's own first sentence, so a
+9 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Status | Title | Subject | Size |
 |---|---|---|---|---|
 | [`backlog.md`](backlog.md) | active | Architecture Refactoring Backlog | Copy-paste and type-safety debt, not emergencies. | 6 KB |
-| [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | active | Delivery cost when the amount is not known at checkout | Spec, 2026-11-18. Written by the architect after the owner's decision of the same day: the delivery amount is not a fixed number, it varies by region, and the s | 17 KB |
-| [`delivery-fee.md`](delivery-fee.md) | active | Delivery fee: a setting the shop owns | Spec, 2026-11-15. Written by the architect after the owner's decision of the same day: a delivery fee can exist, and it must be something each shop can change or switch off. | 9 KB |
 | [`identification-scenario-matrix.md`](identification-scenario-matrix.md) | active | Product identification — scenario matrix | How a shop tells one product from another. | 5 KB |
-| [`m4b-store-notifications.md`](m4b-store-notifications.md) | active | M4b — Notifications: the admin's inbox | Spec, 2026-11-15. Written by the architect after the owner asked for a notification system in the product (recorded in `docs/archive/audits/m4-design-note-review.md`, "Owner's decision on D1"). | 10 KB |
 | [`mobile-app.md`](mobile-app.md) | deferred | Native Mobile Shopping App (Expo) | Azerbaijan is a mobile-first market — over 75% of e-commerce browsing happens on phones. | 3 KB |
 | [`product-comparison.md`](product-comparison.md) | deferred | Product Comparison Tool | Major Azerbaijani electronics competitors (Kontakt, Texnomart) all have product comparison. | 3 KB |
-| [`reproducible-database.md`](reproducible-database.md) | active | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |
 | [`seo-optimization.md`](seo-optimization.md) | deferred | SEO & Open Graph Optimization | The store currently has no per-page meta tags, no structured data, and no sitemap. | 3 KB |
-| [`shared-multi-tenancy.md`](shared-multi-tenancy.md) | deferred | One database and one deployment serve every store | Spec, 2026-11-30. Written by the architect. | 13 KB |
-| [`staff-provisioning.md`](staff-provisioning.md) | active | Staff provisioning: the owner gives a person a role | Spec, 2026-11-15. Written by the architect. | 10 KB |
-| [`store-provisioning.md`](store-provisioning.md) | deferred | One command creates a new store | Spec, 2026-11-25. Written by the architect. | 13 KB |
+| [`shared-multi-tenancy.md`](shared-multi-tenancy.md) | active | One database and one deployment serve every store | Spec, 2026-11-30. Written by the architect. | 13 KB |
 | [`store-whatsapp-sender.md`](store-whatsapp-sender.md) | deferred | The shop's own WhatsApp number, set from the admin screen | Spec, 2026-11-25. Written by the architect. | 9 KB |
 | [`telegram-staff-otp.md`](telegram-staff-otp.md) | deferred | Staff and owner sign-in codes through Telegram | Spec, 2026-11-25. Written by the architect. | 9 KB |
 | [`warehouse-roadmap.md`](warehouse-roadmap.md) | active | Warehouse roadmap — what remains after M3a | Written 2026-11-13, after the §16 answers closed M3b and the assembly question. | 5 KB |

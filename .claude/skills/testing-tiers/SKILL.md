@@ -4,8 +4,7 @@ description: >-
   Use when writing, running or reporting on tests in this repository: which tier runs where
   (unit offline, api-integration and env-validation need Supabase and a running server, E2E
   needs Playwright), what may be claimed as passing locally, and the rule against deleting or
-  skipping a test to make a build pass. Was .agents/rules/testing.md, whose glob spanned
-  directories and so could never be a scoped AGENTS.md.
+  skipping a test to make a build pass.
 ---
 
 # Testing rules
@@ -37,7 +36,7 @@ Never claim `pnpm test` passed unless you ran it with a live database and runnin
 | Command | Tier | Projects included | Environment requirements |
 |---|---|---|---|
 | `pnpm run test:unit` | Unit | `store-unit`, `env-validation` | None. Runs offline without credentials or servers. |
-| `pnpm run test:integration` | Integration | `api-integration` | Supabase credentials (`.env` or `.env.test`) and API server running on port 5000. |
+| `pnpm run test:integration` | Integration | `api-integration` | Supabase credentials (`.env` or `.env.test`) and API server running on port 5000. Mocked route tests also run locally with dummy env values: `pnpm exec vitest --run --project api-integration <file>`. |
 | `pnpm test` | All | All projects above | Full environment: running API server + Supabase database. |
 
 If `SUPABASE_URL` or required credentials are missing, `api-integration` tests fail loudly at setup. Do not fake credentials or skip tests to make `pnpm test` pass.

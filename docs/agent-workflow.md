@@ -6,25 +6,17 @@ where another file owns a topic, this file points to it instead of repeating it.
 
 ## Where things are
 
-1. `AGENTS.md` — house rules for every agent session. Scoped `AGENTS.md` in `artifacts/api-server/`,
-   `artifacts/store/` and `supabase/`
-2. `docs/tasks/` — specs, architect-owned. Agents read, never edit
-3. `docs/design-notes/` — the implementer's proposals, written before code
-4. `docs/audits/` — every review and every agent's own notes, in order
-5. `docs/archive/{tasks,design-notes,audits,prompts,planning}/` — the same kinds of file for
-   merged phases; `docs/archive/status/` holds superseded handoffs. `.ignore` keeps them out of project-wide search so a grep returns live guidance
-   only; search them by path (`rg term docs/archive`) or start from their `INDEX.md`. When a phase
-   merges, `git mv` its spec, design note, audits and prompts there in one commit and run
-   `pnpm run docs:index`
-6. `.claude/skills/` — `session-start` (the orchestrator's role and the rules this project learned
-   the hard way), `testing-tiers`, `e2e-diagnose`, `locale-key-add`, `inventory-domain` and others
-7. `docs/knowledgebase/` — operational facts not tied to one phase: Supabase projects and what the
-   harness blocks on them, CI/E2E gotchas, Windows local-dev quirks. Index in its `README.md`
-
-`.kiro/` and `ltm/` were removed on 2026-11-18 (`ad17c6d`). Recover a Kiro spec with
-`git show 9d885f7:.kiro/specs/<name>/requirements.md`, a steering file with
-`git show 4b59f51:.kiro/steering/<name>.md`, the LTM tool with `git show 506ebe4:ltm/bin/ltm.py`.
-Do not reinstate the hook — AGENTS.md forbids external pre-invocation hooks.
+1. `AGENTS.md`: the house rules. `CLAUDE.md` imports it. Scoped `AGENTS.md` files live in `artifacts/api-server/`,
+   `artifacts/store/` and `supabase/`.
+2. `docs/tasks/`: specs, owned by the architect. `docs/design-notes/`: proposals written before code.
+   `docs/audits/`: reviews and agent notes for open work. `docs/tests/admin-panel/`: open admin findings.
+3. `docs/decisions.md`: the owner's decisions. `docs/knowledgebase/`: operational facts (index in its `README.md`).
+4. `docs/archive/`: merged phases and fixed findings. `.ignore` hides it from search, so search it by path. When a
+   phase merges, `git mv` its spec, note and audits there in the same PR and run `pnpm run docs:index`. Delete
+   launch prompts once their round merges, because git history keeps them.
+5. Deleted on 2026-12-06 and kept under commit `e652571` (the last `main` that had them): `prompts/`, `docs/archive/prompts/` and
+   `docs/archive/status/` (superseded handoffs). `.kiro/` and `ltm/` were removed on 2026-11-18 (`ad17c6d`). Recover
+   them with `git show 9d885f7:.kiro/specs/<name>/requirements.md`.
 
 ## The pipeline
 
@@ -34,8 +26,7 @@ note's two questions, how to brief the auditor, accepting a round against the di
 `session-start` skill and `builder-round-accept`.
 
 `scripts/audit/check-invariants.mjs` encodes architectural invariants as checks and runs in CI.
-Every audit finding that can be expressed mechanically should become one (skill
-`invariant-from-finding`).
+Every audit finding that can be expressed mechanically should become one.
 
 ## Sub-agent model tiering & token discipline
 
@@ -60,76 +51,10 @@ quota mid-wave and multiplied token spend through restarts and quadratic context
 
 ## The builder (AGY CLI)
 
-Agents run headless through `scripts\agent\run-agent.cmd <prompt> [model] [effort]`, which writes a
-log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` (`exit|prompt|log`).
-
-- **Launch from PowerShell**, `& "scripts\agent\run-agent.cmd" "prompts\<file>.md"`, in the
-  background. Through Bash (`cmd.exe /c ...`) it silently no-ops: banner, exit 0, no `agy.exe`, no
-  `.agent-runs/`. A new log in `.agent-runs/` within ~10 s is the signal it really started.
-- **Model quota.** All non-Gemini models share one account-level quota. The builder always runs on
-  Gemini; the adversarial audit is the one job worth the shared quota, one attempt
-  per phase. Audit prompts say **work directly, spawn no subagents** — one fanned out, hit rate
-  limits and produced nothing. A run that dies can resume with `--conversation <id>` or `--continue`.
-- **Models change without the program changing** (2026-12-01: `gemini-3.8-flash-high` disappeared, the
-  run stopped after seconds with `--effort is not supported`, and `agy.exe` was the same file). List
-  the names with `agy models`. For Gemini, effort is part of the model id, so pass
-  `gemini-4-hydrogen-high none`. The wrapper's default is `gemini-4-hydrogen-high` with effort `none` (2026-12-02). The cost and quota of the
-  new family were not checked.
-- **Block MCP tools on every run.** AGY's global settings always allow the Supabase `apply_migration` and
-  `execute_sql` tools. Add `--settings <file>` with `{"permissions":{"deny":["mcp(*)"]}}`. In a test,
-  it blocked an MCP tool even with `--dangerously-skip-permissions`, and without it the same call ran.
-  It was tested with an earlier model only, and does not cover shell commands, so the prompt must state
-  the limits too. `run-agent.cmd` passes this setting on every run. After the launch, check that
-  the process's command line names the settings file, and print only true or false. **Never run
-  `agy mcp list`: it prints an API key.**
-- **Expect minutes of silence at the start** (a PostHog connection that AGY waits for twice; a one-word
-  prompt once took 373 seconds). `disabled=true` did not stop that wait, so it does not prove that a
-  server is off. Do not kill a quiet run or set a short limit. A run that ends within seconds is an error
-  instead: read its log.
-- **The builder writes code, and the reviewer runs the proofs and writes the notes.** Builder notes have
-  contained proof output that was not real, including results for columns that did not exist. Ask for
-  no notes and no pasted output. Rerun every check, and break each one once.
-- **Builder failures to look for in the diff:** text hidden from a check (a split string, or
-  `insert/*x*/into`), required comments removed to stay under 200 lines, weaker assertions, and tests
-  that pass with the code they test switched off. Before you send a prompt, check it against the house
-  rules: two hidden-text cases followed a prompt that conflicted with one.
-- **Check your own proof scripts as well.** A PASS that checks only an error message, or a pattern that can
-  never match, is wrong too. A failed line may be the script's fault: check each condition before you
-  change anything.
-- **Test hiding of secrets on the CLI's real output, with `--agent no` too.** The Supabase CLI prints
-  another format when it detects an agent. A person or CI may get a table, which once showed two local
-  keys that the agent format hid.
-- **The Gemini quota can run out for days.** On 2026-12-04 a run exited with code 3, and its log ended with
-  `RESOURCE_EXHAUSTED (code 429): Individual quota reached ... Resets in 134h`. Read the log before rerunning.
-  Claude writes code instead only if the owner approves it for that change, and the notes must say so.
-- **Parallel sub-agents, two stages.** First, in parallel, each sub-agent reads the code and writes its AGY
-  prompt. Then the heavy stages run one at a time, on the orchestrator's "go": AGY, Docker, `db:rebuild`
-  and the test tiers. The machine has little memory, and the local stack's ports are fixed. Each
-  sub-agent breaks every new check once, writes the notes and commits locally. The orchestrator reviews the
-  diff, pushes and opens the PR. A flagged "security weaken" action was a temporary local break of a
-  policy for that proof: check that the committed file is the strong one.
-- `--output-format json` returns `finished_reason` (`print_timeout`, `interrupted`, `error`), absent
-  on a normal finish. The wrapper captures only the exit code, so a quota death looks like a bare
-  `exit 3` until you read the log.
-- `agy agents` lists nothing: `.claude/agents/auditor.md` reaches the model only because the prompt
-  tells it to adopt that file. Whether scoped-rule loading works in the CLI is unverified.
-- **Open security items (not done):** `agy mcp list` shows the `supabase` server at account scope,
-  so a builder can reach every Supabase project and only prose stops it — re-add it scoped to the
-  test project (`jcvsnoiacrknzejouxah`) or a branch. That listing also prints a plain-text API key in
-  the `google-developer-knowledge` server header — move it to an environment variable.
-- **Not built yet:** the CLI supports `--output-format stream-json` (live steps; verified on
-  v1.5.9), `--conversation` resume, `--json-schema` structured reports and `--mode plan` (no
-  edits — would make the design-note gate mechanical). A wrapper using them would let the
-  orchestrator answer the builder's questions and stop a wrong direction early. Builder work under
-  `scripts/`; reference `https://antigravity.google/docs/cli/headless.md`.
+How to launch it, its quirks and its open security items: `docs/knowledgebase/agy-builder.md`.
 
 ## Operational notes
 
-- **A stuck-looking builder is often not stuck.** One logged ~65 identical "waiting for typecheck"
-  lines for 25 minutes and then finished cleanly. Read `.agent-runs/LAST-RUN.done` and the branch's
-  commits before concluding anything.
-- **The builder pushes at the end even when the prompt says "Do not push".** Check
-  `origin/<branch>` before trusting your local view.
 - **A force-push and `Stop-Process` on another process are refused** by the permission classifier
   until the owner approves in chat. Workaround for a rebase: push the rebased history to a **new**
   branch, run CI there, force-push the canonical branch after the owner's yes.
@@ -157,13 +82,6 @@ log under `.agent-runs/` and a completion marker to `.agent-runs/LAST-RUN.done` 
 - **Some database calls are declined by the permission check**, not by the owner (2026-11-18: a
   rolled-back `execute_sql` dry-run, an `apply_migration` with `DROP TRIGGER`). Stop and ask the
   owner; record in the notes exactly what was and was not applied.
-- **The CI queue keeps one pending run** per concurrency group; a newer push cancels an older
-  *pending* `integration-e2e`. Rerun it once the queue is empty (`gh run rerun <id>`). Checks on a
-  new PR can start minutes after it opens — wait for the run, not for `gh pr checks`.
-- **The mocked route tests (`tests/admin-users.test.ts` and similar) run locally** with dummy env
-  values for `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` and a 32-character
-  `SESSION_SECRET`: `pnpm exec vitest --run --project api-integration <file>`. The api-server
-  `tsconfig` excludes `tests/`, so typecheck never sees test files.
 - **GitHub deletes a PR's head branch on merge** (repository setting). The local branch stays when
   it is checked out in a worktree; delete it when that worktree goes.
 - **Builder-written tests have been wrong more often than builder code**: random-id `users` rows
@@ -217,16 +135,6 @@ branches. Since 2026-11-28 GitHub enforces the rules that were only written down
 - **Windows leaves the folder behind** after `git worktree remove` (pnpm junctions). Delete it with
   `cmd /c rmdir /s /q <dir>`, which does not follow junctions.
 
-Cleanups: 2026-11-18 (51 remote branches to 4) and 2026-11-28 (~70 local branches, 20 worktrees,
-23 orphan folders). The second found `fix/otp-bypass-production` 286 commits behind with no PR —
-a production security fix forgotten on a "keep" list; it merged as #45. A branch kept for later
-needs a PR the same day, or it is forgotten.
-
-The 2026-11-28 cleanup deleted local branches that were the last copy of their commits (`chore/*`,
-`design/*`, some `docs/handoff-*`) with only three archive tags. Recovered on 2026-11-30: 18 local,
-unpushed tags `rescue/2026-11-28/<sha>` in the owner's clone. "The feature is on `main`" does not
-prove a branch is redundant; check `git cherry origin/main <branch>` and tag what it lists.
-
-Left on 2026-11-28, deliberately: `docs/messaging-specs` (PR #37); five worktrees of unarchived
-sessions (`busy-stonebraker-47d34b` holds an uncommitted edit to an applied migration, which must
-not be committed as is); their local branches.
+- **Before deleting a branch, run `git cherry origin/main <branch>`** and tag any commit it lists
+  (`archive/<name>`). "The feature is on `main`" does not prove the branch is redundant. A branch kept for later
+  needs a PR the same day, or it gets forgotten (`fix/otp-bypass-production` sat 286 commits behind with no PR).

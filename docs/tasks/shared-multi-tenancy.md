@@ -1,6 +1,6 @@
 # One database and one deployment serve every store
 
-Status: deferred — starts after S3a and S3b of `reproducible-database.md`. Owner approved §4 and §10 items 1–3 on 2026-11-30, the later launch included; the T0 result returns for review, and the platform domain (§10.4) is needed by T4.
+Status: active — T0 (#69) and T1 (#70) merged 2026-12-06; T2 (identity, RLS, functions, views, storage) is next. Owner approved §4 and §10 items 1–3 on 2026-11-30; the platform domain (§10.4) is needed by T4.
 
 Spec, 2026-11-30. Written by the architect.
 
@@ -177,7 +177,7 @@ per-store export and deletion. A whole-database restore cannot do this.
 ## 11. Definition of done
 
 Every gate in §7 and test in §8 passes on a database rebuilt by `pnpm db:rebuild`. Typecheck, unit,
-integration, E2E and `audit:invariants` pass. Notes in `docs/audits/shared-multi-tenancy-notes.md`
+integration, E2E and `audit:invariants` pass. Notes in `docs/archive/audits/shared-multi-tenancy-notes.md`
 hold the real command output, every changed test and the independent review's verdict.
 
 ## 12. Not verified

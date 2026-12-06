@@ -130,7 +130,7 @@ test environment (free) — never a real paid send in CI.
 
 `pnpm run typecheck`, `pnpm test:unit`, `pnpm run audit:invariants` pass. The migration applied to
 the test project with the owner's yes. Integration and E2E green in CI. A real sign-in by the owner
-through Telegram on the test project, recorded in `docs/audits/telegram-staff-otp-notes.md` with the
+through Telegram on the test project, recorded in `docs/archive/audits/telegram-staff-otp-notes.md` with the
 tiers that ran.
 
 ## 11. What is not verified

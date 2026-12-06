@@ -2,22 +2,22 @@
 name: handoff-close
 description: >-
   Use when ending a session on this repository, writing a handoff, or updating docs/STATUS.md —
-  the close-out that keeps STATUS.md near 10 KB and puts the handoff where the next session will
+  the close-out that keeps STATUS.md under 5 KB and puts the handoff where the next session will
   find it. Also use when asked to wrap up, write the status, or hand off to a new session.
 ---
 
 # Closing a session
 
-`docs/STATUS.md` is **current state only**, near 10 KB (AGENTS.md, "Handoff"). This is the
+`docs/STATUS.md` is **current state only**, under 5 KB (AGENTS.md, "Handoff"). This is the
 procedure.
 
 ## The close-out, in one commit
 
-1. **Write the new "Start here" block** in `docs/STATUS.md`: where `main` is, the CI runs that
-   prove it, what is in flight (or that nothing is), and what to do first.
-2. **Move the block it replaces** to `docs/archive/status/<date>-<slot>.md`
-   (`2026-11-17-evening.md`), verbatim, under a one-line "archived, superseded" header.
-3. **Add its row to the History table** in `docs/STATUS.md`.
+1. **Rewrite `docs/STATUS.md`** in place: the `main` SHA (check it with `git rev-parse origin/main`), the CI runs
+   that prove it, what is in flight (or that nothing is), and what to do first. Keep it under 5 KB. Do not
+   archive the old block: git history keeps it.
+2. **A new owner decision** goes as one row in `docs/decisions.md`, not into STATUS.md.
+3. **A merged phase:** `git mv` its spec, design note and audits to `docs/archive/` and delete its prompts.
 4. **Keep current** in STATUS.md: the open-branch table, the waiting-on-the-owner list, the open
    defects, the business blockers. Update them in place; never append a second copy.
 5. **Durable process goes to `docs/agent-workflow.md`**, never into STATUS.md. A lesson worth

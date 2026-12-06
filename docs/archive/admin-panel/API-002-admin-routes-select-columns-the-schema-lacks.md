@@ -1,6 +1,6 @@
 # API-002: Stocktake, reservation and receipt routes select columns that do not exist
 
-Status: open
+Status: fixed
 Severity: critical
 Type: bug
 Area: Admin API — stocktakes, stocktake lines, reservations, goods receipts, order notes
@@ -54,3 +54,6 @@ treat a profile-query error as 500, not 403. Land PR #57 for `admin_notes`.
 - `GET /admin/receipts/:id` returns 200 with line titles for an existing receipt.
 - `GET /admin/stocktakes/:id/variance` returns the counted lines.
 - `grep -rn "role, name\|users(name)\|products(title)\|products (id, title" artifacts/api-server/src` finds nothing.
+
+## Resolution
+Closed 2026-12-06 during the docs audit, after checking the code. No `users.name`, `users(name)` or `products(title)` select remains under `artifacts/api-server/src`. Order notes moved to `order_admin_notes` (#57). The STK and ORD rounds fixed the routes (`e5f2edb`, `a71580d`, `7cda7f0`), and `stk-api-routes-guards.test.ts` tests them. `routes/inventory.ts` keeps its own `requireStaffOrAdmin`, which was not part of this finding.

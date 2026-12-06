@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-43 files. The subject column is the file's own first sentence, so a
+58 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -19,10 +19,13 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`chore-counter-sale-payments-audit.md`](chore-counter-sale-payments-audit.md) | Audit — chore `counter_sale_payments` | 2026-11-14, architect pass. | 13 KB |
 | [`chore-counter-sale-payments-notes.md`](chore-counter-sale-payments-notes.md) | Implementation Notes — Chore `counter_sale_payments` Fix Round | `database.types.ts` was **not regenerated**. | 5 KB |
 | [`chore-e2e-round10-fixes-notes.md`](chore-e2e-round10-fixes-notes.md) | Chore E2E Round 10 Fixes — Implementation Notes | Round 10 of the `integration-e2e` CI job (run 42396485221, branch `claude/davam-840a9f`) saw `unit` and `api-integration` fully green for the first time. | 8 KB |
+| [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. Prompt: `prompts/delivery-cost-fix-1.md`. | 20 KB |
+| [`fix-agy-launcher-notes.md`](fix-agy-launcher-notes.md) | fix/agy-launcher notes | `scripts/agent/run-agent.cmd` had two out-of-date defaults and no MCP block. | 4 KB |
 | [`fix-counter-sale-confirmation-round-1-notes.md`](fix-counter-sale-confirmation-round-1-notes.md) | Audit Notes — fix/counter-sale-confirmation Round 1 | None. None. None. None. | 49 KB |
 | [`fix-counter-sale-confirmation-round-2-audit.md`](fix-counter-sale-confirmation-round-2-audit.md) | Re-audit — fix/counter-sale-confirmation, round 2 | Date: 2026-11-16. Branch tip audited: `1be07df`. | 7 KB |
 | [`fix-counter-sale-confirmation-round-3-audit.md`](fix-counter-sale-confirmation-round-3-audit.md) | Audit — fix/counter-sale-confirmation, round 3 | Date: 2026-11-16. Audited by the architect against `prompts/fix-counter-sale-confirmation-round-3.md`. | 7 KB |
 | [`fix-m4-follow-ups-notes.md`](fix-m4-follow-ups-notes.md) | Audit & Implementation Notes — M4 Follow-ups Fix Round | (no prose) | 15 KB |
+| [`fix-otp-bypass-production-notes.md`](fix-otp-bypass-production-notes.md) | fix/otp-bypass-production — notes | Owner approved 2026-11-15 ("Waiting on the owner" item 1 in `docs/STATUS.md`). | 3 KB |
 | [`fix-storefront-mobile-spa-round-1-notes.md`](fix-storefront-mobile-spa-round-1-notes.md) | Implementation Notes — fix/storefront-mobile-spa Fix Round 1 | None. None. | 25 KB |
 | [`fix-storefront-mobile-spa-round-2-audit.md`](fix-storefront-mobile-spa-round-2-audit.md) | Re-audit — fix/storefront-mobile-spa, round 2 | Date: 2026-11-16. Branch tip audited: `14ad31e`. | 5 KB |
 | [`m1-design-note-review.md`](m1-design-note-review.md) | Architecture review — M1 design note | Reviewing `docs/design-notes/m1-variants-ledger.md` against `docs/tasks/warehouse-m1-variants-ledger.md` and `.agents/rules/inventory.md`. | 6 KB |
@@ -50,5 +53,17 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4-implementation-notes.md`](m4-implementation-notes.md) | Implementation Notes — M4 Stock Signals Fix Round | Per `prompts/m4-fix-round.md` §0 & §8 and `AGENTS.md`: Does `post_stocktake` touch tracked variants that are absent from the count sheet, and does it need to skip non-tracked variants? | 61 KB |
 | [`m4-qa-blackbox-results.md`](m4-qa-blackbox-results.md) | M4 Stock Signals: Müstəqil Black-Box QA Yoxlama və Defekt Hesabatı | M4 fazası çərçivəsində tətbiq olunmuş bütün ehtiyat siqnalları — **Az qalan ehtiyat (Low Stock)**, **Bitmiş ehtiyat (Out of Stock)**, **Satılmayan mallar və don | 18 KB |
 | [`m4-stock-signals-test-plan.md`](m4-stock-signals-test-plan.md) | M4 Stock Signals: Hərtərəfli Black-Box QA Test Planı və Test Keysləri | Bu sənəd M4 fazasında tətbiq olunan bütün funksionallıqların, riyazi düsturların, təhlükəsizlik/RBAC qaydalarının və istifadəçi təcrübəsinin (UX) hərtərəfli və | 14 KB |
+| [`m4b-store-notifications-notes.md`](m4b-store-notifications-notes.md) | M4b Store Notifications Build Round 1 Audit Notes | Branch `agent/m4b-fix-1`, one commit per item. | 12 KB |
+| [`order-admin-notes-notes.md`](order-admin-notes-notes.md) | Order admin notes: review notes | Branch `fix/order-admin-notes`, stacked on `phase/reproducible-database` (PR #51). | 9 KB |
+| [`regenerate-db-types-notes.md`](regenerate-db-types-notes.md) | Regenerated database types, and a real `product_specs` table: review notes | Branch `chore/regenerate-db-types`, from `origin/fix/order-admin-notes` (draft #57, stacked on #51). | 10 KB |
+| [`reproducible-database-catalog-notes.md`](reproducible-database-catalog-notes.md) | Reproducible database: catalog coverage — notes | Round 2 updates (fixes, probes, and corrections): [Round 2](#round-2). | 20 KB |
+| [`reproducible-database-notes.md`](reproducible-database-notes.md) | Reproducible database — implementation notes | Spec: `docs/tasks/reproducible-database.md`. | 72 KB |
+| [`reproducible-database-rebuild-notes.md`](reproducible-database-rebuild-notes.md) | Reproducible database: `pnpm db:rebuild` — notes | Design: sections 9.3-9.5 of `docs/design-notes/reproducible-database-s3a.md`. | 49 KB |
+| [`reproducible-database-s3a-audit-2.md`](reproducible-database-s3a-audit-2.md) | Reproducible database S3a: second independent audit, and what was done | Range: `0533ee3..9f4e749`, without `docs/` and `prompts/`. | 6 KB |
+| [`reproducible-database-s3a-audit.md`](reproducible-database-s3a-audit.md) | Audit: phase/reproducible-database (slice S3a) | Spec: `docs/tasks/reproducible-database.md` Reviewed: 0533ee3 Date: 2026-11-30 leaves out a column the admin panel uses, two checker changes hide real violation | 14 KB |
+| [`reproducible-database-seed-notes.md`](reproducible-database-seed-notes.md) | Reproducible database: seed variants — notes | Implementation notes for S3a: seeding product variants and initial inventory through the stock ledger in `scripts/seed-test-data.ts`. | 14 KB |
 | [`security-report.md`](security-report.md) | Security Report — Supabase RLS Architecture | The storefront SPA talks to Supabase **directly with the anon key** (`createClient()` in `artifacts/store/src/lib/supabase/client.ts`), so RLS is the real authorization boundary for client traffic. | 19 KB |
+| [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
+| [`stock-settings-row-notes.md`](stock-settings-row-notes.md) | stock-settings-row notes | Branch `fix/stock-settings-row`, stacked on `phase/reproducible-database` (PR #51). | 3 KB |
+| [`test-deploy-config-notes.md`](test-deploy-config-notes.md) | test-deploy-config notes (2026-12-04) | Branch `chore/test-deploy-config`, from `origin/main`. | 3 KB |
 | [`test-supabase-project-bootstrap.md`](test-supabase-project-bootstrap.md) | Test Supabase project bootstrap — notes | 2026-11-06. Addresses `docs/STATUS.md` open item 5: a dedicated test Supabase project now exists and carries the full schema. | 5 KB |

@@ -43,3 +43,6 @@ after a successful write. Product delete should answer 409 "product has history 
 - `PATCH /admin/coupons/<unknown uuid>` returns 404.
 - `PATCH /admin/settings` with a failing upsert returns a non-2xx.
 - No `await (…admin…).from(...)` write in `routes/admin/` discards its result.
+
+## Progress (2026-12-06)
+Done for the CAT, STK and ORD routers (`docs/archive/admin-panel/notes/`). Still open: check the CNT routers (`banners`, `comments`, `settings`, `users`) and `receipt-lines` against this finding, then close it.
