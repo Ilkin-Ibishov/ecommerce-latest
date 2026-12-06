@@ -8,14 +8,8 @@ const mocks = vi.hoisted(() => ({
   adminFetchSpy: vi.fn(),
   ilikeCalls: [] as Array<[string, string]>,
   writeAuditSpy: vi.fn(),
-}));
-
-vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson: vi.fn() }));
-vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
-vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k }) }));
-vi.mock("@/lib/hooks/useAdminList", () => ({
-  useAdminList: () => ({
-    rows: [],
+  listResult: {
+    rows: [] as unknown[],
     count: 0,
     loading: false,
     error: null,
@@ -25,8 +19,15 @@ vi.mock("@/lib/hooks/useAdminList", () => ({
     searchInput: "",
     setSearchInput: vi.fn(),
     refetch: vi.fn(),
-  }),
+  },
 }));
+
+vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson: vi.fn() }));
+vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
+vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k }) }));
+// Stable result object: BrandsPage syncs rows into state in an effect, so a fresh `rows: []`
+// on every render would re-trigger it forever.
+vi.mock("@/lib/hooks/useAdminList", () => ({ useAdminList: () => mocks.listResult }));
 vi.mock("@/lib/hooks/useConfirm", () => ({
   useConfirm: () => ({ confirm: vi.fn(), dialogProps: { open: false, title: "", message: "", onConfirm: vi.fn(), onCancel: vi.fn() } }),
 }));

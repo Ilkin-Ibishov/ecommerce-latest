@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Edit2, RotateCcw } from "lucide-react";
 
 export interface StocktakeRecentLineItem {
@@ -24,13 +25,17 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
   onFixTypo,
   onRecount,
 }: StocktakeRecentLinesProps<T>) {
+  const [visibleCount, setVisibleCount] = useState(15);
+
   if (lines.length === 0) {
     return <div className="text-center py-8 text-xs text-muted-foreground">No items counted yet.</div>;
   }
 
+  const visibleLines = lines.slice(0, visibleCount);
+
   return (
     <div className="space-y-2">
-      {lines.slice(0, 15).map((l) => {
+      {visibleLines.map((l) => {
         const canModify = isAdmin || (Boolean(currentUserId) && l.counter_id === currentUserId);
         return (
           <div key={l.id} className="p-3 bg-card border border-border rounded-xl shadow-sm flex items-center justify-between gap-2">
@@ -69,6 +74,17 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
           </div>
         );
       })}
+      {lines.length > visibleCount && (
+        <div className="pt-1 text-center">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((c) => c + 15)}
+            className="px-4 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition"
+          >
+            Show more ({visibleCount} / {lines.length})
+          </button>
+        </div>
+      )}
     </div>
   );
 }

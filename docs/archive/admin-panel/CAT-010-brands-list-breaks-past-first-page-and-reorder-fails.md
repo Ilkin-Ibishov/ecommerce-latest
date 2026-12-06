@@ -1,6 +1,6 @@
 # CAT-010: Brands list shows an empty table past the first page or on search, and reorder fails silently with more than 30 brands
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Admin > Brands
@@ -27,3 +27,8 @@ Derive `displayRows` from `rows` whenever `reorderIds` does not contain exactly 
 - With 31+ brands, page 2 lists brands 31+.
 - Searching for a brand that sorts after position 30 shows it.
 - Moving a brand and pressing "Save order" persists with 31+ brands. A failure shows an error.
+
+## Resolution
+- Updated `artifacts/store/src/pages/admin/BrandsPage.tsx`: reset `reorderIds` whenever `rows` changes, fall back to `rows` in `displayRows` if IDs mismatch, render `<SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />`, and splice page-local reorder IDs into the full brand ID list when saving order across multiple pages.
+- Updated `GET /admin/brands` in `artifacts/api-server/src/routes/admin/brands-management.ts` to paginate/search server-side.
+- Tests: `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`, `artifacts/store/src/__tests__/cat-026-brands-error-and-wildcard.test.ts`.

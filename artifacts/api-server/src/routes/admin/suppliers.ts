@@ -4,6 +4,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 
 const router = Router();
 
@@ -27,17 +28,35 @@ function paramId(raw: string | string[] | undefined): string {
 
 // GET /admin/suppliers
 router.get("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
   const admin = req.admin!;
-  const { data, error } = await admin
+  let query = admin
     .from("suppliers")
-    .select("id, name, contact_info, notes, is_active, created_at, updated_at")
-    .order("name", { ascending: true });
+    .select("id, name, contact_info, notes, is_active, created_at, updated_at", { count: "exact" });
+  if (req.query.active === "true") {
+    query = query.eq("is_active", true);
+  } else if (req.query.active === "false") {
+    query = query.eq("is_active", false);
+  }
+  if (q) {
+    const term = quotePostgrestValue(`%${escapeIlike(q)}%`);
+    query = query.or(`name.ilike.${term},contact_info.ilike.${term}`);
+  }
+  const { data, count, error } = await query
+    .order("name", { ascending: true })
+    .order("id", { ascending: true })
+    .range(offset, offset + limit - 1);
 
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  res.json(data ?? []);
+  res.json({ items: data ?? [], total: count ?? 0 });
 });
 
 // GET /admin/suppliers/:id

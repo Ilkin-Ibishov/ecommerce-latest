@@ -1,8 +1,46 @@
 import { Router } from "express";
 import { getAdminSupabase } from "../lib/supabase";
+import { sendDbError } from "../lib/db-error";
 import { platformStatus } from "../middlewares/platformStatus";
 
 const router = Router();
+const BRAND_SCAN_LIMIT = 1000;
+const BRAND_DEFAULT_LIMIT = 200;
+const BRAND_MAX_LIMIT = 200;
+
+// GET /api/products/brands — bounded distinct brand list for storefront filter
+router.get("/products/brands", platformStatus("storefront_read"), async (req, res): Promise<void> => {
+  const rawLimit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : BRAND_DEFAULT_LIMIT;
+  const limit = Number.isFinite(rawLimit) && rawLimit >= 1
+    ? Math.min(BRAND_MAX_LIMIT, rawLimit)
+    : BRAND_DEFAULT_LIMIT;
+
+  const admin = getAdminSupabase();
+  const { data, error } = await admin
+    .from("products")
+    .select("brand")
+    .not("brand", "is", null)
+    .neq("brand", "")
+    .gt("price", 0)
+    .order("brand", { ascending: true })
+    .limit(BRAND_SCAN_LIMIT);
+
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to fetch product brands" });
+    return;
+  }
+
+  const seen = new Set<string>();
+  for (const row of data ?? []) {
+    const trimmed = typeof row.brand === "string" ? row.brand.trim() : "";
+    if (trimmed) {
+      seen.add(trimmed);
+      if (seen.size >= limit) break;
+    }
+  }
+
+  res.json({ brands: [...seen].sort((a, b) => a.localeCompare(b)) });
+});
 
 // POST /api/products/prices — bulk price check for cart items (storefront_read gated)
 router.post("/products/prices", platformStatus("storefront_read"), async (req, res) => {
@@ -43,6 +81,7 @@ router.post("/products/prices", platformStatus("storefront_read"), async (req, r
     const variants = ((p as any).product_variants ?? []) as any[];
     const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
     const chargedPrice = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
+    if (!Number.isFinite(chargedPrice) || chargedPrice <= 0) continue;
     priceMap[p.id] = { price: chargedPrice, stock: available === null ? (Number(p.stock) || 0) : available, available, slug: p.slug };
   }
 
@@ -80,6 +119,7 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
     .from("products")
     .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)")
     .in("id", productIds)
+    .gt("price", 0)
     .order("sort_order")
     .limit(8);
 

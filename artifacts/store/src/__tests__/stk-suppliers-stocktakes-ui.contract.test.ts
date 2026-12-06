@@ -21,6 +21,7 @@ vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) =>
     React.createElement("a", { href }, children),
   useLocation: () => ["/admin/suppliers", mocks.setLocation],
+  useSearch: () => "",
 }));
 
 beforeEach(() => {
@@ -41,9 +42,12 @@ describe("STK-007 / STK-005 / STK-006: Suppliers & Stocktakes UI contracts", () 
     expect(screen.getByText("+994501110000")).toBeTruthy();
     expect(screen.getByText("Net 15")).toBeTruthy();
 
+    mocks.adminJson.mockResolvedValueOnce([
+      { id: "s2", name: "Absheron Supply", contact_info: "+994552220000", notes: null, is_active: true },
+    ]);
     const searchInput = screen.getByRole("searchbox") as HTMLInputElement;
     fireEvent.change(searchInput, { target: { value: "55222" } });
-    expect(screen.queryByText("Caspian Import")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Caspian Import")).toBeNull());
     expect(screen.getByText("Absheron Supply")).toBeTruthy();
   });
 

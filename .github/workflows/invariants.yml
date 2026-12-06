@@ -19,4 +19,6 @@ jobs:
         run: node scripts/audit/check-invariants.mjs
       - name: Check doc indexes are current
         run: node scripts/docs/build-index.mjs --check
+      - name: Check docs size budget
+        run: node scripts/docs/check-size.mjs
       # Typecheck and the unit tier run in test.yml's `unit` job (Node 24 too); not twice.

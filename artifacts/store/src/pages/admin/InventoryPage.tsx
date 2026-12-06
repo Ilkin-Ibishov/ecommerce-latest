@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { ClipboardCheck, BookmarkCheck, Plus, AlertTriangle, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { adminFetch } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { buildAdminListHref, parseAdminListParams } from "@/lib/hooks/useAdminList";
 import { StockCell } from "@/components/admin/StockCell";
 import { SearchInput } from "@/components/admin/SearchInput";
+import { Pagination } from "@/components/admin/Pagination";
 import { SortableHeader } from "@/components/admin/SortableHeader";
 import { CategoryFilter } from "@/components/admin/CategoryFilter";
 import { CSVExportButton } from "@/components/admin/CSVExportButton";
@@ -45,9 +47,12 @@ interface InventoryProduct {
   deficit_quantity: number;
   brand: string | null;
   title: string;
+  allTitles: string;
   image: string | null;
   categoryIds: string[];
 }
+
+const INVENTORY_PAGE_SIZE = 25;
 
 function SummaryCard({ label, value, color, sub }: {
   label: string; value: number; color: string; sub?: string;
@@ -66,11 +71,13 @@ export default function AdminInventoryPage() {
   const tRef = useRef(t);
   tRef.current = t;
   const { isAdmin } = useAdminRole();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+  const rawSearch = useSearch();
+  const { page: urlPage, q: urlQ } = parseAdminListParams(rawSearch);
   const [products, setProducts] = useState<InventoryProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(urlQ);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -137,15 +144,27 @@ export default function AdminInventoryPage() {
 
     try {
       const supabase = createClient();
-      const { data: prods, error: prodsError } = await supabase
-        .from("products")
-        .select("id, slug, sku, price, brand, product_translations(lang_code, title), product_images(url, sort_order), product_categories(category_id)")
-        .order("id", { ascending: true });
+      const prods: any[] = [];
+      let prodOffset = 0;
+      for (;;) {
+        const query: any = supabase
+          .from("products")
+          .select("id, slug, sku, price, brand, product_translations(lang_code, title), product_images(url, sort_order), product_categories(category_id)")
+          .order("id", { ascending: true });
+        const { data: chunk, error: prodsError } =
+          typeof query.range === "function"
+            ? await query.range(prodOffset, prodOffset + 999)
+            : await query;
 
-      if (prodsError) {
-        setLoadError(prodsError.message || t("Admin.Common.networkError"));
-        setLoading(false);
-        return;
+        if (prodsError) {
+          setLoadError(prodsError.message || t("Admin.Common.networkError"));
+          setLoading(false);
+          return;
+        }
+        const rows = chunk ?? [];
+        prods.push(...rows);
+        if (typeof query.range !== "function" || rows.length < 1000) break;
+        prodOffset += 1000;
       }
 
       const availRes = await adminFetch(apiUrl("/admin/inventory/availability"));
@@ -210,8 +229,9 @@ export default function AdminInventoryPage() {
           deficit_quantity: deficit,
           brand: p.brand ?? null,
           title: getTranslatedField(p.product_translations, "az", "title", "Unknown"),
+          allTitles: (p.product_translations ?? []).map((tr: { title?: string }) => (tr.title ?? "").toLowerCase()).join(" "),
           image: [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
-          categoryIds: (p.product_categories ?? []).map((pc) => pc.category_id),
+          categoryIds: (p.product_categories ?? []).map((pc: { category_id: string }) => pc.category_id),
         };
       });
 
@@ -257,7 +277,9 @@ export default function AdminInventoryPage() {
       const q = search.toLowerCase();
       return (
         p.title.toLowerCase().includes(q) ||
+        p.allTitles.includes(q) ||
         p.slug.toLowerCase().includes(q) ||
+        (p.sku?.toLowerCase().includes(q) ?? false) ||
         (p.brand?.toLowerCase().includes(q) ?? false)
       );
     })
@@ -482,7 +504,10 @@ export default function AdminInventoryPage() {
         <SearchInput
           placeholder={t("Admin.Inventory.searchPlaceholder")}
           value={search}
-          onChange={setSearch}
+          onChange={(next) => {
+            setSearch(next);
+            navigate(buildAdminListHref("/admin/inventory", rawSearch, { q: next, page: 1 }), { replace: true });
+          }}
         />
         <CategoryFilter
           value={categoryFilter}
@@ -573,7 +598,9 @@ export default function AdminInventoryPage() {
                 ))
               ) : sortedProducts.length === 0 ? (
                 <TableEmptyState colSpan={isAdmin ? 8 : 7} message={t("Admin.Common.noResults")} />
-              ) : sortedProducts.map((p) => (
+              ) : sortedProducts
+                .slice((urlPage - 1) * INVENTORY_PAGE_SIZE, urlPage * INVENTORY_PAGE_SIZE)
+                .map((p) => (
                 <tr
                   key={p.id}
                   className={`border-b border-border/50 hover:bg-muted/20 transition ${
@@ -672,6 +699,12 @@ export default function AdminInventoryPage() {
       </div>
       </>
       )}
+
+      <Pagination
+        page={urlPage}
+        totalPages={Math.ceil(sortedProducts.length / INVENTORY_PAGE_SIZE)}
+        buildHref={(p) => buildAdminListHref("/admin/inventory", rawSearch, { page: p })}
+      />
 
       <CreateDepositModal
         open={createDepositOpen}

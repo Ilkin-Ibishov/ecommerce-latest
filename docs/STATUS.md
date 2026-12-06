@@ -6,11 +6,11 @@ history only, under commit `e652571` (the last `main` that had them).
 
 ## Where things stand
 
-- **`main` is at `e652571`** (#70). Before you trust this file, check that `git rev-parse origin/main` matches.
-  CI on `e652571` is green except `unit`, which failed once on `stk-receipts-ui.contract.test.ts:117`, a receipt-line
-  URL assertion (run `47671610833`). The same code passed `unit` on #71, so the test is order- or timing-dependent.
-- **Merged today:** admin waves 1–2C (#62, #64–#66), S3b with a per-run local Supabase in CI (#68), and shared
-  multi-tenancy T0 (#69) and T1 (#70), which added `stores`, `store_id`, composite FKs and store-scoped uniqueness.
+- **`main` was at `e8f0525`** (#84) on 2026-12-06. Before you trust this file, check that `git rev-parse origin/main`
+  matches. The `unit` test `stk-receipts-ui.contract.test.ts:117` failed once on `e652571` and passed since: it is
+  order- or timing-dependent and its cause is not found.
+- **Merged on 2026-12-06:** admin waves 1–2C and Round A, S3b, multi-tenancy T0 and T1, QA fixes (#78, #83), the
+  Supabase advisor hardening (#79, #81) and the platform landing (#84).
 - **Test deployment:** Railway API plus Vercel `https://ecommerce-latest-six.vercel.app`, last redeployed from
   `63bccd2`. Redeploy steps: `docs/knowledgebase/test-deployment.md`. **No production project exists.**
 - Nothing is running: no builder, no sub-agent, no local stack.
@@ -18,10 +18,8 @@ history only, under commit `e652571` (the last `main` that had them).
 ## Do this first
 
 1. Find why `stk-receipts-ui.contract.test.ts:117` fails only sometimes. Do not just re-run it.
-2. **Hosted test project `jcvsnoiacrknzejouxah`:** apply the pending migrations with the owner's login, running
-   `db push --dry-run` first. Pending: `20261206120000_guard_posted_document_lines`,
-   `20261206120100_harden_variant_staff_rls` and the four T1 migrations `20261206130000`–`130300`. None of them is
-   confirmed applied. Run `supabase logout` afterwards.
+2. **Hosted test project `jcvsnoiacrknzejouxah`:** T1 and CNT-008 (up to `20261206140000`) are applied. Any later
+   migration is still pending: apply in order and run `supabase logout` afterwards.
 3. Then choose one: **T2** of `docs/tasks/shared-multi-tenancy.md` (identity, RLS, functions, views, storage), or
    **admin panel wave 2D**: 56 open findings in `docs/tests/admin-panel/README.md`, run as 2–3 small `flash` rounds.
 

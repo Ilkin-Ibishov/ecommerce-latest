@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
+import { parsePaginationQuery } from "../lib/pagination";
 
 const router = Router();
 
@@ -142,6 +143,13 @@ router.get("/inventory/scan/:barcode", requireStaffOrAdmin, async (req: Request,
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
 router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Request, res: Response) => {
+  const parsed = parsePaginationQuery({ limit: "25", ...req.query });
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset } = parsed.data;
+
   const admin = (req as any).admin;
   const userRole = (req as any).userRole;
   const variantId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -153,12 +161,14 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
       note, posting_date, transaction_id, correlation_id, created_at,
       users(id, full_name, role)`;
 
-  const { data: movements, error } = await (admin as any)
+  const { data: movements, count, error } = await admin
     .from("stock_movements")
-    .select(selectCols)
+    .select(selectCols, { count: "exact" })
     .eq("variant_id", variantId)
     .order("posting_date", { ascending: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
 
   if (error) return res.status(500).json({ error: error.message });
 
@@ -174,7 +184,7 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
     return { ...rest, unit_cost: unitCost };
   });
 
-  return res.json({ movements: sanitized });
+  return res.json({ movements: sanitized, total: count ?? sanitized.length });
 });
 
 // ─── 3. Variant Management for Product ────────────────────────

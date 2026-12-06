@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import * as fc from "fast-check";
 import { isValidHsl, validateColors, validateFonts } from "../src/routes/site-settings";
+import { hslContrastRatio } from "@workspace/color-contrast";
 
 /**
  * Settings Validation Property Tests
@@ -19,9 +20,16 @@ const validHslArb = fc
   )
   .map(([h, s, l]) => `${h} ${s}% ${l}%`);
 
-/** Generate a valid color palette with all required keys and valid HSL values */
+/**
+ * Generate a valid color palette with all required keys and valid HSL values,
+ * where text vs background meets the >= 4.5:1 contrast requirement.
+ */
 const validColorPaletteArb = fc
   .tuple(validHslArb, validHslArb, validHslArb, validHslArb, validHslArb, validHslArb)
+  .filter(([, , , background, text]) => {
+    const ratio = hslContrastRatio(text, background);
+    return ratio !== null && ratio >= 4.5;
+  })
   .map(([primary, secondary, accent, background, text, muted]) => ({
     primary,
     secondary,
@@ -318,6 +326,24 @@ describe("Feature: white-label-customization, Property 2: Settings validation ac
           const invalid = { ...validColors, [keyToInvalidate]: invalidValue };
           const result = validateColors(invalid);
           expect(result).not.toBeNull();
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+
+  it("validateColors rejects palettes with text/background contrast below 4.5:1", () => {
+    fc.assert(
+      fc.property(
+        validColorPaletteArb,
+        validHslArb,
+        validHslArb,
+        (base, background, text) => {
+          const ratio = hslContrastRatio(text, background);
+          fc.pre(ratio !== null && ratio < 4.5);
+          const result = validateColors({ ...base, background, text });
+          expect(result).not.toBeNull();
+          expect(result!["colors.text"]).toBeDefined();
         },
       ),
       { numRuns: 100 },

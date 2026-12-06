@@ -20,22 +20,25 @@ router.get("/search/suggest", platformStatus("storefront_read"), async (req, res
   const admin = getAdminSupabase();
   const pattern = `%${query}%`;
 
-  // Fetch top 6 product suggestions
+  // Fetch top 6 product suggestions (ignore price <= 0)
   const productsPromise = admin
     .from("product_translations")
-    .select("product_id, title, products(id, slug, price, product_images(url, sort_order))")
+    .select("product_id, title, products!inner(id, slug, price, product_images(url, sort_order))")
     .eq("lang_code", lang)
+    .gt("products.price", 0)
     .ilike("title", pattern)
     .limit(6)
     .then(({ data }) =>
-      (data ?? []).map((pt) => ({
-        id: pt.products?.id ?? pt.product_id,
-        slug: pt.products?.slug,
-        title: pt.title,
-        price: pt.products?.price,
-        image: pt.products?.product_images
-          ?.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))?.[0]?.url ?? null,
-      }))
+      (data ?? [])
+        .filter((pt) => Number.isFinite(Number(pt.products?.price)) && Number(pt.products?.price) > 0)
+        .map((pt) => ({
+          id: pt.products?.id ?? pt.product_id,
+          slug: pt.products?.slug,
+          title: pt.title,
+          price: pt.products?.price,
+          image: pt.products?.product_images
+            ?.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))?.[0]?.url ?? null,
+        }))
     );
 
   // Fetch top 3 category suggestions

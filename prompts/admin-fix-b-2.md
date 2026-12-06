@@ -1,0 +1,12 @@
+# Admin fix round B — follow-up: fix 5 CI test failures caused by Round B
+
+Branch `claude/admin-fix-b-pagination-and-search` (checked out). Read `AGENTS.md`. Round B added pagination/ordering/search to list endpoints and pages; these existing tests now fail. Fix each by making the CODE or the test MOCK match the new real behavior. NEVER delete, skip, or weaken an assertion; only extend mocks (e.g. chainable `.order().order()`, `.range()`, `.or()`, `.ilike()`, `count`) or fix a real bug in the code. No `as any`, no `@ts-ignore`.
+
+Failing (run each locally to reproduce, from `artifacts/store`: `pnpm exec vitest run <file>`; api-integration ones need env vars so reason from the code and run `pnpm --filter @workspace/api-server run typecheck`):
+1. `artifacts/store/src/__tests__/cat-wave2c-medium.test.ts` — "CAT-011": expected alert to contain 'Bundles load error' but got 'Brands failed...'. After Round B the BundlesPage load/ordering path or error rendering changed (or the mocked list result `mocks.listResult.error` leaks from the Brands step). Determine whether BundlesPage lost its error alert or the mock needs resetting; fix correctly.
+2. same file — "CAT-015 & CAT-016": `expected false to be true` near line 145 (an alert matching /greater than the current price/ or /slug is already in use/). Find out what changed in ProductFormPage/products flow and fix.
+3. `artifacts/store/src/__tests__/ord-wave2b-medium.test.ts` — "ORD-007": `admin.from(...).select(...).or is not a function` in the aged-reservations route (reservations router). The route now uses `.or(...)` (search/filter); extend the test's mock admin builder to support it.
+4. `artifacts/api-server/tests/sec003-admin-coupons-handler.test.ts` — GET /admin/coupons: `TypeError: query.order(...).order is not a function` (route now orders by created_at then id). Extend the mock so `.order()` is chainable and still returns the rows; keep the assertion about created_at desc ordering.
+5. Search for other tests that mock the same routes/queries and would break the same way: `grep -rln "admin/coupons\|admin/reservations\|admin/orders\|stock_movements" artifacts/api-server/tests artifacts/store/src/__tests__` and run them.
+
+Then: run `pnpm run typecheck`, `pnpm test:unit -- --maxWorkers=2`, `pnpm run audit:invariants`. Update `docs/tests/admin-panel/notes/B-fix-notes.md` with a "CI follow-up" section (what failed, what changed, tests touched by name). Commit: `fix(test): align mocks/code with round B pagination (ORD-013, ORD-014, CAT-019)`. Do not push; do not touch `.env`.

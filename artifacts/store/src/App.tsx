@@ -1,5 +1,7 @@
+import { StoreHostGate } from "@/components/StoreHostGate";
 import { Switch, Route, Router as WouterRouter, Redirect, useLocation } from "wouter";
 import { useEffect, lazy, Suspense } from "react";
+import NotFound from "@/pages/not-found";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { CartProvider } from "@/lib/cart/context";
@@ -8,6 +10,7 @@ import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
 import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
+import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
 
 // ─── Policies pages: small static content, keep synchronous ──────────────────
 import { DeliveryPage, ReturnsPage, TermsPage } from "@/pages/storefront/PoliciesPage";
@@ -109,6 +112,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
     <SettingsProvider>
       <ThemeApplier />
       <I18nProvider locale={locale}>
+        <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
           <StorefrontHeader locale={locale} />
           <main className="flex-1 pb-16 md:pb-0 w-full max-w-full overflow-x-clip">
@@ -186,7 +190,7 @@ function StorefrontRoutes({ locale }: { locale: string }) {
         <Route path={`/${locale}/policies/returns`}>{() => <ReturnsPage locale={locale} />}</Route>
         <Route path={`/${locale}/policies/terms`}>{() => <TermsPage locale={locale} />}</Route>
         <Route path={`/${locale}/page/:slug`}>{(params) => <CmsPage locale={locale} slug={params.slug} />}</Route>
-        <Route>{() => <Redirect to={`/${locale}`} />}</Route>
+        <Route>{() => <NotFound locale={locale} />}</Route>
       </Switch>
     </StorefrontLayout>
   );
@@ -287,10 +291,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <ScrollToTop />
-          <Router />
-        </WouterRouter>
+        <StoreHostGate>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <ScrollToTop />
+            <Router />
+          </WouterRouter>
+        </StoreHostGate>
         <Toaster />
       </CartProvider>
     </QueryClientProvider>

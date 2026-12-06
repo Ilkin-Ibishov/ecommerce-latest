@@ -1,6 +1,6 @@
 # CAT-019: Catalog lists fetch everything and paginate or search client-side, or not at all
 
-Status: open
+Status: fixed
 Severity: medium
 Type: performance
 Area: Admin > Inventory, Brands, Categories, Bundles, Variant movement history
@@ -26,3 +26,9 @@ Use `useAdminList` + `<Pagination>` + `<SearchInput debounceMs={0}>` (the patter
 - Inventory, Brands and Bundles show a `Pagination` control, and their requests carry limit/offset (or range) parameters.
 - The movement history request returns at most one page, and older rows load on demand.
 - Page and search state survive a reload (URL-synced through `useAdminList`).
+
+## Resolution
+- Added server-side `limit`/`offset`/`q` + `{ count: "exact" }` to `GET /admin/brands`, `GET /admin/bundles`, and `GET /admin/variants/:id/movements`.
+- Adopted `useAdminList` + `<SearchInput debounceMs={0} />` + `<Pagination>` (page size 25) on `BrandsPage.tsx`, `CategoriesPage.tsx`, and `BundlesPage.tsx`.
+- Updated `InventoryPage.tsx` to page through `products` in 1000-row chunks (avoiding PostgREST truncation), sync `page`/`q` to URL, and paginate the table with `<Pagination>`; updated `VariantMovementHistoryModal.tsx` to load 25 movements at a time with "Load more".
+- Tests: `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`.

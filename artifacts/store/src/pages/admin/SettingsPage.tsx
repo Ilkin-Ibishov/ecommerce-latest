@@ -84,6 +84,8 @@ function ColorPickerField({
             id={inputId}
             type="text"
             aria-label={label}
+            aria-invalid={hasError ? "true" : "false"}
+            aria-describedby={hasError && fieldId ? `${fieldId}-err` : undefined}
             value={hexValue}
             onChange={(e) => onChange(e.target.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6))}
             maxLength={6}
@@ -95,7 +97,7 @@ function ColorPickerField({
         </div>
       </div>
       {hasError && (
-        <p className="text-destructive text-xs">{error || t("Admin.Settings.invalidHexColor")}</p>
+        <p id={fieldId ? `${fieldId}-err` : undefined} className="text-destructive text-xs">{error || t("Admin.Settings.invalidHexColor")}</p>
       )}
     </div>
   );
@@ -167,6 +169,14 @@ export default function AdminSettingsPage() {
 
   const handleColorChange = (key: keyof ColorPalette, hex: string) => {
     setColorHexes((prev) => ({ ...prev, [key]: hex }));
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[`colors.${key}`];
+      if (key === "text" || key === "background") {
+        delete next["colors.text"];
+      }
+      return next;
+    });
   };
 
   const handleSettingsChange = (updates: Partial<SiteSettings>) => {
@@ -200,8 +210,10 @@ export default function AdminSettingsPage() {
       colors: { ...settings.colors, ...updatedColors },
     };
 
-    // Client-side validation (including color hex completeness)
-    const validationErrors = validateSettings(payload, colorHexes);
+    // Client-side validation (including color hex completeness and contrast)
+    const validationErrors = validateSettings(payload, colorHexes, {
+      formatLowContrast: (ratio) => t("Admin.Settings.lowTextContrast").replace("{ratio}", ratio.toFixed(2)),
+    });
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       const firstField = getFirstErrorField(validationErrors);

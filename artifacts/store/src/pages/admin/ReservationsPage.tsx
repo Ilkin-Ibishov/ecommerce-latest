@@ -1,11 +1,17 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { createClient } from "@/lib/supabase/client";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
+import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BookmarkCheck, Plus, Search, CheckCircle, DollarSign, Clock } from "lucide-react";
+import { BookmarkCheck, Plus, CheckCircle, DollarSign, Clock } from "lucide-react";
 
 interface ReservationItem {
   id: string;
@@ -27,10 +33,10 @@ const roundCurrency = (n: number) => Math.round(n * 100) / 100;
 const computeShortfall = (agreed: number, paid: number) =>
   roundCurrency(Math.max(0, Number(agreed) - Number(paid)));
 
+const PAGE_SIZE = 25;
+
 export default function ReservationsPage() {
-  const [items, setItems] = useState<ReservationItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const rawSearch = useSearch();
   const [tab, setTab] = useState<"active" | "aged" | "all">("active");
   const [createOpen, setCreateOpen] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
@@ -49,30 +55,53 @@ export default function ReservationsPage() {
     if (data?.role === "admin") setIsOwner(true);
   };
 
-  const loadReservations = () => {
-    setLoading(true);
-    setActionError(null);
-    adminFetch(apiUrl(`/admin/reservations${tab === "active" ? "?status=active" : ""}`))
-      .then(async (r) => {
-        const body = await r.json().catch(() => null);
-        if (!r.ok) {
-          const msg = body && typeof body === "object" && "error" in body ? String(body.error) : `Failed to load reservations (${r.status})`;
-          throw new Error(msg);
-        }
-        return Array.isArray(body) ? body : [];
-      })
-      .then((data) => {
-        setItems(data);
-        setLoading(false);
-      })
-      .catch((e: unknown) => {
-        setActionError(e instanceof Error ? e.message : "Failed to load reservations");
-        setLoading(false);
-      });
-  };
-
   useEffect(() => { loadRole(); }, []);
-  useEffect(() => { if (tab !== "aged") loadReservations(); }, [tab]);
+
+  const fetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (tab === "active") ps.set("status", "active");
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      const r = await adminFetch(`${apiUrl("/admin/reservations")}?${ps.toString()}`, {
+        signal: args.signal,
+      });
+      const body = await r.json().catch(() => null);
+      if (!r.ok) {
+        const msg =
+          body && typeof body === "object" && "error" in body
+            ? String(body.error)
+            : `Failed to load reservations (${r.status})`;
+        throw new Error(msg);
+      }
+      if (Array.isArray(body)) {
+        return { rows: body as ReservationItem[], count: body.length };
+      }
+      return {
+        rows: (body?.items ?? []) as ReservationItem[],
+        count: typeof body?.total === "number" ? body.total : 0,
+      };
+    },
+    [tab],
+  );
+
+  const {
+    rows: items,
+    loading,
+    error: listError,
+    refetch,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<ReservationItem>({
+    fetcher,
+    basePath: "/admin/reservations",
+    pageSize: PAGE_SIZE,
+    deps: [tab],
+  });
 
   const handlePayAndCollect = async (res: ReservationItem) => {
     if (fulfillingId !== null) return;
@@ -91,7 +120,7 @@ export default function ReservationsPage() {
         const j: { error?: string } = await response.json().catch(() => ({}));
         throw new Error(j.error || "Fulfilment failed");
       }
-      loadReservations();
+      refetch();
     } catch (e: unknown) {
       setActionError(e instanceof Error ? e.message : "Fulfilment failed");
     } finally {
@@ -120,7 +149,7 @@ export default function ReservationsPage() {
       }
       setPayModal(null);
       setPayAmount("");
-      loadReservations();
+      refetch();
     } catch (e: unknown) {
       setPayError(e instanceof Error ? e.message : "Payment failed");
     } finally {
@@ -128,14 +157,103 @@ export default function ReservationsPage() {
     }
   };
 
-  const filtered = items.filter((r) => {
-    if (!search) return true;
-    const q = search.toLowerCase();
-    return r.customer_name.toLowerCase().includes(q) ||
-      r.customer_phone.includes(q) ||
-      r.reservation_number.toLowerCase().includes(q) ||
-      (r.variant_sku?.toLowerCase().includes(q) ?? false);
-  });
+  const columns: Column<ReservationItem>[] = [
+    {
+      key: "hold",
+      header: "Hold #",
+      className: "font-mono font-medium",
+      cell: (r) => r.reservation_number,
+    },
+    {
+      key: "customer",
+      header: "Customer",
+      cell: (r) => (
+        <>
+          <p className="font-semibold">{r.customer_name}</p>
+          <a href={`tel:${r.customer_phone}`} className="text-muted-foreground hover:underline">{r.customer_phone}</a>
+        </>
+      ),
+    },
+    {
+      key: "item",
+      header: "Item",
+      cell: (r) => (
+        <>
+          <p className="line-clamp-1">{r.product_title ?? r.variant_sku ?? "Variant"}</p>
+          <span className="text-[10px] text-muted-foreground font-mono">{r.quantity} unit(s)</span>
+        </>
+      ),
+    },
+    {
+      key: "agreed",
+      header: "Agreed",
+      align: "right",
+      className: "font-medium",
+      cell: (r) => `${Number(r.agreed_price).toFixed(2)} AZN`,
+    },
+    {
+      key: "paid",
+      header: "Paid",
+      align: "right",
+      className: "text-green-600 font-medium",
+      cell: (r) => `${Number(r.paid_amount).toFixed(2)} AZN`,
+    },
+    {
+      key: "shortfall",
+      header: "Shortfall",
+      align: "right",
+      className: "font-medium text-amber-600",
+      cell: (r) => `${computeShortfall(r.agreed_price, r.paid_amount).toFixed(2)} AZN`,
+    },
+    {
+      key: "state",
+      header: "State",
+      cell: (r) => (
+        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+          r.effective_status === "fulfilled" ? "bg-green-500/10 text-green-600" :
+          r.effective_status === "expired" ? "bg-red-500/10 text-red-600" :
+          r.effective_status === "released" ? "bg-muted text-muted-foreground" :
+          "bg-primary/10 text-primary"
+        }`}>
+          {r.effective_status}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      header: "Counter Actions",
+      align: "right",
+      cell: (r) => {
+        if (r.effective_status !== "active") return null;
+        const shortfall = computeShortfall(r.agreed_price, r.paid_amount);
+        return (
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              onClick={() => handlePayAndCollect(r)}
+              disabled={fulfillingId !== null}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-green-600 text-white font-semibold hover:bg-green-700 shadow-sm disabled:opacity-50"
+              title="1-click pay shortfall and release goods"
+            >
+              <CheckCircle size={11} /> {fulfillingId === r.id ? "Processing…" : "Pay & Collect"}
+            </button>
+            <button
+              type="button"
+              disabled={fulfillingId !== null}
+              onClick={() => {
+                setPayError(null);
+                setPayModal({ id: r.id, agreed: Number(r.agreed_price), paid: Number(r.paid_amount) });
+                setPayAmount(String(shortfall));
+              }}
+              className="inline-flex items-center gap-0.5 px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
+            >
+              <DollarSign size={11} /> Pay
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -190,97 +308,28 @@ export default function ReservationsPage() {
         <AgedReservationsList isOwner={isOwner} />
       ) : (
         <div className="space-y-4">
-          <div className="relative max-w-sm">
-            <Search size={14} className="absolute left-3 top-2.5 text-muted-foreground" />
-            <input
-              type="search"
-              aria-label="Search by customer phone, name, or hold number"
-              placeholder="Search by customer phone, name, hold #…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-border bg-background text-xs"
-            />
-          </div>
+          <SearchInput
+            value={searchInput}
+            onChange={setSearchInput}
+            placeholder="Search by customer phone, name, hold #…"
+            debounceMs={0}
+          />
 
-          <div className="border border-border rounded-xl bg-card overflow-hidden">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border bg-muted/40 text-muted-foreground text-left">
-                  <th className="px-3 py-2.5">Hold #</th>
-                  <th className="px-3 py-2.5">Customer</th>
-                  <th className="px-3 py-2.5">Item</th>
-                  <th className="px-3 py-2.5 text-right">Agreed</th>
-                  <th className="px-3 py-2.5 text-right">Paid</th>
-                  <th className="px-3 py-2.5 text-right">Shortfall</th>
-                  <th className="px-3 py-2.5 text-center">State</th>
-                  <th className="px-3 py-2.5 text-right">Counter Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">Loading deposits…</td></tr>
-                ) : filtered.length === 0 ? (
-                  <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">No reservations found.</td></tr>
-                ) : filtered.map((r) => {
-                  const shortfall = computeShortfall(r.agreed_price, r.paid_amount);
-                  const isActive = r.effective_status === "active";
-                  return (
-                    <tr key={r.id} className="border-b border-border/50 hover:bg-muted/20">
-                      <td className="px-3 py-2 font-mono font-medium">{r.reservation_number}</td>
-                      <td className="px-3 py-2">
-                        <p className="font-semibold">{r.customer_name}</p>
-                        <a href={`tel:${r.customer_phone}`} className="text-muted-foreground hover:underline">{r.customer_phone}</a>
-                      </td>
-                      <td className="px-3 py-2">
-                        <p className="line-clamp-1">{r.product_title ?? r.variant_sku ?? "Variant"}</p>
-                        <span className="text-[10px] text-muted-foreground font-mono">{r.quantity} unit(s)</span>
-                      </td>
-                      <td className="px-3 py-2 text-right font-medium">{Number(r.agreed_price).toFixed(2)} AZN</td>
-                      <td className="px-3 py-2 text-right text-green-600 font-medium">{Number(r.paid_amount).toFixed(2)} AZN</td>
-                      <td className="px-3 py-2 text-right font-medium text-amber-600">{shortfall.toFixed(2)} AZN</td>
-                      <td className="px-3 py-2 text-center">
-                        <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                          r.effective_status === "fulfilled" ? "bg-green-500/10 text-green-600" :
-                          r.effective_status === "expired" ? "bg-red-500/10 text-red-600" :
-                          r.effective_status === "released" ? "bg-muted text-muted-foreground" :
-                          "bg-primary/10 text-primary"
-                        }`}>
-                          {r.effective_status}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-right">
-                        {isActive && (
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handlePayAndCollect(r)}
-                              disabled={fulfillingId !== null}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-green-600 text-white font-semibold hover:bg-green-700 shadow-sm disabled:opacity-50"
-                              title="1-click pay shortfall and release goods"
-                            >
-                              <CheckCircle size={11} /> {fulfillingId === r.id ? "Processing…" : "Pay & Collect"}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={fulfillingId !== null}
-                              onClick={() => {
-                                setPayError(null);
-                                setPayModal({ id: r.id, agreed: Number(r.agreed_price), paid: Number(r.paid_amount) });
-                                setPayAmount(String(shortfall));
-                              }}
-                              className="inline-flex items-center gap-0.5 px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
-                            >
-                              <DollarSign size={11} /> Pay
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable<ReservationItem>
+            columns={columns}
+            rows={items}
+            loading={loading}
+            error={listError}
+            onRetry={refetch}
+            getRowKey={(r) => r.id}
+            empty={<TableEmptyState colSpan={8} message="No reservations found." />}
+          />
+
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            buildHref={(p) => buildAdminListHref("/admin/reservations", rawSearch, { page: p })}
+          />
         </div>
       )}
 
@@ -351,7 +400,7 @@ export default function ReservationsPage() {
         </DialogContent>
       </Dialog>
 
-      <CreateDepositModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={loadReservations} />
+      <CreateDepositModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={refetch} />
     </div>
   );
 }

@@ -40,7 +40,11 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
         }
         return r.json();
       })
-      .then((data) => { setItems(data); setLoading(false); })
+      .then((data) => {
+        const list = Array.isArray(data) ? data : (data?.items ?? []);
+        setItems(list);
+        setLoading(false);
+      })
       .catch((err) => { setError(err.message); setLoading(false); });
   };
 

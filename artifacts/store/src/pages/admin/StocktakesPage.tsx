@@ -1,8 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
-import { Link, useLocation } from "wouter";
+import { useState, useCallback } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { ClipboardCheck, Plus, Sparkles, CheckCircle2, Clock, Ban, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminJson } from "@/lib/admin-fetch";
@@ -22,42 +25,59 @@ interface StocktakeItem {
 
 interface StocktakeListResponse {
   stocktakes: StocktakeItem[];
+  total?: number;
 }
+
+const PAGE_SIZE = 25;
 
 export default function StocktakesPage() {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
+  const rawSearch = useSearch();
   const { isAdmin } = useAdminRole();
   const { confirm, dialogProps } = useConfirm();
 
-  const [stocktakes, setStocktakes] = useState<StocktakeItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "cancelled">("all");
   const [modalOpen, setModalOpen] = useState(false);
 
-  const fetchStocktakes = useCallback(async () => {
-    try {
-      setLoading(true);
-      setLoadError(null);
-      const url =
-        statusFilter === "all"
-          ? apiUrl("/admin/stocktakes")
-          : apiUrl(`/admin/stocktakes?status=${statusFilter}`);
-      const data = await adminJson<StocktakeListResponse>(url);
-      setStocktakes(Array.isArray(data?.stocktakes) ? data.stocktakes : []);
-    } catch (err: unknown) {
-      setStocktakes([]);
-      setLoadError(err instanceof Error ? err.message : "Failed to load stocktakes");
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+  const fetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (statusFilter !== "all") ps.set("status", statusFilter);
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      const data = await adminJson<StocktakeListResponse>(
+        `${apiUrl("/admin/stocktakes")}?${ps.toString()}`,
+        { signal: args.signal },
+      );
+      const list = Array.isArray(data?.stocktakes) ? data.stocktakes : [];
+      return {
+        rows: list,
+        count: typeof data?.total === "number" ? data.total : list.length,
+      };
+    },
+    [statusFilter],
+  );
 
-  useEffect(() => {
-    fetchStocktakes();
-  }, [fetchStocktakes]);
+  const {
+    rows: stocktakes,
+    loading,
+    error: listError,
+    refetch: fetchStocktakes,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<StocktakeItem>({
+    fetcher,
+    basePath: "/admin/stocktakes",
+    pageSize: PAGE_SIZE,
+    deps: [statusFilter],
+  });
+  const loadError = listError?.message ?? null;
 
   const handleDiscardDraft = (st: StocktakeItem) => {
     confirm({
@@ -102,22 +122,25 @@ export default function StocktakesPage() {
         </div>
       )}
 
-      <div className="flex gap-2 border-b border-border pb-3">
-        {(["all", "draft", "posted", "cancelled"] as const).map((s) => (
-          <button
-            type="button"
-            key={s}
-            aria-pressed={statusFilter === s}
-            onClick={() => setStatusFilter(s)}
-            className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
-              statusFilter === s
-                ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                : "text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            {s === "all" ? t("Admin.Stocktakes.statusAll") : t(`Admin.Stocktakes.${s}`)}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="flex gap-2">
+          {(["all", "draft", "posted", "cancelled"] as const).map((s) => (
+            <button
+              type="button"
+              key={s}
+              aria-pressed={statusFilter === s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
+                statusFilter === s
+                  ? "bg-primary text-primary-foreground font-semibold shadow-sm"
+                  : "text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              {s === "all" ? t("Admin.Stocktakes.statusAll") : t(`Admin.Stocktakes.${s}`)}
+            </button>
+          ))}
+        </div>
+        <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
       </div>
 
       {loading ? (
@@ -237,6 +260,12 @@ export default function StocktakesPage() {
           </table>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => buildAdminListHref("/admin/stocktakes", rawSearch, { page: p })}
+      />
 
       <NewStocktakeModal
         open={modalOpen}

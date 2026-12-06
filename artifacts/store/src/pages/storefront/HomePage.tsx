@@ -140,9 +140,9 @@ export default function HomePage({ locale }: { locale: string }) {
     const supabase = createClient();
     async function load() {
       const [featRes, saleRes, dealRes, catRes] = await Promise.all([
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_featured", true).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_on_sale", true).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).order("sort_order").limit(1).maybeSingle(),
+        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_featured", true).gt("price", 0).order("sort_order").limit(8),
+        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_on_sale", true).gt("price", 0).order("sort_order").limit(8),
+        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).gt("price", 0).order("sort_order").limit(1).maybeSingle(),
         supabase.from("categories").select("*, category_translations(*)").is("parent_id", null).limit(12),
       ]);
       const allProductIds = [
@@ -269,13 +269,13 @@ export default function HomePage({ locale }: { locale: string }) {
               <span className="text-orange-500">🔥</span>{t("HomePage.sections.dealOfDay")}
             </h2>
             <div className="flex items-center gap-2 text-orange-600">
-              <span className="text-xs font-medium opacity-80">Bitməsinə:</span>
+              <span className="text-xs font-medium opacity-80">{t("DealOfDay.dealEndsIn")}</span>
               <div className="flex items-center gap-1.5">
-                <CountdownUnit value={countdown.h} label="saat" />
+                <CountdownUnit value={countdown.h} label={t("DealOfDay.hoursShort")} />
                 <span className="font-bold text-xl mb-3">:</span>
-                <CountdownUnit value={countdown.m} label="dəq" />
+                <CountdownUnit value={countdown.m} label={t("DealOfDay.minutesShort")} />
                 <span className="font-bold text-xl mb-3">:</span>
-                <CountdownUnit value={countdown.s} label="san" />
+                <CountdownUnit value={countdown.s} label={t("DealOfDay.secondsShort")} />
               </div>
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function HomePage({ locale }: { locale: string }) {
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Ayda <span className="font-semibold text-foreground">{(dealOfDay.price / 12).toFixed(2)} AZN</span> — 12 aya
+                  {t("ProductCard.installment").replace("{amount}", (dealOfDay.price / 12).toFixed(2)).replace("{months}", "12")}
                 </p>
               </div>
             </div>

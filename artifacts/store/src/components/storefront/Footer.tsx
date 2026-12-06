@@ -4,6 +4,7 @@ import { Phone, MapPin, Mail, Instagram, Facebook, Send } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { apiUrl } from "@/lib/api";
+import { resolveNavPages } from "@/lib/nav-pages";
 
 interface FooterPage {
   id: string;
@@ -29,11 +30,22 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
-      .then((pages: FooterPage[]) => {
+      .then(async (pages: FooterPage[]) => {
         const filtered = pages
           .filter((p) => p.show_in_footer)
           .sort((a, b) => a.sort_order - b.sort_order);
-        setFooterPages(filtered);
+        const needsFallback = filtered.some((p) => !p.title?.trim());
+        let fallbackPages: FooterPage[] = [];
+        if (needsFallback) {
+          const fallbackLocale = locale === "az" ? "en" : "az";
+          try {
+            const fbRes = await fetch(apiUrl(`/pages?locale=${fallbackLocale}`));
+            if (fbRes.ok) fallbackPages = await fbRes.json();
+          } catch {
+            // ignore fallback fetch failure
+          }
+        }
+        setFooterPages(resolveNavPages(filtered, fallbackPages));
       })
       .catch(() => {
         // Silently fail — footer pages are non-critical
@@ -106,10 +118,10 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
           <div>
             <p className="font-semibold mb-3 text-sm text-foreground">{t("Footer.store")}</p>
             <ul className="space-y-2 text-sm">
-              <li><Link href={`/${locale}/products`} className="hover:text-primary transition">{t("Footer.allProducts")}</Link></li>
-              <li><Link href={`/${locale}/categories`} className="hover:text-primary transition">{t("Footer.categories")}</Link></li>
-              <li><Link href={`/${locale}/products?sale=true`} className="hover:text-primary transition">{t("Footer.discountedProducts")}</Link></li>
-              <li><Link href={`/${locale}/products?deal=true`} className="hover:text-primary transition">{t("Footer.dealOfDay")}</Link></li>
+              <li><Link href={`/${locale}/products`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.allProducts")}</Link></li>
+              <li><Link href={`/${locale}/categories`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.categories")}</Link></li>
+              <li><Link href={`/${locale}/products?sale=true`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.discountedProducts")}</Link></li>
+              <li><Link href={`/${locale}/products?deal=true`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.dealOfDay")}</Link></li>
             </ul>
           </div>
 
@@ -119,7 +131,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
             <ul className="space-y-2 text-sm">
               {footerPages.filter((page) => page.title).map((page) => (
                 <li key={page.id}>
-                  <Link href={`/${locale}/page/${page.slug}`} className="hover:text-primary transition" aria-label={page.title || page.slug}>
+                  <Link href={`/${locale}/page/${page.slug}`} className="inline-block py-1.5 hover:text-primary transition" aria-label={page.title || page.slug}>
                     {page.title || page.slug}
                   </Link>
                 </li>

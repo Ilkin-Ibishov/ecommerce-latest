@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { getT, type TranslationKey } from "./messages";
 
 interface I18nContextValue {
@@ -18,6 +18,12 @@ export function I18nProvider({
   locale: string;
   children: ReactNode;
 }) {
+  useEffect(() => {
+    if (typeof document !== "undefined" && locale) {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
   return (
     <I18nContext.Provider value={{ locale, t: getT(locale) }}>
       {children}

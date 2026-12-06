@@ -6,6 +6,7 @@ import type { Json } from "@workspace/supabase-types";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { parsePaginationQuery } from "../../lib/pagination";
 
 // Counter sales (M3a design note Q2, §3). Express prices the sale with the shared module and
 // posts it through post_counter_sale; the database computes every flag. Staff never see the
@@ -92,16 +93,47 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
 });
 
 router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
+  const fromDate = typeof req.query.from === "string" ? req.query.from.trim() : "";
+  const toDate = typeof req.query.to === "string" ? req.query.to.trim() : "";
+
   let query = req.admin!.from("counter_sales")
-    .select("id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )")
-    .order("posting_date", { ascending: false }).limit(200);
-  if (typeof req.query.status === "string") query = query.eq("status", req.query.status);
-  const { data, error } = await query;
+    .select(
+      "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )",
+      { count: "exact" },
+    );
+  if (typeof req.query.status === "string" && req.query.status.trim() !== "") {
+    query = query.eq("status", req.query.status.trim());
+  }
+  if (fromDate) query = query.gte("posting_date", fromDate);
+  if (toDate) query = query.lte("posting_date", toDate);
+  if (q) {
+    const cleaned = q.replace(/^#/, "");
+    if (/^\d+$/.test(cleaned)) {
+      query = query.eq("sale_number", Number.parseInt(cleaned, 10));
+    } else {
+      // Non-numeric search cannot match integer sale_number
+      res.json({ items: [], total: 0 });
+      return;
+    }
+  }
+  const { data, count, error } = await query
+    .order("posting_date", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  res.json((data ?? []).map((s) => forRole(s as Obj, req.userRole)));
+  res.json({
+    items: (data ?? []).map((s) => forRole(s as Obj, req.userRole)),
+    total: count ?? 0,
+  });
 });
 
 router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
@@ -157,10 +189,16 @@ router.get("/admin/counter/flagged", requireStaffOrAdmin, ownerOnly, async (req:
   const [lines, sales] = await Promise.all([
     admin.from("counter_sale_lines")
       .select("sale_id, line_no, variant_id, quantity, list_unit_price, charged_unit_price, price_mismatch, reservation_override, posted_after_count, counter_sales ( sale_number, posting_date, status )")
-      .or("price_mismatch.eq.true,reservation_override.eq.true,posted_after_count.eq.true").limit(500),
+      .or("price_mismatch.eq.true,reservation_override.eq.true,posted_after_count.eq.true")
+      .order("sale_id", { ascending: false })
+      .order("line_no", { ascending: true })
+      .limit(500),
     admin.from("counter_sales")
       .select("id, sale_number, posting_date, total_amount, displayed_total, status, needs_owner_reason, total_mismatch")
-      .or("status.eq.needs_owner,total_mismatch.eq.true").order("posting_date", { ascending: false }).limit(500),
+      .or("status.eq.needs_owner,total_mismatch.eq.true")
+      .order("posting_date", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(500),
   ]);
   if (lines.error) {
     sendDbError(req, res, lines.error);

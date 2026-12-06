@@ -33,7 +33,7 @@ test("desktop nav visible", async ({ mount, page }) => {
   await expect(desktopNav.getByRole("link", { name: "Kateqoriyalar" })).toBeVisible();
 
   // Cart icon button visible
-  await expect(header.getByRole("button", { name: "Cart" })).toBeVisible();
+  await expect(header.getByRole("button", { name: /Səbət/ })).toBeVisible();
 });
 
 test("mobile menu toggle", async ({ mount, page }) => {
@@ -61,7 +61,7 @@ test("mobile menu toggle", async ({ mount, page }) => {
 
   // The hamburger toggle is "hidden sm:flex md:hidden" — visible at 640–767px.
   // It carries aria-label "Open menu" when closed.
-  const hamburger = header.getByRole("button", { name: "Open menu" });
+  const hamburger = header.getByRole("button", { name: /Menyunu aç/ });
   await hamburger.click();
 
   // After clicking, the tablet dropdown panel appears with the nav links.

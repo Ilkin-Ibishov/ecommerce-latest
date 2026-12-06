@@ -166,8 +166,8 @@ test.describe("Admin Panel", () => {
     test("displays comments sections", async ({ page }) => {
       await page.goto("/admin/comments");
       await expect(page.getByRole("heading", { name: "Comments" })).toBeVisible({ timeout: 20000 });
-      await expect(page.getByText(/Pending Approval/)).toBeVisible();
-      await expect(page.getByText(/Approved/)).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Pending Approval/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /Approved/ })).toBeVisible();
     });
   });
 

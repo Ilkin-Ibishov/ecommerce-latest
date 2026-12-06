@@ -74,6 +74,9 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     const title = product.product_translations.find((t) => t.lang_code === "az")?.title
       ?? product.product_translations[0]?.title ?? "Product";
     const itemPrice = variant ? Number(variant.price) : Number(product.price);
+    if (!Number.isFinite(itemPrice) || itemPrice <= 0) {
+      return res.status(400).json({ error: "Product is unavailable for purchase", product_id: item.product_id });
+    }
     const lineTotal = itemPrice * item.quantity;
     subtotal += lineTotal;
     orderItems.push({

@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
@@ -88,83 +89,100 @@ export default function BrandsPage() {
   // Fetcher for useAdminList
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
-      const res = await adminFetch(apiUrl("/admin/brands"), { signal: args.signal });
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      const res = await adminFetch(`${apiUrl("/admin/brands")}?${ps.toString()}`, { signal: args.signal });
       if (!res.ok) throw new Error("Failed to fetch brands");
-      const data: BrandEntry[] = await res.json();
-      // Client-side search filter (API returns all ordered by sort_order)
-      const filtered = args.search
-        ? data.filter((b) => b.name.toLowerCase().includes(args.search.toLowerCase()))
-        : data;
-      // Client-side pagination
-      const rows = filtered.slice(args.offset, args.offset + args.limit);
-      return { rows, count: filtered.length };
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        const filtered = args.search
+          ? (data as BrandEntry[]).filter((b) => b.name.toLowerCase().includes(args.search.toLowerCase()))
+          : (data as BrandEntry[]);
+        return { rows: filtered.slice(args.offset, args.offset + args.limit), count: filtered.length };
+      }
+      return {
+        rows: (data?.items ?? []) as BrandEntry[],
+        count: typeof data?.total === "number" ? data.total : 0,
+      };
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [refreshKey],
+    [],
   );
 
   const { rows, count, loading, error: listError, page, totalPages, search, searchInput, setSearchInput, refetch } =
     useAdminList<BrandEntry>({
       fetcher,
       basePath: "/admin/brands",
-      pageSize: 30,
+      pageSize: 25,
+      deps: [refreshKey],
     });
 
-  // Compute the displayed rows based on reorder state
+  // Compute the displayed rows based on reorder state; fall back to `rows` if
+  // `reorderIds` is from a previous page/search before the reset effect runs.
   const displayRows = useMemo(() => {
-    if (!reorderIds) return rows;
-    // Reorder rows to match the local reorderIds
+    if (!reorderIds || reorderIds.length !== rows.length) return rows;
     const rowMap = new Map(rows.map((r) => [r.id, r]));
-    return reorderIds
+    const mapped = reorderIds
       .map((id) => rowMap.get(id))
       .filter((r): r is BrandEntry => r !== undefined);
+    return mapped.length === rows.length ? mapped : rows;
   }, [rows, reorderIds]);
 
   // Determine whether order has changed from server state
   const orderChanged = useMemo(() => {
-    if (!reorderIds) return false;
+    if (!reorderIds || reorderIds.length !== rows.length) return false;
     const serverIds = rows.map((r) => r.id);
-    if (reorderIds.length !== serverIds.length) return false;
+    if (!reorderIds.every((id) => serverIds.includes(id))) return false;
     return reorderIds.some((id, i) => id !== serverIds[i]);
   }, [reorderIds, rows]);
 
-  // Initialize reorderIds when rows change (from server)
+  // Reset reorderIds whenever the current page's rows change
   useEffect(() => {
-    if (rows.length > 0 && !reorderIds) {
-      setReorderIds(rows.map((r) => r.id));
-    }
-  }, [rows, reorderIds]);
-
-  // Reset reorder state when rows refresh from server (e.g. after save)
-  useEffect(() => {
-    if (rows.length > 0) {
-      setReorderIds(rows.map((r) => r.id));
-    }
-  }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+    setReorderIds(rows.map((r) => r.id));
+  }, [rows]);
 
   // Move a brand up or down in the local order
   const moveItem = (id: string, direction: "up" | "down") => {
     setReorderIds((prev) => {
-      if (!prev) return prev;
-      const idx = prev.indexOf(id);
-      if (idx === -1) return prev;
+      const base = prev && prev.length === rows.length ? prev : rows.map((r) => r.id);
+      const idx = base.indexOf(id);
+      if (idx === -1) return base;
       const newIdx = direction === "up" ? idx - 1 : idx + 1;
-      if (newIdx < 0 || newIdx >= prev.length) return prev;
-      const copy = [...prev];
+      if (newIdx < 0 || newIdx >= base.length) return base;
+      const copy = [...base];
       [copy[idx], copy[newIdx]] = [copy[newIdx], copy[idx]];
       return copy;
     });
   };
 
-  // Save the reordered IDs to the server
+  // Save the reordered IDs to the server (splacing page order into full list when paginated/filtered)
   const handleSaveOrder = async () => {
     if (!reorderIds || !orderChanged) return;
     setSavingOrder(true);
     setActionError(null);
     try {
+      let fullIds = reorderIds;
+      if (count > rows.length || search.trim() !== "") {
+        const allIds: string[] = [];
+        let off = 0;
+        for (;;) {
+          const res = await adminFetch(apiUrl(`/admin/brands?limit=200&offset=${off}`));
+          if (!res.ok) throw new Error("Failed to load full brand order");
+          const body = await res.json();
+          const pageItems: BrandEntry[] = Array.isArray(body) ? body : (body?.items ?? []);
+          allIds.push(...pageItems.map((b) => b.id));
+          if (pageItems.length < 200) break;
+          off += 200;
+        }
+        const pageSet = new Set(reorderIds);
+        let cursor = 0;
+        fullIds = allIds.map((id) => (pageSet.has(id) ? reorderIds[cursor++] : id));
+      }
       await adminJson<{ success: boolean }>(apiUrl("/admin/brands/reorder"), {
         method: "PATCH",
-        body: JSON.stringify({ ids: reorderIds }),
+        body: JSON.stringify({ ids: fullIds }),
       });
       refresh();
     } catch (err) {
@@ -428,6 +446,11 @@ export default function BrandsPage() {
             }`}
           />
         </button>
+      </div>
+
+      {/* Search */}
+      <div className="flex items-center justify-between gap-3">
+        <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
       </div>
 
       {/* Save Order Button */}

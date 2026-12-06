@@ -25,6 +25,7 @@ vi.mock("@/lib/admin-fetch", () => ({
 
 vi.mock("wouter", () => ({
   useLocation: () => ["/admin/settings", mocks.setLocation],
+  useSearch: () => "",
   Link: ({ children, href, ...props }: { children: React.ReactNode; href: string }) =>
     React.createElement("a", { href, ...props }, children),
 }));

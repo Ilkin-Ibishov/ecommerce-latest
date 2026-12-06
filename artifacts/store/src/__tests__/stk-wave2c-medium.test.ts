@@ -27,6 +27,7 @@ vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
   useLocation: () => ["/admin", mocks.setLocation],
   useRoute: () => [true, { id: "id-1" }],
+  useSearch: () => "",
 }));
 
 import MarginReportPage, { formatShopDateInput, buildMarginDateBounds, type MarginReportResponse } from "@/pages/admin/MarginReportPage";

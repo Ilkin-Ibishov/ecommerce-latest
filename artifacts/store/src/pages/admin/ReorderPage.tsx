@@ -5,6 +5,7 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { Badge } from "@/components/ui/badge";
 
 interface ReorderItem {
@@ -26,6 +27,7 @@ export default function ReorderPage() {
   const { t } = useI18n();
   const { isAdmin, loading: roleLoading } = useAdminRole();
   const [items, setItems] = useState<ReorderItem[]>([]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -49,15 +51,23 @@ export default function ReorderPage() {
   }, [roleLoading, isAdmin]);
 
   const groups = useMemo(() => {
+    const q = search.trim().toLowerCase();
     const map = new Map<string, SupplierGroup>();
     for (const item of items) {
+      if (q) {
+        const match =
+          item.product_title.toLowerCase().includes(q) ||
+          item.variant_sku.toLowerCase().includes(q) ||
+          (item.supplier_name?.toLowerCase().includes(q) ?? false);
+        if (!match) continue;
+      }
       const key = item.supplier_name || t("Admin.Reorder.unassignedSupplier");
       const group = map.get(key) ?? { name: key, contact: item.supplier_contact || null, items: [] };
       group.items.push(item);
       map.set(key, group);
     }
     return Array.from(map.values());
-  }, [items, t]);
+  }, [items, search, t]);
 
   if (roleLoading) {
     return (
@@ -78,10 +88,13 @@ export default function ReorderPage() {
           <h1 className="text-2xl font-bold">{t("Admin.Reorder.title")}</h1>
           <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Reorder.subtitle")}</p>
         </div>
-        <button type="button" onClick={loadData} disabled={loading} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold transition">
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-          {t("Common.retry")}
-        </button>
+        <div className="flex items-center gap-2">
+          <SearchInput value={search} onChange={setSearch} />
+          <button type="button" onClick={loadData} disabled={loading} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold transition">
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+            {t("Common.retry")}
+          </button>
+        </div>
       </div>
 
       {loading ? (

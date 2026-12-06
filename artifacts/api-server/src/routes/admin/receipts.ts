@@ -4,6 +4,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 
 const router = Router();
 
@@ -100,6 +101,12 @@ function pickProductTitle(
 
 // ─── 1. List Receipts ────────────────────────────────────────────────────────
 router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
   const admin = req.admin!;
   const userRole = req.userRole!;
   const statusParsed = z.enum(["draft", "posted", "reversed"]).safeParse(req.query.status);
@@ -107,15 +114,35 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
 
   let query = admin
     .from("goods_receipts")
-    .select(`
+    .select(
+      `
       id, receipt_number, posting_date, reference_note, note, status, transaction_id, created_at, updated_at,
       suppliers (id, name),
       goods_receipt_lines (id, quantity)
-    `)
-    .order("posting_date", { ascending: false });
+    `,
+      { count: "exact" },
+    );
 
   if (status) query = query.eq("status", status);
-  const { data: rawReceipts, error } = await query;
+  if (q) {
+    const escapedPattern = `%${escapeIlike(q)}%`;
+    const quoted = quotePostgrestValue(escapedPattern);
+    const { data: supHits } = await admin.from("suppliers").select("id").ilike("name", escapedPattern).limit(100);
+    const clauses = [
+      `receipt_number.ilike.${quoted}`,
+      `reference_note.ilike.${quoted}`,
+      `note.ilike.${quoted}`,
+    ];
+    const supIds = (supHits ?? []).map((s) => s.id).filter(Boolean);
+    if (supIds.length > 0) {
+      clauses.push(`supplier_id.in.(${supIds.join(",")})`);
+    }
+    query = query.or(clauses.join(","));
+  }
+  const { data: rawReceipts, count, error } = await query
+    .order("posting_date", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) {
     sendDbError(req, res, error);
     return;
@@ -183,7 +210,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
     };
   });
 
-  res.json(results);
+  res.json({ items: results, total: count ?? results.length });
 });
 
 // ─── 2. Create Draft Receipt ──────────────────────────────────────────────────
