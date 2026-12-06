@@ -5,6 +5,7 @@ import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { setOrderStatus } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -20,7 +21,10 @@ router.get("/admin/orders/export", requireAdmin, async (req, res) => {
   if (from) query = query.gte("created_at", new Date(from).toISOString());
   if (to) query = query.lte("created_at", new Date(to).toISOString());
   const { data, error } = await query;
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
   const orders: any[] = data ?? [];
   const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date"];
   const rows = orders.map((o: any) => [
@@ -78,7 +82,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
         res.status(400).json({ error: "invalid_order_id" });
         return;
       }
-      res.status(500).json({ error: curErr.message });
+      sendDbError(req, res, curErr);
       return;
     }
     if (!current) {
@@ -113,7 +117,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
         res.status(400).json({ error: "invalid_order_id" });
         return;
       }
-      res.status(500).json({ error: feeErr.message });
+      sendDbError(req, res, feeErr);
       return;
     }
     const feeRow = Array.isArray(feeRows) ? feeRows[0] : feeRows;
@@ -162,8 +166,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
         res.status(400).json({ error: "invalid_order_id" });
         return;
       }
-      req.log?.error?.({ statusErr, orderId: rawId, status }, "Failed to update order status");
-      res.status(500).json({ error: msg || "Failed to update order status" });
+      sendDbError(req, res, statusErr, { logMessage: "Failed to update order status" });
       return;
     }
 
@@ -280,7 +283,7 @@ router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<
     .eq("id", rawId)
     .maybeSingle();
   if (orderErr) {
-    res.status(500).json({ error: orderErr.message });
+    sendDbError(req, res, orderErr);
     return;
   }
   if (!order) {
@@ -299,7 +302,12 @@ router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<
         );
 
   if (writeErr) {
-    res.status(500).json({ error: writeErr.message });
+    const msg = writeErr.message ?? "";
+    if (writeErr.code || /_key|violates|column\s/i.test(msg)) {
+      sendDbError(req, res, writeErr);
+      return;
+    }
+    res.status(500).json({ error: msg });
     return;
   }
 

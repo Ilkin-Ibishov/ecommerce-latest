@@ -5,6 +5,7 @@ import { priceCounterSale, type BundleDefinition } from "@workspace/counter-pric
 import type { Json } from "@workspace/supabase-types";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
 
 // Counter sales (M3a design note Q2, §3). Express prices the sale with the shared module and
 // posts it through post_counter_sale; the database computes every flag. Staff never see the
@@ -19,15 +20,6 @@ function forRole(sale: Obj, role: string | undefined): Obj {
   const strip = (o: Obj) => Object.fromEntries(Object.entries(o).filter(([k]) => !OWNER_ONLY.includes(k)));
   const lines = Array.isArray(sale.lines) ? sale.lines.map((l) => strip(asObj(l))) : sale.lines;
   return { ...strip(sale), lines };
-}
-
-// Database error codes from the counter functions (design note Q2) → HTTP.
-const HTTP: Record<string, number> = {
-  ST020: 409, ST022: 409, ST025: 409, ST001: 409, ST016: 404,
-  ST002: 400, ST023: 400, ST024: 400, ST026: 400,
-};
-function fail(res: Response, error: { code?: string; message: string }): void {
-  res.status(HTTP[error.code ?? ""] ?? 500).json({ error: error.message, code: error.code });
 }
 
 router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
@@ -45,7 +37,10 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
   if (bundleIds.length) {
     const { data, error } = await admin.from("bundles")
       .select("id, bundle_price, bundle_lines ( variant_id, quantity )").in("id", bundleIds).eq("is_active", true);
-    if (error) return fail(res, error);
+    if (error) {
+      sendDbError(req, res, error);
+      return;
+    }
     if ((data ?? []).length !== bundleIds.length) {
       res.status(400).json({ error: "Unknown or inactive bundle" });
       return;
@@ -88,7 +83,10 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
   if (result.error && ["40P01", "40001"].includes(result.error.code)) {
     result = await admin.rpc("post_counter_sale", { p_sale: sale, p_payload_hash: hash, p_session_user: req.user!.id });
   }
-  if (result.error) return fail(res, result.error);
+  if (result.error) {
+    sendDbError(req, res, result.error);
+    return;
+  }
   const out = asObj(result.data);
   res.status(out.replayed ? 200 : 201).json(forRole(out, req.userRole));
 });
@@ -99,7 +97,10 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
     .order("posting_date", { ascending: false }).limit(200);
   if (typeof req.query.status === "string") query = query.eq("status", req.query.status);
   const { data, error } = await query;
-  if (error) return fail(res, error);
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
   res.json((data ?? []).map((s) => forRole(s as Obj, req.userRole)));
 });
 
@@ -112,7 +113,10 @@ router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request,
       .select("*, product_variants ( sku, products ( product_translations ( lang_code, title ) ) )")
       .eq("sale_id", id).order("line_no"),
   ]);
-  if (sale.error) return fail(res, sale.error);
+  if (sale.error) {
+    sendDbError(req, res, sale.error);
+    return;
+  }
   if (!sale.data) {
     res.status(404).json({ error: "Counter sale not found" });
     return;
@@ -129,7 +133,10 @@ router.post("/admin/counter/sales/:id/void", requireStaffOrAdmin, ownerOnly, asy
   }
   const id = String(req.params.id);
   const { data, error } = await req.admin!.rpc("void_counter_sale", { p_id: id, p_reason: parsed.data.reason, p_session_user: req.user!.id });
-  if (error) return fail(res, error);
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "void_counter_sale", entityType: "counter_sale", entityId: id, details: parsed.data });
   res.json(data);
 });
@@ -137,7 +144,10 @@ router.post("/admin/counter/sales/:id/void", requireStaffOrAdmin, ownerOnly, asy
 router.post("/admin/counter/sales/:id/post-pending", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
   const { data, error } = await req.admin!.rpc("post_pending_counter_sale", { p_id: id, p_session_user: req.user!.id });
-  if (error) return fail(res, error);
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "post_pending_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
   res.json(data);
 });
@@ -152,8 +162,14 @@ router.get("/admin/counter/flagged", requireStaffOrAdmin, ownerOnly, async (req:
       .select("id, sale_number, posting_date, total_amount, displayed_total, status, needs_owner_reason, total_mismatch")
       .or("status.eq.needs_owner,total_mismatch.eq.true").order("posting_date", { ascending: false }).limit(500),
   ]);
-  if (lines.error) return fail(res, lines.error);
-  if (sales.error) return fail(res, sales.error);
+  if (lines.error) {
+    sendDbError(req, res, lines.error);
+    return;
+  }
+  if (sales.error) {
+    sendDbError(req, res, sales.error);
+    return;
+  }
   res.json({ lines: lines.data, sales: sales.data });
 });
 

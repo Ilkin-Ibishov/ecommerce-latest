@@ -3,6 +3,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { CreateBrandSchema, UpdateBrandSchema, ReorderBrandsSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -68,8 +69,8 @@ router.post("/admin/brands", requireAdmin, validate(CreateBrandSchema), async (r
     .select("id")
     .single();
 
-  if (error) {
-    res.status(400).json({ error: error.message });
+  if (error || !data) {
+    sendDbError(req, res, error ?? new Error("Failed to create brand"));
     return;
   }
 
@@ -154,12 +155,16 @@ router.patch("/admin/brands/:id", requireAdmin, validate(UpdateBrandSchema), asy
   };
 
   // Check the brand exists
-  const { data: brand } = await admin
+  const { data: brand, error: findErr } = await admin
     .from("brand_entries")
     .select("id")
     .eq("id", raw)
-    .single();
+    .maybeSingle();
 
+  if (findErr) {
+    sendDbError(req, res, findErr);
+    return;
+  }
   if (!brand) {
     res.status(404).json({ error: "Brand not found" });
     return;
@@ -193,7 +198,7 @@ router.patch("/admin/brands/:id", requireAdmin, validate(UpdateBrandSchema), asy
     .eq("id", raw);
 
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -216,12 +221,16 @@ router.delete("/admin/brands/:id", requireAdmin, async (req, res): Promise<void>
   const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
   // Check the brand exists
-  const { data: brand } = await admin
+  const { data: brand, error: findErr } = await admin
     .from("brand_entries")
     .select("id")
     .eq("id", raw)
-    .single();
+    .maybeSingle();
 
+  if (findErr) {
+    sendDbError(req, res, findErr);
+    return;
+  }
   if (!brand) {
     res.status(404).json({ error: "Brand not found" });
     return;
@@ -233,7 +242,7 @@ router.delete("/admin/brands/:id", requireAdmin, async (req, res): Promise<void>
     .eq("id", raw);
 
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 

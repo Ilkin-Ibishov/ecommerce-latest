@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -61,8 +62,7 @@ router.get("/admin/users", requireAdmin, async (req: Request, res: Response): Pr
 
   const { data: users, count, error } = await query;
   if (error) {
-    req.log.error({ err: error }, "Failed to query users");
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error, { logMessage: "Failed to query users" });
     return;
   }
 
@@ -128,8 +128,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
     .in("phone", [canonicalPhone, digitsPhone]);
 
   if (findErr) {
-    req.log.error({ err: findErr }, "Failed to find existing user by phone");
-    res.status(500).json({ error: findErr.message });
+    sendDbError(req, res, findErr, { logMessage: "Failed to find existing user by phone" });
     return;
   }
 
@@ -153,8 +152,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
         .update({ full_name: trimmedName, phone: canonicalPhone })
         .eq("id", existingUser.id);
       if (updateErr) {
-        req.log.error({ err: updateErr }, "Failed to update existing user profile");
-        res.status(500).json({ error: updateErr.message });
+        sendDbError(req, res, updateErr, { logMessage: "Failed to update existing user profile" });
         return;
       }
     } else if (existingUser.phone !== canonicalPhone) {
@@ -170,8 +168,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
       p_role: targetRole,
     });
     if (rpcErr) {
-      req.log.error({ err: rpcErr }, "Failed to promote customer via set_user_role");
-      res.status(500).json({ error: rpcErr.message });
+      sendDbError(req, res, rpcErr, { logMessage: "Failed to promote customer via set_user_role" });
       return;
     }
 
@@ -249,8 +246,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
   });
 
   if (rpcErr) {
-    req.log.error({ err: rpcErr }, "Failed to set initial user role via set_user_role");
-    res.status(500).json({ error: rpcErr.message });
+    sendDbError(req, res, rpcErr, { logMessage: "Failed to set initial user role via set_user_role" });
     return;
   }
 
@@ -295,8 +291,7 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
     .maybeSingle();
 
   if (targetErr) {
-    req.log.error({ err: targetErr }, "Failed to find target user for role update");
-    res.status(500).json({ error: targetErr.message });
+    sendDbError(req, res, targetErr, { logMessage: "Failed to find target user for role update" });
     return;
   }
 
@@ -330,8 +325,7 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
       res.status(404).json({ error: "not_found" });
       return;
     }
-    req.log.error({ err: rpcErr }, "set_user_role failed");
-    res.status(500).json({ error: rpcErr.message });
+    sendDbError(req, res, rpcErr, { logMessage: "set_user_role failed" });
     return;
   }
 

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -51,7 +52,7 @@ router.post("/admin/stocktakes/:id/lines", requireStaffOrAdmin, async (req: Requ
     .eq("id", stocktakeId)
     .maybeSingle();
   if (stErr) {
-    res.status(500).json({ error: stErr.message });
+    sendDbError(req, res, stErr);
     return;
   }
   if (!st) {
@@ -70,7 +71,7 @@ router.post("/admin/stocktakes/:id/lines", requireStaffOrAdmin, async (req: Requ
     .maybeSingle();
 
   if (varErr) {
-    res.status(500).json({ error: varErr.message });
+    sendDbError(req, res, varErr);
     return;
   }
   const variant = rawVariant as unknown as RawVariantLookupRow | null;
@@ -102,7 +103,7 @@ router.post("/admin/stocktakes/:id/lines", requireStaffOrAdmin, async (req: Requ
     .single();
 
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -136,7 +137,7 @@ router.patch("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (
     .eq("id", stocktakeId)
     .maybeSingle();
   if (stErr) {
-    res.status(500).json({ error: stErr.message });
+    sendDbError(req, res, stErr);
     return;
   }
   if (!st) {
@@ -155,7 +156,7 @@ router.patch("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (
     .eq("stocktake_id", stocktakeId)
     .maybeSingle();
   if (lineErr) {
-    res.status(500).json({ error: lineErr.message });
+    sendDbError(req, res, lineErr);
     return;
   }
   if (!existingLine) {
@@ -189,7 +190,7 @@ router.patch("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (
     .maybeSingle();
 
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!updated) {
@@ -213,7 +214,7 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
     .eq("id", stocktakeId)
     .maybeSingle();
   if (stErr) {
-    res.status(500).json({ error: stErr.message });
+    sendDbError(req, res, stErr);
     return;
   }
   if (!st) {
@@ -232,7 +233,7 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
     .eq("stocktake_id", stocktakeId)
     .maybeSingle();
   if (lineErr) {
-    res.status(500).json({ error: lineErr.message });
+    sendDbError(req, res, lineErr);
     return;
   }
   if (!existingLine) {
@@ -252,7 +253,7 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
     .eq("stocktake_id", stocktakeId)
     .select("id");
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!deleted || deleted.length === 0) {
@@ -266,7 +267,7 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
     .eq("stocktake_id", stocktakeId)
     .eq("variant_id", existingLine.variant_id);
   if (remErr) {
-    res.status(500).json({ error: remErr.message });
+    sendDbError(req, res, remErr);
     return;
   }
   if (!remainingLines || remainingLines.length === 0) {
@@ -276,7 +277,7 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
       .eq("stocktake_id", stocktakeId)
       .eq("variant_id", existingLine.variant_id);
     if (cleanErr) {
-      res.status(500).json({ error: cleanErr.message });
+      sendDbError(req, res, cleanErr);
       return;
     }
   }

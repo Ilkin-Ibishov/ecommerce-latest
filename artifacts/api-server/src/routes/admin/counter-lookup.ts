@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { CounterLookupQueryParams } from "@workspace/api-zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { sendDbError } from "../../lib/db-error";
 
 // Counter screen reads: one box for scanner, typed barcode and typed name (M3 spec §7),
 // and the active bundles the screen needs to price a cart. No cost fields.
@@ -23,7 +24,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
   const { data: codes, error: codeErr } = await admin
     .from("variant_barcodes").select("variant_id, pack_quantity").eq("barcode", q);
   if (codeErr) {
-    res.status(500).json({ error: codeErr.message });
+    sendDbError(req, res, codeErr);
     return;
   }
   const packs = new Map((codes ?? []).map((c) => [c.variant_id, Number(c.pack_quantity) || 1]));
@@ -59,7 +60,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
       .in("variant_id", ids).eq("status", "active"),
   ]);
   if (variants.error) {
-    res.status(500).json({ error: variants.error.message });
+    sendDbError(req, res, variants.error);
     return;
   }
 
@@ -97,7 +98,7 @@ router.get("/admin/counter/bundles", requireStaffOrAdmin, async (req: Request, r
     .select("id, name, bundle_price, bundle_lines ( variant_id, quantity, product_variants ( sku, price, on_hand, track_stock, products ( product_translations ( lang_code, title ) ) ) )")
     .eq("is_active", true).order("name");
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
