@@ -68,6 +68,12 @@ Base: `store_domains(hostname unique lower, is_primary, verified_at)` already ma
 Order: subdomains first (§2, §3), custom domain after (needs the Vercel token from Ilkin, and the `PLATFORM_DOMAIN` setup). Security: the
 verify token is random 128 bit; domain add is rate limited; a hostname can belong to one store only (existing unique index).
 
+**Built (PR 3):** migration `20261207110000_store_domain_verification` (`verify_token`, one primary per store; tested only by CI schema replay,
+snapshot edited by hand because no Docker here). `lib/custom-domain.ts`, super-admin routes `/api/platform/store-domains` (list, add, verify, set primary,
+delete) and a CORS check for verified domains (`lib/store-origins.ts`, 60 s cache). Decision: routes are **super-admin first**; the store-admin self-serve
+version reuses the same lib once T2/T3 scope admins to a store. Env: `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, optional `VERCEL_TEAM_ID` (without them verify
+still works and reports `vercel: not_configured`).
+
 ## 5. PR order
 1. This PR: design note + runtime branding (`useStoreName`).
 2. Per-host robots/sitemap API + `vercel.json` rewrite + `noindex` on coming-soon (needs PR 88 merged for the `stores.status` rule only if used; it is independent).

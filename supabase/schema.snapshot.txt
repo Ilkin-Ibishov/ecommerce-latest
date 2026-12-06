@@ -428,6 +428,7 @@ column | store_domains.id | uuid not null default gen_random_uuid()
 column | store_domains.is_primary | boolean not null default false
 column | store_domains.store_id | uuid not null
 column | store_domains.verified_at | timestamp with time zone
+column | store_domains.verify_token | text
 column | store_settings.description | text
 column | store_settings.key | text not null
 column | store_settings.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
@@ -4645,6 +4646,7 @@ index | stocktakes.stocktakes_store_id_id_key | CREATE UNIQUE INDEX stocktakes_s
 index | stocktakes.stocktakes_store_stocktake_number_key | CREATE UNIQUE INDEX stocktakes_store_stocktake_number_key ON public.stocktakes USING btree (store_id, stocktake_number)
 index | store_counters.store_counters_pkey | CREATE UNIQUE INDEX store_counters_pkey ON public.store_counters USING btree (store_id, counter_key)
 index | store_domains.idx_store_domains_hostname_lower | CREATE UNIQUE INDEX idx_store_domains_hostname_lower ON public.store_domains USING btree (lower(hostname))
+index | store_domains.idx_store_domains_one_primary | CREATE UNIQUE INDEX idx_store_domains_one_primary ON public.store_domains USING btree (store_id) WHERE is_primary
 index | store_domains.store_domains_pkey | CREATE UNIQUE INDEX store_domains_pkey ON public.store_domains USING btree (id)
 index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (store_id, key)
 index | store_signups.idx_store_signups_phone | CREATE UNIQUE INDEX idx_store_signups_phone ON public.store_signups USING btree (phone)
