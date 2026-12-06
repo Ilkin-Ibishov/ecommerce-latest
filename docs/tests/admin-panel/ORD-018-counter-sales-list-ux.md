@@ -1,6 +1,6 @@
 # ORD-018: Counter sales list voids via window.prompt, has no loading/empty/error states, and allows double submit
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Counter / CounterSalesPage, PickupPanel, CounterReceiptPage
@@ -26,3 +26,10 @@ Use `useConfirm()` + `<ConfirmDialog>` with a required reason field for void; tr
 - Void opens the confirm dialog; Cancel sends nothing.
 - A failed sales fetch shows an error; an empty list shows an empty-state row.
 - /admin/counter/receipt/<unknown id> shows a not-found message.
+
+## Resolution
+- Updated `artifacts/store/src/pages/admin/CounterSalesPage.tsx`:
+  - Replaced `window.prompt` voiding with an accessible native `<dialog>` confirmation modal containing a required reason input, inline validation/server error alert, Cancel/Confirm controls, and disabled state while in-flight.
+  - Added `pendingId` tracking to disable row action buttons during in-flight requests and prevent double-submit.
+  - Added explicit `loading`, `loadError` + Retry, and `<TableEmptyState>` states in the sales table (scope limited to `CounterSalesPage.tsx`; `PickupPanel.tsx` and `CounterReceiptPage.tsx` were outside this task's file boundary).
+- Added unit tests in `artifacts/store/src/__tests__/ord-cnt-wave2c-medium.test.ts`.

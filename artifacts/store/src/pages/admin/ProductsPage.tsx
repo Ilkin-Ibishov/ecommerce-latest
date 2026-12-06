@@ -236,7 +236,11 @@ export default function AdminProductsPage() {
         setActionError(data.error ?? `Failed to duplicate product (${res.status})`);
         return;
       }
-      if (data.id) navigate(`/admin/products/${data.id}/edit`);
+      if (data.id) {
+        navigate(`/admin/products/${data.id}/edit`);
+      } else {
+        setActionError("Failed to duplicate product: missing ID");
+      }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
     }
@@ -430,7 +434,12 @@ export default function AdminProductsPage() {
       <BulkPriceModal
         open={bulkPriceOpen}
         onClose={() => setBulkPriceOpen(false)}
-        selectedProducts={products.filter((p) => selected.has(p.id)).map((p) => ({ id: p.id, price: Number(p.price) }))}
+        selectedProducts={products.filter((p) => selected.has(p.id)).map((p) => ({
+          id: p.id,
+          price: Number(p.price),
+          original_price: p.original_price != null ? Number(p.original_price) : null,
+          title: getTranslatedField(p.product_translations, "az", "title", p.slug),
+        }))}
         onComplete={load}
       />
 

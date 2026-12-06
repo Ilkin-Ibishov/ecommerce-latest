@@ -32,6 +32,7 @@ export default function BrandsPage() {
   const [bannerEnabled, setBannerEnabled] = useState(true);
   const [bannerLoading, setBannerLoading] = useState(true);
   const [togglingBanner, setTogglingBanner] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Fetch brand_banner_enabled setting on mount
   useEffect(() => {
@@ -61,14 +62,15 @@ export default function BrandsPage() {
   const handleBannerToggle = async () => {
     const newValue = !bannerEnabled;
     setTogglingBanner(true);
+    setActionError(null);
     try {
       await adminJson<{ success: boolean }>(apiUrl("/admin/settings"), {
         method: "PATCH",
         body: JSON.stringify({ brand_banner_enabled: newValue ? "true" : "false" }),
       });
       setBannerEnabled(newValue);
-    } catch {
-      // Revert on failure - state stays unchanged
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
     } finally {
       setTogglingBanner(false);
     }
@@ -100,7 +102,7 @@ export default function BrandsPage() {
     [refreshKey],
   );
 
-  const { rows, count, loading, page, totalPages, search, searchInput, setSearchInput } =
+  const { rows, count, loading, error: listError, page, totalPages, search, searchInput, setSearchInput, refetch } =
     useAdminList<BrandEntry>({
       fetcher,
       basePath: "/admin/brands",
@@ -157,14 +159,15 @@ export default function BrandsPage() {
   const handleSaveOrder = async () => {
     if (!reorderIds || !orderChanged) return;
     setSavingOrder(true);
+    setActionError(null);
     try {
       await adminJson<{ success: boolean }>(apiUrl("/admin/brands/reorder"), {
         method: "PATCH",
         body: JSON.stringify({ ids: reorderIds }),
       });
       refresh();
-    } catch {
-      // Silently fail
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
     } finally {
       setSavingOrder(false);
     }
@@ -172,14 +175,15 @@ export default function BrandsPage() {
 
   // Toggle is_active for a brand
   const toggleActive = async (brand: BrandEntry) => {
+    setActionError(null);
     try {
       await adminJson<{ success: boolean }>(apiUrl(`/admin/brands/${brand.id}`), {
         method: "PATCH",
         body: JSON.stringify({ is_active: !brand.is_active }),
       });
       refresh();
-    } catch {
-      // Silently fail
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
     }
   };
 
@@ -190,11 +194,12 @@ export default function BrandsPage() {
       message: t("Admin.Brands.confirmDelete"),
       destructive: true,
       onConfirm: async () => {
+        setActionError(null);
         try {
-          await adminFetch(apiUrl(`/admin/brands/${brand.id}`), { method: "DELETE" });
+          await adminJson(apiUrl(`/admin/brands/${brand.id}`), { method: "DELETE" });
           refresh();
-        } catch {
-          // Silently fail
+        } catch (err) {
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
         }
       },
     });
@@ -428,6 +433,24 @@ export default function BrandsPage() {
             className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
           >
             {savingOrder ? t("Admin.Brands.saveOrder") + "..." : t("Admin.Brands.saveOrder")}
+          </button>
+        </div>
+      )}
+
+      {listError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{listError.message}</span>
+          <button type="button" onClick={refetch} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline hover:no-underline shrink-0">
+            {t("Admin.Common.cancel")}
           </button>
         </div>
       )}

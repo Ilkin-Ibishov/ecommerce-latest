@@ -5,17 +5,42 @@ import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
+const SHOP_UTC_OFFSET_MINUTES = 240; // Asia/Baku (UTC+4)
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function resolveMarginBound(raw: string, isEndBound: boolean): string | null {
+  const trimmed = raw.trim();
+  if (DATE_ONLY_RE.test(trimmed)) {
+    const [y, m, d] = trimmed.split("-").map(Number);
+    const ms =
+      Date.UTC(y, m - 1, isEndBound ? d + 1 : d, 0, 0, 0, 0) - SHOP_UTC_OFFSET_MINUTES * 60_000;
+    return new Date(ms).toISOString();
+  }
+  const parsed = Date.parse(trimmed);
+  if (Number.isNaN(parsed)) return null;
+  return new Date(parsed).toISOString();
+}
+
 // GET /admin/reports/margins and /admin/margins (Owner-Only)
 router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (req: Request, res: Response) => {
   const admin = getAdminSupabase();
-  const startDate = typeof req.query.startDate === "string" ? req.query.startDate : (typeof req.query.from === "string" ? req.query.from : null);
-  const endDate = typeof req.query.endDate === "string" ? req.query.endDate : (typeof req.query.to === "string" ? req.query.to : null);
+  const rawStartDate = typeof req.query.startDate === "string" ? req.query.startDate : (typeof req.query.from === "string" ? req.query.from : null);
+  const rawEndDate = typeof req.query.endDate === "string" ? req.query.endDate : (typeof req.query.to === "string" ? req.query.to : null);
   const categoryId = typeof req.query.categoryId === "string" && req.query.categoryId.trim() 
     ? req.query.categoryId 
     : (typeof req.query.category_id === "string" && req.query.category_id.trim() ? req.query.category_id : null);
 
-  if (!startDate || !endDate) {
+  if (!rawStartDate || !rawEndDate) {
     return res.status(400).json({ error: "startDate and endDate query parameters are required" });
+  }
+
+  const startDate = resolveMarginBound(rawStartDate, false);
+  const endDate = resolveMarginBound(rawEndDate, true);
+  if (!startDate || !endDate) {
+    return res.status(400).json({ error: "startDate and endDate must be valid ISO dates" });
+  }
+  if (Date.parse(startDate) >= Date.parse(endDate)) {
+    return res.status(400).json({ error: "startDate must be before endDate" });
   }
 
   const { data: rows, error } = await (admin as any).rpc("get_margin_report", {

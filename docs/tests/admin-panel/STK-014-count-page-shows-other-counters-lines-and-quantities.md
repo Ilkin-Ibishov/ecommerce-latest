@@ -1,6 +1,6 @@
 # STK-014: "Your Recent Counts" shows every counter's lines and quantities, with edit buttons that staff are not allowed to use
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Stocktake counting (StocktakeCountPage, StocktakeRecentLines, stocktakes API)
@@ -31,3 +31,8 @@ used by the count page. Hide Fix/Recount on lines whose `counter_id` is not the 
 - A staff counter sees only lines they entered on the count page.
 - No Fix/Recount button is shown that the server would reject.
 - The owner's variance page still shows all counters' lines.
+
+## Resolution
+- Scoped `GET /admin/stocktakes/:id` in `artifacts/api-server/src/routes/admin/stocktakes.ts` to `counter_id = user.id` whenever `userRole === "staff"` or `?mine=1` is passed (while keeping owner access to all lines on the variance endpoint).
+- Updated `StocktakeCountPage.tsx` (`?mine=1` + client staff filter) and `StocktakeRecentLines.tsx` to hide Fix Typo / Recount controls for lines not owned by the current user when not admin.
+- Verified with unit tests in `artifacts/store/src/__tests__/stk-wave2c-medium.test.ts`.

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import multer from "multer";
 import { z } from "zod";
 import { getAdminSupabase } from "../../lib/supabase";
@@ -54,7 +54,26 @@ router.post("/admin/upload", requireAdmin, upload.single("file"), async (req: an
 });
 
 const PRODUCT_LIST_SELECT =
-  "id, slug, sku, price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
+  "id, slug, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
+
+function sendProductDbError(req: Request, res: Response, err: unknown): void {
+  if (err && typeof err === "object") {
+    const rec = err as { code?: unknown; message?: unknown; details?: unknown };
+    const code = typeof rec.code === "string" ? rec.code : "";
+    const msg = `${typeof rec.message === "string" ? rec.message : ""} ${typeof rec.details === "string" ? rec.details : ""}`;
+    if (code === "23505") {
+      if (/products_slug_key|\(slug\)/i.test(msg)) {
+        res.status(409).json({ error: "This slug is already in use.", code: "products_slug_key" });
+        return;
+      }
+      if (/products_sku_key|product_variants_sku_key|\(sku\)/i.test(msg)) {
+        res.status(409).json({ error: "This SKU is already in use.", code: "products_sku_key" });
+        return;
+      }
+    }
+  }
+  sendDbError(req, res, err);
+}
 
 async function fetchLowStockProductIds(
   admin: NonNullable<Express.Request["admin"]>,
@@ -88,6 +107,7 @@ interface RawAdminProductRow {
   slug: string;
   sku: string | null;
   price: number;
+  original_price?: number | null;
   is_featured: boolean;
   is_on_sale: boolean;
   is_deal_of_day: boolean;
@@ -104,6 +124,7 @@ export interface AdminProductListItem {
   slug: string;
   sku: string | null;
   price: number;
+  original_price: number | null;
   on_hand: number;
   variant_count: number;
   is_featured: boolean;
@@ -124,6 +145,7 @@ export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListIte
     slug: row.slug,
     sku: row.sku ?? null,
     price: Number(row.price),
+    original_price: row.original_price != null ? Number(row.original_price) : null,
     on_hand: onHand,
     variant_count: variants.length,
     is_featured: !!row.is_featured,
@@ -305,7 +327,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     })
     .select("id").single();
   if (error || !product) {
-    sendDbError(req, res, error ?? new Error("Failed to create product"));
+    sendProductDbError(req, res, error ?? new Error("Failed to create product"));
     return;
   }
 
@@ -331,7 +353,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
 
   if (variantErr || !variant) {
     await cleanupOrphanProduct();
-    sendDbError(req, res, variantErr ?? new Error("Failed to create default variant"));
+    sendProductDbError(req, res, variantErr ?? new Error("Failed to create default variant"));
     return;
   }
 
@@ -574,7 +596,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   }).eq("id", rawId).select("id");
 
   if (updateErr) {
-    sendDbError(req, res, updateErr);
+    sendProductDbError(req, res, updateErr);
     return;
   }
   if (!updatedProducts || updatedProducts.length === 0) {
@@ -602,7 +624,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
       if (sku !== undefined) varUpdate.sku = sku ?? null;
       const { error: varUpdateErr } = await admin.from("product_variants").update(varUpdate).eq("id", defaultVar.id);
       if (varUpdateErr) {
-        sendDbError(req, res, varUpdateErr);
+        sendProductDbError(req, res, varUpdateErr);
         return;
       }
     }
@@ -757,13 +779,18 @@ router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<voi
 });
 
 const UpdateProductPriceSchema = z.object({
-  price: z.number().finite().min(0).max(9999999),
-});
+  price: z.number().finite().positive().max(9999999),
+  original_price: z.number().finite().positive().max(9999999).nullable().optional(),
+  is_on_sale: z.boolean().optional(),
+}).refine(
+  (d) => d.original_price == null || d.original_price > d.price,
+  { message: "Original price must be greater than price", path: ["original_price"] },
+);
 
 router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPriceSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { price } = req.validatedBody as z.infer<typeof UpdateProductPriceSchema>;
+  const { price, original_price, is_on_sale } = req.validatedBody as z.infer<typeof UpdateProductPriceSchema>;
 
   const { data: updatedVars, error: varErr } = await ctx.admin
     .from("product_variants")
@@ -782,9 +809,13 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
     return;
   }
 
+  const productPatch: { price: number; original_price?: number | null; is_on_sale?: boolean } = { price };
+  if (original_price !== undefined) productPatch.original_price = original_price;
+  if (is_on_sale !== undefined) productPatch.is_on_sale = is_on_sale;
+
   const { data: updated, error: prodErr } = await ctx.admin
     .from("products")
-    .update({ price })
+    .update(productPatch)
     .eq("id", rawId)
     .select("id");
 
@@ -805,10 +836,10 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
     action: "update_product_price",
     entityType: "product",
     entityId: rawId,
-    details: { price },
+    details: productPatch,
   });
 
-  res.json({ success: true, price });
+  res.json({ success: true, ...productPatch });
 });
 
 // Task 10 — Quick stock adjustment via locked set_product_stock_safe RPC (F1)
@@ -910,7 +941,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     sort_order: src.sort_order, brand: src.brand, original_price: src.original_price,
   }).select("id").single();
   if (error || !newProduct) {
-    sendDbError(req, res, error ?? new Error("Failed to duplicate product"));
+    sendProductDbError(req, res, error ?? new Error("Failed to duplicate product"));
     return;
   }
 
@@ -934,7 +965,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
 
   if (dupVarErr || !dupVariant) {
     await cleanupDuplicate();
-    sendDbError(req, res, dupVarErr ?? new Error("Failed to create variant for duplicate"));
+    sendProductDbError(req, res, dupVarErr ?? new Error("Failed to create variant for duplicate"));
     return;
   }
 

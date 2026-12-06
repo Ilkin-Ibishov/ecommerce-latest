@@ -1,6 +1,6 @@
 # STK-013: Stocktake counting can record the same count twice, and "Recount" deletes the existing count before a new one exists
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Stocktake counting (StocktakeCountPage)
@@ -31,3 +31,8 @@ typo-fix `PATCH` when the snapshot need not be refreshed). Keep the barcode in t
 - Tapping "Save Count" twice quickly creates one line.
 - Starting a recount and leaving the page leaves the original line in place.
 - An unknown barcode stays in the input with the error shown.
+
+## Resolution
+- Added `saving` state and `savingRef` in-flight guard to `handleSaveCount` in `artifacts/store/src/pages/admin/StocktakeCountPage.tsx` with the Save Count button disabled while saving.
+- Updated `handleRecount` to retain the existing count line until the replacement `POST` succeeds before issuing `DELETE` on the old line (with a Cancel control), and preserved `barcodeInput` when a barcode is not found.
+- Verified with unit tests in `artifacts/store/src/__tests__/stk-wave2c-medium.test.ts`.

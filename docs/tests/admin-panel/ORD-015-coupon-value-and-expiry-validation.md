@@ -1,6 +1,6 @@
 # ORD-015: Coupons accept percentages over 100 and expire at the start of the chosen day
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Coupons / CouponsPage + coupon schema
@@ -25,3 +25,12 @@ In `CreateCouponSchema` refine: percentage `discount_value` ≤ 100, `max_uses`/
 ## Acceptance
 - POST with `discount_type: "percentage", discount_value: 150` returns 400.
 - A coupon saved with expiry 2026-12-31 validates at 2026-12-31 20:00 Asia/Baku.
+
+## Resolution
+- Updated `artifacts/api-server/src/routes/admin/coupons.ts`:
+  - Added `ValidatedCreateCouponSchema` and `ValidatedUpdateCouponSchema` refinements rejecting `discount_value <= 0`, `discount_type === "percentage"` with `discount_value > 100`, negative `min_order_amount`, and non-integer/non-positive `max_uses` / `max_uses_per_user` with HTTP 400.
+  - Added `normalizeCouponExpiresAt` so date-only `YYYY-MM-DD` expiries are stored as `23:59:59.999+04:00` (ISO UTC) instead of midnight start-of-day.
+- Updated `artifacts/store/src/pages/admin/CouponsPage.tsx`:
+  - Added `validateCouponForm` client-side validation and `max={100}` / `step={1}` input bounds.
+  - Added `toCouponEndOfDayIso` so date-only `expires_at` values submit as `23:59:59.999+04:00` (`YYYY-MM-DDT19:59:59.999Z`).
+- Added unit tests in `artifacts/store/src/__tests__/ord-cnt-wave2c-medium.test.ts`.

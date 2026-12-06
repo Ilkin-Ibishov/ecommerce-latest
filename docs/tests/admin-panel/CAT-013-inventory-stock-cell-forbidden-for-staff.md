@@ -1,6 +1,6 @@
 # CAT-013: Staff see an editable stock cell on Inventory, but every save fails with "Forbidden"
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Admin > Inventory
@@ -25,3 +25,7 @@ Render `StockCell` only when `isAdmin`, and show the plain number otherwise. Alt
 ## Acceptance
 - As staff, the Inventory stock column is read-only and the title is not a link to the product editor.
 - As admin, the stock cell still edits and saves.
+
+## Resolution
+- `StockCell.tsx`: added `readOnly?: boolean` prop that renders non-interactive plain text (without edit button or product-edit link) when true.
+- `InventoryPage.tsx`: gated the product title `<Link>` to `/admin/products/:id/edit` behind `isAdmin` (rendering plain text for staff) and passed `readOnly={!isAdmin}` to `<StockCell />`.

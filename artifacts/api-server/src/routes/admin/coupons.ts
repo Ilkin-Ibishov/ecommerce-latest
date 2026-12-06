@@ -13,6 +13,121 @@ type CreateCouponInput = z.infer<typeof CreateCouponSchema>;
 type UpdateCouponInput = z.infer<typeof UpdateCouponSchema>;
 type CouponUpdate = Database["public"]["Tables"]["coupons"]["Update"];
 
+/**
+ * Convert date-only expiry strings (`YYYY-MM-DD`) to end-of-day Asia/Baku
+ * (`23:59:59.999+04:00` → ISO UTC) so coupons remain valid throughout the
+ * chosen expiry date (ORD-015).
+ */
+export function normalizeCouponExpiresAt(value: string | null | undefined): string | null | undefined {
+  if (value === undefined || value === null) return value;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return new Date(`${trimmed}T23:59:59.999+04:00`).toISOString();
+  }
+  return trimmed;
+}
+
+const ValidatedCreateCouponSchema = CreateCouponSchema.superRefine((data, ctx) => {
+  if (!Number.isFinite(data.discount_value) || data.discount_value <= 0) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["discount_value"],
+      message: "Discount value must be greater than zero",
+    });
+  } else if (data.discount_type === "percentage" && data.discount_value > 100) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["discount_value"],
+      message: "Percentage discount cannot exceed 100",
+    });
+  }
+  if (
+    data.min_order_amount !== null &&
+    data.min_order_amount !== undefined &&
+    (!Number.isFinite(data.min_order_amount) || data.min_order_amount < 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["min_order_amount"],
+      message: "Minimum order amount must be non-negative",
+    });
+  }
+  if (
+    data.max_uses !== null &&
+    data.max_uses !== undefined &&
+    (!Number.isInteger(data.max_uses) || data.max_uses <= 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["max_uses"],
+      message: "Max uses must be a positive integer",
+    });
+  }
+  if (
+    data.max_uses_per_user !== null &&
+    data.max_uses_per_user !== undefined &&
+    (!Number.isInteger(data.max_uses_per_user) || data.max_uses_per_user <= 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["max_uses_per_user"],
+      message: "Max uses per user must be a positive integer",
+    });
+  }
+});
+
+const ValidatedUpdateCouponSchema = UpdateCouponSchema.superRefine((data, ctx) => {
+  if (data.discount_value !== undefined) {
+    if (!Number.isFinite(data.discount_value) || data.discount_value <= 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["discount_value"],
+        message: "Discount value must be greater than zero",
+      });
+    } else if (data.discount_type === "percentage" && data.discount_value > 100) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["discount_value"],
+        message: "Percentage discount cannot exceed 100",
+      });
+    }
+  }
+  if (
+    data.min_order_amount !== null &&
+    data.min_order_amount !== undefined &&
+    (!Number.isFinite(data.min_order_amount) || data.min_order_amount < 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["min_order_amount"],
+      message: "Minimum order amount must be non-negative",
+    });
+  }
+  if (
+    data.max_uses !== null &&
+    data.max_uses !== undefined &&
+    (!Number.isInteger(data.max_uses) || data.max_uses <= 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["max_uses"],
+      message: "Max uses must be a positive integer",
+    });
+  }
+  if (
+    data.max_uses_per_user !== null &&
+    data.max_uses_per_user !== undefined &&
+    (!Number.isInteger(data.max_uses_per_user) || data.max_uses_per_user <= 0)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["max_uses_per_user"],
+      message: "Max uses per user must be a positive integer",
+    });
+  }
+});
+
 function normalizeId(raw: string | string[] | undefined): string {
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
 }
@@ -34,7 +149,9 @@ export function buildCouponPatchPayload(body: UpdateCouponInput): CouponUpdate {
   if (body.scope_ids !== undefined) updates.scope_ids = body.scope_ids;
   if (body.is_active !== undefined) updates.is_active = body.is_active;
   if (body.starts_at !== undefined) updates.starts_at = body.starts_at;
-  if (body.expires_at !== undefined) updates.expires_at = body.expires_at;
+  if (body.expires_at !== undefined) {
+    updates.expires_at = normalizeCouponExpiresAt(body.expires_at) ?? null;
+  }
   return updates;
 }
 
@@ -58,7 +175,7 @@ router.get("/admin/coupons", requireAdmin, async (req, res): Promise<void> => {
 router.post(
   "/admin/coupons",
   requireAdmin,
-  validate(CreateCouponSchema),
+  validate(ValidatedCreateCouponSchema),
   async (req, res): Promise<void> => {
     const admin = req.admin!;
     const user = req.user!;
@@ -77,7 +194,7 @@ router.post(
         scope_ids: body.scope_ids ?? null,
         is_active: body.is_active ?? true,
         starts_at: body.starts_at ?? null,
-        expires_at: body.expires_at ?? null,
+        expires_at: normalizeCouponExpiresAt(body.expires_at) ?? null,
         used_count: 0,
       })
       .select("id")
@@ -106,7 +223,7 @@ router.post(
 router.patch(
   "/admin/coupons/:id",
   requireAdmin,
-  validate(UpdateCouponSchema),
+  validate(ValidatedUpdateCouponSchema),
   async (req, res): Promise<void> => {
     const admin = req.admin!;
     const user = req.user!;

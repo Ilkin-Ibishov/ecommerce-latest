@@ -97,24 +97,65 @@ export function parseMarginReportResponse(data: MarginReportResponse): ParsedMar
   };
 }
 
+export const SHOP_UTC_OFFSET_MINUTES = 240; // Asia/Baku (UTC+4, no DST)
+
+export function formatShopDateInput(
+  d: Date = new Date(),
+  offsetMinutes: number = SHOP_UTC_OFFSET_MINUTES,
+): string {
+  const shifted = new Date(d.getTime() + offsetMinutes * 60_000);
+  const year = shifted.getUTCFullYear();
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(shifted.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export interface MarginDateBounds {
+  from: string;
+  to: string;
+  startIso: string;
+  endIso: string;
+}
+
+export function buildMarginDateBounds(
+  fromDate: string,
+  toDate: string,
+  offsetMinutes: number = SHOP_UTC_OFFSET_MINUTES,
+): MarginDateBounds {
+  const [normFrom, normTo] = fromDate <= toDate ? [fromDate, toDate] : [toDate, fromDate];
+  const [fy, fm, fd] = normFrom.split("-").map(Number);
+  const [ty, tm, td] = normTo.split("-").map(Number);
+  const startMs = Date.UTC(fy, fm - 1, fd, 0, 0, 0, 0) - offsetMinutes * 60_000;
+  const endMs = Date.UTC(ty, tm - 1, td + 1, 0, 0, 0, 0) - offsetMinutes * 60_000;
+  return {
+    from: normFrom,
+    to: normTo,
+    startIso: new Date(startMs).toISOString(),
+    endIso: new Date(endMs).toISOString(),
+  };
+}
+
 export default function MarginReportPage() {
   const { t } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
   const { isAdmin, loading: roleLoading } = useAdminRole();
 
-  const [from, setFrom] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split("T")[0];
-  });
-  const [to, setTo] = useState(() => new Date().toISOString().split("T")[0]);
+  const [from, setFrom] = useState(() =>
+    formatShopDateInput(new Date(Date.now() - 30 * 86_400_000)),
+  );
+  const [to, setTo] = useState(() => formatShopDateInput(new Date()));
   const [categoryId, setCategoryId] = useState<string>("");
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [report, setReport] = useState<ParsedMarginReport | null>(null);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
+  const latestFiltersRef = useRef({ from, to, categoryId });
+  latestFiltersRef.current = { from, to, categoryId };
 
   useEffect(() => {
     const supabase = createClient();
@@ -123,31 +164,63 @@ export default function MarginReportPage() {
     });
   }, []);
 
-  const fetchReport = useCallback(async () => {
-    if (!isAdmin) return;
-    try {
-      setLoading(true);
-      setLoadError(null);
-      const params = new URLSearchParams({
-        from: `${from}T00:00:00Z`,
-        to: `${to}T23:59:59Z`,
-      });
-      if (categoryId) params.set("category_id", categoryId);
-      const data = await adminJson<MarginReportResponse>(apiUrl(`/admin/margins?${params.toString()}`));
-      setReport(parseMarginReportResponse(data));
-    } catch (err: unknown) {
-      setReport(null);
-      const message =
-        err instanceof Error && err.message ? err.message : tRef.current("Admin.Common.error");
-      setLoadError(message);
-    } finally {
-      setLoading(false);
-    }
-  }, [isAdmin, from, to, categoryId]);
+  const runFetch = useCallback(
+    async (targetFrom: string, targetTo: string, targetCategoryId: string) => {
+      if (!isAdmin) return;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const seq = ++requestSeqRef.current;
+
+      try {
+        setLoading(true);
+        setLoadError(null);
+        const bounds = buildMarginDateBounds(targetFrom, targetTo);
+        const params = new URLSearchParams({
+          from: bounds.startIso,
+          to: bounds.endIso,
+        });
+        if (targetCategoryId) params.set("category_id", targetCategoryId);
+        const data = await adminJson<MarginReportResponse>(
+          apiUrl(`/admin/margins?${params.toString()}`),
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted || seq !== requestSeqRef.current) return;
+        setReport(parseMarginReportResponse(data));
+      } catch (err: unknown) {
+        if (controller.signal.aborted || seq !== requestSeqRef.current) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setReport(null);
+        const message =
+          err instanceof Error && err.message ? err.message : tRef.current("Admin.Common.error");
+        setLoadError(message);
+      } finally {
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [isAdmin],
+  );
 
   useEffect(() => {
-    if (isAdmin) fetchReport();
-  }, [isAdmin, fetchReport]);
+    if (!isAdmin) return;
+    const current = latestFiltersRef.current;
+    void runFetch(current.from, current.to, current.categoryId);
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [isAdmin, runFetch]);
+
+  const handleApply = (e: React.FormEvent) => {
+    e.preventDefault();
+    const bounds = buildMarginDateBounds(from, to);
+    if (bounds.from !== from || bounds.to !== to) {
+      setFrom(bounds.from);
+      setTo(bounds.to);
+    }
+    void runFetch(bounds.from, bounds.to, categoryId);
+  };
 
   if (roleLoading) {
     return <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>;
@@ -173,11 +246,12 @@ export default function MarginReportPage() {
         <p className="text-sm text-muted-foreground">{t("Admin.Margins.subtitle")}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 bg-card border border-border rounded-xl p-4">
+      <form onSubmit={handleApply} className="flex flex-wrap items-center gap-3 bg-card border border-border rounded-xl p-4">
         <div className="flex items-center gap-2">
           <Calendar size={16} className="text-muted-foreground" />
           <input
             type="date"
+            aria-label={t("Admin.Margins.from")}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
             className="px-2.5 py-1.5 text-xs bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
@@ -185,6 +259,7 @@ export default function MarginReportPage() {
           <span className="text-xs text-muted-foreground">—</span>
           <input
             type="date"
+            aria-label={t("Admin.Margins.to")}
             value={to}
             onChange={(e) => setTo(e.target.value)}
             className="px-2.5 py-1.5 text-xs bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
@@ -192,6 +267,7 @@ export default function MarginReportPage() {
         </div>
 
         <select
+          aria-label={t("Admin.Margins.category")}
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
           className="px-3 py-1.5 text-xs bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
@@ -203,13 +279,12 @@ export default function MarginReportPage() {
         </select>
 
         <button
-          type="button"
-          onClick={fetchReport}
+          type="submit"
           className="px-4 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition ml-auto"
         >
           {t("Admin.Margins.apply")}
         </button>
-      </div>
+      </form>
 
       {loading ? (
         <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>
@@ -224,7 +299,7 @@ export default function MarginReportPage() {
           </div>
           <button
             type="button"
-            onClick={fetchReport}
+            onClick={() => void runFetch(from, to, categoryId)}
             className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
           >
             {t("Admin.Common.retry")}

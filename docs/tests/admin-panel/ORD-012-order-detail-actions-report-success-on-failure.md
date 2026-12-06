@@ -1,6 +1,6 @@
 # ORD-012: Order detail shows "Saved" for notes that were not saved and treats load errors as "not found"
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Orders / OrderDetailPage + notes API
@@ -26,3 +26,11 @@ In `orders.ts` notes route return the update error (404 when no row matched, via
 ## Acceptance
 - A 500 from the notes endpoint shows an error, not "Saved".
 - PATCH notes on a non-existent id returns 404.
+
+## Resolution
+- Updated `artifacts/store/src/pages/admin/OrderDetailPage.tsx`:
+  - `loadOrder` now distinguishes PostgREST 0-row (`PGRST116`) not-found from database/network load errors, rendering an error alert with a Retry button instead of "Order not found" on load failures.
+  - `handleSaveNotes` clears prior saved state, parses server `{ error }` responses on non-OK status, surfaces errors in a `role="alert"` banner without reporting "Saved", and resets `notesSaving` in `finally`.
+  - Notification retry now runs `handleRetryNotification` with `retryingNotifId` pending state, `res.ok` checking, error surfacing, and a dedicated `notifRefreshKey` so retrying a notification no longer corrupts the status Save button state.
+- Verified `artifacts/api-server/src/routes/admin/orders.ts` already returns 404 when the order is missing and propagates `writeErr`.
+- Added unit tests in `artifacts/store/src/__tests__/ord-cnt-wave2c-medium.test.ts`.

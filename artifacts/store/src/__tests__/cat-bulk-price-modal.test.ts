@@ -135,7 +135,10 @@ describe("CAT-002 UI: BulkPriceModal partial failure, retry, and validation", ()
     expect(mocks.adminFetchSpy).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining("/admin/products/p-1/price"),
-      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ price: 80 }) }),
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ price: 80, original_price: 100, is_on_sale: true }),
+      }),
     );
   });
 });

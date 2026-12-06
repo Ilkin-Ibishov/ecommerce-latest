@@ -155,7 +155,10 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
 // ─── 3. Get Stocktake Details & Lines (Blind to Snapshots) ────────────────────
 router.get("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
+  const user = req.user!;
+  const userRole = req.userRole!;
   const id = paramId(req.params.id);
+  const mineOnly = userRole === "staff" || req.query.mine === "1" || req.query.mine === "true";
 
   const { data: stocktake, error: stErr } = await admin
     .from("stocktakes")
@@ -171,20 +174,24 @@ router.get("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, re
     return;
   }
 
-  const { data: rawLines, error: linesErr } = await admin
+  let linesQuery = admin
     .from("stocktake_lines")
     .select(
       "id, stocktake_id, variant_id, counter_id, counted_quantity, location_note, created_at, updated_at, users(full_name)",
     )
-    .eq("stocktake_id", id)
-    .order("created_at", { ascending: false });
+    .eq("stocktake_id", id);
+  if (mineOnly) {
+    linesQuery = linesQuery.eq("counter_id", user.id);
+  }
+  const { data: rawLines, error: linesErr } = await linesQuery.order("created_at", { ascending: false });
 
   if (linesErr) {
     sendDbError(req, res, linesErr);
     return;
   }
 
-  const lines = (rawLines ?? []) as unknown as RawStocktakeLineRow[];
+  const fetchedLines = (rawLines ?? []) as unknown as RawStocktakeLineRow[];
+  const lines = mineOnly ? fetchedLines.filter((l) => l.counter_id === user.id) : fetchedLines;
   const variantIds = Array.from(new Set(lines.map((l) => l.variant_id)));
   const { data: rawVariants, error: varErr } =
     variantIds.length > 0

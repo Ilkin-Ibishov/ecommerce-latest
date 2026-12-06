@@ -3,16 +3,46 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 
+interface BulkPriceProduct {
+  id: string;
+  price: number;
+  original_price?: number | null;
+  title?: string;
+}
+
 interface FailedPriceUpdate {
   id: string;
   error: string;
+}
+
+function computeTargetPrice(product: BulkPriceProduct, mode: "percentage" | "fixed", numValue: number) {
+  if (mode === "percentage") {
+    const basePrice =
+      product.original_price != null && product.original_price > 0
+        ? product.original_price
+        : product.price;
+    const roundedPrice = Math.round(basePrice * (1 - numValue / 100) * 100) / 100;
+    return {
+      price: roundedPrice,
+      original_price: basePrice,
+      is_on_sale: true as const,
+      payload: { price: roundedPrice, original_price: basePrice, is_on_sale: true },
+    };
+  }
+  const roundedPrice = Math.round(numValue * 100) / 100;
+  return {
+    price: roundedPrice,
+    original_price: product.original_price ?? null,
+    is_on_sale: false as const,
+    payload: { price: roundedPrice },
+  };
 }
 
 // ── Bulk Price Update Modal ────────────────────────────────────────────────
 export function BulkPriceModal({ open, onClose, selectedProducts, onComplete }: {
   open: boolean;
   onClose: () => void;
-  selectedProducts: { id: string; price: number }[];
+  selectedProducts: BulkPriceProduct[];
   onComplete: () => void;
 }) {
   const { t } = useI18n();
@@ -26,7 +56,7 @@ export function BulkPriceModal({ open, onClose, selectedProducts, onComplete }: 
   const [value, setValue] = useState("");
   const [processing, setProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [targetProducts, setTargetProducts] = useState<{ id: string; price: number }[]>(selectedProducts);
+  const [targetProducts, setTargetProducts] = useState<BulkPriceProduct[]>(selectedProducts);
   const [attemptTotal, setAttemptTotal] = useState(selectedProducts.length);
   const [failures, setFailures] = useState<FailedPriceUpdate[]>([]);
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -73,6 +103,15 @@ export function BulkPriceModal({ open, onClose, selectedProducts, onComplete }: 
     onClose();
   };
 
+  const trimmedValue = value.trim();
+  const parsedValue = Number(trimmedValue);
+  const isPreviewReady =
+    trimmedValue.length > 0 &&
+    Number.isFinite(parsedValue) &&
+    (mode === "percentage"
+      ? parsedValue > 0 && parsedValue < 100
+      : parsedValue > 0 && parsedValue <= 9999999);
+
   const handleConfirm = async () => {
     const trimmed = value.trim();
     const numValue = Number(trimmed);
@@ -84,8 +123,20 @@ export function BulkPriceModal({ open, onClose, selectedProducts, onComplete }: 
       setValidationError("Discount percentage must be greater than 0 and less than 100.");
       return;
     }
+    if (mode === "fixed" && numValue <= 0) {
+      setValidationError("Price must be greater than 0.");
+      return;
+    }
     if (mode === "fixed" && numValue > 9999999) {
       setValidationError("Price must not exceed 9,999,999.");
+      return;
+    }
+    const computed = targetProducts.map((product) => ({
+      product,
+      result: computeTargetPrice(product, mode, numValue),
+    }));
+    if (computed.some((c) => c.result.price <= 0)) {
+      setValidationError("Resulting price must be greater than 0.");
       return;
     }
     setValidationError(null);
@@ -96,19 +147,16 @@ export function BulkPriceModal({ open, onClose, selectedProducts, onComplete }: 
     const batch = targetProducts;
     setAttemptTotal(batch.length);
     const failedItems: FailedPriceUpdate[] = [];
-    const failedTargets: { id: string; price: number }[] = [];
+    const failedTargets: BulkPriceProduct[] = [];
     let succeededCount = 0;
 
     for (let i = 0; i < batch.length; i++) {
       const product = batch[i];
-      const newPrice = mode === "percentage"
-        ? product.price * (1 - numValue / 100)
-        : numValue;
-      const roundedPrice = Math.round(newPrice * 100) / 100;
+      const { payload } = computed[i].result;
       try {
         const res = await adminFetch(apiUrl(`/admin/products/${product.id}/price`), {
           method: "PATCH",
-          body: JSON.stringify({ price: roundedPrice }),
+          body: JSON.stringify(payload),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -206,6 +254,26 @@ export function BulkPriceModal({ open, onClose, selectedProducts, onComplete }: 
           <p id={errorId} role="alert" className="text-xs text-destructive">
             {validationError}
           </p>
+        )}
+
+        {isPreviewReady && !processing && targetProducts.length > 0 && (
+          <div data-testid="bulk-price-preview" className="rounded-lg border border-border bg-muted/30 p-2.5 text-xs space-y-1">
+            <p className="font-medium text-muted-foreground">Price preview</p>
+            <ul className="space-y-1 max-h-28 overflow-y-auto">
+              {targetProducts.map((product) => {
+                const preview = computeTargetPrice(product, mode, parsedValue);
+                return (
+                  <li key={product.id} className="flex items-center justify-between gap-2">
+                    <span className="truncate text-muted-foreground">{product.title ?? product.id}</span>
+                    <span className="font-mono shrink-0">
+                      <span className="line-through text-muted-foreground mr-1.5">{product.price.toFixed(2)}</span>
+                      <span className="font-semibold text-foreground">{preview.price.toFixed(2)} AZN</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
 
         {processing && (
