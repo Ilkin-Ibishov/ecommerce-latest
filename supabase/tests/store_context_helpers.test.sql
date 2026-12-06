@@ -14,14 +14,19 @@ update public.users set store_id = '00000000-0000-4000-8000-0000000000b2'
   where id = '00000000-0000-4000-8000-0000000000e2';
 set local session_replication_role = origin;
 
--- store_api: the signed claim decides.
+-- store_api: the signed claim decides. The role has no access to the pgTAP schema, so the
+-- result is carried out in a setting and compared as the owner.
 set local role store_api;
 set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-0000000000b2"}';
-select is(public.current_store_id(), '00000000-0000-4000-8000-0000000000b2'::uuid, 'store_api: claim is the store');
+select set_config('t2.claim_ok', coalesce(public.current_store_id()::text, 'null'), true);
 set local request.jwt.claims = '{"role":"store_api"}';
-select is(public.current_store_id(), null::uuid, 'store_api without claim: no store');
+select set_config('t2.claim_missing', coalesce(public.current_store_id()::text, 'null'), true);
 set local request.jwt.claims = '{"role":"store_api","store_id":"not-a-uuid"}';
-select is(public.current_store_id(), null::uuid, 'store_api with malformed claim: no store, no error');
+select set_config('t2.claim_bad', coalesce(public.current_store_id()::text, 'null'), true);
+reset role;
+select is(current_setting('t2.claim_ok'), '00000000-0000-4000-8000-0000000000b2', 'store_api: claim is the store');
+select is(current_setting('t2.claim_missing'), 'null', 'store_api without claim: no store');
+select is(current_setting('t2.claim_bad'), 'null', 'store_api with malformed claim: no store, no error');
 
 -- authenticated: the user's own store; claim and header cannot override it.
 set local role authenticated;
