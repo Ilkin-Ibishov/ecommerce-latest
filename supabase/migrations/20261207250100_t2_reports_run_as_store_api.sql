@@ -8,6 +8,8 @@
 
 GRANT store_api TO postgres;
 GRANT USAGE ON SCHEMA extensions TO store_api;
+-- Postgres requires the new owner to hold CREATE on the function's schema; held only for the ALTERs below.
+GRANT CREATE ON SCHEMA public TO store_api;
 
 ALTER FUNCTION get_dead_stock_signals(p_days integer) SECURITY DEFINER;
 ALTER FUNCTION get_dead_stock_signals(p_days integer) OWNER TO store_api;
@@ -23,3 +25,5 @@ ALTER FUNCTION get_dashboard_summary(p_from timestamp with time zone, p_to times
 ALTER FUNCTION get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) OWNER TO store_api;
 ALTER FUNCTION get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) SECURITY DEFINER;
 ALTER FUNCTION get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) OWNER TO store_api;
+
+REVOKE CREATE ON SCHEMA public FROM store_api;
