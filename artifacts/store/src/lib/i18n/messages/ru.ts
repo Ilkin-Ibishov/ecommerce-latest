@@ -158,6 +158,7 @@ const ru: MessageSchema = {
       account: "Аккаунт",
       wishlist: "Избранное",
       openMenu: "Открыть меню",
+      closeMenu: "Закрыть меню",
       closeCart: "Закрыть корзину",
       decreaseQuantity: "Уменьшить количество",
       increaseQuantity: "Увеличить количество",

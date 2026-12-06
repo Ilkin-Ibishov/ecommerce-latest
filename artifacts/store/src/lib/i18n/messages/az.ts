@@ -154,6 +154,7 @@ const az = {
       account: "Hesab",
       wishlist: "İstək siyahısı",
       openMenu: "Menyunu aç",
+      closeMenu: "Menyunu bağla",
       closeCart: "Səbəti bağla",
       decreaseQuantity: "Miqdarı azalt",
       increaseQuantity: "Miqdarı artır",

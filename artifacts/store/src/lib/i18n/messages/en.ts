@@ -158,6 +158,7 @@ const en: MessageSchema = {
       account: "Account",
       wishlist: "Wishlist",
       openMenu: "Open menu",
+      closeMenu: "Close menu",
       closeCart: "Close cart",
       decreaseQuantity: "Decrease quantity",
       increaseQuantity: "Increase quantity",
