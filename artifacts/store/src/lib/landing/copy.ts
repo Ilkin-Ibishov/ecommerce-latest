@@ -9,7 +9,7 @@ export interface LandingCopy {
   popular: string;
   stepsTitle: string;
   steps: ReadonlyArray<{ title: string; text: string }>;
-  mock: { shop: string; items: ReadonlyArray<string>; add: string; order: string };
+  mock: { shop: string; order: string; note: string };
   navPricing: string;
   navCta: string;
   navCtaClosed: string;
@@ -50,7 +50,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       { title: "Telefonu təsdiqləyin", text: "WhatsApp-a gələn kodla girin, şifrə lazım deyil." },
       { title: "Satışa başlayın", text: "Məhsulları əlavə edin, sifarişləri və stoku bir paneldən idarə edin." },
     ],
-    mock: { shop: "Sizin mağaza", items: ["Krossovka", "Çanta", "Saat", "Kofta"], add: "Səbətə at", order: "Yeni sifariş" },
+    mock: { shop: "İdarəetmə paneli", order: "Kassa ekranı", note: "Real ekranlar, nümunə məlumatlarla" },
     closing: "Mağazanızı bu gün yaradın",
     cta: "Mağaza yarat",
     ctaClosed: "Qeydiyyat tezliklə",
@@ -98,7 +98,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       { title: "Подтвердите телефон", text: "Войдите по коду из WhatsApp, пароль не нужен." },
       { title: "Начните продавать", text: "Добавьте товары, ведите заказы и склад из одной панели." },
     ],
-    mock: { shop: "Ваш магазин", items: ["Кроссовки", "Сумка", "Часы", "Свитер"], add: "В корзину", order: "Новый заказ" },
+    mock: { shop: "Панель управления", order: "Экран кассы", note: "Реальные экраны, демо-данные" },
     closing: "Создайте магазин сегодня",
     cta: "Создать магазин",
     ctaClosed: "Регистрация скоро",

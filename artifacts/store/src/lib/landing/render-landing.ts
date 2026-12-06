@@ -40,12 +40,11 @@ a{color:inherit}.w{max-width:1080px;margin:0 auto;padding:0 20px}
 .badge{display:inline-block;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);margin-bottom:16px}
 h1{font-size:clamp(30px,8vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing:-.03em;font-weight:800}
 .hero p{font-size:17px;color:#c7d2fe;margin:0 0 28px;max-width:46ch}
-.phone{justify-self:center;width:min(260px,72vw);background:#0b1020;border-radius:34px;padding:10px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6),0 0 0 2px #334155}
-.scr{background:#f8fafc;border-radius:26px;padding:14px;color:#0f172a;min-height:330px}
-.sh{font-weight:800;font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:6px}.sh:before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e}
-.gr{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pc{background:#fff;border-radius:14px;padding:8px;box-shadow:0 1px 3px rgba(15,23,42,.08);font-size:12px;font-weight:600}
-.pc b{display:block;height:64px;border-radius:10px;margin-bottom:6px}.pc small{display:block;color:#6366f1;font-weight:700;margin-top:2px}
-.toast{margin-top:12px;background:#4f46e5;color:#fff;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:600}
+.ph{display:flex;justify-content:center;align-items:flex-start;padding:8px 0 0}
+.fr{width:min(188px,46vw);background:#0b1020;border-radius:26px;padding:7px;box-shadow:0 30px 60px -20px rgba(0,0,0,.65),0 0 0 2px #334155}
+.fr img{display:block;width:100%;height:auto;border-radius:20px;background:#fff}
+.fr.a{transform:rotate(-4deg);z-index:2}.fr.b{margin-left:-6%;margin-top:28px;transform:rotate(4deg)}
+.hero p.note{font-size:13px;color:#a5b4fc;text-align:center;margin:18px 0 0}
 section{padding:56px 0}.alt{background:#f8fafc}h2{font-size:clamp(24px,6vw,36px);line-height:1.2;margin:0 0 28px;letter-spacing:-.02em}
 .g{display:grid;gap:14px}.c{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px}
 .c h3{margin:0 0 6px;font-size:18px}.c p{margin:0;color:#475569}.ic{width:44px;height:44px;border-radius:12px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;margin-bottom:14px;font-size:22px}
@@ -63,7 +62,6 @@ footer{padding:28px 0 36px;color:#64748b;font-size:14px;text-align:center}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}`;
 
 const ICONS = ["\u{1F6D2}", "\u{1F4E6}", "\u{1F4AC}", "\u{1F69A}", "\u{1F310}", "\u{1F4F1}"];
-const TINTS = ["#fde68a", "#bbf7d0", "#bfdbfe", "#fbcfe8"];
 
 export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): string {
   const c = COPY[locale];
@@ -85,9 +83,7 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`,
     )
     .join("\n");
-  const phone = `<div class="phone" aria-hidden="true"><div class="scr"><div class="sh">${esc(c.mock.shop)}</div><div class="gr">${c.mock.items
-    .map((n, i) => `<div class="pc"><b style="background:${TINTS[i % TINTS.length]}"></b>${esc(n)}<small>${(i + 2) * 19} ${esc(cfg.currency)}</small></div>`)
-    .join("")}</div><div class="toast">✓ ${esc(c.mock.order)} · WhatsApp</div></div></div>`;
+  const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter.jpg" width="469" height="1015" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard.jpg" width="469" height="1015" alt="${esc(c.mock.shop)}"></div></div><p class="note">${esc(c.mock.note)}</p></div>`;
   return `<!DOCTYPE html>
 <html lang="${c.htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${esc(c.description)}"><meta name="theme-color" content="#1e1b4b">
