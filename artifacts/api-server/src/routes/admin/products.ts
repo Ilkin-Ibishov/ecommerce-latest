@@ -52,11 +52,34 @@ router.post("/admin/upload", requireAdmin, upload.single("file"), async (req: an
   res.json({ url: publicUrl });
 });
 
-interface LowStockRpcClient {
-  rpc(
-    fn: "get_low_stock_signals",
-    args: { p_search: string | null; p_status: string | null },
-  ): Promise<{ data: Array<{ product_id: string }> | null; error: { message: string } | null }>;
+const PRODUCT_LIST_SELECT =
+  "id, slug, sku, price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
+
+async function fetchLowStockProductIds(
+  admin: NonNullable<Express.Request["admin"]>,
+): Promise<{ ids: string[]; error: string | null }> {
+  const result: unknown = await Reflect.apply(admin.rpc, admin, [
+    "get_low_stock_signals",
+    { p_search: null, p_status: "low" },
+  ]);
+  if (typeof result !== "object" || result === null) {
+    return { ids: [], error: "Unexpected response from get_low_stock_signals" };
+  }
+  const errVal = "error" in result ? result.error : null;
+  if (typeof errVal === "object" && errVal !== null && "message" in errVal && typeof errVal.message === "string") {
+    return { ids: [], error: errVal.message };
+  }
+  const dataVal = "data" in result ? result.data : null;
+  if (!Array.isArray(dataVal)) {
+    return { ids: [], error: null };
+  }
+  const ids = new Set<string>();
+  for (const row of dataVal) {
+    if (typeof row === "object" && row !== null && "product_id" in row && typeof row.product_id === "string") {
+      ids.add(row.product_id);
+    }
+  }
+  return { ids: [...ids], error: null };
 }
 
 interface RawAdminProductRow {
@@ -139,29 +162,22 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
 
   let lowStockProductIds: string[] | null = null;
   if (flag === "low_stock") {
-    const rpcClient = admin as unknown as LowStockRpcClient;
-    const { data: lowRows, error: lowErr } = await rpcClient.rpc("get_low_stock_signals", {
-      p_search: null,
-      p_status: "low",
-    });
+    const { ids, error: lowErr } = await fetchLowStockProductIds(admin);
     if (lowErr) {
-      res.status(500).json({ error: lowErr.message });
+      res.status(500).json({ error: lowErr });
       return;
     }
-    lowStockProductIds = [...new Set((lowRows ?? []).map((r) => r.product_id))];
+    lowStockProductIds = ids;
     if (lowStockProductIds.length === 0) {
       res.json({ products: [], total: 0, page, pageSize });
       return;
     }
   }
 
-  const selectCols =
-    "id, slug, sku, price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)";
-
   const needsVariantPostProcessing =
     Boolean(cat) || flag === "out_of_stock" || sort === "stock" || sort === "name";
 
-  let query = admin.from("products").select(selectCols, { count: "exact" });
+  let query = admin.from("products").select(PRODUCT_LIST_SELECT, { count: "exact" });
 
   if (q) query = query.ilike("search_text", `%${q}%`);
   if (flag === "featured") query = query.eq("is_featured", true);
@@ -181,7 +197,7 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
       res.status(500).json({ error: error.message });
       return;
     }
-    const items = ((data ?? []) as unknown as RawAdminProductRow[]).map(mapAdminProductRow);
+    const items = (data ?? []).map(mapAdminProductRow);
     res.json({ products: items, total: count ?? items.length, page, pageSize });
     return;
   }
@@ -193,7 +209,7 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
     return;
   }
 
-  let items = ((data ?? []) as unknown as RawAdminProductRow[]).map(mapAdminProductRow);
+  let items = (data ?? []).map(mapAdminProductRow);
 
   if (cat) {
     items = items.filter((p) => p.product_categories.some((pc) => pc.category_id === cat));
@@ -251,11 +267,32 @@ async function validateCategoryIds(
   return null;
 }
 
+function validateDuplicateImageUrls(images: unknown): string | null {
+  if (!Array.isArray(images) || images.length === 0) return null;
+  const seen = new Set<string>();
+  for (const img of images) {
+    if (typeof img !== "object" || img === null || !("url" in img) || typeof img.url !== "string") {
+      return "Invalid image entry";
+    }
+    if (seen.has(img.url)) {
+      return `Duplicate image URL: ${img.url}`;
+    }
+    seen.add(img.url);
+  }
+  return null;
+}
+
 router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(CreateProductSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const { sku, slug, price, stock, initial_quantity, unit_of_measure, cost_price, is_featured, is_on_sale, is_deal_of_day, sort_order,
     brand, original_price, translations, images, category_ids, specs } = req.body;
   const admin = ctx.admin;
+
+  const imgValidationErr = validateDuplicateImageUrls(images);
+  if (imgValidationErr) {
+    res.status(400).json({ error: imgValidationErr });
+    return;
+  }
 
   // Pre-validate category_ids before inserting the product
   const catValidationErr = await validateCategoryIds(admin, category_ids);
@@ -423,6 +460,10 @@ router.patch("/admin/products/bulk-flag", requireAdmin, validate(BulkFlagProduct
   }
 
   const updatedIds = (updated ?? []).map((row) => row.id);
+  if (updatedIds.length === 0) {
+    res.status(404).json({ error: "No matching products found", count: 0, updatedIds: [] });
+    return;
+  }
   writeAudit({
     admin: ctx.admin,
     req,
@@ -432,7 +473,7 @@ router.patch("/admin/products/bulk-flag", requireAdmin, validate(BulkFlagProduct
     entityId: null,
     details: { ids: updatedIds, field, value },
   });
-  res.json({ success: true, count: updatedIds.length });
+  res.json({ success: true, count: updatedIds.length, updatedIds });
 });
 
 const BulkDeleteProductsSchema = z.object({
@@ -513,6 +554,14 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   const { sku, slug, price, is_featured, is_on_sale, is_deal_of_day, sort_order,
     brand, original_price, translations, images, category_ids, specs, cost_price } = req.body;
   const admin = ctx.admin;
+
+  if (Object.prototype.hasOwnProperty.call(req.body, "images") && images !== undefined) {
+    const imgValidationErr = validateDuplicateImageUrls(images);
+    if (imgValidationErr) {
+      res.status(400).json({ error: imgValidationErr });
+      return;
+    }
+  }
 
   // CAT-007: Pre-validate category_ids BEFORE mutating or deleting any rows
   const catValidationErr = await validateCategoryIds(admin, category_ids);
@@ -720,6 +769,23 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { price } = req.validatedBody as z.infer<typeof UpdateProductPriceSchema>;
 
+  const { data: updatedVars, error: varErr } = await ctx.admin
+    .from("product_variants")
+    .update({ price })
+    .eq("product_id", rawId)
+    .eq("is_default", true)
+    .select("id");
+
+  if (varErr) {
+    res.status(dbErrorStatus(varErr)).json({ error: varErr.message });
+    return;
+  }
+
+  if (!updatedVars || updatedVars.length === 0) {
+    res.status(404).json({ error: "Default variant not found" });
+    return;
+  }
+
   const { data: updated, error: prodErr } = await ctx.admin
     .from("products")
     .update({ price })
@@ -727,24 +793,12 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
     .select("id");
 
   if (prodErr) {
-    const status = prodErr.code === "22P02" ? 400 : 500;
-    res.status(status).json({ error: prodErr.message });
+    res.status(dbErrorStatus(prodErr)).json({ error: prodErr.message });
     return;
   }
 
   if (!updated || updated.length === 0) {
     res.status(404).json({ error: "Product not found" });
-    return;
-  }
-
-  const { error: varErr } = await ctx.admin
-    .from("product_variants")
-    .update({ price })
-    .eq("product_id", rawId)
-    .eq("is_default", true);
-
-  if (varErr) {
-    res.status(500).json({ error: varErr.message });
     return;
   }
 
@@ -842,27 +896,17 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     res.status(404).json({ error: "Product not found" });
     return;
   }
-  if (specsRes.error) {
+  const specsMissingTable =
+    specsRes.error?.code === "42P01" || specsRes.error?.code === "PGRST205";
+  if (specsRes.error && !specsMissingTable) {
     res.status(dbErrorStatus(specsRes.error)).json({ error: specsRes.error.message });
     return;
   }
+  const specsToCopy = specsRes.error ? [] : (specsRes.data ?? []);
 
-  const src = productRes.data as {
-    sku: string | null;
-    slug: string;
-    price: number;
-    is_on_sale: boolean;
-    sort_order: number;
-    brand: string | null;
-    original_price: number | null;
-    product_translations?: Array<{ lang_code: string; title: string; description: string | null }>;
-    product_images?: Array<{ url: string; alt_text: string | null }>;
-    product_categories?: Array<{ category_id: string }>;
-  };
-
+  const src = productRes.data;
   const newSlug = `${src.slug}-copy-${Date.now()}`;
-  // products.sku is nullable in Postgres (remote_schema.sql:530), while generated database.types.ts lags until PR #59.
-  const dupSku = (src.sku ? `${src.sku}-COPY` : null) as unknown as string;
+  const dupSku = src.sku ? `${src.sku}-COPY` : src.sku;
   const { data: newProduct, error } = await admin.from("products").insert({
     sku: dupSku, slug: newSlug, price: src.price,
     stock: 0, is_featured: false, is_on_sale: src.is_on_sale, is_deal_of_day: false,
@@ -937,9 +981,9 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
       return;
     }
   }
-  if (specsRes.data?.length) {
+  if (specsToCopy.length) {
     const { error: specErr } = await admin.from("product_specs").insert(
-      specsRes.data.map((s) => ({ product_id: newProduct.id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order })),
+      specsToCopy.map((s) => ({ product_id: newProduct.id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order })),
     );
     if (specErr) {
       await cleanupDuplicate();

@@ -384,6 +384,21 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
       res.status(404).json({ error: "Variant not found" });
       return;
     }
+  } else {
+    const { data: existingVariant, error: existErr } = await admin
+      .from("product_variants")
+      .select("id")
+      .eq("id", variantId)
+      .maybeSingle();
+    if (existErr) {
+      const status = existErr.code === "22P02" ? 400 : 500;
+      res.status(status).json({ error: existErr.message });
+      return;
+    }
+    if (!existingVariant) {
+      res.status(404).json({ error: "Variant not found" });
+      return;
+    }
   }
 
   // Handle barcode update in variant_barcodes table (F3 / A3)
