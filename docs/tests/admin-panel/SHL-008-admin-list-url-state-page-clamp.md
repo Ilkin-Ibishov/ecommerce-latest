@@ -1,6 +1,6 @@
 # SHL-008: Admin list URL state: out-of-range pages, search state desync, filters not in the URL
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: `useAdminList`, `Pagination`; Orders, Users, Audit, Brands
@@ -43,3 +43,10 @@ preserves other params) and use them in Audit. Optionally pass `count` to `Pagin
 - Navigating from `/admin/orders?q=ali` to `/admin/orders` clears the input and the filter.
 - Reloading `/admin/audit` after choosing an action keeps the filter.
 - `admin-list.property.test.ts` gains cases for clamp and URL→state sync.
+
+## Resolution
+Verified and hardened `artifacts/store/src/lib/hooks/useAdminList.ts`:
+- `useAdminList` clamps out-of-range pages to `Math.max(1, Math.ceil(count / pageSize))` via `navigate(..., { replace: true })` while preserving non-list query params (`role`, `status`, etc.).
+- External URL `q` changes sync back into `searchInput` and `search` via `lastCommittedQRef` without clobbering active typing.
+- `buildAdminListHref` normalizes non-integer/invalid page values (`Math.floor` / `Number.isFinite`) while preserving arbitrary non-list query parameters on pagination and search.
+- Covered by `artifacts/store/src/__tests__/shl-wave2b-medium.test.ts` (note: `AuditPage.tsx` was left untouched per Wave 2B SHL boundary).

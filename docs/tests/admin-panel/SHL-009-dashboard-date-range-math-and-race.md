@@ -1,6 +1,6 @@
 # SHL-009: Dashboard date ranges: chart shows an extra (future) day, "This month" compared with a full month, stale responses overwrite newer ones
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Dashboard
@@ -39,3 +39,10 @@ let SQL bucket (`date_trunc` with `AT TIME ZONE`) as part of SHL-006.
 - Unit test for `getDateRange` + bucket builder: "7d" yields exactly 7 buckets ending today.
 - On the 5th, "This month" compare range is 1st–5th of the previous month.
 - Rapid preset switching ends with data matching the last clicked preset.
+
+## Resolution
+Fixed `artifacts/store/src/lib/dashboard-date-range.ts` and `artifacts/store/src/pages/admin/DashboardPage.tsx`:
+- Replaced millisecond arithmetic in `getDateRange` with calendar-date math (`trailingDayRange`) so `"7d"`, `"30d"`, and `"90d"` yield exact day spans ending today with no extra future day even across DST boundaries.
+- Fixed `"thisMonth"` comparison window to compare MTD (`1..now`) against the previous month's matching MTD window (`1..min(now.getDate(), prevMonthLastDay)`), instead of the full previous month.
+- Added a monotonic `requestIdRef` sequence guard alongside `AbortController` in `DashboardPage` so stale async summary/signals responses can never overwrite newer preset selections.
+- Covered by `artifacts/store/src/__tests__/shl-wave2b-medium.test.ts`.
