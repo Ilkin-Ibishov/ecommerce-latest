@@ -1,6 +1,6 @@
 # ORD-001: New Counter Deposit cannot be created — modal loads variants from a route that does not exist
 
-Status: open
+Status: fixed
 Severity: critical
 Type: bug
 Area: Reservations / CreateDepositModal
@@ -27,3 +27,8 @@ Point the modal at a route that exists and is open to staff: reuse `GET /admin/c
 - Opening the modal as owner and as staff lists matching variants; a deposit can be created end to end.
 - A failed variant load shows an error in the modal.
 - E2E or component test: "CreateDepositModal creates a deposit" passes.
+
+## Resolution
+- **Commit:** `8899af2`
+- **Changes:** Replaced the dead `GET /admin/stocktakes/variants` `<select>` fetch in `artifacts/store/src/components/admin/CreateDepositModal.tsx` with a debounced search input backed by `GET /admin/counter/lookup?q=` (`requireStaffOrAdmin`), surfacing lookup failures via `role="alert"`, updating `agreedPrice` on variant pick, resetting form state on close/submit, and guarding `Enter` with IME composition checks (`isComposing || keyCode === 229`).
+- **Tests:** `artifacts/store/src/__tests__/ord-deposit-modal.test.ts` (`CreateDepositModal creates a deposit via /admin/counter/lookup`, `surfaces a failed variant lookup error in the modal`, `updates agreed price when changing variant and ignores Enter during IME composition`).

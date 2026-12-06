@@ -1,6 +1,6 @@
 # ORD-004: Editing a coupon silently resets its per-user limit, scope and start date
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Coupons / admin coupons API
@@ -24,3 +24,8 @@ In `coupons.ts` PATCH, build the update object only from keys present in the val
 ## Acceptance
 - PATCH `{ description: "x" }` leaves every other column unchanged (API unit/integration test).
 - Editing a coupon in the UI preserves `max_uses_per_user`.
+
+## Resolution
+- **Commit:** `68deb8a`
+- **Changes:** Added `buildCouponPatchPayload` in `artifacts/api-server/src/routes/admin/coupons.ts` so `PATCH /admin/coupons/:id` writes only keys explicitly provided in `req.validatedBody`, never defaulting absent `max_uses_per_user`, `scope`, `scope_ids`, `starts_at`, or `expires_at`. In `artifacts/store/src/pages/admin/CouponsPage.tsx`, `toggleActive` now sends only `{ is_active }`, and `handleSave` updates local coupon state with `{ ...c, ...form, expires_at: body.expires_at }` while surfacing DB/API errors instead of mutating optimistically.
+- **Tests:** `artifacts/store/src/__tests__/ord-coupons-patch.test.ts` and `artifacts/store/src/__tests__/ord-coupons-page.test.ts`.

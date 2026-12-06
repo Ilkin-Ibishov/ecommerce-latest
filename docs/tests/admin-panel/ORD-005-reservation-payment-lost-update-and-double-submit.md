@@ -1,6 +1,6 @@
 # ORD-005: Reservation payments and creation are unguarded read-check-write; a double click records a payment twice
 
-Status: open
+Status: fixed
 Severity: high
 Type: business
 Area: Reservations / ReservationsPage + reservations API
@@ -28,3 +28,8 @@ Move payment into an RPC that locks the row (`FOR UPDATE`, as `fulfil_reservatio
 - Two concurrent payments of 10 on a reservation with balance 50 end with exactly +20 or one 409 (integration test).
 - Buttons are disabled while their request is pending.
 - Payment/release/price changes appear in the audit log.
+
+## Resolution
+- **Commit:** `7cda7f0`
+- **Changes:** Added locking `SECURITY DEFINER` RPCs `create_reservation`, `record_reservation_payment`, and `update_reservation_price` in `supabase/migrations/20261205120100_atomic_reservation_rpcs.sql` (`FOR UPDATE`, `SET search_path = ''`, `service_role`-only) and typed wrappers in `artifacts/api-server/src/lib/rpc.ts`. Updated `artifacts/api-server/src/routes/admin/reservations.ts` to call these RPCs, make `POST /admin/reservations/:id/release` conditional on `status = 'active'` (returning 409/404), and write `audit_log` entries (`create_reservation`, `record_reservation_payment`, `fulfil_reservation`, `release_reservation`, `update_reservation_price`) after success. Updated `artifacts/store/src/pages/admin/ReservationsPage.tsx` to disable `"Pay & Collect"`, `"Pay"`, and `"Record Payment"` while in flight and use accessible `Dialog` semantics for the payment modal.
+- **Tests:** `artifacts/store/src/__tests__/ord-reservations-api.test.ts`, `artifacts/store/src/__tests__/ord-reservations-page.test.ts`, and `supabase/tests/reservation_atomic_ops.test.sql` (pgTAP not run locally due to stopped Docker daemon).

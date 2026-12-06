@@ -1,6 +1,6 @@
 # API-005: Reservation payment and creation are read-then-write races (lost payments, double holds)
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Admin API — reservations / deposits
@@ -41,3 +41,8 @@ and map RPC error codes to 400/404/409.
 ## Acceptance
 - Ten parallel payments of 1 AZN on a reservation with 10 AZN outstanding end with `paid_amount = agreed_price` and no lost update (api-integration test).
 - Two parallel reservations for the last available unit: one succeeds, one gets 409/400.
+
+## Resolution
+- **Commit:** `7cda7f0`
+- **Changes:** Replaced JS read-check-write flows in `artifacts/api-server/src/routes/admin/reservations.ts` with locking Postgres RPCs (`create_reservation`, `record_reservation_payment`, `update_reservation_price`) in `supabase/migrations/20261205120100_atomic_reservation_rpcs.sql` and conditional `status = 'active'` updates on release, mapping `ST001`/`ST014`/`ST017`/`ST019`/`23505` to HTTP 409, `ST016` to 404, and `ST002`/`ST015`/`ST018`/`ST030`/`22P02` to 400.
+- **Tests:** `artifacts/store/src/__tests__/ord-reservations-api.test.ts` and `supabase/tests/reservation_atomic_ops.test.sql` (live `api-integration` tier requires CI Supabase + running server).
