@@ -118,7 +118,7 @@ function Lightbox({
       <button
         onClick={onClose}
         className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-        aria-label="Close lightbox"
+        aria-label={t("Common.closeLightbox")}
       >
         <X size={20} />
       </button>
@@ -132,7 +132,7 @@ function Lightbox({
               prev();
             }}
             className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-            aria-label="Previous image"
+            aria-label={t("Common.previousImage")}
           >
             <ChevronLeft size={20} />
           </button>
@@ -142,7 +142,7 @@ function Lightbox({
               next();
             }}
             className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-            aria-label="Next image"
+            aria-label={t("Common.nextImage")}
           >
             <ChevronRight size={20} />
           </button>
@@ -275,7 +275,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
   if (sortedImages.length === 0) {
     return (
       <div className="aspect-square rounded-2xl bg-muted border border-border flex items-center justify-center">
-        <span className="text-muted-foreground text-sm">No image</span>
+        <span className="text-muted-foreground text-sm">{t("Common.noImage")}</span>
       </div>
     );
   }
@@ -322,7 +322,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
                 goToPrev();
               }}
               className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-foreground shadow-sm opacity-0 group-hover:opacity-100 transition"
-              aria-label="Previous image"
+              aria-label={t("Common.previousImage")}
             >
               <ChevronLeft size={16} />
             </button>
@@ -332,7 +332,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
                 goToNext();
               }}
               className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-foreground shadow-sm opacity-0 group-hover:opacity-100 transition"
-              aria-label="Next image"
+              aria-label={t("Common.nextImage")}
             >
               <ChevronRight size={16} />
             </button>

@@ -19,7 +19,7 @@ export default function AnnouncementBar() {
       <button
         onClick={() => setDismissed(true)}
         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:opacity-60 transition"
-        aria-label="Close"
+        aria-label={t("Common.close")}
       >
         <X size={14} />
       </button>

@@ -113,14 +113,14 @@ export default function HeroCarousel({ locale }: HeroCarouselProps) {
           <button
             onClick={(e) => { e.stopPropagation(); prev(); }}
             className="absolute left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center backdrop-blur-sm transition"
-            aria-label="Previous"
+            aria-label={t("Common.previous")}
           >
             <ChevronLeft size={18} />
           </button>
           <button
             onClick={(e) => { e.stopPropagation(); next(); }}
             className="absolute right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center backdrop-blur-sm transition"
-            aria-label="Next"
+            aria-label={t("Common.next")}
           >
             <ChevronRight size={18} />
           </button>
