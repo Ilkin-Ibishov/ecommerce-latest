@@ -147,7 +147,7 @@ describe("Wave 2C Medium CAT fixes", () => {
 
     const apiBadPrice = await invokeProductsPost({ slug: "valid-slug", price: 20, original_price: 15 });
     expect(apiBadPrice.status).toBe(400);
-    mocks.mockAdmin = { from: () => ({ insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { code: "23505", message: 'duplicate key value violates unique constraint "products_slug_key"' } }) }) }) }) };
+    mocks.mockAdmin = { rpc: async () => ({ data: null, error: { code: "23505", message: 'duplicate key value violates unique constraint "products_slug_key"' } }) };
     const apiDupSlug = await invokeProductsPost({ slug: "dup-slug", price: 20 });
     expect(apiDupSlug.status).toBe(409);
     expect((apiDupSlug.body as { error: string }).error).toContain("slug is already in use");

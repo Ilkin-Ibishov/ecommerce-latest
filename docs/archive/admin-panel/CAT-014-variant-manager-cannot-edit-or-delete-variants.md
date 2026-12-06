@@ -1,6 +1,6 @@
 # CAT-014: Variant manager can only create variants; they cannot be edited, deleted or given options
 
-Status: open
+Status: fixed
 Severity: medium
 Type: defect
 Area: Admin > Products > Edit product > Variants
@@ -24,3 +24,6 @@ Add an inline edit form per variant row that calls `PATCH /admin/variants/:id` w
 ## Acceptance
 - The owner can change a non-default variant's price and barcode from the edit page, and the change persists.
 - A failed variant edit shows the server error.
+
+## Resolution
+Closed 2026-12-06 in Round C. Updated `ProductVariantManager.tsx` with inline per-row edit forms (`PATCH /admin/variants/:id` for SKU, barcode, price, cost price, track stock, and low-stock threshold), error surfacing without losing form input, `track_stock`/`low_stock_threshold` controls on Add Variant, and real `userRole` passed from `ProductFormPage.tsx` via `useAdminRole()`. Fixed `PATCH /admin/variants/:id` in `inventory.ts` to demote prior primary barcodes on change and remove primary barcodes when cleared. Verified in `artifacts/store/src/__tests__/cat-014-023-027-ui.test.ts` and `cat-variant-patch-auth.test.ts`. Note: `product_option_types` / `product_option_values` UI and API remain deferred for an architectural spec per `docs/tests/admin-panel/notes/C-fix-notes.md`.

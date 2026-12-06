@@ -8,6 +8,7 @@ import { SearchInput } from "@/components/admin/SearchInput";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useConfirm } from "@/lib/hooks/useConfirm";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SupplierModal, type SupplierItem } from "@/components/admin/SupplierModal";
 
@@ -15,6 +16,7 @@ const PAGE_SIZE = 25;
 
 export default function SuppliersPage() {
   const { t } = useI18n();
+  const { isAdmin } = useAdminRole();
   const rawSearch = useSearch();
   const { confirm, dialogProps } = useConfirm();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -207,15 +209,17 @@ export default function SuppliersPage() {
                         >
                           <Edit2 size={14} />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(s)}
-                          className="p-1.5 rounded hover:bg-destructive/10 text-destructive transition"
-                          title={t("Admin.Common.delete")}
-                          aria-label={t("Admin.Common.delete")}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(s)}
+                            className="p-1.5 rounded hover:bg-destructive/10 text-destructive transition"
+                            title={t("Admin.Common.delete")}
+                            aria-label={t("Admin.Common.delete")}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>

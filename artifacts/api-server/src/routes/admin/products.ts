@@ -9,7 +9,7 @@ import { validate } from "../../middlewares/validate";
 import { CreateProductSchema, UpdateProductSchema, UpdateProductStockSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { setProductStockSafe } from "../../lib/rpc";
-import { mapDbError, sendDbError } from "../../lib/db-error";
+import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 
 const router = Router();
@@ -63,11 +63,11 @@ function sendProductDbError(req: Request, res: Response, err: unknown): void {
     const code = typeof rec.code === "string" ? rec.code : "";
     const msg = `${typeof rec.message === "string" ? rec.message : ""} ${typeof rec.details === "string" ? rec.details : ""}`;
     if (code === "23505") {
-      if (/products_slug_key|\(slug\)/i.test(msg)) {
+      if (/products_store_slug_key|products_slug_key|\(store_id,\s*slug\)|\(slug\)/i.test(msg)) {
         res.status(409).json({ error: "This slug is already in use.", code: "products_slug_key" });
         return;
       }
-      if (/products_sku_key|product_variants_sku_key|\(sku\)/i.test(msg)) {
+      if (/products_store_sku_key|product_variants_store_sku_key|products_sku_key|product_variants_sku_key|\(store_id,\s*sku\)|\(sku\)/i.test(msg)) {
         res.status(409).json({ error: "This SKU is already in use.", code: "products_sku_key" });
         return;
       }
@@ -355,132 +355,18 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     return;
   }
 
-  const { data: product, error } = await admin.from("products")
-    .insert({
-      sku: sku ?? null, slug, price, stock: 0,
-      is_featured: !!is_featured, is_on_sale: !!is_on_sale, is_deal_of_day: !!is_deal_of_day,
-      sort_order: sort_order ?? 0,
-      brand: brand ?? null,
-      original_price: original_price ?? null,
-    })
-    .select("id").single();
-  if (error || !product) {
+  const { data: productId, error } = await callAdminRpc(admin, "admin_save_product", {
+    p_product_id: null,
+    p_actor_id: ctx.user.id,
+    p_payload: body,
+  });
+  if (error || typeof productId !== "string") {
     sendProductDbError(req, res, error ?? new Error("Failed to create product"));
     return;
   }
 
-  const cleanupOrphanProduct = async (): Promise<void> => {
-    const { error: cleanupErr } = await admin.from("products").delete().eq("id", product.id);
-    if (cleanupErr) {
-      req.log?.error({ err: cleanupErr, productId: product.id }, "Failed to clean up orphan product after create failure");
-    }
-  };
-
-  // Create default variant for the new product (design §1, §3)
-  const { data: variant, error: variantErr } = await admin.from("product_variants").insert({
-    product_id: product.id,
-    sku: sku ?? null,
-    price,
-    on_hand: 0,
-    unit_of_measure: unit_of_measure || "pcs",
-    track_stock: track_stock !== undefined ? track_stock : true,
-    low_stock_threshold: typeof low_stock_threshold === "number" && low_stock_threshold >= 0 ? low_stock_threshold : null,
-    is_default: true,
-    sort_order: 0,
-  }).select("id").single();
-
-  if (variantErr || !variant) {
-    await cleanupOrphanProduct();
-    sendProductDbError(req, res, variantErr ?? new Error("Failed to create default variant"));
-    return;
-  }
-
-  const { error: costErr } = await admin.from("variant_costs").insert({
-    variant_id: variant.id,
-    cost_price: typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
-  });
-  if (costErr) {
-    await cleanupOrphanProduct();
-    sendDbError(req, res, costErr);
-    return;
-  }
-
-  if (translations?.length) {
-    const { error: transErr } = await admin.from("product_translations").insert(
-      translations.map((t: { lang_code: string; title?: string; description?: string | null }) => ({
-        lang_code: t.lang_code,
-        title: t.title ?? "",
-        description: t.description ?? null,
-        product_id: product.id,
-      })),
-    );
-    if (transErr) {
-      await cleanupOrphanProduct();
-      sendDbError(req, res, transErr);
-      return;
-    }
-  }
-  if (images?.length) {
-    const { error: imgErr } = await admin.from("product_images").insert(
-      images.map((img: { url: string; alt_text?: string | null }, i: number) => ({
-        product_id: product.id,
-        url: img.url,
-        alt_text: img.alt_text ?? null,
-        sort_order: i,
-      })),
-    );
-    if (imgErr) {
-      await cleanupOrphanProduct();
-      sendDbError(req, res, imgErr);
-      return;
-    }
-  }
-  if (category_ids?.length) {
-    const { error: catErr } = await admin.from("product_categories").insert(
-      category_ids.map((cat_id: string) => ({ product_id: product.id, category_id: cat_id })),
-    );
-    if (catErr) {
-      await cleanupOrphanProduct();
-      sendDbError(req, res, catErr);
-      return;
-    }
-  }
-  if (specs?.length) {
-    const { error: specErr } = await admin.from("product_specs").insert(
-      specs.map((s: { spec_key: string; spec_value: string; sort_order?: number }) => ({
-        product_id: product.id,
-        spec_key: s.spec_key,
-        spec_value: s.spec_value,
-        sort_order: s.sort_order ?? 0,
-      })),
-    );
-    if (specErr) {
-      await cleanupOrphanProduct();
-      sendDbError(req, res, specErr);
-      return;
-    }
-  }
-
-  // Insert opening balance movement LAST so any earlier child failure can cleanly cascade-delete the orphan product
-  const openingQty = initial_quantity ?? stock ?? 0;
-  if (openingQty > 0) {
-    const { error: moveErr } = await admin.from("stock_movements").insert({
-      variant_id: variant.id,
-      quantity_delta: openingQty,
-      reason: "opening_balance",
-      reference_type: "manual",
-      actor_id: ctx.user.id,
-      note: "Initial product creation opening balance",
-    });
-    if (moveErr) {
-      await cleanupOrphanProduct();
-      sendDbError(req, res, moveErr);
-      return;
-    }
-  }
-
-  writeAudit({ admin, req, actorId: ctx.user.id, action: "create_product", entityType: "product", entityId: product.id, details: body });
-  res.status(201).json({ id: product.id });
+  writeAudit({ admin, req, actorId: ctx.user.id, action: "create_product", entityType: "product", entityId: productId, details: body });
+  res.status(201).json({ id: productId });
 });
 
 // Bulk product operations — MUST be registered BEFORE the /:id routes so the
@@ -625,167 +511,19 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
     return;
   }
 
-  // Note: stock is NEVER updated directly on edit (design §4 item 6)
-  const { data: updatedProducts, error: updateErr } = await admin.from("products").update({
-    sku: sku ?? null, slug, price,
-    is_featured: !!is_featured, is_on_sale: !!is_on_sale, is_deal_of_day: !!is_deal_of_day,
-    sort_order: sort_order ?? 0,
-    brand: brand ?? null,
-    original_price: original_price ?? null,
-  }).eq("id", rawId).select("id");
+  const { error: updateErr } = await callAdminRpc(admin, "admin_save_product", {
+    p_product_id: rawId,
+    p_actor_id: ctx.user.id,
+    p_payload: body,
+  });
 
   if (updateErr) {
+    if (isStErrorCode(updateErr, "ST016")) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
     sendProductDbError(req, res, updateErr);
     return;
-  }
-  if (!updatedProducts || updatedProducts.length === 0) {
-    res.status(404).json({ error: "Product not found" });
-    return;
-  }
-
-  // Sync default variant price, sku, and guarantee variant_costs row lifecycle (F6)
-  const { data: defaultVar, error: defaultVarErr } = await admin
-    .from("product_variants")
-    .select("id")
-    .eq("product_id", rawId)
-    .eq("is_default", true)
-    .maybeSingle();
-
-  if (defaultVarErr) {
-    sendDbError(req, res, defaultVarErr);
-    return;
-  }
-
-  if (defaultVar) {
-    if (price !== undefined || sku !== undefined) {
-      const varUpdate: { price?: number; sku?: string | null } = {};
-      if (price !== undefined) varUpdate.price = price;
-      if (sku !== undefined) varUpdate.sku = sku ?? null;
-      const { error: varUpdateErr } = await admin.from("product_variants").update(varUpdate).eq("id", defaultVar.id);
-      if (varUpdateErr) {
-        sendProductDbError(req, res, varUpdateErr);
-        return;
-      }
-    }
-
-    if (cost_price !== undefined) {
-      const { error: costUpsertErr } = await admin.from("variant_costs").upsert(
-        {
-          variant_id: defaultVar.id,
-          cost_price: typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
-        },
-        { onConflict: "variant_id" }
-      );
-      if (costUpsertErr) {
-        sendDbError(req, res, costUpsertErr);
-        return;
-      }
-    } else {
-      // Guarantee variant_costs row existence even if cost_price was omitted in request
-      const { data: existingCost, error: existingCostErr } = await admin
-        .from("variant_costs")
-        .select("variant_id")
-        .eq("variant_id", defaultVar.id)
-        .maybeSingle();
-
-      if (existingCostErr) {
-        sendDbError(req, res, existingCostErr);
-        return;
-      }
-
-      if (!existingCost) {
-        const { error: costInsErr } = await admin.from("variant_costs").insert({
-          variant_id: defaultVar.id,
-          cost_price: 0,
-        });
-        if (costInsErr) {
-          sendDbError(req, res, costInsErr);
-          return;
-        }
-      }
-    }
-  }
-
-  const { error: delTransErr } = await admin.from("product_translations").delete().eq("product_id", rawId);
-  if (delTransErr) {
-    sendDbError(req, res, delTransErr);
-    return;
-  }
-  if (translations?.length) {
-    const { error: insTransErr } = await admin.from("product_translations").insert(
-      translations.map((t: { lang_code: string; title?: string; description?: string | null }) => ({
-        lang_code: t.lang_code,
-        title: t.title ?? "",
-        description: t.description ?? null,
-        product_id: rawId,
-      })),
-    );
-    if (insTransErr) {
-      sendDbError(req, res, insTransErr);
-      return;
-    }
-  }
-
-  if (images !== undefined) {
-    const { error: delImgErr } = await admin.from("product_images").delete().eq("product_id", rawId);
-    if (delImgErr) {
-      sendDbError(req, res, delImgErr);
-      return;
-    }
-    if (images?.length) {
-      const { error: insImgErr } = await admin.from("product_images").insert(
-        images.map((img: { url: string; alt_text?: string | null }, i: number) => ({
-          product_id: rawId,
-          url: img.url,
-          alt_text: img.alt_text ?? null,
-          sort_order: i,
-        })),
-      );
-      if (insImgErr) {
-        sendDbError(req, res, insImgErr);
-        return;
-      }
-    }
-  }
-
-  const { error: delCatErr } = await admin.from("product_categories").delete().eq("product_id", rawId);
-  if (delCatErr) {
-    sendDbError(req, res, delCatErr);
-    return;
-  }
-  if (category_ids?.length) {
-    const { error: insCatErr } = await admin.from("product_categories").insert(
-      category_ids.map((cat_id: string) => ({ product_id: rawId, category_id: cat_id })),
-    );
-    if (insCatErr) {
-      sendDbError(req, res, insCatErr);
-      return;
-    }
-  }
-
-  const { error: delSpecErr } = await admin.from("product_specs").delete().eq("product_id", rawId);
-  if (delSpecErr) {
-    sendDbError(req, res, delSpecErr);
-    return;
-  }
-  if (specs?.length) {
-    const { error: insSpecErr } = await admin.from("product_specs").insert(
-      specs.map((s: { spec_key: string; spec_value: string; sort_order?: number }) => ({
-        product_id: rawId,
-        spec_key: s.spec_key,
-        spec_value: s.spec_value,
-        sort_order: s.sort_order ?? 0,
-      })),
-    );
-    if (insSpecErr) {
-      const msg = insSpecErr.message ?? "";
-      if (insSpecErr.code || /_key|violates|column\s/i.test(msg)) {
-        sendDbError(req, res, insSpecErr);
-        return;
-      }
-      res.status(500).json({ error: msg });
-      return;
-    }
   }
 
   writeAudit({ admin, req, actorId: ctx.user.id, action: "update_product", entityType: "product", entityId: rawId, details: body });
@@ -947,115 +685,24 @@ router.post("/admin/products/:id/duplicate", requireAdmin, enforceQuota("product
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const admin = ctx.admin;
-  const [productRes, specsRes] = await Promise.all([
-    admin.from("products").select("*, product_translations(*), product_images(*), product_categories(category_id)").eq("id", rawId).single(),
-    admin.from("product_specs").select("spec_key, spec_value, sort_order").eq("product_id", rawId).order("sort_order"),
-  ]);
-  if (productRes.error && productRes.error.code !== "PGRST116") {
-    sendDbError(req, res, productRes.error);
-    return;
-  }
-  if (!productRes.data) {
-    res.status(404).json({ error: "Product not found" });
-    return;
-  }
-  const specsMissingTable =
-    specsRes.error?.code === "42P01" || specsRes.error?.code === "PGRST205";
-  if (specsRes.error && !specsMissingTable) {
-    sendDbError(req, res, specsRes.error);
-    return;
-  }
-  const specsToCopy = specsRes.error ? [] : (specsRes.data ?? []);
-
-  const src = productRes.data;
-  const newSlug = `${src.slug}-copy-${Date.now()}`;
-  const dupSku = src.sku ? `${src.sku}-COPY` : src.sku;
-  const { data: newProduct, error } = await admin.from("products").insert({
-    sku: dupSku, slug: newSlug, price: src.price,
-    stock: 0, is_featured: false, is_on_sale: src.is_on_sale, is_deal_of_day: false,
-    sort_order: src.sort_order, brand: src.brand, original_price: src.original_price,
-  }).select("id").single();
-  if (error || !newProduct) {
-    sendProductDbError(req, res, error ?? new Error("Failed to duplicate product"));
-    return;
-  }
-
-  const cleanupDuplicate = async (): Promise<void> => {
-    const { error: cleanupErr } = await admin.from("products").delete().eq("id", newProduct.id);
-    if (cleanupErr) {
-      req.log?.error({ err: cleanupErr, productId: newProduct.id }, "Failed to clean up orphan duplicate product");
-    }
-  };
-
-  // Create default variant for duplicated product
-  const { data: dupVariant, error: dupVarErr } = await admin.from("product_variants").insert({
-    product_id: newProduct.id,
-    sku: src.sku ? `${src.sku}-COPY` : null,
-    price: src.price,
-    on_hand: 0,
-    unit_of_measure: "pcs",
-    is_default: true,
-    sort_order: 0,
-  }).select("id").single();
-
-  if (dupVarErr || !dupVariant) {
-    await cleanupDuplicate();
-    sendProductDbError(req, res, dupVarErr ?? new Error("Failed to create variant for duplicate"));
-    return;
-  }
-
-  const { error: dupCostErr } = await admin.from("variant_costs").insert({
-    variant_id: dupVariant.id,
-    cost_price: 0,
+  const { data: newProductId, error } = await callAdminRpc(admin, "admin_duplicate_product", {
+    p_product_id: rawId,
   });
-  if (dupCostErr) {
-    await cleanupDuplicate();
-    sendDbError(req, res, dupCostErr);
+  if (error) {
+    if (isStErrorCode(error, "ST016")) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
+    sendProductDbError(req, res, error);
+    return;
+  }
+  if (typeof newProductId !== "string") {
+    sendProductDbError(req, res, new Error("Failed to duplicate product"));
     return;
   }
 
-  if (src.product_translations?.length) {
-    const { error: transErr } = await admin.from("product_translations").insert(
-      src.product_translations.map((t) => ({ product_id: newProduct.id, lang_code: t.lang_code, title: `${t.title} (copy)`, description: t.description })),
-    );
-    if (transErr) {
-      await cleanupDuplicate();
-      sendDbError(req, res, transErr);
-      return;
-    }
-  }
-  if (src.product_images?.length) {
-    const { error: imgErr } = await admin.from("product_images").insert(
-      src.product_images.map((img, i) => ({ product_id: newProduct.id, url: img.url, alt_text: img.alt_text, sort_order: i })),
-    );
-    if (imgErr) {
-      await cleanupDuplicate();
-      sendDbError(req, res, imgErr);
-      return;
-    }
-  }
-  if (src.product_categories?.length) {
-    const { error: catErr } = await admin.from("product_categories").insert(
-      src.product_categories.map((pc) => ({ product_id: newProduct.id, category_id: pc.category_id })),
-    );
-    if (catErr) {
-      await cleanupDuplicate();
-      sendDbError(req, res, catErr);
-      return;
-    }
-  }
-  if (specsToCopy.length) {
-    const { error: specErr } = await admin.from("product_specs").insert(
-      specsToCopy.map((s) => ({ product_id: newProduct.id, spec_key: s.spec_key, spec_value: s.spec_value, sort_order: s.sort_order })),
-    );
-    if (specErr) {
-      await cleanupDuplicate();
-      sendDbError(req, res, specErr);
-      return;
-    }
-  }
-  writeAudit({ admin, req, actorId: ctx.user.id, action: "duplicate_product", entityType: "product", entityId: newProduct.id, details: { source_id: rawId } });
-  res.status(201).json({ id: newProduct.id });
+  writeAudit({ admin, req, actorId: ctx.user.id, action: "duplicate_product", entityType: "product", entityId: newProductId, details: { source_id: rawId } });
+  res.status(201).json({ id: newProductId });
 });
 
 export default router;

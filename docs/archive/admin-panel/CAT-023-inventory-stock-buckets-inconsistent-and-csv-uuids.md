@@ -1,6 +1,6 @@
 # CAT-023: Inventory stock buckets use contradictory thresholds, and the CSV exports category UUIDs
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Admin > Inventory
@@ -25,3 +25,6 @@ Define the buckets once, from the same source: out = available 0; low = has a lo
 ## Acceptance
 - Out + low + healthy + untracked equals the total product count.
 - The CSV category column contains category names.
+
+## Resolution
+Closed 2026-12-06 in Round C. Updated `InventoryPage.tsx` to derive disjoint stock counts/filters directly from `available_quantity` and `/admin/inventory/signals/low-stock` (filtering out `status === "out"` rows so Out + Low + Healthy covers 100% of products without hardcoded `< 10` or `< 5` cutoffs), updated threshold copy in `az.ts`/`ru.ts`/`en.ts`, and mapped CSV category IDs to localized category names. Verified in `artifacts/store/src/__tests__/cat-014-023-027-ui.test.ts`.

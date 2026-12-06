@@ -1,6 +1,6 @@
 # ORD-016: Cancelling an order does not give back its coupon use
 
-Status: open
+Status: fixed
 Severity: low
 Type: business
 Area: Orders / order status API
@@ -21,3 +21,6 @@ In the cancel RPC proposed in ORD-002, when the order has `coupon_id`, delete it
 
 ## Acceptance
 - Cancelling an order that used a coupon lowers `used_count` by 1 and removes its `coupon_usages` row (integration test).
+
+## Resolution
+Closed 2026-12-06 in Round C. Updated `public.set_order_status` (`20261207000200_set_order_status_release_coupon.sql`) so transitioning an order to `cancelled` deletes its `coupon_usages` rows and decrements `coupons.used_count = GREATEST(0, c.used_count - v_deleted_usages)` in the same transaction (while retaining coupon usages on `refused_at_delivery`). Verified in `supabase/tests/order_cancel_coupon_release.test.sql` and `artifacts/store/src/__tests__/ord-016-017-coupon-retry.test.ts`.

@@ -17,6 +17,7 @@ export interface StocktakeVarianceItem {
   variant_id: string;
   sku: string | null;
   product_title: string;
+  product_translations: Array<{ lang_code: string; title: string }>;
   category_name: string | null;
   scan_count: number;
   resolution_status: string;
@@ -316,6 +317,7 @@ export async function computeStocktakeVariance(
       variant_id: variantId,
       sku: vInfo?.sku ?? null,
       product_title: productTitle,
+      product_translations: vInfo?.products?.product_translations ?? [],
       category_name: categoryName,
       scan_count: vLines.length,
       resolution_status: resolutionStatus,
@@ -354,7 +356,8 @@ export async function computeStocktakeVariance(
 
   const { count: totalVariants } = await admin
     .from("product_variants")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true })
+    .eq("track_stock", true);
 
   const totalStoreVariants = Number(totalVariants ?? 0);
   const uncountedVariants = Math.max(0, totalStoreVariants - items.length);

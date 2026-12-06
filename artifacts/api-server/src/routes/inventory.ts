@@ -411,10 +411,21 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
     }
   }
 
-  // Handle barcode update in variant_barcodes table (F3 / A3)
+  // Handle barcode update in variant_barcodes table (F3 / A3 / CAT-014)
   if (barcode !== undefined) {
     const trimmed = barcode ? String(barcode).trim() : null;
     if (trimmed) {
+      const { error: demoteErr } = await admin
+        .from("variant_barcodes")
+        .update({ is_primary: false })
+        .eq("variant_id", variantId)
+        .eq("is_primary", true)
+        .neq("barcode", trimmed);
+      if (demoteErr) {
+        res.status(500).json({ error: demoteErr.message });
+        return;
+      }
+
       const bcRow: {
         variant_id: string;
         barcode: string;
@@ -438,6 +449,16 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
       if (bcErr) {
         const status = bcErr.code === "23505" || bcErr.code === "23503" ? 409 : 400;
         res.status(status).json({ error: bcErr.message });
+        return;
+      }
+    } else {
+      const { error: clearErr } = await admin
+        .from("variant_barcodes")
+        .delete()
+        .eq("variant_id", variantId)
+        .eq("is_primary", true);
+      if (clearErr) {
+        res.status(500).json({ error: clearErr.message });
         return;
       }
     }

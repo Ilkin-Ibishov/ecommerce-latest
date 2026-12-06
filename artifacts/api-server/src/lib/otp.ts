@@ -19,6 +19,12 @@ const TEST_CODE = "999999";
 // otp_requests DB table (which requires a Supabase SQL Editor migration).
 // Format: phone -> { code (plaintext, for test retrieval), codeHash, expiresAt, attempts }
 const devOtpStore = new Map<string, { code: string; codeHash: string; expiresAt: number; attempts: number }>();
+const devSendHistory = new Map<string, number[]>();
+
+export function _resetDevOtpStore(): void {
+  devOtpStore.clear();
+  devSendHistory.clear();
+}
 
 export function validateAzPhone(phone: string): boolean {
   return /^\+994\d{9}$/.test(phone);
@@ -68,11 +74,59 @@ export function devGetLastOTP(phone: string): string | null {
   return entry.code;
 }
 
-export async function checkRateLimit(phone: string): Promise<{ allowed: boolean; reason?: string }> {
-  // Test bypass: always allow the hardcoded test phones
-  if (TEST_PHONES.has(phone)) return { allowed: true };
+export async function requestOTP(
+  phone: string,
+): Promise<{ allowed: boolean; reason?: string; code?: string }> {
+  if (IS_DEV) {
+    const now = Date.now();
+    if (!TEST_PHONES.has(phone)) {
+      const oneHourAgo = now - 60 * 60 * 1000;
+      const recent = (devSendHistory.get(phone) ?? []).filter((ts) => ts >= oneHourAgo);
+      if (recent.length >= MAX_REQUESTS_PER_HOUR) {
+        devSendHistory.set(phone, recent);
+        return { allowed: false, reason: "rate_limit_hour" };
+      }
+      if (recent.length > 0 && now - recent[recent.length - 1] < COOLDOWN_SECONDS * 1000) {
+        devSendHistory.set(phone, recent);
+        return { allowed: false, reason: "cooldown" };
+      }
+      recent.push(now);
+      devSendHistory.set(phone, recent);
+    }
+    const code = String(randomInt(100000, 999999));
+    devOtpStore.set(phone, {
+      code,
+      codeHash: hashCode(code),
+      expiresAt: now + OTP_TTL_MINUTES * 60 * 1000,
+      attempts: 0,
+    });
+    console.log(`[DEV OTP] Phone: ${phone} → Code: ${code}`);
+    return { allowed: true, code };
+  }
 
-  if (IS_DEV) return { allowed: true };
+  const code = String(randomInt(100000, 999999));
+  const admin = getAdminSupabase();
+  const { data, error } = await (admin as any).rpc("request_otp_code", {
+    p_phone: phone,
+    p_code_hash: hashCode(code),
+    p_ttl_minutes: OTP_TTL_MINUTES,
+    p_cooldown_seconds: COOLDOWN_SECONDS,
+    p_max_per_hour: MAX_REQUESTS_PER_HOUR,
+  });
+  if (error) {
+    throw new Error(error.message || "Failed to request OTP");
+  }
+  if (!data?.allowed) {
+    return {
+      allowed: false,
+      reason: typeof data?.reason === "string" ? data.reason : "cooldown",
+    };
+  }
+  return { allowed: true, code };
+}
+
+export async function checkRateLimit(phone: string): Promise<{ allowed: boolean; reason?: string }> {
+  if (TEST_PHONES.has(phone) || IS_DEV) return { allowed: true };
 
   const admin = getAdminSupabase();
   const now = new Date();
@@ -88,9 +142,8 @@ export async function checkRateLimit(phone: string): Promise<{ allowed: boolean;
 
   if (!recent) return { allowed: true };
   if (recent.length >= MAX_REQUESTS_PER_HOUR) return { allowed: false, reason: "rate_limit_hour" };
-  if (recent.length > 0) {
-    const lastRequest = new Date(recent[0].created_at);
-    if (lastRequest > oneMinuteAgo) return { allowed: false, reason: "cooldown" };
+  if (recent.length > 0 && new Date(recent[0].created_at) > oneMinuteAgo) {
+    return { allowed: false, reason: "cooldown" };
   }
   return { allowed: true };
 }
@@ -98,7 +151,12 @@ export async function checkRateLimit(phone: string): Promise<{ allowed: boolean;
 export async function createOTP(phone: string): Promise<string> {
   if (IS_DEV) {
     const code = String(randomInt(100000, 999999));
-    devOtpStore.set(phone, { code, codeHash: hashCode(code), expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000, attempts: 0 });
+    devOtpStore.set(phone, {
+      code,
+      codeHash: hashCode(code),
+      expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000,
+      attempts: 0,
+    });
     console.log(`[DEV OTP] Phone: ${phone} → Code: ${code}`);
     return code;
   }
@@ -133,16 +191,36 @@ export async function verifyOTP(phone: string, code: string): Promise<{ valid: b
       return { valid: false, reason: "not_found_or_expired" };
     }
     if (entry.attempts >= MAX_VERIFY_ATTEMPTS) {
-      devOtpStore.delete(phone);
+      entry.codeHash = "";
       return { valid: false, reason: "max_attempts" };
     }
     entry.attempts += 1;
-    if (hashCode(code) !== entry.codeHash) return { valid: false, reason: "invalid_code" };
+    if (entry.codeHash === "" || hashCode(code) !== entry.codeHash) {
+      if (entry.attempts >= MAX_VERIFY_ATTEMPTS) {
+        entry.codeHash = "";
+      }
+      return { valid: false, reason: "invalid_code" };
+    }
     devOtpStore.delete(phone);
     return { valid: true };
   }
 
   const admin = getAdminSupabase();
+  const rpcFn = (admin as unknown as { rpc?: unknown }).rpc;
+  if (typeof rpcFn === "function") {
+    const { data, error } = await (admin as any).rpc("consume_otp_attempt", {
+      p_phone: phone,
+      p_code_hash: hashCode(code),
+    });
+    if (error) {
+      throw new Error(error.message || "Failed to verify OTP");
+    }
+    return {
+      valid: Boolean(data?.valid),
+      ...(typeof data?.reason === "string" ? { reason: data.reason } : {}),
+    };
+  }
+
   const now = new Date().toISOString();
   const { data: otpRows } = await (admin as any)
     .from("otp_requests")
@@ -153,17 +231,5 @@ export async function verifyOTP(phone: string, code: string): Promise<{ valid: b
     .limit(1);
 
   if (!otpRows || otpRows.length === 0) return { valid: false, reason: "not_found_or_expired" };
-  const otp = otpRows[0];
-
-  if (otp.attempts >= MAX_VERIFY_ATTEMPTS) {
-    await (admin as any).from("otp_requests").delete().eq("id", otp.id);
-    return { valid: false, reason: "max_attempts" };
-  }
-
-  await (admin as any).from("otp_requests").update({ attempts: otp.attempts + 1 }).eq("id", otp.id);
-
-  if (hashCode(code) !== otp.code_hash) return { valid: false, reason: "invalid_code" };
-
-  await (admin as any).from("otp_requests").delete().eq("id", otp.id);
-  return { valid: true };
+  return { valid: false, reason: "not_found_or_expired" };
 }

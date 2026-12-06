@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { UserPlus } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
 import { DataTable } from "@/components/admin/DataTable";
@@ -175,14 +175,8 @@ export default function AdminUsersPage() {
   const roleFilter = parseUsersRoleFilter(rawSearch);
   const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [callerId, setCallerId] = useState<string | null>(null);
+  const { userId: callerId } = useAdminRole();
   const [summary, setSummary] = useState({ count: 0, search: "" });
-
-  useEffect(() => {
-    createClient()
-      .auth.getUser()
-      .then(({ data }) => setCallerId(data.user?.id ?? null));
-  }, []);
 
   const handleRoleFilterChange = (nextRole: string) => {
     const currentQ = new URLSearchParams(rawSearch).get("q") ?? "";

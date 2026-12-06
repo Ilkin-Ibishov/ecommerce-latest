@@ -22,6 +22,7 @@ vi.mock("../../../api-server/src/lib/whatsapp", () => ({
 }));
 vi.mock("../../../api-server/src/lib/notifications", () => ({
   queueNotification: vi.fn(async () => {}),
+  retryExistingNotification: vi.fn(async () => ({ ok: true, status: "sent" })),
 }));
 vi.mock("../../../api-server/src/lib/rpc", () => ({
   setOrderStatus: vi.fn(),
