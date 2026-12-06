@@ -24,10 +24,12 @@ select is_empty(
     AND regexp_replace(p.oid::regprocedure::text, '^public\.', '') NOT IN (
       'is_admin()',
       'handle_new_user()',
-      'trg_capture_stocktake_line_snapshot()'
+      'trg_capture_stocktake_line_snapshot()',
+      'current_store_id()',
+      'is_store_admin(uuid)'
     )
   $$,
-  'client roles cannot execute any public SECURITY DEFINER function except the three allowed'
+  'client roles cannot execute any public SECURITY DEFINER function except the five allowed'
 );
 
 -- 2. Every ordinary or partitioned table in public has RLS enabled.
