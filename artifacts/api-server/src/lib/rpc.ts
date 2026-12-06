@@ -217,3 +217,81 @@ export async function setOrderStatus(
     error: null,
   };
 }
+
+export interface CreateReservationRpcParams {
+  variantId: string;
+  quantity: number;
+  customerName: string;
+  customerPhone: string;
+  agreedPrice: number;
+  paidAmount: number;
+  holdType: string;
+  notes: string | null;
+  expiresAt: string | null;
+  actorId: string;
+}
+
+/**
+ * Atomically lock the variant row, verify available stock, and insert a reservation.
+ */
+export async function createReservation(
+  c: SupabaseClient<Database>,
+  params: CreateReservationRpcParams,
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "create_reservation", {
+    p_variant_id: params.variantId,
+    p_quantity: params.quantity,
+    p_customer_name: params.customerName,
+    p_customer_phone: params.customerPhone,
+    p_agreed_price: params.agreedPrice,
+    p_paid_amount: params.paidAmount,
+    p_hold_type: params.holdType,
+    p_notes: params.notes,
+    p_expires_at: params.expiresAt,
+    p_actor_id: params.actorId,
+  });
+  return {
+    data: (data as Record<string, unknown> | null) ?? null,
+    error: error ?? null,
+  };
+}
+
+/**
+ * Atomically lock the reservation row and increment paid_amount.
+ */
+export async function recordReservationPayment(
+  c: SupabaseClient<Database>,
+  reservationId: string,
+  amount: number,
+  actorId: string,
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "record_reservation_payment", {
+    p_reservation_id: reservationId,
+    p_amount: amount,
+    p_actor_id: actorId,
+  });
+  return {
+    data: (data as Record<string, unknown> | null) ?? null,
+    error: error ?? null,
+  };
+}
+
+/**
+ * Atomically lock the reservation row and update agreed_price.
+ */
+export async function updateReservationPrice(
+  c: SupabaseClient<Database>,
+  reservationId: string,
+  agreedPrice: number,
+  actorId: string,
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "update_reservation_price", {
+    p_reservation_id: reservationId,
+    p_agreed_price: agreedPrice,
+    p_actor_id: actorId,
+  });
+  return {
+    data: (data as Record<string, unknown> | null) ?? null,
+    error: error ?? null,
+  };
+}
