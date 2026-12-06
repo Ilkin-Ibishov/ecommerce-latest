@@ -149,6 +149,89 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     expect(next).not.toHaveBeenCalled();
     expect(mockedGetSupabase).not.toHaveBeenCalled();
   });
+
+  it("profile query DB error (non-PGRST116): responds 500 { error: 'Internal server error' } instead of 403", async () => {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "admin-1" } }, error: null }),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+    mockedGetAdminSupabase.mockReturnValueOnce({
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            single: vi.fn().mockResolvedValue({
+              data: null,
+              error: { code: "08006", message: "connection failure" },
+            }),
+          })),
+        })),
+      })),
+    } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);
+
+    const req = createReq({ authorization: "Bearer valid-token" });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ error: "Internal server error" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("missing profile row (PGRST116): responds 403 { error: 'Forbidden' } and does not call next()", async () => {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-no-row" } }, error: null }),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+    mockedGetAdminSupabase.mockReturnValueOnce({
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            single: vi.fn().mockResolvedValue({
+              data: null,
+              error: { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" },
+            }),
+          })),
+        })),
+      })),
+    } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);
+
+    const req = createReq({ authorization: "Bearer valid-token" });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith({ error: "Forbidden" });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("transient auth service 5xx error: responds 500 instead of 401 so active sessions are not signed out", async () => {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: null },
+          error: { name: "AuthRetryableFetchError", status: 503, message: "upstream timeout" },
+        }),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+    const req = createReq({ authorization: "Bearer valid-token" });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ error: "Internal server error" });
+    expect(next).not.toHaveBeenCalled();
+  });
 });
 
 describe("requireUser middleware (R3.7)", () => {
