@@ -1,90 +1,71 @@
 # Project status — current state only
 
-Last updated: 2026-12-05. The entry point for
+Last updated: 2026-12-06. The entry point for
 a new session: what is true now,
 what is open, and what waits on the owner. Superseded handoffs live in `docs/archive/status/`;
 how work runs here lives in `docs/agent-workflow.md`. Everything referenced lives in this
 repository; nothing important is only in a chat transcript.
 
-## Start here — first thing to do in a new session (2026-12-05)
+## Start here — first thing to do in a new session (2026-12-06)
 
-**`main` is green at `8692842`**, which includes #51 (runs 47406014186 `Architectural invariants` and 47406014157
-`Schema Replay`). The free test deployment of `main` is still running; how to redeploy it is in
+**`main` is at `c6dd308` with zero open PRs.** On `c6dd308`, `Architectural invariants` (47649031128) and
+`Schema Replay` (47649031076) passed; `Test` (47649031031) was in progress when this handoff was written — check its
+final status first. **The free test deployment of `main` (`c6dd308`) is live:** Railway API redeployed (`{"status":"ok"}`
+at `/api/healthz`) and Vercel storefront (`https://ecommerce-latest-six.vercel.app`) is Ready. How to redeploy:
 `docs/knowledgebase/test-deployment.md`. **Read `.claude/skills/session-start/SKILL.md` for your role.** No production
 project exists.
 
-Nothing is running: no builder, no sub-agent, no local Supabase stack.
+Nothing is running: no builder, no sub-agent, no local Supabase stack, and the Supabase CLI is logged out.
 ```bash
-gh pr list --state open                                        # the stack below + the admin audit PR
+gh pr list --state open                                        # expect none
 gh run list -b main -L 3 --json name,conclusion,headSha        # main; expect success
 ```
 
-**The admin panel audit is finished.** The fixes are not started. The audit is on branch
-`claude/magaza-admin-panel-issues-dec719` and is not merged.
-- `docs/tests/admin-panel/` holds 123 tasks, one file each: 8 critical, 30 high, 65 medium, 20 low. Their index and
-  overlaps are in its `README.md`.
-- `FIX-PLAN.md` splits them into five rounds with disjoint files: SHL, CAT, ORD, STK and CNT. A sixth round covers
-  i18n, SHL-002 and API-014. It also holds the rules every round follows.
-- Claude's fix wave stopped on the usage limit before changing any code. **All 123 tasks are open.**
-- **The owner continues the fixes with AGY.**
-
-**Three draft PRs remain from the stack. #51 is merged:**
-
-| PR | Branch → base | Tip | What | Needs on the test project first |
-|---|---|---|---|---|
-| #56 | `fix/stock-settings-row` → `main` | `0e9c5c3` | reserved stock stays safe without a `site_settings` row | `20261202090000` |
-| #57 | `fix/order-admin-notes` → `main` | `f347d45` | admin notes saved in an admin-only table (covers part of API-002 and ORD-012) | `20261202100000` |
-| #59 | `chore/regenerate-db-types` → #57 | `40c112c` | generated types; category links via `product_categories`; `product_specs` table | `20261204090000` |
-
-#59 goes after #57. A migration that is not yet on the test project breaks CI's E2E there, so apply it before merging
-its PR. #51's own migrations (`20261130080000`, `20261201100000`) must be on the test project too. This was not checked
-this session.
+**Admin panel Wave 1 (Critical + High) is merged (#62) and live on the test deployment.**
+- All 5 disjoint areas (`STK`, `CAT`, `ORD`, `SHL`, `CNT`) were fixed, independently audited in clean contexts,
+  audit-fixed, verified with `pnpm db:rebuild --skip-api` (11 pgTAP files / 144 assertions), and merged in #62.
+  Fix notes: `docs/tests/admin-panel/notes/{STK,CAT,ORD,SHL,CNT}-fix-notes.md`.
+- **Remaining in `docs/tests/admin-panel/`:** Medium & Low tasks (~85), the Wave 2 i18n round (`CAT-021`, `ORD-019`,
+  `STK-019`, `CNT-017`, `SHL-015`), `SHL-002` (`adminJson<T>`), `API-014` (OpenAPI drift), plus two DB-level follow-ups
+  acknowledged in Wave 1 notes (`STK-004`/`API-003` line immutability trigger, `CAT-008` staff variant RLS policy).
+- **Sub-agent model tiering & token discipline** is now codified in `AGENTS.md` and `docs/agent-workflow.md` (`flash`
+  default for routine builders, 2–4 tasks/round, max 2–3 parallel, targeted tests while iterating, `pro`/auditors only
+  for SQL/money/ledger/auth).
 
 ### Do this first
 
-1. **Admin fixes with AGY.** Follow `docs/tests/admin-panel/FIX-PLAN.md`:
-   - Use one builder round per area, critical first.
-   - Re-check each task against the stack PRs first. #57 overlaps API-002 and ORD-012.
-   - Audit each round's diff before merging (skill `builder-round-accept`).
-   - Check whether AGY has quota. On 2026-12-04 Gemini returned `RESOURCE_EXHAUSTED`, with a reset about 134 hours
-     later.
-2. **Ask the owner about items 0 and 1 below.** After each merge: check `Test` on `main`, redeploy the test deployment,
-   and remove the stack row. S3b waits for its gate: `schema-replay` green on five consecutive PRs (spec §6). Then
-   shared multi-tenancy T0 (`docs/tasks/shared-multi-tenancy.md`).
+1. **Structural mini-refactor before Medium/Low Wave 2:** land `SHL-002` (typed `adminJson<T>`) and `API-013` (shared
+   Postgres error → HTTP status helper) in small `flash` rounds so remaining admin fixes are smaller and safer.
+2. **Continue admin panel Wave 2** (Medium/Low + i18n) or move to **S3b** (`Schema Replay` has now passed on 5
+   consecutive PRs: #51, #56, #57, #59, #62 — S3b gate met) and **Shared Multi-Tenancy T0**
+   (`docs/tasks/shared-multi-tenancy.md`). Align any larger architectural refactor with T0 rather than doing it twice.
 3. **Follow-ups, none started:**
    - `search_products` fails on several words;
    - four `coupons.test.ts` tests always skip;
-   - casts no longer needed after #59: `cart.ts:55-60` and `DashboardPage.tsx:153-154`;
+   - cast no longer needed after #59: `cart.ts:55-60` (`DashboardPage.tsx` was replaced in #62);
    - the stale demo scripts `fix-category-links.mjs` and `seed-catalog.mjs` write `__category` rows;
-   - the OTP send logs only failures.
-
-   The `users.name` select is now tracked as API-002/STK-003.
+   - the OTP send logs only failures;
+   - narrow-screen admin dashboard KPI card overflow (observed 2026-12-05).
 4. **Left over from 2026-11-28:** audit the M4b and delivery fix rounds with a clean context. On the test project, with
    the owner's login and approval, run `DELETE FROM public.store_settings WHERE key = 'free_delivery_threshold';`.
 
 ### What happened since the last handoff
 
-- **Merged:** #51 (S3a, the rebuildable database) and #61 (handoff).
-- **Admin audit (2026-12-05):** six read-only sub-agents found the 123 tasks above, commit `f8330d8`.
-  - A live check on the test deployment confirmed that Orders pages correctly on the server ("Page 1 of 30").
-  - On the admin dashboard on a narrow screen, the KPI amounts overflow their cards. This is not recorded as its own
-    task.
-- **Deployed admin sign-in (2026-12-05):** the owner asked Claude to read the WhatsApp OTP from the logs and type it.
-  Claude declined, because one-time codes for a non-test host stay with the owner, who typed it. On localhost, Claude
-  may sign in with test values.
+- **Merged (#56, #57, #59, #62):**
+  - #56 (`fix/stock-settings-row`), #57 (`fix/order-admin-notes`), #59 (`chore/regenerate-db-types` + `product_specs`),
+    and #62 (`fix/admin-panel-wave-1`, bundling the 123 audit tasks from `claude/magaza-admin-panel-issues-dec719` plus
+    all Wave 1 Critical/High fixes across STK, CAT, ORD, SHL, CNT and the token-discipline rules).
+- **Hosted test project (`jcvsnoiacrknzejouxah`):** applied `20261204090000_product_specs.sql` (#59) and the four Wave 1
+  RPC migrations (`20261205120000`–`20261205120300`, #62). Earlier #51/#56/#57 migrations were already applied. Logged
+  out after pushing.
+- **Test deployment redeployed** from `origin/main` (`c6dd308`): Railway `api` healthy (`{"status":"ok"}`), Vercel
+  `ecommerce-latest` Ready.
 
 ### Waiting on the owner
 
-0. **Merge order of the remaining stack and the admin audit branch.**
-   - **First check the Supabase GitHub integration** (owner's dashboard). It is still linked to another project,
-     `pnzhfqgrlcmwjzcdduxh`, and may apply migrations on a push to `main`. Turn that off or disconnect it.
-   - On 2026-12-02 it was not turned off yet. #51 has merged since, so check whether the integration ran anything.
-1. **Hosted test project** (`jcvsnoiacrknzejouxah`):
-   - Apply the remaining migrations (the table above, and #51's), each from its PR's branch, before that PR merges.
-   - Each step needs the owner's login and its own new approval. Pass the target explicitly, dry-run first, and log out
-     after.
-   - One `db push` applies every pending migration. If the dry run lists any that are not approved, stop and ask.
-   - Also **compare the extended catalog** (read-only, audit finding 4).
+1. **Hosted test project (`jcvsnoiacrknzejouxah`):** **compare the extended catalog** (read-only, S3a audit finding 4).
+   Also confirm the old Supabase GitHub integration (`pnzhfqgrlcmwjzcdduxh`, now `INACTIVE`) is disconnected in the
+   dashboard.
 2. **Replace the `google-developer-knowledge` Google API key:** `agy mcp list` printed it in an earlier session. Never
    run that command again.
 3. **Staff recording the delivery fee** (the spec's wording) needs staff to read orders — names, phones, addresses,
@@ -124,15 +105,8 @@ this session.
 
 ### Branches
 
-| Branch | Tip | Why it is not merged |
-|---|---|---|
-| The three stack PRs | see the table above | see the table above |
-| `claude/magaza-admin-panel-issues-dec719` | this handoff | the admin audit tasks and this handoff; docs only |
-
-`main` is protected by a ruleset (`docs/agent-workflow.md`, "Branches"). The five worktrees from the admin fix wave
-(`.claude/worktrees/agent-a069ead…`, `agent-a3b0f14…`, `agent-a6b8354…`, `agent-aab0b39…`, `agent-a99489a…`) hold no
-commits and no changes, so they are safe to remove. Older `agent-*` worktrees hold the stack branches; remove those only
-after their PR merges.
+No open PRs. `main` is protected by a ruleset (`docs/agent-workflow.md`, "Branches"). Local worktrees from merged
+stack branches (`#51`, `#56`, `#57`, `#59`, `#62`) and the five empty Claude admin-fix worktrees are safe to remove.
 
 ## Open — business, blocking go-live, not engineering
 
@@ -172,6 +146,7 @@ Superseded handoffs, archived verbatim. Nothing here is read at session start.
 
 | File | Session |
 |---|---|
+| `docs/archive/status/2026-12-05.md` | 2026-12-05 block — superseded by the 2026-12-06 handoff (#56, #57, #59, #62 Wave 1 merged; test deployment redeployed) |
 | `docs/archive/status/2026-12-04.md` | 2026-12-04 block — superseded by the 2026-12-05 handoff (#51 merged; admin panel audit, 123 tasks; fixes handed to AGY) |
 | `docs/archive/status/2026-12-01.md` | 2026-12-01 block — superseded by the 2026-12-04 handoff (stacked fixes #56, #57, #59; launcher #58; test deployment, #60) |
 | `docs/archive/status/2026-11-30.md` | 2026-11-30 block — superseded by the 2026-12-01 handoff (S3a finished on #51, second audit, `db:rebuild`) |
