@@ -13,7 +13,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
     const supabase = createClient();
     supabase
       .from("categories")
-      .select("*, category_translations(*), subcategories:categories!parent_id(id, slug, category_translations(*))")
+      .select("*, category_translations(*), subcategories:categories!categories_parent_id_fkey(id, slug, category_translations(*))")
       .is("parent_id", null)
       .then(({ data }: any) => { setCategories(data ?? []); setLoading(false); });
   }, []);

@@ -55,7 +55,7 @@ export default function AdminCategoriesPage() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("categories")
-        .select("*, category_translations(*), subcategories:categories!parent_id(id, slug, category_translations(*))")
+        .select("*, category_translations(*), subcategories:categories!categories_parent_id_fkey(id, slug, category_translations(*))")
         .is("parent_id", null)
         .order("id");
       if (error) {
