@@ -1,0 +1,95 @@
+import { describe, it, expect, vi } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { createStoreDb, StoreScopeError } from "../../src/lib/store-db";
+import { STORE_SCOPED_TABLES, FIRST_STORE_ID } from "../../src/lib/store-scope";
+import { rpcAllowedForStore } from "../../src/lib/store-rpc";
+import { hostFromRequest } from "../../src/middlewares/storeContext";
+
+const A = "aaaaaaaa-0000-4000-8000-000000000001";
+const B = "bbbbbbbb-0000-4000-8000-000000000002";
+
+function fakeClient() {
+  const calls: Array<[string, ...unknown[]]> = [];
+  const chain: any = {};
+  for (const m of ["select", "insert", "upsert", "update", "delete"]) {
+    chain[m] = (...a: unknown[]) => {
+      calls.push([m, ...a]);
+      return chain;
+    };
+  }
+  chain.eq = (...a: unknown[]) => {
+    calls.push(["eq", ...a]);
+    return chain;
+  };
+  const client: any = { from: vi.fn(() => chain), rpc: vi.fn(() => Promise.resolve({ data: null, error: null })) };
+  return { client, calls };
+}
+
+describe("createStoreDb", () => {
+  it("adds the store filter to select, update and delete", () => {
+    for (const verb of ["select", "update", "delete"] as const) {
+      const { client, calls } = fakeClient();
+      const db = createStoreDb(client, A);
+      if (verb === "select") db.from("products").select("*");
+      if (verb === "update") db.from("products").update({ name: "x" });
+      if (verb === "delete") db.from("products").delete();
+      expect(calls.at(-1)).toEqual(["eq", "store_id", A]);
+    }
+  });
+
+  it("stamps store_id on insert and upsert rows", () => {
+    const { client, calls } = fakeClient();
+    const db = createStoreDb(client, A);
+    db.from("products").insert([{ name: "a" }, { name: "b", store_id: A }]);
+    expect(calls[0]).toEqual(["insert", [{ name: "a", store_id: A }, { name: "b", store_id: A }], undefined]);
+    db.from("store_settings").upsert({ key: "k" }, { onConflict: "store_id,key" });
+    expect(calls[1][1]).toEqual({ key: "k", store_id: A });
+  });
+
+  it("rejects rows and updates that name another store", () => {
+    const { client } = fakeClient();
+    const db = createStoreDb(client, A);
+    expect(() => db.from("products").insert({ name: "a", store_id: B })).toThrow(StoreScopeError);
+    expect(() => db.from("products").upsert([{ store_id: B }])).toThrow(StoreScopeError);
+    expect(() => db.from("products").update({ store_id: B })).toThrow(StoreScopeError);
+  });
+
+  it("refuses tables that are not store-scoped", () => {
+    const { client } = fakeClient();
+    const db = createStoreDb(client, A);
+    expect(() => db.from("stores")).toThrow(StoreScopeError);
+    expect(() => db.from("store_domains")).toThrow(StoreScopeError);
+  });
+
+  it("needs a store id", () => {
+    expect(() => createStoreDb(fakeClient().client, "")).toThrow(StoreScopeError);
+  });
+
+  it("limits store-unaware RPCs to the first store", () => {
+    const { client } = fakeClient();
+    expect(() => createStoreDb(client, A).rpc("post_stocktake", {})).toThrow();
+    expect(() => createStoreDb(client, FIRST_STORE_ID).rpc("post_stocktake", {})).not.toThrow();
+    expect(rpcAllowedForStore("no_such_function", FIRST_STORE_ID)).toBe(false);
+  });
+});
+
+describe("scoped table list", () => {
+  it("equals the T1 migration list", () => {
+    const dir = resolve(import.meta.dirname, "../../../../supabase/migrations");
+    const file = readdirSync(dir).find((f) => f.includes("t1_add_store_id_columns"))!;
+    const sql = readFileSync(resolve(dir, file), "utf8");
+    const block = sql.slice(sql.indexOf("ARRAY["), sql.indexOf("];"));
+    const names = [...block.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
+    expect([...STORE_SCOPED_TABLES].sort()).toEqual([...names].sort());
+  });
+});
+
+describe("hostFromRequest", () => {
+  it("prefers X-Store-Host, then Origin, lower-cases, rejects junk", () => {
+    expect(hostFromRequest({ headers: { "x-store-host": "Shop.Example.az", origin: "https://other.az" } } as any)).toBe("shop.example.az");
+    expect(hostFromRequest({ headers: { origin: "https://shop.example.az" } } as any)).toBe("shop.example.az");
+    expect(hostFromRequest({ headers: { "x-store-host": "bad host!" } } as any)).toBeNull();
+    expect(hostFromRequest({ headers: {} } as any)).toBeNull();
+  });
+});

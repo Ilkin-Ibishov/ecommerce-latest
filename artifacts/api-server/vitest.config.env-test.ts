@@ -9,7 +9,7 @@ export default defineConfig({
   test: {
     name: "env-validation",
     root: import.meta.dirname,
-    include: ["tests/env-validation.test.ts"],
+    include: ["tests/env-validation.test.ts", "tests/unit/**/*.test.ts"],
     environment: "node",
   },
 });

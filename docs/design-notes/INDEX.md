@@ -10,4 +10,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
-| [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 7 KB |
+| [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 8 KB |

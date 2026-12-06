@@ -10,6 +10,7 @@
 // Shared across middlewares (requireAdmin, requireUser, validate) so the
 // augmentation lives in exactly one place. Picked up via tsconfig `include: ["src"]`.
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { StoreDb } from "../lib/store-db";
 import type { Database } from "@workspace/supabase-types";
 
 declare global {
@@ -18,6 +19,8 @@ declare global {
       user?: { id: string; [k: string]: unknown };
       admin?: SupabaseClient<Database>; // service-role client, attached by requireAdmin
       userRole?: "admin" | "staff"; // attached by requireStaffOrAdmin
+      store?: { id: string; slug: string; status: string }; // attached by storeContext
+      db?: StoreDb; // store-scoped handle, attached by requireAdmin / requireStaffOrAdmin
       authUser?: { id: string }; // attached by requireUser
       validatedBody?: unknown; // attached by validate()
       superAdmin?: { userId: string; sessionId: string }; // attached by requireSuperAdmin

@@ -1,9 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
+import { createStoreDb } from "../lib/store-db";
+import { storeIdOf } from "../lib/store-scope";
 
 /**
- * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"`.
+ * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"` for the request's store.
  * - Missing or invalid/expired token → 401 (aligns with requireStaffOrAdmin; SHL-007)
  * - Transient auth or profile DB query failure → 500 (never masked as 401/403; SHL-007, SHL-004)
  * - Valid token for a non-admin user (including missing profile row PGRST116) → 403 Forbidden
@@ -44,7 +46,9 @@ export async function requireAdmin(
   }
 
   const admin = getAdminSupabase();
-  const { data: profile, error: profileError } = await admin
+  const db = createStoreDb(admin, storeIdOf(req));
+  // A user of another store has no row here, so it is rejected with 403 below.
+  const { data: profile, error: profileError } = await db
     .from("users")
     .select("role")
     .eq("id", user.id)
@@ -63,5 +67,6 @@ export async function requireAdmin(
 
   req.user = { ...user, id: user.id };
   req.admin = admin;
+  req.db = db;
   next();
 }

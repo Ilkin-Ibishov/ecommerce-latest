@@ -17,8 +17,12 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { verifyStoreCredential } from "../lib/store-hooks/credential";
 import { getAdminSupabase } from "../lib/supabase";
+import { createStoreDb } from "../lib/store-db";
+import { rpcAllowedForStore } from "../lib/store-rpc";
 
 const router: IRouter = Router();
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const storeMetricsOrdersSchema = z.object({
   order_count: z.coerce.number().int().nonnegative(),
@@ -47,7 +51,8 @@ router.get(
         ? authHeader.slice(7)
         : undefined;
 
-    const expectedStoreId = process.env.STORE_ID ?? "";
+    // Shared model: the control plane names the store in X-Store-Id; the shared secret proves the caller.
+    const expectedStoreId = headerStoreId && UUID.test(headerStoreId) ? headerStoreId : "";
     const expectedSecret = process.env.STORE_PLATFORM_SECRET ?? "";
 
     const result = verifyStoreCredential({
@@ -88,8 +93,12 @@ router.get(
     // --- Compute aggregates from the Store's own DB via SQL RPC (SHL-005, SHL-006) ---
     // Aggregates order_count (all orders) and revenue_total (excluding cancelled and
     // refused_at_delivery) inside Postgres so PostgREST's 1000-row cap never truncates totals.
-    const db = getAdminSupabase();
-    const rpcClient = db as unknown as StoreMetricsRpcClient;
+    const db = createStoreDb(getAdminSupabase(), expectedStoreId);
+    if (!rpcAllowedForStore("get_store_metrics_orders", expectedStoreId)) {
+      res.status(501).json({ error: "Store metrics not available for this store yet" });
+      return;
+    }
+    const rpcClient = db.raw as unknown as StoreMetricsRpcClient;
 
     const { data: orderMetricsRaw, error: orderMetricsError } = await rpcClient.rpc(
       "get_store_metrics_orders",
