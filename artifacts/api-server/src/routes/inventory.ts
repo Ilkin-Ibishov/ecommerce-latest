@@ -221,18 +221,31 @@ router.get("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Requ
   return res.json({ variants: mapped });
 });
 
-// Create a variant
-router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const user = (req as any).user;
+// Create a variant (CAT-008: admin-only; prevents staff setting prices or posting opening_balance stock)
+router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const user = req.user!;
+  const userRole = req.userRole;
   const productId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { sku, barcode, price, initial_quantity, unit_of_measure, sort_order, option_value_ids, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = req.body;
 
-  if (typeof price !== "number" || price < 0) {
-    return res.status(400).json({ error: "price must be a non-negative number" });
+  if (userRole !== "admin") {
+    res.status(403).json({ error: "Only administrators can create product variants" });
+    return;
   }
 
-  const { data: variant, error } = await (admin as any)
+  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
+    res.status(400).json({ error: "price must be a non-negative number" });
+    return;
+  }
+
+  const openingQty = Number(initial_quantity ?? 0);
+  if (!Number.isFinite(openingQty) || openingQty < 0) {
+    res.status(400).json({ error: "initial_quantity must be a non-negative number" });
+    return;
+  }
+
+  const { data: variant, error } = await admin
     .from("product_variants")
     .insert({
       product_id: productId,
@@ -248,11 +261,19 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     .select("id")
     .single();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error || !variant) {
+    const status = error?.code === "23505" || error?.code === "23503" ? 409 : 400;
+    res.status(status).json({ error: error?.message ?? "Failed to create variant" });
+    return;
+  }
+
+  const cleanupVariant = async (): Promise<void> => {
+    await admin.from("product_variants").delete().eq("id", variant.id);
+  };
 
   // Attach barcode to variant_barcodes table (F3 / A3)
   if (barcode && String(barcode).trim()) {
-    await (admin as any).from("variant_barcodes").insert({
+    const { error: bcErr } = await admin.from("variant_barcodes").insert({
       variant_id: variant.id,
       barcode: String(barcode).trim(),
       source: "manufacturer",
@@ -260,25 +281,40 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
       pack_quantity: typeof pack_quantity === "number" && pack_quantity > 0 ? pack_quantity : 1,
       pack_unit: pack_unit ? String(pack_unit).trim() : (unit_of_measure || "pcs"),
     });
+    if (bcErr) {
+      await cleanupVariant();
+      const status = bcErr.code === "23505" ? 409 : 400;
+      res.status(status).json({ error: bcErr.message });
+      return;
+    }
   }
 
   // Attach option values
   if (Array.isArray(option_value_ids) && option_value_ids.length > 0) {
-    await (admin as any).from("variant_option_values").insert(
+    const { error: optErr } = await admin.from("variant_option_values").insert(
       option_value_ids.map((valId: string) => ({ variant_id: variant.id, option_value_id: valId }))
     );
+    if (optErr) {
+      await cleanupVariant();
+      res.status(400).json({ error: optErr.message });
+      return;
+    }
   }
 
   // Cost price (admin only)
-  await (admin as any).from("variant_costs").insert({
+  const { error: costErr } = await admin.from("variant_costs").insert({
     variant_id: variant.id,
-    cost_price: (req as any).userRole === "admin" && typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
+    cost_price: typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
   });
+  if (costErr) {
+    await cleanupVariant();
+    res.status(500).json({ error: costErr.message });
+    return;
+  }
 
-  // Initial stock movement
-  const openingQty = Number(initial_quantity ?? 0);
+  // Initial stock movement (inserted last so earlier failures can cleanly delete orphan variant)
   if (openingQty > 0) {
-    await (admin as any).from("stock_movements").insert({
+    const { error: moveErr } = await admin.from("stock_movements").insert({
       variant_id: variant.id,
       quantity_delta: openingQty,
       reason: "opening_balance",
@@ -286,25 +322,47 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
       actor_id: user.id,
       note: "Initial variant opening balance",
     });
+    if (moveErr) {
+      await cleanupVariant();
+      res.status(400).json({ error: moveErr.message });
+      return;
+    }
   }
 
   writeAudit({ admin, req, actorId: user.id, action: "create_variant", entityType: "product_variant", entityId: variant.id, details: req.body });
-  return res.status(201).json({ id: variant.id });
+  res.status(201).json({ id: variant.id });
 });
 
-// Update variant (Staff forbidden from modifying price, enforced by DB trigger and API)
-router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const user = (req as any).user;
-  const userRole = (req as any).userRole;
+// Update variant (Staff forbidden from modifying price or is_default, enforced by DB trigger and API)
+router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const user = req.user!;
+  const userRole = req.userRole;
   const variantId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = req.body;
 
   if (price !== undefined && userRole === "staff") {
-    return res.status(403).json({ error: "Staff are not permitted to change product prices" });
+    res.status(403).json({ error: "Staff are not permitted to change product prices" });
+    return;
+  }
+  if (price !== undefined && (typeof price !== "number" || !Number.isFinite(price) || price < 0)) {
+    res.status(400).json({ error: "price must be a non-negative number" });
+    return;
+  }
+  if (is_default !== undefined && userRole === "staff") {
+    res.status(403).json({ error: "Staff are not permitted to change the default variant" });
+    return;
   }
 
-  const updates: Record<string, unknown> = {};
+  const updates: {
+    sku?: string | null;
+    price?: number;
+    unit_of_measure?: string;
+    track_stock?: boolean;
+    low_stock_threshold?: number | null;
+    sort_order?: number;
+    is_default?: boolean;
+  } = {};
   if (sku !== undefined) updates.sku = sku ? String(sku).trim() : null;
   if (price !== undefined) updates.price = price;
   if (unit_of_measure !== undefined) updates.unit_of_measure = unit_of_measure;
@@ -316,15 +374,30 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
   if (is_default !== undefined) updates.is_default = is_default;
 
   if (Object.keys(updates).length > 0) {
-    const { error } = await (admin as any).from("product_variants").update(updates).eq("id", variantId);
-    if (error) return res.status(400).json({ error: error.message });
+    const { data: updated, error } = await admin.from("product_variants").update(updates).eq("id", variantId).select("id");
+    if (error) {
+      const status = error.code === "23505" ? 409 : 400;
+      res.status(status).json({ error: error.message });
+      return;
+    }
+    if (!updated || updated.length === 0) {
+      res.status(404).json({ error: "Variant not found" });
+      return;
+    }
   }
 
   // Handle barcode update in variant_barcodes table (F3 / A3)
   if (barcode !== undefined) {
     const trimmed = barcode ? String(barcode).trim() : null;
     if (trimmed) {
-      const bcRow: Record<string, unknown> = {
+      const bcRow: {
+        variant_id: string;
+        barcode: string;
+        source: string;
+        is_primary: boolean;
+        pack_quantity?: number;
+        pack_unit?: string;
+      } = {
         variant_id: variantId,
         barcode: trimmed,
         source: "manufacturer",
@@ -333,26 +406,35 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
       if (typeof pack_quantity === "number" && pack_quantity > 0) bcRow.pack_quantity = pack_quantity;
       if (pack_unit) bcRow.pack_unit = String(pack_unit).trim();
 
-      await (admin as any).from("variant_barcodes").upsert(
+      const { error: bcErr } = await admin.from("variant_barcodes").upsert(
         bcRow,
         { onConflict: "variant_id,barcode" }
       );
+      if (bcErr) {
+        const status = bcErr.code === "23505" || bcErr.code === "23503" ? 409 : 400;
+        res.status(status).json({ error: bcErr.message });
+        return;
+      }
     }
   }
 
   // Handle cost price update for admin (F6)
   if (userRole === "admin" && cost_price !== undefined) {
-    await (admin as any).from("variant_costs").upsert(
+    const { error: costErr } = await admin.from("variant_costs").upsert(
       {
         variant_id: variantId,
         cost_price: typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
       },
       { onConflict: "variant_id" }
     );
+    if (costErr) {
+      res.status(500).json({ error: costErr.message });
+      return;
+    }
   }
 
   writeAudit({ admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId, details: { ...updates, barcode, ...(userRole === "admin" ? { cost_price } : {}) } });
-  return res.json({ success: true });
+  res.json({ success: true });
 });
 
 // ─── 4. Stock Adjustment via Movement Ledger ──────────────────
