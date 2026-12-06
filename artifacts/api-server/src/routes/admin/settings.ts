@@ -34,7 +34,7 @@ router.patch("/admin/settings", requireAdmin, async (req, res): Promise<void> =>
   const rows = Object.entries(updates).map(([key, value]) => ({
     key, value: String(value), updated_at: new Date().toISOString(),
   }));
-  const { error } = await (ctx.admin as any).from("store_settings").upsert(rows, { onConflict: "key" });
+  const { error } = await (ctx.admin as any).from("store_settings").upsert(rows, { onConflict: "store_id,key" });
   if (error) {
     sendDbError(req, res, error);
     return;

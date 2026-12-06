@@ -2,6 +2,7 @@
 bucket | product-images | product-images | t | 10485760
 bucket | site-assets | site-assets | t | 5242880
 column | admin_inbox_seen.seen_at | timestamp with time zone not null
+column | admin_inbox_seen.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | admin_inbox_seen.user_id | uuid not null
 column | audit_log.action | text not null
 column | audit_log.actor_id | uuid
@@ -10,6 +11,7 @@ column | audit_log.created_at | timestamp with time zone not null default now()
 column | audit_log.entity | text not null
 column | audit_log.entity_id | uuid
 column | audit_log.id | uuid not null default gen_random_uuid()
+column | audit_log.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | banners.active | boolean not null default true
 column | banners.created_at | timestamp with time zone not null default now()
 column | banners.cta_text | text
@@ -17,6 +19,7 @@ column | banners.cta_url | text
 column | banners.id | uuid not null default gen_random_uuid()
 column | banners.image_url | text
 column | banners.sort_order | integer not null default 0
+column | banners.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | banners.subtitle | text
 column | banners.title | text not null
 column | banners.updated_at | timestamp with time zone not null default now()
@@ -26,9 +29,11 @@ column | brand_entries.is_active | boolean not null default true
 column | brand_entries.logo_url | text not null
 column | brand_entries.name | text not null
 column | brand_entries.sort_order | integer not null default 0
+column | brand_entries.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | brand_entries.updated_at | timestamp with time zone not null default now()
 column | bundle_lines.bundle_id | uuid not null
 column | bundle_lines.quantity | integer not null
+column | bundle_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | bundle_lines.variant_id | uuid not null
 column | bundles.bundle_price | numeric(10,2)
 column | bundles.created_at | timestamp with time zone not null default now()
@@ -36,12 +41,14 @@ column | bundles.created_by | uuid not null
 column | bundles.id | uuid not null default gen_random_uuid()
 column | bundles.is_active | boolean not null default true
 column | bundles.name | text not null
+column | bundles.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | bundles.updated_at | timestamp with time zone not null default now()
 column | cart_items.created_at | timestamp with time zone not null default now()
 column | cart_items.id | uuid not null default gen_random_uuid()
 column | cart_items.product_id | uuid not null
 column | cart_items.quantity | integer not null default 1
 column | cart_items.session_id | text
+column | cart_items.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | cart_items.updated_at | timestamp with time zone not null default now()
 column | cart_items.user_id | uuid
 column | cart_items.variant_id | uuid
@@ -50,9 +57,11 @@ column | categories.icon_url | text
 column | categories.id | uuid not null default gen_random_uuid()
 column | categories.parent_id | uuid
 column | categories.slug | text not null
+column | categories.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | category_translations.category_id | uuid not null
 column | category_translations.id | uuid not null default gen_random_uuid()
 column | category_translations.lang_code | text not null
+column | category_translations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | category_translations.title | text not null
 column | comments.approved | boolean not null default false
 column | comments.content | text not null
@@ -60,6 +69,7 @@ column | comments.created_at | timestamp with time zone not null default now()
 column | comments.id | uuid not null default gen_random_uuid()
 column | comments.product_id | uuid not null
 column | comments.rating | integer
+column | comments.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | comments.user_id | uuid not null
 column | counter_sale_lines.bundle_id | uuid
 column | counter_sale_lines.charged_unit_price | numeric(10,2) not null
@@ -71,11 +81,13 @@ column | counter_sale_lines.price_mismatch | boolean not null default false
 column | counter_sale_lines.quantity | integer not null
 column | counter_sale_lines.reservation_override | boolean not null default false
 column | counter_sale_lines.sale_id | uuid not null
+column | counter_sale_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | counter_sale_lines.variant_id | uuid not null
 column | counter_sale_payments.amount | numeric(12,2) not null
 column | counter_sale_payments.created_at | timestamp with time zone not null default now()
 column | counter_sale_payments.method | text not null
 column | counter_sale_payments.sale_id | uuid not null
+column | counter_sale_payments.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | counter_sales.bundle_discount | numeric(12,2) not null default 0
 column | counter_sales.cashier_id | uuid not null
 column | counter_sales.created_at | timestamp with time zone not null default now()
@@ -93,6 +105,7 @@ column | counter_sales.resolved_by | uuid
 column | counter_sales.sale_number | bigint not null default nextval('public.counter_sale_number_seq'::regclass)
 column | counter_sales.sold_at | timestamp with time zone not null
 column | counter_sales.status | text not null
+column | counter_sales.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | counter_sales.total_amount | numeric(12,2) not null
 column | counter_sales.total_mismatch | boolean not null default false
 column | counter_sales.void_reason | text
@@ -102,6 +115,7 @@ column | coupon_usages.coupon_id | uuid not null
 column | coupon_usages.created_at | timestamp with time zone not null default now()
 column | coupon_usages.id | uuid not null default gen_random_uuid()
 column | coupon_usages.order_id | uuid not null
+column | coupon_usages.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | coupon_usages.user_id | uuid not null
 column | coupons.code | text not null
 column | coupons.created_at | timestamp with time zone not null default now()
@@ -117,18 +131,22 @@ column | coupons.min_order_amount | numeric(10,2)
 column | coupons.scope | text not null default 'global'::text
 column | coupons.scope_ids | uuid[]
 column | coupons.starts_at | timestamp with time zone
+column | coupons.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | coupons.used_count | integer not null default 0
 column | goods_receipt_costs.additional_costs | numeric(10,2)
 column | goods_receipt_costs.created_at | timestamp with time zone not null default now()
 column | goods_receipt_costs.receipt_id | uuid not null
+column | goods_receipt_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | goods_receipt_line_costs.created_at | timestamp with time zone not null default now()
 column | goods_receipt_line_costs.line_id | uuid not null
+column | goods_receipt_line_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | goods_receipt_line_costs.unit_cost | numeric(10,2) not null
 column | goods_receipt_lines.created_at | timestamp with time zone not null default now()
 column | goods_receipt_lines.id | uuid not null default gen_random_uuid()
 column | goods_receipt_lines.quantity | numeric(12,3) not null
 column | goods_receipt_lines.receipt_id | uuid not null
 column | goods_receipt_lines.sort_order | integer not null default 0
+column | goods_receipt_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | goods_receipt_lines.variant_id | uuid not null
 column | goods_receipts.created_at | timestamp with time zone not null default now()
 column | goods_receipts.created_by | uuid
@@ -140,6 +158,7 @@ column | goods_receipts.posting_date | timestamp with time zone not null default
 column | goods_receipts.receipt_number | text not null
 column | goods_receipts.reference_note | text
 column | goods_receipts.status | text not null default 'draft'::text
+column | goods_receipts.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | goods_receipts.supplier_id | uuid
 column | goods_receipts.transaction_id | uuid
 column | goods_receipts.updated_at | timestamp with time zone not null default now()
@@ -153,10 +172,12 @@ column | notifications.payload | jsonb not null default '{}'::jsonb
 column | notifications.recipient | text not null
 column | notifications.sent_at | timestamp with time zone
 column | notifications.status | text not null default 'pending'::text
+column | notifications.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | notifications.type | text not null
 column | notifications.user_id | uuid
 column | order_admin_notes.notes | text not null
 column | order_admin_notes.order_id | uuid not null
+column | order_admin_notes.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | order_admin_notes.updated_at | timestamp with time zone not null default now()
 column | order_items.id | uuid not null default gen_random_uuid()
 column | order_items.line_total | numeric(10,2) not null
@@ -166,6 +187,7 @@ column | order_items.product_price_snapshot | numeric(10,2) not null
 column | order_items.product_title_snapshot | text not null
 column | order_items.quantity | integer not null
 column | order_items.sku_snapshot | text
+column | order_items.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | order_items.variant_id | uuid
 column | order_items.variant_title_snapshot | text
 column | order_status_history.changed_at | timestamp with time zone not null default now()
@@ -174,6 +196,7 @@ column | order_status_history.id | uuid not null default gen_random_uuid()
 column | order_status_history.new_status | text not null
 column | order_status_history.old_status | text
 column | order_status_history.order_id | uuid not null
+column | order_status_history.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | orders.coupon_id | uuid
 column | orders.created_at | timestamp with time zone not null default now()
 column | orders.customer_name | text not null
@@ -184,6 +207,7 @@ column | orders.discount_azn | numeric(10,2) not null default 0
 column | orders.id | uuid not null default gen_random_uuid()
 column | orders.notes | text
 column | orders.status | public.order_status not null default 'pending'::public.order_status
+column | orders.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | orders.subtotal_azn | numeric(10,2) not null
 column | orders.total_azn | numeric(10,2) not null
 column | orders.updated_at | timestamp with time zone not null default now()
@@ -194,6 +218,7 @@ column | otp_requests.created_at | timestamp with time zone not null default now
 column | otp_requests.expires_at | timestamp with time zone not null default (now() + '00:10:00'::interval)
 column | otp_requests.id | uuid not null default gen_random_uuid()
 column | otp_requests.phone | text not null
+column | otp_requests.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | page_translations.content | text not null default ''::text
 column | page_translations.created_at | timestamp with time zone not null default now()
 column | page_translations.id | uuid not null default gen_random_uuid()
@@ -201,6 +226,7 @@ column | page_translations.locale | character varying(2) not null
 column | page_translations.meta_description | character varying(500)
 column | page_translations.meta_title | character varying(160)
 column | page_translations.page_id | uuid not null
+column | page_translations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | page_translations.title | character varying(200) not null
 column | page_translations.updated_at | timestamp with time zone not null default now()
 column | pages.created_at | timestamp with time zone not null default now()
@@ -211,35 +237,43 @@ column | pages.show_in_footer | boolean not null default false
 column | pages.show_in_header | boolean not null default false
 column | pages.slug | character varying(100) not null
 column | pages.sort_order | integer not null default 0
+column | pages.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | pages.updated_at | timestamp with time zone not null default now()
 column | payment_methods.active | boolean not null default true
 column | payment_methods.code | text not null
 column | payment_methods.label | text not null
+column | payment_methods.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_categories.category_id | uuid not null
 column | product_categories.product_id | uuid not null
+column | product_categories.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_images.alt_text | text
 column | product_images.id | uuid not null default gen_random_uuid()
 column | product_images.product_id | uuid not null
 column | product_images.sort_order | integer not null default 0
 column | product_images.source | text not null default 'paste'::text
+column | product_images.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_images.url | text not null
 column | product_option_types.id | uuid not null default gen_random_uuid()
 column | product_option_types.name | text not null
 column | product_option_types.product_id | uuid not null
 column | product_option_types.sort_order | integer not null default 0
+column | product_option_types.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_option_values.id | uuid not null default gen_random_uuid()
 column | product_option_values.option_type_id | uuid not null
 column | product_option_values.sort_order | integer not null default 0
+column | product_option_values.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_option_values.value | text not null
 column | product_specs.id | uuid not null default gen_random_uuid()
 column | product_specs.product_id | uuid not null
 column | product_specs.sort_order | integer not null default 0
 column | product_specs.spec_key | text not null
 column | product_specs.spec_value | text not null
+column | product_specs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_translations.description | text
 column | product_translations.id | uuid not null default gen_random_uuid()
 column | product_translations.lang_code | text not null
 column | product_translations.product_id | uuid not null
+column | product_translations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_translations.title | text not null
 column | product_variants.barcode | text
 column | product_variants.created_at | timestamp with time zone not null default now()
@@ -251,6 +285,7 @@ column | product_variants.price | numeric(10,2) not null
 column | product_variants.product_id | uuid not null
 column | product_variants.sku | text
 column | product_variants.sort_order | integer not null default 0
+column | product_variants.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | product_variants.track_stock | boolean not null default true
 column | product_variants.unit_of_measure | text not null default 'pcs'::text
 column | product_variants.updated_at | timestamp with time zone not null default now()
@@ -268,6 +303,7 @@ column | products.sku | text
 column | products.slug | text not null
 column | products.sort_order | integer not null default 0
 column | products.stock | integer not null default 0
+column | products.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | products.updated_at | timestamp with time zone not null default now()
 column | reservations.agreed_price | numeric(10,2) not null
 column | reservations.created_at | timestamp with time zone not null default now()
@@ -287,6 +323,7 @@ column | reservations.released_at | timestamp with time zone
 column | reservations.released_by | uuid
 column | reservations.reservation_number | text not null
 column | reservations.status | text not null default 'active'::text
+column | reservations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | reservations.updated_at | timestamp with time zone not null default now()
 column | reservations.variant_id | uuid not null
 column | site_settings.allow_negative_stock | boolean not null default false
@@ -300,6 +337,7 @@ column | site_settings.footer_text | jsonb not null default '{"az": "", "en": ""
 column | site_settings.free_delivery_threshold_azn | numeric(10,2)
 column | site_settings.id | uuid not null default gen_random_uuid()
 column | site_settings.logo_url | text
+column | site_settings.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | site_settings.store_name | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
 column | site_settings.updated_at | timestamp with time zone not null default now()
 column | site_settings.working_hours | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
@@ -309,6 +347,7 @@ column | size_guides.headers | jsonb not null default '[]'::jsonb
 column | size_guides.id | uuid not null default gen_random_uuid()
 column | size_guides.measurement_unit | text not null default 'cm'::text
 column | size_guides.rows | jsonb not null default '[]'::jsonb
+column | size_guides.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | size_guides.updated_at | timestamp with time zone not null default now()
 column | stock_movement_costs.computed_at | timestamp with time zone not null default now()
 column | stock_movement_costs.created_at | timestamp with time zone not null
@@ -319,6 +358,7 @@ column | stock_movement_costs.quantity_delta | numeric(12,3) not null
 column | stock_movement_costs.running_avg_cost | numeric(10,4) not null
 column | stock_movement_costs.running_cost_basis_qty | numeric(12,3) not null
 column | stock_movement_costs.running_quantity | numeric(12,3) not null
+column | stock_movement_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stock_movement_costs.total_cost | numeric(12,2) not null
 column | stock_movement_costs.unit_cost | numeric(10,2) not null
 column | stock_movement_costs.variant_id | uuid not null
@@ -334,22 +374,26 @@ column | stock_movements.quantity_delta | numeric(12,3) not null
 column | stock_movements.reason | public.stock_movement_reason not null
 column | stock_movements.reference_id | text
 column | stock_movements.reference_type | text
+column | stock_movements.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stock_movements.transaction_id | uuid
 column | stock_movements.variant_id | uuid not null
 column | stocktake_line_snapshots.captured_at | timestamp with time zone not null default now()
 column | stocktake_line_snapshots.line_id | uuid not null
 column | stocktake_line_snapshots.snapshot_on_hand | numeric(12,3) not null
+column | stocktake_line_snapshots.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stocktake_lines.counted_quantity | numeric(12,3) not null
 column | stocktake_lines.counter_id | uuid not null
 column | stocktake_lines.created_at | timestamp with time zone not null default now()
 column | stocktake_lines.id | uuid not null default gen_random_uuid()
 column | stocktake_lines.location_note | text
 column | stocktake_lines.stocktake_id | uuid not null
+column | stocktake_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stocktake_lines.updated_at | timestamp with time zone not null default now()
 column | stocktake_lines.variant_id | uuid not null
 column | stocktake_opening_costs.created_at | timestamp with time zone not null default now()
 column | stocktake_opening_costs.opening_unit_cost | numeric(10,2) not null
 column | stocktake_opening_costs.stocktake_id | uuid not null
+column | stocktake_opening_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stocktake_opening_costs.variant_id | uuid not null
 column | stocktake_resolutions.chosen_line_id | uuid
 column | stocktake_resolutions.resolution_type | text not null
@@ -359,6 +403,7 @@ column | stocktake_resolutions.resolved_latest_line_at | timestamp with time zon
 column | stocktake_resolutions.resolved_line_count | integer not null default 0
 column | stocktake_resolutions.resolved_quantity | numeric(12,3) not null
 column | stocktake_resolutions.stocktake_id | uuid not null
+column | stocktake_resolutions.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stocktake_resolutions.variant_id | uuid not null
 column | stocktakes.created_at | timestamp with time zone not null default now()
 column | stocktakes.created_by | uuid
@@ -370,19 +415,36 @@ column | stocktakes.posted_by | uuid
 column | stocktakes.posting_date | timestamp with time zone
 column | stocktakes.status | text not null default 'draft'::text
 column | stocktakes.stocktake_number | text not null
+column | stocktakes.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stocktakes.title | text not null
 column | stocktakes.transaction_id | uuid
 column | stocktakes.updated_at | timestamp with time zone not null default now()
+column | store_counters.counter_key | text not null
+column | store_counters.last_value | bigint not null default 0
+column | store_counters.store_id | uuid not null
+column | store_domains.created_at | timestamp with time zone not null default now()
+column | store_domains.hostname | text not null
+column | store_domains.id | uuid not null default gen_random_uuid()
+column | store_domains.is_primary | boolean not null default false
+column | store_domains.store_id | uuid not null
+column | store_domains.verified_at | timestamp with time zone
 column | store_settings.description | text
 column | store_settings.key | text not null
+column | store_settings.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | store_settings.updated_at | timestamp with time zone default now()
 column | store_settings.value | text not null
+column | stores.created_at | timestamp with time zone not null default now()
+column | stores.id | uuid not null default gen_random_uuid()
+column | stores.slug | text not null
+column | stores.status | text not null default 'active'::text
+column | stores.updated_at | timestamp with time zone not null default now()
 column | suppliers.contact_info | text
 column | suppliers.created_at | timestamp with time zone not null default now()
 column | suppliers.id | uuid not null default gen_random_uuid()
 column | suppliers.is_active | boolean not null default true
 column | suppliers.name | text not null
 column | suppliers.notes | text
+column | suppliers.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | suppliers.updated_at | timestamp with time zone not null default now()
 column | users.created_at | timestamp with time zone not null default now()
 column | users.default_address | text
@@ -391,6 +453,7 @@ column | users.full_name | text
 column | users.id | uuid not null
 column | users.phone | text
 column | users.role | text not null default 'customer'::text
+column | users.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | users.updated_at | timestamp with time zone not null default now()
 column | variant_barcodes.barcode | text not null
 column | variant_barcodes.created_at | timestamp with time zone not null default now()
@@ -399,232 +462,314 @@ column | variant_barcodes.is_primary | boolean not null default true
 column | variant_barcodes.pack_quantity | numeric(12,3) not null default 1
 column | variant_barcodes.pack_unit | text not null default 'pcs'::text
 column | variant_barcodes.source | text not null default 'manufacturer'::text
+column | variant_barcodes.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | variant_barcodes.variant_id | uuid not null
 column | variant_costs.cost_price | numeric(10,2) not null default 0
 column | variant_costs.opening_cost | numeric(10,2)
+column | variant_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | variant_costs.updated_at | timestamp with time zone not null default now()
 column | variant_costs.variant_id | uuid not null
 column | variant_option_values.option_value_id | uuid not null
+column | variant_option_values.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | variant_option_values.variant_id | uuid not null
 column | wishlists.created_at | timestamp with time zone not null default now()
 column | wishlists.id | uuid not null default gen_random_uuid()
 column | wishlists.product_id | uuid not null
+column | wishlists.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | wishlists.user_id | uuid not null
 constraint | admin_inbox_seen.admin_inbox_seen_pkey | PRIMARY KEY (user_id)
-constraint | admin_inbox_seen.admin_inbox_seen_user_id_fkey | FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
-constraint | audit_log.audit_log_actor_id_fkey | FOREIGN KEY (actor_id) REFERENCES public.users(id) ON DELETE SET NULL
+constraint | admin_inbox_seen.admin_inbox_seen_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | admin_inbox_seen.admin_inbox_seen_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | audit_log.audit_log_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE SET NULL (actor_id)
 constraint | audit_log.audit_log_pkey | PRIMARY KEY (id)
+constraint | audit_log.audit_log_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | banners.banners_pkey | PRIMARY KEY (id)
+constraint | banners.banners_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | brand_entries.brand_entries_pkey | PRIMARY KEY (id)
 constraint | brand_entries.brand_entries_sort_order_check | CHECK (((sort_order >= 0) AND (sort_order <= 999)))
-constraint | bundle_lines.bundle_lines_bundle_id_fkey | FOREIGN KEY (bundle_id) REFERENCES public.bundles(id) ON DELETE CASCADE
+constraint | brand_entries.brand_entries_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | bundle_lines.bundle_lines_bundle_id_fkey | FOREIGN KEY (store_id, bundle_id) REFERENCES public.bundles(store_id, id) ON DELETE CASCADE
 constraint | bundle_lines.bundle_lines_pkey | PRIMARY KEY (bundle_id, variant_id)
 constraint | bundle_lines.bundle_lines_quantity_check | CHECK ((quantity > 0))
-constraint | bundle_lines.bundle_lines_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT
+constraint | bundle_lines.bundle_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | bundle_lines.bundle_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | bundles.bundles_bundle_price_check | CHECK ((bundle_price >= (0)::numeric))
-constraint | bundles.bundles_created_by_fkey | FOREIGN KEY (created_by) REFERENCES public.users(id)
+constraint | bundles.bundles_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id)
 constraint | bundles.bundles_name_check | CHECK ((char_length(TRIM(BOTH FROM name)) > 0))
 constraint | bundles.bundles_pkey | PRIMARY KEY (id)
+constraint | bundles.bundles_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | bundles.bundles_store_id_id_key | UNIQUE (store_id, id)
 constraint | cart_items.cart_items_owner | CHECK (((user_id IS NOT NULL) OR (session_id IS NOT NULL)))
 constraint | cart_items.cart_items_pkey | PRIMARY KEY (id)
-constraint | cart_items.cart_items_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
+constraint | cart_items.cart_items_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | cart_items.cart_items_quantity_check | CHECK ((quantity > 0))
-constraint | cart_items.cart_items_user_id_fkey | FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
-constraint | cart_items.cart_items_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE
-constraint | categories.categories_parent_id_fkey | FOREIGN KEY (parent_id) REFERENCES public.categories(id) ON DELETE SET NULL
+constraint | cart_items.cart_items_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | cart_items.cart_items_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | cart_items.cart_items_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | categories.categories_parent_id_fkey | FOREIGN KEY (store_id, parent_id) REFERENCES public.categories(store_id, id) ON DELETE SET NULL (parent_id)
 constraint | categories.categories_pkey | PRIMARY KEY (id)
-constraint | categories.categories_slug_key | UNIQUE (slug)
-constraint | category_translations.category_translations_category_id_fkey | FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE
+constraint | categories.categories_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | categories.categories_store_id_id_key | UNIQUE (store_id, id)
+constraint | categories.categories_store_slug_key | UNIQUE (store_id, slug)
+constraint | category_translations.category_translations_category_id_fkey | FOREIGN KEY (store_id, category_id) REFERENCES public.categories(store_id, id) ON DELETE CASCADE
 constraint | category_translations.category_translations_category_id_lang_code_key | UNIQUE (category_id, lang_code)
 constraint | category_translations.category_translations_lang_code_check | CHECK ((lang_code = ANY (ARRAY['az'::text, 'ru'::text, 'en'::text])))
 constraint | category_translations.category_translations_pkey | PRIMARY KEY (id)
+constraint | category_translations.category_translations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | comments.comments_pkey | PRIMARY KEY (id)
-constraint | comments.comments_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
+constraint | comments.comments_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | comments.comments_rating_check | CHECK (((rating >= 1) AND (rating <= 5)))
-constraint | comments.comments_user_id_fkey | FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
-constraint | counter_sale_lines.counter_sale_lines_bundle_id_fkey | FOREIGN KEY (bundle_id) REFERENCES public.bundles(id) ON DELETE RESTRICT
+constraint | comments.comments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | comments.comments_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | counter_sale_lines.counter_sale_lines_bundle_id_fkey | FOREIGN KEY (store_id, bundle_id) REFERENCES public.bundles(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_lines.counter_sale_lines_charged_unit_price_check | CHECK ((charged_unit_price >= (0)::numeric))
 constraint | counter_sale_lines.counter_sale_lines_line_no_check | CHECK ((line_no > 0))
 constraint | counter_sale_lines.counter_sale_lines_net_line_total_check | CHECK ((net_line_total >= (0)::numeric))
 constraint | counter_sale_lines.counter_sale_lines_pkey | PRIMARY KEY (sale_id, line_no)
 constraint | counter_sale_lines.counter_sale_lines_quantity_check | CHECK ((quantity > 0))
-constraint | counter_sale_lines.counter_sale_lines_sale_id_fkey | FOREIGN KEY (sale_id) REFERENCES public.counter_sales(id) ON DELETE RESTRICT
-constraint | counter_sale_lines.counter_sale_lines_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT
+constraint | counter_sale_lines.counter_sale_lines_sale_id_fkey | FOREIGN KEY (store_id, sale_id) REFERENCES public.counter_sales(store_id, id) ON DELETE RESTRICT
+constraint | counter_sale_lines.counter_sale_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | counter_sale_lines.counter_sale_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_payments.counter_sale_payments_amount_check | CHECK ((amount >= (0)::numeric))
-constraint | counter_sale_payments.counter_sale_payments_method_fkey | FOREIGN KEY (method) REFERENCES public.payment_methods(code)
+constraint | counter_sale_payments.counter_sale_payments_method_fkey | FOREIGN KEY (store_id, method) REFERENCES public.payment_methods(store_id, code)
 constraint | counter_sale_payments.counter_sale_payments_pkey | PRIMARY KEY (sale_id, method)
-constraint | counter_sale_payments.counter_sale_payments_sale_id_fkey | FOREIGN KEY (sale_id) REFERENCES public.counter_sales(id) ON DELETE RESTRICT
+constraint | counter_sale_payments.counter_sale_payments_sale_id_fkey | FOREIGN KEY (store_id, sale_id) REFERENCES public.counter_sales(store_id, id) ON DELETE RESTRICT
+constraint | counter_sale_payments.counter_sale_payments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_payments.trg_counter_sale_payments_sum | TRIGGER DEFERRABLE INITIALLY DEFERRED
 constraint | counter_sales.chk_counter_needs_owner_reason | CHECK (((status <> 'needs_owner'::text) OR (needs_owner_reason IS NOT NULL)))
 constraint | counter_sales.chk_counter_void_attribution | CHECK (((status <> 'voided'::text) OR ((voided_by IS NOT NULL) AND (voided_at IS NOT NULL) AND (void_reason IS NOT NULL) AND (char_length(TRIM(BOTH FROM void_reason)) > 0))))
 constraint | counter_sales.counter_sales_bundle_discount_check | CHECK ((bundle_discount >= (0)::numeric))
-constraint | counter_sales.counter_sales_cashier_id_fkey | FOREIGN KEY (cashier_id) REFERENCES public.users(id)
+constraint | counter_sales.counter_sales_cashier_id_fkey | FOREIGN KEY (store_id, cashier_id) REFERENCES public.users(store_id, id)
 constraint | counter_sales.counter_sales_owner_discount_check | CHECK ((owner_discount >= (0)::numeric))
 constraint | counter_sales.counter_sales_payment_method_check | CHECK ((payment_method = ANY (ARRAY['cash'::text, 'card'::text, 'other'::text])))
 constraint | counter_sales.counter_sales_pkey | PRIMARY KEY (id)
-constraint | counter_sales.counter_sales_posted_by_fkey | FOREIGN KEY (posted_by) REFERENCES public.users(id)
-constraint | counter_sales.counter_sales_resolved_by_fkey | FOREIGN KEY (resolved_by) REFERENCES public.users(id)
-constraint | counter_sales.counter_sales_sale_number_key | UNIQUE (sale_number)
+constraint | counter_sales.counter_sales_posted_by_fkey | FOREIGN KEY (store_id, posted_by) REFERENCES public.users(store_id, id)
+constraint | counter_sales.counter_sales_resolved_by_fkey | FOREIGN KEY (store_id, resolved_by) REFERENCES public.users(store_id, id)
 constraint | counter_sales.counter_sales_status_check | CHECK ((status = ANY (ARRAY['posted'::text, 'needs_owner'::text, 'voided'::text])))
+constraint | counter_sales.counter_sales_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | counter_sales.counter_sales_store_id_id_key | UNIQUE (store_id, id)
+constraint | counter_sales.counter_sales_store_sale_number_key | UNIQUE (store_id, sale_number)
 constraint | counter_sales.counter_sales_total_amount_check | CHECK ((total_amount >= (0)::numeric))
-constraint | counter_sales.counter_sales_voided_by_fkey | FOREIGN KEY (voided_by) REFERENCES public.users(id)
+constraint | counter_sales.counter_sales_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id)
 constraint | counter_sales.trg_counter_sales_has_payments | TRIGGER DEFERRABLE INITIALLY DEFERRED
-constraint | coupon_usages.coupon_usages_coupon_id_fkey | FOREIGN KEY (coupon_id) REFERENCES public.coupons(id) ON DELETE CASCADE
+constraint | coupon_usages.coupon_usages_coupon_id_fkey | FOREIGN KEY (store_id, coupon_id) REFERENCES public.coupons(store_id, id) ON DELETE CASCADE
 constraint | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | UNIQUE (coupon_id, user_id, order_id)
 constraint | coupon_usages.coupon_usages_pkey | PRIMARY KEY (id)
-constraint | coupon_usages.coupon_usages_user_id_fkey | FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
-constraint | coupons.coupons_code_key | UNIQUE (code)
+constraint | coupon_usages.coupon_usages_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | coupon_usages.coupon_usages_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
 constraint | coupons.coupons_discount_type_check | CHECK ((discount_type = ANY (ARRAY['percentage'::text, 'fixed'::text])))
 constraint | coupons.coupons_discount_value_check | CHECK ((discount_value > (0)::numeric))
 constraint | coupons.coupons_pkey | PRIMARY KEY (id)
 constraint | coupons.coupons_scope_check | CHECK ((scope = ANY (ARRAY['global'::text, 'category'::text, 'product'::text])))
+constraint | coupons.coupons_store_code_key | UNIQUE (store_id, code)
+constraint | coupons.coupons_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | coupons.coupons_store_id_id_key | UNIQUE (store_id, id)
 constraint | goods_receipt_costs.goods_receipt_costs_additional_costs_check | CHECK ((additional_costs >= (0)::numeric))
 constraint | goods_receipt_costs.goods_receipt_costs_pkey | PRIMARY KEY (receipt_id)
-constraint | goods_receipt_costs.goods_receipt_costs_receipt_id_fkey | FOREIGN KEY (receipt_id) REFERENCES public.goods_receipts(id) ON DELETE CASCADE
-constraint | goods_receipt_line_costs.goods_receipt_line_costs_line_id_fkey | FOREIGN KEY (line_id) REFERENCES public.goods_receipt_lines(id) ON DELETE CASCADE
+constraint | goods_receipt_costs.goods_receipt_costs_receipt_id_fkey | FOREIGN KEY (store_id, receipt_id) REFERENCES public.goods_receipts(store_id, id) ON DELETE CASCADE
+constraint | goods_receipt_costs.goods_receipt_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | goods_receipt_line_costs.goods_receipt_line_costs_line_id_fkey | FOREIGN KEY (store_id, line_id) REFERENCES public.goods_receipt_lines(store_id, id) ON DELETE CASCADE
 constraint | goods_receipt_line_costs.goods_receipt_line_costs_pkey | PRIMARY KEY (line_id)
+constraint | goods_receipt_line_costs.goods_receipt_line_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | goods_receipt_line_costs.goods_receipt_line_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
 constraint | goods_receipt_lines.goods_receipt_lines_pkey | PRIMARY KEY (id)
 constraint | goods_receipt_lines.goods_receipt_lines_quantity_check | CHECK ((quantity > (0)::numeric))
-constraint | goods_receipt_lines.goods_receipt_lines_receipt_id_fkey | FOREIGN KEY (receipt_id) REFERENCES public.goods_receipts(id) ON DELETE CASCADE
-constraint | goods_receipt_lines.goods_receipt_lines_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT
-constraint | goods_receipts.goods_receipts_created_by_fkey | FOREIGN KEY (created_by) REFERENCES public.users(id)
+constraint | goods_receipt_lines.goods_receipt_lines_receipt_id_fkey | FOREIGN KEY (store_id, receipt_id) REFERENCES public.goods_receipts(store_id, id) ON DELETE CASCADE
+constraint | goods_receipt_lines.goods_receipt_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | goods_receipt_lines.goods_receipt_lines_store_id_id_key | UNIQUE (store_id, id)
+constraint | goods_receipt_lines.goods_receipt_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
+constraint | goods_receipts.goods_receipts_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id)
 constraint | goods_receipts.goods_receipts_pkey | PRIMARY KEY (id)
-constraint | goods_receipts.goods_receipts_posted_by_fkey | FOREIGN KEY (posted_by) REFERENCES public.users(id)
-constraint | goods_receipts.goods_receipts_receipt_number_key | UNIQUE (receipt_number)
+constraint | goods_receipts.goods_receipts_posted_by_fkey | FOREIGN KEY (store_id, posted_by) REFERENCES public.users(store_id, id)
 constraint | goods_receipts.goods_receipts_status_check | CHECK ((status = ANY (ARRAY['draft'::text, 'posted'::text, 'reversed'::text])))
-constraint | goods_receipts.goods_receipts_supplier_id_fkey | FOREIGN KEY (supplier_id) REFERENCES public.suppliers(id) ON DELETE SET NULL
+constraint | goods_receipts.goods_receipts_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | goods_receipts.goods_receipts_store_id_id_key | UNIQUE (store_id, id)
+constraint | goods_receipts.goods_receipts_store_receipt_number_key | UNIQUE (store_id, receipt_number)
+constraint | goods_receipts.goods_receipts_supplier_id_fkey | FOREIGN KEY (store_id, supplier_id) REFERENCES public.suppliers(store_id, id) ON DELETE SET NULL (supplier_id)
 constraint | notifications.notifications_pkey | PRIMARY KEY (id)
 constraint | notifications.notifications_status_check | CHECK ((status = ANY (ARRAY['pending'::text, 'sent'::text, 'retrying'::text, 'failed'::text])))
-constraint | notifications.notifications_user_id_fkey | FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE SET NULL
-constraint | order_admin_notes.order_admin_notes_order_id_fkey | FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE
+constraint | notifications.notifications_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | notifications.notifications_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE SET NULL (user_id)
+constraint | order_admin_notes.order_admin_notes_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_admin_notes.order_admin_notes_pkey | PRIMARY KEY (order_id)
-constraint | order_items.order_items_order_id_fkey | FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE
+constraint | order_admin_notes.order_admin_notes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_items.order_items_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_items.order_items_pkey | PRIMARY KEY (id)
-constraint | order_items.order_items_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE SET NULL
+constraint | order_items.order_items_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE SET NULL (product_id)
 constraint | order_items.order_items_quantity_check | CHECK ((quantity > 0))
-constraint | order_items.order_items_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE SET NULL
-constraint | order_status_history.order_status_history_order_id_fkey | FOREIGN KEY (order_id) REFERENCES public.orders(id) ON DELETE CASCADE
+constraint | order_items.order_items_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_items.order_items_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE SET NULL (variant_id)
+constraint | order_status_history.order_status_history_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_status_history.order_status_history_pkey | PRIMARY KEY (id)
+constraint | order_status_history.order_status_history_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['courier_assigned'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
-constraint | orders.orders_coupon_id_fkey | FOREIGN KEY (coupon_id) REFERENCES public.coupons(id)
+constraint | orders.orders_coupon_id_fkey | FOREIGN KEY (store_id, coupon_id) REFERENCES public.coupons(store_id, id)
 constraint | orders.orders_delivery_fee_azn_check | CHECK ((delivery_fee_azn >= (0)::numeric))
 constraint | orders.orders_pkey | PRIMARY KEY (id)
-constraint | orders.orders_user_id_fkey | FOREIGN KEY (user_id) REFERENCES public.users(id)
+constraint | orders.orders_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | orders.orders_store_id_id_key | UNIQUE (store_id, id)
+constraint | orders.orders_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id)
 constraint | otp_requests.otp_requests_pkey | PRIMARY KEY (id)
+constraint | otp_requests.otp_requests_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | page_translations.page_translations_locale_check | CHECK (((locale)::text = ANY (ARRAY[('az'::character varying)::text, ('ru'::character varying)::text, ('en'::character varying)::text])))
-constraint | page_translations.page_translations_page_id_fkey | FOREIGN KEY (page_id) REFERENCES public.pages(id) ON DELETE CASCADE
+constraint | page_translations.page_translations_page_id_fkey | FOREIGN KEY (store_id, page_id) REFERENCES public.pages(store_id, id) ON DELETE CASCADE
 constraint | page_translations.page_translations_page_id_locale_key | UNIQUE (page_id, locale)
 constraint | page_translations.page_translations_pkey | PRIMARY KEY (id)
+constraint | page_translations.page_translations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | pages.pages_pkey | PRIMARY KEY (id)
-constraint | pages.pages_slug_key | UNIQUE (slug)
 constraint | pages.pages_sort_order_check | CHECK (((sort_order >= 0) AND (sort_order <= 999)))
+constraint | pages.pages_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | pages.pages_store_id_id_key | UNIQUE (store_id, id)
+constraint | pages.pages_store_slug_key | UNIQUE (store_id, slug)
 constraint | pages.valid_slug | CHECK (((slug)::text ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'::text))
-constraint | payment_methods.payment_methods_pkey | PRIMARY KEY (code)
-constraint | product_categories.product_categories_category_id_fkey | FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE
+constraint | payment_methods.payment_methods_pkey | PRIMARY KEY (store_id, code)
+constraint | payment_methods.payment_methods_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | product_categories.product_categories_category_id_fkey | FOREIGN KEY (store_id, category_id) REFERENCES public.categories(store_id, id) ON DELETE CASCADE
 constraint | product_categories.product_categories_pkey | PRIMARY KEY (product_id, category_id)
-constraint | product_categories.product_categories_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
+constraint | product_categories.product_categories_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
+constraint | product_categories.product_categories_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | product_images.product_images_pkey | PRIMARY KEY (id)
-constraint | product_images.product_images_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
+constraint | product_images.product_images_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | product_images.product_images_source_check | CHECK ((source = ANY (ARRAY['search'::text, 'barcode'::text, 'paste'::text, 'upload'::text])))
+constraint | product_images.product_images_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | product_option_types.product_option_types_pkey | PRIMARY KEY (id)
-constraint | product_option_types.product_option_types_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
+constraint | product_option_types.product_option_types_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | product_option_types.product_option_types_product_id_name_key | UNIQUE (product_id, name)
-constraint | product_option_values.product_option_values_option_type_id_fkey | FOREIGN KEY (option_type_id) REFERENCES public.product_option_types(id) ON DELETE CASCADE
+constraint | product_option_types.product_option_types_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | product_option_types.product_option_types_store_id_id_key | UNIQUE (store_id, id)
+constraint | product_option_values.product_option_values_option_type_id_fkey | FOREIGN KEY (store_id, option_type_id) REFERENCES public.product_option_types(store_id, id) ON DELETE CASCADE
 constraint | product_option_values.product_option_values_option_type_id_value_key | UNIQUE (option_type_id, value)
 constraint | product_option_values.product_option_values_pkey | PRIMARY KEY (id)
+constraint | product_option_values.product_option_values_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | product_option_values.product_option_values_store_id_id_key | UNIQUE (store_id, id)
 constraint | product_specs.product_specs_pkey | PRIMARY KEY (id)
-constraint | product_specs.product_specs_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
+constraint | product_specs.product_specs_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
+constraint | product_specs.product_specs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | product_translations.product_translations_lang_code_check | CHECK ((lang_code = ANY (ARRAY['az'::text, 'ru'::text, 'en'::text])))
 constraint | product_translations.product_translations_pkey | PRIMARY KEY (id)
-constraint | product_translations.product_translations_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
+constraint | product_translations.product_translations_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | product_translations.product_translations_product_id_lang_code_key | UNIQUE (product_id, lang_code)
+constraint | product_translations.product_translations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | product_variants.product_variants_low_stock_threshold_check | CHECK ((low_stock_threshold >= (0)::numeric))
 constraint | product_variants.product_variants_pkey | PRIMARY KEY (id)
 constraint | product_variants.product_variants_price_check | CHECK ((price >= (0)::numeric))
-constraint | product_variants.product_variants_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
-constraint | product_variants.product_variants_sku_key | UNIQUE (sku)
+constraint | product_variants.product_variants_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
+constraint | product_variants.product_variants_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | product_variants.product_variants_store_id_id_key | UNIQUE (store_id, id)
+constraint | product_variants.product_variants_store_sku_key | UNIQUE (store_id, sku)
 constraint | products.products_original_price_check | CHECK (((original_price IS NULL) OR (original_price >= (0)::numeric)))
 constraint | products.products_pkey | PRIMARY KEY (id)
 constraint | products.products_price_check | CHECK ((price >= (0)::numeric))
-constraint | products.products_sku_key | UNIQUE (sku)
-constraint | products.products_slug_key | UNIQUE (slug)
 constraint | products.products_stock_check | CHECK ((stock >= 0))
+constraint | products.products_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | products.products_store_id_id_key | UNIQUE (store_id, id)
+constraint | products.products_store_sku_key | UNIQUE (store_id, sku)
+constraint | products.products_store_slug_key | UNIQUE (store_id, slug)
 constraint | reservations.chk_fulfilled_attribution | CHECK (((status <> 'fulfilled'::text) OR ((fulfilled_at IS NOT NULL) AND (fulfilled_by IS NOT NULL))))
 constraint | reservations.chk_released_attribution | CHECK (((status <> 'released'::text) OR ((released_at IS NOT NULL) AND (released_by IS NOT NULL))))
 constraint | reservations.reservations_agreed_price_check | CHECK ((agreed_price >= (0)::numeric))
 constraint | reservations.reservations_check | CHECK (((paid_amount >= (0)::numeric) AND (paid_amount <= agreed_price)))
-constraint | reservations.reservations_created_by_fkey | FOREIGN KEY (created_by) REFERENCES public.users(id)
+constraint | reservations.reservations_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id)
 constraint | reservations.reservations_customer_name_check | CHECK ((char_length(TRIM(BOTH FROM customer_name)) > 0))
 constraint | reservations.reservations_customer_phone_check | CHECK ((char_length(TRIM(BOTH FROM customer_phone)) > 0))
-constraint | reservations.reservations_fulfilled_by_fkey | FOREIGN KEY (fulfilled_by) REFERENCES public.users(id)
+constraint | reservations.reservations_fulfilled_by_fkey | FOREIGN KEY (store_id, fulfilled_by) REFERENCES public.users(store_id, id)
 constraint | reservations.reservations_hold_type_check | CHECK ((hold_type = ANY (ARRAY['deposit'::text, 'order_hold'::text, 'cart_hold'::text])))
 constraint | reservations.reservations_pkey | PRIMARY KEY (id)
 constraint | reservations.reservations_quantity_check | CHECK ((quantity > (0)::numeric))
-constraint | reservations.reservations_released_by_fkey | FOREIGN KEY (released_by) REFERENCES public.users(id)
-constraint | reservations.reservations_reservation_number_key | UNIQUE (reservation_number)
+constraint | reservations.reservations_released_by_fkey | FOREIGN KEY (store_id, released_by) REFERENCES public.users(store_id, id)
 constraint | reservations.reservations_status_check | CHECK ((status = ANY (ARRAY['active'::text, 'fulfilled'::text, 'released'::text, 'expired'::text])))
-constraint | reservations.reservations_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT
+constraint | reservations.reservations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | reservations.reservations_store_reservation_number_key | UNIQUE (store_id, reservation_number)
+constraint | reservations.reservations_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | site_settings.single_row | CHECK ((id = '00000000-0000-0000-0000-000000000001'::uuid))
 constraint | site_settings.site_settings_delivery_fee_azn_check | CHECK ((delivery_fee_azn >= (0)::numeric))
 constraint | site_settings.site_settings_free_delivery_threshold_azn_check | CHECK ((free_delivery_threshold_azn > (0)::numeric))
 constraint | site_settings.site_settings_pkey | PRIMARY KEY (id)
-constraint | size_guides.size_guides_category_id_fkey | FOREIGN KEY (category_id) REFERENCES public.categories(id) ON DELETE CASCADE
+constraint | site_settings.site_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | site_settings.site_settings_store_id_key | UNIQUE (store_id)
+constraint | size_guides.size_guides_category_id_fkey | FOREIGN KEY (store_id, category_id) REFERENCES public.categories(store_id, id) ON DELETE CASCADE
 constraint | size_guides.size_guides_pkey | PRIMARY KEY (id)
-constraint | stock_movement_costs.stock_movement_costs_movement_id_fkey | FOREIGN KEY (movement_id) REFERENCES public.stock_movements(id) ON DELETE CASCADE
+constraint | size_guides.size_guides_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | stock_movement_costs.stock_movement_costs_movement_id_fkey | FOREIGN KEY (store_id, movement_id) REFERENCES public.stock_movements(store_id, id) ON DELETE CASCADE
 constraint | stock_movement_costs.stock_movement_costs_pkey | PRIMARY KEY (movement_id)
 constraint | stock_movement_costs.stock_movement_costs_running_avg_cost_check | CHECK ((running_avg_cost >= (0)::numeric))
+constraint | stock_movement_costs.stock_movement_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | stock_movement_costs.stock_movement_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
-constraint | stock_movement_costs.stock_movement_costs_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE
-constraint | stock_movements.stock_movements_actor_id_fkey | FOREIGN KEY (actor_id) REFERENCES public.users(id)
+constraint | stock_movement_costs.stock_movement_costs_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | stock_movements.stock_movements_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id)
 constraint | stock_movements.stock_movements_pkey | PRIMARY KEY (id)
 constraint | stock_movements.stock_movements_quantity_delta_check | CHECK ((quantity_delta <> (0)::numeric))
 constraint | stock_movements.stock_movements_reference_type_check | CHECK ((reference_type = ANY (ARRAY['order'::text, 'goods_receipt_line'::text, 'purchase_order'::text, 'stocktake'::text, 'manual'::text, 'reservation'::text, 'counter_sale'::text])))
-constraint | stock_movements.stock_movements_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT
-constraint | stocktake_line_snapshots.stocktake_line_snapshots_line_id_fkey | FOREIGN KEY (line_id) REFERENCES public.stocktake_lines(id) ON DELETE CASCADE
+constraint | stock_movements.stock_movements_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | stock_movements.stock_movements_store_id_id_key | UNIQUE (store_id, id)
+constraint | stock_movements.stock_movements_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
+constraint | stocktake_line_snapshots.stocktake_line_snapshots_line_id_fkey | FOREIGN KEY (store_id, line_id) REFERENCES public.stocktake_lines(store_id, id) ON DELETE CASCADE
 constraint | stocktake_line_snapshots.stocktake_line_snapshots_pkey | PRIMARY KEY (line_id)
+constraint | stocktake_line_snapshots.stocktake_line_snapshots_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | stocktake_lines.stocktake_lines_counted_quantity_check | CHECK ((counted_quantity >= (0)::numeric))
-constraint | stocktake_lines.stocktake_lines_counter_id_fkey | FOREIGN KEY (counter_id) REFERENCES public.users(id)
+constraint | stocktake_lines.stocktake_lines_counter_id_fkey | FOREIGN KEY (store_id, counter_id) REFERENCES public.users(store_id, id)
 constraint | stocktake_lines.stocktake_lines_pkey | PRIMARY KEY (id)
-constraint | stocktake_lines.stocktake_lines_stocktake_id_fkey | FOREIGN KEY (stocktake_id) REFERENCES public.stocktakes(id) ON DELETE CASCADE
-constraint | stocktake_lines.stocktake_lines_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE RESTRICT
+constraint | stocktake_lines.stocktake_lines_stocktake_id_fkey | FOREIGN KEY (store_id, stocktake_id) REFERENCES public.stocktakes(store_id, id) ON DELETE CASCADE
+constraint | stocktake_lines.stocktake_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | stocktake_lines.stocktake_lines_store_id_id_key | UNIQUE (store_id, id)
+constraint | stocktake_lines.stocktake_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | stocktake_opening_costs.stocktake_opening_costs_opening_unit_cost_check | CHECK ((opening_unit_cost >= (0)::numeric))
 constraint | stocktake_opening_costs.stocktake_opening_costs_pkey | PRIMARY KEY (stocktake_id, variant_id)
-constraint | stocktake_opening_costs.stocktake_opening_costs_stocktake_id_fkey | FOREIGN KEY (stocktake_id) REFERENCES public.stocktakes(id) ON DELETE CASCADE
-constraint | stocktake_opening_costs.stocktake_opening_costs_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE
-constraint | stocktake_resolutions.stocktake_resolutions_chosen_line_id_fkey | FOREIGN KEY (chosen_line_id) REFERENCES public.stocktake_lines(id) ON DELETE SET NULL
+constraint | stocktake_opening_costs.stocktake_opening_costs_stocktake_id_fkey | FOREIGN KEY (store_id, stocktake_id) REFERENCES public.stocktakes(store_id, id) ON DELETE CASCADE
+constraint | stocktake_opening_costs.stocktake_opening_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | stocktake_opening_costs.stocktake_opening_costs_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | stocktake_resolutions.stocktake_resolutions_chosen_line_id_fkey | FOREIGN KEY (store_id, chosen_line_id) REFERENCES public.stocktake_lines(store_id, id) ON DELETE SET NULL (chosen_line_id)
 constraint | stocktake_resolutions.stocktake_resolutions_pkey | PRIMARY KEY (stocktake_id, variant_id)
 constraint | stocktake_resolutions.stocktake_resolutions_resolution_type_check | CHECK ((resolution_type = ANY (ARRAY['sum'::text, 'override'::text])))
-constraint | stocktake_resolutions.stocktake_resolutions_resolved_by_fkey | FOREIGN KEY (resolved_by) REFERENCES public.users(id)
+constraint | stocktake_resolutions.stocktake_resolutions_resolved_by_fkey | FOREIGN KEY (store_id, resolved_by) REFERENCES public.users(store_id, id)
 constraint | stocktake_resolutions.stocktake_resolutions_resolved_quantity_check | CHECK ((resolved_quantity >= (0)::numeric))
-constraint | stocktake_resolutions.stocktake_resolutions_stocktake_id_fkey | FOREIGN KEY (stocktake_id) REFERENCES public.stocktakes(id) ON DELETE CASCADE
-constraint | stocktake_resolutions.stocktake_resolutions_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE
-constraint | stocktakes.stocktakes_created_by_fkey | FOREIGN KEY (created_by) REFERENCES public.users(id)
+constraint | stocktake_resolutions.stocktake_resolutions_stocktake_id_fkey | FOREIGN KEY (store_id, stocktake_id) REFERENCES public.stocktakes(store_id, id) ON DELETE CASCADE
+constraint | stocktake_resolutions.stocktake_resolutions_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | stocktake_resolutions.stocktake_resolutions_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | stocktakes.stocktakes_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id)
 constraint | stocktakes.stocktakes_pkey | PRIMARY KEY (id)
-constraint | stocktakes.stocktakes_posted_by_fkey | FOREIGN KEY (posted_by) REFERENCES public.users(id)
+constraint | stocktakes.stocktakes_posted_by_fkey | FOREIGN KEY (store_id, posted_by) REFERENCES public.users(store_id, id)
 constraint | stocktakes.stocktakes_status_check | CHECK ((status = ANY (ARRAY['draft'::text, 'posted'::text, 'cancelled'::text])))
-constraint | stocktakes.stocktakes_stocktake_number_key | UNIQUE (stocktake_number)
-constraint | store_settings.store_settings_pkey | PRIMARY KEY (key)
+constraint | stocktakes.stocktakes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | stocktakes.stocktakes_store_id_id_key | UNIQUE (store_id, id)
+constraint | stocktakes.stocktakes_store_stocktake_number_key | UNIQUE (store_id, stocktake_number)
+constraint | store_counters.store_counters_pkey | PRIMARY KEY (store_id, counter_key)
+constraint | store_counters.store_counters_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | store_domains.store_domains_pkey | PRIMARY KEY (id)
+constraint | store_domains.store_domains_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | store_settings.store_settings_pkey | PRIMARY KEY (store_id, key)
+constraint | store_settings.store_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | stores.stores_pkey | PRIMARY KEY (id)
+constraint | stores.stores_slug_key | UNIQUE (slug)
+constraint | stores.stores_status_check | CHECK ((status = ANY (ARRAY['provisioning'::text, 'active'::text, 'suspended'::text, 'archived'::text])))
 constraint | suppliers.suppliers_pkey | PRIMARY KEY (id)
+constraint | suppliers.suppliers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | suppliers.suppliers_store_id_id_key | UNIQUE (store_id, id)
 constraint | users.users_id_fkey | FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE
-constraint | users.users_phone_key | UNIQUE (phone)
 constraint | users.users_pkey | PRIMARY KEY (id)
 constraint | users.users_role_check | CHECK ((role = ANY (ARRAY['customer'::text, 'staff'::text, 'admin'::text])))
+constraint | users.users_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | users.users_store_id_id_key | UNIQUE (store_id, id)
+constraint | users.users_store_phone_key | UNIQUE (store_id, phone)
 constraint | variant_barcodes.uq_variant_barcodes_variant_barcode | UNIQUE (variant_id, barcode)
 constraint | variant_barcodes.variant_barcodes_pack_quantity_check | CHECK ((pack_quantity > (0)::numeric))
 constraint | variant_barcodes.variant_barcodes_pkey | PRIMARY KEY (id)
 constraint | variant_barcodes.variant_barcodes_source_check | CHECK ((source = ANY (ARRAY['manufacturer'::text, 'internal'::text])))
-constraint | variant_barcodes.variant_barcodes_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE
+constraint | variant_barcodes.variant_barcodes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | variant_barcodes.variant_barcodes_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
 constraint | variant_costs.variant_costs_cost_price_check | CHECK ((cost_price >= (0)::numeric))
 constraint | variant_costs.variant_costs_opening_cost_check | CHECK ((opening_cost >= (0)::numeric))
 constraint | variant_costs.variant_costs_pkey | PRIMARY KEY (variant_id)
-constraint | variant_costs.variant_costs_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE
-constraint | variant_option_values.variant_option_values_option_value_id_fkey | FOREIGN KEY (option_value_id) REFERENCES public.product_option_values(id) ON DELETE CASCADE
+constraint | variant_costs.variant_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | variant_costs.variant_costs_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | variant_option_values.variant_option_values_option_value_id_fkey | FOREIGN KEY (store_id, option_value_id) REFERENCES public.product_option_values(store_id, id) ON DELETE CASCADE
 constraint | variant_option_values.variant_option_values_pkey | PRIMARY KEY (variant_id, option_value_id)
-constraint | variant_option_values.variant_option_values_variant_id_fkey | FOREIGN KEY (variant_id) REFERENCES public.product_variants(id) ON DELETE CASCADE
+constraint | variant_option_values.variant_option_values_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | variant_option_values.variant_option_values_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
 constraint | wishlists.wishlists_pkey | PRIMARY KEY (id)
-constraint | wishlists.wishlists_product_id_fkey | FOREIGN KEY (product_id) REFERENCES public.products(id) ON DELETE CASCADE
-constraint | wishlists.wishlists_user_id_fkey | FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE
+constraint | wishlists.wishlists_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
+constraint | wishlists.wishlists_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | wishlists.wishlists_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
 constraint | wishlists.wishlists_user_id_product_id_key | UNIQUE (user_id, product_id)
 default privileges | postgres S | anon:SELECT, anon:UPDATE, anon:USAGE, authenticated:SELECT, authenticated:UPDATE, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 default privileges | postgres f | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
@@ -1708,6 +1853,29 @@ AS $function$
     select 1 from public.users
     where id = auth.uid() and role = 'admin'
   )
+$function$
+
+function | next_store_counter(p_store_id uuid, p_counter_key text) | CREATE OR REPLACE FUNCTION public.next_store_counter(p_store_id uuid, p_counter_key text)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_next bigint;
+BEGIN
+  IF p_store_id IS NULL OR p_counter_key IS NULL OR btrim(p_counter_key) = '' THEN
+    RAISE EXCEPTION 'store_id and counter_key are required' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.store_counters (store_id, counter_key, last_value)
+  VALUES (p_store_id, p_counter_key, 1)
+  ON CONFLICT (store_id, counter_key)
+  DO UPDATE SET last_value = public.store_counters.last_value + 1
+  RETURNING last_value INTO v_next;
+
+  RETURN v_next;
+END;
 $function$
 
 function | orders_compute_total() | CREATE OR REPLACE FUNCTION public.orders_compute_total()
@@ -3204,6 +3372,21 @@ BEGIN
 END;
 $function$
 
+function | trg_guard_store_id_immutable() | CREATE OR REPLACE FUNCTION public.trg_guard_store_id_immutable()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.store_id IS DISTINCT FROM OLD.store_id THEN
+    RAISE EXCEPTION 'Changing store_id is forbidden (table %, old %, new %)',
+      TG_TABLE_NAME, OLD.store_id, NEW.store_id
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_guard_track_stock_change() | CREATE OR REPLACE FUNCTION public.trg_guard_track_stock_change()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3527,6 +3710,7 @@ grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to 
 grant function | handle_new_user() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
+grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -3551,6 +3735,7 @@ grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_rol
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_staff_price_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_stocktake_lines_track_stock() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_guard_store_id_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_track_stock_change() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_variant_on_hand_insert() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_variant_on_hand_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -3609,7 +3794,10 @@ grant relation | stocktake_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon
 grant relation | stocktake_opening_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | stocktake_resolutions | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | stocktakes | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | store_counters | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | store_domains | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_settings | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | stores | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | suppliers | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | users | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | variant_barcodes | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -3627,14 +3815,16 @@ index | audit_log.audit_log_entity_idx | CREATE INDEX audit_log_entity_idx ON pu
 index | audit_log.audit_log_pkey | CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id)
 index | banners.banners_pkey | CREATE UNIQUE INDEX banners_pkey ON public.banners USING btree (id)
 index | brand_entries.brand_entries_pkey | CREATE UNIQUE INDEX brand_entries_pkey ON public.brand_entries USING btree (id)
-index | brand_entries.idx_brand_entries_name_lower | CREATE UNIQUE INDEX idx_brand_entries_name_lower ON public.brand_entries USING btree (lower(name))
+index | brand_entries.idx_brand_entries_name_lower | CREATE UNIQUE INDEX idx_brand_entries_name_lower ON public.brand_entries USING btree (store_id, lower(name))
 index | bundle_lines.bundle_lines_pkey | CREATE UNIQUE INDEX bundle_lines_pkey ON public.bundle_lines USING btree (bundle_id, variant_id)
 index | bundles.bundles_pkey | CREATE UNIQUE INDEX bundles_pkey ON public.bundles USING btree (id)
+index | bundles.bundles_store_id_id_key | CREATE UNIQUE INDEX bundles_store_id_id_key ON public.bundles USING btree (store_id, id)
 index | cart_items.cart_items_pkey | CREATE UNIQUE INDEX cart_items_pkey ON public.cart_items USING btree (id)
 index | cart_items.cart_items_session_idx | CREATE INDEX cart_items_session_idx ON public.cart_items USING btree (session_id) WHERE (session_id IS NOT NULL)
 index | cart_items.cart_items_user_idx | CREATE INDEX cart_items_user_idx ON public.cart_items USING btree (user_id) WHERE (user_id IS NOT NULL)
 index | categories.categories_pkey | CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)
-index | categories.categories_slug_key | CREATE UNIQUE INDEX categories_slug_key ON public.categories USING btree (slug)
+index | categories.categories_store_id_id_key | CREATE UNIQUE INDEX categories_store_id_id_key ON public.categories USING btree (store_id, id)
+index | categories.categories_store_slug_key | CREATE UNIQUE INDEX categories_store_slug_key ON public.categories USING btree (store_id, slug)
 index | category_translations.category_translations_category_id_lang_code_key | CREATE UNIQUE INDEX category_translations_category_id_lang_code_key ON public.category_translations USING btree (category_id, lang_code)
 index | category_translations.category_translations_pkey | CREATE UNIQUE INDEX category_translations_pkey ON public.category_translations USING btree (id)
 index | comments.comments_pkey | CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (id)
@@ -3643,20 +3833,24 @@ index | counter_sale_lines.counter_sale_lines_pkey | CREATE UNIQUE INDEX counter
 index | counter_sale_lines.idx_counter_sale_lines_variant | CREATE INDEX idx_counter_sale_lines_variant ON public.counter_sale_lines USING btree (variant_id)
 index | counter_sale_payments.counter_sale_payments_pkey | CREATE UNIQUE INDEX counter_sale_payments_pkey ON public.counter_sale_payments USING btree (sale_id, method)
 index | counter_sales.counter_sales_pkey | CREATE UNIQUE INDEX counter_sales_pkey ON public.counter_sales USING btree (id)
-index | counter_sales.counter_sales_sale_number_key | CREATE UNIQUE INDEX counter_sales_sale_number_key ON public.counter_sales USING btree (sale_number)
+index | counter_sales.counter_sales_store_id_id_key | CREATE UNIQUE INDEX counter_sales_store_id_id_key ON public.counter_sales USING btree (store_id, id)
+index | counter_sales.counter_sales_store_sale_number_key | CREATE UNIQUE INDEX counter_sales_store_sale_number_key ON public.counter_sales USING btree (store_id, sale_number)
 index | counter_sales.idx_counter_sales_needs_owner | CREATE INDEX idx_counter_sales_needs_owner ON public.counter_sales USING btree (created_at) WHERE (status = 'needs_owner'::text)
 index | counter_sales.idx_counter_sales_posting_date | CREATE INDEX idx_counter_sales_posting_date ON public.counter_sales USING btree (posting_date DESC)
 index | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | CREATE UNIQUE INDEX coupon_usages_coupon_id_user_id_order_id_key ON public.coupon_usages USING btree (coupon_id, user_id, order_id)
 index | coupon_usages.coupon_usages_pkey | CREATE UNIQUE INDEX coupon_usages_pkey ON public.coupon_usages USING btree (id)
-index | coupons.coupons_code_key | CREATE UNIQUE INDEX coupons_code_key ON public.coupons USING btree (code)
 index | coupons.coupons_pkey | CREATE UNIQUE INDEX coupons_pkey ON public.coupons USING btree (id)
+index | coupons.coupons_store_code_key | CREATE UNIQUE INDEX coupons_store_code_key ON public.coupons USING btree (store_id, code)
+index | coupons.coupons_store_id_id_key | CREATE UNIQUE INDEX coupons_store_id_id_key ON public.coupons USING btree (store_id, id)
 index | goods_receipt_costs.goods_receipt_costs_pkey | CREATE UNIQUE INDEX goods_receipt_costs_pkey ON public.goods_receipt_costs USING btree (receipt_id)
 index | goods_receipt_line_costs.goods_receipt_line_costs_pkey | CREATE UNIQUE INDEX goods_receipt_line_costs_pkey ON public.goods_receipt_line_costs USING btree (line_id)
 index | goods_receipt_lines.goods_receipt_lines_pkey | CREATE UNIQUE INDEX goods_receipt_lines_pkey ON public.goods_receipt_lines USING btree (id)
+index | goods_receipt_lines.goods_receipt_lines_store_id_id_key | CREATE UNIQUE INDEX goods_receipt_lines_store_id_id_key ON public.goods_receipt_lines USING btree (store_id, id)
 index | goods_receipt_lines.idx_receipt_lines_receipt | CREATE INDEX idx_receipt_lines_receipt ON public.goods_receipt_lines USING btree (receipt_id)
 index | goods_receipt_lines.idx_receipt_lines_variant | CREATE INDEX idx_receipt_lines_variant ON public.goods_receipt_lines USING btree (variant_id)
 index | goods_receipts.goods_receipts_pkey | CREATE UNIQUE INDEX goods_receipts_pkey ON public.goods_receipts USING btree (id)
-index | goods_receipts.goods_receipts_receipt_number_key | CREATE UNIQUE INDEX goods_receipts_receipt_number_key ON public.goods_receipts USING btree (receipt_number)
+index | goods_receipts.goods_receipts_store_id_id_key | CREATE UNIQUE INDEX goods_receipts_store_id_id_key ON public.goods_receipts USING btree (store_id, id)
+index | goods_receipts.goods_receipts_store_receipt_number_key | CREATE UNIQUE INDEX goods_receipts_store_receipt_number_key ON public.goods_receipts USING btree (store_id, receipt_number)
 index | goods_receipts.idx_goods_receipts_posting_date | CREATE INDEX idx_goods_receipts_posting_date ON public.goods_receipts USING btree (posting_date DESC)
 index | goods_receipts.idx_goods_receipts_status | CREATE INDEX idx_goods_receipts_status ON public.goods_receipts USING btree (status)
 index | notifications.notifications_pkey | CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
@@ -3669,6 +3863,7 @@ index | order_status_history.order_status_history_pkey | CREATE UNIQUE INDEX ord
 index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.orders USING btree (created_at DESC)
 index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)
 index | orders.orders_status_idx | CREATE INDEX orders_status_idx ON public.orders USING btree (status)
+index | orders.orders_store_id_id_key | CREATE UNIQUE INDEX orders_store_id_id_key ON public.orders USING btree (store_id, id)
 index | orders.orders_user_idx | CREATE INDEX orders_user_idx ON public.orders USING btree (user_id)
 index | otp_requests.otp_requests_expires_idx | CREATE INDEX otp_requests_expires_idx ON public.otp_requests USING btree (expires_at)
 index | otp_requests.otp_requests_phone_idx | CREATE INDEX otp_requests_phone_idx ON public.otp_requests USING btree (phone)
@@ -3676,15 +3871,18 @@ index | otp_requests.otp_requests_pkey | CREATE UNIQUE INDEX otp_requests_pkey O
 index | page_translations.page_translations_page_id_locale_key | CREATE UNIQUE INDEX page_translations_page_id_locale_key ON public.page_translations USING btree (page_id, locale)
 index | page_translations.page_translations_pkey | CREATE UNIQUE INDEX page_translations_pkey ON public.page_translations USING btree (id)
 index | pages.pages_pkey | CREATE UNIQUE INDEX pages_pkey ON public.pages USING btree (id)
-index | pages.pages_slug_key | CREATE UNIQUE INDEX pages_slug_key ON public.pages USING btree (slug)
-index | payment_methods.payment_methods_pkey | CREATE UNIQUE INDEX payment_methods_pkey ON public.payment_methods USING btree (code)
+index | pages.pages_store_id_id_key | CREATE UNIQUE INDEX pages_store_id_id_key ON public.pages USING btree (store_id, id)
+index | pages.pages_store_slug_key | CREATE UNIQUE INDEX pages_store_slug_key ON public.pages USING btree (store_id, slug)
+index | payment_methods.payment_methods_pkey | CREATE UNIQUE INDEX payment_methods_pkey ON public.payment_methods USING btree (store_id, code)
 index | product_categories.product_categories_pkey | CREATE UNIQUE INDEX product_categories_pkey ON public.product_categories USING btree (product_id, category_id)
 index | product_images.idx_product_images_url | CREATE UNIQUE INDEX idx_product_images_url ON public.product_images USING btree (product_id, url)
 index | product_images.product_images_pkey | CREATE UNIQUE INDEX product_images_pkey ON public.product_images USING btree (id)
 index | product_option_types.product_option_types_pkey | CREATE UNIQUE INDEX product_option_types_pkey ON public.product_option_types USING btree (id)
 index | product_option_types.product_option_types_product_id_name_key | CREATE UNIQUE INDEX product_option_types_product_id_name_key ON public.product_option_types USING btree (product_id, name)
+index | product_option_types.product_option_types_store_id_id_key | CREATE UNIQUE INDEX product_option_types_store_id_id_key ON public.product_option_types USING btree (store_id, id)
 index | product_option_values.product_option_values_option_type_id_value_key | CREATE UNIQUE INDEX product_option_values_option_type_id_value_key ON public.product_option_values USING btree (option_type_id, value)
 index | product_option_values.product_option_values_pkey | CREATE UNIQUE INDEX product_option_values_pkey ON public.product_option_values USING btree (id)
+index | product_option_values.product_option_values_store_id_id_key | CREATE UNIQUE INDEX product_option_values_store_id_id_key ON public.product_option_values USING btree (store_id, id)
 index | product_specs.product_specs_pkey | CREATE UNIQUE INDEX product_specs_pkey ON public.product_specs USING btree (id)
 index | product_specs.product_specs_product_id_idx | CREATE INDEX product_specs_product_id_idx ON public.product_specs USING btree (product_id)
 index | product_translations.product_translations_pkey | CREATE UNIQUE INDEX product_translations_pkey ON public.product_translations USING btree (id)
@@ -3692,22 +3890,25 @@ index | product_translations.product_translations_product_id_lang_code_key | CRE
 index | product_variants.idx_product_variants_product_id_sort | CREATE INDEX idx_product_variants_product_id_sort ON public.product_variants USING btree (product_id, sort_order)
 index | product_variants.idx_product_variants_single_default | CREATE UNIQUE INDEX idx_product_variants_single_default ON public.product_variants USING btree (product_id) WHERE (is_default = true)
 index | product_variants.product_variants_pkey | CREATE UNIQUE INDEX product_variants_pkey ON public.product_variants USING btree (id)
-index | product_variants.product_variants_sku_key | CREATE UNIQUE INDEX product_variants_sku_key ON public.product_variants USING btree (sku)
+index | product_variants.product_variants_store_id_id_key | CREATE UNIQUE INDEX product_variants_store_id_id_key ON public.product_variants USING btree (store_id, id)
+index | product_variants.product_variants_store_sku_key | CREATE UNIQUE INDEX product_variants_store_sku_key ON public.product_variants USING btree (store_id, sku)
 index | products.idx_products_search_text_trgm | CREATE INDEX idx_products_search_text_trgm ON public.products USING gin (search_text public.gin_trgm_ops)
 index | products.products_is_deal_idx | CREATE INDEX products_is_deal_idx ON public.products USING btree (is_deal_of_day) WHERE (is_deal_of_day = true)
 index | products.products_is_featured_idx | CREATE INDEX products_is_featured_idx ON public.products USING btree (is_featured) WHERE (is_featured = true)
 index | products.products_is_on_sale_idx | CREATE INDEX products_is_on_sale_idx ON public.products USING btree (is_on_sale) WHERE (is_on_sale = true)
 index | products.products_pkey | CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)
 index | products.products_search_vector_idx | CREATE INDEX products_search_vector_idx ON public.products USING gin (search_vector)
-index | products.products_sku_key | CREATE UNIQUE INDEX products_sku_key ON public.products USING btree (sku)
-index | products.products_slug_key | CREATE UNIQUE INDEX products_slug_key ON public.products USING btree (slug)
 index | products.products_sort_order_idx | CREATE INDEX products_sort_order_idx ON public.products USING btree (sort_order)
+index | products.products_store_id_id_key | CREATE UNIQUE INDEX products_store_id_id_key ON public.products USING btree (store_id, id)
+index | products.products_store_sku_key | CREATE UNIQUE INDEX products_store_sku_key ON public.products USING btree (store_id, sku)
+index | products.products_store_slug_key | CREATE UNIQUE INDEX products_store_slug_key ON public.products USING btree (store_id, slug)
 index | reservations.idx_reservations_active_variant | CREATE INDEX idx_reservations_active_variant ON public.reservations USING btree (variant_id, quantity) WHERE (status = 'active'::text)
 index | reservations.idx_reservations_aged_list | CREATE INDEX idx_reservations_aged_list ON public.reservations USING btree (created_at) WHERE ((status = 'active'::text) AND (expires_at IS NULL))
 index | reservations.idx_reservations_customer_phone | CREATE INDEX idx_reservations_customer_phone ON public.reservations USING btree (customer_phone)
 index | reservations.reservations_pkey | CREATE UNIQUE INDEX reservations_pkey ON public.reservations USING btree (id)
-index | reservations.reservations_reservation_number_key | CREATE UNIQUE INDEX reservations_reservation_number_key ON public.reservations USING btree (reservation_number)
+index | reservations.reservations_store_reservation_number_key | CREATE UNIQUE INDEX reservations_store_reservation_number_key ON public.reservations USING btree (store_id, reservation_number)
 index | site_settings.site_settings_pkey | CREATE UNIQUE INDEX site_settings_pkey ON public.site_settings USING btree (id)
+index | site_settings.site_settings_store_id_key | CREATE UNIQUE INDEX site_settings_store_id_key ON public.site_settings USING btree (store_id)
 index | size_guides.idx_size_guides_category_id | CREATE INDEX idx_size_guides_category_id ON public.size_guides USING btree (category_id)
 index | size_guides.idx_size_guides_category_unique | CREATE UNIQUE INDEX idx_size_guides_category_unique ON public.size_guides USING btree (category_id)
 index | size_guides.size_guides_pkey | CREATE UNIQUE INDEX size_guides_pkey ON public.size_guides USING btree (id)
@@ -3720,23 +3921,33 @@ index | stock_movements.idx_stock_movements_transaction_id | CREATE INDEX idx_st
 index | stock_movements.idx_stock_movements_variant_created | CREATE INDEX idx_stock_movements_variant_created ON public.stock_movements USING btree (variant_id, created_at DESC)
 index | stock_movements.idx_stock_movements_variant_posting_date | CREATE INDEX idx_stock_movements_variant_posting_date ON public.stock_movements USING btree (variant_id, posting_date DESC)
 index | stock_movements.stock_movements_pkey | CREATE UNIQUE INDEX stock_movements_pkey ON public.stock_movements USING btree (id)
+index | stock_movements.stock_movements_store_id_id_key | CREATE UNIQUE INDEX stock_movements_store_id_id_key ON public.stock_movements USING btree (store_id, id)
 index | stocktake_line_snapshots.stocktake_line_snapshots_pkey | CREATE UNIQUE INDEX stocktake_line_snapshots_pkey ON public.stocktake_line_snapshots USING btree (line_id)
 index | stocktake_lines.idx_stocktake_lines_composite | CREATE INDEX idx_stocktake_lines_composite ON public.stocktake_lines USING btree (stocktake_id, variant_id)
 index | stocktake_lines.idx_stocktake_lines_counter | CREATE INDEX idx_stocktake_lines_counter ON public.stocktake_lines USING btree (counter_id)
 index | stocktake_lines.idx_stocktake_lines_stocktake | CREATE INDEX idx_stocktake_lines_stocktake ON public.stocktake_lines USING btree (stocktake_id)
 index | stocktake_lines.idx_stocktake_lines_variant | CREATE INDEX idx_stocktake_lines_variant ON public.stocktake_lines USING btree (variant_id)
 index | stocktake_lines.stocktake_lines_pkey | CREATE UNIQUE INDEX stocktake_lines_pkey ON public.stocktake_lines USING btree (id)
+index | stocktake_lines.stocktake_lines_store_id_id_key | CREATE UNIQUE INDEX stocktake_lines_store_id_id_key ON public.stocktake_lines USING btree (store_id, id)
 index | stocktake_opening_costs.stocktake_opening_costs_pkey | CREATE UNIQUE INDEX stocktake_opening_costs_pkey ON public.stocktake_opening_costs USING btree (stocktake_id, variant_id)
 index | stocktake_resolutions.stocktake_resolutions_pkey | CREATE UNIQUE INDEX stocktake_resolutions_pkey ON public.stocktake_resolutions USING btree (stocktake_id, variant_id)
-index | stocktakes.idx_single_posted_opening_stocktake | CREATE UNIQUE INDEX idx_single_posted_opening_stocktake ON public.stocktakes USING btree (is_opening_count) WHERE ((is_opening_count = true) AND (status = 'posted'::text))
+index | stocktakes.idx_single_posted_opening_stocktake | CREATE UNIQUE INDEX idx_single_posted_opening_stocktake ON public.stocktakes USING btree (store_id) WHERE ((is_opening_count = true) AND (status = 'posted'::text))
 index | stocktakes.idx_stocktakes_created | CREATE INDEX idx_stocktakes_created ON public.stocktakes USING btree (created_at DESC)
 index | stocktakes.idx_stocktakes_status | CREATE INDEX idx_stocktakes_status ON public.stocktakes USING btree (status)
 index | stocktakes.stocktakes_pkey | CREATE UNIQUE INDEX stocktakes_pkey ON public.stocktakes USING btree (id)
-index | stocktakes.stocktakes_stocktake_number_key | CREATE UNIQUE INDEX stocktakes_stocktake_number_key ON public.stocktakes USING btree (stocktake_number)
-index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (key)
+index | stocktakes.stocktakes_store_id_id_key | CREATE UNIQUE INDEX stocktakes_store_id_id_key ON public.stocktakes USING btree (store_id, id)
+index | stocktakes.stocktakes_store_stocktake_number_key | CREATE UNIQUE INDEX stocktakes_store_stocktake_number_key ON public.stocktakes USING btree (store_id, stocktake_number)
+index | store_counters.store_counters_pkey | CREATE UNIQUE INDEX store_counters_pkey ON public.store_counters USING btree (store_id, counter_key)
+index | store_domains.idx_store_domains_hostname_lower | CREATE UNIQUE INDEX idx_store_domains_hostname_lower ON public.store_domains USING btree (lower(hostname))
+index | store_domains.store_domains_pkey | CREATE UNIQUE INDEX store_domains_pkey ON public.store_domains USING btree (id)
+index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (store_id, key)
+index | stores.stores_pkey | CREATE UNIQUE INDEX stores_pkey ON public.stores USING btree (id)
+index | stores.stores_slug_key | CREATE UNIQUE INDEX stores_slug_key ON public.stores USING btree (slug)
 index | suppliers.suppliers_pkey | CREATE UNIQUE INDEX suppliers_pkey ON public.suppliers USING btree (id)
-index | users.users_phone_key | CREATE UNIQUE INDEX users_phone_key ON public.users USING btree (phone)
+index | suppliers.suppliers_store_id_id_key | CREATE UNIQUE INDEX suppliers_store_id_id_key ON public.suppliers USING btree (store_id, id)
 index | users.users_pkey | CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+index | users.users_store_id_id_key | CREATE UNIQUE INDEX users_store_id_id_key ON public.users USING btree (store_id, id)
+index | users.users_store_phone_key | CREATE UNIQUE INDEX users_store_phone_key ON public.users USING btree (store_id, phone)
 index | variant_barcodes.idx_variant_barcodes_barcode | CREATE INDEX idx_variant_barcodes_barcode ON public.variant_barcodes USING btree (barcode)
 index | variant_barcodes.idx_variant_barcodes_single_primary | CREATE UNIQUE INDEX idx_variant_barcodes_single_primary ON public.variant_barcodes USING btree (variant_id) WHERE (is_primary = true)
 index | variant_barcodes.uq_variant_barcodes_variant_barcode | CREATE UNIQUE INDEX uq_variant_barcodes_variant_barcode ON public.variant_barcodes USING btree (variant_id, barcode)
@@ -3917,10 +4128,13 @@ policy | public.stocktakes.Stocktakes: staff draft update | PERMISSIVE | UPDATE 
 policy | public.stocktakes.Stocktakes: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.store_counters.StoreCounters: service_role all | PERMISSIVE | ALL | service_role | using true | check true
+policy | public.store_domains.StoreDomains: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_settings.Admin write store_settings | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users
   WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text))))
 policy | public.store_settings.Public read store_settings | PERMISSIVE | SELECT | public | using true
+policy | public.stores.Stores: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.suppliers.Suppliers: admin write | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.suppliers.Suppliers: staff insert | PERMISSIVE | INSERT | authenticated | check (EXISTS ( SELECT 1
    FROM public.users u
@@ -4015,7 +4229,10 @@ table | stocktake_lines | rls=true forced=false replica=d
 table | stocktake_opening_costs | rls=true forced=false replica=d
 table | stocktake_resolutions | rls=true forced=false replica=d
 table | stocktakes | rls=true forced=false replica=d
+table | store_counters | rls=true forced=false replica=d
+table | store_domains | rls=true forced=false replica=d
 table | store_settings | rls=true forced=false replica=d
+table | stores | rls=true forced=false replica=d
 table | suppliers | rls=true forced=false replica=d
 table | users | rls=true forced=false replica=d
 table | variant_barcodes | rls=true forced=false replica=d
@@ -4023,39 +4240,94 @@ table | variant_costs | rls=true forced=false replica=d
 table | variant_option_values | rls=true forced=false replica=d
 table | wishlists | rls=true forced=false replica=d
 trigger | auth.users.trg_new_user | CREATE TRIGGER trg_new_user AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user() enabled=O
+trigger | public.admin_inbox_seen.trg_admin_inbox_seen_guard_store_id | CREATE TRIGGER trg_admin_inbox_seen_guard_store_id BEFORE UPDATE ON public.admin_inbox_seen FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.audit_log.trg_audit_log_guard_store_id | CREATE TRIGGER trg_audit_log_guard_store_id BEFORE UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.banners.trg_banners_guard_store_id | CREATE TRIGGER trg_banners_guard_store_id BEFORE UPDATE ON public.banners FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.banners.trg_banners_updated_at | CREATE TRIGGER trg_banners_updated_at BEFORE UPDATE ON public.banners FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.brand_entries.trg_brand_entries_guard_store_id | CREATE TRIGGER trg_brand_entries_guard_store_id BEFORE UPDATE ON public.brand_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.brand_entries.trg_brand_entries_updated_at | CREATE TRIGGER trg_brand_entries_updated_at BEFORE UPDATE ON public.brand_entries FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.bundle_lines.trg_bundle_lines_guard_store_id | CREATE TRIGGER trg_bundle_lines_guard_store_id BEFORE UPDATE ON public.bundle_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.bundles.trg_bundles_guard_store_id | CREATE TRIGGER trg_bundles_guard_store_id BEFORE UPDATE ON public.bundles FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.cart_items.trg_cart_items_guard_store_id | CREATE TRIGGER trg_cart_items_guard_store_id BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.cart_items.trg_cart_updated_at | CREATE TRIGGER trg_cart_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.categories.trg_categories_guard_store_id | CREATE TRIGGER trg_categories_guard_store_id BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.category_translations.trg_category_translations_guard_store_id | CREATE TRIGGER trg_category_translations_guard_store_id BEFORE UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.comments.trg_comments_guard_store_id | CREATE TRIGGER trg_comments_guard_store_id BEFORE UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_sale_lines.trg_counter_sale_lines_guard_store_id | CREATE TRIGGER trg_counter_sale_lines_guard_store_id BEFORE UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_payments.counter_sale_payments_no_update_delete | CREATE TRIGGER counter_sale_payments_no_update_delete BEFORE DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_payments_immutable() enabled=O
+trigger | public.counter_sale_payments.trg_counter_sale_payments_guard_store_id | CREATE TRIGGER trg_counter_sale_payments_guard_store_id BEFORE UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_sum | CREATE CONSTRAINT TRIGGER trg_counter_sale_payments_sum AFTER INSERT OR DELETE OR UPDATE ON public.counter_sale_payments DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sale_payments_sum() enabled=O
+trigger | public.counter_sales.trg_counter_sales_guard_store_id | CREATE TRIGGER trg_counter_sales_guard_store_id BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sales.trg_counter_sales_has_payments | CREATE CONSTRAINT TRIGGER trg_counter_sales_has_payments AFTER INSERT OR UPDATE OF total_amount ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sales_has_payments() enabled=O
+trigger | public.coupon_usages.trg_coupon_usages_guard_store_id | CREATE TRIGGER trg_coupon_usages_guard_store_id BEFORE UPDATE ON public.coupon_usages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.coupons.trg_coupons_guard_store_id | CREATE TRIGGER trg_coupons_guard_store_id BEFORE UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.goods_receipt_costs.trg_goods_receipt_costs_guard_store_id | CREATE TRIGGER trg_goods_receipt_costs_guard_store_id BEFORE UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipt_line_costs.goods_receipt_line_costs_guard_draft | CREATE TRIGGER goods_receipt_line_costs_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
+trigger | public.goods_receipt_line_costs.trg_goods_receipt_line_costs_guard_store_id | CREATE TRIGGER trg_goods_receipt_line_costs_guard_store_id BEFORE UPDATE ON public.goods_receipt_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipt_lines.goods_receipt_lines_guard_draft | CREATE TRIGGER goods_receipt_lines_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
+trigger | public.goods_receipt_lines.trg_goods_receipt_lines_guard_store_id | CREATE TRIGGER trg_goods_receipt_lines_guard_store_id BEFORE UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipts.goods_receipts_guard_non_draft_delete | CREATE TRIGGER goods_receipts_guard_non_draft_delete BEFORE DELETE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
+trigger | public.goods_receipts.trg_goods_receipts_guard_store_id | CREATE TRIGGER trg_goods_receipts_guard_store_id BEFORE UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER trg_notifications_guard_store_id BEFORE UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_status_history.trg_order_status_history_guard_store_id | CREATE TRIGGER trg_order_status_history_guard_store_id BEFORE UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
+trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.orders.trg_orders_updated_at | CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.otp_requests.trg_otp_requests_guard_store_id | CREATE TRIGGER trg_otp_requests_guard_store_id BEFORE UPDATE ON public.otp_requests FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.page_translations.trg_page_translations_guard_store_id | CREATE TRIGGER trg_page_translations_guard_store_id BEFORE UPDATE ON public.page_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.page_translations.trg_page_translations_updated_at | CREATE TRIGGER trg_page_translations_updated_at BEFORE UPDATE ON public.page_translations FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.pages.trg_pages_guard_store_id | CREATE TRIGGER trg_pages_guard_store_id BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.pages.trg_pages_updated_at | CREATE TRIGGER trg_pages_updated_at BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.payment_methods.trg_payment_methods_guard_store_id | CREATE TRIGGER trg_payment_methods_guard_store_id BEFORE UPDATE ON public.payment_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_categories.trg_product_categories_guard_store_id | CREATE TRIGGER trg_product_categories_guard_store_id BEFORE UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_images.trg_product_images_guard_store_id | CREATE TRIGGER trg_product_images_guard_store_id BEFORE UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_option_types.trg_product_option_types_guard_store_id | CREATE TRIGGER trg_product_option_types_guard_store_id BEFORE UPDATE ON public.product_option_types FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_option_values.trg_product_option_values_guard_store_id | CREATE TRIGGER trg_product_option_values_guard_store_id BEFORE UPDATE ON public.product_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_specs.trg_product_specs_guard_store_id | CREATE TRIGGER trg_product_specs_guard_store_id BEFORE UPDATE ON public.product_specs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_translations.trg_product_search_vector | CREATE TRIGGER trg_product_search_vector AFTER INSERT OR UPDATE ON public.product_translations FOR EACH ROW EXECUTE FUNCTION public.update_product_search_vector() enabled=O
+trigger | public.product_translations.trg_product_translations_guard_store_id | CREATE TRIGGER trg_product_translations_guard_store_id BEFORE UPDATE ON public.product_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_translations.trg_product_translations_search_text | CREATE TRIGGER trg_product_translations_search_text AFTER INSERT OR UPDATE OF title ON public.product_translations FOR EACH ROW WHEN ((new.lang_code = 'az'::text)) EXECUTE FUNCTION public.fn_update_search_text() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand | CREATE TRIGGER product_variants_guard_on_hand BEFORE UPDATE OF on_hand ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_update() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand_insert | CREATE TRIGGER product_variants_guard_on_hand_insert BEFORE INSERT ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_insert() enabled=O
 trigger | public.product_variants.product_variants_guard_price | CREATE TRIGGER product_variants_guard_price BEFORE UPDATE OF price ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_staff_price_update() enabled=O
 trigger | public.product_variants.product_variants_guard_uom | CREATE TRIGGER product_variants_guard_uom BEFORE UPDATE OF unit_of_measure ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_uom_immutable() enabled=O
 trigger | public.product_variants.trg_guard_variant_track_stock | CREATE TRIGGER trg_guard_variant_track_stock BEFORE UPDATE OF track_stock ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_track_stock_change() enabled=O
+trigger | public.product_variants.trg_product_variants_guard_store_id | CREATE TRIGGER trg_product_variants_guard_store_id BEFORE UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.products.trg_products_guard_store_id | CREATE TRIGGER trg_products_guard_store_id BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products_search_text AFTER INSERT OR UPDATE OF slug, brand ON public.products FOR EACH ROW EXECUTE FUNCTION public.fn_update_search_text() enabled=O
 trigger | public.products.trg_products_updated_at | CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.reservations.trg_reservations_guard_store_id | CREATE TRIGGER trg_reservations_guard_store_id BEFORE UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.site_settings.trg_site_settings_guard_store_id | CREATE TRIGGER trg_site_settings_guard_store_id BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.site_settings.trg_site_settings_updated_at | CREATE TRIGGER trg_site_settings_updated_at BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.size_guides.trg_size_guides_guard_store_id | CREATE TRIGGER trg_size_guides_guard_store_id BEFORE UPDATE ON public.size_guides FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stock_movement_costs.trg_stock_movement_costs_guard_store_id | CREATE TRIGGER trg_stock_movement_costs_guard_store_id BEFORE UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stock_movements.stock_movements_before_insert | CREATE TRIGGER stock_movements_before_insert BEFORE INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_apply_stock_movement() enabled=O
 trigger | public.stock_movements.stock_movements_no_update_delete | CREATE TRIGGER stock_movements_no_update_delete BEFORE DELETE OR UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_stock_movements_immutable() enabled=O
+trigger | public.stock_movements.trg_stock_movements_guard_store_id | CREATE TRIGGER trg_stock_movements_guard_store_id BEFORE UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktake_line_snapshots.trg_stocktake_line_snapshots_guard_store_id | CREATE TRIGGER trg_stocktake_line_snapshots_guard_store_id BEFORE UPDATE ON public.stocktake_line_snapshots FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stocktake_lines.stocktake_lines_guard_draft | CREATE TRIGGER stocktake_lines_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
 trigger | public.stocktake_lines.trg_guard_stocktake_lines_track_stock | CREATE TRIGGER trg_guard_stocktake_lines_track_stock BEFORE INSERT ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_stocktake_lines_track_stock() enabled=O
 trigger | public.stocktake_lines.trg_stocktake_lines_capture_snapshot | CREATE TRIGGER trg_stocktake_lines_capture_snapshot AFTER INSERT ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_capture_stocktake_line_snapshot() enabled=O
+trigger | public.stocktake_lines.trg_stocktake_lines_guard_store_id | CREATE TRIGGER trg_stocktake_lines_guard_store_id BEFORE UPDATE ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktake_opening_costs.trg_stocktake_opening_costs_guard_store_id | CREATE TRIGGER trg_stocktake_opening_costs_guard_store_id BEFORE UPDATE ON public.stocktake_opening_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktake_resolutions.trg_stocktake_resolutions_guard_store_id | CREATE TRIGGER trg_stocktake_resolutions_guard_store_id BEFORE UPDATE ON public.stocktake_resolutions FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stocktakes.stocktakes_guard_non_draft_delete | CREATE TRIGGER stocktakes_guard_non_draft_delete BEFORE DELETE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
+trigger | public.stocktakes.trg_stocktakes_guard_store_id | CREATE TRIGGER trg_stocktakes_guard_store_id BEFORE UPDATE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_counters.trg_store_counters_guard_store_id | CREATE TRIGGER trg_store_counters_guard_store_id BEFORE UPDATE ON public.store_counters FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_domains.trg_store_domains_guard_store_id | CREATE TRIGGER trg_store_domains_guard_store_id BEFORE UPDATE ON public.store_domains FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_settings.trg_store_settings_guard_store_id | CREATE TRIGGER trg_store_settings_guard_store_id BEFORE UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.suppliers.trg_suppliers_guard_store_id | CREATE TRIGGER trg_suppliers_guard_store_id BEFORE UPDATE ON public.suppliers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.users.trg_users_guard_store_id | CREATE TRIGGER trg_users_guard_store_id BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.users.trg_users_keep_one_admin | CREATE TRIGGER trg_users_keep_one_admin AFTER DELETE OR UPDATE OF role ON public.users FOR EACH ROW WHEN ((old.role = 'admin'::text)) EXECUTE FUNCTION public.ensure_an_admin_remains() enabled=O
 trigger | public.users.trg_users_refuse_truncate | CREATE TRIGGER trg_users_refuse_truncate BEFORE TRUNCATE ON public.users FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_users_truncate() enabled=O
 trigger | public.users.trg_users_role_immutable | CREATE TRIGGER trg_users_role_immutable BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.enforce_role_immutability() enabled=O
 trigger | public.users.trg_users_updated_at | CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.variant_barcodes.trg_variant_barcodes_guard_store_id | CREATE TRIGGER trg_variant_barcodes_guard_store_id BEFORE UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.variant_costs.trg_variant_costs_guard_store_id | CREATE TRIGGER trg_variant_costs_guard_store_id BEFORE UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.variant_option_values.trg_variant_option_values_guard_store_id | CREATE TRIGGER trg_variant_option_values_guard_store_id BEFORE UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.wishlists.trg_wishlists_guard_store_id | CREATE TRIGGER trg_wishlists_guard_store_id BEFORE UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 view | product_variant_availability | no options
  SELECT pv.id AS variant_id,
     pv.product_id,
