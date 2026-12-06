@@ -4,7 +4,7 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-13 files. The subject column is the file's own first sentence, so a
+14 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -21,4 +21,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-s3a-audit.md`](reproducible-database-s3a-audit.md) | Audit: phase/reproducible-database (slice S3a) | Spec: `docs/tasks/reproducible-database.md` Reviewed: 0533ee3 Date: 2026-11-30 leaves out a column the admin panel uses, two checker changes hide real violation | 14 KB |
 | [`reproducible-database-seed-notes.md`](reproducible-database-seed-notes.md) | Reproducible database: seed variants — notes | Implementation notes for S3a: seeding product variants and initial inventory through the stock ledger in `scripts/seed-test-data.ts`. | 14 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
+| [`stock-settings-row-notes.md`](stock-settings-row-notes.md) | stock-settings-row notes | Branch `fix/stock-settings-row`, stacked on `phase/reproducible-database` (PR #51). | 3 KB |
 | [`test-deploy-config-notes.md`](test-deploy-config-notes.md) | test-deploy-config notes (2026-12-04) | Branch `chore/test-deploy-config`, from `origin/main`. | 3 KB |
