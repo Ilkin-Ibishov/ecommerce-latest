@@ -12,6 +12,7 @@
  * Feature: super-admin-platform
  * Requirements: 9.4, 9.5, 2.3
  */
+import { storeCredentialFor } from "../lib/platform/store-credential";
 import { Router, type IRouter } from "express";
 import type { Request, Response } from "express";
 import { z } from "zod";
@@ -67,7 +68,7 @@ router.get(
       // An unknown store id never matches, so verifyStoreCredential answers 403.
       if (known) expectedStoreId = headerStoreId;
     }
-    const expectedSecret = process.env.STORE_PLATFORM_SECRET ?? "";
+    const expectedSecret = expectedStoreId ? storeCredentialFor(expectedStoreId) : "";
 
     const result = verifyStoreCredential({
       headerStoreId,

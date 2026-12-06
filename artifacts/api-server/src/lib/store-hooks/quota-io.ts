@@ -11,6 +11,7 @@
 import { getAdminSupabase } from "../supabase";
 import { createStoreDb } from "../store-db";
 import { logger } from "../logger";
+import { storeCredentialFor } from "../platform/store-credential";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -46,8 +47,8 @@ function getPlatformQuotaUrl(): string {
 /**
  * Read the store's own credential from env (used to authenticate to the CP).
  */
-function getStoreSecret(): string {
-  return process.env.STORE_PLATFORM_SECRET ?? "";
+function getStoreSecret(storeId: string): string {
+  return storeCredentialFor(storeId);
 }
 
 /**
@@ -74,7 +75,7 @@ export async function fetchQuotaLimits(storeId: string): Promise<QuotaLimits> {
     return limitsCache?.limits ?? null;
   }
 
-  const secret = getStoreSecret();
+  const secret = getStoreSecret(storeId);
   if (!storeId || !secret) {
     return limitsCache?.limits ?? null;
   }

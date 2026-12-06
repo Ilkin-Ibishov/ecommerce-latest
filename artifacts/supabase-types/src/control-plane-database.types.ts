@@ -43,6 +43,7 @@ export type ControlPlaneDatabase = {
           grace_period_days: number | null;
           suspended_at: string | null;
           status_before_suspend: string | null;
+          shared_store_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -63,6 +64,7 @@ export type ControlPlaneDatabase = {
           grace_period_days?: number | null;
           suspended_at?: string | null;
           status_before_suspend?: string | null;
+          shared_store_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -83,6 +85,7 @@ export type ControlPlaneDatabase = {
           grace_period_days?: number | null;
           suspended_at?: string | null;
           status_before_suspend?: string | null;
+          shared_store_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };

@@ -12,6 +12,7 @@
  * Feature: super-admin-platform
  * Requirements: 3.3, 3.4, 5.5, 7.1, 7.3, 7.4, 7.5, 7.6, 7.8, 8.8
  */
+import { deriveStoreCredential } from "../../lib/platform/store-credential";
 import { Router, type IRouter } from "express";
 import { timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
@@ -19,6 +20,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { getStoreFeed, validateMarkRead } from "../../lib/notifications/feed";
 
 const router: IRouter = Router();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // ---------------------------------------------------------------------------
 // Per_Store_Credential verification (constant-time)
@@ -78,9 +80,10 @@ async function verifyStoreCredential(
   const cp = getControlPlaneSupabase();
   const { data: store, error } = await cp
     .from("stores")
-    .select("id, per_store_credential_hash, platform_status")
-    .eq("id", storeId)
-    .single();
+    .select("id, per_store_credential_hash, platform_status, shared_store_id")
+    .or(UUID.test(storeId) ? `id.eq.${storeId},shared_store_id.eq.${storeId}` : "id.is.null")
+    .limit(1)
+    .maybeSingle();
 
   if (error || !store) {
     // Store not found or DB error — return 403 (don't reveal whether store exists)
@@ -89,7 +92,10 @@ async function verifyStoreCredential(
   }
 
   // Constant-time compare the provided bearer against the stored credential hash
-  if (!safeCompare(bearerSecret, store.per_store_credential_hash)) {
+  // Shared stores (shared_store_id set) authenticate with the derived credential; one-instance rows with the stored one.
+  const derived = store.shared_store_id === storeId ? deriveStoreCredential(storeId) : null;
+  const ok = derived ? safeCompare(bearerSecret, derived) : safeCompare(bearerSecret, store.per_store_credential_hash);
+  if (!ok) {
     res.status(403).json({ error: "Forbidden" });
     return null;
   }

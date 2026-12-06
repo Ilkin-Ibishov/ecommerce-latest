@@ -26,6 +26,7 @@ import {
 } from "../../lib/platform/subscription";
 import { canAssignPlan, type PlanRecord } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { syncSharedStoreStatus } from "../../lib/platform/shared-status";
 
 // ---------------------------------------------------------------------------
 // Zod schemas
@@ -188,6 +189,8 @@ router.post(
       return;
     }
 
+    await syncSharedStoreStatus(storeId, result.newStatus);
+
     // Audit the status change (R5.8)
     writePlatformAudit({
       actorId: req.superAdmin!.userId,
@@ -265,6 +268,8 @@ router.post(
       res.status(500).json({ error: "Internal server error" });
       return;
     }
+
+    await syncSharedStoreStatus(storeId, result.newStatus);
 
     // Audit the status change (R3.6)
     writePlatformAudit({
@@ -344,6 +349,8 @@ router.post(
       return;
     }
 
+    await syncSharedStoreStatus(storeId, result.newStatus);
+
     // Audit the status change (R3.6)
     writePlatformAudit({
       actorId: req.superAdmin!.userId,
@@ -410,6 +417,8 @@ router.post(
       res.status(500).json({ error: "Internal server error" });
       return;
     }
+
+    await syncSharedStoreStatus(storeId, result.newStatus);
 
     // Audit the status change (R5.8)
     writePlatformAudit({
