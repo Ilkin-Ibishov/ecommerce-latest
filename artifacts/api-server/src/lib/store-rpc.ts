@@ -34,15 +34,15 @@ const STORE_AWARE: Record<string, boolean> = {
   consume_otp_attempt: true,
   request_otp_code: true,
   find_auth_user_id_by_email: true,
-  // Report and lookup functions still read all stores under the service role (DB thread ships filtered versions).
+  // Still reads all stores under the service role; the auth thread owns it, first store only.
   find_auth_user_by_phone: false,
-  get_dashboard_summary: false,
-  get_dead_stock_signals: false,
-  get_low_stock_signals: false,
-  get_margin_report: false,
-  get_reorder_suggestions: false,
-  get_store_metrics_orders: false,
-  search_products: false,
+  get_dashboard_summary: true,
+  get_dead_stock_signals: true,
+  get_low_stock_signals: true,
+  get_margin_report: true,
+  get_reorder_suggestions: true,
+  get_store_metrics_orders: true,
+  search_products: true,
 };
 
 export class RpcNotStoreAwareError extends Error {
