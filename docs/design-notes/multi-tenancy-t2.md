@@ -86,6 +86,16 @@ Consequences for later steps: the column DEFAULT swap to `current_store_id()` wo
 sent; reports (SECURITY INVOKER) bypass RLS under service role, so PR 7 reads tenant tables through `tenant.*` filtered views.
 `reservations_view` gains `store_id` as its last column.
 
+## 12. Activation (PR 8)
+The API now sends `x-store-id` on every service-role request (T3 done, route matrix green). Therefore: (a) the `store_id` default
+becomes `default_store_id()` = the request's store; with no store it is NULL and NOT NULL refuses the write. Direct database sessions
+with no JWT context at all (migrations, SQL Editor, pgTAP) still fall back to the first store, so tooling keeps working;
+PostgREST traffic can never land in the first store by accident. (b) The seven report RPCs and `search_products` read only the
+request's store: reports are owned by `store_api` and run SECURITY DEFINER, so RLS applies to their bodies; `search_products` got an
+explicit store filter. A service-role call without the header now returns nothing. (c) `is_admin()` is **not** dropped: the
+restrictive `store_isolation` policies already confine every policy that calls it to the caller's own store, so it behaves as
+"admin of my store"; replacing it would only churn 21 policies. `find_auth_user_by_phone` stays with the auth thread.
+
 ## Blocked / Assumptions / Not verified
 - Blocked: none.
 - Assumptions: `users.role = 'admin'` is the only admin level the policies need (matches `is_admin()`); the API mints

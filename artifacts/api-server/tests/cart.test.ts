@@ -8,7 +8,8 @@ const TEST_PHONE = "+994501234002";
 
 const admin = createClient(
   process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
+  process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } } }
 );
 
 describe("Cart Integration Tests", () => {

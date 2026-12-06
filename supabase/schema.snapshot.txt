@@ -2,7 +2,7 @@
 bucket | product-images | product-images | t | 10485760
 bucket | site-assets | site-assets | t | 5242880
 column | admin_inbox_seen.seen_at | timestamp with time zone not null
-column | admin_inbox_seen.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | admin_inbox_seen.store_id | uuid not null default public.default_store_id()
 column | admin_inbox_seen.user_id | uuid not null
 column | audit_log.action | text not null
 column | audit_log.actor_id | uuid
@@ -11,7 +11,7 @@ column | audit_log.created_at | timestamp with time zone not null default now()
 column | audit_log.entity | text not null
 column | audit_log.entity_id | uuid
 column | audit_log.id | uuid not null default gen_random_uuid()
-column | audit_log.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | audit_log.store_id | uuid not null default public.default_store_id()
 column | banners.active | boolean not null default true
 column | banners.created_at | timestamp with time zone not null default now()
 column | banners.cta_text | text
@@ -19,7 +19,7 @@ column | banners.cta_url | text
 column | banners.id | uuid not null default gen_random_uuid()
 column | banners.image_url | text
 column | banners.sort_order | integer not null default 0
-column | banners.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | banners.store_id | uuid not null default public.default_store_id()
 column | banners.subtitle | text
 column | banners.title | text not null
 column | banners.updated_at | timestamp with time zone not null default now()
@@ -29,11 +29,11 @@ column | brand_entries.is_active | boolean not null default true
 column | brand_entries.logo_url | text not null
 column | brand_entries.name | text not null
 column | brand_entries.sort_order | integer not null default 0
-column | brand_entries.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | brand_entries.store_id | uuid not null default public.default_store_id()
 column | brand_entries.updated_at | timestamp with time zone not null default now()
 column | bundle_lines.bundle_id | uuid not null
 column | bundle_lines.quantity | integer not null
-column | bundle_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | bundle_lines.store_id | uuid not null default public.default_store_id()
 column | bundle_lines.variant_id | uuid not null
 column | bundles.bundle_price | numeric(10,2)
 column | bundles.created_at | timestamp with time zone not null default now()
@@ -41,14 +41,14 @@ column | bundles.created_by | uuid not null
 column | bundles.id | uuid not null default gen_random_uuid()
 column | bundles.is_active | boolean not null default true
 column | bundles.name | text not null
-column | bundles.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | bundles.store_id | uuid not null default public.default_store_id()
 column | bundles.updated_at | timestamp with time zone not null default now()
 column | cart_items.created_at | timestamp with time zone not null default now()
 column | cart_items.id | uuid not null default gen_random_uuid()
 column | cart_items.product_id | uuid not null
 column | cart_items.quantity | integer not null default 1
 column | cart_items.session_id | text
-column | cart_items.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | cart_items.store_id | uuid not null default public.default_store_id()
 column | cart_items.updated_at | timestamp with time zone not null default now()
 column | cart_items.user_id | uuid
 column | cart_items.variant_id | uuid
@@ -57,11 +57,11 @@ column | categories.icon_url | text
 column | categories.id | uuid not null default gen_random_uuid()
 column | categories.parent_id | uuid
 column | categories.slug | text not null
-column | categories.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | categories.store_id | uuid not null default public.default_store_id()
 column | category_translations.category_id | uuid not null
 column | category_translations.id | uuid not null default gen_random_uuid()
 column | category_translations.lang_code | text not null
-column | category_translations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | category_translations.store_id | uuid not null default public.default_store_id()
 column | category_translations.title | text not null
 column | comments.approved | boolean not null default false
 column | comments.content | text not null
@@ -69,7 +69,7 @@ column | comments.created_at | timestamp with time zone not null default now()
 column | comments.id | uuid not null default gen_random_uuid()
 column | comments.product_id | uuid not null
 column | comments.rating | integer
-column | comments.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | comments.store_id | uuid not null default public.default_store_id()
 column | comments.user_id | uuid not null
 column | counter_sale_lines.bundle_id | uuid
 column | counter_sale_lines.charged_unit_price | numeric(10,2) not null
@@ -81,13 +81,13 @@ column | counter_sale_lines.price_mismatch | boolean not null default false
 column | counter_sale_lines.quantity | integer not null
 column | counter_sale_lines.reservation_override | boolean not null default false
 column | counter_sale_lines.sale_id | uuid not null
-column | counter_sale_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | counter_sale_lines.store_id | uuid not null default public.default_store_id()
 column | counter_sale_lines.variant_id | uuid not null
 column | counter_sale_payments.amount | numeric(12,2) not null
 column | counter_sale_payments.created_at | timestamp with time zone not null default now()
 column | counter_sale_payments.method | text not null
 column | counter_sale_payments.sale_id | uuid not null
-column | counter_sale_payments.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | counter_sale_payments.store_id | uuid not null default public.default_store_id()
 column | counter_sales.bundle_discount | numeric(12,2) not null default 0
 column | counter_sales.cashier_id | uuid not null
 column | counter_sales.created_at | timestamp with time zone not null default now()
@@ -105,7 +105,7 @@ column | counter_sales.resolved_by | uuid
 column | counter_sales.sale_number | bigint not null default nextval('public.counter_sale_number_seq'::regclass)
 column | counter_sales.sold_at | timestamp with time zone not null
 column | counter_sales.status | text not null
-column | counter_sales.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | counter_sales.store_id | uuid not null default public.default_store_id()
 column | counter_sales.total_amount | numeric(12,2) not null
 column | counter_sales.total_mismatch | boolean not null default false
 column | counter_sales.void_reason | text
@@ -115,7 +115,7 @@ column | coupon_usages.coupon_id | uuid not null
 column | coupon_usages.created_at | timestamp with time zone not null default now()
 column | coupon_usages.id | uuid not null default gen_random_uuid()
 column | coupon_usages.order_id | uuid not null
-column | coupon_usages.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | coupon_usages.store_id | uuid not null default public.default_store_id()
 column | coupon_usages.user_id | uuid not null
 column | coupons.code | text not null
 column | coupons.created_at | timestamp with time zone not null default now()
@@ -131,22 +131,22 @@ column | coupons.min_order_amount | numeric(10,2)
 column | coupons.scope | text not null default 'global'::text
 column | coupons.scope_ids | uuid[]
 column | coupons.starts_at | timestamp with time zone
-column | coupons.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | coupons.store_id | uuid not null default public.default_store_id()
 column | coupons.used_count | integer not null default 0
 column | goods_receipt_costs.additional_costs | numeric(10,2)
 column | goods_receipt_costs.created_at | timestamp with time zone not null default now()
 column | goods_receipt_costs.receipt_id | uuid not null
-column | goods_receipt_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | goods_receipt_costs.store_id | uuid not null default public.default_store_id()
 column | goods_receipt_line_costs.created_at | timestamp with time zone not null default now()
 column | goods_receipt_line_costs.line_id | uuid not null
-column | goods_receipt_line_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | goods_receipt_line_costs.store_id | uuid not null default public.default_store_id()
 column | goods_receipt_line_costs.unit_cost | numeric(10,2) not null
 column | goods_receipt_lines.created_at | timestamp with time zone not null default now()
 column | goods_receipt_lines.id | uuid not null default gen_random_uuid()
 column | goods_receipt_lines.quantity | numeric(12,3) not null
 column | goods_receipt_lines.receipt_id | uuid not null
 column | goods_receipt_lines.sort_order | integer not null default 0
-column | goods_receipt_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | goods_receipt_lines.store_id | uuid not null default public.default_store_id()
 column | goods_receipt_lines.variant_id | uuid not null
 column | goods_receipts.created_at | timestamp with time zone not null default now()
 column | goods_receipts.created_by | uuid
@@ -158,7 +158,7 @@ column | goods_receipts.posting_date | timestamp with time zone not null default
 column | goods_receipts.receipt_number | text not null
 column | goods_receipts.reference_note | text
 column | goods_receipts.status | text not null default 'draft'::text
-column | goods_receipts.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | goods_receipts.store_id | uuid not null default public.default_store_id()
 column | goods_receipts.supplier_id | uuid
 column | goods_receipts.transaction_id | uuid
 column | goods_receipts.updated_at | timestamp with time zone not null default now()
@@ -185,12 +185,12 @@ column | notifications.payload | jsonb not null default '{}'::jsonb
 column | notifications.recipient | text not null
 column | notifications.sent_at | timestamp with time zone
 column | notifications.status | text not null default 'pending'::text
-column | notifications.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | notifications.store_id | uuid not null default public.default_store_id()
 column | notifications.type | text not null
 column | notifications.user_id | uuid
 column | order_admin_notes.notes | text not null
 column | order_admin_notes.order_id | uuid not null
-column | order_admin_notes.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | order_admin_notes.store_id | uuid not null default public.default_store_id()
 column | order_admin_notes.updated_at | timestamp with time zone not null default now()
 column | order_items.id | uuid not null default gen_random_uuid()
 column | order_items.line_total | numeric(10,2) not null
@@ -200,7 +200,7 @@ column | order_items.product_price_snapshot | numeric(10,2) not null
 column | order_items.product_title_snapshot | text not null
 column | order_items.quantity | integer not null
 column | order_items.sku_snapshot | text
-column | order_items.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | order_items.store_id | uuid not null default public.default_store_id()
 column | order_items.variant_id | uuid
 column | order_items.variant_title_snapshot | text
 column | order_status_history.changed_at | timestamp with time zone not null default now()
@@ -209,7 +209,7 @@ column | order_status_history.id | uuid not null default gen_random_uuid()
 column | order_status_history.new_status | text not null
 column | order_status_history.old_status | text
 column | order_status_history.order_id | uuid not null
-column | order_status_history.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | order_status_history.store_id | uuid not null default public.default_store_id()
 column | orders.coupon_id | uuid
 column | orders.created_at | timestamp with time zone not null default now()
 column | orders.customer_name | text not null
@@ -220,7 +220,7 @@ column | orders.discount_azn | numeric(10,2) not null default 0
 column | orders.id | uuid not null default gen_random_uuid()
 column | orders.notes | text
 column | orders.status | public.order_status not null default 'pending'::public.order_status
-column | orders.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | orders.store_id | uuid not null default public.default_store_id()
 column | orders.subtotal_azn | numeric(10,2) not null
 column | orders.total_azn | numeric(10,2) not null
 column | orders.updated_at | timestamp with time zone not null default now()
@@ -231,7 +231,7 @@ column | otp_requests.created_at | timestamp with time zone not null default now
 column | otp_requests.expires_at | timestamp with time zone not null default (now() + '00:10:00'::interval)
 column | otp_requests.id | uuid not null default gen_random_uuid()
 column | otp_requests.phone | text not null
-column | otp_requests.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | otp_requests.store_id | uuid not null default public.default_store_id()
 column | page_translations.content | text not null default ''::text
 column | page_translations.created_at | timestamp with time zone not null default now()
 column | page_translations.id | uuid not null default gen_random_uuid()
@@ -239,7 +239,7 @@ column | page_translations.locale | character varying(2) not null
 column | page_translations.meta_description | character varying(500)
 column | page_translations.meta_title | character varying(160)
 column | page_translations.page_id | uuid not null
-column | page_translations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | page_translations.store_id | uuid not null default public.default_store_id()
 column | page_translations.title | character varying(200) not null
 column | page_translations.updated_at | timestamp with time zone not null default now()
 column | pages.created_at | timestamp with time zone not null default now()
@@ -250,43 +250,43 @@ column | pages.show_in_footer | boolean not null default false
 column | pages.show_in_header | boolean not null default false
 column | pages.slug | character varying(100) not null
 column | pages.sort_order | integer not null default 0
-column | pages.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | pages.store_id | uuid not null default public.default_store_id()
 column | pages.updated_at | timestamp with time zone not null default now()
 column | payment_methods.active | boolean not null default true
 column | payment_methods.code | text not null
 column | payment_methods.label | text not null
-column | payment_methods.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | payment_methods.store_id | uuid not null default public.default_store_id()
 column | product_categories.category_id | uuid not null
 column | product_categories.product_id | uuid not null
-column | product_categories.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | product_categories.store_id | uuid not null default public.default_store_id()
 column | product_images.alt_text | text
 column | product_images.id | uuid not null default gen_random_uuid()
 column | product_images.product_id | uuid not null
 column | product_images.sort_order | integer not null default 0
 column | product_images.source | text not null default 'paste'::text
-column | product_images.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | product_images.store_id | uuid not null default public.default_store_id()
 column | product_images.url | text not null
 column | product_option_types.id | uuid not null default gen_random_uuid()
 column | product_option_types.name | text not null
 column | product_option_types.product_id | uuid not null
 column | product_option_types.sort_order | integer not null default 0
-column | product_option_types.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | product_option_types.store_id | uuid not null default public.default_store_id()
 column | product_option_values.id | uuid not null default gen_random_uuid()
 column | product_option_values.option_type_id | uuid not null
 column | product_option_values.sort_order | integer not null default 0
-column | product_option_values.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | product_option_values.store_id | uuid not null default public.default_store_id()
 column | product_option_values.value | text not null
 column | product_specs.id | uuid not null default gen_random_uuid()
 column | product_specs.product_id | uuid not null
 column | product_specs.sort_order | integer not null default 0
 column | product_specs.spec_key | text not null
 column | product_specs.spec_value | text not null
-column | product_specs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | product_specs.store_id | uuid not null default public.default_store_id()
 column | product_translations.description | text
 column | product_translations.id | uuid not null default gen_random_uuid()
 column | product_translations.lang_code | text not null
 column | product_translations.product_id | uuid not null
-column | product_translations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | product_translations.store_id | uuid not null default public.default_store_id()
 column | product_translations.title | text not null
 column | product_variants.barcode | text
 column | product_variants.created_at | timestamp with time zone not null default now()
@@ -298,7 +298,7 @@ column | product_variants.price | numeric(10,2) not null
 column | product_variants.product_id | uuid not null
 column | product_variants.sku | text
 column | product_variants.sort_order | integer not null default 0
-column | product_variants.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | product_variants.store_id | uuid not null default public.default_store_id()
 column | product_variants.track_stock | boolean not null default true
 column | product_variants.unit_of_measure | text not null default 'pcs'::text
 column | product_variants.updated_at | timestamp with time zone not null default now()
@@ -316,7 +316,7 @@ column | products.sku | text
 column | products.slug | text not null
 column | products.sort_order | integer not null default 0
 column | products.stock | integer not null default 0
-column | products.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | products.store_id | uuid not null default public.default_store_id()
 column | products.updated_at | timestamp with time zone not null default now()
 column | reservations.agreed_price | numeric(10,2) not null
 column | reservations.created_at | timestamp with time zone not null default now()
@@ -336,7 +336,7 @@ column | reservations.released_at | timestamp with time zone
 column | reservations.released_by | uuid
 column | reservations.reservation_number | text not null
 column | reservations.status | text not null default 'active'::text
-column | reservations.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | reservations.store_id | uuid not null default public.default_store_id()
 column | reservations.updated_at | timestamp with time zone not null default now()
 column | reservations.variant_id | uuid not null
 column | site_settings.allow_negative_stock | boolean not null default false
@@ -350,7 +350,7 @@ column | site_settings.footer_text | jsonb not null default '{"az": "", "en": ""
 column | site_settings.free_delivery_threshold_azn | numeric(10,2)
 column | site_settings.id | uuid not null default gen_random_uuid()
 column | site_settings.logo_url | text
-column | site_settings.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | site_settings.store_id | uuid not null default public.default_store_id()
 column | site_settings.store_name | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
 column | site_settings.updated_at | timestamp with time zone not null default now()
 column | site_settings.working_hours | jsonb not null default '{"az": "", "en": "", "ru": ""}'::jsonb
@@ -360,7 +360,7 @@ column | size_guides.headers | jsonb not null default '[]'::jsonb
 column | size_guides.id | uuid not null default gen_random_uuid()
 column | size_guides.measurement_unit | text not null default 'cm'::text
 column | size_guides.rows | jsonb not null default '[]'::jsonb
-column | size_guides.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | size_guides.store_id | uuid not null default public.default_store_id()
 column | size_guides.updated_at | timestamp with time zone not null default now()
 column | stock_movement_costs.computed_at | timestamp with time zone not null default now()
 column | stock_movement_costs.created_at | timestamp with time zone not null
@@ -371,7 +371,7 @@ column | stock_movement_costs.quantity_delta | numeric(12,3) not null
 column | stock_movement_costs.running_avg_cost | numeric(10,4) not null
 column | stock_movement_costs.running_cost_basis_qty | numeric(12,3) not null
 column | stock_movement_costs.running_quantity | numeric(12,3) not null
-column | stock_movement_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | stock_movement_costs.store_id | uuid not null default public.default_store_id()
 column | stock_movement_costs.total_cost | numeric(12,2) not null
 column | stock_movement_costs.unit_cost | numeric(10,2) not null
 column | stock_movement_costs.variant_id | uuid not null
@@ -387,26 +387,26 @@ column | stock_movements.quantity_delta | numeric(12,3) not null
 column | stock_movements.reason | public.stock_movement_reason not null
 column | stock_movements.reference_id | text
 column | stock_movements.reference_type | text
-column | stock_movements.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | stock_movements.store_id | uuid not null default public.default_store_id()
 column | stock_movements.transaction_id | uuid
 column | stock_movements.variant_id | uuid not null
 column | stocktake_line_snapshots.captured_at | timestamp with time zone not null default now()
 column | stocktake_line_snapshots.line_id | uuid not null
 column | stocktake_line_snapshots.snapshot_on_hand | numeric(12,3) not null
-column | stocktake_line_snapshots.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | stocktake_line_snapshots.store_id | uuid not null default public.default_store_id()
 column | stocktake_lines.counted_quantity | numeric(12,3) not null
 column | stocktake_lines.counter_id | uuid not null
 column | stocktake_lines.created_at | timestamp with time zone not null default now()
 column | stocktake_lines.id | uuid not null default gen_random_uuid()
 column | stocktake_lines.location_note | text
 column | stocktake_lines.stocktake_id | uuid not null
-column | stocktake_lines.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | stocktake_lines.store_id | uuid not null default public.default_store_id()
 column | stocktake_lines.updated_at | timestamp with time zone not null default now()
 column | stocktake_lines.variant_id | uuid not null
 column | stocktake_opening_costs.created_at | timestamp with time zone not null default now()
 column | stocktake_opening_costs.opening_unit_cost | numeric(10,2) not null
 column | stocktake_opening_costs.stocktake_id | uuid not null
-column | stocktake_opening_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | stocktake_opening_costs.store_id | uuid not null default public.default_store_id()
 column | stocktake_opening_costs.variant_id | uuid not null
 column | stocktake_resolutions.chosen_line_id | uuid
 column | stocktake_resolutions.resolution_type | text not null
@@ -416,7 +416,7 @@ column | stocktake_resolutions.resolved_latest_line_at | timestamp with time zon
 column | stocktake_resolutions.resolved_line_count | integer not null default 0
 column | stocktake_resolutions.resolved_quantity | numeric(12,3) not null
 column | stocktake_resolutions.stocktake_id | uuid not null
-column | stocktake_resolutions.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | stocktake_resolutions.store_id | uuid not null default public.default_store_id()
 column | stocktake_resolutions.variant_id | uuid not null
 column | stocktakes.created_at | timestamp with time zone not null default now()
 column | stocktakes.created_by | uuid
@@ -428,7 +428,7 @@ column | stocktakes.posted_by | uuid
 column | stocktakes.posting_date | timestamp with time zone
 column | stocktakes.status | text not null default 'draft'::text
 column | stocktakes.stocktake_number | text not null default ('ST-'::text || (nextval('public.stocktake_number_seq'::regclass))::text)
-column | stocktakes.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | stocktakes.store_id | uuid not null default public.default_store_id()
 column | stocktakes.title | text not null
 column | stocktakes.transaction_id | uuid
 column | stocktakes.updated_at | timestamp with time zone not null default now()
@@ -444,7 +444,7 @@ column | store_domains.verified_at | timestamp with time zone
 column | store_domains.verify_token | text
 column | store_settings.description | text
 column | store_settings.key | text not null
-column | store_settings.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | store_settings.store_id | uuid not null default public.default_store_id()
 column | store_settings.updated_at | timestamp with time zone default now()
 column | store_settings.value | text not null
 column | store_signups.created_at | timestamp with time zone not null default now()
@@ -463,7 +463,7 @@ column | suppliers.id | uuid not null default gen_random_uuid()
 column | suppliers.is_active | boolean not null default true
 column | suppliers.name | text not null
 column | suppliers.notes | text
-column | suppliers.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | suppliers.store_id | uuid not null default public.default_store_id()
 column | suppliers.updated_at | timestamp with time zone not null default now()
 column | users.created_at | timestamp with time zone not null default now()
 column | users.default_address | text
@@ -472,7 +472,7 @@ column | users.full_name | text
 column | users.id | uuid not null
 column | users.phone | text
 column | users.role | text not null default 'customer'::text
-column | users.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | users.store_id | uuid not null default public.default_store_id()
 column | users.updated_at | timestamp with time zone not null default now()
 column | variant_barcodes.barcode | text not null
 column | variant_barcodes.created_at | timestamp with time zone not null default now()
@@ -481,20 +481,20 @@ column | variant_barcodes.is_primary | boolean not null default true
 column | variant_barcodes.pack_quantity | numeric(12,3) not null default 1
 column | variant_barcodes.pack_unit | text not null default 'pcs'::text
 column | variant_barcodes.source | text not null default 'manufacturer'::text
-column | variant_barcodes.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | variant_barcodes.store_id | uuid not null default public.default_store_id()
 column | variant_barcodes.variant_id | uuid not null
 column | variant_costs.cost_price | numeric(10,2) not null default 0
 column | variant_costs.opening_cost | numeric(10,2)
-column | variant_costs.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | variant_costs.store_id | uuid not null default public.default_store_id()
 column | variant_costs.updated_at | timestamp with time zone not null default now()
 column | variant_costs.variant_id | uuid not null
 column | variant_option_values.option_value_id | uuid not null
-column | variant_option_values.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | variant_option_values.store_id | uuid not null default public.default_store_id()
 column | variant_option_values.variant_id | uuid not null
 column | wishlists.created_at | timestamp with time zone not null default now()
 column | wishlists.id | uuid not null default gen_random_uuid()
 column | wishlists.product_id | uuid not null
-column | wishlists.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
+column | wishlists.store_id | uuid not null default public.default_store_id()
 column | wishlists.user_id | uuid not null
 constraint | admin_inbox_seen.admin_inbox_seen_pkey | PRIMARY KEY (user_id)
 constraint | admin_inbox_seen.admin_inbox_seen_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
@@ -1641,6 +1641,19 @@ BEGIN
 END;
 $function$
 
+function | default_store_id() | CREATE OR REPLACE FUNCTION public.default_store_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select coalesce(
+    public.current_store_id(),
+    case when nullif(current_setting('request.jwt.claims', true), '') is null
+      then '00000000-0000-4000-8000-000000000001'::uuid end
+  )
+$function$
+
 function | enforce_role_immutability() | CREATE OR REPLACE FUNCTION public.enforce_role_immutability()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1817,7 +1830,7 @@ $function$
 function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | CREATE OR REPLACE FUNCTION public.get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text DEFAULT 'Asia/Baku'::text)
  RETURNS jsonb
  LANGUAGE sql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
   WITH current_orders AS (
@@ -1986,6 +1999,7 @@ $function$
 function | get_dead_stock_signals(p_days integer) | CREATE OR REPLACE FUNCTION public.get_dead_stock_signals(p_days integer DEFAULT 90)
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, on_hand numeric, days_since_last_sale integer, days_since_first_receipt integer, unit_cost numeric, capital_tied_up numeric)
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -2067,6 +2081,7 @@ $function$
 function | get_low_stock_signals(p_search text, p_status text) | CREATE OR REPLACE FUNCTION public.get_low_stock_signals(p_search text DEFAULT NULL::text, p_status text DEFAULT NULL::text)
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, on_hand numeric, reserved_quantity numeric, available_quantity numeric, threshold numeric, status text)
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
@@ -2132,6 +2147,7 @@ $function$
 function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | CREATE OR REPLACE FUNCTION public.get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid DEFAULT NULL::uuid)
  RETURNS TABLE(variant_id uuid, sku text, product_id uuid, product_title text, category_id uuid, category_name text, revenue numeric, cogs numeric, gross_margin numeric, margin_percent numeric, units_sold numeric, unpriced_units_out numeric)
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -2295,6 +2311,7 @@ $function$
 function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | CREATE OR REPLACE FUNCTION public.get_reorder_suggestions(p_window_days integer DEFAULT 28, p_target_days integer DEFAULT 60, p_min_sales integer DEFAULT 3)
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, supplier_id uuid, supplier_name text, supplier_contact text, on_hand numeric, reserved_quantity numeric, available_quantity numeric, units_sold_window numeric, sales_count integer, velocity numeric, days_of_cover numeric, suggested_qty numeric, has_enough_data boolean)
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -2414,7 +2431,7 @@ $function$
 function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | CREATE OR REPLACE FUNCTION public.get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone)
  RETURNS jsonb
  LANGUAGE sql
- STABLE
+ STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
   SELECT jsonb_build_object(
@@ -3552,7 +3569,8 @@ AS $function$
     ts_rank(p.search_vector, to_tsquery('simple', unaccent(query_text) || ':*')) as rank
   from public.products p
   join public.product_translations pt on pt.product_id = p.id and pt.lang_code = search_products.lang_code
-  where p.search_vector @@ to_tsquery('simple', unaccent(query_text) || ':*')
+  where p.store_id = public.current_store_id()
+    and p.search_vector @@ to_tsquery('simple', unaccent(query_text) || ':*')
   order by rank desc
   limit 50;
 $function$
@@ -4338,6 +4356,7 @@ $function$
 function | verify_stock_integrity() | CREATE OR REPLACE FUNCTION public.verify_stock_integrity()
  RETURNS TABLE(variant_id uuid, sku text, check_name text, expected_value numeric, actual_value numeric, diff numeric, details text)
  LANGUAGE plpgsql
+ SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -4513,6 +4532,7 @@ grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_cus
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | ensure_an_admin_remains() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | find_auth_user_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
@@ -4520,12 +4540,12 @@ grant function | find_auth_user_id_by_email(p_email text) | postgres:EXECUTE, se
 grant function | find_auth_user_id_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | fn_update_search_text() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | get_dead_stock_signals(p_days integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | get_low_stock_signals(p_search text, p_status text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | service_role:EXECUTE, store_api:EXECUTE
+grant function | get_dead_stock_signals(p_days integer) | service_role:EXECUTE, store_api:EXECUTE
+grant function | get_low_stock_signals(p_search text, p_status text) | service_role:EXECUTE, store_api:EXECUTE
+grant function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | service_role:EXECUTE, store_api:EXECUTE
+grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | service_role:EXECUTE, store_api:EXECUTE
+grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | service_role:EXECUTE, store_api:EXECUTE
 grant function | handle_new_user() | postgres:EXECUTE, service_role:EXECUTE
 grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -4568,7 +4588,7 @@ grant function | trg_guard_variant_uom_immutable() | anon:EXECUTE, authenticated
 grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_product_search_vector() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | verify_stock_integrity() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | verify_stock_integrity() | service_role:EXECUTE, store_api:EXECUTE
 grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant relation | admin_inbox_seen | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | audit_log | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE

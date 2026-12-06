@@ -12,6 +12,7 @@ import { randomUUID } from "node:crypto";
  */
 // Untyped: the generated Database types predate these RPCs' current signatures.
 const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

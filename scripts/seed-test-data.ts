@@ -19,6 +19,8 @@ if (!supabaseServiceRoleKey) {
 // ─── Create Supabase client with service role key ────────────────────────────
 
 const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+  // Seed rows belong to the first store; the database refuses a write that names no store.
+  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

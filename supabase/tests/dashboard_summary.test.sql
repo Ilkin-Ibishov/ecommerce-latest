@@ -9,6 +9,10 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(11);
 
+-- The report RPCs read the request store: act as the API would, for the first store.
+set local request.jwt.claims = '{"role":"service_role"}';
+set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
+
 -- 1. Privilege checks: anon and authenticated cannot execute either RPC; service_role can.
 select is(
   has_function_privilege('anon', 'public.get_dashboard_summary(timestamptz,timestamptz,timestamptz,timestamptz,text)', 'EXECUTE'),

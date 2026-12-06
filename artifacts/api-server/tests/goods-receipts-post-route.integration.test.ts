@@ -32,7 +32,7 @@ describe("Goods Receipts Post Route & Service-Role RPC (api-integration)", () =>
       throw new Error("Missing required Supabase credentials in environment");
     }
 
-    serviceClient = createClient<Database>(url, serviceKey);
+    serviceClient = createClient<Database>(url, serviceKey, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } } });
 
     // 1. Provision an admin session for testing the Express route
     const adminPhone = generatePhone();

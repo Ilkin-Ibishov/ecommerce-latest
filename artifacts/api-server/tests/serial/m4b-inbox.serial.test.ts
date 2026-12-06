@@ -19,7 +19,7 @@ const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
 const db = createClient(
   process.env.SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { persistSession: false } }
+  { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } }
 );
 
 let adminSessionA: AuthSession;
