@@ -1,17 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
-import { getAdminSupabase } from "../../lib/supabase";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
-import { incrementStock } from "../../lib/rpc";
+import { setOrderStatus } from "../../lib/rpc";
+import { ORDER_STATUSES } from "../../lib/order-status";
 
 const router = Router();
-
-const VALID_STATUSES = [
-  "pending", "phone_verified", "courier_assigned", "shipped",
-  "delivered", "refused_at_delivery", "cancelled",
-];
 
 // GET /admin/orders/export — CSV download (must be before /:id routes)
 router.get("/admin/orders/export", requireAdmin, async (req, res) => {
@@ -49,17 +44,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res) => {
 
 const UpdateOrderStatusBody = z
   .object({
-    status: z
-      .enum([
-        "pending",
-        "phone_verified",
-        "courier_assigned",
-        "shipped",
-        "delivered",
-        "refused_at_delivery",
-        "cancelled",
-      ])
-      .optional(),
+    status: z.enum(ORDER_STATUSES).optional(),
     delivery_fee_azn: z
       .string()
       .regex(/^\d{1,8}(\.\d{1,2})?$/)
@@ -83,7 +68,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
   // 1. Fee present -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed)
   let feeChanged = false;
   if (delivery_fee_azn !== undefined) {
-    const { data: feeRows, error: feeErr } = await (admin as any).rpc("set_order_delivery_fee", {
+    const { data: feeRows, error: feeErr } = await admin.rpc("set_order_delivery_fee", {
       p_actor: ctx.user.id,
       p_order: rawId,
       p_fee: Number(delivery_fee_azn),
@@ -98,6 +83,10 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
         res.status(409).json({ error: "fee_closed" });
         return;
       }
+      if (feeErr.code === "22P02") {
+        res.status(400).json({ error: "invalid_order_id" });
+        return;
+      }
       res.status(500).json({ error: feeErr.message });
       return;
     }
@@ -106,69 +95,69 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
     feeChanged = feeRow ? toQ(feeRow.old_fee) !== toQ(feeRow.new_fee) : true;
   }
 
-  // Read order state after step 1
-  const { data: order } = await (admin as any)
-    .from("orders")
-    .select("id, customer_phone, customer_name, status, delivery_fee_azn, total_azn, order_items(product_id, quantity, variant_id)")
-    .eq("id", rawId)
-    .single();
+  // 2. Status present -> atomic transition + history + idempotent restock RPC
+  let oldStatus: string | null = null;
+  let currentFee: number | null = null;
+  let currentTotal: number | null = null;
 
-  if (!order) {
-    res.status(404).json({ error: "not_found" });
-    return;
-  }
-
-  const oldStatus = order.status;
-  const currentFee =
-    order.delivery_fee_azn !== null && order.delivery_fee_azn !== undefined
-      ? Number(order.delivery_fee_azn)
-      : null;
-  const currentTotal = Number(order.total_azn);
-
-  // 2. Status present -> check fee recorded before dispatch
   if (status !== undefined) {
-    const dispatchStatuses = ["courier_assigned", "shipped", "delivered"];
-    if (dispatchStatuses.includes(status) && currentFee === null) {
-      res.status(409).json({ error: "delivery_fee_required" });
-      return;
-    }
+    const { data: statusRes, error: statusErr } = await setOrderStatus(
+      admin,
+      rawId,
+      status,
+      ctx.user.id,
+    );
 
-    const { error: updateErr } = await (admin as any).from("orders").update({ status }).eq("id", rawId);
-    if (updateErr) {
-      if (updateErr.code === "23514" || updateErr.message?.includes("chk_orders_fee_before_dispatch")) {
+    if (statusErr) {
+      const code = statusErr.code ?? "";
+      const msg = statusErr.message ?? "";
+      if (code === "ST050" || msg.includes("ST050")) {
+        res.status(404).json({ error: "not_found" });
+        return;
+      }
+      if (code === "ST052" || msg.includes("ST052")) {
+        res.status(409).json({ error: "invalid_status_transition" });
+        return;
+      }
+      if (
+        code === "ST053" ||
+        code === "23514" ||
+        msg.includes("ST053") ||
+        msg.includes("chk_orders_fee_before_dispatch")
+      ) {
         res.status(409).json({ error: "delivery_fee_required" });
         return;
       }
-      res.status(500).json({ error: updateErr.message });
+      if (code === "ST054" || msg.includes("ST054")) {
+        res.status(400).json({ error: "actor_required" });
+        return;
+      }
+      if (code === "22P02") {
+        res.status(400).json({ error: "invalid_order_id" });
+        return;
+      }
+      req.log?.error?.({ statusErr, orderId: rawId, status }, "Failed to update order status");
+      res.status(500).json({ error: msg || "Failed to update order status" });
       return;
     }
 
-    // Insert status history record (non-blocking)
-    try {
-      await (getAdminSupabase() as any)
-        .from("order_status_history")
-        .insert({
-          order_id: rawId,
-          old_status: oldStatus,
-          new_status: status,
-          changed_by: ctx.user.id,
-        });
-    } catch (err: unknown) {
-      req.log?.error?.({ err }, "Failed to insert status history");
-    }
+    oldStatus = statusRes!.old_status;
+    currentFee = statusRes!.delivery_fee_azn;
+    currentTotal = statusRes!.total_azn;
 
-    if (status === "cancelled" && oldStatus !== "cancelled") {
-      for (const item of order.order_items ?? []) {
-        const targetId = item.variant_id ?? item.product_id;
-        const { error: rpcErr } = await incrementStock(admin, targetId, item.quantity, rawId as string);
-        if (rpcErr) {
-          req.log?.error?.({ rpcErr, item }, "Failed to restock cancelled item");
-        }
-      }
+    if (statusRes!.restocked_count > 0) {
       writeAudit({
-        admin, req,
-        actorId: ctx.user.id, action: "cancel_restock", entityType: "order", entityId: rawId as string,
-        details: { items: order.order_items },
+        admin,
+        req,
+        actorId: ctx.user.id,
+        action: "cancel_restock",
+        entityType: "order",
+        entityId: rawId,
+        details: {
+          old_status: oldStatus,
+          status,
+          restocked_count: statusRes!.restocked_count,
+        },
       });
     }
 
@@ -178,14 +167,37 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       actorId: ctx.user.id,
       action: "update_order_status",
       entityType: "order",
-      entityId: rawId as string,
+      entityId: rawId,
       details: { old_status: oldStatus, status },
     });
   }
 
+  // Read order contact/totals for notifications (and response when only fee changed)
+  const { data: order, error: fetchErr } = await admin
+    .from("orders")
+    .select("id, customer_phone, status, delivery_fee_azn, total_azn")
+    .eq("id", rawId)
+    .single();
+
+  if (fetchErr || !order) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+
+  if (currentFee === null) {
+    currentFee =
+      order.delivery_fee_azn !== null && order.delivery_fee_azn !== undefined
+        ? Number(order.delivery_fee_azn)
+        : null;
+  }
+  if (currentTotal === null) {
+    currentTotal = Number(order.total_azn);
+  }
+  const effectiveOldStatus = oldStatus ?? order.status;
+
   // 3. Notifications
   if (order.customer_phone) {
-    if (status !== undefined && status !== oldStatus) {
+    if (status !== undefined && status !== effectiveOldStatus) {
       if (status === "phone_verified") {
         queueNotification({
           type: "status_changed",
@@ -193,7 +205,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
           payload: {
             order_id: rawId,
             status,
-            old_status: oldStatus,
+            old_status: effectiveOldStatus,
             delivery_fee: currentFee,
             total: currentTotal,
           },
@@ -202,13 +214,13 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
         queueNotification({
           type: "status_changed",
           recipient: order.customer_phone,
-          payload: { order_id: rawId, status, old_status: oldStatus },
+          payload: { order_id: rawId, status, old_status: effectiveOldStatus },
         }).catch(() => {});
       }
     }
 
     // One fee message per change: phone_verified carries it when this request moves there.
-    const phoneVerifiedMoved = status === "phone_verified" && status !== oldStatus;
+    const phoneVerifiedMoved = status === "phone_verified" && status !== effectiveOldStatus;
     if (feeChanged && !phoneVerifiedMoved) {
       queueNotification({
         type: "delivery_fee_set",

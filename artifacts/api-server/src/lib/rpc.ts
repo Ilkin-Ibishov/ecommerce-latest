@@ -151,3 +151,69 @@ export async function fulfilReservation(
   });
   return { data, error };
 }
+
+export interface SetOrderStatusResult {
+  old_status: string;
+  new_status: string;
+  delivery_fee_azn: number | null;
+  total_azn: number;
+  restocked_count: number;
+}
+
+export interface RpcErrorLike {
+  code?: string;
+  message?: string;
+}
+
+interface RpcCaller {
+  rpc: (
+    fn: string,
+    params: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: RpcErrorLike | null }>;
+}
+
+function callRpc(
+  c: SupabaseClient<Database>,
+  fn: string,
+  params: Record<string, unknown>,
+): Promise<{ data: unknown; error: RpcErrorLike | null }> {
+  return (c as unknown as RpcCaller).rpc(fn, params);
+}
+
+/**
+ * Atomically transition an order's status, write order_status_history, and
+ * idempotently restock tracked variants on `cancelled` / `refused_at_delivery`.
+ */
+export async function setOrderStatus(
+  c: SupabaseClient<Database>,
+  orderId: string,
+  status: string,
+  actorId: string,
+): Promise<{ data: SetOrderStatusResult | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "set_order_status", {
+    p_order: orderId,
+    p_status: status,
+    p_actor: actorId,
+  });
+  if (error) {
+    return { data: null, error };
+  }
+  const raw = Array.isArray(data) ? data[0] : data;
+  if (!raw || typeof raw !== "object") {
+    return { data: null, error: { message: "Empty response from set_order_status" } };
+  }
+  const row = raw as Record<string, unknown>;
+  return {
+    data: {
+      old_status: String(row.old_status),
+      new_status: String(row.new_status),
+      delivery_fee_azn:
+        row.delivery_fee_azn === null || row.delivery_fee_azn === undefined
+          ? null
+          : Number(row.delivery_fee_azn),
+      total_azn: Number(row.total_azn),
+      restocked_count: Number(row.restocked_count ?? 0),
+    },
+    error: null,
+  };
+}
