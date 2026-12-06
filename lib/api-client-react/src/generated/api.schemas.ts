@@ -483,6 +483,1155 @@ export interface UpdateReservationPriceRequest {
   agreed_price: number;
 }
 
+export interface WhatsappCredentialsState {
+  configured: boolean;
+  /** True when the server has a platform-wide UltraMsg fallback. */
+  platform_fallback: boolean;
+  instance_id?: string;
+  token_last4?: string;
+  sender_phone?: string | null;
+  status?: string;
+  last_checked_at?: string | null;
+  updated_at?: string;
+}
+
+export interface PutWhatsappCredentialsRequest {
+  /** @pattern ^[A-Za-z0-9_-]{3,64}$ */
+  instance_id: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  token: string;
+  /** @pattern ^\+?\d{8,15}$ */
+  sender_phone?: string;
+}
+
+export interface WhatsappCredentialsTestResult {
+  ok: boolean;
+  error?: string;
+}
+
+/**
+ * A database row returned as-is (select *). Columns are not enumerated here.
+ */
+export interface AdminRecord { [key: string]: unknown }
+
+export interface AdminRecordList {
+  items: AdminRecord[];
+  total: number;
+}
+
+export interface CreatedId {
+  id: string;
+}
+
+export type CreateCouponRequestDiscountType = typeof CreateCouponRequestDiscountType[keyof typeof CreateCouponRequestDiscountType];
+
+
+export const CreateCouponRequestDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+export interface CreateCouponRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  code: string;
+  description?: string | null;
+  discount_type: CreateCouponRequestDiscountType;
+  /** Greater than zero; at most 100 for percentage */
+  discount_value: number;
+  /** @minimum 0 */
+  min_order_amount?: number | null;
+  /** @minimum 1 */
+  max_uses?: number | null;
+  /** @minimum 1 */
+  max_uses_per_user?: number | null;
+  /** Defaults to global */
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  /** ISO date-time or YYYY-MM-DD; must be after starts_at */
+  expires_at?: string | null;
+}
+
+export type UpdateCouponRequestDiscountType = typeof UpdateCouponRequestDiscountType[keyof typeof UpdateCouponRequestDiscountType];
+
+
+export const UpdateCouponRequestDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+export interface UpdateCouponRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  code?: string;
+  description?: string | null;
+  discount_type?: UpdateCouponRequestDiscountType;
+  /** Greater than zero; at most 100 for percentage */
+  discount_value?: number;
+  /** @minimum 0 */
+  min_order_amount?: number | null;
+  /** @minimum 1 */
+  max_uses?: number | null;
+  /** @minimum 1 */
+  max_uses_per_user?: number | null;
+  /** Defaults to global */
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  /** ISO date-time or YYYY-MM-DD; must be after starts_at */
+  expires_at?: string | null;
+}
+
+export interface BannerInput {
+  title: string;
+  subtitle?: string | null;
+  image_url?: string | null;
+  cta_text?: string | null;
+  cta_url?: string | null;
+  sort_order?: number;
+  active?: boolean;
+}
+
+export interface CreateBrandRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @minLength 1
+     * @maxLength 100000
+     * @pattern ^(data:image/svg\+xml|https://)
+     */
+  logo_url: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface UpdateBrandRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 100000
+     * @pattern ^(data:image/svg\+xml|https://)
+     */
+  logo_url?: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface ReorderBrandsRequest {
+  ids: string[];
+}
+
+export type CategoryTranslationInputLangCode = typeof CategoryTranslationInputLangCode[keyof typeof CategoryTranslationInputLangCode];
+
+
+export const CategoryTranslationInputLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export interface CategoryTranslationInput {
+  lang_code: CategoryTranslationInputLangCode;
+  /** @minLength 1 */
+  title: string;
+}
+
+export interface CategoryWriteRequest {
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  icon_url?: string | null;
+  parent_id?: string | null;
+  translations?: CategoryTranslationInput[];
+}
+
+export interface ModerateCommentRequest {
+  approved: boolean;
+}
+
+export interface UpdateOrderNotesRequest {
+  notes: string;
+}
+
+export interface UploadResult {
+  url: string;
+}
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  pending: 'pending',
+  phone_verified: 'phone_verified',
+  courier_assigned: 'courier_assigned',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  refused_at_delivery: 'refused_at_delivery',
+  cancelled: 'cancelled',
+} as const;
+
+export type AdminProductListItemProductImagesItem = {
+  url: string;
+  sort_order: number;
+};
+
+export type AdminProductListItemProductTranslationsItem = {
+  lang_code: string;
+  title: string;
+};
+
+export type AdminProductListItemProductCategoriesItem = {
+  category_id: string;
+};
+
+export interface AdminProductListItem {
+  id: string;
+  slug: string;
+  sku: string | null;
+  price: number;
+  original_price: number | null;
+  /** Sum of variant on_hand */
+  on_hand: number;
+  variant_count: number;
+  is_featured: boolean;
+  is_on_sale: boolean;
+  is_deal_of_day: boolean;
+  brand: string | null;
+  sort_order: number;
+  product_images: AdminProductListItemProductImagesItem[];
+  product_translations: AdminProductListItemProductTranslationsItem[];
+  product_categories: AdminProductListItemProductCategoriesItem[];
+}
+
+export interface AdminProductList {
+  products: AdminProductListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type ProductWriteRequestTranslationsItemLangCode = typeof ProductWriteRequestTranslationsItemLangCode[keyof typeof ProductWriteRequestTranslationsItemLangCode];
+
+
+export const ProductWriteRequestTranslationsItemLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export type ProductWriteRequestTranslationsItem = {
+  lang_code: ProductWriteRequestTranslationsItemLangCode;
+  title?: string;
+  description?: string | null;
+  [key: string]: unknown;
+ };
+
+export type ProductWriteRequestImagesItem = {
+  url: string;
+  alt_text?: string | null;
+  [key: string]: unknown;
+ };
+
+export type ProductWriteRequestSpecsItem = {
+  spec_key: string;
+  spec_value: string;
+  sort_order?: number;
+  [key: string]: unknown;
+ };
+
+export interface ProductWriteRequest {
+  sku?: string | null;
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock?: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  initial_quantity?: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  cost_price?: number;
+  unit_of_measure?: string;
+  track_stock?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  low_stock_threshold?: number | null;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
+  sort_order?: number;
+  is_featured?: boolean;
+  is_on_sale?: boolean;
+  is_deal_of_day?: boolean;
+  brand?: string | null;
+  /**
+     * Must be greater than price; required when is_on_sale is true
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  translations?: ProductWriteRequestTranslationsItem[];
+  images?: ProductWriteRequestImagesItem[];
+  category_ids?: string[];
+  specs?: ProductWriteRequestSpecsItem[];
+}
+
+export type BulkFlagProductsRequestField = typeof BulkFlagProductsRequestField[keyof typeof BulkFlagProductsRequestField];
+
+
+export const BulkFlagProductsRequestField = {
+  is_featured: 'is_featured',
+  is_on_sale: 'is_on_sale',
+  is_deal_of_day: 'is_deal_of_day',
+} as const;
+
+export interface BulkFlagProductsRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+  field: BulkFlagProductsRequestField;
+  value: boolean;
+}
+
+export interface BulkFlagProductsResult {
+  success: boolean;
+  count: number;
+  updatedIds: string[];
+}
+
+export interface BulkDeleteProductsRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+}
+
+export type BulkDeleteProductsResultFailedItem = {
+  id: string;
+  error: string;
+  /** Database error code, or NOT_FOUND */
+  code?: string;
+};
+
+/**
+ * success is absent on the 4xx failure responses
+ */
+export interface BulkDeleteProductsResult {
+  success?: boolean;
+  /** Present when at least one product could not be deleted */
+  error?: string;
+  count: number;
+  deleted: string[];
+  failed: BulkDeleteProductsResultFailedItem[];
+}
+
+export interface UpdateProductPriceRequest {
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * Must be greater than price
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  is_on_sale?: boolean;
+}
+
+/**
+ * Echoes the fields that were written
+ */
+export interface UpdateProductPriceResult {
+  success: boolean;
+  price: number;
+  original_price?: number | null;
+  is_on_sale?: boolean;
+}
+
+export interface UpdateProductStockRequest {
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock: number;
+  /** @maxLength 100 */
+  reason?: string;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface UpdateProductStockResult {
+  success: boolean;
+  /** Resulting on-hand quantity */
+  stock: number;
+}
+
+export interface UpdateOrderStatusRequest {
+  status?: OrderStatus;
+  /**
+     * Decimal string with up to two places
+     * @pattern ^d{1,8}(.d{1,2})?$
+     */
+  delivery_fee_azn?: string;
+}
+
+export interface UpdateOrderStatusResult {
+  success: boolean;
+  delivery_fee: number | null;
+  total: number | null;
+}
+
+export type AdminUserListUsersItemRole = typeof AdminUserListUsersItemRole[keyof typeof AdminUserListUsersItemRole];
+
+
+export const AdminUserListUsersItemRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type AdminUserListUsersItem = {
+  id: string;
+  phone: string | null;
+  full_name: string | null;
+  role: AdminUserListUsersItemRole;
+  created_at: string;
+  order_count: number;
+};
+
+export interface AdminUserList {
+  users: AdminUserListUsersItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type CreateAdminUserRequestRole = typeof CreateAdminUserRequestRole[keyof typeof CreateAdminUserRequestRole];
+
+
+export const CreateAdminUserRequestRole = {
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface CreateAdminUserRequest {
+  /**
+     * Azerbaijan phone number
+     * @minLength 1
+     */
+  phone: string;
+  full_name?: string | null;
+  role?: CreateAdminUserRequestRole;
+}
+
+export type CreateAdminUserResultUserRole = typeof CreateAdminUserResultUserRole[keyof typeof CreateAdminUserResultUserRole];
+
+
+export const CreateAdminUserResultUserRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type CreateAdminUserResultUser = {
+  id: string;
+  phone: string | null;
+  full_name: string | null;
+  role: CreateAdminUserResultUserRole;
+};
+
+export interface CreateAdminUserResult {
+  success: boolean;
+  user: CreateAdminUserResultUser;
+  /** true when an existing customer was promoted */
+  promoted?: boolean;
+}
+
+export type UpdateUserRoleRequestRole = typeof UpdateUserRoleRequestRole[keyof typeof UpdateUserRoleRequestRole];
+
+
+export const UpdateUserRoleRequestRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface UpdateUserRoleRequest {
+  role: UpdateUserRoleRequestRole;
+}
+
+export type UpdateUserRoleResultOldRole = typeof UpdateUserRoleResultOldRole[keyof typeof UpdateUserRoleResultOldRole];
+
+
+export const UpdateUserRoleResultOldRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type UpdateUserRoleResultNewRole = typeof UpdateUserRoleResultNewRole[keyof typeof UpdateUserRoleResultNewRole];
+
+
+export const UpdateUserRoleResultNewRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface UpdateUserRoleResult {
+  success: boolean;
+  old_role: UpdateUserRoleResultOldRole;
+  new_role: UpdateUserRoleResultNewRole;
+}
+
+/**
+ * Setting key to string value
+ */
+export interface StoreSettings {[key: string]: string}
+
+export type UpdateStoreSettingsRequestBrandBannerEnabled = typeof UpdateStoreSettingsRequestBrandBannerEnabled[keyof typeof UpdateStoreSettingsRequestBrandBannerEnabled];
+
+
+export const UpdateStoreSettingsRequestBrandBannerEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export interface UpdateStoreSettingsRequest {
+  brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
+  /** @pattern ^[1-9][0-9]*$ */
+  low_stock_threshold?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  dead_stock_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_target_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_velocity_window_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_min_sales?: string;
+}
+
+export interface SendWhatsappTestRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface MarkInboxSeenRequest {
+  seen_through?: string;
+}
+
+export interface WhatsappStatus {
+  configured: boolean;
+  instance: string;
+}
+
+export interface WhatsappTestResult {
+  ok: boolean;
+  error?: string;
+}
+
+export type RetryNotificationResultStatus = typeof RetryNotificationResultStatus[keyof typeof RetryNotificationResultStatus];
+
+
+export const RetryNotificationResultStatus = {
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export interface RetryNotificationResult {
+  success: boolean;
+  status: RetryNotificationResultStatus;
+  attempts: number;
+  error?: string;
+}
+
+/**
+ * Keyed by quota resource (products, admin_users)
+ */
+export type AdminUsageData = {[key: string]: {
+  /** @minimum 0 */
+  limit: number;
+  /** @minimum 0 */
+  usage: number;
+}};
+
+export interface AdminUsage {
+  /** Keyed by quota resource (products, admin_users) */
+  data: AdminUsageData;
+}
+
+export type InboxEventKind = typeof InboxEventKind[keyof typeof InboxEventKind];
+
+
+export const InboxEventKind = {
+  order_created: 'order_created',
+  counter_sale_voided: 'counter_sale_voided',
+  counter_sale_mismatch: 'counter_sale_mismatch',
+  stocktake_posted: 'stocktake_posted',
+} as const;
+
+export interface InboxEvent {
+  id: string;
+  kind: InboxEventKind;
+  time: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  unread: boolean;
+  order_id?: string | null;
+  customer_name?: string | null;
+  sale_number?: number | null;
+  void_reason?: string | null;
+  total_mismatch?: boolean | null;
+  price_mismatch?: boolean | null;
+  reservation_override?: boolean | null;
+  mismatch_flags?: string[] | null;
+  stocktake_number?: string | null;
+  title?: string | null;
+  link?: string | null;
+}
+
+export type InboxResponseNeedsYouItem = {
+  key: string;
+  /** @minimum 0 */
+  count: number;
+};
+
+export interface InboxResponse {
+  needs_you: InboxResponseNeedsYouItem[];
+  events: InboxEvent[] | null;
+  seen_at: string | null;
+}
+
+export type DashboardSummaryKpis = {
+  revenueCurrent: number;
+  revenuePrev: number;
+  ordersCurrent: number;
+  ordersPrev: number;
+  revenueOrdersCurrent: number;
+  revenueOrdersPrev: number;
+  aovCurrent: number;
+  aovPrev: number;
+  pendingCurrent: number;
+  pendingPrev: number;
+  cancelledCurrent: number;
+  cancelledPrev: number;
+  customersCurrent: number;
+  customersPrev: number;
+  cancelRateCurrent: number;
+  cancelRatePrev: number;
+  couponUsageCurrent: number;
+};
+
+export type DashboardSummaryDailyRevenueItem = {
+  date: string;
+  revenue: number;
+};
+
+export type DashboardSummaryStatusBreakdownItem = {
+  status: string;
+  count: number;
+};
+
+export type DashboardSummaryTopProductsItem = {
+  product_id: string;
+  title: string;
+  units: number;
+  revenue: number;
+  image: string | null;
+};
+
+export type DashboardSummaryRevenueByCategoryItem = {
+  category_id: string;
+  title: string;
+  revenue: number;
+};
+
+export type DashboardSummaryRecentOrdersItem = {
+  id: string;
+  status: string;
+  total_azn: number;
+  customer_name: string | null;
+  customer_phone: string | null;
+  created_at: string;
+};
+
+export type DashboardSummaryLowStockProductsItem = {
+  id: string;
+  stock: number;
+  title: string;
+  image: string | null;
+};
+
+export interface DashboardSummary {
+  kpis: DashboardSummaryKpis;
+  dailyRevenue: DashboardSummaryDailyRevenueItem[];
+  statusBreakdown: DashboardSummaryStatusBreakdownItem[];
+  topProducts: DashboardSummaryTopProductsItem[];
+  revenueByCategory: DashboardSummaryRevenueByCategoryItem[];
+  recentOrders: DashboardSummaryRecentOrdersItem[];
+  lowStockProducts: DashboardSummaryLowStockProductsItem[];
+}
+
+export interface InventorySignalsSummary {
+  low_stock_count: number;
+  out_of_stock_count: number;
+  dead_stock_count: number;
+  reorder_suggestions_count: number | null;
+}
+
+export type LowStockSignalStatus = typeof LowStockSignalStatus[keyof typeof LowStockSignalStatus];
+
+
+export const LowStockSignalStatus = {
+  out: 'out',
+  low: 'low',
+} as const;
+
+export interface LowStockSignal {
+  variant_id: string;
+  product_id: string;
+  product_title: string | null;
+  variant_sku: string | null;
+  barcode: string | null;
+  unit_of_measure: string | null;
+  on_hand: number;
+  reserved_quantity: number;
+  available_quantity: number;
+  threshold: number;
+  status: LowStockSignalStatus;
+}
+
+export interface LowStockSignalList {
+  variants: LowStockSignal[];
+  count: number;
+}
+
+export interface DeadStockSignal {
+  variant_id: string;
+  product_id: string;
+  product_title: string | null;
+  variant_sku: string | null;
+  barcode: string | null;
+  unit_of_measure: string | null;
+  on_hand: number;
+  days_since_last_sale: number | null;
+  days_since_first_receipt: number | null;
+  /** Admin only */
+  unit_cost?: number | null;
+  /** Admin only */
+  capital_tied_up?: number | null;
+}
+
+export interface DeadStockSignalList {
+  days: number;
+  variants: DeadStockSignal[];
+  count: number;
+  /** Admin only */
+  total_dead_capital?: number;
+}
+
+export interface ReorderSuggestion {
+  variant_id: string;
+  product_id: string;
+  product_title: string | null;
+  variant_sku: string | null;
+  barcode: string | null;
+  unit_of_measure: string | null;
+  supplier_id: string | null;
+  supplier_name: string | null;
+  supplier_contact: string | null;
+  on_hand: number;
+  reserved_quantity: number;
+  available_quantity: number;
+  units_sold_window: number;
+  sales_count: number;
+  velocity: number;
+  days_of_cover: number | null;
+  suggested_qty: number | null;
+  has_enough_data: boolean;
+}
+
+export interface ReorderSuggestionList {
+  suggestions: ReorderSuggestion[];
+  count: number;
+}
+
+export type VariantAvailabilityListRowsItem = {
+  product_id: string;
+  on_hand: number;
+  reserved_quantity: number;
+  available_quantity: number | null;
+  deficit_quantity: number;
+};
+
+export interface VariantAvailabilityList {
+  rows: VariantAvailabilityListRowsItem[];
+}
+
+export type VariantMovementUsers = {
+  id?: string;
+  full_name?: string | null;
+  role?: string;
+} | null;
+
+export interface VariantMovement {
+  id: string;
+  variant_id: string;
+  quantity_delta: number;
+  reason: string;
+  reference_type?: string | null;
+  reference_id?: string | null;
+  note?: string | null;
+  posting_date?: string | null;
+  transaction_id?: string | null;
+  correlation_id?: string | null;
+  created_at: string;
+  users?: VariantMovementUsers;
+  /** Admin only */
+  unit_cost?: number | null;
+  [key: string]: unknown;
+ }
+
+export interface VariantMovementList {
+  movements: VariantMovement[];
+  total: number;
+}
+
+export interface VariantBarcode {
+  id: string;
+  barcode: string;
+  source?: string;
+  is_primary: boolean;
+  pack_quantity?: number;
+  pack_unit?: string | null;
+}
+
+/**
+ * Also carries variant_option_values (option value links) as returned by the database.
+ */
+export interface ProductVariant {
+  id: string;
+  product_id: string;
+  sku?: string | null;
+  price: number;
+  on_hand: number;
+  unit_of_measure?: string | null;
+  track_stock?: boolean;
+  low_stock_threshold?: number | null;
+  is_default: boolean;
+  sort_order?: number;
+  barcode: string | null;
+  barcodes: VariantBarcode[];
+  /** Admin only */
+  cost_price?: number;
+  [key: string]: unknown;
+ }
+
+export interface ProductVariantList {
+  variants: ProductVariant[];
+}
+
+export interface CreateVariantRequest {
+  sku?: string | null;
+  barcode?: string | null;
+  /** @minimum 0 */
+  price: number;
+  /** @minimum 0 */
+  initial_quantity?: number;
+  /** Defaults to pcs */
+  unit_of_measure?: string;
+  sort_order?: number;
+  option_value_ids?: string[];
+  /** @minimum 0 */
+  cost_price?: number;
+  track_stock?: boolean;
+  /** @minimum 0 */
+  low_stock_threshold?: number;
+  /** @exclusiveMinimum 0 */
+  pack_quantity?: number;
+  pack_unit?: string;
+}
+
+export interface UpdateVariantRequest {
+  sku?: string | null;
+  barcode?: string | null;
+  /** @minimum 0 */
+  price?: number;
+  unit_of_measure?: string;
+  sort_order?: number;
+  is_default?: boolean;
+  /** @minimum 0 */
+  cost_price?: number;
+  track_stock?: boolean;
+  /** @minimum 0 */
+  low_stock_threshold?: number | null;
+  /** @exclusiveMinimum 0 */
+  pack_quantity?: number;
+  pack_unit?: string;
+}
+
+export type AdjustStockRequestReason = typeof AdjustStockRequestReason[keyof typeof AdjustStockRequestReason];
+
+
+export const AdjustStockRequestReason = {
+  goods_receipt: 'goods_receipt',
+  customer_return: 'customer_return',
+  return_to_supplier: 'return_to_supplier',
+  damage_write_off: 'damage_write_off',
+  stocktake_correction: 'stocktake_correction',
+  manual_adjustment: 'manual_adjustment',
+  opening_balance: 'opening_balance',
+} as const;
+
+export interface AdjustStockRequest {
+  variant_id?: string;
+  barcode?: string;
+  /** Non-zero; required unless barcode is given */
+  quantity_delta?: number;
+  pack_count?: number;
+  reason: AdjustStockRequestReason;
+  note?: string | null;
+  posting_date?: string;
+  transaction_id?: string;
+  correlation_id?: string;
+}
+
+export interface AdjustStockResult {
+  success: boolean;
+  on_hand: number;
+}
+
+export interface PageTranslationBrief {
+  id: string;
+  locale: string;
+  title: string;
+}
+
+/**
+ * page_translations is present on the list only
+ */
+export interface AdminPage {
+  id: string;
+  slug: string;
+  is_system: boolean;
+  published: boolean;
+  show_in_header: boolean;
+  show_in_footer: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  page_translations?: PageTranslationBrief[];
+}
+
+export interface PageTranslation {
+  id: string;
+  page_id?: string;
+  locale: string;
+  title: string;
+  content: string;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  updated_at?: string;
+  [key: string]: unknown;
+ }
+
+export interface AdminPageDetail {
+  id: string;
+  slug: string;
+  is_system: boolean;
+  published: boolean;
+  show_in_header: boolean;
+  show_in_footer: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  page_translations: PageTranslation[];
+}
+
+export interface CreatePageRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug: string;
+  /** @maxLength 200 */
+  title?: string;
+  /** @maxLength 50000 */
+  body?: string;
+  published?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  show_in_header?: boolean;
+  show_in_footer?: boolean;
+}
+
+export interface UpdatePageRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug?: string;
+  /** @maxLength 200 */
+  title?: string;
+  /** @maxLength 50000 */
+  body?: string;
+  published?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  show_in_header?: boolean;
+  show_in_footer?: boolean;
+}
+
+export interface PageTranslationInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /** Sanitized HTML, at most 500 KB */
+  content?: string | null;
+  /** @maxLength 160 */
+  meta_title?: string | null;
+  /** @maxLength 500 */
+  meta_description?: string | null;
+}
+
+export type ProductImageSource = typeof ProductImageSource[keyof typeof ProductImageSource];
+
+
+export const ProductImageSource = {
+  search: 'search',
+  barcode: 'barcode',
+  paste: 'paste',
+  upload: 'upload',
+} as const;
+
+export interface ProductImage {
+  id: string;
+  product_id: string;
+  url: string;
+  alt_text?: string | null;
+  sort_order: number;
+  source: ProductImageSource;
+  created_at?: string;
+  [key: string]: unknown;
+ }
+
+export interface SearchProductImagesRequest {
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  query: string;
+}
+
+export interface LookupProductImagesByBarcodeRequest {
+  barcode: string;
+}
+
+export interface ReorderProductImagesRequest {
+  /** @minItems 1 */
+  image_ids: string[];
+}
+
+export interface ProductImageList {
+  images: ProductImage[];
+}
+
+/**
+ * Any other value is stored as paste
+ */
+export type AddProductImageRequestSource = typeof AddProductImageRequestSource[keyof typeof AddProductImageRequestSource];
+
+
+export const AddProductImageRequestSource = {
+  search: 'search',
+  barcode: 'barcode',
+  paste: 'paste',
+  upload: 'upload',
+} as const;
+
+export interface AddProductImageRequest {
+  /** @pattern ^https:// */
+  url: string;
+  alt_text?: string | null;
+  /** Any other value is stored as paste */
+  source?: AddProductImageRequestSource;
+}
+
+export interface BarcodeImageLookup {
+  images: string[];
+  title?: string;
+}
+
+/**
+ * Missing or invalid bearer token
+ */
+export type UnauthorizedResponse = ErrorResponse;
+
+/**
+ * Caller lacks the required role, or the store is suspended or disabled
+ */
+export type ForbiddenResponse = ErrorResponse;
+
+/**
+ * Internal server error
+ */
+export type ServerErrorResponse = ErrorResponse;
+
 /**
  * Page size, 1 to 200
  */
@@ -709,4 +1858,226 @@ export type CreateBundle201 = { [key: string]: unknown };
 export type UpdateBundle200 = { [key: string]: unknown };
 
 export type DeleteBundle200 = { [key: string]: unknown };
+
+export type ListBrandsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListCouponsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListAdminProductsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+/**
+ * Matches title, sku, search text
+ */
+q?: string;
+flag?: ListAdminProductsFlag;
+/**
+ * Category id
+ */
+cat?: string;
+sort?: ListAdminProductsSort;
+dir?: ListAdminProductsDir;
+};
+
+export type ListAdminProductsFlag = typeof ListAdminProductsFlag[keyof typeof ListAdminProductsFlag];
+
+
+export const ListAdminProductsFlag = {
+  featured: 'featured',
+  sale: 'sale',
+  deal: 'deal',
+  low_stock: 'low_stock',
+  out_of_stock: 'out_of_stock',
+} as const;
+
+export type ListAdminProductsSort = typeof ListAdminProductsSort[keyof typeof ListAdminProductsSort];
+
+
+export const ListAdminProductsSort = {
+  sort_order: 'sort_order',
+  price: 'price',
+  stock: 'stock',
+  name: 'name',
+} as const;
+
+export type ListAdminProductsDir = typeof ListAdminProductsDir[keyof typeof ListAdminProductsDir];
+
+
+export const ListAdminProductsDir = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type ExportOrdersCsvParams = {
+status?: OrderStatus;
+/**
+ * Date or date-time
+ */
+from?: string;
+/**
+ * Date or date-time
+ */
+to?: string;
+/**
+ * Matches customer name, phone, or order id (full or first 8 hex)
+ */
+q?: string;
+};
+
+export type ListAdminUsersParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+role?: ListAdminUsersRole;
+/**
+ * Matches full_name or phone
+ * @maxLength 50
+ */
+q?: string;
+};
+
+export type ListAdminUsersRole = typeof ListAdminUsersRole[keyof typeof ListAdminUsersRole];
+
+
+export const ListAdminUsersRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type GetInboxCount200 = {
+  /** @minimum 0 */
+  count: number;
+};
+
+export type GetDashboardSummaryParams = {
+/**
+ * ISO date-time
+ */
+from: string;
+/**
+ * ISO date-time
+ */
+to: string;
+/**
+ * ISO date-time
+ */
+compareFrom: string;
+/**
+ * ISO date-time
+ */
+compareTo: string;
+/**
+ * IANA time zone
+ */
+tz?: string;
+};
+
+export type GetMarginReportAliasParams = {
+/**
+ * Start of the range (date or date-time). Alias: from
+ */
+startDate?: string;
+/**
+ * End of the range (date or date-time). Alias: to
+ */
+endDate?: string;
+/**
+ * Alias: category_id
+ */
+categoryId?: string;
+/**
+ * Alias of startDate
+ */
+from?: string;
+/**
+ * Alias of endDate
+ */
+to?: string;
+/**
+ * Alias of categoryId
+ */
+category_id?: string;
+};
+
+export type ListLowStockSignalsParams = {
+search?: string;
+status?: ListLowStockSignalsStatus;
+};
+
+export type ListLowStockSignalsStatus = typeof ListLowStockSignalsStatus[keyof typeof ListLowStockSignalsStatus];
+
+
+export const ListLowStockSignalsStatus = {
+  out: 'out',
+  low: 'low',
+} as const;
+
+export type ListDeadStockSignalsParams = {
+/**
+ * @minimum 1
+ */
+days?: number;
+/**
+ * Comma-separated variant uuids, 1 to 100
+ */
+variant_ids?: string;
+};
+
+export type ListReorderSuggestionsParams = {
+/**
+ * @minimum 1
+ */
+windowDays?: number;
+/**
+ * @minimum 1
+ */
+targetDays?: number;
+/**
+ * @minimum 1
+ */
+minSales?: number;
+};
+
+export type SearchProductImages200 = {
+  images: string[];
+};
 

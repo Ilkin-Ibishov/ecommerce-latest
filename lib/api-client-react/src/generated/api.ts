@@ -20,18 +20,49 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddProductImageRequest,
   AddStocktakeLineRequest,
+  AdjustStockRequest,
+  AdjustStockResult,
+  AdminPage,
+  AdminPageDetail,
+  AdminProductList,
+  AdminRecord,
+  AdminRecordList,
+  AdminUsage,
+  AdminUserList,
+  BannerInput,
+  BarcodeImageLookup,
   BarcodeScanResult,
+  BulkDeleteProductsRequest,
+  BulkDeleteProductsResult,
+  BulkFlagProductsRequest,
+  BulkFlagProductsResult,
   BundleRequest,
+  CategoryWriteRequest,
   CounterLookup200,
   CounterLookupParams,
+  CreateAdminUserRequest,
+  CreateAdminUserResult,
+  CreateBrandRequest,
   CreateBundle201,
+  CreateCouponRequest,
+  CreatePageRequest,
   CreateReservationRequest,
   CreateStocktakeRequest,
+  CreateVariantRequest,
+  CreatedId,
+  DashboardSummary,
+  DeadStockSignalList,
   DeleteBundle200,
   ErrorResponse,
+  ExportOrdersCsvParams,
+  ForbiddenResponse,
   FulfilReservationRequest,
   GetCounterSale200,
+  GetDashboardSummaryParams,
+  GetInboxCount200,
+  GetMarginReportAliasParams,
   GetMarginReportParams,
   GoodsReceipt,
   GoodsReceiptInput,
@@ -41,43 +72,94 @@ import type {
   GoodsReceiptList,
   GoodsReceiptReverseInput,
   HealthStatus,
+  InboxResponse,
+  InventorySignalsSummary,
+  ListAdminProductsParams,
+  ListAdminUsersParams,
   ListAgedReservations200,
   ListAgedReservationsParams,
+  ListBrandsParams,
   ListBundles200,
   ListBundlesParams,
   ListCounterBundles200Item,
   ListCounterFlagged200,
   ListCounterSales200,
   ListCounterSalesParams,
+  ListCouponsParams,
+  ListDeadStockSignalsParams,
   ListGoodsReceiptsParams,
+  ListLowStockSignalsParams,
+  ListReorderSuggestionsParams,
   ListReservations200,
   ListReservationsParams,
   ListStocktakesParams,
   ListSuppliersParams,
+  LookupProductImagesByBarcodeRequest,
+  LowStockSignalList,
   MarginReportResponse,
+  MarkInboxSeenRequest,
+  ModerateCommentRequest,
+  PageTranslation,
+  PageTranslationInput,
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
+  ProductImage,
+  ProductImageList,
+  ProductVariantList,
+  ProductWriteRequest,
+  PutWhatsappCredentialsRequest,
   RecordReservationPaymentRequest,
   ReleaseReservationRequest,
+  ReorderBrandsRequest,
+  ReorderProductImagesRequest,
+  ReorderSuggestionList,
   Reservation,
   ResolveVariantRequest,
+  RetryNotificationResult,
+  SearchProductImages200,
+  SearchProductImagesRequest,
+  SendWhatsappTestRequest,
+  ServerErrorResponse,
   SetOpeningCostsRequest,
   Stocktake,
   StocktakeDetail,
   StocktakeLine,
   StocktakeList,
   StocktakeVarianceReport,
+  StoreSettings,
   SuccessResponse,
   Supplier,
   SupplierInput,
   SupplierList,
+  UnauthorizedResponse,
+  UpdateBrandRequest,
   UpdateBundle200,
+  UpdateCouponRequest,
+  UpdateOrderNotesRequest,
+  UpdateOrderStatusRequest,
+  UpdateOrderStatusResult,
+  UpdatePageRequest,
+  UpdateProductPriceRequest,
+  UpdateProductPriceResult,
+  UpdateProductStockRequest,
+  UpdateProductStockResult,
   UpdateReservationPriceRequest,
   UpdateStocktakeLineRequest,
   UpdateStocktakeRequest,
+  UpdateStoreSettingsRequest,
+  UpdateUserRoleRequest,
+  UpdateUserRoleResult,
+  UpdateVariantRequest,
+  UploadResult,
+  VariantAvailabilityList,
+  VariantMovementList,
   VoidCounterSale200,
-  VoidCounterSaleRequest
+  VoidCounterSaleRequest,
+  WhatsappCredentialsState,
+  WhatsappCredentialsTestResult,
+  WhatsappStatus,
+  WhatsappTestResult
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -3764,5 +3846,5472 @@ export const useDeleteBundle = <TError = ErrorType<ErrorResponse | void>,
         TContext
       > => {
       return useMutation(getDeleteBundleMutationOptions(options));
+    }
+
+export const getListBannersUrl = () => {
+
+
+
+
+  return `/api/admin/banners`
+}
+
+/**
+ * @summary List banners ordered by sort_order
+ */
+export const listBanners = async ( options?: RequestInit): Promise<AdminRecord[]> => {
+
+  return customFetch<AdminRecord[]>(getListBannersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBannersQueryKey = () => {
+    return [
+    `/api/admin/banners`
+    ] as const;
+    }
+
+
+export const getListBannersQueryOptions = <TData = Awaited<ReturnType<typeof listBanners>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBannersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBanners>>> = ({ signal }) => listBanners({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBanners>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBannersQueryResult = NonNullable<Awaited<ReturnType<typeof listBanners>>>
+export type ListBannersQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List banners ordered by sort_order
+ */
+
+export function useListBanners<TData = Awaited<ReturnType<typeof listBanners>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBanners>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBannersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateBannerUrl = () => {
+
+
+
+
+  return `/api/admin/banners`
+}
+
+/**
+ * @summary Create a banner
+ */
+export const createBanner = async (bannerInput: BannerInput, options?: RequestInit): Promise<CreatedId> => {
+
+  return customFetch<CreatedId>(getCreateBannerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bannerInput,)
+  }
+);}
+
+
+
+
+export const getCreateBannerMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBanner>>, TError,{data: BodyType<BannerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createBanner>>, TError,{data: BodyType<BannerInput>}, TContext> => {
+
+const mutationKey = ['createBanner'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createBanner>>, {data: BodyType<BannerInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createBanner(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateBannerMutationResult = NonNullable<Awaited<ReturnType<typeof createBanner>>>
+    export type CreateBannerMutationBody = BodyType<BannerInput>
+    export type CreateBannerMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create a banner
+ */
+export const useCreateBanner = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBanner>>, TError,{data: BodyType<BannerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createBanner>>,
+        TError,
+        {data: BodyType<BannerInput>},
+        TContext
+      > => {
+      return useMutation(getCreateBannerMutationOptions(options));
+    }
+
+export const getUpdateBannerUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/banners/${id}`
+}
+
+/**
+ * Sends the full banner payload; an omitted active is stored as false.
+ * @summary Replace a banner's fields
+ */
+export const updateBanner = async (id: string,
+    bannerInput: BannerInput, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateBannerUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bannerInput,)
+  }
+);}
+
+
+
+
+export const getUpdateBannerMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBanner>>, TError,{id: string;data: BodyType<BannerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateBanner>>, TError,{id: string;data: BodyType<BannerInput>}, TContext> => {
+
+const mutationKey = ['updateBanner'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBanner>>, {id: string;data: BodyType<BannerInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateBanner(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateBannerMutationResult = NonNullable<Awaited<ReturnType<typeof updateBanner>>>
+    export type UpdateBannerMutationBody = BodyType<BannerInput>
+    export type UpdateBannerMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Replace a banner's fields
+ */
+export const useUpdateBanner = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBanner>>, TError,{id: string;data: BodyType<BannerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateBanner>>,
+        TError,
+        {id: string;data: BodyType<BannerInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateBannerMutationOptions(options));
+    }
+
+export const getDeleteBannerUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/banners/${id}`
+}
+
+/**
+ * @summary Delete a banner
+ */
+export const deleteBanner = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteBannerUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteBannerMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBanner>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteBanner>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteBanner'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteBanner>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteBanner(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteBannerMutationResult = NonNullable<Awaited<ReturnType<typeof deleteBanner>>>
+
+    export type DeleteBannerMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a banner
+ */
+export const useDeleteBanner = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBanner>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteBanner>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteBannerMutationOptions(options));
+    }
+
+export const getListBrandsUrl = (params?: ListBrandsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/brands?${stringifiedParams}` : `/api/admin/brands`
+}
+
+/**
+ * Ordered by sort_order then id. q matches name.
+ * @summary List brand entries
+ */
+export const listBrands = async (params?: ListBrandsParams, options?: RequestInit): Promise<AdminRecordList> => {
+
+  return customFetch<AdminRecordList>(getListBrandsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListBrandsQueryKey = (params?: ListBrandsParams,) => {
+    return [
+    `/api/admin/brands`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListBrandsQueryOptions = <TData = Awaited<ReturnType<typeof listBrands>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListBrandsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBrands>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListBrandsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBrands>>> = ({ signal }) => listBrands(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listBrands>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListBrandsQueryResult = NonNullable<Awaited<ReturnType<typeof listBrands>>>
+export type ListBrandsQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List brand entries
+ */
+
+export function useListBrands<TData = Awaited<ReturnType<typeof listBrands>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListBrandsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBrands>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListBrandsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateBrandUrl = () => {
+
+
+
+
+  return `/api/admin/brands`
+}
+
+/**
+ * sort_order defaults to the current maximum plus one.
+ * @summary Create a brand entry
+ */
+export const createBrand = async (createBrandRequest: CreateBrandRequest, options?: RequestInit): Promise<CreatedId> => {
+
+  return customFetch<CreatedId>(getCreateBrandUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createBrandRequest,)
+  }
+);}
+
+
+
+
+export const getCreateBrandMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBrand>>, TError,{data: BodyType<CreateBrandRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createBrand>>, TError,{data: BodyType<CreateBrandRequest>}, TContext> => {
+
+const mutationKey = ['createBrand'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createBrand>>, {data: BodyType<CreateBrandRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createBrand(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateBrandMutationResult = NonNullable<Awaited<ReturnType<typeof createBrand>>>
+    export type CreateBrandMutationBody = BodyType<CreateBrandRequest>
+    export type CreateBrandMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create a brand entry
+ */
+export const useCreateBrand = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createBrand>>, TError,{data: BodyType<CreateBrandRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createBrand>>,
+        TError,
+        {data: BodyType<CreateBrandRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateBrandMutationOptions(options));
+    }
+
+export const getReorderBrandsUrl = () => {
+
+
+
+
+  return `/api/admin/brands/reorder`
+}
+
+/**
+ * ids must list every existing brand exactly once; sort_order follows the array order.
+ * @summary Reorder all brands
+ */
+export const reorderBrands = async (reorderBrandsRequest: ReorderBrandsRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getReorderBrandsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reorderBrandsRequest,)
+  }
+);}
+
+
+
+
+export const getReorderBrandsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderBrands>>, TError,{data: BodyType<ReorderBrandsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderBrands>>, TError,{data: BodyType<ReorderBrandsRequest>}, TContext> => {
+
+const mutationKey = ['reorderBrands'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderBrands>>, {data: BodyType<ReorderBrandsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderBrands(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderBrandsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderBrands>>>
+    export type ReorderBrandsMutationBody = BodyType<ReorderBrandsRequest>
+    export type ReorderBrandsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Reorder all brands
+ */
+export const useReorderBrands = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderBrands>>, TError,{data: BodyType<ReorderBrandsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reorderBrands>>,
+        TError,
+        {data: BodyType<ReorderBrandsRequest>},
+        TContext
+      > => {
+      return useMutation(getReorderBrandsMutationOptions(options));
+    }
+
+export const getUpdateBrandUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/brands/${id}`
+}
+
+/**
+ * @summary Update a brand entry (partial)
+ */
+export const updateBrand = async (id: string,
+    updateBrandRequest: UpdateBrandRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateBrandUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateBrandRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateBrandMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBrand>>, TError,{id: string;data: BodyType<UpdateBrandRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateBrand>>, TError,{id: string;data: BodyType<UpdateBrandRequest>}, TContext> => {
+
+const mutationKey = ['updateBrand'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateBrand>>, {id: string;data: BodyType<UpdateBrandRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateBrand(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateBrandMutationResult = NonNullable<Awaited<ReturnType<typeof updateBrand>>>
+    export type UpdateBrandMutationBody = BodyType<UpdateBrandRequest>
+    export type UpdateBrandMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Update a brand entry (partial)
+ */
+export const useUpdateBrand = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateBrand>>, TError,{id: string;data: BodyType<UpdateBrandRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateBrand>>,
+        TError,
+        {id: string;data: BodyType<UpdateBrandRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateBrandMutationOptions(options));
+    }
+
+export const getDeleteBrandUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/brands/${id}`
+}
+
+/**
+ * @summary Delete a brand entry
+ */
+export const deleteBrand = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteBrandUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteBrandMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBrand>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteBrand>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteBrand'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteBrand>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteBrand(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteBrandMutationResult = NonNullable<Awaited<ReturnType<typeof deleteBrand>>>
+
+    export type DeleteBrandMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a brand entry
+ */
+export const useDeleteBrand = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteBrand>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteBrand>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteBrandMutationOptions(options));
+    }
+
+export const getCreateCategoryUrl = () => {
+
+
+
+
+  return `/api/admin/categories`
+}
+
+/**
+ * @summary Create a category
+ */
+export const createCategory = async (categoryWriteRequest: CategoryWriteRequest, options?: RequestInit): Promise<CreatedId> => {
+
+  return customFetch<CreatedId>(getCreateCategoryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      categoryWriteRequest,)
+  }
+);}
+
+
+
+
+export const getCreateCategoryMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCategory>>, TError,{data: BodyType<CategoryWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCategory>>, TError,{data: BodyType<CategoryWriteRequest>}, TContext> => {
+
+const mutationKey = ['createCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCategory>>, {data: BodyType<CategoryWriteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCategory(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof createCategory>>>
+    export type CreateCategoryMutationBody = BodyType<CategoryWriteRequest>
+    export type CreateCategoryMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create a category
+ */
+export const useCreateCategory = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCategory>>, TError,{data: BodyType<CategoryWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCategory>>,
+        TError,
+        {data: BodyType<CategoryWriteRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateCategoryMutationOptions(options));
+    }
+
+export const getUpdateCategoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/categories/${id}`
+}
+
+/**
+ * Same payload as create; translations replace the stored set.
+ * @summary Replace a category
+ */
+export const updateCategory = async (id: string,
+    categoryWriteRequest: CategoryWriteRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateCategoryUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      categoryWriteRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateCategoryMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCategory>>, TError,{id: string;data: BodyType<CategoryWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCategory>>, TError,{id: string;data: BodyType<CategoryWriteRequest>}, TContext> => {
+
+const mutationKey = ['updateCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCategory>>, {id: string;data: BodyType<CategoryWriteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCategory(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof updateCategory>>>
+    export type UpdateCategoryMutationBody = BodyType<CategoryWriteRequest>
+    export type UpdateCategoryMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Replace a category
+ */
+export const useUpdateCategory = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCategory>>, TError,{id: string;data: BodyType<CategoryWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCategory>>,
+        TError,
+        {id: string;data: BodyType<CategoryWriteRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateCategoryMutationOptions(options));
+    }
+
+export const getDeleteCategoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/categories/${id}`
+}
+
+/**
+ * @summary Delete a category
+ */
+export const deleteCategory = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteCategoryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteCategoryMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteCategory'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCategory>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCategory(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCategory>>>
+
+    export type DeleteCategoryMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a category
+ */
+export const useDeleteCategory = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCategory>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteCategoryMutationOptions(options));
+    }
+
+export const getModerateCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/comments/${id}`
+}
+
+/**
+ * @summary Approve or unapprove a comment
+ */
+export const moderateComment = async (id: string,
+    moderateCommentRequest: ModerateCommentRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getModerateCommentUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      moderateCommentRequest,)
+  }
+);}
+
+
+
+
+export const getModerateCommentMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moderateComment>>, TError,{id: string;data: BodyType<ModerateCommentRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof moderateComment>>, TError,{id: string;data: BodyType<ModerateCommentRequest>}, TContext> => {
+
+const mutationKey = ['moderateComment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof moderateComment>>, {id: string;data: BodyType<ModerateCommentRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  moderateComment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ModerateCommentMutationResult = NonNullable<Awaited<ReturnType<typeof moderateComment>>>
+    export type ModerateCommentMutationBody = BodyType<ModerateCommentRequest>
+    export type ModerateCommentMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Approve or unapprove a comment
+ */
+export const useModerateComment = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof moderateComment>>, TError,{id: string;data: BodyType<ModerateCommentRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof moderateComment>>,
+        TError,
+        {id: string;data: BodyType<ModerateCommentRequest>},
+        TContext
+      > => {
+      return useMutation(getModerateCommentMutationOptions(options));
+    }
+
+export const getDeleteCommentUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/comments/${id}`
+}
+
+/**
+ * @summary Delete a comment
+ */
+export const deleteComment = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteCommentUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteCommentMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteComment>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteComment>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteComment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteComment>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteComment(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCommentMutationResult = NonNullable<Awaited<ReturnType<typeof deleteComment>>>
+
+    export type DeleteCommentMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a comment
+ */
+export const useDeleteComment = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteComment>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteComment>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteCommentMutationOptions(options));
+    }
+
+export const getListCouponsUrl = (params?: ListCouponsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/coupons?${stringifiedParams}` : `/api/admin/coupons`
+}
+
+/**
+ * Newest first. q matches code or description.
+ * @summary List coupons
+ */
+export const listCoupons = async (params?: ListCouponsParams, options?: RequestInit): Promise<AdminRecordList> => {
+
+  return customFetch<AdminRecordList>(getListCouponsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCouponsQueryKey = (params?: ListCouponsParams,) => {
+    return [
+    `/api/admin/coupons`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCouponsQueryOptions = <TData = Awaited<ReturnType<typeof listCoupons>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListCouponsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCouponsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCoupons>>> = ({ signal }) => listCoupons(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCouponsQueryResult = NonNullable<Awaited<ReturnType<typeof listCoupons>>>
+export type ListCouponsQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List coupons
+ */
+
+export function useListCoupons<TData = Awaited<ReturnType<typeof listCoupons>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListCouponsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCoupons>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCouponsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateCouponUrl = () => {
+
+
+
+
+  return `/api/admin/coupons`
+}
+
+/**
+ * code is upper-cased. A date-only expires_at becomes the end of that day in Asia/Baku.
+ * @summary Create a coupon
+ */
+export const createCoupon = async (createCouponRequest: CreateCouponRequest, options?: RequestInit): Promise<CreatedId> => {
+
+  return customFetch<CreatedId>(getCreateCouponUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createCouponRequest,)
+  }
+);}
+
+
+
+
+export const getCreateCouponMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCoupon>>, TError,{data: BodyType<CreateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCoupon>>, TError,{data: BodyType<CreateCouponRequest>}, TContext> => {
+
+const mutationKey = ['createCoupon'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCoupon>>, {data: BodyType<CreateCouponRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCoupon(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCouponMutationResult = NonNullable<Awaited<ReturnType<typeof createCoupon>>>
+    export type CreateCouponMutationBody = BodyType<CreateCouponRequest>
+    export type CreateCouponMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create a coupon
+ */
+export const useCreateCoupon = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCoupon>>, TError,{data: BodyType<CreateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCoupon>>,
+        TError,
+        {data: BodyType<CreateCouponRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateCouponMutationOptions(options));
+    }
+
+export const getUpdateCouponUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/coupons/${id}`
+}
+
+/**
+ * Only the fields present are written. An empty body is a 400.
+ * @summary Update a coupon (partial)
+ */
+export const updateCoupon = async (id: string,
+    updateCouponRequest: UpdateCouponRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateCouponUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateCouponRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateCouponMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCoupon>>, TError,{id: string;data: BodyType<UpdateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCoupon>>, TError,{id: string;data: BodyType<UpdateCouponRequest>}, TContext> => {
+
+const mutationKey = ['updateCoupon'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCoupon>>, {id: string;data: BodyType<UpdateCouponRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateCoupon(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCouponMutationResult = NonNullable<Awaited<ReturnType<typeof updateCoupon>>>
+    export type UpdateCouponMutationBody = BodyType<UpdateCouponRequest>
+    export type UpdateCouponMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Update a coupon (partial)
+ */
+export const useUpdateCoupon = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCoupon>>, TError,{id: string;data: BodyType<UpdateCouponRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCoupon>>,
+        TError,
+        {id: string;data: BodyType<UpdateCouponRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateCouponMutationOptions(options));
+    }
+
+export const getDeleteCouponUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/coupons/${id}`
+}
+
+/**
+ * 409 when the coupon was used in orders (deactivate it instead).
+ * @summary Delete a coupon
+ */
+export const deleteCoupon = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteCouponUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteCouponMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCoupon>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCoupon>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteCoupon'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCoupon>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteCoupon(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCouponMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCoupon>>>
+
+    export type DeleteCouponMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a coupon
+ */
+export const useDeleteCoupon = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCoupon>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCoupon>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteCouponMutationOptions(options));
+    }
+
+export const getUploadProductImageUrl = () => {
+
+
+
+
+  return `/api/admin/upload`
+}
+
+/**
+ * Type is detected from the file bytes; accepted JPEG, PNG, WebP, AVIF; at most 10 MB. Request body is multipart/form-data with one part named file; it is not modelled as a requestBody because the generated Zod and client types for a binary part do not compile in the shared libs (no DOM File/Blob types).
+ * @summary Upload an image to the product-images bucket
+ */
+export const uploadProductImage = async ( options?: RequestInit): Promise<UploadResult> => {
+
+  return customFetch<UploadResult>(getUploadProductImageUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getUploadProductImageMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadProductImage>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadProductImage>>, TError,void, TContext> => {
+
+const mutationKey = ['uploadProductImage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadProductImage>>, void> = () => {
+
+
+          return  uploadProductImage(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadProductImageMutationResult = NonNullable<Awaited<ReturnType<typeof uploadProductImage>>>
+
+    export type UploadProductImageMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Upload an image to the product-images bucket
+ */
+export const useUploadProductImage = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadProductImage>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadProductImage>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUploadProductImageMutationOptions(options));
+    }
+
+export const getListAdminProductsUrl = (params?: ListAdminProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/products?${stringifiedParams}` : `/api/admin/products`
+}
+
+/**
+ * Uses page/pageSize, not limit/offset. pageSize is capped at 100. sort=stock or name and flag=out_of_stock are applied in memory after loading all rows.
+ * @summary List products (page based)
+ */
+export const listAdminProducts = async (params?: ListAdminProductsParams, options?: RequestInit): Promise<AdminProductList> => {
+
+  return customFetch<AdminProductList>(getListAdminProductsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminProductsQueryKey = (params?: ListAdminProductsParams,) => {
+    return [
+    `/api/admin/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminProductsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminProducts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListAdminProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminProductsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminProducts>>> = ({ signal }) => listAdminProducts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminProducts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminProductsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminProducts>>>
+export type ListAdminProductsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List products (page based)
+ */
+
+export function useListAdminProducts<TData = Awaited<ReturnType<typeof listAdminProducts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListAdminProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminProductsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateProductUrl = () => {
+
+
+
+
+  return `/api/admin/products`
+}
+
+/**
+ * Counts against the plan quota for products (403 when exhausted).
+ * @summary Create a product
+ */
+export const createProduct = async (productWriteRequest: ProductWriteRequest, options?: RequestInit): Promise<CreatedId> => {
+
+  return customFetch<CreatedId>(getCreateProductUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      productWriteRequest,)
+  }
+);}
+
+
+
+
+export const getCreateProductMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProduct>>, TError,{data: BodyType<ProductWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProduct>>, TError,{data: BodyType<ProductWriteRequest>}, TContext> => {
+
+const mutationKey = ['createProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProduct>>, {data: BodyType<ProductWriteRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createProduct(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProductMutationResult = NonNullable<Awaited<ReturnType<typeof createProduct>>>
+    export type CreateProductMutationBody = BodyType<ProductWriteRequest>
+    export type CreateProductMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create a product
+ */
+export const useCreateProduct = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProduct>>, TError,{data: BodyType<ProductWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createProduct>>,
+        TError,
+        {data: BodyType<ProductWriteRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateProductMutationOptions(options));
+    }
+
+export const getBulkFlagProductsUrl = () => {
+
+
+
+
+  return `/api/admin/products/bulk-flag`
+}
+
+/**
+ * @summary Set one flag on many products
+ */
+export const bulkFlagProducts = async (bulkFlagProductsRequest: BulkFlagProductsRequest, options?: RequestInit): Promise<BulkFlagProductsResult> => {
+
+  return customFetch<BulkFlagProductsResult>(getBulkFlagProductsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bulkFlagProductsRequest,)
+  }
+);}
+
+
+
+
+export const getBulkFlagProductsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkFlagProducts>>, TError,{data: BodyType<BulkFlagProductsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkFlagProducts>>, TError,{data: BodyType<BulkFlagProductsRequest>}, TContext> => {
+
+const mutationKey = ['bulkFlagProducts'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkFlagProducts>>, {data: BodyType<BulkFlagProductsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkFlagProducts(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkFlagProductsMutationResult = NonNullable<Awaited<ReturnType<typeof bulkFlagProducts>>>
+    export type BulkFlagProductsMutationBody = BodyType<BulkFlagProductsRequest>
+    export type BulkFlagProductsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Set one flag on many products
+ */
+export const useBulkFlagProducts = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkFlagProducts>>, TError,{data: BodyType<BulkFlagProductsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkFlagProducts>>,
+        TError,
+        {data: BodyType<BulkFlagProductsRequest>},
+        TContext
+      > => {
+      return useMutation(getBulkFlagProductsMutationOptions(options));
+    }
+
+export const getBulkDeleteProductsUrl = () => {
+
+
+
+
+  return `/api/admin/products/bulk`
+}
+
+/**
+ * Deletes one by one. 207 when some failed; when none were deleted the status is 409 (a foreign-key conflict), 404 (all not found) or 400.
+ * @summary Delete many products
+ */
+export const bulkDeleteProducts = async (bulkDeleteProductsRequest: BulkDeleteProductsRequest, options?: RequestInit): Promise<BulkDeleteProductsResult> => {
+
+  return customFetch<BulkDeleteProductsResult>(getBulkDeleteProductsUrl(),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bulkDeleteProductsRequest,)
+  }
+);}
+
+
+
+
+export const getBulkDeleteProductsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkDeleteProducts>>, TError,{data: BodyType<BulkDeleteProductsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof bulkDeleteProducts>>, TError,{data: BodyType<BulkDeleteProductsRequest>}, TContext> => {
+
+const mutationKey = ['bulkDeleteProducts'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bulkDeleteProducts>>, {data: BodyType<BulkDeleteProductsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  bulkDeleteProducts(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BulkDeleteProductsMutationResult = NonNullable<Awaited<ReturnType<typeof bulkDeleteProducts>>>
+    export type BulkDeleteProductsMutationBody = BodyType<BulkDeleteProductsRequest>
+    export type BulkDeleteProductsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete many products
+ */
+export const useBulkDeleteProducts = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bulkDeleteProducts>>, TError,{data: BodyType<BulkDeleteProductsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof bulkDeleteProducts>>,
+        TError,
+        {data: BodyType<BulkDeleteProductsRequest>},
+        TContext
+      > => {
+      return useMutation(getBulkDeleteProductsMutationOptions(options));
+    }
+
+export const getUpdateProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}`
+}
+
+/**
+ * Same payload as create.
+ * @summary Replace a product
+ */
+export const updateProduct = async (id: string,
+    productWriteRequest: ProductWriteRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateProductUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      productWriteRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateProductMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProduct>>, TError,{id: string;data: BodyType<ProductWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProduct>>, TError,{id: string;data: BodyType<ProductWriteRequest>}, TContext> => {
+
+const mutationKey = ['updateProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProduct>>, {id: string;data: BodyType<ProductWriteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateProduct(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductMutationResult = NonNullable<Awaited<ReturnType<typeof updateProduct>>>
+    export type UpdateProductMutationBody = BodyType<ProductWriteRequest>
+    export type UpdateProductMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Replace a product
+ */
+export const useUpdateProduct = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProduct>>, TError,{id: string;data: BodyType<ProductWriteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateProduct>>,
+        TError,
+        {id: string;data: BodyType<ProductWriteRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateProductMutationOptions(options));
+    }
+
+export const getDeleteProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}`
+}
+
+/**
+ * 409 when the product has stock or sales history.
+ * @summary Delete a product
+ */
+export const deleteProduct = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteProductUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteProductMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProduct>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteProduct(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteProductMutationResult = NonNullable<Awaited<ReturnType<typeof deleteProduct>>>
+
+    export type DeleteProductMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a product
+ */
+export const useDeleteProduct = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteProduct>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteProductMutationOptions(options));
+    }
+
+export const getUpdateProductPriceUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/price`
+}
+
+/**
+ * Writes the default variant price and the product price.
+ * @summary Change a product price
+ */
+export const updateProductPrice = async (id: string,
+    updateProductPriceRequest: UpdateProductPriceRequest, options?: RequestInit): Promise<UpdateProductPriceResult> => {
+
+  return customFetch<UpdateProductPriceResult>(getUpdateProductPriceUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateProductPriceRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateProductPriceMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductPrice>>, TError,{id: string;data: BodyType<UpdateProductPriceRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProductPrice>>, TError,{id: string;data: BodyType<UpdateProductPriceRequest>}, TContext> => {
+
+const mutationKey = ['updateProductPrice'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProductPrice>>, {id: string;data: BodyType<UpdateProductPriceRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateProductPrice(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProductPriceMutationResult = NonNullable<Awaited<ReturnType<typeof updateProductPrice>>>
+    export type UpdateProductPriceMutationBody = BodyType<UpdateProductPriceRequest>
+    export type UpdateProductPriceMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Change a product price
+ */
+export const useUpdateProductPrice = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductPrice>>, TError,{id: string;data: BodyType<UpdateProductPriceRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateProductPrice>>,
+        TError,
+        {id: string;data: BodyType<UpdateProductPriceRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateProductPriceMutationOptions(options));
+    }
+
+export const getSetProductStockUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/stock`
+}
+
+/**
+ * 409 when the product has more than one variant (adjust per variant instead).
+ * @summary Set the stock of a single-variant product
+ */
+export const setProductStock = async (id: string,
+    updateProductStockRequest: UpdateProductStockRequest, options?: RequestInit): Promise<UpdateProductStockResult> => {
+
+  return customFetch<UpdateProductStockResult>(getSetProductStockUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateProductStockRequest,)
+  }
+);}
+
+
+
+
+export const getSetProductStockMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductStock>>, TError,{id: string;data: BodyType<UpdateProductStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setProductStock>>, TError,{id: string;data: BodyType<UpdateProductStockRequest>}, TContext> => {
+
+const mutationKey = ['setProductStock'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setProductStock>>, {id: string;data: BodyType<UpdateProductStockRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setProductStock(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetProductStockMutationResult = NonNullable<Awaited<ReturnType<typeof setProductStock>>>
+    export type SetProductStockMutationBody = BodyType<UpdateProductStockRequest>
+    export type SetProductStockMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Set the stock of a single-variant product
+ */
+export const useSetProductStock = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductStock>>, TError,{id: string;data: BodyType<UpdateProductStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setProductStock>>,
+        TError,
+        {id: string;data: BodyType<UpdateProductStockRequest>},
+        TContext
+      > => {
+      return useMutation(getSetProductStockMutationOptions(options));
+    }
+
+export const getDuplicateProductUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/duplicate`
+}
+
+/**
+ * Counts against the plan quota for products.
+ * @summary Duplicate a product
+ */
+export const duplicateProduct = async (id: string, options?: RequestInit): Promise<CreatedId> => {
+
+  return customFetch<CreatedId>(getDuplicateProductUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getDuplicateProductMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof duplicateProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof duplicateProduct>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['duplicateProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof duplicateProduct>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  duplicateProduct(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DuplicateProductMutationResult = NonNullable<Awaited<ReturnType<typeof duplicateProduct>>>
+
+    export type DuplicateProductMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Duplicate a product
+ */
+export const useDuplicateProduct = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof duplicateProduct>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof duplicateProduct>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDuplicateProductMutationOptions(options));
+    }
+
+export const getExportOrdersCsvUrl = (params?: ExportOrdersCsvParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/orders/export?${stringifiedParams}` : `/api/admin/orders/export`
+}
+
+/**
+ * UTF-8 CSV with a BOM, newest first.
+ * @summary Export orders as CSV
+ */
+export const exportOrdersCsv = async (params?: ExportOrdersCsvParams, options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getExportOrdersCsvUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportOrdersCsvQueryKey = (params?: ExportOrdersCsvParams,) => {
+    return [
+    `/api/admin/orders/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportOrdersCsvQueryOptions = <TData = Awaited<ReturnType<typeof exportOrdersCsv>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ExportOrdersCsvParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportOrdersCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportOrdersCsvQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportOrdersCsv>>> = ({ signal }) => exportOrdersCsv(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportOrdersCsv>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportOrdersCsvQueryResult = NonNullable<Awaited<ReturnType<typeof exportOrdersCsv>>>
+export type ExportOrdersCsvQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Export orders as CSV
+ */
+
+export function useExportOrdersCsv<TData = Awaited<ReturnType<typeof exportOrdersCsv>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ExportOrdersCsvParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportOrdersCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportOrdersCsvQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateOrderStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/status`
+}
+
+/**
+ * At least one of status or delivery_fee_azn is required.
+ * @summary Change order status and/or delivery fee
+ */
+export const updateOrderStatus = async (id: string,
+    updateOrderStatusRequest: UpdateOrderStatusRequest, options?: RequestInit): Promise<UpdateOrderStatusResult> => {
+
+  return customFetch<UpdateOrderStatusResult>(getUpdateOrderStatusUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateOrderStatusRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateOrderStatusMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext> => {
+
+const mutationKey = ['updateOrderStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderStatus>>, {id: string;data: BodyType<UpdateOrderStatusRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrderStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderStatus>>>
+    export type UpdateOrderStatusMutationBody = BodyType<UpdateOrderStatusRequest>
+    export type UpdateOrderStatusMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Change order status and/or delivery fee
+ */
+export const useUpdateOrderStatus = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderStatus>>,
+        TError,
+        {id: string;data: BodyType<UpdateOrderStatusRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getUpdateOrderNotesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/notes`
+}
+
+/**
+ * @summary Set admin notes on an order
+ */
+export const updateOrderNotes = async (id: string,
+    updateOrderNotesRequest: UpdateOrderNotesRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateOrderNotesUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateOrderNotesRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateOrderNotesMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderNotes>>, TError,{id: string;data: BodyType<UpdateOrderNotesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderNotes>>, TError,{id: string;data: BodyType<UpdateOrderNotesRequest>}, TContext> => {
+
+const mutationKey = ['updateOrderNotes'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderNotes>>, {id: string;data: BodyType<UpdateOrderNotesRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrderNotes(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderNotesMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderNotes>>>
+    export type UpdateOrderNotesMutationBody = BodyType<UpdateOrderNotesRequest>
+    export type UpdateOrderNotesMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Set admin notes on an order
+ */
+export const useUpdateOrderNotes = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderNotes>>, TError,{id: string;data: BodyType<UpdateOrderNotesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderNotes>>,
+        TError,
+        {id: string;data: BodyType<UpdateOrderNotesRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrderNotesMutationOptions(options));
+    }
+
+export const getListOrderNotificationsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/notifications`
+}
+
+/**
+ * Returns an empty array when the lookup fails.
+ * @summary List notifications queued for an order
+ */
+export const listOrderNotifications = async (id: string, options?: RequestInit): Promise<AdminRecord[]> => {
+
+  return customFetch<AdminRecord[]>(getListOrderNotificationsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrderNotificationsQueryKey = (id: string,) => {
+    return [
+    `/api/admin/orders/${id}/notifications`
+    ] as const;
+    }
+
+
+export const getListOrderNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listOrderNotifications>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrderNotificationsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderNotifications>>> = ({ signal }) => listOrderNotifications(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrderNotifications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrderNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderNotifications>>>
+export type ListOrderNotificationsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List notifications queued for an order
+ */
+
+export function useListOrderNotifications<TData = Awaited<ReturnType<typeof listOrderNotifications>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrderNotificationsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListAdminUsersUrl = (params?: ListAdminUsersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/users?${stringifiedParams}` : `/api/admin/users`
+}
+
+/**
+ * Fixed page size 30, newest first. An invalid q or page is a 400 with error invalid_search.
+ * @summary List users (page based)
+ */
+export const listAdminUsers = async (params?: ListAdminUsersParams, options?: RequestInit): Promise<AdminUserList> => {
+
+  return customFetch<AdminUserList>(getListAdminUsersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminUsersQueryKey = (params?: ListAdminUsersParams,) => {
+    return [
+    `/api/admin/users`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminUsersQueryOptions = <TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListAdminUsersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminUsersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminUsers>>> = ({ signal }) => listAdminUsers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminUsers>>>
+export type ListAdminUsersQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List users (page based)
+ */
+
+export function useListAdminUsers<TData = Awaited<ReturnType<typeof listAdminUsers>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListAdminUsersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminUsersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateAdminUserUrl = () => {
+
+
+
+
+  return `/api/admin/users`
+}
+
+/**
+ * Promotes an existing customer (200, promoted true) or creates the account (201). Adding an admin counts against the admin_users quota (403 when exhausted).
+ * @summary Add a staff member or admin by phone
+ */
+export const createAdminUser = async (createAdminUserRequest: CreateAdminUserRequest, options?: RequestInit): Promise<CreateAdminUserResult> => {
+
+  return customFetch<CreateAdminUserResult>(getCreateAdminUserUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createAdminUserRequest,)
+  }
+);}
+
+
+
+
+export const getCreateAdminUserMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminUser>>, TError,{data: BodyType<CreateAdminUserRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminUser>>, TError,{data: BodyType<CreateAdminUserRequest>}, TContext> => {
+
+const mutationKey = ['createAdminUser'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminUser>>, {data: BodyType<CreateAdminUserRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminUser(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminUserMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminUser>>>
+    export type CreateAdminUserMutationBody = BodyType<CreateAdminUserRequest>
+    export type CreateAdminUserMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Add a staff member or admin by phone
+ */
+export const useCreateAdminUser = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminUser>>, TError,{data: BodyType<CreateAdminUserRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminUser>>,
+        TError,
+        {data: BodyType<CreateAdminUserRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateAdminUserMutationOptions(options));
+    }
+
+export const getUpdateUserRoleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}/role`
+}
+
+/**
+ * A malformed id or body returns 400 with error not_found. Demoting an admin is 403 cannot_demote_admin; removing the last admin is 409 last_admin.
+ * @summary Change a user role
+ */
+export const updateUserRole = async (id: string,
+    updateUserRoleRequest: UpdateUserRoleRequest, options?: RequestInit): Promise<UpdateUserRoleResult> => {
+
+  return customFetch<UpdateUserRoleResult>(getUpdateUserRoleUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateUserRoleRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateUserRoleMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError,{id: string;data: BodyType<UpdateUserRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError,{id: string;data: BodyType<UpdateUserRoleRequest>}, TContext> => {
+
+const mutationKey = ['updateUserRole'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateUserRole>>, {id: string;data: BodyType<UpdateUserRoleRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateUserRole(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateUserRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateUserRole>>>
+    export type UpdateUserRoleMutationBody = BodyType<UpdateUserRoleRequest>
+    export type UpdateUserRoleMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Change a user role
+ */
+export const useUpdateUserRole = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError,{id: string;data: BodyType<UpdateUserRoleRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateUserRole>>,
+        TError,
+        {id: string;data: BodyType<UpdateUserRoleRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateUserRoleMutationOptions(options));
+    }
+
+export const getGetAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * @summary Masked state of the store's own WhatsApp (UltraMsg) credentials
+ */
+export const getAdminWhatsappSettings = async ( options?: RequestInit): Promise<WhatsappCredentialsState> => {
+
+  return customFetch<WhatsappCredentialsState>(getGetAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminWhatsappSettingsQueryKey = () => {
+    return [
+    `/api/admin/settings/whatsapp`
+    ] as const;
+    }
+
+
+export const getGetAdminWhatsappSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminWhatsappSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminWhatsappSettings>>> = ({ signal }) => getAdminWhatsappSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminWhatsappSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminWhatsappSettings>>>
+export type GetAdminWhatsappSettingsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+/**
+ * @summary Masked state of the store's own WhatsApp (UltraMsg) credentials
+ */
+
+export function useGetAdminWhatsappSettings<TData = Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminWhatsappSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getPutAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * The credentials are verified against UltraMsg first (422 when invalid). 503 when the server has no messaging encryption key.
+ * @summary Verify and save the store's WhatsApp credentials
+ */
+export const putAdminWhatsappSettings = async (putWhatsappCredentialsRequest: PutWhatsappCredentialsRequest, options?: RequestInit): Promise<WhatsappCredentialsState> => {
+
+  return customFetch<WhatsappCredentialsState>(getPutAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      putWhatsappCredentialsRequest,)
+  }
+);}
+
+
+
+
+export const getPutAdminWhatsappSettingsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, TError,{data: BodyType<PutWhatsappCredentialsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, TError,{data: BodyType<PutWhatsappCredentialsRequest>}, TContext> => {
+
+const mutationKey = ['putAdminWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, {data: BodyType<PutWhatsappCredentialsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  putAdminWhatsappSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAdminWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof putAdminWhatsappSettings>>>
+    export type PutAdminWhatsappSettingsMutationBody = BodyType<PutWhatsappCredentialsRequest>
+    export type PutAdminWhatsappSettingsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>
+
+    /**
+ * @summary Verify and save the store's WhatsApp credentials
+ */
+export const usePutAdminWhatsappSettings = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, TError,{data: BodyType<PutWhatsappCredentialsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof putAdminWhatsappSettings>>,
+        TError,
+        {data: BodyType<PutWhatsappCredentialsRequest>},
+        TContext
+      > => {
+      return useMutation(getPutAdminWhatsappSettingsMutationOptions(options));
+    }
+
+export const getDeleteAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * @summary Remove the store's WhatsApp credentials
+ */
+export const deleteAdminWhatsappSettings = async ( options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteAdminWhatsappSettingsMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, TError,void, TContext> => {
+
+const mutationKey = ['deleteAdminWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, void> = () => {
+
+
+          return  deleteAdminWhatsappSettings(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>>
+
+    export type DeleteAdminWhatsappSettingsMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+    /**
+ * @summary Remove the store's WhatsApp credentials
+ */
+export const useDeleteAdminWhatsappSettings = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminWhatsappSettingsMutationOptions(options));
+    }
+
+export const getTestAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp/test`
+}
+
+/**
+ * No request body. 400 `no_verified_phone` when the admin has no phone on their profile.
+ * @summary Send a test message to the caller's own verified phone
+ */
+export const testAdminWhatsappSettings = async ( options?: RequestInit): Promise<WhatsappCredentialsTestResult> => {
+
+  return customFetch<WhatsappCredentialsTestResult>(getTestAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getTestAdminWhatsappSettingsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, TError,void, TContext> => {
+
+const mutationKey = ['testAdminWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, void> = () => {
+
+
+          return  testAdminWhatsappSettings(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestAdminWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof testAdminWhatsappSettings>>>
+
+    export type TestAdminWhatsappSettingsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>
+
+    /**
+ * @summary Send a test message to the caller's own verified phone
+ */
+export const useTestAdminWhatsappSettings = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof testAdminWhatsappSettings>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTestAdminWhatsappSettingsMutationOptions(options));
+    }
+
+export const getGetAdminSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings`
+}
+
+/**
+ * @summary Get store settings as a key/value map
+ */
+export const getAdminSettings = async ( options?: RequestInit): Promise<StoreSettings> => {
+
+  return customFetch<StoreSettings>(getGetAdminSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSettingsQueryKey = () => {
+    return [
+    `/api/admin/settings`
+    ] as const;
+    }
+
+
+export const getGetAdminSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSettings>>> = ({ signal }) => getAdminSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSettings>>>
+export type GetAdminSettingsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Get store settings as a key/value map
+ */
+
+export function useGetAdminSettings<TData = Awaited<ReturnType<typeof getAdminSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateAdminSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings`
+}
+
+/**
+ * Unknown keys are rejected (400). At least one key is required. Values are strings.
+ * @summary Update store settings
+ */
+export const updateAdminSettings = async (updateStoreSettingsRequest: UpdateStoreSettingsRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateAdminSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateStoreSettingsRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateAdminSettingsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSettings>>, TError,{data: BodyType<UpdateStoreSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminSettings>>, TError,{data: BodyType<UpdateStoreSettingsRequest>}, TContext> => {
+
+const mutationKey = ['updateAdminSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminSettings>>, {data: BodyType<UpdateStoreSettingsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminSettings>>>
+    export type UpdateAdminSettingsMutationBody = BodyType<UpdateStoreSettingsRequest>
+    export type UpdateAdminSettingsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Update store settings
+ */
+export const useUpdateAdminSettings = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminSettings>>, TError,{data: BodyType<UpdateStoreSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminSettings>>,
+        TError,
+        {data: BodyType<UpdateStoreSettingsRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateAdminSettingsMutationOptions(options));
+    }
+
+export const getGetWhatsappStatusUrl = () => {
+
+
+
+
+  return `/api/admin/whatsapp/status`
+}
+
+/**
+ * @summary WhatsApp provider configuration status
+ */
+export const getWhatsappStatus = async ( options?: RequestInit): Promise<WhatsappStatus> => {
+
+  return customFetch<WhatsappStatus>(getGetWhatsappStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWhatsappStatusQueryKey = () => {
+    return [
+    `/api/admin/whatsapp/status`
+    ] as const;
+    }
+
+
+export const getGetWhatsappStatusQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappStatus>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappStatus>>> = ({ signal }) => getWhatsappStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWhatsappStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappStatus>>>
+export type GetWhatsappStatusQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary WhatsApp provider configuration status
+ */
+
+export function useGetWhatsappStatus<TData = Awaited<ReturnType<typeof getWhatsappStatus>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWhatsappStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSendWhatsappTestUrl = () => {
+
+
+
+
+  return `/api/admin/whatsapp/test`
+}
+
+/**
+ * Returns 200 with ok false and an error text when the provider call fails.
+ * @summary Send a WhatsApp test message
+ */
+export const sendWhatsappTest = async (sendWhatsappTestRequest: SendWhatsappTestRequest, options?: RequestInit): Promise<WhatsappTestResult> => {
+
+  return customFetch<WhatsappTestResult>(getSendWhatsappTestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      sendWhatsappTestRequest,)
+  }
+);}
+
+
+
+
+export const getSendWhatsappTestMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappTest>>, TError,{data: BodyType<SendWhatsappTestRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappTest>>, TError,{data: BodyType<SendWhatsappTestRequest>}, TContext> => {
+
+const mutationKey = ['sendWhatsappTest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendWhatsappTest>>, {data: BodyType<SendWhatsappTestRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendWhatsappTest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendWhatsappTestMutationResult = NonNullable<Awaited<ReturnType<typeof sendWhatsappTest>>>
+    export type SendWhatsappTestMutationBody = BodyType<SendWhatsappTestRequest>
+    export type SendWhatsappTestMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Send a WhatsApp test message
+ */
+export const useSendWhatsappTest = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappTest>>, TError,{data: BodyType<SendWhatsappTestRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendWhatsappTest>>,
+        TError,
+        {data: BodyType<SendWhatsappTestRequest>},
+        TContext
+      > => {
+      return useMutation(getSendWhatsappTestMutationOptions(options));
+    }
+
+export const getRetryNotificationUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/notifications/${id}/retry`
+}
+
+/**
+ * @summary Retry a failed notification
+ */
+export const retryNotification = async (id: string, options?: RequestInit): Promise<RetryNotificationResult> => {
+
+  return customFetch<RetryNotificationResult>(getRetryNotificationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRetryNotificationMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryNotification>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryNotification>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['retryNotification'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryNotification>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryNotification(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof retryNotification>>>
+
+    export type RetryNotificationMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Retry a failed notification
+ */
+export const useRetryNotification = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryNotification>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof retryNotification>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getRetryNotificationMutationOptions(options));
+    }
+
+export const getGetAdminUsageUrl = () => {
+
+
+
+
+  return `/api/admin/usage`
+}
+
+/**
+ * @summary Plan limits and live usage per quota
+ */
+export const getAdminUsage = async ( options?: RequestInit): Promise<AdminUsage> => {
+
+  return customFetch<AdminUsage>(getGetAdminUsageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminUsageQueryKey = () => {
+    return [
+    `/api/admin/usage`
+    ] as const;
+    }
+
+
+export const getGetAdminUsageQueryOptions = <TData = Awaited<ReturnType<typeof getAdminUsage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse | ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminUsageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminUsage>>> = ({ signal }) => getAdminUsage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminUsage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminUsage>>>
+export type GetAdminUsageQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse | ErrorResponse>
+
+
+/**
+ * @summary Plan limits and live usage per quota
+ */
+
+export function useGetAdminUsage<TData = Awaited<ReturnType<typeof getAdminUsage>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse | ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminUsageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetInboxCountUrl = () => {
+
+
+
+
+  return `/api/admin/inbox/count`
+}
+
+/**
+ * Staff or admin. Counts needs-you items for the role plus unread events for admins.
+ * @summary Badge count of inbox items
+ */
+export const getInboxCount = async ( options?: RequestInit): Promise<GetInboxCount200> => {
+
+  return customFetch<GetInboxCount200>(getGetInboxCountUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInboxCountQueryKey = () => {
+    return [
+    `/api/admin/inbox/count`
+    ] as const;
+    }
+
+
+export const getGetInboxCountQueryOptions = <TData = Awaited<ReturnType<typeof getInboxCount>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInboxCount>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInboxCountQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInboxCount>>> = ({ signal }) => getInboxCount({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInboxCount>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInboxCountQueryResult = NonNullable<Awaited<ReturnType<typeof getInboxCount>>>
+export type GetInboxCountQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Badge count of inbox items
+ */
+
+export function useGetInboxCount<TData = Awaited<ReturnType<typeof getInboxCount>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInboxCount>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInboxCountQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetInboxUrl = () => {
+
+
+
+
+  return `/api/admin/inbox`
+}
+
+/**
+ * events is null for staff; seen_at is the caller's last-seen marker.
+ * @summary Inbox: needs-you counts and recent events
+ */
+export const getInbox = async ( options?: RequestInit): Promise<InboxResponse> => {
+
+  return customFetch<InboxResponse>(getGetInboxUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInboxQueryKey = () => {
+    return [
+    `/api/admin/inbox`
+    ] as const;
+    }
+
+
+export const getGetInboxQueryOptions = <TData = Awaited<ReturnType<typeof getInbox>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInboxQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInbox>>> = ({ signal }) => getInbox({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInboxQueryResult = NonNullable<Awaited<ReturnType<typeof getInbox>>>
+export type GetInboxQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Inbox: needs-you counts and recent events
+ */
+
+export function useGetInbox<TData = Awaited<ReturnType<typeof getInbox>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInboxQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getMarkInboxSeenUrl = () => {
+
+
+
+
+  return `/api/admin/inbox/seen`
+}
+
+/**
+ * A future seen_through is ignored and the current time is used.
+ * @summary Mark the inbox as seen
+ */
+export const markInboxSeen = async (markInboxSeenRequest?: MarkInboxSeenRequest, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getMarkInboxSeenUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      markInboxSeenRequest,)
+  }
+);}
+
+
+
+
+export const getMarkInboxSeenMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInboxSeen>>, TError,{data?: BodyType<MarkInboxSeenRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markInboxSeen>>, TError,{data?: BodyType<MarkInboxSeenRequest>}, TContext> => {
+
+const mutationKey = ['markInboxSeen'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markInboxSeen>>, {data?: BodyType<MarkInboxSeenRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  markInboxSeen(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkInboxSeenMutationResult = NonNullable<Awaited<ReturnType<typeof markInboxSeen>>>
+    export type MarkInboxSeenMutationBody = BodyType<MarkInboxSeenRequest> | undefined
+    export type MarkInboxSeenMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Mark the inbox as seen
+ */
+export const useMarkInboxSeen = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInboxSeen>>, TError,{data?: BodyType<MarkInboxSeenRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markInboxSeen>>,
+        TError,
+        {data?: BodyType<MarkInboxSeenRequest>},
+        TContext
+      > => {
+      return useMutation(getMarkInboxSeenMutationOptions(options));
+    }
+
+export const getGetDashboardSummaryUrl = (params: GetDashboardSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/dashboard/summary?${stringifiedParams}` : `/api/admin/dashboard/summary`
+}
+
+/**
+ * @summary Dashboard KPIs and charts for a period and its comparison period
+ */
+export const getDashboardSummary = async (params: GetDashboardSummaryParams, options?: RequestInit): Promise<DashboardSummary> => {
+
+  return customFetch<DashboardSummary>(getGetDashboardSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDashboardSummaryQueryKey = (params?: GetDashboardSummaryParams,) => {
+    return [
+    `/api/admin/dashboard/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDashboardSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params: GetDashboardSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDashboardSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboardSummary>>> = ({ signal }) => getDashboardSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDashboardSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getDashboardSummary>>>
+export type GetDashboardSummaryQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Dashboard KPIs and charts for a period and its comparison period
+ */
+
+export function useGetDashboardSummary<TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params: GetDashboardSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDashboardSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetMarginReportAliasUrl = (params?: GetMarginReportAliasParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/margins?${stringifiedParams}` : `/api/admin/margins`
+}
+
+/**
+ * Same handler as /admin/reports/margins. The store still calls this path. Accepts from, to and category_id as aliases of startDate, endDate and categoryId. Owner only.
+ * @deprecated
+ * @summary Margin report (legacy alias of /admin/reports/margins)
+ */
+export const getMarginReportAlias = async (params?: GetMarginReportAliasParams, options?: RequestInit): Promise<MarginReportResponse> => {
+
+  return customFetch<MarginReportResponse>(getGetMarginReportAliasUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarginReportAliasQueryKey = (params?: GetMarginReportAliasParams,) => {
+    return [
+    `/api/admin/margins`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMarginReportAliasQueryOptions = <TData = Awaited<ReturnType<typeof getMarginReportAlias>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: GetMarginReportAliasParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarginReportAliasQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarginReportAlias>>> = ({ signal }) => getMarginReportAlias(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarginReportAliasQueryResult = NonNullable<Awaited<ReturnType<typeof getMarginReportAlias>>>
+export type GetMarginReportAliasQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @deprecated
+ * @summary Margin report (legacy alias of /admin/reports/margins)
+ */
+
+export function useGetMarginReportAlias<TData = Awaited<ReturnType<typeof getMarginReportAlias>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: GetMarginReportAliasParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarginReportAliasQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetInventorySignalsSummaryUrl = () => {
+
+
+
+
+  return `/api/admin/inventory/signals/summary`
+}
+
+/**
+ * Staff or admin. reorder_suggestions_count is null for staff.
+ * @summary Inventory signal counts for the dashboard
+ */
+export const getInventorySignalsSummary = async ( options?: RequestInit): Promise<InventorySignalsSummary> => {
+
+  return customFetch<InventorySignalsSummary>(getGetInventorySignalsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInventorySignalsSummaryQueryKey = () => {
+    return [
+    `/api/admin/inventory/signals/summary`
+    ] as const;
+    }
+
+
+export const getGetInventorySignalsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInventorySignalsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInventorySignalsSummary>>> = ({ signal }) => getInventorySignalsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInventorySignalsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getInventorySignalsSummary>>>
+export type GetInventorySignalsSummaryQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Inventory signal counts for the dashboard
+ */
+
+export function useGetInventorySignalsSummary<TData = Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInventorySignalsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListLowStockSignalsUrl = (params?: ListLowStockSignalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/low-stock?${stringifiedParams}` : `/api/admin/inventory/signals/low-stock`
+}
+
+/**
+ * Staff or admin. An unknown status value is ignored.
+ * @summary Low and out of stock variants
+ */
+export const listLowStockSignals = async (params?: ListLowStockSignalsParams, options?: RequestInit): Promise<LowStockSignalList> => {
+
+  return customFetch<LowStockSignalList>(getListLowStockSignalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListLowStockSignalsQueryKey = (params?: ListLowStockSignalsParams,) => {
+    return [
+    `/api/admin/inventory/signals/low-stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListLowStockSignalsQueryOptions = <TData = Awaited<ReturnType<typeof listLowStockSignals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListLowStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListLowStockSignalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listLowStockSignals>>> = ({ signal }) => listLowStockSignals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListLowStockSignalsQueryResult = NonNullable<Awaited<ReturnType<typeof listLowStockSignals>>>
+export type ListLowStockSignalsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Low and out of stock variants
+ */
+
+export function useListLowStockSignals<TData = Awaited<ReturnType<typeof listLowStockSignals>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListLowStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListLowStockSignalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListDeadStockSignalsUrl = (params?: ListDeadStockSignalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/dead-stock?${stringifiedParams}` : `/api/admin/inventory/signals/dead-stock`
+}
+
+/**
+ * Staff or admin. unit_cost, capital_tied_up and total_dead_capital are returned to admins only. A days value that is not a positive integer falls back to the store setting dead_stock_days (default 90).
+ * @summary Dead stock variants
+ */
+export const listDeadStockSignals = async (params?: ListDeadStockSignalsParams, options?: RequestInit): Promise<DeadStockSignalList> => {
+
+  return customFetch<DeadStockSignalList>(getListDeadStockSignalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeadStockSignalsQueryKey = (params?: ListDeadStockSignalsParams,) => {
+    return [
+    `/api/admin/inventory/signals/dead-stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDeadStockSignalsQueryOptions = <TData = Awaited<ReturnType<typeof listDeadStockSignals>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListDeadStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeadStockSignalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeadStockSignals>>> = ({ signal }) => listDeadStockSignals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeadStockSignalsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeadStockSignals>>>
+export type ListDeadStockSignalsQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Dead stock variants
+ */
+
+export function useListDeadStockSignals<TData = Awaited<ReturnType<typeof listDeadStockSignals>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListDeadStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeadStockSignalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListReorderSuggestionsUrl = (params?: ListReorderSuggestionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/reorder?${stringifiedParams}` : `/api/admin/inventory/signals/reorder`
+}
+
+/**
+ * Parameters that are not positive integers fall back to the store settings (defaults 28, 60, 3).
+ * @summary Reorder suggestions (owner only)
+ */
+export const listReorderSuggestions = async (params?: ListReorderSuggestionsParams, options?: RequestInit): Promise<ReorderSuggestionList> => {
+
+  return customFetch<ReorderSuggestionList>(getListReorderSuggestionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReorderSuggestionsQueryKey = (params?: ListReorderSuggestionsParams,) => {
+    return [
+    `/api/admin/inventory/signals/reorder`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListReorderSuggestionsQueryOptions = <TData = Awaited<ReturnType<typeof listReorderSuggestions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(params?: ListReorderSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReorderSuggestionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReorderSuggestions>>> = ({ signal }) => listReorderSuggestions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListReorderSuggestionsQueryResult = NonNullable<Awaited<ReturnType<typeof listReorderSuggestions>>>
+export type ListReorderSuggestionsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Reorder suggestions (owner only)
+ */
+
+export function useListReorderSuggestions<TData = Awaited<ReturnType<typeof listReorderSuggestions>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ params?: ListReorderSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListReorderSuggestionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListVariantAvailabilityUrl = () => {
+
+
+
+
+  return `/api/admin/inventory/availability`
+}
+
+/**
+ * Staff or admin. Returns every row, ordered by product.
+ * @summary On-hand, reserved and available quantity per product
+ */
+export const listVariantAvailability = async ( options?: RequestInit): Promise<VariantAvailabilityList> => {
+
+  return customFetch<VariantAvailabilityList>(getListVariantAvailabilityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVariantAvailabilityQueryKey = () => {
+    return [
+    `/api/admin/inventory/availability`
+    ] as const;
+    }
+
+
+export const getListVariantAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof listVariantAvailability>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVariantAvailabilityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVariantAvailability>>> = ({ signal }) => listVariantAvailability({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVariantAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof listVariantAvailability>>>
+export type ListVariantAvailabilityQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary On-hand, reserved and available quantity per product
+ */
+
+export function useListVariantAvailability<TData = Awaited<ReturnType<typeof listVariantAvailability>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVariantAvailabilityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListVariantMovementsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/variants/${id}/movements`
+}
+
+/**
+ * Staff or admin. Newest first. Query parameters limit (1 to 200, default 25) and offset (default 0) are accepted but not declared here: Orval names the query-parameter type of an operation with a path parameter the same as its path-parameter schema, which breaks the shared libs build. unit_cost is returned to admins only.
+ * @summary Stock movement history of a variant
+ */
+export const listVariantMovements = async (id: string, options?: RequestInit): Promise<VariantMovementList> => {
+
+  return customFetch<VariantMovementList>(getListVariantMovementsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVariantMovementsQueryKey = (id: string,) => {
+    return [
+    `/api/admin/variants/${id}/movements`
+    ] as const;
+    }
+
+
+export const getListVariantMovementsQueryOptions = <TData = Awaited<ReturnType<typeof listVariantMovements>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantMovements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVariantMovementsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVariantMovements>>> = ({ signal }) => listVariantMovements(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVariantMovements>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVariantMovementsQueryResult = NonNullable<Awaited<ReturnType<typeof listVariantMovements>>>
+export type ListVariantMovementsQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Stock movement history of a variant
+ */
+
+export function useListVariantMovements<TData = Awaited<ReturnType<typeof listVariantMovements>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantMovements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVariantMovementsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListProductVariantsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/variants`
+}
+
+/**
+ * Staff or admin. cost_price is returned to admins only.
+ * @summary List the variants of a product
+ */
+export const listProductVariants = async (id: string, options?: RequestInit): Promise<ProductVariantList> => {
+
+  return customFetch<ProductVariantList>(getListProductVariantsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProductVariantsQueryKey = (id: string,) => {
+    return [
+    `/api/admin/products/${id}/variants`
+    ] as const;
+    }
+
+
+export const getListProductVariantsQueryOptions = <TData = Awaited<ReturnType<typeof listProductVariants>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listProductVariants>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductVariantsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductVariants>>> = ({ signal }) => listProductVariants(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductVariants>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListProductVariantsQueryResult = NonNullable<Awaited<ReturnType<typeof listProductVariants>>>
+export type ListProductVariantsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List the variants of a product
+ */
+
+export function useListProductVariants<TData = Awaited<ReturnType<typeof listProductVariants>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listProductVariants>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListProductVariantsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateProductVariantUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/variants`
+}
+
+/**
+ * Staff receive 403. A non-zero initial_quantity posts an opening_balance stock movement.
+ * @summary Create a variant (admin only)
+ */
+export const createProductVariant = async (id: string,
+    createVariantRequest: CreateVariantRequest, options?: RequestInit): Promise<CreatedId> => {
+
+  return customFetch<CreatedId>(getCreateProductVariantUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createVariantRequest,)
+  }
+);}
+
+
+
+
+export const getCreateProductVariantMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductVariant>>, TError,{id: string;data: BodyType<CreateVariantRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProductVariant>>, TError,{id: string;data: BodyType<CreateVariantRequest>}, TContext> => {
+
+const mutationKey = ['createProductVariant'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProductVariant>>, {id: string;data: BodyType<CreateVariantRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createProductVariant(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProductVariantMutationResult = NonNullable<Awaited<ReturnType<typeof createProductVariant>>>
+    export type CreateProductVariantMutationBody = BodyType<CreateVariantRequest>
+    export type CreateProductVariantMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create a variant (admin only)
+ */
+export const useCreateProductVariant = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductVariant>>, TError,{id: string;data: BodyType<CreateVariantRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createProductVariant>>,
+        TError,
+        {id: string;data: BodyType<CreateVariantRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateProductVariantMutationOptions(options));
+    }
+
+export const getUpdateVariantUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/variants/${id}`
+}
+
+/**
+ * Only the fields present are written. Staff receive 403 when sending price or is_default. cost_price is applied for admins only. barcode null or empty clears the primary barcode.
+ * @summary Update a variant
+ */
+export const updateVariant = async (id: string,
+    updateVariantRequest: UpdateVariantRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateVariantUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateVariantRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateVariantMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVariant>>, TError,{id: string;data: BodyType<UpdateVariantRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateVariant>>, TError,{id: string;data: BodyType<UpdateVariantRequest>}, TContext> => {
+
+const mutationKey = ['updateVariant'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateVariant>>, {id: string;data: BodyType<UpdateVariantRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateVariant(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateVariantMutationResult = NonNullable<Awaited<ReturnType<typeof updateVariant>>>
+    export type UpdateVariantMutationBody = BodyType<UpdateVariantRequest>
+    export type UpdateVariantMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Update a variant
+ */
+export const useUpdateVariant = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVariant>>, TError,{id: string;data: BodyType<UpdateVariantRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateVariant>>,
+        TError,
+        {id: string;data: BodyType<UpdateVariantRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateVariantMutationOptions(options));
+    }
+
+export const getAdjustStockUrl = () => {
+
+
+
+
+  return `/api/admin/stock/adjust`
+}
+
+/**
+ * Staff or admin. opening_balance and stocktake_correction are admin-only reasons. variant_id may be omitted when barcode resolves to exactly one variant; quantity_delta then defaults to pack_count (default 1) times the barcode pack quantity.
+ * @summary Adjust stock through the movement ledger
+ */
+export const adjustStock = async (adjustStockRequest: AdjustStockRequest, options?: RequestInit): Promise<AdjustStockResult> => {
+
+  return customFetch<AdjustStockResult>(getAdjustStockUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      adjustStockRequest,)
+  }
+);}
+
+
+
+
+export const getAdjustStockMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustStock>>, TError,{data: BodyType<AdjustStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adjustStock>>, TError,{data: BodyType<AdjustStockRequest>}, TContext> => {
+
+const mutationKey = ['adjustStock'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adjustStock>>, {data: BodyType<AdjustStockRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  adjustStock(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdjustStockMutationResult = NonNullable<Awaited<ReturnType<typeof adjustStock>>>
+    export type AdjustStockMutationBody = BodyType<AdjustStockRequest>
+    export type AdjustStockMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Adjust stock through the movement ledger
+ */
+export const useAdjustStock = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustStock>>, TError,{data: BodyType<AdjustStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adjustStock>>,
+        TError,
+        {data: BodyType<AdjustStockRequest>},
+        TContext
+      > => {
+      return useMutation(getAdjustStockMutationOptions(options));
+    }
+
+export const getListAdminPagesUrl = () => {
+
+
+
+
+  return `/api/admin/pages`
+}
+
+/**
+ * Ordered by sort_order.
+ * @summary List all pages including drafts
+ */
+export const listAdminPages = async ( options?: RequestInit): Promise<AdminPage[]> => {
+
+  return customFetch<AdminPage[]>(getListAdminPagesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminPagesQueryKey = () => {
+    return [
+    `/api/admin/pages`
+    ] as const;
+    }
+
+
+export const getListAdminPagesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminPages>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminPages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminPagesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminPages>>> = ({ signal }) => listAdminPages({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminPages>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminPagesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminPages>>>
+export type ListAdminPagesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List all pages including drafts
+ */
+
+export function useListAdminPages<TData = Awaited<ReturnType<typeof listAdminPages>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminPages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminPagesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreatePageUrl = () => {
+
+
+
+
+  return `/api/admin/pages`
+}
+
+/**
+ * title and body are validated for length but only the page record is stored; write content through the translations endpoint.
+ * @summary Create a page
+ */
+export const createPage = async (createPageRequest: CreatePageRequest, options?: RequestInit): Promise<AdminPage> => {
+
+  return customFetch<AdminPage>(getCreatePageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      createPageRequest,)
+  }
+);}
+
+
+
+
+export const getCreatePageMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPage>>, TError,{data: BodyType<CreatePageRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPage>>, TError,{data: BodyType<CreatePageRequest>}, TContext> => {
+
+const mutationKey = ['createPage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPage>>, {data: BodyType<CreatePageRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePageMutationResult = NonNullable<Awaited<ReturnType<typeof createPage>>>
+    export type CreatePageMutationBody = BodyType<CreatePageRequest>
+    export type CreatePageMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create a page
+ */
+export const useCreatePage = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPage>>, TError,{data: BodyType<CreatePageRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPage>>,
+        TError,
+        {data: BodyType<CreatePageRequest>},
+        TContext
+      > => {
+      return useMutation(getCreatePageMutationOptions(options));
+    }
+
+export const getGetAdminPageUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/pages/${id}`
+}
+
+/**
+ * @summary Get a page with its full translations
+ */
+export const getAdminPage = async (id: string, options?: RequestInit): Promise<AdminPageDetail> => {
+
+  return customFetch<AdminPageDetail>(getGetAdminPageUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminPageQueryKey = (id: string,) => {
+    return [
+    `/api/admin/pages/${id}`
+    ] as const;
+    }
+
+
+export const getGetAdminPageQueryOptions = <TData = Awaited<ReturnType<typeof getAdminPage>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminPageQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminPage>>> = ({ signal }) => getAdminPage(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminPage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminPageQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminPage>>>
+export type GetAdminPageQueryError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+
+/**
+ * @summary Get a page with its full translations
+ */
+
+export function useGetAdminPage<TData = Awaited<ReturnType<typeof getAdminPage>>, TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminPageQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdatePageUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/pages/${id}`
+}
+
+/**
+ * Only the fields present are written; with none, the unchanged page is returned. title and body are validated for length only.
+ * @summary Update page settings
+ */
+export const updatePage = async (id: string,
+    updatePageRequest: UpdatePageRequest, options?: RequestInit): Promise<AdminPage> => {
+
+  return customFetch<AdminPage>(getUpdatePageUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updatePageRequest,)
+  }
+);}
+
+
+
+
+export const getUpdatePageMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePage>>, TError,{id: string;data: BodyType<UpdatePageRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePage>>, TError,{id: string;data: BodyType<UpdatePageRequest>}, TContext> => {
+
+const mutationKey = ['updatePage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePage>>, {id: string;data: BodyType<UpdatePageRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePage(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePageMutationResult = NonNullable<Awaited<ReturnType<typeof updatePage>>>
+    export type UpdatePageMutationBody = BodyType<UpdatePageRequest>
+    export type UpdatePageMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Update page settings
+ */
+export const useUpdatePage = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePage>>, TError,{id: string;data: BodyType<UpdatePageRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updatePage>>,
+        TError,
+        {id: string;data: BodyType<UpdatePageRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdatePageMutationOptions(options));
+    }
+
+export const getDeletePageUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/pages/${id}`
+}
+
+/**
+ * System pages cannot be deleted (400).
+ * @summary Delete a page
+ */
+export const deletePage = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeletePageUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeletePageMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePage>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePage>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deletePage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePage>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePage(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePageMutationResult = NonNullable<Awaited<ReturnType<typeof deletePage>>>
+
+    export type DeletePageMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a page
+ */
+export const useDeletePage = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePage>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deletePage>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeletePageMutationOptions(options));
+    }
+
+export const getUpsertPageTranslationUrl = (id: string,
+    locale: string,) => {
+
+
+
+
+  return `/api/admin/pages/${id}/translations/${locale}`
+}
+
+/**
+ * content is sanitized to a small HTML allowlist and limited to 500 KB.
+ * @summary Create or replace the translation of a page for a locale
+ */
+export const upsertPageTranslation = async (id: string,
+    locale: string,
+    pageTranslationInput: PageTranslationInput, options?: RequestInit): Promise<PageTranslation> => {
+
+  return customFetch<PageTranslation>(getUpsertPageTranslationUrl(id,locale),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      pageTranslationInput,)
+  }
+);}
+
+
+
+
+export const getUpsertPageTranslationMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertPageTranslation>>, TError,{id: string;locale: string;data: BodyType<PageTranslationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertPageTranslation>>, TError,{id: string;locale: string;data: BodyType<PageTranslationInput>}, TContext> => {
+
+const mutationKey = ['upsertPageTranslation'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertPageTranslation>>, {id: string;locale: string;data: BodyType<PageTranslationInput>}> = (props) => {
+          const {id,locale,data} = props ?? {};
+
+          return  upsertPageTranslation(id,locale,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertPageTranslationMutationResult = NonNullable<Awaited<ReturnType<typeof upsertPageTranslation>>>
+    export type UpsertPageTranslationMutationBody = BodyType<PageTranslationInput>
+    export type UpsertPageTranslationMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Create or replace the translation of a page for a locale
+ */
+export const useUpsertPageTranslation = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertPageTranslation>>, TError,{id: string;locale: string;data: BodyType<PageTranslationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof upsertPageTranslation>>,
+        TError,
+        {id: string;locale: string;data: BodyType<PageTranslationInput>},
+        TContext
+      > => {
+      return useMutation(getUpsertPageTranslationMutationOptions(options));
+    }
+
+export const getListProductImagesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/images`
+}
+
+/**
+ * @summary List the images of a product
+ */
+export const listProductImages = async (id: string, options?: RequestInit): Promise<ProductImageList> => {
+
+  return customFetch<ProductImageList>(getListProductImagesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProductImagesQueryKey = (id: string,) => {
+    return [
+    `/api/admin/products/${id}/images`
+    ] as const;
+    }
+
+
+export const getListProductImagesQueryOptions = <TData = Awaited<ReturnType<typeof listProductImages>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listProductImages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProductImagesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProductImages>>> = ({ signal }) => listProductImages(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProductImages>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListProductImagesQueryResult = NonNullable<Awaited<ReturnType<typeof listProductImages>>>
+export type ListProductImagesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+
+/**
+ * @summary List the images of a product
+ */
+
+export function useListProductImages<TData = Awaited<ReturnType<typeof listProductImages>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listProductImages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListProductImagesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAddProductImageByUrlUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/images`
+}
+
+/**
+ * At most 5 images per product.
+ * @summary Add an image by HTTPS URL
+ */
+export const addProductImageByUrl = async (id: string,
+    addProductImageRequest: AddProductImageRequest, options?: RequestInit): Promise<ProductImage> => {
+
+  return customFetch<ProductImage>(getAddProductImageByUrlUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      addProductImageRequest,)
+  }
+);}
+
+
+
+
+export const getAddProductImageByUrlMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addProductImageByUrl>>, TError,{id: string;data: BodyType<AddProductImageRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addProductImageByUrl>>, TError,{id: string;data: BodyType<AddProductImageRequest>}, TContext> => {
+
+const mutationKey = ['addProductImageByUrl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addProductImageByUrl>>, {id: string;data: BodyType<AddProductImageRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addProductImageByUrl(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddProductImageByUrlMutationResult = NonNullable<Awaited<ReturnType<typeof addProductImageByUrl>>>
+    export type AddProductImageByUrlMutationBody = BodyType<AddProductImageRequest>
+    export type AddProductImageByUrlMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Add an image by HTTPS URL
+ */
+export const useAddProductImageByUrl = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addProductImageByUrl>>, TError,{id: string;data: BodyType<AddProductImageRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addProductImageByUrl>>,
+        TError,
+        {id: string;data: BodyType<AddProductImageRequest>},
+        TContext
+      > => {
+      return useMutation(getAddProductImageByUrlMutationOptions(options));
+    }
+
+export const getSearchProductImagesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/images/search`
+}
+
+/**
+ * Rate limited by a cooldown (429).
+ * @summary Search the web for product images
+ */
+export const searchProductImages = async (id: string,
+    searchProductImagesRequest: SearchProductImagesRequest, options?: RequestInit): Promise<SearchProductImages200> => {
+
+  return customFetch<SearchProductImages200>(getSearchProductImagesUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      searchProductImagesRequest,)
+  }
+);}
+
+
+
+
+export const getSearchProductImagesMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext> => {
+
+const mutationKey = ['searchProductImages'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof searchProductImages>>, {id: string;data: BodyType<SearchProductImagesRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  searchProductImages(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SearchProductImagesMutationResult = NonNullable<Awaited<ReturnType<typeof searchProductImages>>>
+    export type SearchProductImagesMutationBody = BodyType<SearchProductImagesRequest>
+    export type SearchProductImagesMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Search the web for product images
+ */
+export const useSearchProductImages = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof searchProductImages>>, TError,{id: string;data: BodyType<SearchProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof searchProductImages>>,
+        TError,
+        {id: string;data: BodyType<SearchProductImagesRequest>},
+        TContext
+      > => {
+      return useMutation(getSearchProductImagesMutationOptions(options));
+    }
+
+export const getLookupProductImagesByBarcodeUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/images/barcode`
+}
+
+/**
+ * Limited to 100 lookups per day (429). title is present only when images were found.
+ * @summary Look up product images by barcode
+ */
+export const lookupProductImagesByBarcode = async (id: string,
+    lookupProductImagesByBarcodeRequest: LookupProductImagesByBarcodeRequest, options?: RequestInit): Promise<BarcodeImageLookup> => {
+
+  return customFetch<BarcodeImageLookup>(getLookupProductImagesByBarcodeUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      lookupProductImagesByBarcodeRequest,)
+  }
+);}
+
+
+
+
+export const getLookupProductImagesByBarcodeMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupProductImagesByBarcode>>, TError,{id: string;data: BodyType<LookupProductImagesByBarcodeRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof lookupProductImagesByBarcode>>, TError,{id: string;data: BodyType<LookupProductImagesByBarcodeRequest>}, TContext> => {
+
+const mutationKey = ['lookupProductImagesByBarcode'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof lookupProductImagesByBarcode>>, {id: string;data: BodyType<LookupProductImagesByBarcodeRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  lookupProductImagesByBarcode(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LookupProductImagesByBarcodeMutationResult = NonNullable<Awaited<ReturnType<typeof lookupProductImagesByBarcode>>>
+    export type LookupProductImagesByBarcodeMutationBody = BodyType<LookupProductImagesByBarcodeRequest>
+    export type LookupProductImagesByBarcodeMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Look up product images by barcode
+ */
+export const useLookupProductImagesByBarcode = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof lookupProductImagesByBarcode>>, TError,{id: string;data: BodyType<LookupProductImagesByBarcodeRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof lookupProductImagesByBarcode>>,
+        TError,
+        {id: string;data: BodyType<LookupProductImagesByBarcodeRequest>},
+        TContext
+      > => {
+      return useMutation(getLookupProductImagesByBarcodeMutationOptions(options));
+    }
+
+export const getUploadProductImageFileUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/images/upload`
+}
+
+/**
+ * At most 5 images per product; file limit 5 MB. The body is multipart/form-data with one part named file; it is not modelled as a requestBody because the generated Zod and client types for a binary part do not compile in the shared libs (no DOM File/Blob types).
+ * @summary Upload an image file for a product
+ */
+export const uploadProductImageFile = async (id: string, options?: RequestInit): Promise<ProductImage> => {
+
+  return customFetch<ProductImage>(getUploadProductImageFileUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getUploadProductImageFileMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadProductImageFile>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadProductImageFile>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['uploadProductImageFile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadProductImageFile>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  uploadProductImageFile(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadProductImageFileMutationResult = NonNullable<Awaited<ReturnType<typeof uploadProductImageFile>>>
+
+    export type UploadProductImageFileMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Upload an image file for a product
+ */
+export const useUploadProductImageFile = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadProductImageFile>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof uploadProductImageFile>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getUploadProductImageFileMutationOptions(options));
+    }
+
+export const getReorderProductImagesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/images/reorder`
+}
+
+/**
+ * image_ids must list every image of the product exactly once.
+ * @summary Reorder the images of a product
+ */
+export const reorderProductImages = async (id: string,
+    reorderProductImagesRequest: ReorderProductImagesRequest, options?: RequestInit): Promise<ProductImageList> => {
+
+  return customFetch<ProductImageList>(getReorderProductImagesUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reorderProductImagesRequest,)
+  }
+);}
+
+
+
+
+export const getReorderProductImagesMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderProductImages>>, TError,{id: string;data: BodyType<ReorderProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderProductImages>>, TError,{id: string;data: BodyType<ReorderProductImagesRequest>}, TContext> => {
+
+const mutationKey = ['reorderProductImages'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderProductImages>>, {id: string;data: BodyType<ReorderProductImagesRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reorderProductImages(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderProductImagesMutationResult = NonNullable<Awaited<ReturnType<typeof reorderProductImages>>>
+    export type ReorderProductImagesMutationBody = BodyType<ReorderProductImagesRequest>
+    export type ReorderProductImagesMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>
+
+    /**
+ * @summary Reorder the images of a product
+ */
+export const useReorderProductImages = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderProductImages>>, TError,{id: string;data: BodyType<ReorderProductImagesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reorderProductImages>>,
+        TError,
+        {id: string;data: BodyType<ReorderProductImagesRequest>},
+        TContext
+      > => {
+      return useMutation(getReorderProductImagesMutationOptions(options));
+    }
+
+export const getDeleteProductImageUrl = (id: string,
+    imageId: string,) => {
+
+
+
+
+  return `/api/admin/products/${id}/images/${imageId}`
+}
+
+/**
+ * Remaining images are re-indexed.
+ * @summary Delete a product image
+ */
+export const deleteProductImage = async (id: string,
+    imageId: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteProductImageUrl(id,imageId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteProductImageMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProductImage>>, TError,{id: string;imageId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteProductImage>>, TError,{id: string;imageId: string}, TContext> => {
+
+const mutationKey = ['deleteProductImage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProductImage>>, {id: string;imageId: string}> = (props) => {
+          const {id,imageId} = props ?? {};
+
+          return  deleteProductImage(id,imageId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteProductImageMutationResult = NonNullable<Awaited<ReturnType<typeof deleteProductImage>>>
+
+    export type DeleteProductImageMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>
+
+    /**
+ * @summary Delete a product image
+ */
+export const useDeleteProductImage = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | ErrorResponse | ServerErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProductImage>>, TError,{id: string;imageId: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteProductImage>>,
+        TError,
+        {id: string;imageId: string},
+        TContext
+      > => {
+      return useMutation(getDeleteProductImageMutationOptions(options));
     }
 

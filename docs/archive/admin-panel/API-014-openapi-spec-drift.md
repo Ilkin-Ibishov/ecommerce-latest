@@ -1,6 +1,6 @@
 # API-014: OpenAPI spec covers half the admin API and disagrees with what it does cover
 
-Status: open
+Status: fixed
 Severity: low
 Type: design
 Area: Admin API — contract (lib/api-spec/openapi.yaml, Orval codegen)
@@ -50,8 +50,18 @@ Round F (2026-12-07) fixed the drift on the operations the spec already document
 - `ErrorResponse` gained optional `code` (what `sendDbError` returns for mapped errors).
 - The `search` query on `/admin/stocktakes` is now implemented as `q`; the `status` enum matches the route's Zod enum.
 
+## Resolution
+
+Round F2 (2026-12-07). The spec now documents every `router.<method>("/admin/...")` operation: 69 added (118 operations in total), covering the older admin surface (products, upload, orders, users, settings, coupons, banners, brands, categories, comments, whatsapp and notification retry, inbox, dashboard summary, inventory signals and availability, usage, the `/admin/margins` alias) and the routes the original count missed (variants, stock adjust, CMS pages, product images). The count in the Problem section was 48; a re-count over the current routes found 69 missing.
+- Request bodies, query parameters, path parameters, success bodies and the error statuses each route sends are taken from the handler and its Zod schema. Row bodies returned as-is from `select("*")` are typed as the free-form `AdminRecord`.
+- New shared `components/responses` (`Unauthorized`, `Forbidden`, `ServerError`) and `IdPath` parameter; `AdminRecord`, `AdminRecordList`, `CreatedId` schemas.
+- Invariant `admin-routes-in-openapi` in `scripts/audit/check-invariants.mjs`: fails when an `/admin` route registered under `artifacts/api-server/src/routes/` has no operation (method + path, parameter names ignored) in `lib/api-spec/openapi.yaml`. Fixture test: `artifacts/store/src/__tests__/invariant-admin-routes-in-openapi.test.ts` (6 tests). No allowlist was needed.
+- Regenerated `lib/api-client-react` and `lib/api-zod` (137 files under `generated/`); `pnpm run typecheck` is clean, no caller needed a change.
+- Commits: `fix(api-spec): <group> (API-014)`, six of them, on `claude/admin-fix-f2-openapi-operations`.
+
 ## Not fixed
 
-- The 48+ undocumented admin operations (products, orders, users, settings, coupons, banners, brands, categories, comments, whatsapp, inbox, inventory signals, usage, upload) are still absent from `openapi.yaml`, so the route-vs-spec invariant check (acceptance 1) was not added: it would fail on every one of them. Round F's re-count over the current routes found about 149 route operations not in the spec, of which roughly 50 are `/admin/*` (the rest are storefront, platform and signup routes).
-- Routes still do not parse with the generated `@workspace/api-zod` schemas (acceptance 2); the store still calls the undocumented routes with hand-typed fetches. No generated hook of the documented list operations is used by `artifacts/store`, so the corrected types affect no caller.
-- `/admin/margins` and the `from`/`to`/`category_id` aliases stay: `MarginReportPage.tsx:185` still calls `/admin/margins`.
+- Acceptance 2 (routes parse with the generated `@workspace/api-zod` schemas) is not done. The routes still use their local Zod schemas (`routes/admin/schemas.ts`, inline schemas) and the store still calls the undocumented routes with hand-typed fetches, so the generated hooks of these operations are unused. Follow-up: switch the routes one group at a time, then the store callers. The contract is now published for all admin routes but still not enforced at runtime.
+- `/admin/margins` and the `from`/`to`/`category_id` aliases stay (`MarginReportPage.tsx:185` calls `/admin/margins`); the alias is documented as deprecated `getMarginReportAlias`. The aliases on `/admin/reports/margins` itself are not documented.
+- Two bodies cannot be typed. `POST /admin/upload` and `POST /admin/products/{id}/images/upload` take multipart/form-data; Orval emits `File`/`Blob` types the shared libs cannot compile, so the operations have no `requestBody` and the description says so. `GET /admin/variants/{id}/movements` accepts `limit`/`offset` but does not declare them: Orval gives the query type the same name as the path-parameter schema of an operation with both, which breaks the libs build.
+- Rows from `select("*")` (banners, brands, coupons, notifications, ...) are free-form `AdminRecord`; their column lists were not read from the schema.

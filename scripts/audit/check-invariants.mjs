@@ -1348,6 +1348,41 @@ checks.push(
   },
 );
 
+checks.push({
+  id: 'admin-routes-in-openapi',
+  why: 'lib/api-spec/openapi.yaml is the contract the generated client and Zod schemas come from. An /admin route missing from it has no types, so a server-side rename breaks the panel at runtime (API-014).',
+  run: (files) => {
+    const specFile = path.join(ROOT, 'lib', 'api-spec', 'openapi.yaml');
+    const specText = existsSync(specFile) ? readFileSync(specFile, 'utf8') : '';
+    // "METHOD /path/{}" for every operation under paths:; parameter names do not matter.
+    const documented = new Set();
+    let cur = null;
+    for (const line of specText.split('\n')) {
+      const p = /^ {2}(\/\S*):\s*$/.exec(line);
+      if (p) { cur = p[1].replace(/\{\w+\}/g, '{}'); continue; }
+      const m = /^ {4}(get|post|put|patch|delete):/.exec(line);
+      if (m && cur) documented.add(m[1].toUpperCase() + ' ' + cur);
+    }
+    const hits = [];
+    const reg = /\brouter\.(get|post|put|patch|delete)\(\s*(\[[^\]]*\]|"[^"]*"|'[^']*')/g;
+    for (const { file, text } of files) {
+      const r = rel(file);
+      if (!r.startsWith('artifacts/api-server/src/routes/') || !isCode(file)) continue;
+      for (const m of text.matchAll(reg)) {
+        for (const lit of m[2].match(/(["'])[^"']*\1/g) ?? []) {
+          const route = lit.slice(1, -1);
+          if (!route.startsWith('/admin')) continue;
+          const key = m[1].toUpperCase() + ' ' + route.replace(/:\w+/g, '{}');
+          if (documented.has(key)) continue;
+          const line = text.slice(0, m.index).split('\n').length;
+          hits.push({ file: r, line, text: m[1].toUpperCase() + ' ' + route + ' has no operation in lib/api-spec/openapi.yaml' });
+        }
+      }
+    }
+    return hits;
+  },
+});
+
 /* ------------------------------------------------------------------- main */
 
 const key = (c, h) => `${c}|${h.file}|${h.text}`;
