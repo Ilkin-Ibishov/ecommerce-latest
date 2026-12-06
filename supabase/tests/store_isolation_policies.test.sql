@@ -2,7 +2,7 @@
 -- Representative table: categories (public read + admin write). The full matrix is a later PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(12);
 
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000000b3', 'pgtap-iso-b');
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000f1', 'iso-admin-a@example.invalid');
