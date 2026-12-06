@@ -193,7 +193,8 @@ export default function ReservationsPage() {
           <div className="relative max-w-sm">
             <Search size={14} className="absolute left-3 top-2.5 text-muted-foreground" />
             <input
-              type="text"
+              type="search"
+              aria-label="Search by customer phone, name, or hold number"
               placeholder="Search by customer phone, name, hold #…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}

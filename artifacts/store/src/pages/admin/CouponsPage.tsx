@@ -185,7 +185,7 @@ export default function AdminCouponsPage() {
         >
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">{editing ? t("Admin.Coupons.editCoupon") : t("Admin.Coupons.newCoupon")}</h3>
-            <button type="button" onClick={() => setShowForm(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
+            <button type="button" onClick={() => setShowForm(false)} aria-label={t("Admin.Common.cancel")} className="text-muted-foreground hover:text-foreground"><X size={16} aria-hidden="true" /></button>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <F id="coupon-code" name="code" label={t("Admin.Coupons.labelCode")} value={form.code} onChange={(v) => setForm((f) => ({ ...f, code: v.toUpperCase() }))} placeholder={t("Admin.Coupons.placeholderCode")} required autoCorrect="off" autoCapitalize="characters" spellCheck={false} />
@@ -245,7 +245,7 @@ export default function AdminCouponsPage() {
                 <td className="px-4 py-3 text-right">{c.used_count} / {c.max_uses ?? t("Admin.Coupons.unlimited")}</td>
                 <td className="px-4 py-3 text-muted-foreground text-xs">{c.expires_at ? new Date(c.expires_at).toLocaleDateString() : t("Admin.Coupons.expiresNever")}</td>
                 <td className="px-4 py-3">
-                  <button type="button" onClick={() => toggleActive(c)}
+                  <button type="button" aria-pressed={c.is_active} onClick={() => toggleActive(c)}
                     className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"}`}>
                     {c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
                   </button>

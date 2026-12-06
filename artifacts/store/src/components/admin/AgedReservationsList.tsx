@@ -85,6 +85,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
         <div className="flex items-center gap-2 text-xs">
           <span>Threshold:</span>
           <select
+            aria-label="Age threshold"
             value={daysThreshold}
             onChange={(e) => setDaysThreshold(e.target.value)}
             className="px-2 py-1 rounded border border-border bg-background"
@@ -94,8 +95,8 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
             <option value="30">30+ days old (standard)</option>
             <option value="60">60+ days old</option>
           </select>
-          <button onClick={fetchAged} className="p-1 rounded hover:bg-muted text-muted-foreground">
-            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+          <button type="button" onClick={fetchAged} aria-label="Refresh aged deposits" className="p-1 rounded hover:bg-muted text-muted-foreground">
+            <RefreshCw size={13} aria-hidden="true" className={loading ? "animate-spin" : ""} />
           </button>
         </div>
       </div>
@@ -152,6 +153,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
                         <div className="flex flex-col gap-1 items-end">
                           <input
                             type="text"
+                            aria-label="Release reason"
                             placeholder="Reason (refund/forfeit)"
                             value={releaseReason}
                             onChange={(e) => setReleaseReason(e.target.value)}
