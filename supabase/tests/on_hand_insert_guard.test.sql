@@ -20,27 +20,27 @@ insert into public.product_variants (id, product_id, price, is_default)
 values ('00000000-0000-4000-8000-0000000000e0', '00000000-0000-4000-8000-0000000000d1', 1, false);
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c0","role":"authenticated"}';
 
 select lives_ok(
   $$insert into public.product_variants (id, product_id, price)
     values ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000d1', 1)$$,
-  'staff can insert a variant without on_hand');
+  'admin can insert a variant without on_hand');
 select is(
   (select on_hand from public.product_variants where id = '00000000-0000-4000-8000-0000000000e1'),
   0::numeric, 'it is stored as 0');
 select lives_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
     values ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000d1', 1, 0)$$,
-  'staff can insert a variant with on_hand = 0');
+  'admin can insert a variant with on_hand = 0');
 select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
     values ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000d1', 1, 100)$$,
-  '55000', null, 'staff cannot insert a variant with on_hand = 100');
+  '55000', null, 'admin cannot insert a variant with on_hand = 100');
 select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
     values ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-0000000000d1', 1, -1)$$,
-  '55000', null, 'staff cannot insert a variant with a negative on_hand');
+  '55000', null, 'admin cannot insert a variant with a negative on_hand');
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c2","role":"authenticated"}';
 select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
@@ -55,11 +55,11 @@ select throws_ok(
   '55000', null, 'service_role cannot insert a variant with on_hand = 100');
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c0","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000c1","role":"authenticated"}';
 select throws_ok(
   $$insert into public.product_variants (id, product_id, price, on_hand)
-    values ('00000000-0000-4000-8000-0000000000e8', '00000000-0000-4000-8000-0000000000d1', 1, 100)$$,
-  '55000', null, 'admin cannot insert a variant with stock');
+    values ('00000000-0000-4000-8000-0000000000e8', '00000000-0000-4000-8000-0000000000d1', 1, 0)$$,
+  '42501', null, 'staff cannot insert a variant via RLS');
 reset role;
 reset request.jwt.claims;
 
