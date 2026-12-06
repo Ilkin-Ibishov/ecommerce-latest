@@ -4,7 +4,7 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-12 files. The subject column is the file's own first sentence, so a
+15 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -13,6 +13,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`fix-agy-launcher-notes.md`](fix-agy-launcher-notes.md) | fix/agy-launcher notes | `scripts/agent/run-agent.cmd` had two out-of-date defaults and no MCP block. | 4 KB |
 | [`fix-otp-bypass-production-notes.md`](fix-otp-bypass-production-notes.md) | fix/otp-bypass-production — notes | Owner approved 2026-11-15 ("Waiting on the owner" item 1 in `docs/STATUS.md`). | 3 KB |
 | [`m4b-store-notifications-notes.md`](m4b-store-notifications-notes.md) | M4b Store Notifications Build Round 1 Audit Notes | Branch `agent/m4b-fix-1`, one commit per item. | 12 KB |
+| [`order-admin-notes-notes.md`](order-admin-notes-notes.md) | Order admin notes: review notes | Branch `fix/order-admin-notes`, stacked on `phase/reproducible-database` (PR #51). | 9 KB |
+| [`regenerate-db-types-notes.md`](regenerate-db-types-notes.md) | Regenerated database types, and a real `product_specs` table: review notes | Branch `chore/regenerate-db-types`, from `origin/fix/order-admin-notes` (draft #57, stacked on #51). | 10 KB |
 | [`reproducible-database-catalog-notes.md`](reproducible-database-catalog-notes.md) | Reproducible database: catalog coverage — notes | Round 2 updates (fixes, probes, and corrections): [Round 2](#round-2). | 20 KB |
 | [`reproducible-database-notes.md`](reproducible-database-notes.md) | Reproducible database — implementation notes | Spec: `docs/tasks/reproducible-database.md`. | 70 KB |
 | [`reproducible-database-rebuild-notes.md`](reproducible-database-rebuild-notes.md) | Reproducible database: `pnpm db:rebuild` — notes | Design: sections 9.3-9.5 of `docs/design-notes/reproducible-database-s3a.md`. | 49 KB |
@@ -20,4 +22,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-s3a-audit.md`](reproducible-database-s3a-audit.md) | Audit: phase/reproducible-database (slice S3a) | Spec: `docs/tasks/reproducible-database.md` Reviewed: 0533ee3 Date: 2026-11-30 leaves out a column the admin panel uses, two checker changes hide real violation | 14 KB |
 | [`reproducible-database-seed-notes.md`](reproducible-database-seed-notes.md) | Reproducible database: seed variants — notes | Implementation notes for S3a: seeding product variants and initial inventory through the stock ledger in `scripts/seed-test-data.ts`. | 14 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
+| [`stock-settings-row-notes.md`](stock-settings-row-notes.md) | stock-settings-row notes | Branch `fix/stock-settings-row`, stacked on `phase/reproducible-database` (PR #51). | 3 KB |
 | [`test-deploy-config-notes.md`](test-deploy-config-notes.md) | test-deploy-config notes (2026-12-04) | Branch `chore/test-deploy-config`, from `origin/main`. | 3 KB |

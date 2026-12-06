@@ -57,8 +57,8 @@ export function writeAudit(input: AuditInput): void {
         entity_id: input.entityId ?? null,
         // The inline writes passed `req.body` / plain objects directly into the
         // `changes` JSONB column; `Record<string, unknown>` is content-equivalent
-        // and cast to the generated `Json` shape here.
-        changes: (input.details ?? {}) as Json,
+        // and cast to `NonNullable<Json>` to match the generated column type.
+        changes: (input.details ?? {}) as NonNullable<Json>,
       })
   )
     .then(({ error }) => {

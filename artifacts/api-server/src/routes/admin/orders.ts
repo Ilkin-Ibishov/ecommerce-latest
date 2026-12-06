@@ -265,14 +265,55 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
 });
 
 // Task 08 — Admin notes on orders
-router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res) => {
+router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { notes } = req.body;
-  if (typeof notes !== "string") return res.status(400).json({ error: "notes must be a string" });
-  await (ctx.admin as any).from("orders").update({ admin_notes: notes.trim() || null }).eq("id", rawId);
-  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "update_order_notes", entityType: "order", entityId: rawId, details: { admin_notes: notes.slice(0, 100) } });
-  return res.json({ success: true });
+  const parsed = z.object({ notes: z.string() }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { data: order, error: orderErr } = await ctx.admin
+    .from("orders")
+    .select("id")
+    .eq("id", rawId)
+    .maybeSingle();
+  if (orderErr) {
+    res.status(500).json({ error: orderErr.message });
+    return;
+  }
+  if (!order) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+
+  const notes = parsed.data.notes.trim();
+  const { error: writeErr } = notes === ""
+    ? await ctx.admin.from("order_admin_notes").delete().eq("order_id", rawId)
+    : await ctx.admin
+        .from("order_admin_notes")
+        .upsert(
+          { order_id: rawId, notes, updated_at: new Date().toISOString() },
+          { onConflict: "order_id" },
+        );
+
+  if (writeErr) {
+    res.status(500).json({ error: writeErr.message });
+    return;
+  }
+
+  writeAudit({
+    admin: ctx.admin,
+    req,
+    actorId: ctx.user.id,
+    action: "update_order_notes",
+    entityType: "order",
+    entityId: rawId,
+    details: { admin_notes: notes.slice(0, 100) },
+  });
+  res.json({ success: true });
+  return;
 });
 
 router.get("/admin/orders/:id/notifications", requireAdmin, async (req, res): Promise<void> => {

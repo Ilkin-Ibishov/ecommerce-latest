@@ -1,23 +1,3 @@
-// =============================================================================
-// Supabase Database types
-// -----------------------------------------------------------------------------
-// GENERATION METHOD: live schema (Supabase CLI equivalent)
-//
-// These types were generated from the LIVE Supabase schema, equivalent to:
-//
-//   supabase gen types typescript --project-id "$SUPABASE_PROJECT_ID" \
-//     > artifacts/supabase-types/src/database.types.ts
-//
-// The local `supabase` CLI was not available on this machine, so the types
-// were produced from the connected live project schema (the same output the
-// CLI `gen types typescript` command emits). This reflects the real database,
-// which is ahead of the checked-in `supabase/schema.sql` snapshot (it includes
-// tables/columns such as `products.brand`, `product_specs`, `pages`,
-// `page_translations`, `site_settings`, and `banners`).
-//
-// DO NOT EDIT BY HAND. Regenerate whenever the schema changes — see README.md.
-// =============================================================================
-
 export type Json =
   | string
   | number
@@ -27,10 +7,30 @@ export type Json =
   | Json[];
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5";
+  graphql_public: {
+    Tables: {
+      [_ in never]: never;
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json;
+          operationName?: string;
+          query?: string;
+          variables?: Json;
+        };
+        Returns: Json;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
   };
   public: {
     Tables: {
@@ -39,6 +39,7 @@ export type Database = {
           seen_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           seen_at: string;
           user_id: string;
@@ -61,32 +62,30 @@ export type Database = {
         Row: {
           action: string;
           actor_id: string | null;
-          changes: Json | null;
+          changes: NonNullable<Json>;
           created_at: string;
           entity: string;
           entity_id: string | null;
           id: string;
-          ip_address: unknown;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
-          changes?: Json | null;
+          changes?: NonNullable<Json>;
           created_at?: string;
           entity: string;
           entity_id?: string | null;
           id?: string;
-          ip_address?: unknown;
         };
         Update: {
           action?: string;
           actor_id?: string | null;
-          changes?: Json | null;
+          changes?: NonNullable<Json>;
           created_at?: string;
           entity?: string;
           entity_id?: string | null;
           id?: string;
-          ip_address?: unknown;
         };
         Relationships: [
           {
@@ -109,7 +108,9 @@ export type Database = {
           sort_order: number;
           subtitle: string | null;
           title: string;
+          updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           active?: boolean;
           created_at?: string;
@@ -119,7 +120,8 @@ export type Database = {
           image_url?: string | null;
           sort_order?: number;
           subtitle?: string | null;
-          title?: string;
+          title: string;
+          updated_at?: string;
         };
         Update: {
           active?: boolean;
@@ -131,38 +133,127 @@ export type Database = {
           sort_order?: number;
           subtitle?: string | null;
           title?: string;
+          updated_at?: string;
         };
         Relationships: [];
       };
       brand_entries: {
         Row: {
-          id: string;
-          name: string;
-          logo_url: string;
-          sort_order: number;
-          is_active: boolean;
           created_at: string;
+          id: string;
+          is_active: boolean;
+          logo_url: string;
+          name: string;
+          sort_order: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          id?: string;
-          name: string;
-          logo_url: string;
-          sort_order?: number;
-          is_active?: boolean;
           created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          logo_url: string;
+          name: string;
+          sort_order?: number;
           updated_at?: string;
         };
         Update: {
-          id?: string;
-          name?: string;
-          logo_url?: string;
-          sort_order?: number;
-          is_active?: boolean;
           created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          logo_url?: string;
+          name?: string;
+          sort_order?: number;
           updated_at?: string;
         };
         Relationships: [];
+      };
+      bundle_lines: {
+        Row: {
+          bundle_id: string;
+          quantity: number;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bundle_id: string;
+          quantity: number;
+          variant_id: string;
+        };
+        Update: {
+          bundle_id?: string;
+          quantity?: number;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bundle_lines_bundle_id_fkey";
+            columns: ["bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bundle_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "bundle_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "bundle_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      bundles: {
+        Row: {
+          bundle_price: number | null;
+          created_at: string;
+          created_by: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bundle_price?: number | null;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          bundle_price?: number | null;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bundles_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       cart_items: {
         Row: {
@@ -170,16 +261,19 @@ export type Database = {
           id: string;
           product_id: string;
           quantity: number;
-          session_id: string;
+          session_id: string | null;
+          updated_at: string;
           user_id: string | null;
           variant_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
           product_id: string;
           quantity?: number;
-          session_id: string;
+          session_id?: string | null;
+          updated_at?: string;
           user_id?: string | null;
           variant_id?: string | null;
         };
@@ -188,7 +282,8 @@ export type Database = {
           id?: string;
           product_id?: string;
           quantity?: number;
-          session_id?: string;
+          session_id?: string | null;
+          updated_at?: string;
           user_id?: string | null;
           variant_id?: string | null;
         };
@@ -207,22 +302,47 @@ export type Database = {
             referencedRelation: "users";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "cart_items_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "cart_items_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "cart_items_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
         ];
       };
       categories: {
         Row: {
+          created_at: string;
           icon_url: string | null;
           id: string;
           parent_id: string | null;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
+          created_at?: string;
           icon_url?: string | null;
           id?: string;
           parent_id?: string | null;
           slug: string;
         };
         Update: {
+          created_at?: string;
           icon_url?: string | null;
           id?: string;
           parent_id?: string | null;
@@ -245,6 +365,7 @@ export type Database = {
           lang_code: string;
           title: string;
         };
+        ComputedFields: never;
         Insert: {
           category_id: string;
           id?: string;
@@ -277,6 +398,7 @@ export type Database = {
           rating: number | null;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           approved?: boolean;
           content: string;
@@ -312,26 +434,248 @@ export type Database = {
           },
         ];
       };
+      counter_sale_lines: {
+        Row: {
+          bundle_id: string | null;
+          charged_unit_price: number;
+          line_no: number;
+          list_unit_price: number;
+          net_line_total: number;
+          posted_after_count: boolean;
+          price_mismatch: boolean;
+          quantity: number;
+          reservation_override: boolean;
+          sale_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bundle_id?: string | null;
+          charged_unit_price: number;
+          line_no: number;
+          list_unit_price: number;
+          net_line_total: number;
+          posted_after_count?: boolean;
+          price_mismatch?: boolean;
+          quantity: number;
+          reservation_override?: boolean;
+          sale_id: string;
+          variant_id: string;
+        };
+        Update: {
+          bundle_id?: string | null;
+          charged_unit_price?: number;
+          line_no?: number;
+          list_unit_price?: number;
+          net_line_total?: number;
+          posted_after_count?: boolean;
+          price_mismatch?: boolean;
+          quantity?: number;
+          reservation_override?: boolean;
+          sale_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_sale_lines_bundle_id_fkey";
+            columns: ["bundle_id"];
+            isOneToOne: false;
+            referencedRelation: "bundles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counter_sale_lines_sale_id_fkey";
+            columns: ["sale_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_sales";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counter_sale_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "counter_sale_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "counter_sale_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      counter_sale_payments: {
+        Row: {
+          amount: number;
+          created_at: string;
+          method: string;
+          sale_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          method: string;
+          sale_id: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          method?: string;
+          sale_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_sale_payments_method_fkey";
+            columns: ["method"];
+            isOneToOne: false;
+            referencedRelation: "payment_methods";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "counter_sale_payments_sale_id_fkey";
+            columns: ["sale_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_sales";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      counter_sales: {
+        Row: {
+          bundle_discount: number;
+          cashier_id: string;
+          created_at: string;
+          displayed_total: number;
+          id: string;
+          needs_owner_reason: string | null;
+          note: string | null;
+          owner_discount: number;
+          payload_hash: string;
+          payment_method: string;
+          posted_by: string;
+          posting_date: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          sale_number: number;
+          sold_at: string;
+          status: string;
+          total_amount: number;
+          total_mismatch: boolean;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          bundle_discount?: number;
+          cashier_id: string;
+          created_at?: string;
+          displayed_total: number;
+          id: string;
+          needs_owner_reason?: string | null;
+          note?: string | null;
+          owner_discount?: number;
+          payload_hash: string;
+          payment_method: string;
+          posted_by: string;
+          posting_date: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          sale_number?: number;
+          sold_at: string;
+          status: string;
+          total_amount: number;
+          total_mismatch?: boolean;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Update: {
+          bundle_discount?: number;
+          cashier_id?: string;
+          created_at?: string;
+          displayed_total?: number;
+          id?: string;
+          needs_owner_reason?: string | null;
+          note?: string | null;
+          owner_discount?: number;
+          payload_hash?: string;
+          payment_method?: string;
+          posted_by?: string;
+          posting_date?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          sale_number?: number;
+          sold_at?: string;
+          status?: string;
+          total_amount?: number;
+          total_mismatch?: boolean;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_sales_cashier_id_fkey";
+            columns: ["cashier_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counter_sales_posted_by_fkey";
+            columns: ["posted_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counter_sales_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counter_sales_voided_by_fkey";
+            columns: ["voided_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       coupon_usages: {
         Row: {
           coupon_id: string;
+          created_at: string;
           id: string;
           order_id: string;
-          used_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           coupon_id: string;
+          created_at?: string;
           id?: string;
           order_id: string;
-          used_at?: string;
           user_id: string;
         };
         Update: {
           coupon_id?: string;
+          created_at?: string;
           id?: string;
           order_id?: string;
-          used_at?: string;
           user_id?: string;
         };
         Relationships: [
@@ -340,13 +684,6 @@ export type Database = {
             columns: ["coupon_id"];
             isOneToOne: false;
             referencedRelation: "coupons";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "coupon_usages_order_id_fkey";
-            columns: ["order_id"];
-            isOneToOne: false;
-            referencedRelation: "orders";
             referencedColumns: ["id"];
           },
           {
@@ -376,6 +713,7 @@ export type Database = {
           starts_at: string | null;
           used_count: number;
         };
+        ComputedFields: never;
         Insert: {
           code: string;
           created_at?: string;
@@ -412,27 +750,212 @@ export type Database = {
         };
         Relationships: [];
       };
+      goods_receipt_costs: {
+        Row: {
+          additional_costs: number | null;
+          created_at: string;
+          receipt_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          additional_costs?: number | null;
+          created_at?: string;
+          receipt_id: string;
+        };
+        Update: {
+          additional_costs?: number | null;
+          created_at?: string;
+          receipt_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipt_costs_receipt_id_fkey";
+            columns: ["receipt_id"];
+            isOneToOne: true;
+            referencedRelation: "goods_receipts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      goods_receipt_line_costs: {
+        Row: {
+          created_at: string;
+          line_id: string;
+          unit_cost: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          line_id: string;
+          unit_cost: number;
+        };
+        Update: {
+          created_at?: string;
+          line_id?: string;
+          unit_cost?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipt_line_costs_line_id_fkey";
+            columns: ["line_id"];
+            isOneToOne: true;
+            referencedRelation: "goods_receipt_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      goods_receipt_lines: {
+        Row: {
+          created_at: string;
+          id: string;
+          quantity: number;
+          receipt_id: string;
+          sort_order: number;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          quantity: number;
+          receipt_id: string;
+          sort_order?: number;
+          variant_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          quantity?: number;
+          receipt_id?: string;
+          sort_order?: number;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipt_lines_receipt_id_fkey";
+            columns: ["receipt_id"];
+            isOneToOne: false;
+            referencedRelation: "goods_receipts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "goods_receipt_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "goods_receipt_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "goods_receipt_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      goods_receipts: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          note: string | null;
+          posted_at: string | null;
+          posted_by: string | null;
+          posting_date: string;
+          receipt_number: string;
+          reference_note: string | null;
+          status: string;
+          supplier_id: string | null;
+          transaction_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          note?: string | null;
+          posted_at?: string | null;
+          posted_by?: string | null;
+          posting_date?: string;
+          receipt_number: string;
+          reference_note?: string | null;
+          status?: string;
+          supplier_id?: string | null;
+          transaction_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          note?: string | null;
+          posted_at?: string | null;
+          posted_by?: string | null;
+          posting_date?: string;
+          receipt_number?: string;
+          reference_note?: string | null;
+          status?: string;
+          supplier_id?: string | null;
+          transaction_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "goods_receipts_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "goods_receipts_posted_by_fkey";
+            columns: ["posted_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "goods_receipts_supplier_id_fkey";
+            columns: ["supplier_id"];
+            isOneToOne: false;
+            referencedRelation: "suppliers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       notifications: {
         Row: {
           attempts: number;
           channel: string;
           created_at: string;
+          error_message: string | null;
           id: string;
           last_attempt_at: string | null;
-          payload: Json;
+          payload: NonNullable<Json>;
           recipient: string;
           sent_at: string | null;
           status: string;
           type: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           channel?: string;
           created_at?: string;
+          error_message?: string | null;
           id?: string;
           last_attempt_at?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           recipient: string;
           sent_at?: string | null;
           status?: string;
@@ -443,9 +966,10 @@ export type Database = {
           attempts?: number;
           channel?: string;
           created_at?: string;
+          error_message?: string | null;
           id?: string;
           last_attempt_at?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           recipient?: string;
           sent_at?: string | null;
           status?: string;
@@ -462,12 +986,39 @@ export type Database = {
           },
         ];
       };
+      order_admin_notes: {
+        Row: {
+          notes: string;
+          order_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          notes: string;
+          order_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          notes?: string;
+          order_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_admin_notes_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       order_items: {
         Row: {
           id: string;
           line_total: number;
           order_id: string;
-          product_id: string;
+          product_id: string | null;
           product_price_snapshot: number;
           product_title_snapshot: string;
           quantity: number;
@@ -475,11 +1026,12 @@ export type Database = {
           variant_id: string | null;
           variant_title_snapshot: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id?: string;
           line_total: number;
           order_id: string;
-          product_id: string;
+          product_id?: string | null;
           product_price_snapshot: number;
           product_title_snapshot: string;
           quantity: number;
@@ -491,7 +1043,7 @@ export type Database = {
           id?: string;
           line_total?: number;
           order_id?: string;
-          product_id?: string;
+          product_id?: string | null;
           product_price_snapshot?: number;
           product_title_snapshot?: string;
           quantity?: number;
@@ -514,11 +1066,67 @@ export type Database = {
             referencedRelation: "products";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "order_items_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "order_items_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "order_items_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      order_status_history: {
+        Row: {
+          changed_at: string;
+          changed_by: string | null;
+          id: string;
+          new_status: string;
+          old_status: string | null;
+          order_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: string;
+          new_status: string;
+          old_status?: string | null;
+          order_id: string;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string | null;
+          id?: string;
+          new_status?: string;
+          old_status?: string | null;
+          order_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_status_history_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
         ];
       };
       orders: {
         Row: {
-          admin_notes: string | null;
           coupon_id: string | null;
           created_at: string;
           customer_name: string;
@@ -534,8 +1142,8 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
-          admin_notes?: string | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_name: string;
@@ -552,7 +1160,6 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          admin_notes?: string | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_name?: string;
@@ -585,36 +1192,6 @@ export type Database = {
           },
         ];
       };
-      otp_codes: {
-        Row: {
-          attempts: number;
-          code_hash: string;
-          created_at: string;
-          expires_at: string;
-          id: string;
-          phone: string;
-          verified: boolean;
-        };
-        Insert: {
-          attempts?: number;
-          code_hash: string;
-          created_at?: string;
-          expires_at: string;
-          id?: string;
-          phone: string;
-          verified?: boolean;
-        };
-        Update: {
-          attempts?: number;
-          code_hash?: string;
-          created_at?: string;
-          expires_at?: string;
-          id?: string;
-          phone?: string;
-          verified?: boolean;
-        };
-        Relationships: [];
-      };
       otp_requests: {
         Row: {
           attempts: number;
@@ -624,6 +1201,7 @@ export type Database = {
           id: string;
           phone: string;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           code_hash: string;
@@ -654,6 +1232,7 @@ export type Database = {
           title: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           content?: string;
           created_at?: string;
@@ -698,6 +1277,7 @@ export type Database = {
           sort_order: number;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -722,11 +1302,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      payment_methods: {
+        Row: {
+          active: boolean;
+          code: string;
+          label: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          code: string;
+          label: string;
+        };
+        Update: {
+          active?: boolean;
+          code?: string;
+          label?: string;
+        };
+        Relationships: [];
+      };
       product_categories: {
         Row: {
           category_id: string;
           product_id: string;
         };
+        ComputedFields: never;
         Insert: {
           category_id: string;
           product_id: string;
@@ -761,6 +1361,7 @@ export type Database = {
           source: string;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           alt_text?: string | null;
           id?: string;
@@ -787,6 +1388,66 @@ export type Database = {
           },
         ];
       };
+      product_option_types: {
+        Row: {
+          id: string;
+          name: string;
+          product_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          name: string;
+          product_id: string;
+          sort_order?: number;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          product_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_option_types_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      product_option_values: {
+        Row: {
+          id: string;
+          option_type_id: string;
+          sort_order: number;
+          value: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          option_type_id: string;
+          sort_order?: number;
+          value: string;
+        };
+        Update: {
+          id?: string;
+          option_type_id?: string;
+          sort_order?: number;
+          value?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "product_option_values_option_type_id_fkey";
+            columns: ["option_type_id"];
+            isOneToOne: false;
+            referencedRelation: "product_option_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_specs: {
         Row: {
           id: string;
@@ -795,6 +1456,7 @@ export type Database = {
           spec_key: string;
           spec_value: string;
         };
+        ComputedFields: never;
         Insert: {
           id?: string;
           product_id: string;
@@ -825,15 +1487,14 @@ export type Database = {
           id: string;
           lang_code: string;
           product_id: string;
-          search_vector: unknown;
           title: string;
         };
+        ComputedFields: never;
         Insert: {
           description?: string | null;
           id?: string;
           lang_code: string;
           product_id: string;
-          search_vector?: unknown;
           title: string;
         };
         Update: {
@@ -841,7 +1502,6 @@ export type Database = {
           id?: string;
           lang_code?: string;
           product_id?: string;
-          search_vector?: unknown;
           title?: string;
         };
         Relationships: [
@@ -850,64 +1510,6 @@ export type Database = {
             columns: ["product_id"];
             isOneToOne: false;
             referencedRelation: "products";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      product_option_types: {
-        Row: {
-          id: string;
-          name: string;
-          product_id: string;
-          sort_order: number;
-        };
-        Insert: {
-          id?: string;
-          name: string;
-          product_id: string;
-          sort_order?: number;
-        };
-        Update: {
-          id?: string;
-          name?: string;
-          product_id?: string;
-          sort_order?: number;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "product_option_types_product_id_fkey";
-            columns: ["product_id"];
-            isOneToOne: false;
-            referencedRelation: "products";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      product_option_values: {
-        Row: {
-          id: string;
-          option_type_id: string;
-          sort_order: number;
-          value: string;
-        };
-        Insert: {
-          id?: string;
-          option_type_id: string;
-          sort_order?: number;
-          value: string;
-        };
-        Update: {
-          id?: string;
-          option_type_id?: string;
-          sort_order?: number;
-          value?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "product_option_values_option_type_id_fkey";
-            columns: ["option_type_id"];
-            isOneToOne: false;
-            referencedRelation: "product_option_types";
             referencedColumns: ["id"];
           },
         ];
@@ -928,6 +1530,7 @@ export type Database = {
           unit_of_measure: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           barcode?: string | null;
           created_at?: string;
@@ -968,57 +1571,389 @@ export type Database = {
           },
         ];
       };
+      products: {
+        Row: {
+          brand: string | null;
+          created_at: string;
+          id: string;
+          is_deal_of_day: boolean;
+          is_featured: boolean;
+          is_on_sale: boolean;
+          original_price: number | null;
+          price: number;
+          search_text: string | null;
+          search_vector: unknown;
+          sku: string | null;
+          slug: string;
+          sort_order: number;
+          stock: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand?: string | null;
+          created_at?: string;
+          id?: string;
+          is_deal_of_day?: boolean;
+          is_featured?: boolean;
+          is_on_sale?: boolean;
+          original_price?: number | null;
+          price: number;
+          search_text?: string | null;
+          search_vector?: unknown;
+          sku?: string | null;
+          slug: string;
+          sort_order?: number;
+          stock?: number;
+          updated_at?: string;
+        };
+        Update: {
+          brand?: string | null;
+          created_at?: string;
+          id?: string;
+          is_deal_of_day?: boolean;
+          is_featured?: boolean;
+          is_on_sale?: boolean;
+          original_price?: number | null;
+          price?: number;
+          search_text?: string | null;
+          search_vector?: unknown;
+          sku?: string | null;
+          slug?: string;
+          sort_order?: number;
+          stock?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      reservations: {
+        Row: {
+          agreed_price: number;
+          created_at: string;
+          created_by: string;
+          customer_name: string;
+          customer_phone: string;
+          expires_at: string | null;
+          fulfilled_at: string | null;
+          fulfilled_by: string | null;
+          hold_type: string;
+          id: string;
+          notes: string | null;
+          paid_amount: number;
+          quantity: number;
+          release_reason: string | null;
+          released_at: string | null;
+          released_by: string | null;
+          reservation_number: string;
+          status: string;
+          updated_at: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agreed_price: number;
+          created_at?: string;
+          created_by: string;
+          customer_name: string;
+          customer_phone: string;
+          expires_at?: string | null;
+          fulfilled_at?: string | null;
+          fulfilled_by?: string | null;
+          hold_type?: string;
+          id?: string;
+          notes?: string | null;
+          paid_amount?: number;
+          quantity: number;
+          release_reason?: string | null;
+          released_at?: string | null;
+          released_by?: string | null;
+          reservation_number: string;
+          status?: string;
+          updated_at?: string;
+          variant_id: string;
+        };
+        Update: {
+          agreed_price?: number;
+          created_at?: string;
+          created_by?: string;
+          customer_name?: string;
+          customer_phone?: string;
+          expires_at?: string | null;
+          fulfilled_at?: string | null;
+          fulfilled_by?: string | null;
+          hold_type?: string;
+          id?: string;
+          notes?: string | null;
+          paid_amount?: number;
+          quantity?: number;
+          release_reason?: string | null;
+          released_at?: string | null;
+          released_by?: string | null;
+          reservation_number?: string;
+          status?: string;
+          updated_at?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reservations_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_fulfilled_by_fkey";
+            columns: ["fulfilled_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_released_by_fkey";
+            columns: ["released_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      site_settings: {
+        Row: {
+          allow_negative_stock: boolean;
+          colors: NonNullable<Json>;
+          contact: NonNullable<Json>;
+          created_at: string;
+          delivery_fee_azn: number | null;
+          favicon_url: string | null;
+          fonts: NonNullable<Json>;
+          footer_text: NonNullable<Json>;
+          free_delivery_threshold_azn: number | null;
+          id: string;
+          logo_url: string | null;
+          store_name: NonNullable<Json>;
+          updated_at: string;
+          working_hours: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          allow_negative_stock?: boolean;
+          colors?: NonNullable<Json>;
+          contact?: NonNullable<Json>;
+          created_at?: string;
+          delivery_fee_azn?: number | null;
+          favicon_url?: string | null;
+          fonts?: NonNullable<Json>;
+          footer_text?: NonNullable<Json>;
+          free_delivery_threshold_azn?: number | null;
+          id?: string;
+          logo_url?: string | null;
+          store_name?: NonNullable<Json>;
+          updated_at?: string;
+          working_hours?: NonNullable<Json>;
+        };
+        Update: {
+          allow_negative_stock?: boolean;
+          colors?: NonNullable<Json>;
+          contact?: NonNullable<Json>;
+          created_at?: string;
+          delivery_fee_azn?: number | null;
+          favicon_url?: string | null;
+          fonts?: NonNullable<Json>;
+          footer_text?: NonNullable<Json>;
+          free_delivery_threshold_azn?: number | null;
+          id?: string;
+          logo_url?: string | null;
+          store_name?: NonNullable<Json>;
+          updated_at?: string;
+          working_hours?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      size_guides: {
+        Row: {
+          category_id: string;
+          created_at: string;
+          headers: NonNullable<Json>;
+          id: string;
+          measurement_unit: string;
+          rows: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          created_at?: string;
+          headers?: NonNullable<Json>;
+          id?: string;
+          measurement_unit?: string;
+          rows?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          category_id?: string;
+          created_at?: string;
+          headers?: NonNullable<Json>;
+          id?: string;
+          measurement_unit?: string;
+          rows?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "size_guides_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "categories";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stock_movement_costs: {
+        Row: {
+          computed_at: string;
+          created_at: string;
+          has_unknown_cost_basis: boolean;
+          movement_id: string;
+          posting_date: string;
+          quantity_delta: number;
+          running_avg_cost: number;
+          running_cost_basis_qty: number;
+          running_quantity: number;
+          total_cost: number;
+          unit_cost: number;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          computed_at?: string;
+          created_at: string;
+          has_unknown_cost_basis?: boolean;
+          movement_id: string;
+          posting_date: string;
+          quantity_delta: number;
+          running_avg_cost: number;
+          running_cost_basis_qty: number;
+          running_quantity: number;
+          total_cost: number;
+          unit_cost: number;
+          variant_id: string;
+        };
+        Update: {
+          computed_at?: string;
+          created_at?: string;
+          has_unknown_cost_basis?: boolean;
+          movement_id?: string;
+          posting_date?: string;
+          quantity_delta?: number;
+          running_avg_cost?: number;
+          running_cost_basis_qty?: number;
+          running_quantity?: number;
+          total_cost?: number;
+          unit_cost?: number;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stock_movement_costs_movement_id_fkey";
+            columns: ["movement_id"];
+            isOneToOne: true;
+            referencedRelation: "stock_movements";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stock_movement_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stock_movement_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stock_movement_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       stock_movements: {
         Row: {
-          correlation_id: string | null;
-
           actor_id: string | null;
+          correlation_id: string | null;
           created_at: string;
           id: string;
           location_id: string | null;
+          negative_stock_override: boolean;
           note: string | null;
+          posting_date: string;
           quantity_delta: number;
           reason: Database["public"]["Enums"]["stock_movement_reason"];
           reference_id: string | null;
           reference_type: string | null;
-          variant_id: string;
-          posting_date: string;
           transaction_id: string | null;
-          negative_stock_override: boolean;
+          variant_id: string;
         };
+        ComputedFields: never;
         Insert: {
-          correlation_id?: string | null;
-
           actor_id?: string | null;
+          correlation_id?: string | null;
           created_at?: string;
           id?: string;
           location_id?: string | null;
+          negative_stock_override?: boolean;
           note?: string | null;
+          posting_date?: string;
           quantity_delta: number;
           reason: Database["public"]["Enums"]["stock_movement_reason"];
           reference_id?: string | null;
           reference_type?: string | null;
-          variant_id: string;
-          posting_date?: string;
           transaction_id?: string | null;
-          negative_stock_override?: boolean;
+          variant_id: string;
         };
         Update: {
-          correlation_id?: string | null;
-
           actor_id?: string | null;
+          correlation_id?: string | null;
           created_at?: string;
           id?: string;
           location_id?: string | null;
+          negative_stock_override?: boolean;
           note?: string | null;
+          posting_date?: string;
           quantity_delta?: number;
           reason?: Database["public"]["Enums"]["stock_movement_reason"];
           reference_id?: string | null;
           reference_type?: string | null;
-          variant_id?: string;
-          posting_date?: string;
           transaction_id?: string | null;
-          negative_stock_override?: boolean;
+          variant_id?: string;
         };
         Relationships: [
           {
@@ -1032,10 +1967,403 @@ export type Database = {
             foreignKeyName: "stock_movements_variant_id_fkey";
             columns: ["variant_id"];
             isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stock_movements_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stock_movements_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
             referencedRelation: "product_variants";
             referencedColumns: ["id"];
           },
         ];
+      };
+      stocktake_line_snapshots: {
+        Row: {
+          captured_at: string;
+          line_id: string;
+          snapshot_on_hand: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          captured_at?: string;
+          line_id: string;
+          snapshot_on_hand: number;
+        };
+        Update: {
+          captured_at?: string;
+          line_id?: string;
+          snapshot_on_hand?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stocktake_line_snapshots_line_id_fkey";
+            columns: ["line_id"];
+            isOneToOne: true;
+            referencedRelation: "stocktake_lines";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stocktake_lines: {
+        Row: {
+          counted_quantity: number;
+          counter_id: string;
+          created_at: string;
+          id: string;
+          location_note: string | null;
+          stocktake_id: string;
+          updated_at: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          counted_quantity: number;
+          counter_id: string;
+          created_at?: string;
+          id?: string;
+          location_note?: string | null;
+          stocktake_id: string;
+          updated_at?: string;
+          variant_id: string;
+        };
+        Update: {
+          counted_quantity?: number;
+          counter_id?: string;
+          created_at?: string;
+          id?: string;
+          location_note?: string | null;
+          stocktake_id?: string;
+          updated_at?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stocktake_lines_counter_id_fkey";
+            columns: ["counter_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stocktake_lines_stocktake_id_fkey";
+            columns: ["stocktake_id"];
+            isOneToOne: false;
+            referencedRelation: "stocktakes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stocktake_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stocktake_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stocktake_lines_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stocktake_opening_costs: {
+        Row: {
+          created_at: string;
+          opening_unit_cost: number;
+          stocktake_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          opening_unit_cost: number;
+          stocktake_id: string;
+          variant_id: string;
+        };
+        Update: {
+          created_at?: string;
+          opening_unit_cost?: number;
+          stocktake_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stocktake_opening_costs_stocktake_id_fkey";
+            columns: ["stocktake_id"];
+            isOneToOne: false;
+            referencedRelation: "stocktakes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stocktake_opening_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stocktake_opening_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stocktake_opening_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stocktake_resolutions: {
+        Row: {
+          chosen_line_id: string | null;
+          resolution_type: string;
+          resolved_at: string;
+          resolved_by: string | null;
+          resolved_latest_line_at: string;
+          resolved_line_count: number;
+          resolved_quantity: number;
+          stocktake_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chosen_line_id?: string | null;
+          resolution_type: string;
+          resolved_at?: string;
+          resolved_by?: string | null;
+          resolved_latest_line_at?: string;
+          resolved_line_count?: number;
+          resolved_quantity: number;
+          stocktake_id: string;
+          variant_id: string;
+        };
+        Update: {
+          chosen_line_id?: string | null;
+          resolution_type?: string;
+          resolved_at?: string;
+          resolved_by?: string | null;
+          resolved_latest_line_at?: string;
+          resolved_line_count?: number;
+          resolved_quantity?: number;
+          stocktake_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stocktake_resolutions_chosen_line_id_fkey";
+            columns: ["chosen_line_id"];
+            isOneToOne: false;
+            referencedRelation: "stocktake_lines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stocktake_resolutions_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stocktake_resolutions_stocktake_id_fkey";
+            columns: ["stocktake_id"];
+            isOneToOne: false;
+            referencedRelation: "stocktakes";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stocktake_resolutions_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stocktake_resolutions_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "stocktake_resolutions_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stocktakes: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          is_opening_count: boolean;
+          notes: string | null;
+          posted_at: string | null;
+          posted_by: string | null;
+          posting_date: string | null;
+          status: string;
+          stocktake_number: string;
+          title: string;
+          transaction_id: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_opening_count?: boolean;
+          notes?: string | null;
+          posted_at?: string | null;
+          posted_by?: string | null;
+          posting_date?: string | null;
+          status?: string;
+          stocktake_number: string;
+          title: string;
+          transaction_id?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          is_opening_count?: boolean;
+          notes?: string | null;
+          posted_at?: string | null;
+          posted_by?: string | null;
+          posting_date?: string | null;
+          status?: string;
+          stocktake_number?: string;
+          title?: string;
+          transaction_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "stocktakes_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "stocktakes_posted_by_fkey";
+            columns: ["posted_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      store_settings: {
+        Row: {
+          description: string | null;
+          key: string;
+          updated_at: string | null;
+          value: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          key: string;
+          updated_at?: string | null;
+          value: string;
+        };
+        Update: {
+          description?: string | null;
+          key?: string;
+          updated_at?: string | null;
+          value?: string;
+        };
+        Relationships: [];
+      };
+      suppliers: {
+        Row: {
+          contact_info: string | null;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+          notes: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          contact_info?: string | null;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          contact_info?: string | null;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+          notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      users: {
+        Row: {
+          created_at: string;
+          default_address: string | null;
+          email: string | null;
+          full_name: string | null;
+          id: string;
+          phone: string | null;
+          role: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          default_address?: string | null;
+          email?: string | null;
+          full_name?: string | null;
+          id: string;
+          phone?: string | null;
+          role?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          default_address?: string | null;
+          email?: string | null;
+          full_name?: string | null;
+          id?: string;
+          phone?: string | null;
+          role?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       variant_barcodes: {
         Row: {
@@ -1043,32 +2371,47 @@ export type Database = {
           created_at: string;
           id: string;
           is_primary: boolean;
-          source: string;
-          variant_id: string;
           pack_quantity: number;
           pack_unit: string;
+          source: string;
+          variant_id: string;
         };
+        ComputedFields: never;
         Insert: {
           barcode: string;
           created_at?: string;
           id?: string;
           is_primary?: boolean;
-          source?: string;
-          variant_id: string;
           pack_quantity?: number;
           pack_unit?: string;
+          source?: string;
+          variant_id: string;
         };
         Update: {
           barcode?: string;
           created_at?: string;
           id?: string;
           is_primary?: boolean;
-          source?: string;
-          variant_id?: string;
           pack_quantity?: number;
           pack_unit?: string;
+          source?: string;
+          variant_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "variant_barcodes_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "variant_barcodes_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
           {
             foreignKeyName: "variant_barcodes_variant_id_fkey";
             columns: ["variant_id"];
@@ -1085,6 +2428,7 @@ export type Database = {
           updated_at: string;
           variant_id: string;
         };
+        ComputedFields: never;
         Insert: {
           cost_price?: number;
           opening_cost?: number | null;
@@ -1102,6 +2446,20 @@ export type Database = {
             foreignKeyName: "variant_costs_variant_id_fkey";
             columns: ["variant_id"];
             isOneToOne: true;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "variant_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: true;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "variant_costs_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: true;
             referencedRelation: "product_variants";
             referencedColumns: ["id"];
           },
@@ -1112,6 +2470,7 @@ export type Database = {
           option_value_id: string;
           variant_id: string;
         };
+        ComputedFields: never;
         Insert: {
           option_value_id: string;
           variant_id: string;
@@ -1132,163 +2491,24 @@ export type Database = {
             foreignKeyName: "variant_option_values_variant_id_fkey";
             columns: ["variant_id"];
             isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "variant_option_values_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "variant_option_values_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
             referencedRelation: "product_variants";
             referencedColumns: ["id"];
           },
         ];
-      };
-      products: {
-        Row: {
-          brand: string | null;
-          created_at: string;
-          id: string;
-          is_deal_of_day: boolean;
-          is_featured: boolean;
-          is_on_sale: boolean;
-          original_price: number | null;
-          price: number;
-          search_text: string | null;
-          search_vector: unknown;
-          sku: string;
-          slug: string;
-          sort_order: number;
-          stock: number;
-          updated_at: string;
-        };
-        Insert: {
-          brand?: string | null;
-          created_at?: string;
-          id?: string;
-          is_deal_of_day?: boolean;
-          is_featured?: boolean;
-          is_on_sale?: boolean;
-          original_price?: number | null;
-          price: number;
-          search_text?: string | null;
-          search_vector?: unknown;
-          sku: string;
-          slug: string;
-          sort_order?: number;
-          stock?: number;
-          updated_at?: string;
-        };
-        Update: {
-          brand?: string | null;
-          created_at?: string;
-          id?: string;
-          is_deal_of_day?: boolean;
-          is_featured?: boolean;
-          is_on_sale?: boolean;
-          original_price?: number | null;
-          price?: number;
-          search_text?: string | null;
-          search_vector?: unknown;
-          sku?: string;
-          slug?: string;
-          sort_order?: number;
-          stock?: number;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      site_settings: {
-        Row: {
-          colors: Json;
-          contact: Json;
-          created_at: string;
-          favicon_url: string | null;
-          fonts: Json;
-          footer_text: Json;
-          id: string;
-          logo_url: string | null;
-          store_name: Json;
-          updated_at: string;
-          working_hours: Json;
-          allow_negative_stock: boolean;
-          delivery_fee_azn: number | null;
-          free_delivery_threshold_azn: number | null;
-        };
-        Insert: {
-          colors?: Json;
-          contact?: Json;
-          created_at?: string;
-          favicon_url?: string | null;
-          fonts?: Json;
-          footer_text?: Json;
-          id?: string;
-          logo_url?: string | null;
-          store_name?: Json;
-          updated_at?: string;
-          working_hours?: Json;
-          allow_negative_stock?: boolean;
-          delivery_fee_azn?: number | null;
-          free_delivery_threshold_azn?: number | null;
-        };
-        Update: {
-          colors?: Json;
-          contact?: Json;
-          created_at?: string;
-          favicon_url?: string | null;
-          fonts?: Json;
-          footer_text?: Json;
-          id?: string;
-          logo_url?: string | null;
-          store_name?: Json;
-          updated_at?: string;
-          working_hours?: Json;
-          allow_negative_stock?: boolean;
-          delivery_fee_azn?: number | null;
-          free_delivery_threshold_azn?: number | null;
-        };
-        Relationships: [];
-      };
-      store_settings: {
-        Row: {
-          description: string | null;
-          key: string;
-          updated_at: string | null;
-          value: string;
-        };
-        Insert: {
-          description?: string | null;
-          key: string;
-          updated_at?: string | null;
-          value: string;
-        };
-        Update: {
-          description?: string | null;
-          key?: string;
-          updated_at?: string | null;
-          value?: string;
-        };
-        Relationships: [];
-      };
-      users: {
-        Row: {
-          created_at: string;
-          default_address: string | null;
-          full_name: string | null;
-          id: string;
-          phone: string;
-          role: string;
-        };
-        Insert: {
-          created_at?: string;
-          default_address?: string | null;
-          full_name?: string | null;
-          id: string;
-          phone: string;
-          role?: string;
-        };
-        Update: {
-          created_at?: string;
-          default_address?: string | null;
-          full_name?: string | null;
-          id?: string;
-          phone?: string;
-          role?: string;
-        };
-        Relationships: [];
       };
       wishlists: {
         Row: {
@@ -1297,6 +2517,7 @@ export type Database = {
           product_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -1326,477 +2547,120 @@ export type Database = {
           },
         ];
       };
-      suppliers: {
+    };
+    Views: {
+      product_variant_availability: {
         Row: {
-          id: string;
-          name: string;
-          contact_info: string | null;
-          notes: string | null;
-          is_active: boolean;
-          created_at: string;
-          updated_at: string;
+          available_quantity: number | null;
+          deficit_quantity: number | null;
+          on_hand: number;
+          price: number;
+          product_id: string;
+          reserved_quantity: number | null;
+          sku: string | null;
+          track_stock: boolean;
+          variant_id: string;
         };
-        Insert: {
-          id?: string;
-          name: string;
-          contact_info?: string | null;
-          notes?: string | null;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          name?: string;
-          contact_info?: string | null;
-          notes?: string | null;
-          is_active?: boolean;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      goods_receipts: {
-        Row: {
-          id: string;
-          receipt_number: string;
-          supplier_id: string | null;
-          posting_date: string;
-          reference_note: string | null;
-          note: string | null;
-          status: "draft" | "posted" | "reversed";
-          transaction_id: string | null;
-          created_by: string | null;
-          posted_by: string | null;
-          posted_at: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          receipt_number: string;
-          supplier_id?: string | null;
-          posting_date?: string;
-          reference_note?: string | null;
-          note?: string | null;
-          status?: "draft" | "posted" | "reversed";
-          transaction_id?: string | null;
-          created_by?: string | null;
-          posted_by?: string | null;
-          posted_at?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          receipt_number?: string;
-          supplier_id?: string | null;
-          posting_date?: string;
-          reference_note?: string | null;
-          note?: string | null;
-          status?: "draft" | "posted" | "reversed";
-          transaction_id?: string | null;
-          created_by?: string | null;
-          posted_by?: string | null;
-          posted_at?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
+        ComputedFields: never;
         Relationships: [
           {
-            foreignKeyName: "goods_receipts_supplier_id_fkey";
-            columns: ["supplier_id"];
+            foreignKeyName: "product_variants_product_id_fkey";
+            columns: ["product_id"];
             isOneToOne: false;
-            referencedRelation: "suppliers";
+            referencedRelation: "products";
             referencedColumns: ["id"];
           },
         ];
       };
-      goods_receipt_costs: {
+      product_variant_public_availability: {
         Row: {
-          receipt_id: string;
-          additional_costs: number | null;
-          created_at: string;
+          available_quantity: number | null;
+          product_id: string;
+          variant_id: string;
         };
-        Insert: {
-          receipt_id: string;
-          additional_costs?: number | null;
-          created_at?: string;
-        };
-        Update: {
-          receipt_id?: string;
-          additional_costs?: number | null;
-          created_at?: string;
-        };
+        ComputedFields: never;
         Relationships: [
           {
-            foreignKeyName: "goods_receipt_costs_receipt_id_fkey";
-            columns: ["receipt_id"];
-            isOneToOne: true;
-            referencedRelation: "goods_receipts";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      goods_receipt_lines: {
-        Row: {
-          id: string;
-          receipt_id: string;
-          variant_id: string;
-          quantity: number;
-          sort_order: number;
-          created_at: string;
-        };
-        Insert: {
-          id?: string;
-          receipt_id: string;
-          variant_id: string;
-          quantity: number;
-          sort_order?: number;
-          created_at?: string;
-        };
-        Update: {
-          id?: string;
-          receipt_id?: string;
-          variant_id?: string;
-          quantity?: number;
-          sort_order?: number;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "goods_receipt_lines_receipt_id_fkey";
-            columns: ["receipt_id"];
+            foreignKeyName: "product_variants_product_id_fkey";
+            columns: ["product_id"];
             isOneToOne: false;
-            referencedRelation: "goods_receipts";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "goods_receipt_lines_variant_id_fkey";
-            columns: ["variant_id"];
-            isOneToOne: false;
-            referencedRelation: "product_variants";
+            referencedRelation: "products";
             referencedColumns: ["id"];
           },
         ];
       };
-      goods_receipt_line_costs: {
+      reservations_view: {
         Row: {
-          line_id: string;
-          unit_cost: number;
+          agreed_price: number;
           created_at: string;
-        };
-        Insert: {
-          line_id: string;
-          unit_cost: number;
-          created_at?: string;
-        };
-        Update: {
-          line_id?: string;
-          unit_cost?: number;
-          created_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "goods_receipt_line_costs_line_id_fkey";
-            columns: ["line_id"];
-            isOneToOne: true;
-            referencedRelation: "goods_receipt_lines";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      stocktakes: {
-        Row: {
-          id: string;
-          stocktake_number: string;
-          title: string;
-          status: "draft" | "posted" | "cancelled";
-          is_opening_count: boolean;
-          posting_date: string | null;
-          transaction_id: string | null;
-          created_by: string | null;
-          posted_by: string | null;
-          posted_at: string | null;
-          notes: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          stocktake_number: string;
-          title: string;
-          status?: "draft" | "posted" | "cancelled";
-          is_opening_count?: boolean;
-          posting_date?: string | null;
-          transaction_id?: string | null;
-          created_by?: string | null;
-          posted_by?: string | null;
-          posted_at?: string | null;
-          notes?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          stocktake_number?: string;
-          title?: string;
-          status?: "draft" | "posted" | "cancelled";
-          is_opening_count?: boolean;
-          posting_date?: string | null;
-          transaction_id?: string | null;
-          created_by?: string | null;
-          posted_by?: string | null;
-          posted_at?: string | null;
-          notes?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      stocktake_lines: {
-        Row: {
-          id: string;
-          stocktake_id: string;
-          variant_id: string;
-          counter_id: string;
-          counted_quantity: number;
-          location_note: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          stocktake_id: string;
-          variant_id: string;
-          counter_id: string;
-          counted_quantity: number;
-          location_note?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: {
-          id?: string;
-          stocktake_id?: string;
-          variant_id?: string;
-          counter_id?: string;
-          counted_quantity?: number;
-          location_note?: string | null;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      stocktake_line_snapshots: {
-        Row: {
-          line_id: string;
-          snapshot_on_hand: number;
-          captured_at: string;
-        };
-        Insert: {
-          line_id: string;
-          snapshot_on_hand: number;
-          captured_at?: string;
-        };
-        Update: {
-          line_id?: string;
-          snapshot_on_hand?: number;
-          captured_at?: string;
-        };
-        Relationships: [];
-      };
-      stocktake_opening_costs: {
-        Row: {
-          stocktake_id: string;
-          variant_id: string;
-          opening_unit_cost: number;
-          created_at: string;
-        };
-        Insert: {
-          stocktake_id: string;
-          variant_id: string;
-          opening_unit_cost: number;
-          created_at?: string;
-        };
-        Update: {
-          stocktake_id?: string;
-          variant_id?: string;
-          opening_unit_cost?: number;
-          created_at?: string;
-        };
-        Relationships: [];
-      };
-      stocktake_resolutions: {
-        Row: {
-          stocktake_id: string;
-          variant_id: string;
-          resolution_type: "sum" | "override";
-          chosen_line_id: string | null;
-          resolved_quantity: number;
-          resolved_line_count: number;
-          resolved_latest_line_at: string;
-          resolved_by: string | null;
-          resolved_at: string;
-        };
-        Insert: {
-          stocktake_id: string;
-          variant_id: string;
-          resolution_type: "sum" | "override";
-          chosen_line_id?: string | null;
-          resolved_quantity: number;
-          resolved_line_count?: number;
-          resolved_latest_line_at?: string;
-          resolved_by?: string | null;
-          resolved_at?: string;
-        };
-        Update: {
-          stocktake_id?: string;
-          variant_id?: string;
-          resolution_type?: "sum" | "override";
-          chosen_line_id?: string | null;
-          resolved_quantity?: number;
-          resolved_line_count?: number;
-          resolved_latest_line_at?: string;
-          resolved_by?: string | null;
-          resolved_at?: string;
-        };
-        Relationships: [];
-      };
-      stock_movement_costs: {
-        Row: {
-          movement_id: string;
-          variant_id: string;
-          posting_date: string;
-          created_at: string;
-          quantity_delta: number;
-          unit_cost: number;
-          total_cost: number;
-          running_quantity: number;
-          running_cost_basis_qty: number;
-          running_avg_cost: number;
-          has_unknown_cost_basis: boolean;
-          computed_at: string;
-        };
-        Insert: {
-          movement_id: string;
-          variant_id: string;
-          posting_date: string;
-          created_at: string;
-          quantity_delta: number;
-          unit_cost: number;
-          total_cost: number;
-          running_quantity: number;
-          running_cost_basis_qty: number;
-          running_avg_cost: number;
-          has_unknown_cost_basis?: boolean;
-          computed_at?: string;
-        };
-        Update: {
-          movement_id?: string;
-          variant_id?: string;
-          posting_date?: string;
-          created_at?: string;
-          quantity_delta?: number;
-          unit_cost?: number;
-          total_cost?: number;
-          running_quantity?: number;
-          running_cost_basis_qty?: number;
-          running_avg_cost?: number;
-          has_unknown_cost_basis?: boolean;
-          computed_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "stock_movement_costs_movement_id_fkey";
-            columns: ["movement_id"];
-            isOneToOne: true;
-            referencedRelation: "stock_movements";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "stock_movement_costs_variant_id_fkey";
-            columns: ["variant_id"];
-            isOneToOne: false;
-            referencedRelation: "product_variants";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      reservations: {
-        Row: {
-          id: string;
-          reservation_number: string;
-          variant_id: string;
-          quantity: number;
+          created_by: string;
           customer_name: string;
           customer_phone: string;
-          hold_type: "deposit" | "order_hold" | "cart_hold";
-          status: "active" | "fulfilled" | "released" | "expired";
-          agreed_price: number;
-          paid_amount: number;
-          notes: string | null;
+          effective_status: string | null;
           expires_at: string | null;
-          created_by: string;
-          fulfilled_by: string | null;
           fulfilled_at: string | null;
-          released_by: string | null;
-          released_at: string | null;
-          release_reason: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Insert: {
-          id?: string;
-          reservation_number: string;
-          variant_id: string;
+          fulfilled_by: string | null;
+          hold_type: string;
+          id: string;
+          notes: string | null;
+          paid_amount: number;
           quantity: number;
-          customer_name: string;
-          customer_phone: string;
-          hold_type?: "deposit" | "order_hold" | "cart_hold";
-          status?: "active" | "fulfilled" | "released" | "expired";
-          agreed_price: number;
-          paid_amount?: number;
-          notes?: string | null;
+          release_reason: string | null;
+          released_at: string | null;
+          released_by: string | null;
+          reservation_number: string;
+          status: string;
+          updated_at: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agreed_price?: number | null;
+          created_at?: string | null;
+          created_by?: string | null;
+          customer_name?: string | null;
+          customer_phone?: string | null;
+          effective_status?: never;
           expires_at?: string | null;
-          created_by: string;
-          fulfilled_by?: string | null;
           fulfilled_at?: string | null;
-          released_by?: string | null;
-          released_at?: string | null;
+          fulfilled_by?: string | null;
+          hold_type?: string | null;
+          id?: string | null;
+          notes?: string | null;
+          paid_amount?: number | null;
+          quantity?: number | null;
           release_reason?: string | null;
-          created_at?: string;
-          updated_at?: string;
+          released_at?: string | null;
+          released_by?: string | null;
+          reservation_number?: string | null;
+          status?: string | null;
+          updated_at?: string | null;
+          variant_id?: string | null;
         };
         Update: {
-          id?: string;
-          reservation_number?: string;
-          variant_id?: string;
-          quantity?: number;
-          customer_name?: string;
-          customer_phone?: string;
-          hold_type?: "deposit" | "order_hold" | "cart_hold";
-          status?: "active" | "fulfilled" | "released" | "expired";
-          agreed_price?: number;
-          paid_amount?: number;
-          notes?: string | null;
+          agreed_price?: number | null;
+          created_at?: string | null;
+          created_by?: string | null;
+          customer_name?: string | null;
+          customer_phone?: string | null;
+          effective_status?: never;
           expires_at?: string | null;
-          created_by?: string;
-          fulfilled_by?: string | null;
           fulfilled_at?: string | null;
-          released_by?: string | null;
-          released_at?: string | null;
+          fulfilled_by?: string | null;
+          hold_type?: string | null;
+          id?: string | null;
+          notes?: string | null;
+          paid_amount?: number | null;
+          quantity?: number | null;
           release_reason?: string | null;
-          created_at?: string;
-          updated_at?: string;
+          released_at?: string | null;
+          released_by?: string | null;
+          reservation_number?: string | null;
+          status?: string | null;
+          updated_at?: string | null;
+          variant_id?: string | null;
         };
         Relationships: [
-          {
-            foreignKeyName: "reservations_variant_id_fkey";
-            columns: ["variant_id"];
-            isOneToOne: false;
-            referencedRelation: "product_variants";
-            referencedColumns: ["id"];
-          },
           {
             foreignKeyName: "reservations_created_by_fkey";
             columns: ["created_by"];
@@ -1804,341 +2668,60 @@ export type Database = {
             referencedRelation: "users";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "reservations_fulfilled_by_fkey";
+            columns: ["fulfilled_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_released_by_fkey";
+            columns: ["released_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variant_public_availability";
+            referencedColumns: ["variant_id"];
+          },
+          {
+            foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["id"];
+          },
         ];
-      };
-      // M3a (20261111120200/120300), generated from the live test project 2026-11-11
-      bundles: {
-        Row: {
-          bundle_price: number | null
-          created_at: string
-          created_by: string
-          id: string
-          is_active: boolean
-          name: string
-          updated_at: string
-        }
-        Insert: {
-          bundle_price?: number | null
-          created_at?: string
-          created_by: string
-          id?: string
-          is_active?: boolean
-          name: string
-          updated_at?: string
-        }
-        Update: {
-          bundle_price?: number | null
-          created_at?: string
-          created_by?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bundles_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      bundle_lines: {
-        Row: {
-          bundle_id: string
-          quantity: number
-          variant_id: string
-        }
-        Insert: {
-          bundle_id: string
-          quantity: number
-          variant_id: string
-        }
-        Update: {
-          bundle_id?: string
-          quantity?: number
-          variant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bundle_lines_bundle_id_fkey"
-            columns: ["bundle_id"]
-            isOneToOne: false
-            referencedRelation: "bundles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bundle_lines_variant_id_fkey"
-            columns: ["variant_id"]
-            isOneToOne: false
-            referencedRelation: "product_variant_availability"
-            referencedColumns: ["variant_id"]
-          },
-          {
-            foreignKeyName: "bundle_lines_variant_id_fkey"
-            columns: ["variant_id"]
-            isOneToOne: false
-            referencedRelation: "product_variant_public_availability"
-            referencedColumns: ["variant_id"]
-          },
-          {
-            foreignKeyName: "bundle_lines_variant_id_fkey"
-            columns: ["variant_id"]
-            isOneToOne: false
-            referencedRelation: "product_variants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      counter_sales: {
-        Row: {
-          bundle_discount: number
-          cashier_id: string
-          created_at: string
-          displayed_total: number
-          id: string
-          needs_owner_reason: string | null
-          note: string | null
-          owner_discount: number
-          payload_hash: string
-          payment_method: string
-          posted_by: string
-          posting_date: string
-          resolved_at: string | null
-          resolved_by: string | null
-          sale_number: number
-          sold_at: string
-          status: string
-          total_amount: number
-          total_mismatch: boolean
-          void_reason: string | null
-          voided_at: string | null
-          voided_by: string | null
-        }
-        Insert: {
-          bundle_discount?: number
-          cashier_id: string
-          created_at?: string
-          displayed_total: number
-          id: string
-          needs_owner_reason?: string | null
-          note?: string | null
-          owner_discount?: number
-          payload_hash: string
-          payment_method: string
-          posted_by: string
-          posting_date: string
-          resolved_at?: string | null
-          resolved_by?: string | null
-          sale_number?: number
-          sold_at: string
-          status: string
-          total_amount: number
-          total_mismatch?: boolean
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Update: {
-          bundle_discount?: number
-          cashier_id?: string
-          created_at?: string
-          displayed_total?: number
-          id?: string
-          needs_owner_reason?: string | null
-          note?: string | null
-          owner_discount?: number
-          payload_hash?: string
-          payment_method?: string
-          posted_by?: string
-          posting_date?: string
-          resolved_at?: string | null
-          resolved_by?: string | null
-          sale_number?: number
-          sold_at?: string
-          status?: string
-          total_amount?: number
-          total_mismatch?: boolean
-          void_reason?: string | null
-          voided_at?: string | null
-          voided_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "counter_sales_cashier_id_fkey"
-            columns: ["cashier_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "counter_sales_posted_by_fkey"
-            columns: ["posted_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "counter_sales_resolved_by_fkey"
-            columns: ["resolved_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "counter_sales_voided_by_fkey"
-            columns: ["voided_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      counter_sale_lines: {
-        Row: {
-          bundle_id: string | null
-          charged_unit_price: number
-          line_no: number
-          list_unit_price: number
-          net_line_total: number
-          posted_after_count: boolean
-          price_mismatch: boolean
-          quantity: number
-          reservation_override: boolean
-          sale_id: string
-          variant_id: string
-        }
-        Insert: {
-          bundle_id?: string | null
-          charged_unit_price: number
-          line_no: number
-          list_unit_price: number
-          net_line_total: number
-          posted_after_count?: boolean
-          price_mismatch?: boolean
-          quantity: number
-          reservation_override?: boolean
-          sale_id: string
-          variant_id: string
-        }
-        Update: {
-          bundle_id?: string | null
-          charged_unit_price?: number
-          line_no?: number
-          list_unit_price?: number
-          net_line_total?: number
-          posted_after_count?: boolean
-          price_mismatch?: boolean
-          quantity?: number
-          reservation_override?: boolean
-          sale_id?: string
-          variant_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "counter_sale_lines_bundle_id_fkey"
-            columns: ["bundle_id"]
-            isOneToOne: false
-            referencedRelation: "bundles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "counter_sale_lines_sale_id_fkey"
-            columns: ["sale_id"]
-            isOneToOne: false
-            referencedRelation: "counter_sales"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "counter_sale_lines_variant_id_fkey"
-            columns: ["variant_id"]
-            isOneToOne: false
-            referencedRelation: "product_variant_availability"
-            referencedColumns: ["variant_id"]
-          },
-          {
-            foreignKeyName: "counter_sale_lines_variant_id_fkey"
-            columns: ["variant_id"]
-            isOneToOne: false
-            referencedRelation: "product_variant_public_availability"
-            referencedColumns: ["variant_id"]
-          },
-          {
-            foreignKeyName: "counter_sale_lines_variant_id_fkey"
-            columns: ["variant_id"]
-            isOneToOne: false
-            referencedRelation: "product_variants"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-    };
-    Views: {
-      product_variant_public_availability: {
-        Row: {
-          variant_id: string;
-          product_id: string;
-          available_quantity: number;
-        };
-        Relationships: [];
-      };
-      product_variant_availability: {
-        Row: {
-          variant_id: string;
-          product_id: string;
-          sku: string | null;
-          price: number;
-          on_hand: number;
-          reserved_quantity: number;
-          available_quantity: number;
-          deficit_quantity: number;
-        };
-        Relationships: [];
-      };
-      reservations_view: {
-        Row: {
-          id: string;
-          reservation_number: string;
-          variant_id: string;
-          quantity: number;
-          customer_name: string;
-          customer_phone: string;
-          hold_type: "deposit" | "order_hold" | "cart_hold";
-          status: "active" | "fulfilled" | "released" | "expired";
-          effective_status: "active" | "fulfilled" | "released" | "expired";
-          agreed_price: number;
-          paid_amount: number;
-          notes: string | null;
-          expires_at: string | null;
-          created_by: string;
-          fulfilled_by: string | null;
-          fulfilled_at: string | null;
-          released_by: string | null;
-          released_at: string | null;
-          release_reason: string | null;
-          created_at: string;
-          updated_at: string;
-        };
-        Relationships: [];
       };
     };
     Functions: {
-      // M3a (20261111120400-120600), generated from the live test project 2026-11-11
-      counter_sale_json: { Args: { p_id: string }; Returns: Json }
-      post_counter_sale: {
-        Args: { p_payload_hash: string; p_sale: Json; p_session_user: string }
-        Returns: Json
-      }
-      post_pending_counter_sale: {
-        Args: { p_id: string; p_session_user: string }
-        Returns: Json
-      }
-      void_counter_sale: {
-        Args: { p_id: string; p_reason: string; p_session_user: string }
-        Returns: Json
-      }
+      counter_sale_json: { Args: { p_id: string }; Returns: Json };
+      decrement_order_stock: {
+        Args: { p_actor_id?: string; p_lines: Json; p_order_id: string };
+        Returns: undefined;
+      };
+      decrement_stock_safe: {
+        Args: {
+          p_actor_id?: string;
+          p_product_id: string;
+          p_qty: number;
+          p_reference_id?: string;
+        };
+        Returns: undefined;
+      };
+      find_auth_user_by_phone: { Args: { p_phone: string }; Returns: string };
       fulfil_reservation: {
         Args: {
           p_actor_id: string;
@@ -2147,35 +2730,131 @@ export type Database = {
         };
         Returns: Json;
       };
-      decrement_order_stock: {
-        Args: {
-          p_order_id: string;
-          p_lines: { variant_id: string; quantity: number }[];
-          p_actor_id?: string | null;
-        };
-        Returns: undefined;
+      get_dead_stock_signals: {
+        Args: { p_days?: number };
+        Returns: {
+          barcode: string;
+          capital_tied_up: number;
+          days_since_first_receipt: number;
+          days_since_last_sale: number;
+          on_hand: number;
+          product_id: string;
+          product_title: string;
+          unit_cost: number;
+          unit_of_measure: string;
+          variant_id: string;
+          variant_sku: string;
+        }[];
       };
-      decrement_stock_safe: {
+      get_low_stock_signals: {
+        Args: { p_search?: string; p_status?: string };
+        Returns: {
+          available_quantity: number;
+          barcode: string;
+          on_hand: number;
+          product_id: string;
+          product_title: string;
+          reserved_quantity: number;
+          status: string;
+          threshold: number;
+          unit_of_measure: string;
+          variant_id: string;
+          variant_sku: string;
+        }[];
+      };
+      get_margin_report: {
         Args: {
-          p_actor_id?: string | null;
-          p_product_id: string;
-          p_qty: number;
-          p_reference_id?: string | null;
+          p_category_id?: string;
+          p_end_date: string;
+          p_start_date: string;
         };
-        Returns: undefined;
+        Returns: {
+          category_id: string;
+          category_name: string;
+          cogs: number;
+          gross_margin: number;
+          margin_percent: number;
+          product_id: string;
+          product_title: string;
+          revenue: number;
+          sku: string;
+          units_sold: number;
+          unpriced_units_out: number;
+          variant_id: string;
+        }[];
+      };
+      get_reorder_suggestions: {
+        Args: {
+          p_min_sales?: number;
+          p_target_days?: number;
+          p_window_days?: number;
+        };
+        Returns: {
+          available_quantity: number;
+          barcode: string;
+          days_of_cover: number;
+          has_enough_data: boolean;
+          on_hand: number;
+          product_id: string;
+          product_title: string;
+          reserved_quantity: number;
+          sales_count: number;
+          suggested_qty: number;
+          supplier_contact: string;
+          supplier_id: string;
+          supplier_name: string;
+          unit_of_measure: string;
+          units_sold_window: number;
+          variant_id: string;
+          variant_sku: string;
+          velocity: number;
+        }[];
       };
       increment_stock: {
         Args: {
-          p_actor_id?: string | null;
+          p_actor_id?: string;
           p_product_id: string;
           p_qty: number;
-          p_reference_id?: string | null;
+          p_reference_id?: string;
         };
         Returns: undefined;
       };
-
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      post_counter_sale: {
+        Args: { p_payload_hash: string; p_sale: Json; p_session_user: string };
+        Returns: Json;
+      };
+      post_goods_receipt: {
+        Args: { p_actor_id: string; p_receipt_id: string };
+        Returns: undefined;
+      };
+      post_pending_counter_sale: {
+        Args: { p_id: string; p_session_user: string };
+        Returns: Json;
+      };
+      post_stocktake: {
+        Args: { p_actor_id: string; p_stocktake_id: string };
+        Returns: undefined;
+      };
+      rebuild_on_hand: {
+        Args: { p_variant_id: string };
+        Returns: {
+          delta: number;
+          previous_on_hand: number;
+          repaired_on_hand: number;
+          variant_id: string;
+        }[];
+      };
+      recompute_variant_cost: {
+        Args: { p_from_date?: string; p_variant_id: string };
+        Returns: undefined;
+      };
+      reverse_goods_receipt: {
+        Args: { p_actor_id: string; p_reason?: string; p_receipt_id: string };
+        Returns: undefined;
+      };
       search_products: {
-        Args: { lang_code: string; query_text: string };
+        Args: { lang_code?: string; query_text: string };
         Returns: {
           description: string;
           id: string;
@@ -2185,31 +2864,68 @@ export type Database = {
           title: string;
         }[];
       };
-      show_limit: { Args: never; Returns: number };
-      show_trgm: { Args: { "": string }; Returns: string[] };
-      find_auth_user_by_phone: {
-        Args: { p_phone: string };
-        Returns: string;
-      };
-      set_user_role: {
-        Args: { p_actor: string; p_user: string; p_role: string };
-        Returns: string;
-      };
       set_order_delivery_fee: {
-        Args: {
-          p_actor: string;
-          p_order: string;
-          p_fee: number;
-        };
+        Args: { p_actor: string; p_fee: number; p_order: string };
         Returns: {
           new_fee: number;
-          old_fee: number | null;
+          old_fee: number;
           status: string;
           total_azn: number;
         }[];
       };
+      set_product_stock_safe: {
+        Args: {
+          p_actor_id?: string;
+          p_note?: string;
+          p_product_id: string;
+          p_reason?: string;
+          p_target_stock: number;
+        };
+        Returns: number;
+      };
+      set_user_role: {
+        Args: { p_actor: string; p_role: string; p_user: string };
+        Returns: string;
+      };
+      set_variant_stock_safe: {
+        Args: {
+          p_actor_id?: string;
+          p_note?: string;
+          p_reason?: string;
+          p_target_stock: number;
+          p_variant_id: string;
+        };
+        Returns: number;
+      };
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number };
+      show_trgm: { Args: { "": string }; Returns: string[] };
+      unaccent: { Args: { "": string }; Returns: string };
+      verify_stock_integrity: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          actual_value: number;
+          check_name: string;
+          details: string;
+          diff: number;
+          expected_value: number;
+          sku: string;
+          variant_id: string;
+        }[];
+      };
+      void_counter_sale: {
+        Args: { p_id: string; p_reason: string; p_session_user: string };
+        Returns: Json;
+      };
     };
     Enums: {
+      order_status:
+        | "pending"
+        | "phone_verified"
+        | "courier_assigned"
+        | "shipped"
+        | "delivered"
+        | "refused_at_delivery"
+        | "cancelled";
       stock_movement_reason:
         | "goods_receipt"
         | "online_sale"
@@ -2222,14 +2938,6 @@ export type Database = {
         | "opening_balance"
         | "assembly_consume"
         | "assembly_produce";
-
-      order_status:
-        | "pending"
-        | "phone_verified"
-        | "courier_assigned"
-        | "shipped"
-        | "delivered"
-        | "refused_at_delivery";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -2358,6 +3066,9 @@ export type CompositeTypes<
     : never;
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       order_status: [
@@ -2367,6 +3078,20 @@ export const Constants = {
         "shipped",
         "delivered",
         "refused_at_delivery",
+        "cancelled",
+      ],
+      stock_movement_reason: [
+        "goods_receipt",
+        "online_sale",
+        "counter_sale",
+        "customer_return",
+        "return_to_supplier",
+        "damage_write_off",
+        "stocktake_correction",
+        "manual_adjustment",
+        "opening_balance",
+        "assembly_consume",
+        "assembly_produce",
       ],
     },
   },

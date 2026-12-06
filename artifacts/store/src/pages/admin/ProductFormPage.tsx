@@ -54,7 +54,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           (supabase as any).from("products")
             .select("*, product_translations(*), product_images(*), product_categories(category_id)")
             .eq("id", productId).single(),
-          (supabase as any).from("product_specs")
+          supabase.from("product_specs")
             .select("spec_key, spec_value, sort_order")
             .eq("product_id", productId)
             .order("sort_order"),

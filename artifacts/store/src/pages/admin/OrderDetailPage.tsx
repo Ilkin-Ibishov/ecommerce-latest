@@ -90,7 +90,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   useEffect(() => {
     const supabase = createClient();
     supabase.from("orders")
-      .select("*, order_items(*, products(slug, product_translations(lang_code,title))), coupons(code)")
+      .select("*, order_items(*, products(slug, product_translations(lang_code,title))), coupons(code), order_admin_notes(notes)")
       .eq("id", id).single()
       .then(({ data }) => {
         setOrder(data);
@@ -100,7 +100,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
             ? String(data.delivery_fee_azn)
             : ""
         );
-        setAdminNotes(data?.admin_notes ?? "");
+        setAdminNotes(data?.order_admin_notes?.notes ?? "");
         setLoading(false);
       });
   }, [id]);
@@ -169,13 +169,22 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
   const handleSaveNotes = async () => {
     setNotesSaving(true);
-    await adminFetch(apiUrl(`/admin/orders/${id}/notes`), {
-      method: "PATCH",
-      body: JSON.stringify({ notes: adminNotes }),
-    });
+    setError("");
+    try {
+      const res = await adminFetch(apiUrl(`/admin/orders/${id}/notes`), {
+        method: "PATCH",
+        body: JSON.stringify({ notes: adminNotes }),
+      });
+      if (!res.ok) {
+        setError(t("Admin.Common.error"));
+      } else {
+        setNotesSaved(true);
+        setTimeout(() => setNotesSaved(false), 2000);
+      }
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    }
     setNotesSaving(false);
-    setNotesSaved(true);
-    setTimeout(() => setNotesSaved(false), 2000);
   };
 
   const handleTestSend = async () => {

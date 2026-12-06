@@ -4,7 +4,7 @@
 
 The launch prompt each builder round was given. A record, not live configuration.
 
-22 files. The subject column is the file's own first sentence, so a
+27 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -16,6 +16,10 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications-fix-1.md`](m4b-store-notifications-fix-1.md) | M4b store notifications — fix round 1 | Read `AGENTS.md` and `artifacts/api-server/AGENTS.md`. | 6 KB |
 | [`m4b-store-notifications-resume.md`](m4b-store-notifications-resume.md) | M4b — build round 1, resumed | Round 1 (`prompts/m4b-store-notifications.md`) stopped on a network error. | 1 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/m4b-store-notifications.md` and the | 6 KB |
+| [`order-admin-notes-fix-1.md`](order-admin-notes-fix-1.md) | Order admin notes: fix round 1 | Branch `fix/order-admin-notes` is checked out. | 2 KB |
+| [`order-admin-notes.md`](order-admin-notes.md) | Order admin notes: saved, and private to admins | Branch `fix/order-admin-notes` is checked out. | 6 KB |
+| [`regenerate-db-types-2.md`](regenerate-db-types-2.md) | Product specs get a real table: build round 2 | Branch `chore/regenerate-db-types` is checked out. | 5 KB |
+| [`regenerate-db-types.md`](regenerate-db-types.md) | Regenerated database types: fix the code that no longer typechecks | Branch `chore/regenerate-db-types` is checked out. | 4 KB |
 | [`reproducible-database-s3a-1.md`](reproducible-database-s3a-1.md) | Reproducible database S3a, round 1: close the audit's checker and test gaps | Four small, exact changes on `phase/reproducible-database` (PR #51). | 7 KB |
 | [`reproducible-database-s3a-2.md`](reproducible-database-s3a-2.md) | Reproducible database S3a, round 2: three corrections to round 1 | Three small, exact changes on `phase/reproducible-database` (PR #51), on top of round 1. | 6 KB |
 | [`reproducible-database-s3a-3-fix-1.md`](reproducible-database-s3a-3-fix-1.md) | Reproducible database S3a, round 3 fix: remove the hidden text and split the test | One small change on `phase/reproducible-database` (PR #51): two pgTAP files. | 5 KB |
@@ -30,4 +34,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-s3a-seed-2.md`](reproducible-database-s3a-seed-2.md) | Reproducible database S3a: seed variants, round 2 | A small follow-up on branch `claude/s3a-seed-38e009`. | 5 KB |
 | [`reproducible-database-s3a-seed.md`](reproducible-database-s3a-seed.md) | Reproducible database S3a: seed variants through the stock ledger | One small, exact change on branch `claude/s3a-seed-38e009`. | 5 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning — build round 1 | Read `AGENTS.md`, `artifacts/api-server/AGENTS.md`, `artifacts/store/AGENTS.md`, `supabase/AGENTS.md`, the spec `docs/tasks/staff-provisioning.md` and the appro | 9 KB |
+| [`stock-settings-row.md`](stock-settings-row.md) | Stock functions must still refuse reserved stock when `site_settings` has no row | One small change on `fix/stock-settings-row`, stacked on `phase/reproducible-database` (PR #51). | 5 KB |
 | [`test-deploy-config.md`](test-deploy-config.md) | Task: test-deploy config (Vercel + Railway + Supabase test project; Railway service settings are set by the owner, no `railway.json`) | Branch `chore/test-deploy-config`, cut from `origin/main`. | 2 KB |
