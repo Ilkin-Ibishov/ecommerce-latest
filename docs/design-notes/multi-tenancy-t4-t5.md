@@ -39,6 +39,14 @@ Input: store `provisioning` + `store_domains` + `store_signups(phone, owner_name
 **Gate:** the endpoint refuses (409) unless `MULTI_TENANT_ACTIVATION=1`, which stays off until the T2/T3 isolation matrices pass
 (spec §7). Until then only steps 1 and 3 can run, so the code and tests ship without exposing a second real store.
 
+**Built (PR 4), with two deviations from the plan above:** (1) no `store_provisioning_steps` table: each step computes `isDone()` from real state
+(rows exist, domain verified, admin exists, status active), so there is no second copy of progress to drift and no migration. (2) `domain` cannot create a
+domain itself; it fails with a pointer to `/api/platform/store-domains` until a verified primary exists. `POST /api/platform/store-activation/:id` (super admin)
+runs `lib/platform/provision.ts`; without `MULTI_TENANT_ACTIVATION=1` only `seed` and `domain` run. The `owner` step creates the Auth user with an email unique
+per store, upserts `users` with the store id and promotes through `set_user_role`; if `handle_new_user` put the row in the default store it stops with
+"identity not ready" (gap 2.3). `smoke` is a data-level check, not HTTP. The `role-written-only-by-users-route` invariant now lists this file as a third
+`set_user_role` caller, same reason as bootstrap (first admin of a store).
+
 ## 4. Control plane off one-instance-per-store
 Not yet read line by line (Not verified). Known from the gap list: `lib/control-plane-supabase.ts`, `lib/platform/*`, `routes/platform/*`
 and `store-metrics.ts` use `STORE_ID` env, a per-instance URL and metrics ingest. Spec §6: it stays a separate DB and the source of
