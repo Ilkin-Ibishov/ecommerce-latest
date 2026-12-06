@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { SiteSettings } from "@/lib/settings/context";
 import { useI18n } from "@/lib/i18n/context";
 import type { ValidationErrors } from "./validate-settings";
@@ -10,6 +11,8 @@ interface DeliveryTabProps {
 
 export default function DeliveryTab({ settings, onChange, errors = {} }: DeliveryTabProps) {
   const { t } = useI18n();
+  const feeId = useId();
+  const thresholdId = useId();
 
   const handleFeeChange = (val: string) => {
     if (val.trim() === "") {
@@ -55,10 +58,11 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1" data-field="delivery_fee_azn">
-          <label className="block text-sm font-medium">
+          <label htmlFor={feeId} className="block text-sm font-medium">
             {t("Admin.Settings.deliveryFeeLabel")}
           </label>
           <input
+            id={feeId}
             type="number"
             step="0.01"
             min="0"
@@ -75,10 +79,11 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
         </div>
 
         <div className="space-y-1" data-field="free_delivery_threshold_azn">
-          <label className="block text-sm font-medium">
+          <label htmlFor={thresholdId} className="block text-sm font-medium">
             {t("Admin.Settings.freeDeliveryThresholdLabel")}
           </label>
           <input
+            id={thresholdId}
             type="number"
             step="0.01"
             min="0.01"

@@ -9,6 +9,8 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import { EditorToolbar } from "@/components/admin/page-editor/EditorToolbar";
 import { ToggleSwitch } from "@/components/admin/page-editor/ToggleSwitch";
 
@@ -184,9 +186,32 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
         class: "prose prose-sm max-w-none min-h-[300px] p-4 focus:outline-none",
       },
     },
+    onUpdate: ({ editor: ed }) => {
+      if (!editorHydratedRef.current) return;
+      const loc = activeLocaleRef.current;
+      const html = ed.getHTML();
+      setTranslations((prev) => {
+        if (prev[loc].content === html) return prev;
+        const next: Record<Locale, PageTranslation> = {
+          ...prev,
+          [loc]: { ...prev[loc], content: html },
+        };
+        translationsRef.current = next;
+        return next;
+      });
+    },
   });
   const editorRef = useRef(editor);
   editorRef.current = editor;
+
+  const dirty =
+    !loading &&
+    !loadError &&
+    (LOCALES.some((loc) => isTranslationDirty(translations[loc], initialTranslationsRef.current[loc])) ||
+      (page
+        ? showInHeader !== page.show_in_header || showInFooter !== page.show_in_footer
+        : slug !== "" || showInHeader || showInFooter));
+  const { dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty);
 
   // ─── Load page data ───────────────────────────────────────────────────────
 
@@ -400,6 +425,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
             show_in_footer: showInFooter,
           }),
         });
+        setPage((prev) => (prev ? { ...prev, show_in_header: showInHeader, show_in_footer: showInFooter } : prev));
       }
 
       // Persist every edited non-empty locale translation
@@ -510,9 +536,10 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
         <div className="flex items-center gap-3">
           <Link
             href="/admin/pages"
+            aria-label={t("Admin.PageEditor.backToPages")}
             className="p-2 rounded-lg hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"
           >
-            <ArrowLeft size={18} />
+            <ArrowLeft size={18} aria-hidden="true" />
           </Link>
           <div>
             <h1 className="text-2xl font-bold">
@@ -700,6 +727,8 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
           </p>
         </div>
       </div>
+      {/* Unsaved-changes guard */}
+      <ConfirmDialog {...unsavedDialogProps} />
     </div>
   );
 }

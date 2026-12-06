@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { SiteSettings, ContactInfo } from "@/lib/settings/context";
 import type { ValidationErrors } from "./validate-settings";
 
@@ -26,10 +27,12 @@ function InputField({ label, value, onChange, placeholder, maxLength, type = "te
   error?: string;
   fieldId?: string;
 }) {
+  const id = useId();
   return (
     <div className="space-y-1" data-field={fieldId}>
-      <label className="block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
       <input
+        id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -55,10 +58,12 @@ function TextAreaField({ label, value, onChange, placeholder, maxLength, rows = 
   error?: string;
   fieldId?: string;
 }) {
+  const id = useId();
   return (
     <div className="space-y-1" data-field={fieldId}>
-      <label className="block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

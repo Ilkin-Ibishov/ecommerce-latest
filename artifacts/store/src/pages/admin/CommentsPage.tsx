@@ -233,6 +233,7 @@ function Section({ title, comments, onApprove, onDelete, selectedComments, onTog
                       type="checkbox"
                       checked={selectedComments?.has(c.id) ?? false}
                       onChange={() => onToggleSelect(c.id)}
+                      aria-label={`${c.users?.full_name ?? (anonymousLabel ?? "Anonymous")} — ${productTitle}`}
                       className="w-4 h-4 rounded border-border accent-green-500 cursor-pointer"
                     />
                   </div>
@@ -249,16 +250,16 @@ function Section({ title, comments, onApprove, onDelete, selectedComments, onTog
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   {!c.approved ? (
-                    <button onClick={() => onApprove(c.id, true)} className="p-1.5 rounded hover:bg-green-500/20 text-muted-foreground hover:text-green-400 transition" title={approveTitle ?? "Approve"}>
-                      <CheckCircle size={16} />
+                    <button type="button" onClick={() => onApprove(c.id, true)} className="p-1.5 rounded hover:bg-green-500/20 text-muted-foreground hover:text-green-400 transition" title={approveTitle ?? "Approve"} aria-label={approveTitle ?? "Approve"}>
+                      <CheckCircle size={16} aria-hidden="true" />
                     </button>
                   ) : (
-                    <button onClick={() => onApprove(c.id, false)} className="p-1.5 rounded hover:bg-yellow-500/20 text-muted-foreground hover:text-yellow-400 transition" title={unapproveTitle ?? "Unapprove"}>
-                      <XCircle size={16} />
+                    <button type="button" onClick={() => onApprove(c.id, false)} className="p-1.5 rounded hover:bg-yellow-500/20 text-muted-foreground hover:text-yellow-400 transition" title={unapproveTitle ?? "Unapprove"} aria-label={unapproveTitle ?? "Unapprove"}>
+                      <XCircle size={16} aria-hidden="true" />
                     </button>
                   )}
-                  <button onClick={() => onDelete(c.id)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition" title={deleteTitle ?? "Delete"}>
-                    <Trash2 size={16} />
+                  <button type="button" onClick={() => onDelete(c.id)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition" title={deleteTitle ?? "Delete"} aria-label={deleteTitle ?? "Delete"}>
+                    <Trash2 size={16} aria-hidden="true" />
                   </button>
                 </div>
               </div>

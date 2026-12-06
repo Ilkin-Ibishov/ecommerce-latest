@@ -6,6 +6,7 @@ import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import imageCompression from "browser-image-compression";
 
 /**
@@ -81,13 +82,20 @@ export default function BannersPage() {
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<{ open: boolean; editing: Banner | null }>({ open: false, editing: null });
   const [form, setForm] = useState<Omit<Banner, "id">>(empty);
+  const [initialForm, setInitialForm] = useState<Omit<Banner, "id">>(empty);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [pageError, setPageError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const bannerDialogRef = useRef<HTMLDialogElement>(null);
+  const bannerTitleId = useId();
+  const imageUrlId = useId();
+  const sortOrderId = useId();
   const { confirm, dialogProps } = useConfirm();
+  const modalDirty = modal.open && JSON.stringify(form) !== JSON.stringify(initialForm);
+  const { confirmDiscard, dialogProps: unsavedDialogProps } = useUnsavedChanges(modalDirty);
 
   const load = async () => {
     try {
@@ -110,18 +118,36 @@ export default function BannersPage() {
 
   const openNew = () => {
     setForm(empty);
+    setInitialForm(empty);
     setError("");
     setModal({ open: true, editing: null });
   };
 
   const openEdit = (b: Banner) => {
-    setForm({ title: b.title, subtitle: b.subtitle ?? "", image_url: b.image_url ?? "",
-      cta_text: b.cta_text ?? "", cta_url: b.cta_url ?? "", sort_order: b.sort_order, active: b.active });
+    const nextForm = { title: b.title, subtitle: b.subtitle ?? "", image_url: b.image_url ?? "",
+      cta_text: b.cta_text ?? "", cta_url: b.cta_url ?? "", sort_order: b.sort_order, active: b.active };
+    setForm(nextForm);
+    setInitialForm(nextForm);
     setError("");
     setModal({ open: true, editing: b });
   };
 
   const closeModal = () => { setModal({ open: false, editing: null }); setError(""); };
+  const requestCloseModal = () => confirmDiscard(closeModal);
+
+  useEffect(() => {
+    const dialog = bannerDialogRef.current;
+    if (!dialog) return;
+    if (modal.open) {
+      if (!dialog.open) {
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+      }
+    } else if (dialog.open) {
+      if (typeof dialog.close === "function") dialog.close();
+      else dialog.removeAttribute("open");
+    }
+  }, [modal.open]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
@@ -261,17 +287,20 @@ export default function BannersPage() {
                 </div>
               </div>
               <div className="flex items-center gap-1 px-3 shrink-0">
-                <button onClick={() => toggleActive(b)} title={b.active ? t("Admin.Banners.deactivate") : t("Admin.Banners.activate")}
+                <button type="button" onClick={() => toggleActive(b)} title={b.active ? t("Admin.Banners.deactivate") : t("Admin.Banners.activate")}
+                  aria-label={b.active ? t("Admin.Banners.deactivate") : t("Admin.Banners.activate")}
                   className="p-2 rounded-lg text-muted-foreground hover:bg-muted transition">
-                  {b.active ? <Eye size={15} /> : <EyeOff size={15} />}
+                  {b.active ? <Eye size={15} aria-hidden="true" /> : <EyeOff size={15} aria-hidden="true" />}
                 </button>
-                <button onClick={() => openEdit(b)}
+                <button type="button" onClick={() => openEdit(b)}
+                  aria-label={t("Admin.Common.edit")}
                   className="p-2 rounded-lg text-muted-foreground hover:bg-muted transition">
-                  <Pencil size={15} />
+                  <Pencil size={15} aria-hidden="true" />
                 </button>
-                <button onClick={() => handleDelete(b.id)} disabled={deleting === b.id}
+                <button type="button" onClick={() => handleDelete(b.id)} disabled={deleting === b.id}
+                  aria-label={t("Admin.Common.delete")}
                   className="p-2 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition disabled:opacity-50">
-                  <Trash2 size={15} />
+                  <Trash2 size={15} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -281,84 +310,91 @@ export default function BannersPage() {
 
       {/* Modal */}
       {modal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-background border border-border rounded-2xl w-full max-w-lg shadow-2xl overflow-y-auto max-h-[90vh]">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="font-bold text-lg">{modal.editing ? t("Admin.Banners.editBanner") : t("Admin.Banners.newBanner")}</h2>
-              <button onClick={closeModal} className="p-2 rounded-lg hover:bg-accent transition"><X size={18} /></button>
-            </div>
-            <div className="p-6 space-y-4">
-              {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
+        <dialog
+          ref={bannerDialogRef}
+          aria-labelledby={bannerTitleId}
+          onCancel={(e) => {
+            e.preventDefault();
+            requestCloseModal();
+          }}
+          className="m-auto p-0 bg-background text-foreground border border-border rounded-2xl w-[calc(100%-2rem)] max-w-lg shadow-2xl overflow-y-auto max-h-[90vh] backdrop:bg-black/50 backdrop:backdrop-blur-sm overscroll-contain"
+        >
+          <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+            <h2 id={bannerTitleId} className="font-bold text-lg">{modal.editing ? t("Admin.Banners.editBanner") : t("Admin.Banners.newBanner")}</h2>
+            <button type="button" onClick={requestCloseModal} aria-label={t("Admin.Common.cancel")} className="p-2 rounded-lg hover:bg-accent transition"><X size={18} aria-hidden="true" /></button>
+          </div>
+          <div className="p-6 space-y-4">
+            {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
 
-              {/* Image */}
-              <div>
-                <label className="block text-sm font-medium mb-2">{t("Admin.Banners.labelImage")}</label>
-                <div className="flex gap-3 items-start">
-                  <div className="w-28 h-20 rounded-lg overflow-hidden bg-muted border border-border shrink-0">
-                    {form.image_url ? (
-                      <img src={form.image_url} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
-                        <ImageIcon size={20} />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1 space-y-2">
-                    <button onClick={() => fileRef.current?.click()} disabled={uploading}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/50 text-sm hover:bg-muted transition disabled:opacity-50 w-full">
-                      <Upload size={14} /> {uploading ? t("Admin.Banners.uploading") : t("Admin.Banners.uploadImage")}
-                    </button>
-                    <input type="text" value={form.image_url}
-                      onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
-                      placeholder={t("Admin.Banners.placeholderImageUrl")}
-                      className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring" />
-                  </div>
-                </div>
-                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-              </div>
-
-              <BannerTextField name="title" label={t("Admin.Banners.labelTitle")} value={form.title} onChange={(v) => setForm((f) => ({ ...f, title: v }))} placeholder={t("Admin.Banners.placeholderTitle")} />
-              <BannerTextField name="subtitle" label={t("Admin.Banners.labelSubtitle")} value={form.subtitle} onChange={(v) => setForm((f) => ({ ...f, subtitle: v }))} placeholder={t("Admin.Banners.placeholderSubtitle")} />
-              <div className="grid grid-cols-2 gap-4">
-                <BannerTextField name="cta_text" label={t("Admin.Banners.labelCtaText")} value={form.cta_text} onChange={(v) => setForm((f) => ({ ...f, cta_text: v }))} placeholder={t("Admin.Banners.placeholderCtaText")} />
-                <div>
-                  <BannerTextField name="cta_url" label={t("Admin.Banners.labelCtaUrl")} value={form.cta_url} onChange={(v) => setForm((f) => ({ ...f, cta_url: v }))} placeholder={t("Admin.Banners.placeholderCtaUrl")} />
-                  {form.cta_url.trim().startsWith("/") && isSafeBannerUrl(form.cta_url) && !/^\/(?:az|ru|en)(?:\/|$)/.test(form.cta_url.trim()) && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      → /{locale}{form.cta_url.trim() === "/" ? "" : form.cta_url.trim()}
-                    </p>
+            {/* Image */}
+            <div>
+              <label htmlFor={imageUrlId} className="block text-sm font-medium mb-2">{t("Admin.Banners.labelImage")}</label>
+              <div className="flex gap-3 items-start">
+                <div className="w-28 h-20 rounded-lg overflow-hidden bg-muted border border-border shrink-0">
+                  {form.image_url ? (
+                    <img src={form.image_url} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/40">
+                      <ImageIcon size={20} aria-hidden="true" />
+                    </div>
                   )}
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4 items-end">
-                <div>
-                  <label className="block text-sm font-medium mb-1">{t("Admin.Banners.labelSortOrder")}</label>
-                  <input type="number" min={0} step={1} value={form.sort_order}
-                    onChange={(e) => setForm((f) => ({ ...f, sort_order: parseInt(e.target.value) || 0 }))}
-                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                <div className="flex-1 space-y-2">
+                  <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
+                    className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/50 text-sm hover:bg-muted transition disabled:opacity-50 w-full">
+                    <Upload size={14} aria-hidden="true" /> {uploading ? t("Admin.Banners.uploading") : t("Admin.Banners.uploadImage")}
+                  </button>
+                  <input id={imageUrlId} type="text" value={form.image_url}
+                    onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
+                    placeholder={t("Admin.Banners.placeholderImageUrl")}
+                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring" />
                 </div>
-                <label className="flex items-center gap-2 text-sm cursor-pointer pb-2">
-                  <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
-                    className="w-4 h-4" />
-                  {t("Admin.Banners.labelActive")}
-                </label>
+              </div>
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
+            </div>
+
+            <BannerTextField name="title" label={t("Admin.Banners.labelTitle")} value={form.title} onChange={(v) => setForm((f) => ({ ...f, title: v }))} placeholder={t("Admin.Banners.placeholderTitle")} />
+            <BannerTextField name="subtitle" label={t("Admin.Banners.labelSubtitle")} value={form.subtitle} onChange={(v) => setForm((f) => ({ ...f, subtitle: v }))} placeholder={t("Admin.Banners.placeholderSubtitle")} />
+            <div className="grid grid-cols-2 gap-4">
+              <BannerTextField name="cta_text" label={t("Admin.Banners.labelCtaText")} value={form.cta_text} onChange={(v) => setForm((f) => ({ ...f, cta_text: v }))} placeholder={t("Admin.Banners.placeholderCtaText")} />
+              <div>
+                <BannerTextField name="cta_url" label={t("Admin.Banners.labelCtaUrl")} value={form.cta_url} onChange={(v) => setForm((f) => ({ ...f, cta_url: v }))} placeholder={t("Admin.Banners.placeholderCtaUrl")} />
+                {form.cta_url.trim().startsWith("/") && isSafeBannerUrl(form.cta_url) && !/^\/(?:az|ru|en)(?:\/|$)/.test(form.cta_url.trim()) && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    → /{locale}{form.cta_url.trim() === "/" ? "" : form.cta_url.trim()}
+                  </p>
+                )}
               </div>
             </div>
-            <div className="flex gap-3 px-6 pb-6">
-              <button onClick={handleSave} disabled={saving}
-                className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50">
-                {saving ? t("Admin.Common.saving") : modal.editing ? t("Admin.Banners.saveChanges") : t("Admin.Banners.createBanner")}
-              </button>
-              <button onClick={closeModal}
-                className="px-5 py-2.5 bg-muted/50 text-muted-foreground rounded-lg hover:bg-muted transition text-sm">
-                {t("Admin.Common.cancel")}
-              </button>
+            <div className="grid grid-cols-2 gap-4 items-end">
+              <div>
+                <label htmlFor={sortOrderId} className="block text-sm font-medium mb-1">{t("Admin.Banners.labelSortOrder")}</label>
+                <input id={sortOrderId} type="number" min={0} step={1} value={form.sort_order}
+                  onChange={(e) => setForm((f) => ({ ...f, sort_order: parseInt(e.target.value) || 0 }))}
+                  className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+              </div>
+              <label className="flex items-center gap-2 text-sm cursor-pointer pb-2">
+                <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
+                  className="w-4 h-4" />
+                {t("Admin.Banners.labelActive")}
+              </label>
             </div>
           </div>
-        </div>
+          <div className="flex gap-3 px-6 pb-6">
+            <button type="button" onClick={handleSave} disabled={saving}
+              className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50">
+              {saving ? t("Admin.Common.saving") : modal.editing ? t("Admin.Banners.saveChanges") : t("Admin.Banners.createBanner")}
+            </button>
+            <button type="button" onClick={requestCloseModal}
+              className="px-5 py-2.5 bg-muted/50 text-muted-foreground rounded-lg hover:bg-muted transition text-sm">
+              {t("Admin.Common.cancel")}
+            </button>
+          </div>
+        </dialog>
       )}
 
       <ConfirmDialog {...dialogProps} confirmLabel={t("Admin.Banners.confirmDelete")} cancelLabel={t("Admin.Common.cancel")} />
+      <ConfirmDialog {...unsavedDialogProps} />
     </div>
   );
 }
