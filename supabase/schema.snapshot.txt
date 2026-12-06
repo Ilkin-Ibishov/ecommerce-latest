@@ -1268,8 +1268,10 @@ function | assert_row_in_store(p_table text, p_id uuid) | CREATE OR REPLACE FUNC
 AS $function$
 declare
   v_store uuid;
+  v_role text := (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role';
 begin
-  if p_id is null or (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') is distinct from 'store_api' then
+  if p_id is null or (v_role is distinct from 'store_api'
+     and not (v_role = 'service_role' and public.header_store_id() is not null)) then
     return;
   end if;
   execute format('select store_id from public.%I where id = $1', p_table) into v_store using p_id;
@@ -1287,8 +1289,10 @@ function | assert_rows_in_store(p_table text, p_ids uuid[]) | CREATE OR REPLACE 
 AS $function$
 declare
   v_foreign boolean;
+  v_role text := (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role';
 begin
-  if p_ids is null or (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') is distinct from 'store_api' then
+  if p_ids is null or (v_role is distinct from 'store_api'
+     and not (v_role = 'service_role' and public.header_store_id() is not null)) then
     return;
   end if;
   execute format('select exists (select 1 from public.%I where id = any($1) and store_id is distinct from $2)', p_table)
@@ -1522,6 +1526,7 @@ function | current_store_id() | CREATE OR REPLACE FUNCTION public.current_store_
 AS $function$
   select case r.role
     when 'store_api' then public.jwt_store_id()
+    when 'service_role' then public.header_store_id()
     when 'authenticated' then (select u.store_id from public.users u where u.id = auth.uid())
     when 'anon' then public.header_store_id()
   end
@@ -4148,9 +4153,11 @@ function | trg_guard_store_api_write() | CREATE OR REPLACE FUNCTION public.trg_g
  SET search_path TO ''
 AS $function$
 declare
+  v_role text := (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role';
   v_store uuid;
 begin
-  if (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') is distinct from 'store_api' then
+  if v_role is distinct from 'store_api'
+     and not (v_role = 'service_role' and public.header_store_id() is not null) then
     if tg_op = 'DELETE' then return old; end if;
     return new;
   end if;
@@ -4160,7 +4167,7 @@ begin
     v_store := new.store_id;
   end if;
   if v_store is distinct from public.current_store_id() then
-    raise exception 'store_api write outside its store' using errcode = '42501';
+    raise exception 'write outside the request store' using errcode = '42501';
   end if;
   if tg_op = 'DELETE' then return old; end if;
   return new;
@@ -5236,6 +5243,7 @@ trigger | public.goods_receipts.goods_receipts_guard_non_draft_delete | CREATE T
 trigger | public.goods_receipts.trg_goods_receipts_guard_store_id | CREATE TRIGGER trg_goods_receipts_guard_store_id BEFORE UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipts.trg_goods_receipts_store_api_guard | CREATE TRIGGER trg_goods_receipts_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.messaging_credentials.trg_messaging_credentials_guard_store_id | CREATE TRIGGER trg_messaging_credentials_guard_store_id BEFORE UPDATE ON public.messaging_credentials FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.messaging_credentials.trg_messaging_credentials_store_api_guard | CREATE TRIGGER trg_messaging_credentials_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.messaging_credentials FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER trg_notifications_guard_store_id BEFORE UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.notifications.trg_notifications_store_api_guard | CREATE TRIGGER trg_notifications_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -5383,5 +5391,6 @@ view | reservations_view | security_invoker=true
     released_at,
     release_reason,
     created_at,
-    updated_at
+    updated_at,
+    store_id
    FROM public.reservations r;
