@@ -18,7 +18,7 @@ describe("runProvisioning", () => {
     const { out, calls } = impls();
     const r = await runProvisioning(out, { activationEnabled: false });
     expect(calls).toEqual(["seed", "domain"]);
-    expect(r.held).toEqual(["owner", "smoke", "activate"]);
+    expect(r.held).toEqual(["owner", "register", "smoke", "activate"]);
   });
   it("runs all steps in order when enabled", async () => {
     const { out, calls } = impls();
@@ -30,14 +30,14 @@ describe("runProvisioning", () => {
     const { out, calls } = impls({ seed: { isDone: async () => true }, domain: { isDone: async () => true } });
     const r = await runProvisioning(out, { activationEnabled: true });
     expect(r.skipped).toEqual(["seed", "domain"]);
-    expect(calls).toEqual(["owner", "smoke", "activate"]);
+    expect(calls).toEqual(["owner", "register", "smoke", "activate"]);
   });
   it("stops at the first failure and never activates", async () => {
     const activate = vi.fn();
     const { out } = impls({ owner: { run: async () => { throw new Error("identity not ready"); } }, activate: { run: activate } });
     const r = await runProvisioning(out, { activationEnabled: true });
     expect(r.failed).toEqual({ step: "owner", error: "identity not ready" });
-    expect(r.held).toEqual(["smoke", "activate"]);
+    expect(r.held).toEqual(["register", "smoke", "activate"]);
     expect(activate).not.toHaveBeenCalled();
   });
 });
