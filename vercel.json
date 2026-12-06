@@ -4,6 +4,7 @@
   "installCommand": "pnpm install --ignore-scripts",
   "framework": "vite",
   "rewrites": [
+    { "source": "/", "destination": "/landing/index.html" },
     { "source": "/:path*", "destination": "/index.html" }
   ]
 }
