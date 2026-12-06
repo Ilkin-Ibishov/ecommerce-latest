@@ -48,3 +48,13 @@ Make `getOrders`/fetchers `throw` on `error`. Check `.error` on every dashboard 
 - Forcing `DELETE /admin/coupons/:id` to 500 leaves the coupon in the list and shows a toast.
 - Forcing the orders query to fail shows an error row, not "no orders".
 - No `alert(` in `pages/admin` or `components/admin`.
+
+## Progress
+- Shared error infrastructure added across SHL commits (`a8803c4`, `3fa28b1`, `f1062f0`, `e7a8ec9`, `be2294a`):
+  - `toastAdminError` and `toastAdminSuccess` in `artifacts/store/src/hooks/use-toast.ts`
+  - `AdminApiError` + safe JSON parsing in `adminJson` (`artifacts/store/src/lib/admin-fetch.ts`)
+  - `error` + `onRetry` alert rendering in `DataTable` (`artifacts/store/src/components/admin/DataTable.tsx`)
+  - Error banner + Retry + `toastAdminError` in `DashboardPage` (`artifacts/store/src/pages/admin/DashboardPage.tsx`)
+  - `500 Internal server error` (instead of 403/401) on DB/auth-service errors in `requireAdmin` (`artifacts/api-server/src/middlewares/requireAdmin.ts`)
+- Kept `Status: open` because migrating individual pages' `await adminFetch(...)` / `alert(...)` / ignored query errors belongs to the `CAT`, `ORD`, `STK`, and `CNT` area rounds per `FIX-PLAN.md`.
+- Tests: `artifacts/store/src/__tests__/admin-toast-error.test.ts`, `artifacts/store/src/__tests__/use-admin-list.test.ts`, `artifacts/store/src/__tests__/dashboard-revenue.test.ts`, `artifacts/store/src/__tests__/admin-session-expiry.test.ts`, `artifacts/api-server/tests/auth-middleware.test.ts`.

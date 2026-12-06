@@ -1,6 +1,6 @@
 # SHL-003: `useAdminList` never refetches when the fetcher changes: filters and post-mutation refresh do nothing
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: shared list hook; Users, Brands (and workarounds in Orders, Audit)
@@ -38,3 +38,9 @@ Users and Brands and remove the key-remount hacks in Orders and Audit.
 - Changing the Users role filter on page 1 issues a new `/admin/users?role=…` request.
 - Deleting a brand removes it from the list without a manual reload.
 - A hook test with a mocked fetcher asserts a refetch when `deps` change and when `refetch()` is called.
+
+## Resolution
+- Updated `artifacts/store/src/lib/hooks/useAdminList.ts`: added optional `deps` (resets to page 1 and refetches on shallow change), honored `fetcher` identity changes when `deps` is omitted (so `useCallback` filter/refresh dependencies trigger refetches), added returned `refetch()`, and added out-of-range page clamping.
+- Page-level adoption (`UsersPage`, `BrandsPage`, removing `key` workarounds in `OrdersPage` and `AuditPage`) belongs to the respective area rounds (`CNT-005`, `CAT-010`, `ORD`).
+- Commit: `a8803c4`
+- Tests: `artifacts/store/src/__tests__/use-admin-list.test.ts` (asserts refetch on `useCallback` fetcher identity changes, refetch + page-1 reset on `deps` changes, manual `refetch()`, and out-of-range page clamping).

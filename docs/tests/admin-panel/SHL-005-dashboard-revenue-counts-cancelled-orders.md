@@ -1,6 +1,6 @@
 # SHL-005: Dashboard and store-metrics revenue include cancelled and refused orders
 
-Status: open
+Status: fixed
 Severity: high
 Type: business
 Area: Dashboard KPIs; `/store-metrics` (control-plane aggregates)
@@ -36,3 +36,9 @@ only for order count and cancellation rate. Better: compute these aggregates in 
 - With one delivered order of 100 AZN and one cancelled order of 50 AZN in range, Revenue shows
   100.00 AZN, AOV 100.00 AZN, and `/store-metrics` returns `revenue_total: "100.00"`.
 - Top products exclude items of cancelled orders.
+
+## Resolution
+- Added `supabase/migrations/20261205120000_dashboard_summary_rpc.sql` (`get_dashboard_summary` and `get_store_metrics_orders`, `SECURITY INVOKER`, `SET search_path = public`, `EXECUTE` granted only to `service_role`) excluding `cancelled` and `refused_at_delivery` from revenue, `revenue_order_count` (AOV denominator), daily revenue chart, top products, and revenue by category, while retaining all statuses in `order_count` and `cancelled_count`.
+- Added `GET /admin/dashboard/summary` (`artifacts/api-server/src/routes/admin/dashboard.ts`, mounted in `routes/admin/index.ts`), updated `artifacts/api-server/src/routes/store-metrics.ts` to call `get_store_metrics_orders`, and updated `artifacts/store/src/pages/admin/DashboardPage.tsx` + `artifacts/store/src/components/admin/dashboard/dashboard-summary.ts` to consume the SQL-aggregated endpoint.
+- Commit: `f1062f0`
+- Tests: `artifacts/store/src/__tests__/dashboard-revenue.test.ts`, `artifacts/api-server/tests/admin-dashboard-summary.test.ts`, `artifacts/api-server/tests/store-metrics-endpoint.integration.test.ts`, and pgTAP `supabase/tests/dashboard_summary.test.sql` (pgTAP pending local DB stack run by coordinator).
