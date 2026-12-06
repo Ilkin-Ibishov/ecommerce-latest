@@ -28,6 +28,27 @@ export function normalizeCouponExpiresAt(value: string | null | undefined): stri
   return trimmed;
 }
 
+function validateCouponDates(
+  data: { starts_at?: string | null; expires_at?: string | null },
+  ctx: { addIssue: (issue: { code: "custom"; path: string[]; message: string }) => void },
+): void {
+  const startRaw = typeof data.starts_at === "string" ? data.starts_at.trim() : "";
+  const expNormalized = normalizeCouponExpiresAt(data.expires_at);
+  const expRaw = typeof expNormalized === "string" ? expNormalized.trim() : "";
+
+  const startMs = startRaw ? Date.parse(startRaw) : NaN;
+  if (startRaw && Number.isNaN(startMs)) {
+    ctx.addIssue({ code: "custom", path: ["starts_at"], message: "Invalid starts_at date" });
+  }
+  const expMs = expRaw ? Date.parse(expRaw) : NaN;
+  if (expRaw && Number.isNaN(expMs)) {
+    ctx.addIssue({ code: "custom", path: ["expires_at"], message: "Invalid expires_at date" });
+  }
+  if (startRaw && expRaw && !Number.isNaN(startMs) && !Number.isNaN(expMs) && expMs <= startMs) {
+    ctx.addIssue({ code: "custom", path: ["expires_at"], message: "expires_at must be after starts_at" });
+  }
+}
+
 const ValidatedCreateCouponSchema = CreateCouponSchema.superRefine((data, ctx) => {
   if (!Number.isFinite(data.discount_value) || data.discount_value <= 0) {
     ctx.addIssue({
@@ -75,6 +96,7 @@ const ValidatedCreateCouponSchema = CreateCouponSchema.superRefine((data, ctx) =
       message: "Max uses per user must be a positive integer",
     });
   }
+  validateCouponDates(data, ctx);
 });
 
 const ValidatedUpdateCouponSchema = UpdateCouponSchema.superRefine((data, ctx) => {
@@ -126,6 +148,7 @@ const ValidatedUpdateCouponSchema = UpdateCouponSchema.superRefine((data, ctx) =
       message: "Max uses per user must be a positive integer",
     });
   }
+  validateCouponDates(data, ctx);
 });
 
 function normalizeId(raw: string | string[] | undefined): string {

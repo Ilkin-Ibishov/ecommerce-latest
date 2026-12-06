@@ -6,7 +6,7 @@ import { detectMimeType } from "../../lib/asset-uploader";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { enforceQuota } from "../../middlewares/enforceQuota";
 import { validate } from "../../middlewares/validate";
-import { CreateProductSchema, UpdateProductSchema } from "./schemas";
+import { CreateProductSchema, UpdateProductSchema, UpdateProductStockSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { setProductStockSafe } from "../../lib/rpc";
 import { mapDbError, sendDbError } from "../../lib/db-error";
@@ -300,8 +300,9 @@ function validateDuplicateImageUrls(images: unknown): string | null {
 
 router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(CreateProductSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const { sku, slug, price, stock, initial_quantity, unit_of_measure, cost_price, is_featured, is_on_sale, is_deal_of_day, sort_order,
-    brand, original_price, translations, images, category_ids, specs } = req.body;
+  const body = req.validatedBody as z.infer<typeof CreateProductSchema>;
+  const { sku, slug, price, stock, initial_quantity, unit_of_measure, cost_price, track_stock, low_stock_threshold, is_featured, is_on_sale, is_deal_of_day, sort_order,
+    brand, original_price, translations, images, category_ids, specs } = body;
   const admin = ctx.admin;
 
   const imgValidationErr = validateDuplicateImageUrls(images);
@@ -345,8 +346,8 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     price,
     on_hand: 0,
     unit_of_measure: unit_of_measure || "pcs",
-    track_stock: req.body.track_stock !== undefined ? !!req.body.track_stock : true,
-    low_stock_threshold: typeof req.body.low_stock_threshold === "number" && req.body.low_stock_threshold >= 0 ? req.body.low_stock_threshold : null,
+    track_stock: track_stock !== undefined ? track_stock : true,
+    low_stock_threshold: typeof low_stock_threshold === "number" && low_stock_threshold >= 0 ? low_stock_threshold : null,
     is_default: true,
     sort_order: 0,
   }).select("id").single();
@@ -441,7 +442,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     }
   }
 
-  writeAudit({ admin, req, actorId: ctx.user.id, action: "create_product", entityType: "product", entityId: product.id, details: req.body });
+  writeAudit({ admin, req, actorId: ctx.user.id, action: "create_product", entityType: "product", entityId: product.id, details: body });
   res.status(201).json({ id: product.id });
 });
 
@@ -449,7 +450,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
 // literal "bulk-flag" / "bulk" paths are matched ahead of the `:id` param route
 // (otherwise `/:id` shadows them, treating "bulk-flag"/"bulk" as a product id).
 const BulkFlagProductsSchema = z.object({
-  ids: z.array(z.string().min(1)).min(1),
+  ids: z.array(z.string().min(1)).min(1).max(200),
   field: z.enum(["is_featured", "is_on_sale", "is_deal_of_day"]),
   value: z.boolean(),
 });
@@ -493,7 +494,7 @@ router.patch("/admin/products/bulk-flag", requireAdmin, validate(BulkFlagProduct
 });
 
 const BulkDeleteProductsSchema = z.object({
-  ids: z.array(z.string().min(1)).min(1),
+  ids: z.array(z.string().min(1)).min(1).max(200),
 });
 
 // Bulk delete (CAT-005: check errors per id, report deleted & failed, audit only deleted)
@@ -567,11 +568,12 @@ router.delete("/admin/products/bulk", requireAdmin, validate(BulkDeleteProductsS
 router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const body = req.validatedBody as z.infer<typeof UpdateProductSchema>;
   const { sku, slug, price, is_featured, is_on_sale, is_deal_of_day, sort_order,
-    brand, original_price, translations, images, category_ids, specs, cost_price } = req.body;
+    brand, original_price, translations, images, category_ids, specs, cost_price } = body;
   const admin = ctx.admin;
 
-  if (Object.prototype.hasOwnProperty.call(req.body, "images") && images !== undefined) {
+  if (images !== undefined) {
     const imgValidationErr = validateDuplicateImageUrls(images);
     if (imgValidationErr) {
       res.status(400).json({ error: imgValidationErr });
@@ -687,7 +689,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
     }
   }
 
-  if (Object.prototype.hasOwnProperty.call(req.body, "images") && images !== undefined) {
+  if (images !== undefined) {
     const { error: delImgErr } = await admin.from("product_images").delete().eq("product_id", rawId);
     if (delImgErr) {
       sendDbError(req, res, delImgErr);
@@ -749,7 +751,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
     }
   }
 
-  writeAudit({ admin, req, actorId: ctx.user.id, action: "update_product", entityType: "product", entityId: rawId, details: req.body });
+  writeAudit({ admin, req, actorId: ctx.user.id, action: "update_product", entityType: "product", entityId: rawId, details: body });
   res.json({ success: true });
 });
 
@@ -843,14 +845,10 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
 });
 
 // Task 10 — Quick stock adjustment via locked set_product_stock_safe RPC (F1)
-router.patch("/admin/products/:id/stock", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/products/:id/stock", requireAdmin, validate(UpdateProductStockSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { stock, reason, note } = req.body;
-  if (typeof stock !== "number" || stock < 0 || !Number.isInteger(stock)) {
-    res.status(400).json({ error: "stock must be a non-negative integer" });
-    return;
-  }
+  const { stock, reason, note } = req.validatedBody as z.infer<typeof UpdateProductStockSchema>;
 
   // CAT-004: Refuse product-level absolute stock edits on multi-variant products
   const { data: variants, error: varErr } = await ctx.admin
@@ -879,7 +877,7 @@ router.patch("/admin/products/:id/stock", requireAdmin, async (req, res): Promis
     stock,
     ctx.user.id,
     reason,
-    note
+    note ?? undefined
   );
 
   if (rpcErr) {

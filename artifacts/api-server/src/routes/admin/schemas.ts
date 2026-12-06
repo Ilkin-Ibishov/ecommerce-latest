@@ -47,7 +47,9 @@ export const CreateProductSchema = z.object({
   initial_quantity: z.number().int().min(0).max(999999).optional(),
   cost_price: z.number().min(0).max(9999999).optional(),
   unit_of_measure: z.string().optional(),
-  sort_order: z.number().optional(),
+  track_stock: z.boolean().optional(),
+  low_stock_threshold: z.number().int().min(0).max(999999).nullable().optional(),
+  sort_order: z.number().int().min(-99999).max(99999).optional(),
   is_featured: z.boolean().optional(),
   is_on_sale: z.boolean().optional(),
   is_deal_of_day: z.boolean().optional(),
@@ -71,13 +73,19 @@ export const CreateProductSchema = z.object({
   { message: "Original price is required when product is on sale", path: ["original_price"] },
 );
 
+export const UpdateProductStockSchema = z.object({
+  stock: z.number().int().min(0).max(999999),
+  reason: z.string().trim().max(100).optional(),
+  note: z.string().max(500).nullable().optional(),
+});
+
 // Update sends the same full payload as create in the admin UI.
 export const UpdateProductSchema = CreateProductSchema;
 
 // --- Coupons --------------------------------------------------------------
 
 export const CreateCouponSchema = z.object({
-  code: z.string(),
+  code: z.string().trim().min(1, "Coupon code is required").max(50),
   description: z.string().nullable().optional(),
   discount_type: z.enum(["percentage", "fixed"]),
   discount_value: z.number(),
@@ -155,4 +163,30 @@ export const ReorderBrandsSchema = z.object({
     (arr) => new Set(arr).size === arr.length,
     "Duplicate IDs are not allowed"
   ),
+});
+
+// --- Comments, Settings & WhatsApp ---------------------------------------
+
+export const UpdateCommentSchema = z.object({
+  approved: z.boolean(),
+});
+
+const PositiveIntString = z.string().regex(/^[1-9]\d*$/, "Must be a positive integer");
+
+export const UpdateStoreSettingsSchema = z
+  .object({
+    brand_banner_enabled: z.enum(["true", "false"]).optional(),
+    low_stock_threshold: PositiveIntString.optional(),
+    dead_stock_days: PositiveIntString.optional(),
+    reorder_target_days: PositiveIntString.optional(),
+    reorder_velocity_window_days: PositiveIntString.optional(),
+    reorder_min_sales: PositiveIntString.optional(),
+  })
+  .strict()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    message: "At least one setting must be provided",
+  });
+
+export const WhatsappTestSchema = z.object({
+  phone: z.string().trim().min(1, "phone is required"),
 });

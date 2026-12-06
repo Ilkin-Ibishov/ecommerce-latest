@@ -1,15 +1,18 @@
 import { Router } from "express";
+import type { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { validate } from "../../middlewares/validate";
+import { UpdateCommentSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
-router.patch("/admin/comments/:id", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/comments/:id", requireAdmin, validate(UpdateCommentSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { approved } = req.body;
-  const { data, error } = await (ctx.admin as any).from("comments").update({ approved: !!approved }).eq("id", id).select("id");
+  const { approved } = req.validatedBody as z.infer<typeof UpdateCommentSchema>;
+  const { data, error } = await (ctx.admin as any).from("comments").update({ approved }).eq("id", id).select("id");
   if (error) {
     sendDbError(req, res, error);
     return;

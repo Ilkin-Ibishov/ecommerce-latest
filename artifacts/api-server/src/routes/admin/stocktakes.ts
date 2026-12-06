@@ -69,7 +69,7 @@ const resolveConflictSchema = z.object({
   variant_id: z.string().uuid(),
   resolution_type: z.enum(["sum", "override"]),
   chosen_line_id: z.string().uuid().nullable().optional(),
-  resolved_quantity: z.number().finite().min(0),
+  resolved_quantity: z.number().finite().min(0).optional(),
 });
 
 const openingCostsSchema = z.object({
@@ -149,6 +149,15 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
     sendDbError(req, res, error);
     return;
   }
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "create_stocktake",
+    entityType: "stocktake",
+    entityId: st.id,
+    details: { title, is_opening_count: Boolean(is_opening_count), posting_date: payload.posting_date ?? null },
+  });
   res.status(201).json(st);
 });
 
@@ -290,6 +299,17 @@ router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, 
     res.status(404).json({ error: "Draft stocktake not found" });
     return;
   }
+  if (req.user?.id) {
+    writeAudit({
+      admin,
+      req,
+      actorId: req.user.id,
+      action: "update_stocktake",
+      entityType: "stocktake",
+      entityId: id,
+      details: updates,
+    });
+  }
   res.json(updated);
 });
 
@@ -372,7 +392,7 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
     return;
   }
 
-  const { variant_id, resolution_type, chosen_line_id, resolved_quantity } = parsed.data;
+  const { variant_id, resolution_type, chosen_line_id } = parsed.data;
 
   const { data: st, error: stErr } = await admin
     .from("stocktakes")
@@ -392,10 +412,15 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
     return;
   }
 
-  if (chosen_line_id) {
+  let overrideQuantity: number | null = null;
+  if (resolution_type === "override") {
+    if (!chosen_line_id) {
+      res.status(400).json({ error: "chosen_line_id is required for override resolution" });
+      return;
+    }
     const { data: chosenLine, error: chosenErr } = await admin
       .from("stocktake_lines")
-      .select("id")
+      .select("id, counted_quantity")
       .eq("id", chosen_line_id)
       .eq("stocktake_id", id)
       .eq("variant_id", variant_id)
@@ -408,11 +433,12 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
       res.status(400).json({ error: "Chosen line does not belong to this stocktake and variant" });
       return;
     }
+    overrideQuantity = Number(chosenLine.counted_quantity);
   }
 
   const { data: lines, error: linesErr } = await admin
     .from("stocktake_lines")
-    .select("created_at, updated_at")
+    .select("counted_quantity, created_at, updated_at")
     .eq("stocktake_id", id)
     .eq("variant_id", variant_id);
 
@@ -420,28 +446,34 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
     sendDbError(req, res, linesErr);
     return;
   }
+  if (!lines || lines.length === 0) {
+    res.status(400).json({ error: "No count lines found for this variant in the stocktake" });
+    return;
+  }
 
-  const resolvedLineCount = (lines ?? []).length;
-  const resolvedLatestLineAt =
-    lines && lines.length > 0
-      ? new Date(
-          Math.max(
-            ...lines.map((l) =>
-              Math.max(
-                new Date(l.created_at).getTime(),
-                new Date(l.updated_at || l.created_at).getTime(),
-              ),
-            ),
-          ),
-        ).toISOString()
-      : new Date().toISOString();
+  const serverResolvedQuantity =
+    resolution_type === "override"
+      ? overrideQuantity!
+      : lines.reduce((sum, l) => sum + Number(l.counted_quantity), 0);
+
+  const resolvedLineCount = lines.length;
+  const resolvedLatestLineAt = new Date(
+    Math.max(
+      ...lines.map((l) =>
+        Math.max(
+          new Date(l.created_at).getTime(),
+          new Date(l.updated_at || l.created_at).getTime(),
+        ),
+      ),
+    ),
+  ).toISOString();
 
   const { error } = await admin.from("stocktake_resolutions").upsert({
     stocktake_id: id,
     variant_id,
     resolution_type,
-    chosen_line_id: chosen_line_id ?? null,
-    resolved_quantity,
+    chosen_line_id: resolution_type === "override" ? (chosen_line_id ?? null) : null,
+    resolved_quantity: serverResolvedQuantity,
     resolved_line_count: resolvedLineCount,
     resolved_latest_line_at: resolvedLatestLineAt,
     resolved_by: user.id,
@@ -451,7 +483,21 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
     sendDbError(req, res, error);
     return;
   }
-  res.json({ success: true });
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "resolve_stocktake_conflict",
+    entityType: "stocktake",
+    entityId: id,
+    details: {
+      variant_id,
+      resolution_type,
+      chosen_line_id: resolution_type === "override" ? chosen_line_id : null,
+      resolved_quantity: serverResolvedQuantity,
+    },
+  });
+  res.json({ success: true, resolved_quantity: serverResolvedQuantity });
 });
 
 // ─── 8. Set Opening Costs (Owner-Only) ────────────────────────────────────────
@@ -522,6 +568,17 @@ router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Req
   if (error) {
     sendDbError(req, res, error);
     return;
+  }
+  if (req.user?.id) {
+    writeAudit({
+      admin,
+      req,
+      actorId: req.user.id,
+      action: "set_stocktake_opening_costs",
+      entityType: "stocktake",
+      entityId: id,
+      details: { count: rows.length, variant_ids: rows.map((r) => r.variant_id) },
+    });
   }
   res.json({ success: true, count: rows.length });
 });

@@ -34,17 +34,54 @@ export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
   return [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
 }
 
+const OrdersExportQuerySchema = z.object({
+  status: z.enum(ORDER_STATUSES).optional(),
+  from: z.string().trim().optional(),
+  to: z.string().trim().optional(),
+});
+
 // GET /admin/orders/export — CSV download (must be before /:id routes)
-router.get("/admin/orders/export", requireAdmin, async (req, res) => {
+router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const { status, from, to } = req.query as Record<string, string>;
+  const rawQuery: Record<string, unknown> = {};
+  for (const k of ["status", "from", "to"] as const) {
+    const v = req.query[k];
+    if (typeof v === "string" && v.trim() !== "") rawQuery[k] = v.trim();
+    else if (v !== undefined && v !== "") rawQuery[k] = v;
+  }
+  const parsedQuery = OrdersExportQuerySchema.safeParse(rawQuery);
+  if (!parsedQuery.success) {
+    res.status(400).json({ error: "Invalid export query parameters" });
+    return;
+  }
+  const { status, from, to } = parsedQuery.data;
+
+  let fromIso: string | null = null;
+  if (from) {
+    const d = new Date(from);
+    if (Number.isNaN(d.getTime())) {
+      res.status(400).json({ error: "Invalid from date" });
+      return;
+    }
+    fromIso = d.toISOString();
+  }
+  let toIso: string | null = null;
+  if (to) {
+    const d = new Date(to);
+    if (Number.isNaN(d.getTime())) {
+      res.status(400).json({ error: "Invalid to date" });
+      return;
+    }
+    toIso = d.toISOString();
+  }
+
   let query = (ctx.admin as any)
     .from("orders")
     .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
     .order("created_at", { ascending: false });
   if (status) query = query.eq("status", status);
-  if (from) query = query.gte("created_at", new Date(from).toISOString());
-  if (to) query = query.lte("created_at", new Date(to).toISOString());
+  if (fromIso) query = query.gte("created_at", fromIso);
+  if (toIso) query = query.lte("created_at", toIso);
   const { data, error } = await query;
   if (error) {
     sendDbError(req, res, error);
@@ -55,7 +92,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res) => {
   const filename = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
-  return res.send("\uFEFF" + csv); // BOM for Excel UTF-8
+  res.send("\uFEFF" + csv); // BOM for Excel UTF-8
 });
 
 const UpdateOrderStatusBody = z
