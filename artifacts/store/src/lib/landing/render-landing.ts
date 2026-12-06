@@ -30,7 +30,7 @@ a{color:inherit}.w{max-width:1080px;margin:0 auto;padding:0 20px}
 .nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid #e2e8f0}
 .nav .w{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:8px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none;letter-spacing:-.02em}
-.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;color:#fff;font-style:normal;font-size:16px}
+.logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;color:#fff;font-style:normal}.logo svg{width:18px;height:18px}
 .nav .w{padding:0 14px}.nr{display:flex;align-items:center;gap:0}.nl{font-size:14px;white-space:nowrap;font-weight:600;text-decoration:none;padding:12px 8px;min-height:44px;display:inline-flex;align-items:center;color:#475569}
 .btn{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;padding:14px 26px;border-radius:12px;text-decoration:none;font-weight:700;min-height:48px;box-shadow:0 8px 24px -8px rgba(99,102,241,.7);transition:transform .15s}
 .btn:active{transform:scale(.98)}.btn.sm{padding:8px 12px;min-height:44px;font-size:13px;box-shadow:none;white-space:nowrap}.np{display:none}.btn[aria-disabled=true]{background:#475569;box-shadow:none}
@@ -46,11 +46,11 @@ h1{font-size:clamp(30px,8vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing
 .fr.a{transform:rotate(-4deg);z-index:2}.fr.b{margin-left:-6%;margin-top:28px;transform:rotate(4deg)}
 section{padding:56px 0}.alt{background:#f8fafc}h2{font-size:clamp(24px,6vw,36px);line-height:1.2;margin:0 0 28px;letter-spacing:-.02em}
 .g{display:grid;gap:14px}.c{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px}
-.c h3{margin:0 0 6px;font-size:18px}.c p{margin:0;color:#475569}.ic{width:44px;height:44px;border-radius:12px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;margin-bottom:14px;font-size:22px}
+.c h3{margin:0 0 6px;font-size:18px}.c p{margin:0;color:#475569}.ic{width:44px;height:44px;border-radius:12px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;margin-bottom:14px;}
 .st{counter-reset:s}.st .c{position:relative;padding-left:70px}.st .c:before{counter-increment:s;content:counter(s);position:absolute;left:20px;top:20px;width:36px;height:36px;border-radius:50%;background:#4f46e5;color:#fff;display:grid;place-items:center;font-weight:800}
 .pl{position:relative}.pl.f{border:2px solid #6366f1;box-shadow:0 20px 40px -20px rgba(99,102,241,.5)}.tag{position:absolute;top:-13px;left:20px;background:#6366f1;color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px}
 .p{font-size:38px;font-weight:800;letter-spacing:-.03em;margin:8px 0}.p small{font-size:15px;font-weight:500;color:#64748b}
-.pl ul{list-style:none;padding:0;margin:14px 0 0}.pl li{padding:6px 0 6px 26px;position:relative;color:#334155}.pl li:before{content:"\\2713";position:absolute;left:0;color:#16a34a;font-weight:800}
+.pl ul{list-style:none;padding:0;margin:14px 0 0}.pl li{padding:6px 0 6px 26px;position:relative;color:#334155}.pl li:before{content:"";position:absolute;left:0;top:13px;width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316a34a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center/contain}
 .trial{display:inline-block;background:#dcfce7;color:#166534;font-weight:700;font-size:14px;padding:6px 14px;border-radius:99px;margin:0 0 28px}
 details{background:#fff;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:10px}summary{cursor:pointer;font-weight:700;padding:16px 18px;min-height:52px;list-style:none;display:flex;justify-content:space-between;gap:12px}
 summary::-webkit-details-marker{display:none}summary:after{content:"+";color:#6366f1;font-size:22px;line-height:1}details[open] summary:after{content:"\\2212"}details p{margin:0;padding:0 18px 16px;color:#475569}
@@ -60,7 +60,17 @@ footer{padding:28px 0 36px;color:#64748b;font-size:14px;text-align:center}
 @media(min-width:760px){.hero .w{grid-template-columns:1.1fr .9fr;align-items:center;padding-top:72px;padding-bottom:88px}.g{grid-template-columns:repeat(3,1fr)}.nl{padding:12px 16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}`;
 
-const ICONS = ["\u{1F6D2}", "\u{1F4E6}", "\u{1F4AC}", "\u{1F69A}", "\u{1F310}", "\u{1F4F1}"];
+const svg = (d: string): string =>
+  `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = [
+  svg('<path d="M3 9l1.6-5h14.8L21 9"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-4h4v4"/>'),
+  svg('<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'),
+  svg('<path d="M20.5 12a8.5 8.5 0 01-12.4 7.5L3.5 20.5l1.1-4.3A8.5 8.5 0 1120.5 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/>'),
+  svg('<path d="M3 6.5h11v10H3zM14 9.5h4l3 3.2v3.8h-7"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>'),
+  svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
+  svg('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
+];
+const LOGO = svg('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3z" fill="currentColor" stroke="none"/>');
 
 export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): string {
   const c = COPY[locale];
@@ -90,10 +100,10 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <link rel="alternate" hreflang="az" href="${url("az")}"><link rel="alternate" hreflang="ru" href="${url("ru")}"><link rel="alternate" hreflang="x-default" href="${url("az")}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${esc(c.description)}"><meta property="og:type" content="website"><meta property="og:url" content="${url(locale)}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"><style>${CSS}</style></head>
-<body><nav class="nav"><div class="w"><a class="logo" href="${esc(landingPath(locale))}"><i>◆</i>${esc(cfg.brand)}</a>
+<body><nav class="nav"><div class="w"><a class="logo" href="${esc(landingPath(locale))}"><i>${LOGO}</i>${esc(cfg.brand)}</a>
 <div class="nr"><a class="nl np" href="#pricing">${esc(c.navPricing)}</a><a class="nl" hreflang="${other}" href="${esc(landingPath(other))}">${esc(c.otherLang)}</a>${btn("sm")}</div></div></nav>
 <main><div class="hero"><div class="w"><div><span class="badge">${esc(c.badge)}</span><h1>${esc(c.tagline)}</h1><p>${esc(c.description)}</p>${btn("wh")}</div>${phone}</div></div>
-<section><div class="w"><h2>${esc(c.featuresTitle)}</h2><div class="g">${c.features.map((f, i) => `<div class="c"><div class="ic" aria-hidden="true">${ICONS[i % ICONS.length]}</div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></div>`).join("")}</div></div></section>
+<section><div class="w"><h2>${esc(c.featuresTitle)}</h2><div class="g">${c.features.map((f, i) => `<div class="c"><div class="ic">${ICONS[i % ICONS.length]}</div><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></div>`).join("")}</div></div></section>
 <section class="alt"><div class="w"><h2>${esc(c.stepsTitle)}</h2><div class="g st">${c.steps.map((s) => `<div class="c"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join("")}</div></div></section>
 <section id="pricing"><div class="w"><h2>${esc(c.pricingTitle)}</h2><span class="trial">${esc(c.trial(cfg.trialDays))}</span><div class="g">${plans}</div></div></section>
 <section class="alt"><div class="w"><h2>${esc(c.faqTitle)}</h2>${c.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></section>
