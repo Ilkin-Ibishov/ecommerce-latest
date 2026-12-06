@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbHandle } from "./store-db";
 import type { Database } from "@workspace/supabase-types";
 
 export interface StocktakeContributingLine {
@@ -85,7 +85,7 @@ function resolveCategoryName(vInfo: RawVariantRow | undefined): string | null {
 }
 
 export async function computeStocktakeVariance(
-  admin: SupabaseClient<Database>,
+  admin: DbHandle,
   stocktakeId: string,
 ) {
   const stQuery = admin.from("stocktakes").select("*").eq("id", stocktakeId);
