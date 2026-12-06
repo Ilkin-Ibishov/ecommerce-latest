@@ -46,13 +46,23 @@ describe("CNT-002: AdminSetupPage bootstrap secret input and translated errors",
     const toggleBtn = container.querySelector('button[aria-pressed]') as HTMLButtonElement;
     expect(toggleBtn).toBeTruthy();
     expect(toggleBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(toggleBtn.getAttribute("aria-label")).not.toBe("translated:Admin.Coupons.labelCode");
 
     fireEvent.click(toggleBtn);
     expect(secretInput.type).toBe("text");
     expect(toggleBtn.getAttribute("aria-pressed")).toBe("true");
+
+    // Whitespace-only values keep submit disabled (no silent no-op)
+    const submitBtn = container.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(submitBtn.disabled).toBe(true);
+    fireEvent.change(container.querySelector('input[name="phone"]') as HTMLInputElement, {
+      target: { value: "   " },
+    });
+    fireEvent.change(secretInput, { target: { value: "   " } });
+    expect(submitBtn.disabled).toBe(true);
   });
 
-  it("sends phone, name, and user-entered secret to POST /bootstrap/admin and shows translated success", async () => {
+  it("sends phone, name, and exact user-entered secret to POST /bootstrap/admin and shows translated success", async () => {
     mocks.fetchMock.mockResolvedValueOnce(
       jsonResponse({ ok: true, message: "Admin account created. You can now sign in." }, 200),
     );
@@ -77,7 +87,7 @@ describe("CNT-002: AdminSetupPage bootstrap secret input and translated errors",
     expect(JSON.parse(String(init.body))).toEqual({
       phone: "+994501234567",
       name: "Store Owner",
-      secret: "test-runtime-secret",
+      secret: " test-runtime-secret ",
     });
 
     await screen.findByText("translated:Admin.Setup.successFallback");

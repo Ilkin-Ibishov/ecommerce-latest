@@ -48,4 +48,4 @@ On a load failure, show an error and block Save rather than substituting empty c
 - **Changes:**
   - `artifacts/api-server/src/routes/pages.ts`: added `GET /admin/pages/:id` behind `requireAdmin`, returning the single page (draft or published) with full `page_translations(id, locale, title, content, meta_title, meta_description)`.
   - `artifacts/store/src/pages/admin/PageEditorPage.tsx`: replaced the full-list + per-locale public `/pages/:slug` fetch loop with a single `GET /admin/pages/${pageId}` call, hydrated TipTap content cleanly once loaded, and blocked Save on load failures by rendering an error state with retry/back actions instead of empty fields.
-- **Tests:** `artifacts/store/src/__tests__/cnt-003-admin-pages-route.test.ts` (3 tests) and `artifacts/store/src/__tests__/cnt-003-004-page-editor.test.ts` (5 tests).
+- **Tests:** `artifacts/store/src/__tests__/cnt-003-admin-pages-route.test.ts` (5 tests) and `artifacts/store/src/__tests__/cnt-003-page-editor-load.test.ts` (3 tests).

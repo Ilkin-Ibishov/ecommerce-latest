@@ -138,4 +138,33 @@ describe("CNT-002: POST /api/bootstrap/admin secret verification", () => {
     expect(res.status).toBe(200);
     expect(h.roleRpcCalls).toHaveLength(1);
   });
+
+  it("returns 403 before 400 when secret is wrong even with an invalid body schema", async () => {
+    process.env.BOOTSTRAP_SECRET = "expected-bootstrap-token";
+    const res = await fetch(`${baseUrl}/api/bootstrap/admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone: 12345, name: { invalid: true }, secret: "wrong-token" }),
+    });
+    expect(res.status).toBe(403);
+    expect((await res.json()) as { error: string }).toEqual({ error: "Forbidden" });
+    expect(h.roleRpcCalls).toHaveLength(0);
+  });
+
+  it("returns 403 bootstrap_disabled when an admin already exists", async () => {
+    process.env.BOOTSTRAP_SECRET = "expected-bootstrap-token";
+    h.existingAdmins = [{ id: "existing-admin-1" }];
+    const res = await fetch(`${baseUrl}/api/bootstrap/admin`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        phone: "+994501234567",
+        name: "Owner",
+        secret: "expected-bootstrap-token",
+      }),
+    });
+    expect(res.status).toBe(403);
+    expect((await res.json()) as { error: string }).toEqual({ error: "bootstrap_disabled" });
+    expect(h.roleRpcCalls).toHaveLength(0);
+  });
 });

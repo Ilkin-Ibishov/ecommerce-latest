@@ -17,26 +17,23 @@ const BootstrapAdminBodySchema = z.object({
 // Always requires BOOTSTRAP_SECRET env var to match body.secret (or x-bootstrap-secret header)
 // and fails closed when BOOTSTRAP_SECRET is unset.
 router.post("/bootstrap/admin", async (req, res): Promise<void> => {
-  const admin = getAdminSupabase();
-  const parsed = BootstrapAdminBodySchema.safeParse(req.body ?? {});
-  if (!parsed.success) {
-    res.status(400).json({ error: "invalid_request" });
-    return;
-  }
-  const { phone, name } = parsed.data;
-  const headerSecret = req.headers["x-bootstrap-secret"];
-  const secret = parsed.data.secret ?? (typeof headerSecret === "string" ? headerSecret : undefined);
-
-  // Fail-closed: if secret is not configured, reject all attempts
+  // Fail-closed: verify BOOTSTRAP_SECRET before any body schema validation so
+  // unauthenticated callers always get 403 rather than a 400 schema oracle.
   const bootstrapSecret = process.env.BOOTSTRAP_SECRET;
   if (!bootstrapSecret) {
     res.status(403).json({ error: "Forbidden" });
     return;
   }
 
+  const rawBody =
+    req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : null;
+  const providedSecret =
+    req.get("x-bootstrap-secret") ||
+    (typeof rawBody?.secret === "string" ? rawBody.secret : "");
+
   // Constant-time comparison to prevent timing attacks
   const secretBuffer = Buffer.from(bootstrapSecret, "utf8");
-  const providedBuffer = Buffer.from(secret ?? "", "utf8");
+  const providedBuffer = Buffer.from(providedSecret, "utf8");
 
   if (
     secretBuffer.length !== providedBuffer.length ||
@@ -45,6 +42,14 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
     res.status(403).json({ error: "Forbidden" });
     return;
   }
+
+  const parsed = BootstrapAdminBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid_request" });
+    return;
+  }
+  const { phone, name } = parsed.data;
+  const admin = getAdminSupabase();
 
   if (!phone?.trim()) {
     res.status(400).json({ error: "phone is required" });

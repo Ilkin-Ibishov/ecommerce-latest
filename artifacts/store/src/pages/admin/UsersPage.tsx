@@ -38,18 +38,17 @@ export function buildUsersHref(opts: { page?: number; q?: string; role?: string 
  * Users list view. Keyed by `(roleFilter, refreshKey)` in the outer component
  * so role changes and staff additions remount and trigger a fresh `useAdminList`
  * fetch (matching `OrdersPage` and `AuditPage`, while `SHL-003` owns adding
- * refetch support directly to `useAdminList`).
+ * refetch support directly to `useAdminList`). The role `<select>` lives in the
+ * outer component so changing roles never drops keyboard focus.
  */
 function UsersListView({
   roleFilter,
   callerId,
-  onRoleFilterChange,
-  onOpenAddStaff,
+  onSummaryChange,
 }: {
   roleFilter: string;
   callerId: string | null;
-  onRoleFilterChange: (nextRole: string) => void;
-  onOpenAddStaff: () => void;
+  onSummaryChange: (summary: { count: number; search: string }) => void;
 }) {
   const { t } = useI18n();
   const [roleOverrides, setRoleOverrides] = useState<Record<string, "admin" | "staff" | "customer">>({});
@@ -76,6 +75,10 @@ function UsersListView({
   useEffect(() => {
     setRoleOverrides({});
   }, [users]);
+
+  useEffect(() => {
+    onSummaryChange({ count, search });
+  }, [count, search, onSummaryChange]);
 
   const handleRoleChange = useCallback(
     (u: AdminUser, newRole: "admin" | "staff" | "customer") => {
@@ -120,24 +123,6 @@ function UsersListView({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold">{t("Admin.Users.title")}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {search
-              ? t("Admin.Users.resultCount").replace("{count}", String(count)).replace("{query}", search)
-              : t("Admin.Users.registeredCount").replace("{count}", String(count))}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onOpenAddStaff}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition shadow-sm"
-        >
-          <UserPlus size={14} />
-          {t("Admin.Users.addStaff")}
-        </button>
-      </div>
       {actionError && (
         <div
           role="alert"
@@ -149,27 +134,12 @@ function UsersListView({
           </button>
         </div>
       )}
-      <div className="flex items-center gap-3">
-        <div className="flex-1">
-          <SearchInput
-            value={searchInput}
-            onChange={setSearchInput}
-            placeholder={t("Admin.Users.searchPlaceholder")}
-            debounceMs={0}
-          />
-        </div>
-        <select
-          value={roleFilter}
-          onChange={(e) => onRoleFilterChange(e.target.value)}
-          aria-label={t("Admin.Users.filterRole")}
-          className="h-9 px-3 text-xs rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-        >
-          <option value="all">{t("Admin.Users.allRoles")}</option>
-          <option value="admin">{t("Admin.Users.roleAdmin")}</option>
-          <option value="staff">{t("Admin.Users.roleStaff")}</option>
-          <option value="customer">{t("Admin.Users.roleCustomer")}</option>
-        </select>
-      </div>
+      <SearchInput
+        value={searchInput}
+        onChange={setSearchInput}
+        placeholder={t("Admin.Users.searchPlaceholder")}
+        debounceMs={0}
+      />
       <DataTable<AdminUser>
         columns={columns}
         rows={users}
@@ -197,12 +167,14 @@ function UsersListView({
 }
 
 export default function AdminUsersPage() {
+  const { t } = useI18n();
   const rawSearch = useSearch();
   const [, navigate] = useLocation();
   const roleFilter = parseUsersRoleFilter(rawSearch);
   const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [callerId, setCallerId] = useState<string | null>(null);
+  const [summary, setSummary] = useState({ count: 0, search: "" });
 
   useEffect(() => {
     createClient()
@@ -216,19 +188,51 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold">{t("Admin.Users.title")}</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {summary.search
+              ? t("Admin.Users.resultCount")
+                  .replace("{count}", String(summary.count))
+                  .replace("{query}", summary.search)
+              : t("Admin.Users.registeredCount").replace("{count}", String(summary.count))}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <select
+            value={roleFilter}
+            onChange={(e) => handleRoleFilterChange(e.target.value)}
+            aria-label={t("Admin.Users.filterRole")}
+            className="h-9 px-3 text-xs rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value="all">{t("Admin.Users.allRoles")}</option>
+            <option value="admin">{t("Admin.Users.roleAdmin")}</option>
+            <option value="staff">{t("Admin.Users.roleStaff")}</option>
+            <option value="customer">{t("Admin.Users.roleCustomer")}</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => setAddStaffOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition shadow-sm"
+          >
+            <UserPlus size={14} />
+            {t("Admin.Users.addStaff")}
+          </button>
+        </div>
+      </div>
       <UsersListView
         key={`${roleFilter}|${refreshKey}`}
         roleFilter={roleFilter}
         callerId={callerId}
-        onRoleFilterChange={handleRoleFilterChange}
-        onOpenAddStaff={() => setAddStaffOpen(true)}
+        onSummaryChange={setSummary}
       />
       <AddStaffModal
         open={addStaffOpen}
         onClose={() => setAddStaffOpen(false)}
         onCreated={() => setRefreshKey((k) => k + 1)}
       />
-    </>
+    </div>
   );
 }

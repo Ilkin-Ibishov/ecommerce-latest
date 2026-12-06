@@ -132,4 +132,18 @@ describe("CNT-003: GET /api/admin/pages/:id returns full draft translations", ()
     const res = await fetch(`${baseUrl}/api/admin/pages/missing-id`);
     expect(res.status).toBe(404);
   });
+
+  it("returns 404 when Postgres reports invalid UUID syntax (22P02)", async () => {
+    h.dbError = { message: "invalid input syntax for type uuid", code: "22P02" };
+    const res = await fetch(`${baseUrl}/api/admin/pages/not-a-uuid`);
+    expect(res.status).toBe(404);
+    expect((await res.json()) as { error: string }).toEqual({ error: "Page not found" });
+  });
+
+  it("returns 500 on generic database failure", async () => {
+    h.dbError = { message: "connection lost", code: "08006" };
+    const res = await fetch(`${baseUrl}/api/admin/pages/page-1`);
+    expect(res.status).toBe(500);
+    expect((await res.json()) as { error: string }).toEqual({ error: "Internal server error" });
+  });
 });

@@ -109,9 +109,12 @@ describe("CNT-005: UsersPage URL role filter and refetch on role/staff changes",
     expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1);
     expect(String(mocks.adminFetchSpy.mock.calls[0][0])).toContain("page=2");
 
-    // Change role filter to admin
+    // Change role filter to admin while focused; select must remain mounted and focused
     const select = screen.getByLabelText("Admin.Users.filterRole") as HTMLSelectElement;
+    select.focus();
     fireEvent.change(select, { target: { value: "admin" } });
+    expect(screen.getByLabelText("Admin.Users.filterRole")).toBe(select);
+    expect(document.activeElement).toBe(select);
 
     await waitFor(() => {
       expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(2);

@@ -17,22 +17,7 @@ const mocks = vi.hoisted(() => {
       }),
     },
     isActive: () => false,
-    chain: () => ({
-      focus: () => ({
-        toggleBold: () => ({ run: () => {} }),
-        toggleItalic: () => ({ run: () => {} }),
-        toggleHeading: () => ({ run: () => {} }),
-        toggleBulletList: () => ({ run: () => {} }),
-        toggleOrderedList: () => ({ run: () => {} }),
-        toggleBlockquote: () => ({ run: () => {} }),
-        setLink: () => ({ run: () => {} }),
-        setImage: () => ({ run: () => {} }),
-        undo: () => ({ run: () => {} }),
-        redo: () => ({ run: () => {} }),
-      }),
-    }),
   };
-
   return {
     adminJsonSpy: vi.fn(),
     navigateSpy: vi.fn(),
@@ -51,13 +36,8 @@ vi.mock("@/components/admin/page-editor/EditorToolbar", () => ({
   EditorToolbar: () => React.createElement("div", { "data-testid": "editor-toolbar" }),
 }));
 
-vi.mock("@/lib/admin-fetch", () => ({
-  adminJson: mocks.adminJsonSpy,
-}));
-
-vi.mock("@/hooks/use-toast", () => ({
-  toast: mocks.toastSpy,
-}));
+vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJsonSpy }));
+vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
 
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) =>
@@ -106,68 +86,9 @@ afterEach(() => {
   cleanup();
 });
 
-describe("CNT-003 & CNT-004: PageEditorPage draft loading and multi-locale save", () => {
-  it("loads an unpublished draft with full content in a single GET /admin/pages/:id request", async () => {
-    mocks.adminJsonSpy.mockResolvedValueOnce(DRAFT_PAGE);
-
-    const { container } = render(React.createElement(PageEditorPage, { pageId: "page-draft-1" }));
-
-    await waitFor(() => {
-      const titleInput = container.querySelector('input[name="title"]') as HTMLInputElement | null;
-      expect(titleInput?.value).toBe("Çatdırılma şərtləri");
-    });
-
-    // Exactly ONE request — never /admin/pages list or public /pages/:slug
-    expect(mocks.adminJsonSpy).toHaveBeenCalledTimes(1);
-    expect(String(mocks.adminJsonSpy.mock.calls[0][0])).toMatch(/\/admin\/pages\/page-draft-1$/);
-
-    // Editor hydrated with the draft's AZ content
-    expect(mocks.fakeEditor.commands.setContent).toHaveBeenCalledWith("<p>Bakı daxili pulsuz çatdırılma</p>");
-    expect((container.querySelector('input[name="meta_title"]') as HTMLInputElement).value).toBe("Çatdırılma");
-
-    // Switching to RU loads the draft's RU content and SEO fields
-    fireEvent.click(screen.getByRole("tab", { name: "Русский" }));
-    expect((container.querySelector('input[name="title"]') as HTMLInputElement).value).toBe("Условия доставки");
-    expect(mocks.fakeEditor.commands.setContent).toHaveBeenLastCalledWith("<p>Бесплатная доставка по Баку</p>");
-  });
-
-  it("shows an error and blocks Save when loading the page fails", async () => {
-    mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Server error"));
-
-    render(React.createElement(PageEditorPage, { pageId: "page-draft-1" }));
-
-    const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Server error");
-    expect(screen.queryByRole("button", { name: "Admin.Common.save" })).toBeNull();
-  });
-
-  it("saving an unchanged draft leaves translations untouched (does not overwrite with empty content)", async () => {
-    mocks.adminJsonSpy.mockResolvedValueOnce(DRAFT_PAGE);
-    mocks.adminJsonSpy.mockResolvedValueOnce(DRAFT_PAGE); // PATCH metadata
-
-    const { container } = render(React.createElement(PageEditorPage, { pageId: "page-draft-1" }));
-
-    await waitFor(() => {
-      expect((container.querySelector('input[name="title"]') as HTMLInputElement | null)?.value).toBe(
-        "Çatdırılma şərtləri",
-      );
-    });
-
-    fireEvent.click(screen.getByRole("button", { name: "Admin.Common.save" }));
-
-    await waitFor(() => {
-      expect(mocks.adminJsonSpy).toHaveBeenCalledTimes(2);
-    });
-
-    // Only PATCH /admin/pages/:id ran; zero PUT translation overwrites
-    const [patchUrl, patchOpts] = mocks.adminJsonSpy.mock.calls[1] as [string, RequestInit];
-    expect(String(patchUrl)).toMatch(/\/admin\/pages\/page-draft-1$/);
-    expect(patchOpts.method).toBe("PATCH");
-  });
-
+describe("CNT-004: PageEditorPage multi-locale save", () => {
   it("persists edits across multiple locale tabs (AZ + RU) in one Save and skips untouched empty EN", async () => {
     mocks.adminJsonSpy.mockResolvedValueOnce(DRAFT_PAGE);
-    // PATCH + PUT az + PUT ru
     mocks.adminJsonSpy.mockResolvedValue(DRAFT_PAGE);
 
     const { container } = render(React.createElement(PageEditorPage, { pageId: "page-draft-1" }));
@@ -179,8 +100,9 @@ describe("CNT-003 & CNT-004: PageEditorPage draft loading and multi-locale save"
     });
 
     // Edit AZ title + editor HTML
-    const titleInput = container.querySelector('input[name="title"]') as HTMLInputElement;
-    fireEvent.change(titleInput, { target: { value: "Çatdırılma (yeniləndi)" } });
+    fireEvent.change(container.querySelector('input[name="title"]') as HTMLInputElement, {
+      target: { value: "Çatdırılma (yeniləndi)" },
+    });
     mocks.editorState.html = "<p>Yeni AZ məzmunu</p>";
 
     // Switch to RU, edit RU title + editor HTML

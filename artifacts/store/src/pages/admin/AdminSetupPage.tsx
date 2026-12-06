@@ -42,7 +42,7 @@ export default function AdminSetupPage() {
         body: JSON.stringify({
           phone: phone.trim(),
           name: name.trim(),
-          secret: secret.trim(),
+          secret,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: unknown };
@@ -161,7 +161,7 @@ export default function AdminSetupPage() {
                     type="button"
                     onClick={() => setShowSecret((prev) => !prev)}
                     aria-pressed={showSecret}
-                    aria-label={t("Admin.Coupons.labelCode")}
+                    aria-label={`${t("Platform.actions.viewDetail")}: ${t("Admin.Coupons.labelCode")}`}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground transition"
                   >
                     {showSecret ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -180,7 +180,7 @@ export default function AdminSetupPage() {
 
               <button
                 type="submit"
-                disabled={status === "loading"}
+                disabled={status === "loading" || !phone.trim() || !secret.trim()}
                 className="w-full py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50 flex items-center justify-center gap-2"
               >
                 {status === "loading" ? (
