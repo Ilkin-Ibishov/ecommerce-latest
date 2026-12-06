@@ -4,7 +4,7 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-13 files. The subject column is the file's own first sentence, so a
+14 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -13,6 +13,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`fix-agy-launcher-notes.md`](fix-agy-launcher-notes.md) | fix/agy-launcher notes | `scripts/agent/run-agent.cmd` had two out-of-date defaults and no MCP block. | 4 KB |
 | [`fix-otp-bypass-production-notes.md`](fix-otp-bypass-production-notes.md) | fix/otp-bypass-production — notes | Owner approved 2026-11-15 ("Waiting on the owner" item 1 in `docs/STATUS.md`). | 3 KB |
 | [`m4b-store-notifications-notes.md`](m4b-store-notifications-notes.md) | M4b Store Notifications Build Round 1 Audit Notes | Branch `agent/m4b-fix-1`, one commit per item. | 12 KB |
+| [`order-admin-notes-notes.md`](order-admin-notes-notes.md) | Order admin notes: review notes | Branch `fix/order-admin-notes`, stacked on `phase/reproducible-database` (PR #51). | 9 KB |
 | [`reproducible-database-catalog-notes.md`](reproducible-database-catalog-notes.md) | Reproducible database: catalog coverage — notes | Round 2 updates (fixes, probes, and corrections): [Round 2](#round-2). | 20 KB |
 | [`reproducible-database-notes.md`](reproducible-database-notes.md) | Reproducible database — implementation notes | Spec: `docs/tasks/reproducible-database.md`. | 70 KB |
 | [`reproducible-database-rebuild-notes.md`](reproducible-database-rebuild-notes.md) | Reproducible database: `pnpm db:rebuild` — notes | Design: sections 9.3-9.5 of `docs/design-notes/reproducible-database-s3a.md`. | 49 KB |

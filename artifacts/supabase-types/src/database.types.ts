@@ -462,6 +462,33 @@ export type Database = {
           },
         ];
       };
+      order_admin_notes: {
+        Row: {
+          notes: string;
+          order_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          notes: string;
+          order_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          notes?: string;
+          order_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_admin_notes_order_id_fkey";
+            columns: ["order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       order_items: {
         Row: {
           id: string;
@@ -518,7 +545,6 @@ export type Database = {
       };
       orders: {
         Row: {
-          admin_notes: string | null;
           coupon_id: string | null;
           created_at: string;
           customer_name: string;
@@ -535,7 +561,6 @@ export type Database = {
           user_id: string;
         };
         Insert: {
-          admin_notes?: string | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_name: string;
@@ -552,7 +577,6 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          admin_notes?: string | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_name?: string;
