@@ -34,8 +34,6 @@ const STORE_AWARE: Record<string, boolean> = {
   consume_otp_attempt: true,
   request_otp_code: true,
   find_auth_user_id_by_email: true,
-  // Still reads all stores under the service role; the auth thread owns it, first store only.
-  find_auth_user_by_phone: false,
   get_dashboard_summary: true,
   get_dead_stock_signals: true,
   get_low_stock_signals: true,

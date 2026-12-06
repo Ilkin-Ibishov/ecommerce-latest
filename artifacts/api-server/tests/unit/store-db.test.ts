@@ -76,8 +76,12 @@ describe("createStoreDb", () => {
 
   it("limits store-unaware RPCs to the first store", () => {
     const { client } = fakeClient();
+    // The project-wide phone lookup was dropped: nobody may call it, the first store included.
     expect(() => createStoreDb(client, A).rpc("find_auth_user_by_phone", {})).toThrow();
-    expect(() => createStoreDb(client, FIRST_STORE_ID).rpc("find_auth_user_by_phone", {})).not.toThrow();
+    expect(() => createStoreDb(client, FIRST_STORE_ID).rpc("find_auth_user_by_phone", {})).toThrow();
+    // Per-store auth functions are open to every store.
+    expect(rpcAllowedForStore("request_otp_code", A)).toBe(true);
+    expect(rpcAllowedForStore("find_auth_user_id_by_email", A)).toBe(true);
     expect(rpcAllowedForStore("no_such_function", FIRST_STORE_ID)).toBe(false);
   });
 });

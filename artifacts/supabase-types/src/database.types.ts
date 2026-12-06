@@ -3145,7 +3145,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      find_auth_user_by_phone: { Args: { p_phone: string }; Returns: string };
       find_auth_user_id_by_phone: {
         Args: { p_phone: string };
         Returns: string;

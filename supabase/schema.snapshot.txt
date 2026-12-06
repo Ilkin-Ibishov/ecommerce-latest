@@ -1692,15 +1692,6 @@ BEGIN
 END;
 $function$
 
-function | find_auth_user_by_phone(p_phone text) | CREATE OR REPLACE FUNCTION public.find_auth_user_by_phone(p_phone text)
- RETURNS uuid
- LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-  SELECT id FROM auth.users WHERE phone = p_phone LIMIT 1;
-$function$
-
 function | find_auth_user_id_by_email(p_email text) | CREATE OR REPLACE FUNCTION public.find_auth_user_id_by_email(p_email text)
  RETURNS uuid
  LANGUAGE sql
@@ -4535,7 +4526,6 @@ grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_
 grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | ensure_an_admin_remains() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | find_auth_user_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | find_auth_user_id_by_email(p_email text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | find_auth_user_id_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | fn_update_search_text() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
