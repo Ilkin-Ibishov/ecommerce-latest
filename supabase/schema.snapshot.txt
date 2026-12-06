@@ -162,6 +162,19 @@ column | goods_receipts.store_id | uuid not null default '00000000-0000-4000-800
 column | goods_receipts.supplier_id | uuid
 column | goods_receipts.transaction_id | uuid
 column | goods_receipts.updated_at | timestamp with time zone not null default now()
+column | messaging_credentials.instance_id | text not null
+column | messaging_credentials.key_version | integer not null
+column | messaging_credentials.last_checked_at | timestamp with time zone
+column | messaging_credentials.provider | text not null
+column | messaging_credentials.sender_phone | text
+column | messaging_credentials.status | text not null
+column | messaging_credentials.store_id | uuid not null
+column | messaging_credentials.token_ciphertext | bytea not null
+column | messaging_credentials.token_iv | bytea not null
+column | messaging_credentials.token_last4 | text not null
+column | messaging_credentials.token_tag | bytea not null
+column | messaging_credentials.updated_at | timestamp with time zone not null default now()
+column | messaging_credentials.updated_by | uuid
 column | notifications.attempts | integer not null default 0
 column | notifications.channel | text not null default 'whatsapp'::text
 column | notifications.created_at | timestamp with time zone not null default now()
@@ -592,6 +605,11 @@ constraint | goods_receipts.goods_receipts_store_id_fkey | FOREIGN KEY (store_id
 constraint | goods_receipts.goods_receipts_store_id_id_key | UNIQUE (store_id, id)
 constraint | goods_receipts.goods_receipts_store_receipt_number_key | UNIQUE (store_id, receipt_number)
 constraint | goods_receipts.goods_receipts_supplier_id_fkey | FOREIGN KEY (store_id, supplier_id) REFERENCES public.suppliers(store_id, id) ON DELETE SET NULL (supplier_id)
+constraint | messaging_credentials.messaging_credentials_pkey | PRIMARY KEY (store_id, provider)
+constraint | messaging_credentials.messaging_credentials_provider_check | CHECK ((provider = 'ultramsg'::text))
+constraint | messaging_credentials.messaging_credentials_status_check | CHECK ((status = ANY (ARRAY['connected'::text, 'error'::text])))
+constraint | messaging_credentials.messaging_credentials_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | messaging_credentials.messaging_credentials_store_id_updated_by_fkey | FOREIGN KEY (store_id, updated_by) REFERENCES public.users(store_id, id) ON DELETE SET NULL (updated_by)
 constraint | notifications.notifications_pkey | PRIMARY KEY (id)
 constraint | notifications.notifications_status_check | CHECK ((status = ANY (ARRAY['pending'::text, 'sent'::text, 'retrying'::text, 'failed'::text])))
 constraint | notifications.notifications_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
@@ -4492,6 +4510,7 @@ grant relation | goods_receipt_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, 
 grant relation | goods_receipt_line_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | goods_receipt_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | goods_receipts | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | messaging_credentials | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | notifications | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | order_admin_notes | authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | order_items | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -4584,6 +4603,7 @@ index | goods_receipts.goods_receipts_store_id_id_key | CREATE UNIQUE INDEX good
 index | goods_receipts.goods_receipts_store_receipt_number_key | CREATE UNIQUE INDEX goods_receipts_store_receipt_number_key ON public.goods_receipts USING btree (store_id, receipt_number)
 index | goods_receipts.idx_goods_receipts_posting_date | CREATE INDEX idx_goods_receipts_posting_date ON public.goods_receipts USING btree (posting_date DESC)
 index | goods_receipts.idx_goods_receipts_status | CREATE INDEX idx_goods_receipts_status ON public.goods_receipts USING btree (status)
+index | messaging_credentials.messaging_credentials_pkey | CREATE UNIQUE INDEX messaging_credentials_pkey ON public.messaging_credentials USING btree (store_id, provider)
 index | notifications.notifications_pkey | CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
 index | notifications.notifications_status_idx | CREATE INDEX notifications_status_idx ON public.notifications USING btree (status) WHERE (status = ANY (ARRAY['pending'::text, 'retrying'::text]))
 index | order_admin_notes.order_admin_notes_pkey | CREATE UNIQUE INDEX order_admin_notes_pkey ON public.order_admin_notes USING btree (order_id)
@@ -4763,6 +4783,7 @@ policy | public.goods_receipts.GoodsReceipts: staff draft update | PERMISSIVE | 
 policy | public.goods_receipts.GoodsReceipts: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.messaging_credentials.MessagingCredentials: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.order_admin_notes.OrderAdminNotes: admin all | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.order_items.OrderItems: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
@@ -4946,6 +4967,7 @@ table | goods_receipt_costs | rls=true forced=false replica=d
 table | goods_receipt_line_costs | rls=true forced=false replica=d
 table | goods_receipt_lines | rls=true forced=false replica=d
 table | goods_receipts | rls=true forced=false replica=d
+table | messaging_credentials | rls=true forced=false replica=d
 table | notifications | rls=true forced=false replica=d
 table | order_admin_notes | rls=true forced=false replica=d
 table | order_items | rls=true forced=false replica=d
@@ -5013,6 +5035,7 @@ trigger | public.goods_receipt_lines.goods_receipt_lines_guard_draft | CREATE TR
 trigger | public.goods_receipt_lines.trg_goods_receipt_lines_guard_store_id | CREATE TRIGGER trg_goods_receipt_lines_guard_store_id BEFORE UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipts.goods_receipts_guard_non_draft_delete | CREATE TRIGGER goods_receipts_guard_non_draft_delete BEFORE DELETE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
 trigger | public.goods_receipts.trg_goods_receipts_guard_store_id | CREATE TRIGGER trg_goods_receipts_guard_store_id BEFORE UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.messaging_credentials.trg_messaging_credentials_guard_store_id | CREATE TRIGGER trg_messaging_credentials_guard_store_id BEFORE UPDATE ON public.messaging_credentials FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER trg_notifications_guard_store_id BEFORE UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

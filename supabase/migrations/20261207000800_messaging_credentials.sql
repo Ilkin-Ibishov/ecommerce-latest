@@ -20,4 +20,17 @@ CREATE TABLE public.messaging_credentials (
 );
 
 ALTER TABLE public.messaging_credentials ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON TABLE public.messaging_credentials FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON TABLE public.messaging_credentials FROM anon, authenticated;
+GRANT ALL ON TABLE public.messaging_credentials TO service_role;
+
+CREATE POLICY "MessagingCredentials: service_role all"
+  ON public.messaging_credentials
+  FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
+
+CREATE TRIGGER trg_messaging_credentials_guard_store_id
+  BEFORE UPDATE ON public.messaging_credentials
+  FOR EACH ROW
+  EXECUTE FUNCTION public.trg_guard_store_id_immutable();
