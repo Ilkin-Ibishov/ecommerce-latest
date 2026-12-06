@@ -7,14 +7,19 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
 
-interface ReceiptListItem {
+export interface ReceiptListItem {
   id: string;
   receipt_number: string;
+  supplier_id: string | null;
+  supplier_name: string | null;
   status: "draft" | "posted" | "reversed";
   posting_date: string;
+  reference_note: string | null;
+  note: string | null;
+  total_quantity: number;
+  total_cost?: number | null;
+  additional_costs?: number;
   created_at: string;
-  suppliers?: { name: string } | null;
-  line_count?: number;
 }
 
 export default function ReceiptsPage() {
@@ -24,19 +29,23 @@ export default function ReceiptsPage() {
 
   const [receipts, setReceipts] = useState<ReceiptListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "reversed">("all");
   const [modalOpen, setModalOpen] = useState(false);
 
   const fetchReceipts = useCallback(async () => {
     try {
       setLoading(true);
-      const url = statusFilter === "all"
-        ? apiUrl("/admin/receipts")
-        : apiUrl(`/admin/receipts?status=${statusFilter}`);
-      const data = await adminJson(url);
-      setReceipts(data.receipts ?? []);
-    } catch {
+      setErrorMsg(null);
+      const url =
+        statusFilter === "all"
+          ? apiUrl("/admin/receipts")
+          : apiUrl(`/admin/receipts?status=${statusFilter}`);
+      const data: ReceiptListItem[] = await adminJson(url);
+      setReceipts(Array.isArray(data) ? data : []);
+    } catch (err: unknown) {
       setReceipts([]);
+      setErrorMsg(err instanceof Error ? err.message : "Failed to load receipts");
     } finally {
       setLoading(false);
     }
@@ -57,6 +66,7 @@ export default function ReceiptsPage() {
           <p className="text-sm text-muted-foreground">{t("Admin.Receipts.subtitle")}</p>
         </div>
         <button
+          type="button"
           onClick={() => setModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
         >
@@ -65,13 +75,22 @@ export default function ReceiptsPage() {
         </button>
       </div>
 
+      {errorMsg && (
+        <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
+          {errorMsg}
+        </div>
+      )}
+
       <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20 w-fit">
         {(["all", "draft", "posted", "reversed"] as const).map((s) => (
           <button
+            type="button"
             key={s}
             onClick={() => setStatusFilter(s)}
             className={`px-3 py-1 text-xs rounded-md font-medium transition ${
-              statusFilter === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+              statusFilter === s
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {s === "all" ? t("Admin.Receipts.statusAll") : t(`Admin.Receipts.${s}`)}
@@ -111,22 +130,31 @@ export default function ReceiptsPage() {
                       <td className="px-4 py-3 font-mono font-medium text-foreground">
                         {r.receipt_number}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {r.suppliers?.name ?? "—"}
-                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">{r.supplier_name ?? "—"}</td>
                       <td className="px-4 py-3 text-xs font-mono text-muted-foreground">
                         {new Date(r.posting_date).toLocaleDateString()}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
-                          isDraft ? "bg-amber-500/10 text-amber-600" : isPosted ? "bg-emerald-500/10 text-emerald-600" : "bg-destructive/10 text-destructive"
-                        }`}>
-                          {isDraft ? t("Admin.Receipts.draftBadge") : isPosted ? t("Admin.Receipts.postedBadge") : t("Admin.Receipts.reversedBadge")}
+                        <span
+                          className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
+                            isDraft
+                              ? "bg-amber-500/10 text-amber-600"
+                              : isPosted
+                                ? "bg-emerald-500/10 text-emerald-600"
+                                : "bg-destructive/10 text-destructive"
+                          }`}
+                        >
+                          {isDraft
+                            ? t("Admin.Receipts.draftBadge")
+                            : isPosted
+                              ? t("Admin.Receipts.postedBadge")
+                              : t("Admin.Receipts.reversedBadge")}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Link
                           href={`/admin/receipts/${r.id}`}
+                          onClick={(e) => e.stopPropagation()}
                           className="text-xs text-primary hover:underline inline-flex items-center gap-1"
                         >
                           <FileText size={13} /> View

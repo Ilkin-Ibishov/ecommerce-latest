@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { getAllowedNextStatuses, RESTOCK_STATUSES } from "@/lib/order-status";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/20 text-yellow-400",
@@ -37,8 +38,6 @@ const NOTIF_TYPE_KEY_MAP: Record<string, string> = {
   order_confirmed: "notifTypeOrderConfirmed",
   status_changed: "notifTypeStatusChanged",
 };
-
-const ALL_STATUSES = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery", "cancelled"];
 
 type Notification = {
   id: string;
@@ -115,14 +114,14 @@ export default function OrderDetailPage({ id }: { id: string }) {
   }, [id, saved, feeSaved]);
 
   const handleSaveStatus = async () => {
-    if (newStatus === order.status) return;
+    if (saving || newStatus === order.status) return;
     setSaving(true); setError("");
     try {
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
         method: "PATCH",
         body: JSON.stringify({ status: newStatus }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error ?? t("Admin.OrderDetail.failedToUpdate"));
       } else {
@@ -142,7 +141,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   };
 
   const handleSaveFee = async () => {
-    if (deliveryFeeInput.trim() === "") return;
+    if (feeSaving || deliveryFeeInput.trim() === "") return;
     setFeeSaving(true);
     setError("");
     try {
@@ -150,7 +149,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         method: "PATCH",
         body: JSON.stringify({ delivery_fee_azn: deliveryFeeInput.trim() }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error ?? t("Admin.OrderDetail.failedToUpdate"));
       } else {
@@ -213,6 +212,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
   );
 
   const statusClass = STATUS_COLORS[order.status] ?? "bg-gray-500/20 text-gray-400";
+  const allowedNextStatuses = getAllowedNextStatuses(order.status);
+  const selectableStatuses = [order.status, ...allowedNextStatuses];
+  const isTerminalStatus = allowedNextStatuses.length === 0;
+  const willRestockOnSave =
+    newStatus !== order.status &&
+    (RESTOCK_STATUSES as readonly string[]).includes(newStatus);
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -292,7 +297,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       {/* Update Delivery Fee & Status — hidden on print */}
       <div className="bg-card border border-border rounded-xl p-5 space-y-4 no-print">
         <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionUpdateStatus")}</h2>
-        {newStatus === "cancelled" && order.status !== "cancelled" && (
+        {willRestockOnSave && (
           <div className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
             ⚠ {t("Admin.OrderDetail.cancelWarning")}
           </div>
@@ -323,14 +328,22 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
         {/* Status update */}
         <div className="flex gap-3 flex-wrap">
-          <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}
-            className="px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
-            {ALL_STATUSES.map((s) => (
+          <select
+            value={newStatus}
+            onChange={(e) => setNewStatus(e.target.value)}
+            disabled={isTerminalStatus || saving}
+            className="px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+          >
+            {selectableStatuses.map((s) => (
               <option key={s} value={s}>{getStatusLabel(s)}</option>
             ))}
           </select>
-          <button onClick={handleSaveStatus} disabled={saving || newStatus === order.status}
-            className="px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
+          <button
+            type="button"
+            onClick={handleSaveStatus}
+            disabled={isTerminalStatus || saving || newStatus === order.status}
+            className="px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
+          >
             {saving ? t("Admin.Common.saving") : saved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.saveStatus")}
           </button>
         </div>

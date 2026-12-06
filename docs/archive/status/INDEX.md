@@ -4,7 +4,7 @@
 
 Superseded handoffs. Nothing here is read at session start.
 
-15 files. The subject column is the file's own first sentence, so a
+16 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -23,4 +23,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`2026-11-28.md`](2026-11-28.md) | Archived from docs/STATUS.md — 2026-11-28 | Verbatim. The "Start here" block from 2026-11-28, with that day's later edits. | 3 KB |
 | [`2026-11-30.md`](2026-11-30.md) | Archived from docs/STATUS.md — 2026-11-30 | Verbatim. The "Start here" block from 2026-11-30. | 4 KB |
 | [`2026-12-01.md`](2026-12-01.md) | Archived from docs/STATUS.md — 2026-12-01 | Verbatim. The "Start here" block from 2026-12-01. | 4 KB |
+| [`2026-12-04.md`](2026-12-04.md) | Archived from docs/STATUS.md — 2026-12-04 | Verbatim. The "Start here" block from 2026-12-04. | 8 KB |
 | [`phase-state-m1-m4.md`](phase-state-m1-m4.md) | Archived from docs/STATUS.md — M1-M4 phase state and the long technical open list | Verbatim. The phase-by-phase State/Next blocks and the numbered technical open items, as they stood on 2026-11-16. | 24 KB |

@@ -151,3 +151,147 @@ export async function fulfilReservation(
   });
   return { data, error };
 }
+
+export interface SetOrderStatusResult {
+  old_status: string;
+  new_status: string;
+  delivery_fee_azn: number | null;
+  total_azn: number;
+  restocked_count: number;
+}
+
+export interface RpcErrorLike {
+  code?: string;
+  message?: string;
+}
+
+interface RpcCaller {
+  rpc: (
+    fn: string,
+    params: Record<string, unknown>,
+  ) => Promise<{ data: unknown; error: RpcErrorLike | null }>;
+}
+
+function callRpc(
+  c: SupabaseClient<Database>,
+  fn: string,
+  params: Record<string, unknown>,
+): Promise<{ data: unknown; error: RpcErrorLike | null }> {
+  return (c as unknown as RpcCaller).rpc(fn, params);
+}
+
+/**
+ * Atomically transition an order's status, write order_status_history, and
+ * idempotently restock tracked variants on `cancelled` / `refused_at_delivery`.
+ */
+export async function setOrderStatus(
+  c: SupabaseClient<Database>,
+  orderId: string,
+  status: string,
+  actorId: string,
+): Promise<{ data: SetOrderStatusResult | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "set_order_status", {
+    p_order: orderId,
+    p_status: status,
+    p_actor: actorId,
+  });
+  if (error) {
+    return { data: null, error };
+  }
+  const raw = Array.isArray(data) ? data[0] : data;
+  if (!raw || typeof raw !== "object") {
+    return { data: null, error: { message: "Empty response from set_order_status" } };
+  }
+  const row = raw as Record<string, unknown>;
+  return {
+    data: {
+      old_status: String(row.old_status),
+      new_status: String(row.new_status),
+      delivery_fee_azn:
+        row.delivery_fee_azn === null || row.delivery_fee_azn === undefined
+          ? null
+          : Number(row.delivery_fee_azn),
+      total_azn: Number(row.total_azn),
+      restocked_count: Number(row.restocked_count ?? 0),
+    },
+    error: null,
+  };
+}
+
+export interface CreateReservationRpcParams {
+  variantId: string;
+  quantity: number;
+  customerName: string;
+  customerPhone: string;
+  agreedPrice: number;
+  paidAmount: number;
+  holdType: string;
+  notes: string | null;
+  expiresAt: string | null;
+  actorId: string;
+}
+
+/**
+ * Atomically lock the variant row, verify available stock, and insert a reservation.
+ */
+export async function createReservation(
+  c: SupabaseClient<Database>,
+  params: CreateReservationRpcParams,
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "create_reservation", {
+    p_variant_id: params.variantId,
+    p_quantity: params.quantity,
+    p_customer_name: params.customerName,
+    p_customer_phone: params.customerPhone,
+    p_agreed_price: params.agreedPrice,
+    p_paid_amount: params.paidAmount,
+    p_hold_type: params.holdType,
+    p_notes: params.notes,
+    p_expires_at: params.expiresAt,
+    p_actor_id: params.actorId,
+  });
+  return {
+    data: (data as Record<string, unknown> | null) ?? null,
+    error: error ?? null,
+  };
+}
+
+/**
+ * Atomically lock the reservation row and increment paid_amount.
+ */
+export async function recordReservationPayment(
+  c: SupabaseClient<Database>,
+  reservationId: string,
+  amount: number,
+  actorId: string,
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "record_reservation_payment", {
+    p_reservation_id: reservationId,
+    p_amount: amount,
+    p_actor_id: actorId,
+  });
+  return {
+    data: (data as Record<string, unknown> | null) ?? null,
+    error: error ?? null,
+  };
+}
+
+/**
+ * Atomically lock the reservation row and update agreed_price.
+ */
+export async function updateReservationPrice(
+  c: SupabaseClient<Database>,
+  reservationId: string,
+  agreedPrice: number,
+  actorId: string,
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "update_reservation_price", {
+    p_reservation_id: reservationId,
+    p_agreed_price: agreedPrice,
+    p_actor_id: actorId,
+  });
+  return {
+    data: (data as Record<string, unknown> | null) ?? null,
+    error: error ?? null,
+  };
+}

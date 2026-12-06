@@ -1,0 +1,127 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import productsRouter from "../../../api-server/src/routes/admin/products";
+
+const mocks = vi.hoisted(() => ({ mockAdmin: null as unknown }));
+
+vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
+  requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+    req.admin = mocks.mockAdmin;
+    req.user = { id: "admin-1" };
+    next();
+  },
+}));
+vi.mock("../../../api-server/src/middlewares/enforceQuota", () => ({
+  enforceQuota: () => (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+vi.mock("../../../api-server/src/lib/audit", () => ({ writeAudit: vi.fn() }));
+vi.mock("../../../api-server/src/lib/rpc", () => ({ setProductStockSafe: vi.fn() }));
+
+interface RouteLayer {
+  route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: (req: unknown, res: unknown, next: (err?: unknown) => void) => unknown }> };
+}
+
+async function invokeGetProducts(query: Record<string, string>) {
+  const stack = (productsRouter as unknown as { stack?: RouteLayer[] }).stack ?? [];
+  const layer = stack.find((l) => l.route?.path === "/admin/products" && l.route.methods.get);
+  if (!layer?.route) throw new Error("GET /admin/products not found");
+  let status = 200;
+  let body: unknown;
+  let sent = false;
+  const req = { method: "GET", params: {}, query, body: {}, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+  const res = {
+    status(c: number) { status = c; return this; },
+    json(p: unknown) { body = p; sent = true; return this; },
+  };
+  for (const h of layer.route.stack) {
+    if (sent) break;
+    let nextCalled = false;
+    await h.handle(req, res, () => { nextCalled = true; });
+    if (!nextCalled && !sent) break;
+  }
+  return { status, body };
+}
+
+function makeListAdmin(rows: Array<Record<string, unknown>>, lowSignalRows: Array<{ product_id: string }> = []) {
+  let selectedCols = "";
+  const inCalls: Array<{ col: string; vals: unknown[] }> = [];
+  const makeChain = () => {
+    const chain: Record<string, unknown> = {
+      ilike: () => chain,
+      eq: () => chain,
+      in: (col: string, vals: unknown[]) => { inCalls.push({ col, vals }); return chain; },
+      order: () => chain,
+      range: async () => ({ data: rows, count: rows.length, error: null }),
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: rows, count: rows.length, error: null }).then(resolve),
+    };
+    return chain;
+  };
+  return {
+    admin: {
+      from: (table: string) => {
+        if (table !== "products") throw new Error(`Unexpected table: ${table}`);
+        return { select: (cols: string) => { selectedCols = cols; return makeChain(); } };
+      },
+      rpc: async (fn: string) => {
+        if (fn === "get_low_stock_signals") return { data: lowSignalRows, error: null };
+        throw new Error(`Unexpected rpc: ${fn}`);
+      },
+    },
+    getSelectedCols: () => selectedCols,
+    inCalls,
+  };
+}
+
+const makeRow = (id: string, variants: Array<{ id: string; on_hand: number; is_default?: boolean }>, sort_order = 1) => ({
+  id, slug: id, sku: null, price: 20, is_featured: false, is_on_sale: false, is_deal_of_day: false,
+  brand: null, sort_order, product_images: [], product_translations: [{ lang_code: "az", title: id }],
+  product_categories: [], product_variants: variants,
+});
+
+beforeEach(() => vi.clearAllMocks());
+
+describe("CAT-003 API: GET /admin/products aggregates variant on_hand, filters and sorts", () => {
+  it("sums product_variants.on_hand, computes variant_count, and never selects legacy products.stock", async () => {
+    const mock = makeListAdmin([
+      makeRow("p-1", [{ id: "v-1", on_hand: 3, is_default: true }, { id: "v-2", on_hand: 4, is_default: false }]),
+    ]);
+    mocks.mockAdmin = mock.admin;
+
+    const res = await invokeGetProducts({ page: "1", pageSize: "25" });
+    expect(res.status).toBe(200);
+    expect(mock.getSelectedCols()).not.toMatch(/\bstock\b/);
+    const body = res.body as { products: Array<{ id: string; on_hand: number; variant_count: number }>; total: number };
+    expect(body.total).toBe(1);
+    expect(body.products[0]).toMatchObject({ id: "p-1", on_hand: 7, variant_count: 2 });
+  });
+
+  it("filters out_of_stock by summed variant on_hand === 0 and sorts by real on_hand", async () => {
+    const mock = makeListAdmin([
+      makeRow("p-zero", [{ id: "v-z", on_hand: 0 }], 1),
+      makeRow("p-low", [{ id: "v-l", on_hand: 2 }], 2),
+      makeRow("p-high", [{ id: "v-h1", on_hand: 10 }, { id: "v-h2", on_hand: 5 }], 3),
+    ]);
+    mocks.mockAdmin = mock.admin;
+
+    const outRes = await invokeGetProducts({ flag: "out_of_stock" });
+    expect(outRes.status).toBe(200);
+    expect((outRes.body as { products: Array<{ id: string }> }).products.map((p) => p.id)).toEqual(["p-zero"]);
+
+    const sortedRes = await invokeGetProducts({ sort: "stock", dir: "desc" });
+    expect(sortedRes.status).toBe(200);
+    expect((sortedRes.body as { products: Array<{ id: string; on_hand: number }> }).products.map((p) => [p.id, p.on_hand])).toEqual([
+      ["p-high", 15],
+      ["p-low", 2],
+      ["p-zero", 0],
+    ]);
+  });
+
+  it("filters low_stock using get_low_stock_signals RPC instead of hardcoded < 10", async () => {
+    const mock = makeListAdmin([makeRow("p-signal", [{ id: "v-s", on_hand: 12 }]) ], [{ product_id: "p-signal" }]);
+    mocks.mockAdmin = mock.admin;
+
+    const res = await invokeGetProducts({ flag: "low_stock" });
+    expect(res.status).toBe(200);
+    expect(mock.inCalls).toEqual([{ col: "id", vals: ["p-signal"] }]);
+    expect((res.body as { products: Array<{ id: string }> }).products.map((p) => p.id)).toEqual(["p-signal"]);
+  });
+});

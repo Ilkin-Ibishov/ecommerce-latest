@@ -41,5 +41,6 @@ test("renders the empty node and no data rows when not loading and rows is empty
 test("does not render the empty node while loading even when rows is empty", async ({ mount }) => {
   const component = await mount(<DataTableHarness rows={[]} loading={true} />);
   await expect(component.getByText("No results")).toHaveCount(0);
-  await expect(component.locator("tbody tr")).toHaveCount(0);
+  await expect(component.locator("table")).toHaveAttribute("aria-busy", "true");
+  await expect(component.locator("tbody tr")).toHaveCount(1);
 });

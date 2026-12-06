@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { VariantMovementHistoryModal } from "./VariantMovementHistoryModal";
 import { Plus, History, Layers, AlertCircle } from "lucide-react";
 
@@ -17,11 +18,17 @@ interface VariantItem {
 
 export function ProductVariantManager({
   productId,
-  userRole = "admin",
+  userRole,
 }: {
   productId: string;
   userRole?: string;
 }) {
+  const { role: sessionRole, loading: roleLoading } = useAdminRole();
+  // Fail closed when userRole prop is omitted until the session role confirms "admin"
+  const effectiveRole = userRole ?? sessionRole ?? "staff";
+  const isAdmin = effectiveRole === "admin";
+  const showStaffNotice = effectiveRole === "staff" && (userRole !== undefined || !roleLoading);
+
   const [variants, setVariants] = useState<VariantItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeHistoryVariant, setActiveHistoryVariant] = useState<VariantItem | null>(null);
@@ -54,6 +61,7 @@ export function ProductVariantManager({
 
   const handleCreateVariant = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
     setSaving(true);
     setError(null);
     try {
@@ -65,7 +73,7 @@ export function ProductVariantManager({
           price: Number(price),
           initial_quantity: Number(initialQty),
           unit_of_measure: uom.trim() || "pcs",
-          cost_price: userRole === "admin" ? Number(costPrice) : 0,
+          cost_price: Number(costPrice),
         }),
       });
       if (!res.ok) {
@@ -75,8 +83,8 @@ export function ProductVariantManager({
       setShowAddForm(false);
       setSku(""); setBarcode(""); setPrice(0); setInitialQty(0);
       await fetchVariants();
-    } catch (err: any) {
-      setError(err.message || "Failed to create variant");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to create variant");
     } finally {
       setSaving(false);
     }
@@ -92,45 +100,46 @@ export function ProductVariantManager({
             <p className="text-xs text-muted-foreground">Variants are the sellable unit of inventory. Stock is append-only.</p>
           </div>
         </div>
-        <button
-          onClick={() => setShowAddForm(!showAddForm)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm hover:bg-primary/20 transition"
-        >
-          <Plus size={14} /> {showAddForm ? "Cancel" : "Add Variant"}
-        </button>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setShowAddForm(!showAddForm)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm hover:bg-primary/20 transition"
+          >
+            <Plus size={14} /> {showAddForm ? "Cancel" : "Add Variant"}
+          </button>
+        )}
       </div>
 
-      {showAddForm && (
+      {isAdmin && showAddForm && (
         <form onSubmit={handleCreateVariant} className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
           <h3 className="text-sm font-semibold">New Variant Details</h3>
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs text-muted-foreground">SKU</label>
-              <input value={sku} onChange={(e) => setSku(e.target.value)} placeholder="e.g. TSH-RED-L" className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <label htmlFor="variant-sku" className="text-xs text-muted-foreground">SKU</label>
+              <input id="variant-sku" name="sku" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="e.g. TSH-RED-L" className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Barcode (Scan)</label>
-              <input value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="e.g. 4006381333931" className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <label htmlFor="variant-barcode" className="text-xs text-muted-foreground">Barcode (Scan)</label>
+              <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="e.g. 4006381333931" className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Price (AZN)</label>
-              <input type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" required />
+              <label htmlFor="variant-price" className="text-xs text-muted-foreground">Price (AZN)</label>
+              <input id="variant-price" name="price" type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" required />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Initial Stock (Opening Balance)</label>
-              <input type="number" min={0} value={initialQty} onChange={(e) => setInitialQty(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <label htmlFor="variant-initial-qty" className="text-xs text-muted-foreground">Initial Stock (Opening Balance)</label>
+              <input id="variant-initial-qty" name="initial_quantity" type="number" min={0} value={initialQty} onChange={(e) => setInitialQty(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Unit of Measure</label>
-              <input value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <label htmlFor="variant-uom" className="text-xs text-muted-foreground">Unit of Measure</label>
+              <input id="variant-uom" name="unit_of_measure" value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
-            {userRole === "admin" && (
-              <div>
-                <label className="text-xs text-muted-foreground">Cost Price (Admin Only)</label>
-                <input type="number" min={0} step="0.01" value={costPrice} onChange={(e) => setCostPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
-              </div>
-            )}
+            <div>
+              <label htmlFor="variant-cost-price" className="text-xs text-muted-foreground">Cost Price (Admin Only)</label>
+              <input id="variant-cost-price" name="cost_price" type="number" min={0} step="0.01" value={costPrice} onChange={(e) => setCostPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+            </div>
           </div>
           <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
             {saving ? "Saving..." : "Create Variant"}
@@ -178,7 +187,7 @@ export function ProductVariantManager({
         </div>
       )}
 
-      {userRole === "staff" && (
+      {showStaffNotice && (
         <div className="flex items-center gap-2 text-xs text-amber-500/90 pt-1">
           <AlertCircle size={14} />
           <span>Staff account: Prices are read-only and wholesale costs are hidden.</span>

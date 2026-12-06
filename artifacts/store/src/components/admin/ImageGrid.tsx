@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
-import { Trash2, GripVertical } from "lucide-react";
+import { Trash2, GripVertical, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
+import { adminFetch } from "@/lib/admin-fetch";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
@@ -38,6 +39,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [isReordering, setIsReordering] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({ open: false, title: "", message: "", onConfirm: () => {} });
   const dragCounter = useRef(0);
 
@@ -45,20 +47,20 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
 
   async function handleReorder(newOrder: string[]) {
     setIsReordering(true);
+    setError(null);
     try {
-      const res = await fetch(apiUrl(`/admin/products/${productId}/images/reorder`), {
+      const res = await adminFetch(apiUrl(`/admin/products/${productId}/images/reorder`), {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
-        },
         body: JSON.stringify({ image_ids: newOrder }),
       });
-      if (res.ok) {
-        onReorder();
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? `Failed to reorder images (${res.status})`);
+        return;
       }
-    } catch {
-      // Silently fail — user can retry
+      onReorder();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to reorder images");
     } finally {
       setIsReordering(false);
     }
@@ -72,18 +74,19 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
         setIsDeleting(imageId);
+        setError(null);
         try {
-          const res = await fetch(apiUrl(`/admin/products/${productId}/images/${imageId}`), {
+          const res = await adminFetch(apiUrl(`/admin/products/${productId}/images/${imageId}`), {
             method: "DELETE",
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
-            },
           });
-          if (res.ok) {
-            onDelete();
+          if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            setError(data.error ?? `Failed to delete image (${res.status})`);
+            return;
           }
-        } catch {
-          // Silently fail
+          onDelete();
+        } catch (err) {
+          setError(err instanceof Error ? err.message : "Failed to delete image");
         } finally {
           setIsDeleting(null);
         }
@@ -161,6 +164,12 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
 
   return (
     <>
+      {error && (
+        <div role="alert" className="mb-3 flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
       <div
         className={cn(
           "grid grid-cols-2 md:grid-cols-3 gap-3",

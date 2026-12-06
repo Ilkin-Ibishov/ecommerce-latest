@@ -29,48 +29,49 @@ import { describe, it, expect, vi, beforeEach, afterAll } from "vitest";
 // Mock ONLY the Store's data layer — the credential guard stays real.
 // ---------------------------------------------------------------------------
 
-// Per-table mock results, mutable so each test can shape them.
-let mockOrdersResult: { count?: number | null; data?: any; error: any } = {
-  count: 0,
-  data: [],
+// Per-table & RPC mock results, mutable so each test can shape them.
+let mockOrdersRpcResult: { data: { order_count: number; revenue_total: number } | null; error: unknown } = {
+  data: { order_count: 0, revenue_total: 0 },
   error: null,
 };
-let mockProductsResult: { count?: number | null; error: any } = {
+let lastRpcCall: { fn: string; args: Record<string, unknown> } | null = null;
+let mockProductsResult: { count?: number | null; error: unknown } = {
   count: 0,
   error: null,
 };
-let mockUsersResult: { count?: number | null; error: any } = {
+let mockUsersResult: { count?: number | null; error: unknown } = {
   count: 0,
   error: null,
 };
 
 /**
- * A chainable + thenable query-builder stub. Every Supabase query method
- * (`select`/`gte`/`lte`/`eq`/`order`/`single`) returns the same builder, and
- * the builder itself is awaitable, resolving to the per-table result. This
- * faithfully models the handler's chains:
- *   orders   : select().gte().lte()
+ * A chainable + thenable query-builder stub. Models:
  *   products : select()
  *   users    : select().eq()
  */
 function makeBuilder(result: unknown) {
-  const builder: any = {
-    select: () => builder,
-    eq: () => builder,
-    gte: () => builder,
-    lte: () => builder,
-    order: () => builder,
-    single: () => builder,
-    then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
-      Promise.resolve(result).then(resolve, reject),
-  };
+  const builder: Record<string, unknown> = {};
+  builder.select = () => builder;
+  builder.eq = () => builder;
+  builder.gte = () => builder;
+  builder.lte = () => builder;
+  builder.order = () => builder;
+  builder.single = () => builder;
+  builder.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
+    Promise.resolve(result).then(resolve, reject);
   return builder;
 }
 
 vi.mock("../src/lib/supabase", () => ({
   getAdminSupabase: () => ({
+    rpc: (fn: string, args: Record<string, unknown>) => {
+      lastRpcCall = { fn, args };
+      if (fn === "get_store_metrics_orders") {
+        return Promise.resolve(mockOrdersRpcResult);
+      }
+      return Promise.resolve({ data: null, error: { message: `unexpected rpc ${fn}` } });
+    },
     from: (table: string) => {
-      if (table === "orders") return makeBuilder(mockOrdersResult);
       if (table === "products") return makeBuilder(mockProductsResult);
       if (table === "users") return makeBuilder(mockUsersResult);
       return makeBuilder({ data: [], count: 0, error: null });
@@ -150,16 +151,12 @@ const RANGE_QS = "?from=2024-01-01&to=2024-01-31";
 beforeEach(() => {
   process.env.STORE_ID = THIS_STORE_ID;
   process.env.STORE_PLATFORM_SECRET = THIS_STORE_SECRET;
+  lastRpcCall = null;
 
-  // Default success-shaped data: 3 orders whose goods revenue (subtotal - discount) sums to 35.50,
-  // 7 products, 2 admins. The route reads subtotal_azn/discount_azn: a delivery fee is not revenue.
-  mockOrdersResult = {
-    count: 3,
-    data: [
-      { subtotal_azn: "12.00", discount_azn: "2.00" },
-      { subtotal_azn: "20.50", discount_azn: "0" },
-      { subtotal_azn: "5", discount_azn: "0" },
-    ],
+  // Default success-shaped data: 3 orders whose goods revenue (subtotal - discount,
+  // excluding cancelled & refused_at_delivery) sums to 35.50, 7 products, 2 admins.
+  mockOrdersRpcResult = {
+    data: { order_count: 3, revenue_total: 35.5 },
     error: null,
   };
   mockProductsResult = { count: 7, error: null };
@@ -296,7 +293,7 @@ describe("GET /api/store-metrics — aggregate-only success payload (R9.4, R9.5)
   });
 
   it("reports zero aggregates (still aggregate-only) when the store has no data", async () => {
-    mockOrdersResult = { count: 0, data: [], error: null };
+    mockOrdersRpcResult = { data: { order_count: 0, revenue_total: 0 }, error: null };
     mockProductsResult = { count: 0, error: null };
     mockUsersResult = { count: 0, error: null };
 
@@ -311,5 +308,42 @@ describe("GET /api/store-metrics — aggregate-only success payload (R9.4, R9.5)
     expect(res.body.order_count).toBe(0);
     expect(res.body.revenue_total).toBe("0.00");
     expect(res.body.quota_usage).toEqual({ products: 0, admin_users: 0 });
+  });
+
+  it("delegates order aggregation to get_store_metrics_orders SQL RPC for >1000 orders and excludes cancelled/refused revenue (SHL-005, SHL-006)", async () => {
+    mockOrdersRpcResult = {
+      data: { order_count: 1500, revenue_total: 142500.5 },
+      error: null,
+    };
+
+    const app = createApp();
+    const res = await makeRequest(app, `/api/store-metrics${RANGE_QS}`, {
+      "X-Store-Id": THIS_STORE_ID,
+      Authorization: `Bearer ${THIS_STORE_SECRET}`,
+    });
+
+    expect(res.status).toBe(200);
+    expect(lastRpcCall).toEqual({
+      fn: "get_store_metrics_orders",
+      args: { p_from: "2024-01-01", p_to: "2024-01-31" },
+    });
+    expect(res.body.order_count).toBe(1500);
+    expect(res.body.revenue_total).toBe("142500.50");
+  });
+
+  it("returns 500 when the get_store_metrics_orders RPC fails", async () => {
+    mockOrdersRpcResult = {
+      data: null,
+      error: { message: "rpc failed" },
+    };
+
+    const app = createApp();
+    const res = await makeRequest(app, `/api/store-metrics${RANGE_QS}`, {
+      "X-Store-Id": THIS_STORE_ID,
+      Authorization: `Bearer ${THIS_STORE_SECRET}`,
+    });
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: "Internal server error" });
   });
 });

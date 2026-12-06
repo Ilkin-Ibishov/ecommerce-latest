@@ -39,6 +39,7 @@ interface InventoryProduct {
   price: number;
   stock: number;
   on_hand: number;
+  variant_count: number;
   reserved_quantity: number;
   available_quantity: number | null;
   deficit_quantity: number;
@@ -125,8 +126,8 @@ export default function AdminInventoryPage() {
       const supabase = createClient();
       const { data: prods } = await supabase
         .from("products")
-        .select("id, slug, sku, price, stock, brand, product_translations(lang_code, title), product_images(url, sort_order), product_categories(category_id)")
-        .order("stock", { ascending: true });
+        .select("id, slug, sku, price, brand, product_translations(lang_code, title), product_images(url, sort_order), product_categories(category_id)")
+        .order("id", { ascending: true });
 
       const availRes = await adminFetch(apiUrl("/admin/inventory/availability"));
       if (!availRes.ok) {
@@ -152,10 +153,11 @@ export default function AdminInventoryPage() {
       const lowData = await lowRes.json();
       setLowStockProductIds(new Set((lowData.variants ?? []).map((v: any) => v.product_id)));
 
-      const availMap = new Map<string, { on_hand: number; reserved_quantity: number; available_quantity: number | null; deficit_quantity: number }>();
+      const availMap = new Map<string, { on_hand: number; variant_count: number; reserved_quantity: number; available_quantity: number | null; deficit_quantity: number }>();
       for (const row of availRows) {
-        const cur = availMap.get(row.product_id) ?? { on_hand: 0, reserved_quantity: 0, available_quantity: 0, deficit_quantity: 0 };
+        const cur = availMap.get(row.product_id) ?? { on_hand: 0, variant_count: 0, reserved_quantity: 0, available_quantity: 0, deficit_quantity: 0 };
         cur.on_hand += Number(row.on_hand ?? 0);
+        cur.variant_count += 1;
         cur.reserved_quantity += Number(row.reserved_quantity ?? 0);
         if (row.available_quantity === null || cur.available_quantity === null) {
           cur.available_quantity = null;
@@ -169,6 +171,7 @@ export default function AdminInventoryPage() {
       const mapped: InventoryProduct[] = (prods ?? []).map((p) => {
         const av = availMap.get(p.id);
         const onHand = av ? av.on_hand : 0;
+        const variantCount = av ? av.variant_count : 0;
         const reserved = av ? av.reserved_quantity : 0;
         const available = av ? av.available_quantity : 0;
         const deficit = av ? av.deficit_quantity : 0;
@@ -180,6 +183,7 @@ export default function AdminInventoryPage() {
           price: Number(p.price),
           stock: onHand,
           on_hand: onHand,
+          variant_count: variantCount,
           reserved_quantity: reserved,
           available_quantity: available,
           deficit_quantity: deficit,
@@ -576,6 +580,7 @@ export default function AdminInventoryPage() {
                     <StockCell
                       productId={p.id}
                       initialStock={p.on_hand}
+                      variantCount={p.variant_count}
                       onSaved={(id, newOnHand) =>
                         setProducts((prev) => prev.map((x) => x.id === id ? {
                           ...x,

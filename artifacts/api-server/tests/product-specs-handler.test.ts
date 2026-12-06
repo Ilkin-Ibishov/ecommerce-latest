@@ -19,11 +19,12 @@ const h = vi.hoisted(() => {
     const singleResult = { data: { id: "p-1" }, error: null };
     const builder: {
       [k: string]: unknown;
-      then: Promise<{ data: null; error: { message: string } | null }>["then"];
+      then: Promise<{ data: Array<{ id: string }> | null; error: { message: string } | null }>["then"];
     } = {
       then(onFulfilled, onRejected) {
         const error = table === "product_specs" && isInsert ? state.specInsertError : null;
-        return Promise.resolve({ data: null, error }).then(onFulfilled, onRejected);
+        const data = table === "products" ? [{ id: "p-1" }] : null;
+        return Promise.resolve({ data, error }).then(onFulfilled, onRejected);
       },
       single: async () => singleResult,
       maybeSingle: async () => singleResult,

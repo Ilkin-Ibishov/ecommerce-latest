@@ -37,6 +37,27 @@ note's two questions, how to brief the auditor, accepting a round against the di
 Every audit finding that can be expressed mechanically should become one (skill
 `invariant-from-finding`).
 
+## Sub-agent model tiering & token discipline
+
+Learned on 2026-12-06 after five parallel `High` builders plus five full-diff auditors exhausted
+quota mid-wave and multiplied token spend through restarts and quadratic context growth:
+
+- **Default builder model is `flash`, never `inherit` (`High`).** Use `flash` for routine UI,
+  CRUD, validation, test, docs, and finisher rounds. Reserve `pro` (or heavier models) strictly
+  for SQL migrations, stock-ledger/money logic, auth/security changes, and adversarial audits.
+- **Keep rounds small and concurrency bounded.** At most **2–3 focused sub-agents** in parallel
+  (never five heavy models at once), with **2–4 related tasks** per round so turns stay short and
+  finish cleanly without quota-induced restarts.
+- **Read slices, not whole catalogs.** Never load entire multi-thousand-line files
+  (`supabase/schema.snapshot.txt`, `remote_schema.sql`) into a sub-agent context — grep for the
+  table/function and read only the matching line range.
+- **Run targeted tests during iteration; run the full suite once.** While coding, run only the
+  touched test files (`pnpm exec vitest run --project store-unit <file>`). Run full
+  `pnpm test:unit -- --maxWorkers=2` once at final verification (or once on the integrated branch).
+- **Audit selectively.** Spawn a clean-context adversarial auditor for **money, stock ledger,
+  auth/security, and SQL migrations**. For Medium/Low UX, i18n, and a11y rounds, a direct
+  coordinator diff check is sufficient.
+
 ## The builder (AGY CLI)
 
 Agents run headless through `scripts\agent\run-agent.cmd <prompt> [model] [effort]`, which writes a

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
@@ -7,7 +7,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
-import { userFetch } from "@/lib/user-fetch";
+import { adminFetch, ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
+import { toast } from "@/hooks/use-toast";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
@@ -80,6 +81,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   );
 }
 
+type AuthStatus = "checking" | "authed" | "unauthenticated" | "not_staff" | "error";
+
 function AdminLayoutInner({
   children,
   adminLocale,
@@ -90,20 +93,100 @@ function AdminLayoutInner({
   setAdminLocale: (locale: string) => void;
 }) {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [location, setLocation] = useLocation();
-  const [checking, setChecking] = useState(true);
-  const [authed, setAuthed] = useState(false);
+  const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [userRole, setUserRole] = useState<string | null>(null);
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inboxCount, setInboxCount] = useState<number>(0);
   const storeName = import.meta.env.VITE_STORE_NAME ?? "Store";
+  const authed = authStatus === "authed";
+  const checkSeqRef = useRef(0);
+
+  const fetchBootstrapStatus = useCallback(async () => {
+    try {
+      const res = await fetch(apiUrl("/bootstrap/status"));
+      if (res.ok) {
+        const json = await res.json();
+        setBootstrapAvailable(json?.available === true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const verifySession = useCallback(async () => {
+    const seq = ++checkSeqRef.current;
+    const supabase = createClient();
+    try {
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+      if (seq !== checkSeqRef.current) return;
+
+      if (userError) {
+        // Distinguish missing/expired session from transient network/auth failures.
+        const msg = userError.message?.toLowerCase() ?? "";
+        const isSessionMissing =
+          userError.status === 401 ||
+          userError.status === 403 ||
+          msg.includes("session") ||
+          msg.includes("jwt") ||
+          msg.includes("token");
+        if (isSessionMissing) {
+          setUserRole(null);
+          setAuthStatus("unauthenticated");
+          await fetchBootstrapStatus();
+          return;
+        }
+        setUserRole(null);
+        setAuthStatus("error");
+        return;
+      }
+
+      if (!user) {
+        setUserRole(null);
+        setAuthStatus("unauthenticated");
+        await fetchBootstrapStatus();
+        return;
+      }
+
+      const { data, error: roleError } = await supabase
+        .from("users")
+        .select("role")
+        .eq("id", user.id)
+        .single();
+      if (seq !== checkSeqRef.current) return;
+
+      if (roleError && roleError.code !== "PGRST116") {
+        setUserRole(null);
+        setAuthStatus("error");
+        return;
+      }
+
+      if (data?.role === "admin" || data?.role === "staff") {
+        setUserRole(data.role);
+        setAuthStatus("authed");
+      } else {
+        setUserRole(data?.role ?? null);
+        setAuthStatus("not_staff");
+        await fetchBootstrapStatus();
+      }
+    } catch {
+      if (seq !== checkSeqRef.current) return;
+      setUserRole(null);
+      setAuthStatus("error");
+    }
+  }, [fetchBootstrapStatus]);
 
   const refreshInboxCount = useCallback(async () => {
     if (!authed) return;
     try {
-      const res = await userFetch(apiUrl("/admin/inbox/count"));
+      const res = await adminFetch(apiUrl("/admin/inbox/count"));
       if (res.ok) {
         const json = await res.json();
         if (typeof json?.count === "number") {
@@ -146,38 +229,125 @@ function AdminLayoutInner({
     }
   }, [userRole, location, setLocation]);
 
+  // Initial auth check + cross-tab / token-expiry subscription (SHL-007)
   useEffect(() => {
-    const supabase = createClient();
-    async function check() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        try {
-          const res = await fetch(apiUrl("/bootstrap/status"));
-          const json = await res.json();
-          setBootstrapAvailable(json.available === true);
-        } catch { /* ignore */ }
-        setChecking(false);
-        return;
-      }
-      const { data } = await supabase.from("users").select("role").eq("id", user.id).single();
-      if (data?.role === "admin" || data?.role === "staff") {
-        setAuthed(true);
-        setUserRole(data.role);
-      } else {
-        try {
-          const res = await fetch(apiUrl("/bootstrap/status"));
-          const json = await res.json();
-          setBootstrapAvailable(json.available === true);
-        } catch { /* ignore */ }
-      }
-      setChecking(false);
-    }
-    check();
-  }, []);
+    verifySession();
 
-  if (checking) return (
+    const supabase = createClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT" || !session) {
+        checkSeqRef.current += 1;
+        setUserRole(null);
+        setAuthStatus("unauthenticated");
+        setInboxCount(0);
+        void fetchBootstrapStatus();
+      } else if (
+        event === "SIGNED_IN" ||
+        event === "TOKEN_REFRESHED" ||
+        event === "USER_UPDATED"
+      ) {
+        void verifySession();
+      }
+    });
+
+    const handleUnauthorized = () => {
+      checkSeqRef.current += 1;
+      setUserRole(null);
+      setAuthStatus("unauthenticated");
+      setInboxCount(0);
+      toast({
+        title: tRef.current("Admin.Common.error"),
+        description: tRef.current("Admin.Counter.sessionExpired"),
+        variant: "destructive",
+      });
+    };
+    window.addEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
+
+    return () => {
+      subscription.unsubscribe();
+      window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
+    };
+  }, [verifySession, fetchBootstrapStatus]);
+
+  const handleSignOut = async (redirectTo: string | null = "/az") => {
+    const supabase = createClient();
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      // Even if signOut fails (e.g. network error), reset local UI state and leave admin.
+    } finally {
+      checkSeqRef.current += 1;
+      setUserRole(null);
+      setAuthStatus("unauthenticated");
+      setInboxCount(0);
+      if (redirectTo) {
+        window.location.href = redirectTo;
+      }
+    }
+  };
+
+  if (authStatus === "checking") return (
     <div className="admin-theme min-h-screen flex items-center justify-center bg-background text-foreground">
       <p className="text-muted-foreground">{t("Admin.Layout.loading")}</p>
+    </div>
+  );
+
+  if (authStatus === "error") return (
+    <div className="admin-theme min-h-screen flex items-center justify-center bg-background text-foreground">
+      <div className="text-center max-w-sm mx-auto px-4" role="alert">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-destructive/10 mb-4">
+          <ShieldCheck size={28} className="text-destructive" />
+        </div>
+        <h1 className="text-2xl font-bold mb-2">{t("Admin.Common.error")}</h1>
+        <p className="text-muted-foreground mb-6">{t("Admin.Common.networkError")}</p>
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setAuthStatus("checking");
+              void verifySession();
+            }}
+            className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:bg-primary/90 transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+          <Link href="/az" className="text-sm text-muted-foreground hover:text-foreground transition">
+            {t("Admin.Layout.returnToStore")}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (authStatus === "not_staff") return (
+    <div className="admin-theme min-h-screen flex items-center justify-center bg-background text-foreground">
+      <div className="text-center max-w-sm mx-auto px-4">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-muted mb-4">
+          <ShieldCheck size={28} className="text-muted-foreground" />
+        </div>
+        <h1 className="text-2xl font-bold mb-2">{t("Admin.Layout.notAvailable")}</h1>
+        <p className="text-muted-foreground mb-6">{t("Admin.Layout.notAvailableDescription")}</p>
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => void handleSignOut(null)}
+            className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:bg-primary/90 transition"
+          >
+            {t("Admin.Layout.signOut")}
+          </button>
+          {bootstrapAvailable && (
+            <Link href="/admin/setup"
+              className="px-5 py-2.5 border border-border rounded-xl text-sm font-medium hover:bg-muted/50 transition block">
+              {t("Admin.Layout.firstTimeSetup")}
+            </Link>
+          )}
+          <Link href="/az" className="text-sm text-muted-foreground hover:text-foreground transition">
+            {t("Admin.Layout.returnToStore")}
+          </Link>
+        </div>
+      </div>
     </div>
   );
 
@@ -191,6 +361,7 @@ function AdminLayoutInner({
         <p className="text-muted-foreground mb-6">{t("Admin.Layout.signInDescription")}</p>
         <div className="flex flex-col gap-3">
           <button
+            type="button"
             onClick={() => setLoginOpen(true)}
             className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:bg-primary/90 transition">
             {t("Admin.Layout.signInWithPhone")}
@@ -209,17 +380,14 @@ function AdminLayoutInner({
       <LoginModal
         open={loginOpen}
         onClose={() => setLoginOpen(false)}
-        onSuccess={() => window.location.reload()}
+        onSuccess={() => {
+          setLoginOpen(false);
+          setAuthStatus("checking");
+          void verifySession();
+        }}
       />
     </div>
   );
-
-  const handleSignOut = async () => {
-    await fetch(apiUrl("/auth/signout"), { method: "POST" });
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    window.location.href = "/az";
-  };
 
   const Sidebar = (
     <aside className={`
@@ -243,7 +411,7 @@ function AdminLayoutInner({
         </button>
       </div>
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {navItems.filter((item: any) => !item.adminOnly || userRole === "admin").map(({ href, labelKey, icon: Icon }) => {
+        {navItems.filter((item) => !item.adminOnly || userRole === "admin").map(({ href, labelKey, icon: Icon }) => {
           const active = href === "/admin" ? location === "/admin" : location.startsWith(href);
           const isNotifications = href === "/admin/notifications";
           return (
@@ -278,7 +446,8 @@ function AdminLayoutInner({
       </div>
       <div className="p-3 border-t border-border shrink-0">
         <button
-          onClick={handleSignOut}
+          type="button"
+          onClick={() => void handleSignOut()}
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition w-full"
         >
           <LogOut size={16} />

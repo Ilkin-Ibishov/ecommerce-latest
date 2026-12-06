@@ -1,8 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
-import { ClipboardCheck, Plus, Sparkles, CheckCircle2, Clock, Ban } from "lucide-react";
+import { ClipboardCheck, Plus, Sparkles, CheckCircle2, Clock, Ban, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { useConfirm } from "@/lib/hooks/useConfirm";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewStocktakeModal } from "@/components/admin/NewStocktakeModal";
@@ -13,31 +15,40 @@ interface StocktakeItem {
   title: string;
   status: "draft" | "posted" | "cancelled";
   is_opening_count: boolean;
-  posting_date: string;
+  posting_date: string | null;
   created_at: string;
   total_lines: number;
+}
+
+interface StocktakeListResponse {
+  stocktakes: StocktakeItem[];
 }
 
 export default function StocktakesPage() {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
   const { isAdmin } = useAdminRole();
+  const { confirm, dialogProps } = useConfirm();
 
   const [stocktakes, setStocktakes] = useState<StocktakeItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "cancelled">("all");
   const [modalOpen, setModalOpen] = useState(false);
 
   const fetchStocktakes = useCallback(async () => {
     try {
       setLoading(true);
-      const url = statusFilter === "all"
-        ? apiUrl("/admin/stocktakes")
-        : apiUrl(`/admin/stocktakes?status=${statusFilter}`);
-      const data = await adminJson(url);
-      setStocktakes(data.stocktakes ?? []);
-    } catch {
+      setErrorMsg(null);
+      const url =
+        statusFilter === "all"
+          ? apiUrl("/admin/stocktakes")
+          : apiUrl(`/admin/stocktakes?status=${statusFilter}`);
+      const data: StocktakeListResponse = await adminJson(url);
+      setStocktakes(Array.isArray(data?.stocktakes) ? data.stocktakes : []);
+    } catch (err: unknown) {
       setStocktakes([]);
+      setErrorMsg(err instanceof Error ? err.message : "Failed to load stocktakes");
     } finally {
       setLoading(false);
     }
@@ -46,6 +57,23 @@ export default function StocktakesPage() {
   useEffect(() => {
     fetchStocktakes();
   }, [fetchStocktakes]);
+
+  const handleDiscardDraft = (st: StocktakeItem) => {
+    confirm({
+      title: t("Admin.Common.delete"),
+      message: `Discard draft stocktake ${st.stocktake_number} (${st.title})? This cannot be undone.`,
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          setErrorMsg(null);
+          await adminJson(apiUrl(`/admin/stocktakes/${st.id}`), { method: "DELETE" });
+          await fetchStocktakes();
+        } catch (err: unknown) {
+          setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+        }
+      },
+    });
+  };
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -58,6 +86,7 @@ export default function StocktakesPage() {
           <p className="text-sm text-muted-foreground">{t("Admin.Stocktakes.subtitle")}</p>
         </div>
         <button
+          type="button"
           onClick={() => setModalOpen(true)}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 shadow-sm"
         >
@@ -66,9 +95,16 @@ export default function StocktakesPage() {
         </button>
       </div>
 
+      {errorMsg && (
+        <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
+          {errorMsg}
+        </div>
+      )}
+
       <div className="flex gap-2 border-b border-border pb-3">
         {(["all", "draft", "posted", "cancelled"] as const).map((s) => (
           <button
+            type="button"
             key={s}
             onClick={() => setStatusFilter(s)}
             className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
@@ -83,7 +119,7 @@ export default function StocktakesPage() {
       </div>
 
       {loading ? (
-        <div className="p-12 text-center text-muted-foreground">Loading stocktakes…</div>
+        <div className="p-12 text-center text-muted-foreground">{t("Admin.Common.loading")}</div>
       ) : stocktakes.length === 0 ? (
         <div className="p-12 text-center bg-card border border-border rounded-xl">
           <ClipboardCheck size={36} className="mx-auto text-muted-foreground/50 mb-3" />
@@ -121,14 +157,22 @@ export default function StocktakesPage() {
                     </div>
                   </td>
                   <td className="px-5 py-4">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
-                      st.status === "posted"
-                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                        : st.status === "draft"
-                        ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                        : "bg-muted text-muted-foreground"
-                    }`}>
-                      {st.status === "posted" ? <CheckCircle2 size={13} /> : st.status === "draft" ? <Clock size={13} /> : <Ban size={13} />}
+                    <span
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
+                        st.status === "posted"
+                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          : st.status === "draft"
+                            ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                            : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {st.status === "posted" ? (
+                        <CheckCircle2 size={13} />
+                      ) : st.status === "draft" ? (
+                        <Clock size={13} />
+                      ) : (
+                        <Ban size={13} />
+                      )}
                       {t(`Admin.Stocktakes.${st.status}`)}
                     </span>
                   </td>
@@ -150,8 +194,21 @@ export default function StocktakesPage() {
                         href={`/admin/stocktakes/${st.id}/review`}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-input bg-background hover:bg-muted text-foreground"
                       >
-                        {st.status === "draft" ? t("Admin.Stocktakes.reviewAction") : t("Admin.Stocktakes.viewReport")}
+                        {st.status === "draft"
+                          ? t("Admin.Stocktakes.reviewAction")
+                          : t("Admin.Stocktakes.viewReport")}
                       </Link>
+                    )}
+                    {isAdmin && st.status === "draft" && (
+                      <button
+                        type="button"
+                        onClick={() => handleDiscardDraft(st)}
+                        title={t("Admin.Common.delete")}
+                        aria-label={`${t("Admin.Common.delete")} ${st.stocktake_number}`}
+                        className="inline-flex items-center p-1.5 rounded-lg border border-destructive/30 text-destructive hover:bg-destructive/10 transition align-middle"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     )}
                   </td>
                 </tr>
@@ -169,6 +226,12 @@ export default function StocktakesPage() {
           setModalOpen(false);
           setLocation(`/admin/stocktakes/${id}/count`);
         }}
+      />
+
+      <ConfirmDialog
+        {...dialogProps}
+        confirmLabel={t("Admin.Common.delete")}
+        cancelLabel={t("Admin.Common.cancel")}
       />
     </div>
   );

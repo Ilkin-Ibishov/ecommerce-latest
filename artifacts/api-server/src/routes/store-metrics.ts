@@ -14,10 +14,23 @@
  */
 import { Router, type IRouter } from "express";
 import type { Request, Response } from "express";
+import { z } from "zod";
 import { verifyStoreCredential } from "../lib/store-hooks/credential";
 import { getAdminSupabase } from "../lib/supabase";
 
 const router: IRouter = Router();
+
+const storeMetricsOrdersSchema = z.object({
+  order_count: z.coerce.number().int().nonnegative(),
+  revenue_total: z.coerce.number(),
+});
+
+interface StoreMetricsRpcClient {
+  rpc(
+    fn: "get_store_metrics_orders",
+    args: { p_from: string; p_to: string },
+  ): Promise<{ data: unknown; error: { message: string } | null }>;
+}
 
 // ---------------------------------------------------------------------------
 // GET /api/store-metrics
@@ -72,40 +85,35 @@ router.get(
       return;
     }
 
-    // --- Compute aggregates from the Store's own DB ---
+    // --- Compute aggregates from the Store's own DB via SQL RPC (SHL-005, SHL-006) ---
+    // Aggregates order_count (all orders) and revenue_total (excluding cancelled and
+    // refused_at_delivery) inside Postgres so PostgREST's 1000-row cap never truncates totals.
     const db = getAdminSupabase();
+    const rpcClient = db as unknown as StoreMetricsRpcClient;
 
-    // order_count: count of orders where created_at is between from and to (inclusive)
-    const { count: orderCount, error: orderCountError } = await db
-      .from("orders")
-      .select("*", { count: "exact", head: true })
-      .gte("created_at", from)
-      .lte("created_at", to);
-
-    if (orderCountError) {
-      req.log.error({ err: orderCountError }, "Failed to count orders");
-      res.status(500).json({ error: "Internal server error" });
-      return;
-    }
-
-    // revenue_total: sum of goods revenue (subtotal_azn - discount_azn) for same range
-    const { data: revenueRows, error: revenueError } = await db
-      .from("orders")
-      .select("subtotal_azn, discount_azn")
-      .gte("created_at", from)
-      .lte("created_at", to);
-
-    if (revenueError) {
-      req.log.error({ err: revenueError }, "Failed to fetch order totals");
-      res.status(500).json({ error: "Internal server error" });
-      return;
-    }
-
-    const revenueSum = (revenueRows ?? []).reduce(
-      (acc, row) => acc + (Number(row.subtotal_azn) - Number(row.discount_azn || 0)),
-      0,
+    const { data: orderMetricsRaw, error: orderMetricsError } = await rpcClient.rpc(
+      "get_store_metrics_orders",
+      { p_from: from, p_to: to },
     );
-    const revenueTotal = revenueSum.toFixed(2);
+
+    if (orderMetricsError) {
+      req.log.error({ err: orderMetricsError }, "Failed to aggregate store order metrics");
+      res.status(500).json({ error: "Internal server error" });
+      return;
+    }
+
+    const orderMetricsParsed = storeMetricsOrdersSchema.safeParse(orderMetricsRaw);
+    if (!orderMetricsParsed.success) {
+      req.log.error(
+        { issues: orderMetricsParsed.error.issues },
+        "Failed to parse store order metrics payload",
+      );
+      res.status(500).json({ error: "Internal server error" });
+      return;
+    }
+
+    const orderCount = orderMetricsParsed.data.order_count;
+    const revenueTotal = orderMetricsParsed.data.revenue_total.toFixed(2);
 
     // traffic_count: null (optional, not implemented yet)
     const trafficCount: number | null = null;

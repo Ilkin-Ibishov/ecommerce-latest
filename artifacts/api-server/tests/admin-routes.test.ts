@@ -60,11 +60,13 @@ const EXPECTED_ROUTES = [
   "GET /admin/usage",
   // products.ts
   "POST /admin/upload",
+  "GET /admin/products",
   "POST /admin/products",
   "PATCH /admin/products/bulk-flag",
   "DELETE /admin/products/bulk",
   "PATCH /admin/products/:id",
   "DELETE /admin/products/:id",
+  "PATCH /admin/products/:id/price",
   "PATCH /admin/products/:id/stock",
   "POST /admin/products/:id/duplicate",
   // banners.ts
@@ -173,6 +175,8 @@ const EXPECTED_ROUTES = [
   "GET /admin/inbox/count",
   "GET /admin/inbox",
   "POST /admin/inbox/seen",
+  // dashboard.ts (SHL-005, SHL-006)
+  "GET /admin/dashboard/summary",
 ] as const;
 
 describe("admin router registration parity (R9.4, design §13)", () => {

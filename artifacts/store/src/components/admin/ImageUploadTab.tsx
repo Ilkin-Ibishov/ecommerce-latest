@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, type DragEvent, type ChangeEvent } from 
 import { Upload, X, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export interface ImageUploadTabProps {
   productId: string;
@@ -126,13 +127,10 @@ export function ImageUploadTab({
       const formData = new FormData();
       formData.append("file", selectedFile);
 
-      const response = await fetch(
+      const response = await adminFetch(
         apiUrl(`/admin/products/${productId}/images/upload`),
         {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("admin_token")}`,
-          },
           body: formData,
         }
       );

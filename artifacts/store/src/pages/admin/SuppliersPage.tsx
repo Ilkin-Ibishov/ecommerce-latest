@@ -3,12 +3,16 @@ import { Plus, Edit2, Trash2, Building2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { useConfirm } from "@/lib/hooks/useConfirm";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SupplierModal, type SupplierItem } from "@/components/admin/SupplierModal";
 
 export default function SuppliersPage() {
   const { t } = useI18n();
+  const { confirm, dialogProps } = useConfirm();
   const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [modalOpen, setModalOpen] = useState(false);
@@ -17,10 +21,12 @@ export default function SuppliersPage() {
   const fetchSuppliers = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await adminJson(apiUrl("/admin/suppliers"));
-      setSuppliers(data.suppliers ?? []);
-    } catch {
+      setErrorMsg(null);
+      const data: SupplierItem[] = await adminJson(apiUrl("/admin/suppliers"));
+      setSuppliers(Array.isArray(data) ? data : []);
+    } catch (err: unknown) {
       setSuppliers([]);
+      setErrorMsg(err instanceof Error ? err.message : "Failed to load suppliers");
     } finally {
       setLoading(false);
     }
@@ -30,14 +36,21 @@ export default function SuppliersPage() {
     fetchSuppliers();
   }, [fetchSuppliers]);
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm(t("Admin.Suppliers.deleteConfirm"))) return;
-    try {
-      await adminJson(apiUrl(`/admin/suppliers/${id}`), { method: "DELETE" });
-      fetchSuppliers();
-    } catch (err: any) {
-      alert(err.message);
-    }
+  const handleDelete = (supplier: SupplierItem) => {
+    confirm({
+      title: t("Admin.Common.delete"),
+      message: t("Admin.Suppliers.deleteConfirm"),
+      destructive: true,
+      onConfirm: async () => {
+        try {
+          setErrorMsg(null);
+          await adminJson(apiUrl(`/admin/suppliers/${supplier.id}`), { method: "DELETE" });
+          fetchSuppliers();
+        } catch (err: unknown) {
+          setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+        }
+      },
+    });
   };
 
   const filtered = suppliers.filter((s) => {
@@ -46,9 +59,9 @@ export default function SuppliersPage() {
     if (search.trim()) {
       const q = search.toLowerCase();
       const matchName = s.name.toLowerCase().includes(q);
-      const matchContact = s.contact_name?.toLowerCase().includes(q);
-      const matchPhone = s.phone?.toLowerCase().includes(q);
-      return matchName || matchContact || matchPhone;
+      const matchContact = s.contact_info?.toLowerCase().includes(q) ?? false;
+      const matchNotes = s.notes?.toLowerCase().includes(q) ?? false;
+      return matchName || matchContact || matchNotes;
     }
     return true;
   });
@@ -64,7 +77,11 @@ export default function SuppliersPage() {
           <p className="text-sm text-muted-foreground">{t("Admin.Suppliers.subtitle")}</p>
         </div>
         <button
-          onClick={() => { setEditingSupplier(null); setModalOpen(true); }}
+          type="button"
+          onClick={() => {
+            setEditingSupplier(null);
+            setModalOpen(true);
+          }}
           className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
         >
           <Plus size={16} />
@@ -72,9 +89,17 @@ export default function SuppliersPage() {
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
+      {errorMsg && (
+        <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
+          {errorMsg}
+        </div>
+      )}
+
+      <search className="flex flex-col sm:flex-row gap-3">
         <input
-          type="text"
+          type="search"
+          name="supplier_search"
+          aria-label={t("Admin.Suppliers.searchPlaceholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("Admin.Suppliers.searchPlaceholder")}
@@ -83,17 +108,24 @@ export default function SuppliersPage() {
         <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20">
           {(["all", "active", "inactive"] as const).map((key) => (
             <button
+              type="button"
               key={key}
               onClick={() => setStatusFilter(key)}
               className={`px-3 py-1 text-xs rounded-md font-medium transition ${
-                statusFilter === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                statusFilter === key
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {key === "all" ? t("Admin.Suppliers.all") : key === "active" ? t("Admin.Suppliers.active") : t("Admin.Suppliers.inactive")}
+              {key === "all"
+                ? t("Admin.Suppliers.all")
+                : key === "active"
+                  ? t("Admin.Suppliers.active")
+                  : t("Admin.Suppliers.inactive")}
             </button>
           ))}
         </div>
-      </div>
+      </search>
 
       {loading ? (
         <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>
@@ -108,9 +140,8 @@ export default function SuppliersPage() {
               <thead className="bg-muted/40 border-b border-border text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t("Admin.Suppliers.name")}</th>
-                  <th className="px-4 py-3">{t("Admin.Suppliers.contactName")}</th>
                   <th className="px-4 py-3">{t("Admin.Suppliers.phone")}</th>
-                  <th className="px-4 py-3">{t("Admin.Suppliers.email")}</th>
+                  <th className="px-4 py-3">{t("Admin.Suppliers.notes")}</th>
                   <th className="px-4 py-3">{t("Admin.Suppliers.status")}</th>
                   <th className="px-4 py-3 text-right"></th>
                 </tr>
@@ -119,29 +150,39 @@ export default function SuppliersPage() {
                 {filtered.map((s) => (
                   <tr key={s.id} className="hover:bg-muted/30 transition">
                     <td className="px-4 py-3 font-medium text-foreground">{s.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{s.contact_name ?? "—"}</td>
-                    <td className="px-4 py-3 font-mono text-xs">{s.phone ?? "—"}</td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{s.email ?? "—"}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{s.contact_info ?? "—"}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground max-w-xs truncate">{s.notes ?? "—"}</td>
                     <td className="px-4 py-3">
-                      <span className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
-                        s.is_active ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground"
-                      }`}>
+                      <span
+                        className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
+                          s.is_active
+                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
                         {s.is_active ? t("Admin.Suppliers.active") : t("Admin.Suppliers.inactive")}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <button
-                          onClick={() => { setEditingSupplier(s); setModalOpen(true); }}
+                          type="button"
+                          onClick={() => {
+                            setEditingSupplier(s);
+                            setModalOpen(true);
+                          }}
                           className="p-1.5 rounded hover:bg-muted text-muted-foreground transition"
-                          title="Edit"
+                          title={t("Admin.Common.edit")}
+                          aria-label={t("Admin.Common.edit")}
                         >
                           <Edit2 size={14} />
                         </button>
                         <button
-                          onClick={() => handleDelete(s.id)}
+                          type="button"
+                          onClick={() => handleDelete(s)}
                           className="p-1.5 rounded hover:bg-destructive/10 text-destructive transition"
-                          title="Delete"
+                          title={t("Admin.Common.delete")}
+                          aria-label={t("Admin.Common.delete")}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -160,6 +201,12 @@ export default function SuppliersPage() {
         supplier={editingSupplier}
         onClose={() => setModalOpen(false)}
         onSaved={fetchSuppliers}
+      />
+
+      <ConfirmDialog
+        {...dialogProps}
+        confirmLabel={t("Admin.Common.delete")}
+        cancelLabel={t("Admin.Common.cancel")}
       />
     </div>
   );

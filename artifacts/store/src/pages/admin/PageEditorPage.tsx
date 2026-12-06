@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowLeft, Save, Loader2 } from "lucide-react";
 import { useEditor, EditorContent } from "@tiptap/react";
@@ -14,9 +14,9 @@ import { ToggleSwitch } from "@/components/admin/page-editor/ToggleSwitch";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Locale = "az" | "ru" | "en";
+export type Locale = "az" | "ru" | "en";
 
-interface PageTranslation {
+export interface PageTranslation {
   id?: string;
   locale: Locale;
   title: string;
@@ -33,35 +33,103 @@ interface PageData {
   show_in_header: boolean;
   show_in_footer: boolean;
   sort_order: number;
-  page_translations: Array<{
+  page_translations?: Array<{
     id: string;
     locale: string;
     title: string;
-    content?: string;
-    meta_title?: string;
-    meta_description?: string;
+    content?: string | null;
+    meta_title?: string | null;
+    meta_description?: string | null;
   }>;
 }
 
-const LOCALES: Locale[] = ["az", "ru", "en"];
+export const LOCALES: Locale[] = ["az", "ru", "en"];
 const LOCALE_LABELS: Record<Locale, string> = { az: "Azərbaycan", ru: "Русский", en: "English" };
+
+function createEmptyTranslations(): Record<Locale, PageTranslation> {
+  return {
+    az: { locale: "az", title: "", content: "", meta_title: "", meta_description: "" },
+    ru: { locale: "ru", title: "", content: "", meta_title: "", meta_description: "" },
+    en: { locale: "en", title: "", content: "", meta_title: "", meta_description: "" },
+  };
+}
+
+function cloneTranslations(
+  source: Record<Locale, PageTranslation>,
+): Record<Locale, PageTranslation> {
+  return {
+    az: { ...source.az },
+    ru: { ...source.ru },
+    en: { ...source.en },
+  };
+}
+
+/** Normalize TipTap's empty-document markup ("<p></p>") to an empty string. */
+export function normalizeEditorHtml(html: string): string {
+  const trimmed = html.trim();
+  if (!trimmed) return "";
+  const stripped = trimmed.replace(/<p>(?:\s|<br\s*\/?>)*<\/p>/gi, "").trim();
+  return stripped.length === 0 ? "" : html;
+}
+
+export function isTranslationEmpty(tr: PageTranslation): boolean {
+  return (
+    !tr.title.trim() &&
+    normalizeEditorHtml(tr.content) === "" &&
+    !tr.meta_title.trim() &&
+    !tr.meta_description.trim()
+  );
+}
+
+export function isTranslationDirty(
+  current: PageTranslation,
+  initial: PageTranslation,
+): boolean {
+  return (
+    current.title !== initial.title ||
+    normalizeEditorHtml(current.content) !== normalizeEditorHtml(initial.content) ||
+    current.meta_title !== initial.meta_title ||
+    current.meta_description !== initial.meta_description
+  );
+}
+
+/** Return every locale that changed since load and is not completely empty. */
+export function getLocalesToSave(
+  current: Record<Locale, PageTranslation>,
+  initial: Record<Locale, PageTranslation>,
+): Locale[] {
+  return LOCALES.filter(
+    (locale) =>
+      isTranslationDirty(current[locale], initial[locale]) &&
+      !isTranslationEmpty(current[locale]),
+  );
+}
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function PageEditorPage({ pageId }: { pageId: string }) {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [, navigate] = useLocation();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [page, setPage] = useState<PageData | null>(null);
   const [activeLocale, setActiveLocale] = useState<Locale>("az");
 
   // Per-locale translation state
-  const [translations, setTranslations] = useState<Record<Locale, PageTranslation>>({
-    az: { locale: "az", title: "", content: "", meta_title: "", meta_description: "" },
-    ru: { locale: "ru", title: "", content: "", meta_title: "", meta_description: "" },
-    en: { locale: "en", title: "", content: "", meta_title: "", meta_description: "" },
-  });
+  const [translations, setTranslations] = useState<Record<Locale, PageTranslation>>(
+    createEmptyTranslations,
+  );
+  const initialTranslationsRef = useRef<Record<Locale, PageTranslation>>(
+    createEmptyTranslations(),
+  );
+  const translationsRef = useRef<Record<Locale, PageTranslation>>(translations);
+  translationsRef.current = translations;
+  const activeLocaleRef = useRef<Locale>(activeLocale);
+  activeLocaleRef.current = activeLocale;
+  const editorHydratedRef = useRef(false);
 
   // Page-level metadata
   const [showInHeader, setShowInHeader] = useState(false);
@@ -105,148 +173,181 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
       },
     },
   });
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
 
   // ─── Load page data ───────────────────────────────────────────────────────
 
   const loadPage = useCallback(async () => {
+    editorHydratedRef.current = false;
+
     if (pageId === "new") {
+      const empty = createEmptyTranslations();
+      initialTranslationsRef.current = cloneTranslations(empty);
+      translationsRef.current = empty;
+      setTranslations(empty);
+      setPage(null);
+      setLoadError(null);
       setLoading(false);
       return;
     }
 
+    setLoading(true);
+    setLoadError(null);
+
     try {
-      // Fetch page with translations (admin endpoint returns full translations)
-      const data = await adminJson(apiUrl(`/admin/pages`));
-      const found = (data ?? []).find((p: PageData) => p.id === pageId);
-      if (!found) {
-        toast({ title: "Error", description: "Page not found", variant: "destructive" });
-        navigate("/admin/pages");
+      // Single admin request returns the page (draft or published) with all full translations
+      const found = (await adminJson(apiUrl(`/admin/pages/${pageId}`))) as PageData | null;
+      if (!found || !found.id) {
+        setPage(null);
+        setLoadError(tRef.current("Admin.PageEditor.notFound"));
         return;
       }
+
+      const translationMap = createEmptyTranslations();
+      for (const tr of found.page_translations ?? []) {
+        const locale = tr.locale as Locale;
+        if (LOCALES.includes(locale)) {
+          translationMap[locale] = {
+            id: tr.id,
+            locale,
+            title: tr.title ?? "",
+            content: tr.content ?? "",
+            meta_title: tr.meta_title ?? "",
+            meta_description: tr.meta_description ?? "",
+          };
+        }
+      }
+
+      initialTranslationsRef.current = cloneTranslations(translationMap);
+      translationsRef.current = translationMap;
       setPage(found);
       setShowInHeader(found.show_in_header);
       setShowInFooter(found.show_in_footer);
       setSlug(found.slug);
-
-      // Load full translations for each locale
-      const translationMap: Record<Locale, PageTranslation> = {
-        az: { locale: "az", title: "", content: "", meta_title: "", meta_description: "" },
-        ru: { locale: "ru", title: "", content: "", meta_title: "", meta_description: "" },
-        en: { locale: "en", title: "", content: "", meta_title: "", meta_description: "" },
-      };
-
-      // Fetch detailed translation content for each existing locale
-      for (const t of found.page_translations ?? []) {
-        const locale = t.locale as Locale;
-        if (LOCALES.includes(locale)) {
-          // Fetch complete translation with content
-          try {
-            const fullPage = await adminJson(
-              apiUrl(`/pages/${found.slug}?locale=${locale}`)
-            );
-            if (fullPage?.translation) {
-              translationMap[locale] = {
-                locale,
-                title: fullPage.translation.title ?? "",
-                content: fullPage.translation.content ?? "",
-                meta_title: fullPage.translation.meta_title ?? "",
-                meta_description: fullPage.translation.meta_description ?? "",
-              };
-            }
-          } catch {
-            // If fetching this locale fails, use whatever we have from the list
-            translationMap[locale] = {
-              locale,
-              title: t.title ?? "",
-              content: "",
-              meta_title: "",
-              meta_description: "",
-            };
-          }
-        }
-      }
-
       setTranslations(translationMap);
-
-      // Set editor content to the active locale's content
-      if (editor) {
-        editor.commands.setContent(translationMap["az"].content || "");
+      if (editorRef.current) {
+        editorRef.current.commands.setContent(
+          translationMap[activeLocaleRef.current].content || "",
+        );
+        editorHydratedRef.current = true;
       }
-    } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : tRef.current("Admin.Common.error");
+      setPage(null);
+      setLoadError(msg);
+      toast({ title: tRef.current("Admin.Common.error"), description: msg, variant: "destructive" });
     } finally {
       setLoading(false);
     }
-  }, [pageId, navigate, editor]);
+  }, [pageId]);
 
   useEffect(() => {
     loadPage();
   }, [loadPage]);
 
+  // Hydrate TipTap content once data is loaded and the editor instance is ready.
+  useEffect(() => {
+    if (!editor || loading || loadError || editorHydratedRef.current) return;
+    if (isNew || page) {
+      editor.commands.setContent(translationsRef.current[activeLocaleRef.current].content || "");
+      editorHydratedRef.current = true;
+    }
+  }, [editor, loading, loadError, isNew, page]);
+
   // ─── Sync editor content on locale tab change ─────────────────────────────
 
   const switchLocale = useCallback(
     (newLocale: Locale) => {
-      if (!editor) return;
+      if (newLocale === activeLocale) return;
 
-      // Save current editor content to the current locale
-      const currentContent = editor.getHTML();
-      setTranslations((prev) => ({
-        ...prev,
-        [activeLocale]: { ...prev[activeLocale], content: currentContent },
-      }));
+      const currentContent = editor
+        ? editor.getHTML()
+        : translationsRef.current[activeLocale].content;
+      const nextTranslations: Record<Locale, PageTranslation> = {
+        ...translationsRef.current,
+        [activeLocale]: {
+          ...translationsRef.current[activeLocale],
+          content: currentContent,
+        },
+      };
 
-      // Switch to new locale and load its content
+      translationsRef.current = nextTranslations;
+      setTranslations(nextTranslations);
       setActiveLocale(newLocale);
-      setTranslations((prev) => {
-        const newContent = prev[newLocale].content;
-        editor.commands.setContent(newContent || "");
-        return prev;
-      });
+
+      if (editor) {
+        editor.commands.setContent(nextTranslations[newLocale].content || "");
+      }
     },
-    [editor, activeLocale]
+    [editor, activeLocale],
   );
 
   // ─── Save handler ─────────────────────────────────────────────────────────
 
   const handleSave = async () => {
+    if (loadError || (!isNew && !page)) return;
+
     // Clear previous validation errors
     setValidationErrors({});
 
     // Capture the current editor content into translation state
-    const currentContent = editor?.getHTML() ?? "";
-    const currentTranslations = {
-      ...translations,
-      [activeLocale]: { ...translations[activeLocale], content: currentContent },
+    const currentContent = editor
+      ? editor.getHTML()
+      : translationsRef.current[activeLocale].content;
+    const currentTranslations: Record<Locale, PageTranslation> = {
+      ...translationsRef.current,
+      [activeLocale]: { ...translationsRef.current[activeLocale], content: currentContent },
     };
+    translationsRef.current = currentTranslations;
     setTranslations(currentTranslations);
+
+    const localesToSave = getLocalesToSave(
+      currentTranslations,
+      initialTranslationsRef.current,
+    );
 
     // ─── Validation (before setting saving state) ───────────────────────
     const errors: { slug?: string; title?: string } = {};
+    let resolvedSlug = slug.trim();
 
     if (isNew) {
       // Auto-generate slug from title if still empty
-      let trimmedSlug = slug.trim();
-      if (!trimmedSlug && currentTranslations.az.title) {
-        trimmedSlug = generateSlug(currentTranslations.az.title);
-        setSlug(trimmedSlug);
-      }
-      if (!trimmedSlug && currentTranslations[activeLocale].title) {
-        trimmedSlug = generateSlug(currentTranslations[activeLocale].title);
-        setSlug(trimmedSlug);
+      if (!resolvedSlug) {
+        const candidateTitle =
+          currentTranslations.az.title.trim() ||
+          currentTranslations[activeLocale].title.trim() ||
+          LOCALES.map((l) => currentTranslations[l].title.trim()).find(Boolean) ||
+          "";
+        if (candidateTitle) {
+          resolvedSlug = generateSlug(candidateTitle);
+          setSlug(resolvedSlug);
+        }
       }
 
-      if (!trimmedSlug) {
+      if (!resolvedSlug) {
         errors.slug = t("Admin.PageEditor.slugRequired");
-      } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmedSlug)) {
+      } else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(resolvedSlug)) {
         errors.slug = t("Admin.PageEditor.slugInvalid");
+      }
+
+      if (localesToSave.length === 0) {
+        errors.title = t("Admin.PageEditor.titleRequired");
       }
     }
 
-    // Title is required for the active locale
-    const activeTitle = currentTranslations[activeLocale].title.trim();
-    if (!activeTitle) {
+    // Every edited non-empty locale must have a title (backend rejects empty title)
+    const localeMissingTitle = localesToSave.find(
+      (loc) => !currentTranslations[loc].title.trim(),
+    );
+    if (localeMissingTitle) {
       errors.title = t("Admin.PageEditor.titleRequired");
+      if (localeMissingTitle !== activeLocale) {
+        setActiveLocale(localeMissingTitle);
+        if (editor) {
+          editor.commands.setContent(currentTranslations[localeMissingTitle].content || "");
+        }
+      }
     }
 
     if (Object.keys(errors).length > 0) {
@@ -267,17 +368,15 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
       let targetPageId = page?.id;
 
       if (isNew) {
-        const trimmedSlug = slug.trim();
-
-        const created = await adminJson(apiUrl("/admin/pages"), {
+        const created = (await adminJson(apiUrl("/admin/pages"), {
           method: "POST",
           body: JSON.stringify({
-            slug: trimmedSlug,
+            slug: resolvedSlug,
             published: false,
             show_in_header: showInHeader,
             show_in_footer: showInFooter,
           }),
-        });
+        })) as PageData;
         targetPageId = created.id;
         setPage(created);
       } else {
@@ -291,26 +390,42 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
         });
       }
 
-      // Save the active locale's translation
-      const tr = currentTranslations[activeLocale];
-      await adminJson(apiUrl(`/admin/pages/${targetPageId}/translations/${activeLocale}`), {
-        method: "PUT",
-        body: JSON.stringify({
-          title: tr.title || "Untitled",
-          content: tr.content,
-          meta_title: tr.meta_title || null,
-          meta_description: tr.meta_description || null,
-        }),
-      });
+      // Persist every edited non-empty locale translation
+      for (const locale of localesToSave) {
+        const tr = currentTranslations[locale];
+        await adminJson(apiUrl(`/admin/pages/${targetPageId}/translations/${locale}`), {
+          method: "PUT",
+          body: JSON.stringify({
+            title: tr.title.trim(),
+            content: normalizeEditorHtml(tr.content),
+            meta_title: tr.meta_title.trim() || null,
+            meta_description: tr.meta_description.trim() || null,
+          }),
+        });
+      }
 
-      toast({ title: t("Admin.PageEditor.saved"), description: t("Admin.PageEditor.savedDescription").replace("{locale}", LOCALE_LABELS[activeLocale]) });
+      initialTranslationsRef.current = cloneTranslations(currentTranslations);
+
+      const savedLabel = (localesToSave.length > 0 ? localesToSave : [activeLocale])
+        .map((l) => LOCALE_LABELS[l])
+        .join(", ");
+
+      toast({
+        title: t("Admin.PageEditor.saved"),
+        description: t("Admin.PageEditor.savedDescription").replace("{locale}", savedLabel),
+      });
 
       // After creating a new page, navigate to its edit URL
       if (isNew && targetPageId) {
         navigate(`/admin/pages/${targetPageId}/edit`);
       }
-    } catch (err: any) {
-      toast({ title: t("Admin.PageEditor.validationFailed"), description: err.message, variant: "destructive" });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : t("Admin.Common.error");
+      toast({
+        title: t("Admin.PageEditor.validationFailed"),
+        description: msg,
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }
@@ -319,18 +434,42 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
   // ─── Field helpers ────────────────────────────────────────────────────────
 
   const updateField = (field: keyof PageTranslation, value: string) => {
-    setTranslations((prev) => ({
-      ...prev,
-      [activeLocale]: { ...prev[activeLocale], [field]: value },
-    }));
+    setTranslations((prev) => {
+      const next: Record<Locale, PageTranslation> = {
+        ...prev,
+        [activeLocale]: { ...prev[activeLocale], [field]: value },
+      };
+      translationsRef.current = next;
+      return next;
+    });
   };
 
-  // ─── Loading state ────────────────────────────────────────────────────────
+  // ─── Loading & error states ───────────────────────────────────────────────
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
         <Loader2 className="animate-spin text-muted-foreground" size={24} />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="text-center py-20 space-y-3 text-muted-foreground">
+        <p className="text-destructive font-medium">{loadError}</p>
+        <div className="flex items-center justify-center gap-4">
+          <button
+            type="button"
+            onClick={loadPage}
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+          <Link href="/admin/pages" className="text-primary underline text-sm">
+            {t("Admin.PageEditor.backToPages")}
+          </Link>
+        </div>
       </div>
     );
   }
@@ -363,7 +502,9 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
           </Link>
           <div>
             <h1 className="text-2xl font-bold">
-              {page ? t("Admin.PageEditor.editPage").replace("{slug}", page.slug) : t("Admin.PageEditor.newPage")}
+              {page
+                ? t("Admin.PageEditor.editPage").replace("{slug}", page.slug)
+                : t("Admin.PageEditor.newPage")}
             </h1>
             {page?.is_system && (
               <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-600 border border-blue-500/20 mt-1">
@@ -373,6 +514,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
           </div>
         </div>
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving}
           className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
@@ -385,10 +527,15 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
       {/* Slug (new pages only) */}
       {isNew && (
         <div className="bg-card border border-border rounded-xl p-5">
-          <h2 className="font-semibold text-sm mb-3 text-muted-foreground uppercase tracking-wide">
+          <label
+            htmlFor="page-slug"
+            className="block font-semibold text-sm mb-3 text-muted-foreground uppercase tracking-wide"
+          >
             {t("Admin.PageEditor.pageSlug")}
-          </h2>
+          </label>
           <input
+            id="page-slug"
+            name="slug"
             type="text"
             value={slug}
             onChange={(e) => {
@@ -397,6 +544,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
               setValidationErrors((prev) => ({ ...prev, slug: undefined }));
             }}
             placeholder={t("Admin.PageEditor.slugPlaceholder")}
+            aria-invalid={validationErrors.slug ? "true" : undefined}
             className={`w-full px-3 py-2 rounded-lg border bg-background text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring ${
               validationErrors.slug ? "border-destructive" : "border-border"
             }`}
@@ -432,10 +580,13 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
 
       {/* Locale Tabs */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="flex border-b border-border">
+        <div className="flex border-b border-border" role="tablist">
           {LOCALES.map((locale) => (
             <button
               key={locale}
+              type="button"
+              role="tab"
+              aria-selected={activeLocale === locale}
               onClick={() => switchLocale(locale)}
               className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
                 activeLocale === locale
@@ -451,8 +602,12 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
         <div className="p-5 space-y-4">
           {/* Title field */}
           <div className="space-y-1">
-            <label className="block text-sm font-medium">{t("Admin.PageEditor.title")}</label>
+            <label htmlFor="page-title" className="block text-sm font-medium">
+              {t("Admin.PageEditor.title")}
+            </label>
             <input
+              id="page-title"
+              name="title"
               type="text"
               value={currentTranslation.title}
               onChange={(e) => {
@@ -466,6 +621,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
               }}
               maxLength={200}
               placeholder={t("Admin.PageEditor.titlePlaceholder")}
+              aria-invalid={validationErrors.title ? "true" : undefined}
               className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
                 validationErrors.title ? "border-destructive" : "border-border"
               }`}
@@ -493,8 +649,12 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
         </h2>
 
         <div className="space-y-1">
-          <label className="block text-sm font-medium">{t("Admin.PageEditor.metaTitle")}</label>
+          <label htmlFor="page-meta-title" className="block text-sm font-medium">
+            {t("Admin.PageEditor.metaTitle")}
+          </label>
           <input
+            id="page-meta-title"
+            name="meta_title"
             type="text"
             value={currentTranslation.meta_title}
             onChange={(e) => updateField("meta_title", e.target.value)}
@@ -508,8 +668,12 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
         </div>
 
         <div className="space-y-1">
-          <label className="block text-sm font-medium">{t("Admin.PageEditor.metaDescription")}</label>
+          <label htmlFor="page-meta-description" className="block text-sm font-medium">
+            {t("Admin.PageEditor.metaDescription")}
+          </label>
           <textarea
+            id="page-meta-description"
+            name="meta_description"
             value={currentTranslation.meta_description}
             onChange={(e) => updateField("meta_description", e.target.value)}
             maxLength={500}
