@@ -4,11 +4,9 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-3 files. The subject column is the file's own first sentence, so a
+1 file. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
-| [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |
-| [`shared-multi-tenancy-t1.md`](shared-multi-tenancy-t1.md) | Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill) | Spec: `docs/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`. | 7 KB |

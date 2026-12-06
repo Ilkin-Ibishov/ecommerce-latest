@@ -17,7 +17,8 @@
     "audit:invariants": "node scripts/audit/check-invariants.mjs",
     "audit:invariants:strict": "node scripts/audit/check-invariants.mjs --strict",
     "docs:index": "node scripts/docs/build-index.mjs",
-    "docs:index:check": "node scripts/docs/build-index.mjs --check"
+    "docs:index:check": "node scripts/docs/build-index.mjs --check",
+    "docs:size": "node scripts/docs/check-size.mjs"
   },
   "private": true,
   "devDependencies": {
