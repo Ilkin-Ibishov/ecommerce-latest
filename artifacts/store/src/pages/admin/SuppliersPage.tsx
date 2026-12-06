@@ -12,7 +12,8 @@ export default function SuppliersPage() {
   const { confirm, dialogProps } = useConfirm();
   const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [modalOpen, setModalOpen] = useState(false);
@@ -21,12 +22,12 @@ export default function SuppliersPage() {
   const fetchSuppliers = useCallback(async () => {
     try {
       setLoading(true);
-      setErrorMsg(null);
+      setLoadError(null);
       const data = await adminJson<SupplierItem[]>(apiUrl("/admin/suppliers"));
       setSuppliers(Array.isArray(data) ? data : []);
     } catch (err: unknown) {
       setSuppliers([]);
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load suppliers");
+      setLoadError(err instanceof Error ? err.message : "Failed to load suppliers");
     } finally {
       setLoading(false);
     }
@@ -43,11 +44,11 @@ export default function SuppliersPage() {
       destructive: true,
       onConfirm: async () => {
         try {
-          setErrorMsg(null);
+          setActionError(null);
           await adminJson<{ success: boolean }>(apiUrl(`/admin/suppliers/${supplier.id}`), { method: "DELETE" });
           fetchSuppliers();
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
         }
       },
     });
@@ -89,9 +90,9 @@ export default function SuppliersPage() {
         </button>
       </div>
 
-      {errorMsg && (
+      {actionError && (
         <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
-          {errorMsg}
+          {actionError}
         </div>
       )}
 
@@ -129,6 +130,24 @@ export default function SuppliersPage() {
 
       {loading ? (
         <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
+            <p className="text-xs opacity-90">{loadError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchSuppliers()}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-12 border border-dashed border-border rounded-xl text-sm text-muted-foreground">
           {t("Admin.Suppliers.empty")}

@@ -84,13 +84,6 @@ export default function ReorderPage() {
         </button>
       </div>
 
-      {error && (
-        <div className="bg-destructive/10 border border-destructive/20 text-destructive text-sm p-4 rounded-xl flex items-center gap-2">
-          <AlertCircle size={16} />
-          <span>{error}</span>
-        </div>
-      )}
-
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
@@ -99,6 +92,24 @@ export default function ReorderPage() {
               <div className="h-24 bg-muted/50 animate-pulse rounded" />
             </div>
           ))}
+        </div>
+      ) : error ? (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="bg-destructive/10 border border-destructive/20 text-destructive text-sm p-4 rounded-xl flex items-center justify-between gap-4 flex-wrap"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} />
+            <span>{error}</span>
+          </div>
+          <button
+            type="button"
+            onClick={loadData}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Common.retry")}
+          </button>
         </div>
       ) : groups.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground text-sm">
