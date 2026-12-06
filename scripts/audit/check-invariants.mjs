@@ -1058,7 +1058,7 @@ checks.push(
   },
   {
     id: 'role-written-only-by-users-route',
-    why: 'Role mutations must go through set_user_role so audit_log records the actor and old role, and trg_users_keep_one_admin enforces that at least one admin remains. No file in the API may write role to users directly, and set_user_role may only be called by the admin users route and the first-run bootstrap route.',
+    why: 'Role mutations must go through set_user_role so audit_log records the actor and old role, and trg_users_keep_one_admin enforces that at least one admin remains. No file in the API may write role to users directly, and set_user_role may only be called by the admin users route, the first-run bootstrap route and the store provisioning owner step.',
     run: (files) => {
       const hits = [];
       const setRolePat = /\bset_user_role\b/;
@@ -1069,7 +1069,8 @@ checks.push(
         if (!r.startsWith('artifacts/api-server/src/')) continue;
 
         const mayCallSetRole = r === 'artifacts/api-server/src/routes/admin/users.ts'
-          || r === 'artifacts/api-server/src/routes/bootstrap.ts'; // first admin: the role still goes through set_user_role
+          || r === 'artifacts/api-server/src/routes/bootstrap.ts' // first admin: the role still goes through set_user_role
+          || r === 'artifacts/api-server/src/lib/platform/provision-steps.ts'; // first admin of a newly provisioned store
         if (!mayCallSetRole) {
           text.split('\n').forEach((line, i) => {
             if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
