@@ -4,17 +4,12 @@ import {
   useEffect,
   useReducer,
   useCallback,
+  useState,
   type ReactNode,
 } from "react";
+import { isValidCartItem, partitionCartItems, type CartItem } from "./validation";
 
-export interface CartItem {
-  product_id: string;
-  slug: string;
-  title: string;
-  price: number;
-  image: string | null;
-  quantity: number;
-}
+export type { CartItem };
 
 interface CartState {
   items: CartItem[];
@@ -47,7 +42,7 @@ function cartReducer(state: CartState, action: CartAction): CartState {
           ...state,
           items: state.items.map((i) =>
             i.product_id === action.item.product_id
-              ? { ...i, quantity: i.quantity + action.item.quantity }
+              ? { ...i, quantity: Math.min(99, i.quantity + action.item.quantity) }
               : i
           ),
         };
@@ -63,10 +58,13 @@ function cartReducer(state: CartState, action: CartAction): CartState {
       return {
         ...state,
         items: state.items.map((i) =>
-          i.product_id === action.product_id ? { ...i, quantity: action.quantity } : i
+          i.product_id === action.product_id ? { ...i, quantity: Math.min(99, Math.floor(action.quantity)) } : i
         ),
       };
     case "SET_PRICE":
+      if (!Number.isFinite(action.price) || action.price <= 0) {
+        return { ...state, items: state.items.filter((i) => i.product_id !== action.product_id) };
+      }
       return {
         ...state,
         items: state.items.map((i) =>
@@ -85,7 +83,9 @@ interface CartContextValue {
   sessionId: string;
   itemCount: number;
   subtotal: number;
-  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
+  removedOnLoadCount: number;
+  clearRemovedOnLoad: () => void;
+  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => boolean;
   removeItem: (product_id: string) => void;
   updateQty: (product_id: string, quantity: number) => void;
   setPrice: (product_id: string, price: number) => void;
@@ -99,25 +99,32 @@ const SESSION_KEY = "cart_session_id";
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(cartReducer, { items: [], sessionId: "" });
+  const [removedOnLoadCount, setRemovedOnLoadCount] = useState(0);
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
-      const raw: unknown[] = stored ? JSON.parse(stored) : [];
-      // Validate each item from localStorage to prevent tampered data
-      const items: CartItem[] = (Array.isArray(raw) ? raw : []).filter((item): item is CartItem => {
-        if (!item || typeof item !== "object") return false;
-        const i = item as Record<string, unknown>;
-        if (typeof i.product_id !== "string" || !i.product_id) return false;
-        if (typeof i.slug !== "string" || !i.slug) return false;
-        if (typeof i.title !== "string" || !i.title) return false;
-        if (typeof i.price !== "number" || i.price <= 0 || !isFinite(i.price)) return false;
-        if (typeof i.quantity !== "number" || i.quantity <= 0 || i.quantity > 99 || !Number.isInteger(i.quantity)) return false;
-        return true;
-      });
-      dispatch({ type: "SET", items });
+      if (stored) {
+        const raw: unknown = JSON.parse(stored);
+        if (Array.isArray(raw)) {
+          const { valid, removedCount } = partitionCartItems(raw);
+          dispatch({ type: "SET", items: valid });
+          if (removedCount > 0) {
+            setRemovedOnLoadCount(removedCount);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(valid));
+          }
+        } else {
+          dispatch({ type: "SET", items: [] });
+          localStorage.removeItem(STORAGE_KEY);
+          setRemovedOnLoadCount(1);
+        }
+      } else {
+        dispatch({ type: "SET", items: [] });
+      }
     } catch {
       dispatch({ type: "SET", items: [] });
+      localStorage.removeItem(STORAGE_KEY);
+      setRemovedOnLoadCount(1);
     }
 
     let sessionId = localStorage.getItem(SESSION_KEY);
@@ -134,8 +141,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [state.items]);
 
-  const addItem = useCallback((item: Omit<CartItem, "quantity">, quantity = 1) => {
-    dispatch({ type: "ADD", item: { ...item, quantity } });
+  const addItem = useCallback((item: Omit<CartItem, "quantity">, quantity = 1): boolean => {
+    const candidate = { ...item, quantity };
+    if (!isValidCartItem(candidate)) return false;
+    dispatch({ type: "ADD", item: candidate });
+    return true;
+  }, []);
+
+  const clearRemovedOnLoad = useCallback(() => {
+    setRemovedOnLoadCount(0);
   }, []);
 
   const removeItem = useCallback((product_id: string) => {
@@ -143,6 +157,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateQty = useCallback((product_id: string, quantity: number) => {
+    if (typeof quantity !== "number" || !Number.isFinite(quantity)) return;
     dispatch({ type: "UPDATE_QTY", product_id, quantity });
   }, []);
 
@@ -167,6 +182,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       sessionId: state.sessionId,
       itemCount,
       subtotal,
+      removedOnLoadCount,
+      clearRemovedOnLoad,
       addItem,
       removeItem,
       updateQty,

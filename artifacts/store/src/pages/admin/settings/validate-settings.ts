@@ -1,4 +1,5 @@
 import type { ColorPalette, SiteSettings } from "@/lib/settings/context";
+import { hslContrastRatio, MIN_CONTRAST_SAVE } from "@workspace/color-contrast";
 
 /**
  * Validation rules for the admin settings form.
@@ -34,9 +35,14 @@ export const FIELD_LIMITS: SettingsFieldLimits = {
 
 export type ValidationErrors = Record<string, string>;
 
+export interface ValidateSettingsOptions {
+  formatLowContrast?: (ratio: number) => string;
+}
+
 export function validateSettings(
   settings: SiteSettings,
   colorHexes?: Partial<Record<keyof ColorPalette, string>>,
+  options?: ValidateSettingsOptions,
 ): ValidationErrors {
   const errors: ValidationErrors = {};
 
@@ -45,6 +51,20 @@ export function validateSettings(
     for (const [key, hex] of Object.entries(colorHexes)) {
       if (typeof hex !== "string" || !HEX6_REGEX.test(hex)) {
         errors[`colors.${key}`] = "Enter a valid 6-digit hex color";
+      }
+    }
+  }
+
+  // ─── Text vs background contrast (>= 4.5:1) ───────────────────────────────
+  if (!errors["colors.text"] && !errors["colors.background"]) {
+    const textHsl = settings.colors?.text;
+    const bgHsl = settings.colors?.background;
+    if (textHsl && bgHsl) {
+      const ratio = hslContrastRatio(textHsl, bgHsl);
+      if (ratio !== null && ratio < MIN_CONTRAST_SAVE) {
+        errors["colors.text"] = options?.formatLowContrast
+          ? options.formatLowContrast(ratio)
+          : `Text and background contrast must be at least ${MIN_CONTRAST_SAVE}:1 (currently ${ratio.toFixed(2)}:1)`;
       }
     }
   }

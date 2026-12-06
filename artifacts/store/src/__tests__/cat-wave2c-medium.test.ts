@@ -127,7 +127,7 @@ describe("Wave 2C Medium CAT fixes", () => {
     fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelSlug"), { target: { value: "valid-slug" } });
     fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelTitle"), { target: { value: "Item" } });
     fireEvent.click(screen.getByRole("button", { name: "Admin.ProductForm.saveProduct" }));
-    expect((await screen.findAllByRole("alert")).some((el) => /greater than 0/i.test(el.textContent ?? ""))).toBe(true);
+    expect((await screen.findAllByRole("alert")).some((el) => (el.textContent ?? "").includes("Admin.ProductForm.invalidPrice"))).toBe(true);
     expect(mocks.adminJsonSpy).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelPrice"), { target: { value: "50" } });

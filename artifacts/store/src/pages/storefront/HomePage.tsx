@@ -140,9 +140,9 @@ export default function HomePage({ locale }: { locale: string }) {
     const supabase = createClient();
     async function load() {
       const [featRes, saleRes, dealRes, catRes] = await Promise.all([
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_featured", true).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_on_sale", true).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).order("sort_order").limit(1).maybeSingle(),
+        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_featured", true).gt("price", 0).order("sort_order").limit(8),
+        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_on_sale", true).gt("price", 0).order("sort_order").limit(8),
+        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).gt("price", 0).order("sort_order").limit(1).maybeSingle(),
         supabase.from("categories").select("*, category_translations(*)").is("parent_id", null).limit(12),
       ]);
       const allProductIds = [

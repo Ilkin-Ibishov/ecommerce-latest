@@ -13,6 +13,9 @@
       "path": "./lib/api-zod"
     },
     {
+      "path": "./lib/color-contrast"
+    },
+    {
       "path": "./lib/counter-pricing"
     },
     {

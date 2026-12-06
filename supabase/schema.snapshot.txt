@@ -1231,6 +1231,7 @@ $function$
 function | chk_counter_sale_payments_sum() | CREATE OR REPLACE FUNCTION public.chk_counter_sale_payments_sum()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_sale_id uuid;
@@ -1264,6 +1265,7 @@ $function$
 function | chk_counter_sales_has_payments() | CREATE OR REPLACE FUNCTION public.chk_counter_sales_has_payments()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_actual numeric(12,2);
@@ -1342,6 +1344,7 @@ function | counter_sale_json(p_id uuid) | CREATE OR REPLACE FUNCTION public.coun
  RETURNS jsonb
  LANGUAGE sql
  STABLE
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
   SELECT jsonb_build_object(
     'id', cs.id,
@@ -1443,6 +1446,7 @@ function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_line jsonb;
@@ -1522,6 +1526,7 @@ $function$
 function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | CREATE OR REPLACE FUNCTION public.decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid DEFAULT NULL::uuid, p_reference_id text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_variant_id uuid;
@@ -1546,6 +1551,7 @@ $function$
 function | enforce_role_immutability() | CREATE OR REPLACE FUNCTION public.enforce_role_immutability()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 begin
   if new.role is distinct from old.role then
@@ -1606,6 +1612,7 @@ $function$
 function | fn_update_search_text() | CREATE OR REPLACE FUNCTION public.fn_update_search_text()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_product_id uuid;
@@ -1640,6 +1647,7 @@ function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_pa
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_res public.reservations%ROWTYPE;
@@ -1877,6 +1885,7 @@ function | get_dead_stock_signals(p_days integer) | CREATE OR REPLACE FUNCTION p
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, on_hand numeric, days_since_last_sale integer, days_since_first_receipt integer, unit_cost numeric, capital_tied_up numeric)
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   RETURN QUERY
@@ -1958,6 +1967,7 @@ function | get_low_stock_signals(p_search text, p_status text) | CREATE OR REPLA
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, on_hand numeric, reserved_quantity numeric, available_quantity numeric, threshold numeric, status text)
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_global_threshold numeric;
@@ -2023,6 +2033,7 @@ function | get_margin_report(p_start_date timestamp with time zone, p_end_date t
  RETURNS TABLE(variant_id uuid, sku text, product_id uuid, product_title text, category_id uuid, category_name text, revenue numeric, cogs numeric, gross_margin numeric, margin_percent numeric, units_sold numeric, unpriced_units_out numeric)
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   RETURN QUERY
@@ -2186,6 +2197,7 @@ function | get_reorder_suggestions(p_window_days integer, p_target_days integer,
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, supplier_id uuid, supplier_name text, supplier_contact text, on_hand numeric, reserved_quantity numeric, available_quantity numeric, units_sold_window numeric, sales_count integer, velocity numeric, days_of_cover numeric, suggested_qty numeric, has_enough_data boolean)
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   RETURN QUERY
@@ -2324,6 +2336,7 @@ function | handle_new_user() | CREATE OR REPLACE FUNCTION public.handle_new_user
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 begin
   insert into public.users (id, phone, email, full_name, role)
@@ -2342,6 +2355,7 @@ $function$
 function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | CREATE OR REPLACE FUNCTION public.increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid DEFAULT NULL::uuid, p_reference_id text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_variant_id uuid;
@@ -2413,6 +2427,7 @@ function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user u
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_id uuid := (p_sale->>'id')::uuid;
@@ -2521,6 +2536,7 @@ function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | CREATE OR RE
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_receipt record;
@@ -2605,6 +2621,7 @@ function | post_pending_counter_sale(p_id uuid, p_session_user uuid) | CREATE OR
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_status text;
@@ -2659,6 +2676,7 @@ function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid) | CREATE OR REPL
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_st record;
@@ -2931,6 +2949,7 @@ function | rebuild_on_hand(p_variant_id uuid) | CREATE OR REPLACE FUNCTION publi
  RETURNS TABLE(variant_id uuid, previous_on_hand numeric, repaired_on_hand numeric, delta numeric)
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_cached_on_hand numeric(12,3);
@@ -2968,6 +2987,7 @@ function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with 
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_m record;
@@ -3273,6 +3293,7 @@ function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason te
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_receipt record;
@@ -3365,6 +3386,7 @@ function | search_products(query_text text, lang_code text) | CREATE OR REPLACE 
  RETURNS TABLE(id uuid, slug text, price numeric, title text, description text, rank real)
  LANGUAGE sql
  STABLE
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
   select
     p.id,
@@ -3626,6 +3648,7 @@ $function$
 function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | CREATE OR REPLACE FUNCTION public.set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid DEFAULT NULL::uuid, p_reason text DEFAULT 'manual_adjustment'::text, p_note text DEFAULT NULL::text)
  RETURNS numeric
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   RETURN set_variant_stock_safe(p_product_id, p_target_stock, p_actor_id, p_reason, p_note);
@@ -3635,6 +3658,7 @@ $function$
 function | set_updated_at() | CREATE OR REPLACE FUNCTION public.set_updated_at()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 begin
   new.updated_at = now();
@@ -3683,6 +3707,7 @@ $function$
 function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | CREATE OR REPLACE FUNCTION public.set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid DEFAULT NULL::uuid, p_reason text DEFAULT 'manual_adjustment'::text, p_note text DEFAULT NULL::text)
  RETURNS numeric
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_variant_id uuid;
@@ -3734,6 +3759,7 @@ $function$
 function | trg_apply_stock_movement() | CREATE OR REPLACE FUNCTION public.trg_apply_stock_movement()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_new_stock numeric(12,3);
@@ -3800,6 +3826,7 @@ function | trg_capture_stocktake_line_snapshot() | CREATE OR REPLACE FUNCTION pu
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_current_on_hand numeric(12,3);
@@ -3830,6 +3857,7 @@ $function$
 function | trg_counter_sale_payments_immutable() | CREATE OR REPLACE FUNCTION public.trg_counter_sale_payments_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   RAISE EXCEPTION 'counter_sale_payments is immutable: updates and deletes are forbidden' USING ERRCODE = '2BP01';
@@ -3930,6 +3958,7 @@ $function$
 function | trg_guard_staff_price_update() | CREATE OR REPLACE FUNCTION public.trg_guard_staff_price_update()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   IF NEW.price IS DISTINCT FROM OLD.price THEN
@@ -3944,6 +3973,7 @@ $function$
 function | trg_guard_stocktake_lines_track_stock() | CREATE OR REPLACE FUNCTION public.trg_guard_stocktake_lines_track_stock()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_track_stock boolean;
@@ -3980,6 +4010,7 @@ $function$
 function | trg_guard_track_stock_change() | CREATE OR REPLACE FUNCTION public.trg_guard_track_stock_change()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   IF OLD.track_stock = true AND NEW.track_stock = false THEN
@@ -4024,6 +4055,7 @@ $function$
 function | trg_guard_variant_on_hand_update() | CREATE OR REPLACE FUNCTION public.trg_guard_variant_on_hand_update()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   IF NEW.on_hand IS DISTINCT FROM OLD.on_hand 
@@ -4039,6 +4071,7 @@ $function$
 function | trg_guard_variant_uom_immutable() | CREATE OR REPLACE FUNCTION public.trg_guard_variant_uom_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   IF NEW.unit_of_measure IS DISTINCT FROM OLD.unit_of_measure THEN
@@ -4054,6 +4087,7 @@ $function$
 function | trg_stock_movements_immutable() | CREATE OR REPLACE FUNCTION public.trg_stock_movements_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   RAISE EXCEPTION 'stock_movements is append-only: updates and deletes are forbidden' USING ERRCODE = '2BP01';
@@ -4063,6 +4097,7 @@ $function$
 function | update_product_search_vector() | CREATE OR REPLACE FUNCTION public.update_product_search_vector()
  RETURNS trigger
  LANGUAGE plpgsql
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 begin
   update public.products p
@@ -4122,6 +4157,7 @@ function | verify_stock_integrity() | CREATE OR REPLACE FUNCTION public.verify_s
  RETURNS TABLE(variant_id uuid, sku text, check_name text, expected_value numeric, actual_value numeric, diff numeric, details text)
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
   RETURN QUERY
@@ -4221,6 +4257,7 @@ function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | CR
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
   v_status text;
@@ -4304,7 +4341,7 @@ grant function | get_low_stock_signals(p_search text, p_status text) | postgres:
 grant function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
-grant function | handle_new_user() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | handle_new_user() | postgres:EXECUTE, service_role:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
@@ -4328,7 +4365,7 @@ grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgre
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | trg_capture_stocktake_line_snapshot() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE

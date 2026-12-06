@@ -72,11 +72,13 @@ export function OrderCard({ order, locale }: { order: any; locale: string }) {
   const handleReorder = (e: React.MouseEvent) => {
     e.stopPropagation();
     for (const item of order.order_items ?? []) {
+      const price = Number(item.product_price_snapshot);
+      if (!Number.isFinite(price) || price <= 0) continue;
       addItem({
         product_id: item.product_id ?? item.id,
         slug: item.product_id ?? "",
         title: item.product_title_snapshot,
-        price: Number(item.product_price_snapshot),
+        price,
         image: null,
       }, item.quantity);
     }

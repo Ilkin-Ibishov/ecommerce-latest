@@ -94,6 +94,20 @@ describe("validateColors", () => {
     expect(errors).not.toBeNull();
     expect(errors!["colors.primary"]).toBeDefined();
   });
+
+  it("rejects text vs background contrast below 4.5:1", () => {
+    const lowContrast = { ...validColors, background: "0 0% 100%", text: "0 0% 50%" }; // ~3.95:1
+    const errors = validateColors(lowContrast);
+    expect(errors).not.toBeNull();
+    expect(errors!["colors.text"]).toMatch(/4\.5:1/);
+  });
+
+  it("accepts text vs background contrast >= 4.5:1", () => {
+    const okContrast = { ...validColors, background: "0 0% 100%", text: "0 0% 45%" }; // ~4.77:1
+    expect(validateColors(okContrast)).toBeNull();
+    const inverted = { ...validColors, background: "0 0% 0%", text: "0 0% 100%" }; // 21:1
+    expect(validateColors(inverted)).toBeNull();
+  });
 });
 
 describe("validateFonts", () => {

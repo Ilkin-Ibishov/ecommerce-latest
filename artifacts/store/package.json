@@ -59,6 +59,7 @@
   "dependencies": {
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.4",
+    "@workspace/color-contrast": "workspace:*",
     "@workspace/counter-pricing": "workspace:*",
     "@workspace/order-pricing": "workspace:*",
     "bcryptjs": "^3.0.3",

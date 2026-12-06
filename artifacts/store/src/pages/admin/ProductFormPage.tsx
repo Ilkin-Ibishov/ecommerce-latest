@@ -20,7 +20,6 @@ const FORM_COPY = {
     openingStock: "Opening stock",
     stockManagedInInventory: "Read-only (variants total). Manage in Inventory",
     invalidSlug: "Slug must contain only lowercase letters, numbers, and hyphens.",
-    invalidPrice: "Price must be greater than 0.",
     invalidOriginalPrice: "Original price must be greater than the current price.",
     originalPriceRequiredOnSale: "Original price is required and must exceed the sale price.",
     duplicateSlug: "This slug is already in use.",
@@ -31,7 +30,6 @@ const FORM_COPY = {
     openingStock: "İlkin stok",
     stockManagedInInventory: "Yalnız oxumaq üçün (variantların cəmi). İnventarda idarə edin",
     invalidSlug: "Slug yalnız kiçik hərflər, rəqəmlər və defisdən ibarət olmalıdır.",
-    invalidPrice: "Qiymət 0-dan böyük olmalıdır.",
     invalidOriginalPrice: "Əvvəlki qiymət cari qiymətdən böyük olmalıdır.",
     originalPriceRequiredOnSale: "Endirimdə olan məhsul üçün əvvəlki qiymət tələb olunur.",
     duplicateSlug: "Bu slug artıq istifadə olunur.",
@@ -42,7 +40,6 @@ const FORM_COPY = {
     openingStock: "Начальный остаток",
     stockManagedInInventory: "Только чтение (сумма вариантов). Управляйте на складе",
     invalidSlug: "Slug должен содержать только строчные буквы, цифры и дефисы.",
-    invalidPrice: "Цена должна быть больше 0.",
     invalidOriginalPrice: "Старая цена должна быть больше текущей цены.",
     originalPriceRequiredOnSale: "Для товара по акции требуется указать старую цену.",
     duplicateSlug: "Этот slug уже используется.",
@@ -210,12 +207,13 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       nextErrors.slug = copy.invalidSlug;
     }
     if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0 || parsedPrice > 9999999) {
-      nextErrors.price = copy.invalidPrice;
+      nextErrors.price = t("Admin.ProductForm.invalidPrice");
     }
     if (hasOrig) {
       if (
         parsedOrig === null ||
         !Number.isFinite(parsedOrig) ||
+        parsedOrig <= 0 ||
         parsedOrig > 9999999 ||
         (!nextErrors.price && parsedOrig <= parsedPrice)
       ) {
@@ -329,7 +327,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         <div className="grid grid-cols-2 gap-4">
           <F id={`${formIdPrefix}-sku`} label={t("Admin.ProductForm.labelSku")} value={sku} onChange={(v) => { setSku(v); setFieldErrors((fe) => ({ ...fe, sku: undefined })); }} placeholder={t("Admin.ProductForm.placeholderSku")} error={fieldErrors.sku} />
           <F id={`${formIdPrefix}-slug`} label={t("Admin.ProductForm.labelSlug")} value={slug} onChange={(v) => { setSlug(v); setFieldErrors((fe) => ({ ...fe, slug: undefined })); }} placeholder={t("Admin.ProductForm.placeholderSlug")} error={fieldErrors.slug} />
-          <DecimalField id={`${formIdPrefix}-price`} label={t("Admin.ProductForm.labelPrice")} value={priceInput} onChange={(v) => { setPriceInput(v); setFieldErrors((fe) => ({ ...fe, price: undefined })); }} error={fieldErrors.price} />
+          <DecimalField id={`${formIdPrefix}-price`} label={t("Admin.ProductForm.labelPrice")} value={priceInput} onChange={(v) => { setPriceInput(v); setFieldErrors((fe) => ({ ...fe, price: undefined })); }} error={fieldErrors.price} min={0.01} required />
           <DecimalField id={`${formIdPrefix}-originalPrice`} label={t("Admin.ProductForm.labelOriginalPrice")} value={originalPriceInput} onChange={(v) => { setOriginalPriceInput(v); setFieldErrors((fe) => ({ ...fe, originalPrice: undefined })); }} placeholder={t("Admin.ProductForm.placeholderOriginalPrice")} error={fieldErrors.originalPrice} />
           <div>
             <F
@@ -526,8 +524,8 @@ function F({ id, label, value, onChange, placeholder, error, list }: {
   );
 }
 
-function DecimalField({ id, label, value, onChange, placeholder, error }: {
-  id?: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; error?: string;
+function DecimalField({ id, label, value, onChange, placeholder, error, min = 0, required = false }: {
+  id?: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; error?: string; min?: number; required?: boolean;
 }) {
   const autoId = useId();
   const inputId = id ?? autoId;
@@ -538,8 +536,9 @@ function DecimalField({ id, label, value, onChange, placeholder, error }: {
       <input
         id={inputId}
         type="number"
-        min={0}
+        min={min}
         step={0.01}
+        required={required}
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}

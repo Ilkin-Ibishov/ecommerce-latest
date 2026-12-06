@@ -53,20 +53,23 @@ export default function SearchPage({ locale }: { locale: string }) {
             .ilike("title", `%${q}%`)
             .limit(50)
             .then(({ data: fallbackData }: any) => {
-              const mapped = (fallbackData ?? []).map((pt: any) => ({
-                id: pt.products?.id,
-                slug: pt.products?.slug,
-                price: pt.products?.price,
-                title: pt.title,
-                description: pt.description,
-                image: pt.products?.product_images?.[0]?.url ?? null,
-              }));
+              const mapped = (fallbackData ?? [])
+                .map((pt: any) => ({
+                  id: pt.products?.id,
+                  slug: pt.products?.slug,
+                  price: pt.products?.price,
+                  title: pt.title,
+                  description: pt.description,
+                  image: pt.products?.product_images?.[0]?.url ?? null,
+                }))
+                .filter((p: SearchResult) => Number.isFinite(Number(p.price)) && Number(p.price) > 0);
               setResults(mapped);
               setLoading(false);
             });
         }
         // FTS RPC returns { id, title, description, price, slug, rank }
-        const slugs = (data ?? []).map((r: any) => r.slug);
+        const validRows = (data ?? []).filter((r: any) => Number.isFinite(Number(r.price)) && Number(r.price) > 0);
+        const slugs = validRows.map((r: any) => r.slug);
         if (!slugs.length) { setResults([]); setLoading(false); return; }
         return (supabase as any)
           .from("products")
@@ -77,7 +80,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               p.slug,
               p.product_images?.sort((a: any, b: any) => a.sort_order - b.sort_order)?.[0]?.url ?? null,
             ]));
-            const enriched = (data ?? []).map((r: any) => ({
+            const enriched = validRows.map((r: any) => ({
               ...r,
               image: imgMap.get(r.slug) ?? null,
             }));
