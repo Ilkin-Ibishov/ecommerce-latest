@@ -1,6 +1,6 @@
 # SHL-015: Shell, dashboard and shared admin components show hardcoded English, raw enum names and browser-locale dates
 
-Status: open
+Status: fixed
 Severity: low
 Type: i18n
 Area: Dashboard, KpiCard, date presets, AdminLayout, AdminSetupPage, shared components
@@ -43,3 +43,8 @@ reuse `Admin.Orders.status*`; pass `locale` from `useI18n()` to `getTranslatedFi
 ## Acceptance
 - Switching the admin locale to `ru` leaves no English text on `/admin`.
 - `i18n-consistency` test passes with the new keys.
+
+## Resolution
+Dashboard (range labels via `labelKey`, status labels, tooltip, KPI "vs prior"), AdminLayout store-name fallback and AdminSetupPage (own `I18nProvider` from `getStoredLocale()`) use keys; dates use the admin locale instead of the browser locale. New `lib/admin-locale.ts` and `lib/order-status-keys.ts`.
+
+Commit `7dd400e`. Test: `i18n-round-e-admin-strings.test.ts` (offline Vitest).

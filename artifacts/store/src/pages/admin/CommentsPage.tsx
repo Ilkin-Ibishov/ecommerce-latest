@@ -283,15 +283,16 @@ function Section({ title, comments, onApprove, onDelete, selectedComments, onTog
   anonymousLabel?: string;
   unknownProductLabel?: string;
 }) {
+  const { t, locale } = useI18n();
   return (
     <div>
       <h2 className="font-semibold mb-3">{title}</h2>
       {comments.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{emptyMessage ?? "None."}</p>
+        <p className="text-muted-foreground text-sm">{emptyMessage ?? t("Admin.Common.noResults")}</p>
       ) : (
         <div className="space-y-3">
           {comments.map((c) => {
-            const productTitle = getTranslatedField(c.products?.product_translations as any[], "az", "title", c.products?.slug ?? (unknownProductLabel ?? "Unknown product"));
+            const productTitle = getTranslatedField(c.products?.product_translations as any[], locale, "title", c.products?.slug ?? (unknownProductLabel ?? ""));
             return (
               <div key={c.id} className="bg-card border border-border rounded-xl p-4 flex gap-4">
                 {showCheckboxes && onToggleSelect && (

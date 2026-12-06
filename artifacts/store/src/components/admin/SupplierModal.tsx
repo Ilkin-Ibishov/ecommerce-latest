@@ -77,7 +77,7 @@ export function SupplierModal({ open, supplier, onClose, onSaved }: SupplierModa
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError("Supplier name is required");
+      setError(t("Admin.Suppliers.nameRequired"));
       return;
     }
     setSaving(true);
@@ -97,7 +97,7 @@ export function SupplierModal({ open, supplier, onClose, onSaved }: SupplierModa
       onSaved();
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to save supplier");
+      setError(err instanceof Error ? err.message : t("Admin.Suppliers.saveFailed"));
     } finally {
       setSaving(false);
     }

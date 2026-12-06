@@ -115,9 +115,9 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
   return (
     <div className="space-y-6">
       {/* Store Name */}
-      <SectionCard title="Store Name">
+      <SectionCard title={t("Admin.Settings.secStoreName")}>
         <InputField
-          label="Store Name (AZ)"
+          label={t("Admin.Settings.storeNameLang").replace("{lang}", "AZ")}
           value={storeName.az ?? ""}
           onChange={(v) => updateStoreName("az", v)}
           placeholder="Mağaza adı (Azərbaycan)"
@@ -126,7 +126,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="store_name_az"
         />
         <InputField
-          label="Store Name (RU)"
+          label={t("Admin.Settings.storeNameLang").replace("{lang}", "RU")}
           value={storeName.ru ?? ""}
           onChange={(v) => updateStoreName("ru", v)}
           placeholder="Название магазина (Русский)"
@@ -135,7 +135,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="store_name_ru"
         />
         <InputField
-          label="Store Name (EN)"
+          label={t("Admin.Settings.storeNameLang").replace("{lang}", "EN")}
           value={storeName.en ?? ""}
           onChange={(v) => updateStoreName("en", v)}
           placeholder="Store name (English)"
@@ -151,10 +151,10 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
       </SectionCard>
 
       {/* Contact Information */}
-      <SectionCard title="Contact Information">
+      <SectionCard title={t("Admin.Settings.secContact")}>
         <div className="grid sm:grid-cols-2 gap-4">
           <InputField
-            label="Phone"
+            label={t("Admin.Settings.phone")}
             value={contact.phone ?? ""}
             onChange={(v) => updateContact("phone", v)}
             placeholder="+994 XX XXX XX XX"
@@ -164,7 +164,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
             fieldId="phone"
           />
           <InputField
-            label="Email"
+            label={t("Admin.Settings.email")}
             value={contact.email ?? ""}
             onChange={(v) => updateContact("email", v)}
             placeholder="info@example.com"
@@ -175,7 +175,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           />
         </div>
         <InputField
-          label="Address"
+          label={t("Admin.Settings.address")}
           value={contact.address ?? ""}
           onChange={(v) => updateContact("address", v)}
           placeholder="Bakı, Azərbaycan"
@@ -186,9 +186,9 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
       </SectionCard>
 
       {/* Social Links */}
-      <SectionCard title="Social Links">
+      <SectionCard title={t("Admin.Settings.secSocial")}>
         <InputField
-          label="Instagram URL"
+          label={t("Admin.Settings.socialUrl").replace("{platform}", "Instagram")}
           value={contact.social_links?.instagram ?? ""}
           onChange={(v) => updateSocialLink("instagram", v)}
           placeholder="https://instagram.com/yourpage"
@@ -198,7 +198,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="social_instagram"
         />
         <InputField
-          label="Facebook URL"
+          label={t("Admin.Settings.socialUrl").replace("{platform}", "Facebook")}
           value={contact.social_links?.facebook ?? ""}
           onChange={(v) => updateSocialLink("facebook", v)}
           placeholder="https://facebook.com/yourpage"
@@ -208,7 +208,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="social_facebook"
         />
         <InputField
-          label="Telegram URL"
+          label={t("Admin.Settings.socialUrl").replace("{platform}", "Telegram")}
           value={contact.social_links?.telegram ?? ""}
           onChange={(v) => updateSocialLink("telegram", v)}
           placeholder="https://t.me/yourchannel"
@@ -220,9 +220,9 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
       </SectionCard>
 
       {/* Working Hours */}
-      <SectionCard title="Working Hours">
+      <SectionCard title={t("Admin.Settings.secHours")}>
         <TextAreaField
-          label="Working Hours (AZ)"
+          label={t("Admin.Settings.hoursLang").replace("{lang}", "AZ")}
           value={workingHours.az ?? ""}
           onChange={(v) => updateWorkingHours("az", v)}
           placeholder="Bazar ertəsi - Şənbə: 09:00 - 18:00"
@@ -232,7 +232,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="working_hours_az"
         />
         <TextAreaField
-          label="Working Hours (RU)"
+          label={t("Admin.Settings.hoursLang").replace("{lang}", "RU")}
           value={workingHours.ru ?? ""}
           onChange={(v) => updateWorkingHours("ru", v)}
           placeholder="Понедельник - Суббота: 09:00 - 18:00"
@@ -242,7 +242,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="working_hours_ru"
         />
         <TextAreaField
-          label="Working Hours (EN)"
+          label={t("Admin.Settings.hoursLang").replace("{lang}", "EN")}
           value={workingHours.en ?? ""}
           onChange={(v) => updateWorkingHours("en", v)}
           placeholder="Monday - Saturday: 09:00 - 18:00"
@@ -254,9 +254,9 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
       </SectionCard>
 
       {/* Footer Text */}
-      <SectionCard title="Footer Text">
+      <SectionCard title={t("Admin.Settings.secFooter")}>
         <TextAreaField
-          label="Footer Text (AZ)"
+          label={t("Admin.Settings.footerLang").replace("{lang}", "AZ")}
           value={footerText.az ?? ""}
           onChange={(v) => updateFooterText("az", v)}
           placeholder="Mağaza haqqında qısa məlumat..."
@@ -266,7 +266,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="footer_text_az"
         />
         <TextAreaField
-          label="Footer Text (RU)"
+          label={t("Admin.Settings.footerLang").replace("{lang}", "RU")}
           value={footerText.ru ?? ""}
           onChange={(v) => updateFooterText("ru", v)}
           placeholder="Краткая информация о магазине..."
@@ -276,7 +276,7 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           fieldId="footer_text_ru"
         />
         <TextAreaField
-          label="Footer Text (EN)"
+          label={t("Admin.Settings.footerLang").replace("{lang}", "EN")}
           value={footerText.en ?? ""}
           onChange={(v) => updateFooterText("en", v)}
           placeholder="Brief information about the store..."

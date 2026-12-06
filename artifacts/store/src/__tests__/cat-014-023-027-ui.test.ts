@@ -123,11 +123,11 @@ describe("CAT-027, CAT-014 & CAT-023", () => {
 
     render(React.createElement(ProductVariantManager, { productId: "p-1", userRole: "admin" }));
     await screen.findByText("OLD-SKU");
-    fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
-    fireEvent.change(screen.getByLabelText("SKU"), { target: { value: "NEW-SKU" } });
-    fireEvent.click(screen.getByRole("button", { name: /Save Variant/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Admin.Common.edit/ }));
+    fireEvent.change(screen.getByLabelText("Admin.Variants.sku"), { target: { value: "NEW-SKU" } });
+    fireEvent.click(screen.getByRole("button", { name: /Admin.Variants.saveVariant/ }));
     expect((await screen.findByRole("alert")).textContent).toContain("duplicate barcode");
-    expect((screen.getByLabelText("SKU") as HTMLInputElement).value).toBe("NEW-SKU");
+    expect((screen.getByLabelText("Admin.Variants.sku") as HTMLInputElement).value).toBe("NEW-SKU");
   });
 
   it("CAT-014 API: PATCH /admin/variants/:id demotes old primary barcode when replaced and deletes when cleared", async () => {

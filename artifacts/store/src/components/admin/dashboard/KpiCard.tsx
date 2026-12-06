@@ -1,4 +1,5 @@
 import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 // ─── Helpers ──────────────────────────────────────────────────
 export function deltaClass(pct: number | null) {
@@ -33,6 +34,7 @@ export function KpiCard({
 }: {
   label: string; value: string | number; sub?: string; accent: string; pct: number | null; invertDelta?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div className="bg-card border border-border rounded-xl p-5 flex flex-col gap-2">
       <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
@@ -42,7 +44,7 @@ export function KpiCard({
         <span className={`text-xs font-medium ${invertDelta && pct !== null ? (pct < 0 ? "text-green-400" : pct > 0 ? "text-red-400" : "text-muted-foreground") : deltaClass(pct)}`}>
           {formatPct(pct)}
         </span>
-        <span className="text-xs text-muted-foreground">vs prior period</span>
+        <span className="text-xs text-muted-foreground">{t("Admin.Dashboard.vsPrior")}</span>
       </div>
       {sub && <p className="text-xs text-muted-foreground -mt-1">{sub}</p>}
     </div>

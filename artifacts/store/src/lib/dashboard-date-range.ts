@@ -6,29 +6,30 @@ export interface DateRange {
   to: Date;
   compareFrom: Date;
   compareTo: Date;
-  label: string;
+  /** Locale key of the range's heading, e.g. "Admin.Dashboard.presetLast7Label". */
+  labelKey: string;
 }
 
 function trailingDayRange(
   now: Date,
   days: number,
-  label: string,
+  labelKey: string,
 ): DateRange {
   const to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
   const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1), 0, 0, 0, 0);
   const compareFrom = new Date(from.getFullYear(), from.getMonth(), from.getDate() - days, 0, 0, 0, 0);
   const compareTo = new Date(from.getFullYear(), from.getMonth(), from.getDate() - 1, 23, 59, 59, 999);
-  return { from, to, compareFrom, compareTo, label };
+  return { from, to, compareFrom, compareTo, labelKey };
 }
 
 export function getDateRange(preset: DatePreset, now: Date = new Date()): DateRange {
   switch (preset) {
     case "7d":
-      return trailingDayRange(now, 7, "Last 7 days");
+      return trailingDayRange(now, 7, "Admin.Dashboard.presetLast7Label");
     case "30d":
-      return trailingDayRange(now, 30, "Last 30 days");
+      return trailingDayRange(now, 30, "Admin.Dashboard.presetLast30Label");
     case "90d":
-      return trailingDayRange(now, 90, "Last 90 days");
+      return trailingDayRange(now, 90, "Admin.Dashboard.presetLast90Label");
     case "thisMonth":
     default: {
       const to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
@@ -45,7 +46,7 @@ export function getDateRange(preset: DatePreset, now: Date = new Date()): DateRa
         59,
         999,
       );
-      return { from, to, compareFrom, compareTo, label: "This month" };
+      return { from, to, compareFrom, compareTo, labelKey: "Admin.Dashboard.presetMonthLabel" };
     }
   }
 }

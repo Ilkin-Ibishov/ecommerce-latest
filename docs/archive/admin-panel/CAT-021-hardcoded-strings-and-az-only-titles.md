@@ -1,6 +1,6 @@
 # CAT-021: Catalog components hard-code English or Azerbaijani UI strings and always show `az` titles
 
-Status: open
+Status: fixed
 Severity: medium
 Type: i18n
 Area: Admin > Products, Product images, Variants, Inventory, Bundles, Categories
@@ -30,3 +30,8 @@ Add `Admin.*` keys for each literal in all three dictionaries (skill `locale-key
 - `grep` for the literals listed above finds no matches in these files.
 - Switching the admin locale to ru changes every catalog label, and product titles display in ru where one exists.
 - The `i18n-consistency` test passes.
+
+## Resolution
+Catalog components (image panel/tabs/grid, variant manager, movement history, StockCell, PriceCell), BundlesPage and InventoryPage now use new `Admin.ProductImages/StockReasons/Variants/StockCell/Bundles` and `Admin.Inventory.*` keys in az/ru/en. Product/category titles use the admin locale (`CategoriesPage`, `ProductsPage`, `ProductFormPage`, `CategoryFilter`) via `getTranslatedField`/`getTitle` with an `Admin.*` untitled fallback.
+
+Commit `7dd400e`. Test: `i18n-round-e-admin-strings.test.ts` (offline Vitest).

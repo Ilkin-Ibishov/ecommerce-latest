@@ -27,7 +27,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError("Please enter a stocktake title");
+      setError(t("Admin.Stocktakes.titleRequired"));
       return;
     }
 
@@ -48,7 +48,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
 
       onCreated(res.id);
     } catch (err: any) {
-      setError(err?.message || "Failed to create stocktake");
+      setError(err?.message || t("Admin.Stocktakes.createFailed"));
     } finally {
       setSaving(false);
     }
@@ -69,14 +69,14 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
 
           <div>
             <label htmlFor={titleId} className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Stocktake Title *
+              {t("Admin.Stocktakes.titleLabel")}
             </label>
             <input
               id={titleId}
               type="text"
               required
               autoFocus
-              placeholder="e.g. Q4 Full Floor Count, Main Store Room"
+              placeholder={t("Admin.Stocktakes.titlePlaceholder")}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
@@ -94,24 +94,23 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
                 />
                 <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Sparkles size={16} className="text-amber-500" aria-hidden="true" />
-                  Establish Initial Opening Count (Go-Live)
+                  {t("Admin.Stocktakes.openingLabel")}
                 </span>
               </label>
               <p className="text-xs text-muted-foreground leading-relaxed pl-7">
-                Sets the baseline opening balance for the entire shop. Replaces initial zero stock with opening_balance
-                movements and lets you assign initial wholesale costs.
+                {t("Admin.Stocktakes.openingHint")}
               </p>
             </div>
           )}
 
           <div>
             <label htmlFor={notesId} className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
-              Notes (Optional)
+              {t("Admin.Stocktakes.notesLabel")}
             </label>
             <textarea
               id={notesId}
               rows={2}
-              placeholder="Staff assignments, physical zones covered, or audit notes"
+              placeholder={t("Admin.Stocktakes.notesPlaceholder")}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full px-3.5 py-2 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-none"
@@ -124,14 +123,14 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
               onClick={onClose}
               className="px-4 py-2 text-sm font-medium rounded-lg text-muted-foreground hover:bg-muted"
             >
-              Cancel
+              {t("Admin.Common.cancel")}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="px-5 py-2 text-sm font-semibold rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
             >
-              {saving ? "Creating…" : "Start Counting"}
+              {saving ? t("Admin.Stocktakes.creating") : t("Admin.Stocktakes.startCounting")}
             </button>
           </div>
         </form>

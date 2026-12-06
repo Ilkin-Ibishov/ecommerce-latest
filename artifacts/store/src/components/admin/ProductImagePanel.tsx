@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Search, Barcode, Link, Upload, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
@@ -8,6 +8,7 @@ import { ImageSearchTab } from "./ImageSearchTab";
 import { ImageBarcodeTab } from "./ImageBarcodeTab";
 import { ImagePasteTab } from "./ImagePasteTab";
 import { ImageUploadTab } from "./ImageUploadTab";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface ProductImagePanelProps {
   productId: string;
@@ -17,11 +18,11 @@ type TabId = "search" | "barcode" | "paste" | "upload";
 
 const MAX_IMAGES = 5;
 
-const TABS: { id: TabId; label: string; icon: typeof Search }[] = [
-  { id: "search", label: "Search", icon: Search },
-  { id: "barcode", label: "Barcode", icon: Barcode },
-  { id: "paste", label: "Paste", icon: Link },
-  { id: "upload", label: "Upload", icon: Upload },
+const TABS: { id: TabId; labelKey: string; icon: typeof Search }[] = [
+  { id: "search", labelKey: "Admin.ProductImages.tabSearch", icon: Search },
+  { id: "barcode", labelKey: "Admin.ProductImages.tabBarcode", icon: Barcode },
+  { id: "paste", labelKey: "Admin.ProductImages.tabPaste", icon: Link },
+  { id: "upload", labelKey: "Admin.ProductImages.tabUpload", icon: Upload },
 ];
 
 /**
@@ -35,6 +36,9 @@ const TABS: { id: TabId; label: string; icon: typeof Search }[] = [
  * - Wires tab results to POST endpoint, then refreshes
  */
 export function ProductImagePanel({ productId }: ProductImagePanelProps) {
+  const { t } = useI18n();
+  const tRef = useRef(t); // keeps fetchImages stable across provider re-renders
+  tRef.current = t;
   const [images, setImages] = useState<ProductImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -52,13 +56,13 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/images`));
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setLoadError(data.error ?? `Failed to load images (${res.status})`);
+        setLoadError(data.error ?? `${tRef.current("Admin.ProductImages.loadFailed")} (${res.status})`);
         return;
       }
       const data = await res.json();
       setImages(data.images ?? []);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load images");
+      setLoadError(err instanceof Error ? err.message : tRef.current("Admin.ProductImages.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -83,10 +87,10 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
-          errors.push(data.error ?? `Failed to add image (${res.status})`);
+          errors.push(data.error ?? `${t("Admin.ProductImages.addFailed")} (${res.status})`);
         }
       } catch (err) {
-        errors.push(err instanceof Error ? err.message : "Network error adding image");
+        errors.push(err instanceof Error ? err.message : t("Admin.ProductImages.networkAddError"));
       }
     }
     if (errors.length > 0) {
@@ -111,16 +115,16 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
     <div className="space-y-4">
       {/* Header with image count */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Product Images</h3>
+        <h3 className="text-sm font-semibold text-foreground">{t("Admin.ProductImages.title")}</h3>
         <span
           className={cn(
             "text-sm font-medium",
             isAtMax ? "text-primary" : "text-muted-foreground"
           )}
         >
-          {imageCount}/{MAX_IMAGES} images
+          {t("Admin.ProductImages.count").replace("{count}", String(imageCount)).replace("{max}", String(MAX_IMAGES))}
           {isAtMax && (
-            <span className="ml-1 text-xs text-amber-600">(max)</span>
+            <span className="ml-1 text-xs text-amber-600">{t("Admin.ProductImages.max")}</span>
           )}
         </span>
       </div>
@@ -147,7 +151,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
       {/* Image grid — existing images with reorder/delete */}
       {loading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
-          Loading images...
+          {t("Admin.ProductImages.loading")}
         </div>
       ) : loadError && images.length === 0 ? (
         <div role="alert" className="flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-3 text-sm text-destructive">
@@ -163,7 +167,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
             }}
             className="text-xs font-medium underline hover:no-underline shrink-0"
           >
-            Retry
+            {t("Admin.Common.retry")}
           </button>
         </div>
       ) : (
@@ -179,7 +183,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
                 onClick={fetchImages}
                 className="text-xs font-medium underline hover:no-underline shrink-0"
               >
-                Retry
+                {t("Admin.Common.retry")}
               </button>
             </div>
           )}
@@ -212,7 +216,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
               )}
             >
               <Icon className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{tab.label}</span>
+              <span className="hidden sm:inline">{t(tab.labelKey)}</span>
             </button>
           );
         })}
@@ -258,7 +262,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
       {/* Max images message */}
       {isAtMax && (
         <p className="text-center text-sm text-muted-foreground py-4">
-          Maximum images reached. Remove an image to add more.
+          {t("Admin.ProductImages.maxReached")}
         </p>
       )}
     </div>

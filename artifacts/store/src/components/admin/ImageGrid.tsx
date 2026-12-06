@@ -55,12 +55,12 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.error ?? `Failed to reorder images (${res.status})`);
+        setError(data.error ?? `${t("Admin.ProductImages.reorderFailed")} (${res.status})`);
         return;
       }
       onReorder();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reorder images");
+      setError(err instanceof Error ? err.message : t("Admin.ProductImages.reorderFailed"));
     } finally {
       setIsReordering(false);
     }
@@ -69,8 +69,8 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
   async function handleDelete(imageId: string) {
     setConfirmState({
       open: true,
-      title: "Delete Image",
-      message: "Are you sure you want to delete this image?",
+      title: t("Admin.ProductImages.deleteTitle"),
+      message: t("Admin.ProductImages.deleteConfirm"),
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
         setIsDeleting(imageId);
@@ -81,12 +81,12 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
           });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            setError(data.error ?? `Failed to delete image (${res.status})`);
+            setError(data.error ?? `${t("Admin.ProductImages.deleteFailed")} (${res.status})`);
             return;
           }
           onDelete();
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Failed to delete image");
+          setError(err instanceof Error ? err.message : t("Admin.ProductImages.deleteFailed"));
         } finally {
           setIsDeleting(null);
         }
@@ -166,7 +166,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
   if (sorted.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground text-sm">
-        No images yet. Add images using the tabs above.
+        {t("Admin.ProductImages.empty")}
       </div>
     );
   }
@@ -212,7 +212,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
               <div className="aspect-square">
                 <img
                   src={getProxyUrl(image.url, "thumbnail")}
-                  alt={image.alt_text ?? "Product image"}
+                  alt={image.alt_text ?? t("Admin.ProductImages.altDefault")}
                   className="w-full h-full object-cover"
                   loading="lazy"
                 />
@@ -228,7 +228,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
                     type="button"
                     onClick={() => moveImage(index, -1)}
                     disabled={isReordering}
-                    aria-label="Move image left"
+                    aria-label={t("Admin.ProductImages.moveLeft")}
                     className="bg-black/60 hover:bg-black/80 text-white rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   >
                     <ChevronLeft className="w-4 h-4" aria-hidden="true" />
@@ -239,7 +239,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
                     type="button"
                     onClick={() => moveImage(index, 1)}
                     disabled={isReordering}
-                    aria-label="Move image right"
+                    aria-label={t("Admin.ProductImages.moveRight")}
                     className="bg-black/60 hover:bg-black/80 text-white rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                   >
                     <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -253,7 +253,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
                 onClick={() => handleDelete(image.id)}
                 disabled={isDeleting === image.id}
                 className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white rounded p-1 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Delete image"
+                aria-label={t("Admin.ProductImages.deleteAria")}
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -278,7 +278,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
         open={confirmState.open}
         title={confirmState.title}
         message={confirmState.message}
-        confirmLabel="Delete"
+        confirmLabel={t("Admin.Common.delete")}
         cancelLabel={t("Admin.Common.cancel")}
         destructive={true}
         onConfirm={confirmState.onConfirm}

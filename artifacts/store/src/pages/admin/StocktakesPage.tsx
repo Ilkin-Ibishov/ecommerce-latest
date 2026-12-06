@@ -82,7 +82,7 @@ export default function StocktakesPage() {
   const handleDiscardDraft = (st: StocktakeItem) => {
     confirm({
       title: t("Admin.Common.delete"),
-      message: `Discard draft stocktake ${st.stocktake_number} (${st.title})? This cannot be undone.`,
+      message: t("Admin.Stocktakes.discardMessage").replace("{number}", st.stocktake_number).replace("{title}", st.title),
       destructive: true,
       onConfirm: async () => {
         try {
@@ -167,7 +167,7 @@ export default function StocktakesPage() {
         <div className="p-12 text-center bg-card border border-border rounded-xl">
           <ClipboardCheck size={36} className="mx-auto text-muted-foreground/50 mb-3" />
           <p className="text-foreground font-medium">{t("Admin.Stocktakes.empty")}</p>
-          <p className="text-xs text-muted-foreground mt-1">Start your first count to audit inventory</p>
+          <p className="text-xs text-muted-foreground mt-1">{t("Admin.Stocktakes.startFirst")}</p>
         </div>
       ) : (
         <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
@@ -175,7 +175,7 @@ export default function StocktakesPage() {
             <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground border-b border-border uppercase tracking-wider">
               <tr>
                 <th className="px-5 py-3.5">{t("Admin.Stocktakes.countNumber")}</th>
-                <th className="px-5 py-3.5">Title</th>
+                <th className="px-5 py-3.5">{t("Admin.Stocktakes.colTitle")}</th>
                 <th className="px-5 py-3.5">{t("Admin.Stocktakes.status")}</th>
                 <th className="px-5 py-3.5">{t("Admin.Stocktakes.lines")}</th>
                 <th className="px-5 py-3.5">{t("Admin.Stocktakes.date")}</th>
@@ -219,7 +219,7 @@ export default function StocktakesPage() {
                       {t(`Admin.Stocktakes.${st.status}`)}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-muted-foreground">{st.total_lines} lines</td>
+                  <td className="px-5 py-4 text-muted-foreground">{t("Admin.Stocktakes.linesCount").replace("{count}", String(st.total_lines))}</td>
                   <td className="px-5 py-4 text-xs text-muted-foreground">
                     {new Date(st.posting_date || st.created_at).toLocaleDateString()}
                   </td>

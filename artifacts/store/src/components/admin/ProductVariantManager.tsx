@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { useI18n } from "@/lib/i18n/context";
 import { VariantMovementHistoryModal } from "./VariantMovementHistoryModal";
 import { Plus, History, Layers, AlertCircle, Pencil } from "lucide-react";
 
@@ -26,6 +27,7 @@ export function ProductVariantManager({
   productId: string;
   userRole?: string;
 }) {
+  const { t } = useI18n();
   const { role: sessionRole, loading: roleLoading } = useAdminRole();
   // Fail closed when userRole prop is omitted until the session role confirms "admin"
   const effectiveRole = userRole ?? sessionRole ?? "staff";
@@ -111,12 +113,12 @@ export function ProductVariantManager({
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
-        throw new Error(json.error || "Failed to update variant");
+        throw new Error(json.error || t("Admin.Variants.updateFailed"));
       }
       setEditingId(null);
       await fetchVariants();
     } catch (err: unknown) {
-      setEditError(err instanceof Error ? err.message : "Failed to update variant");
+      setEditError(err instanceof Error ? err.message : t("Admin.Variants.updateFailed"));
     } finally {
       setEditSaving(false);
     }
@@ -144,13 +146,13 @@ export function ProductVariantManager({
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
-        throw new Error(json.error || "Failed to create variant");
+        throw new Error(json.error || t("Admin.Variants.createFailed"));
       }
       setShowAddForm(false);
       setSku(""); setBarcode(""); setPrice(0); setInitialQty(0); setLowThreshold(""); setTrackStock(true);
       await fetchVariants();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create variant");
+      setError(err instanceof Error ? err.message : t("Admin.Variants.createFailed"));
     } finally {
       setSaving(false);
     }
@@ -162,8 +164,8 @@ export function ProductVariantManager({
         <div className="flex items-center gap-2">
           <Layers className="text-primary" size={20} />
           <div>
-            <h2 className="font-semibold">Product Variants & Stock</h2>
-            <p className="text-xs text-muted-foreground">Variants are the sellable unit of inventory. Stock is append-only.</p>
+            <h2 className="font-semibold">{t("Admin.Variants.title")}</h2>
+            <p className="text-xs text-muted-foreground">{t("Admin.Variants.subtitle")}</p>
           </div>
         </div>
         {isAdmin && (
@@ -172,59 +174,59 @@ export function ProductVariantManager({
             onClick={() => setShowAddForm(!showAddForm)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm hover:bg-primary/20 transition"
           >
-            <Plus size={14} /> {showAddForm ? "Cancel" : "Add Variant"}
+            <Plus size={14} /> {showAddForm ? t("Admin.Common.cancel") : t("Admin.Variants.add")}
           </button>
         )}
       </div>
 
       {isAdmin && showAddForm && (
         <form onSubmit={handleCreateVariant} className="p-4 rounded-lg border border-border bg-muted/20 space-y-3">
-          <h3 className="text-sm font-semibold">New Variant Details</h3>
+          <h3 className="text-sm font-semibold">{t("Admin.Variants.newDetails")}</h3>
           {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
-              <label htmlFor="variant-sku" className="text-xs text-muted-foreground">SKU</label>
-              <input id="variant-sku" name="sku" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="e.g. TSH-RED-L" className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <label htmlFor="variant-sku" className="text-xs text-muted-foreground">{t("Admin.Variants.sku")}</label>
+              <input id="variant-sku" name="sku" value={sku} onChange={(e) => setSku(e.target.value)} placeholder={t("Admin.Variants.skuPlaceholder")} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label htmlFor="variant-barcode" className="text-xs text-muted-foreground">Barcode (Scan)</label>
-              <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder="e.g. 4006381333931" className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <label htmlFor="variant-barcode" className="text-xs text-muted-foreground">{t("Admin.Variants.barcodeScan")}</label>
+              <input id="variant-barcode" name="barcode" value={barcode} onChange={(e) => setBarcode(e.target.value)} placeholder={t("Admin.Variants.barcodePlaceholder")} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label htmlFor="variant-price" className="text-xs text-muted-foreground">Price (AZN)</label>
+              <label htmlFor="variant-price" className="text-xs text-muted-foreground">{t("Admin.Variants.priceAzn")}</label>
               <input id="variant-price" name="price" type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" required />
             </div>
             <div>
-              <label htmlFor="variant-initial-qty" className="text-xs text-muted-foreground">Initial Stock (Opening Balance)</label>
+              <label htmlFor="variant-initial-qty" className="text-xs text-muted-foreground">{t("Admin.Variants.initialStock")}</label>
               <input id="variant-initial-qty" name="initial_quantity" type="number" min={0} value={initialQty} onChange={(e) => setInitialQty(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label htmlFor="variant-uom" className="text-xs text-muted-foreground">Unit of Measure</label>
+              <label htmlFor="variant-uom" className="text-xs text-muted-foreground">{t("Admin.Variants.uom")}</label>
               <input id="variant-uom" name="unit_of_measure" value={uom} onChange={(e) => setUom(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label htmlFor="variant-cost-price" className="text-xs text-muted-foreground">Cost Price (Admin Only)</label>
+              <label htmlFor="variant-cost-price" className="text-xs text-muted-foreground">{t("Admin.Variants.costAdmin")}</label>
               <input id="variant-cost-price" name="cost_price" type="number" min={0} step="0.01" value={costPrice} onChange={(e) => setCostPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
             </div>
             <div>
-              <label htmlFor="variant-low-threshold" className="text-xs text-muted-foreground">Low Stock Threshold</label>
-              <input id="variant-low-threshold" name="low_stock_threshold" type="number" min={0} value={lowThreshold} onChange={(e) => setLowThreshold(e.target.value)} disabled={!trackStock} placeholder="Default (5)" className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background disabled:opacity-50" />
+              <label htmlFor="variant-low-threshold" className="text-xs text-muted-foreground">{t("Admin.Variants.lowThreshold")}</label>
+              <input id="variant-low-threshold" name="low_stock_threshold" type="number" min={0} value={lowThreshold} onChange={(e) => setLowThreshold(e.target.value)} disabled={!trackStock} placeholder={t("Admin.Variants.thresholdDefault")} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background disabled:opacity-50" />
             </div>
             <label className="flex items-center gap-2 text-xs text-muted-foreground self-end pb-2 cursor-pointer">
               <input type="checkbox" checked={trackStock} onChange={(e) => setTrackStock(e.target.checked)} className="rounded" />
-              Track stock
+              {t("Admin.Variants.trackStock")}
             </label>
           </div>
           <button type="submit" disabled={saving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
-            {saving ? "Saving..." : "Create Variant"}
+            {saving ? t("Admin.Common.saving") : t("Admin.Variants.create")}
           </button>
         </form>
       )}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">Loading variants...</p>
+        <p className="text-sm text-muted-foreground">{t("Admin.Variants.loading")}</p>
       ) : variants.length === 0 ? (
-        <p className="text-sm text-muted-foreground italic">No variants created yet.</p>
+        <p className="text-sm text-muted-foreground italic">{t("Admin.Variants.none")}</p>
       ) : (
         <div className="space-y-2">
           {variants.map((v) => (
@@ -232,23 +234,23 @@ export function ProductVariantManager({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <span className={`px-2 py-0.5 rounded text-xs font-semibold ${v.is_default ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                    {v.is_default ? "Default" : "Variant"}
+                    {v.is_default ? t("Admin.Variants.default") : t("Admin.Variants.variant")}
                   </span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-medium">{v.sku || "No SKU"}</span>
+                      <span className="font-mono text-sm font-medium">{v.sku || t("Admin.Variants.noSku")}</span>
                       {v.barcode && <span className="text-xs text-muted-foreground font-mono">[{v.barcode}]</span>}
                     </div>
                     <span className="text-xs text-muted-foreground">
                       {Number(v.price).toFixed(2)} AZN • {v.unit_of_measure}
-                      {v.track_stock === false ? " • Untracked" : v.low_stock_threshold != null ? ` • Threshold: ${v.low_stock_threshold}` : ""}
+                      {v.track_stock === false ? ` • ${t("Admin.Variants.untracked")}` : v.low_stock_threshold != null ? ` • ${t("Admin.Variants.threshold").replace("{value}", String(v.low_stock_threshold))}` : ""}
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="text-right mr-2">
                     <span className={`font-mono text-sm font-bold ${v.track_stock === false ? "text-muted-foreground" : v.on_hand <= 0 ? "text-destructive" : v.low_stock_threshold != null && v.on_hand <= v.low_stock_threshold ? "text-orange-400" : "text-emerald-500"}`}>
-                      {v.on_hand} on hand
+                      {t("Admin.Variants.onHand").replace("{count}", String(v.on_hand))}
                     </span>
                   </div>
                   {isAdmin && (
@@ -257,16 +259,16 @@ export function ProductVariantManager({
                       onClick={() => editingId === v.id ? setEditingId(null) : startEdit(v)}
                       className="flex items-center gap-1 px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
                     >
-                      <Pencil size={12} /> {editingId === v.id ? "Close" : "Edit"}
+                      <Pencil size={12} /> {editingId === v.id ? t("Admin.Variants.close") : t("Admin.Common.edit")}
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setActiveHistoryVariant(v)}
                     className="flex items-center gap-1 px-2.5 py-1 rounded border border-border text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition"
-                    title="View immutable movement ledger"
+                    title={t("Admin.Variants.auditTitle")}
                   >
-                    <History size={13} /> Audit
+                    <History size={13} /> {t("Admin.Variants.audit")}
                   </button>
                 </div>
               </div>
@@ -276,36 +278,36 @@ export function ProductVariantManager({
                   {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div>
-                      <label htmlFor={`edit-sku-${v.id}`} className="text-xs text-muted-foreground">SKU</label>
+                      <label htmlFor={`edit-sku-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.sku")}</label>
                       <input id={`edit-sku-${v.id}`} value={editSku} onChange={(e) => setEditSku(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
                     </div>
                     <div>
-                      <label htmlFor={`edit-barcode-${v.id}`} className="text-xs text-muted-foreground">Barcode</label>
+                      <label htmlFor={`edit-barcode-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.barcode")}</label>
                       <input id={`edit-barcode-${v.id}`} value={editBarcode} onChange={(e) => setEditBarcode(e.target.value)} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
                     </div>
                     <div>
-                      <label htmlFor={`edit-price-${v.id}`} className="text-xs text-muted-foreground">Price (AZN)</label>
+                      <label htmlFor={`edit-price-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.priceAzn")}</label>
                       <input id={`edit-price-${v.id}`} type="number" min={0} step="0.01" value={editPrice} onChange={(e) => setEditPrice(Number(e.target.value))} required className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
                     </div>
                     <div>
-                      <label htmlFor={`edit-cost-${v.id}`} className="text-xs text-muted-foreground">Cost Price</label>
+                      <label htmlFor={`edit-cost-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.cost")}</label>
                       <input id={`edit-cost-${v.id}`} type="number" min={0} step="0.01" value={editCostPrice} onChange={(e) => setEditCostPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
                     </div>
                     <div>
-                      <label htmlFor={`edit-threshold-${v.id}`} className="text-xs text-muted-foreground">Low Stock Threshold</label>
+                      <label htmlFor={`edit-threshold-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.lowThreshold")}</label>
                       <input id={`edit-threshold-${v.id}`} type="number" min={0} value={editLowThreshold} onChange={(e) => setEditLowThreshold(e.target.value)} disabled={!editTrackStock} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background disabled:opacity-50" />
                     </div>
                     <label className="flex items-center gap-2 text-xs text-muted-foreground self-end pb-2 cursor-pointer">
                       <input type="checkbox" checked={editTrackStock} onChange={(e) => setEditTrackStock(e.target.checked)} className="rounded" />
-                      Track stock
+                      {t("Admin.Variants.trackStock")}
                     </label>
                   </div>
                   <div className="flex items-center gap-2">
                     <button type="submit" disabled={editSaving} className="px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50">
-                      {editSaving ? "Saving..." : "Save Variant"}
+                      {editSaving ? t("Admin.Common.saving") : t("Admin.Variants.saveVariant")}
                     </button>
                     <button type="button" onClick={() => setEditingId(null)} className="px-3 py-1.5 rounded bg-muted text-muted-foreground text-xs hover:bg-muted/80">
-                      Cancel
+                      {t("Admin.Common.cancel")}
                     </button>
                   </div>
                 </form>
@@ -318,14 +320,14 @@ export function ProductVariantManager({
       {showStaffNotice && (
         <div className="flex items-center gap-2 text-xs text-amber-500/90 pt-1">
           <AlertCircle size={14} />
-          <span>Staff account: Prices are read-only and wholesale costs are hidden.</span>
+          <span>{t("Admin.Variants.staffNotice")}</span>
         </div>
       )}
 
       {activeHistoryVariant && (
         <VariantMovementHistoryModal
           variantId={activeHistoryVariant.id}
-          variantLabel={`Variant: ${activeHistoryVariant.sku || activeHistoryVariant.id} (${activeHistoryVariant.price} AZN)`}
+          variantLabel={t("Admin.Variants.historyLabel").replace("{name}", activeHistoryVariant.sku || activeHistoryVariant.id).replace("{price}", String(activeHistoryVariant.price))}
           onClose={() => setActiveHistoryVariant(null)}
         />
       )}

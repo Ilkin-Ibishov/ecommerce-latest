@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useLocation } from "wouter";
 import { ShieldCheck, Loader2, Eye, EyeOff } from "lucide-react";
 import { apiUrl } from "@/lib/api";
-import { useI18n } from "@/lib/i18n/context";
+import { I18nProvider, useI18n } from "@/lib/i18n/context";
+import { getStoredLocale } from "@/lib/admin-locale";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 export function bootstrapErrorKey(error: unknown, status?: number): MessageKey {
@@ -19,7 +20,16 @@ export function bootstrapErrorKey(error: unknown, status?: number): MessageKey {
   return "Admin.Setup.errorFallback";
 }
 
+// /admin/setup renders outside AdminLayout, so it brings its own provider with the admin's chosen locale.
 export default function AdminSetupPage() {
+  return (
+    <I18nProvider locale={getStoredLocale()}>
+      <AdminSetupForm />
+    </I18nProvider>
+  );
+}
+
+function AdminSetupForm() {
   const [, navigate] = useLocation();
   const { t } = useI18n();
   const [phone, setPhone] = useState("");
