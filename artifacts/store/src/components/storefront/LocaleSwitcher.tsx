@@ -18,7 +18,7 @@ export function LocaleSwitcher({ currentLocale }: { currentLocale: string }) {
         <button key={l} onClick={() => switchLocale(l)}
           aria-label={`Switch to ${l.toUpperCase()}`}
           aria-current={currentLocale === l ? "true" : undefined}
-          className={`px-1.5 sm:px-2 py-1 text-[10px] sm:text-xs font-semibold transition ${currentLocale === l ? "bg-[hsl(var(--primary))] text-white" : "text-[hsl(var(--foreground)/0.6)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)]"}`}>
+          className={`min-w-9 min-h-9 px-2 text-xs sm:min-w-0 sm:min-h-0 sm:px-2 sm:py-1 font-semibold transition ${currentLocale === l ? "bg-[hsl(var(--primary))] text-white" : "text-[hsl(var(--foreground)/0.6)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)]"}`}>
           {l.toUpperCase()}
         </button>
       ))}

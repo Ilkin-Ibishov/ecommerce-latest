@@ -123,10 +123,10 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
                 <img
                   src={settings.logo_url}
                   alt={storeName}
-                  className="h-10 sm:h-12 w-auto object-contain max-w-[140px] sm:max-w-none"
+                  className="h-10 sm:h-12 w-auto object-contain max-w-[45vw] sm:max-w-none"
                 />
               ) : (
-                <span className="text-lg sm:text-xl font-bold text-[hsl(var(--primary))] truncate max-w-[140px] sm:max-w-none">
+                <span className="text-lg sm:text-xl font-bold text-[hsl(var(--primary))] truncate max-w-[45vw] sm:max-w-none">
                   {storeName}
                 </span>
               )}

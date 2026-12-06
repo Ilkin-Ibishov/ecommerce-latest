@@ -130,7 +130,7 @@ export default function ProductCard({
         {productId && !outOfStock && hasValidPrice && (
           <button
             onClick={handleAddToCart}
-            className={`absolute bottom-2 right-2 w-9 h-9 rounded-full flex items-center justify-center shadow-md transition-all duration-200
+            className={`absolute bottom-2 right-2 w-11 h-11 md:w-9 md:h-9 rounded-full flex items-center justify-center shadow-md transition-all duration-200
               opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0
               ${added ? "bg-green-500 text-white scale-110" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
             aria-label={t("ProductCard.addToCart")}
@@ -144,7 +144,7 @@ export default function ProductCard({
           ref={quickViewTriggerRef}
           onClick={handleQuickView}
           className="absolute bottom-2 left-2 flex items-center justify-center rounded-full shadow-md transition-all duration-200 bg-background/90 text-foreground hover:bg-background
-            w-7 h-7 md:w-9 md:h-9 md:opacity-0 md:group-hover:opacity-100 md:translate-y-1 md:group-hover:translate-y-0"
+            w-11 h-11 md:w-9 md:h-9 md:opacity-0 md:group-hover:opacity-100 md:translate-y-1 md:group-hover:translate-y-0"
           aria-label={t("QuickView.button")}
         >
           <Eye size={14} />

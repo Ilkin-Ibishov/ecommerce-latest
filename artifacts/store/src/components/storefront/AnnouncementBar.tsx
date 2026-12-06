@@ -18,7 +18,7 @@ export default function AnnouncementBar() {
       </span>
       <button
         onClick={() => setDismissed(true)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:opacity-60 transition"
+        className="absolute right-0 top-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center hover:opacity-60 transition"
         aria-label={t("Aria.close")}
       >
         <X size={14} />
