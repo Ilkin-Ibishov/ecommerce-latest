@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { withStoreEq } from "./helpers/store-scope-mock";
 import productsRouter from "../../../api-server/src/routes/admin/products";
 import bundlesRouter from "../../../api-server/src/routes/admin/bundles";
 import brandsRouter from "../../../api-server/src/routes/admin/brands-management";
@@ -71,7 +72,7 @@ describe("API-007 & CAT-025: atomic bundle, brand reorder, and duplicate RPC rou
     const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
     mocks.mockAdmin = {
       from: (t: string) => {
-        if (t === "product_variants") return { select: () => ({ in: async () => ({ data: [{ id: V1 }], error: null }) }) };
+        if (t === "product_variants") return { select: () => withStoreEq({ in: async () => ({ data: [{ id: V1 }], error: null }) }) };
         throw new Error(`Unexpected write on table: ${t}`);
       },
       rpc: async (fn: string, params: Record<string, unknown>) => {
@@ -100,7 +101,7 @@ describe("API-007 & CAT-025: atomic bundle, brand reorder, and duplicate RPC rou
 
   it("PATCH /admin/brands/reorder delegates to admin_reorder_brands and handles ST018/500 cleanly", async () => {
     mocks.mockAdmin = {
-      from: () => ({ select: async () => ({ data: [{ id: B1 }, { id: B2 }], error: null }) }),
+      from: () => ({ select: () => withStoreEq(Promise.resolve({ data: [{ id: B1 }, { id: B2 }], error: null })) }),
       rpc: async () => ({ data: null, error: null }),
     };
     const ok = await invoke(brandsRouter, "PATCH", "/admin/brands/reorder", { body: { ids: [B2, B1] } });
@@ -108,7 +109,7 @@ describe("API-007 & CAT-025: atomic bundle, brand reorder, and duplicate RPC rou
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "reorder_brands" }));
 
     mocks.mockAdmin = {
-      from: () => ({ select: async () => ({ data: [{ id: B1 }, { id: B2 }], error: null }) }),
+      from: () => ({ select: () => withStoreEq(Promise.resolve({ data: [{ id: B1 }, { id: B2 }], error: null })) }),
       rpc: async () => ({ data: null, error: { code: "ST018", message: "mismatch" } }),
     };
     const mismatch = await invoke(brandsRouter, "PATCH", "/admin/brands/reorder", { body: { ids: [B2, B1] } });

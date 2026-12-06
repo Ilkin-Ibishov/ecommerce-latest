@@ -45,8 +45,9 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
       }
       if (table === "reservations") {
         return {
-          update: () => ({ eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => mocks.releaseUpdateResult }) }) }) }),
-          select: () => ({ eq: () => ({ maybeSingle: async () => mocks.releaseSelectResult }) }),
+          // store_id, id and status filters: three eq steps
+          update: () => ({ eq: () => ({ eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => mocks.releaseUpdateResult }) }) }) }) }),
+          select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => mocks.releaseSelectResult }) }) }),
         };
       }
       return {};

@@ -215,7 +215,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
   }
 
   let userId: string;
-  const { data: createdAuth, error: createErr } = await ctx.admin.auth.admin.createUser({
+  const { data: createdAuth, error: createErr } = await ctx.admin.raw.auth.admin.createUser({
     email: phoneAuthEmail(digitsPhone, storeIdOf(req)),
     email_confirm: true,
     app_metadata: { store_id: storeIdOf(req) },

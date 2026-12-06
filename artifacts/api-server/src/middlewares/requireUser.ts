@@ -27,7 +27,7 @@ export async function requireUser(
   // A token of a user who belongs to another store is rejected. A user with no row yet passes
   // (the signup trigger creates it), as before.
   {
-    const { data: row } = await createStoreDb(getAdminSupabase(), storeIdOf(req))
+    const { data: row } = await createStoreDb(getAdminSupabase(storeIdOf(req)), storeIdOf(req))
       .from("users")
       .select("id")
       .eq("id", user.id)

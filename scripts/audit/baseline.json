@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T22:18:55.263Z",
+  "generated": "2026-12-06T22:32:56.438Z",
   "known": [
     "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
