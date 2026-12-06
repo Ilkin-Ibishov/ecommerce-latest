@@ -4,6 +4,8 @@ import { apiUrl } from "@/lib/api";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 import { useI18n } from "@/lib/i18n/context";
+import { useSettings } from "@/lib/settings/context";
+import { useDocumentHead } from "@/lib/useDocumentHead";
 import { getTranslatedField } from "@/lib/utils";
 import { ArrowUpDown, ChevronDown } from "lucide-react";
 import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } from "@/components/storefront/StorefrontBreadcrumb";
@@ -20,6 +22,8 @@ const SORT_OPTIONS = [
 export default function CategoryPage({ locale, slug }: { locale: string; slug: string }) {
   const search = useSearch();
   const { t } = useI18n();
+  const { getStoreName } = useSettings();
+  const storeName = getStoreName(locale);
   const params = new URLSearchParams(search);
   const page = Math.max(1, parseInt(params.get("page") ?? "1", 10));
   const sortParam = params.get("sort") ?? "sort_order";
@@ -32,6 +36,14 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   const [notFound, setNotFound] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
+
+  const categoryName = category
+    ? getTranslatedField(category.category_translations, locale, "name", category.slug)
+    : undefined;
+  useDocumentHead({
+    title: categoryName ? `${categoryName} — ${storeName}` : storeName,
+    noindex: notFound,
+  });
 
   useEffect(() => {
     async function load() {
