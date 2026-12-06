@@ -1,6 +1,6 @@
 # STK-004: Receipt-line and stocktake-line edit/delete routes check the parent's status but update the line by id alone, so posted documents can be altered
 
-Status: open
+Status: fixed
 Severity: high
 Type: security
 Area: Goods receipts and stocktakes (API line routes)
@@ -37,10 +37,8 @@ changes when the parent is not `draft`, in a new migration (one concern per file
 - Integration test `receipt-lines.scope.integration.test.ts` covers both cases.
 
 
-## Resolution (partial — API routes fixed)
-- **What changed:** Scoped all `PATCH` and `DELETE` line reads, updates, and deletes in `receipt-lines.ts` and `stocktake-lines.ts` with `.eq("receipt_id", receiptId)` / `.eq("stocktake_id", stocktakeId)`, returning 404 when no matching row exists, and verified line membership in the draft receipt before upserting `goods_receipt_line_costs`.
-- **Commits:** `e5f2edb`, `a71580d`, `0d6ae55`
-- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`STK-004/API-003: receipt-lines PATCH/DELETE reject line belonging to another (posted) receipt with 404`, `STK-004/API-003: stocktake-lines PATCH/DELETE reject line belonging to another stocktake with 404`)
-
-## Not fixed
-- Defence-in-depth `BEFORE UPDATE OR DELETE` SQL trigger migration on `goods_receipt_lines`, `goods_receipt_line_costs`, and `stocktake_lines` (and live DB integration/pgTAP test) was not added because Wave 1 rules prohibit touching `supabase/migrations/`. Reported under Blocked in `docs/tests/admin-panel/notes/STK-fix-notes.md`.
+## Resolution
+- **What changed (API routes):** Scoped all `PATCH` and `DELETE` line reads, updates, and deletes in `receipt-lines.ts` and `stocktake-lines.ts` with `.eq("receipt_id", receiptId)` / `.eq("stocktake_id", stocktakeId)`, returning 404 when no matching row exists, and verified line membership in the draft receipt before upserting `goods_receipt_line_costs`.
+- **What changed (DB layer):** Added `supabase/migrations/20261206120000_guard_posted_document_lines.sql` installing `BEFORE INSERT OR UPDATE OR DELETE` trigger `trg_guard_document_line_draft()` (`ERRCODE = '55000'`) on `public.goods_receipt_lines`, `public.goods_receipt_line_costs`, and `public.stocktake_lines` (rejecting mutations when parent status is not `'draft'`, including cross-document re-parenting, while keeping `ON DELETE CASCADE` working for draft discards and keeping `post_goods_receipt`, `reverse_goods_receipt`, and `post_stocktake` functional), plus `BEFORE DELETE` trigger `trg_guard_non_draft_document_delete()` on `public.goods_receipts` and `public.stocktakes`.
+- **Commits:** `e5f2edb`, `a71580d`, `0d6ae55` (API routes); `0523ad9` (DB triggers & pgTAP)
+- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`STK-004/API-003: receipt-lines PATCH/DELETE reject line belonging to another (posted) receipt with 404`, `STK-004/API-003: stocktake-lines PATCH/DELETE reject line belonging to another stocktake with 404`); `supabase/tests/posted_document_line_guards.test.sql` (31 pgTAP assertions verified via `pnpm db:rebuild --skip-api`)

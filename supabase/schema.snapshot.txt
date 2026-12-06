@@ -3078,6 +3078,97 @@ BEGIN
 END;
 $function$
 
+function | trg_guard_document_line_draft() | CREATE OR REPLACE FUNCTION public.trg_guard_document_line_draft()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_old_parent uuid;
+  v_new_parent uuid;
+  v_parents    uuid[];
+  v_parent_id  uuid;
+  v_status     text;
+BEGIN
+  IF TG_TABLE_NAME = 'goods_receipt_lines' THEN
+    IF TG_OP <> 'INSERT' THEN v_old_parent := OLD.receipt_id; END IF;
+    IF TG_OP <> 'DELETE' THEN v_new_parent := NEW.receipt_id; END IF;
+  ELSIF TG_TABLE_NAME = 'goods_receipt_line_costs' THEN
+    IF TG_OP <> 'INSERT' THEN v_old_parent := OLD.line_id; END IF;
+    IF TG_OP <> 'DELETE' THEN v_new_parent := NEW.line_id; END IF;
+  ELSIF TG_TABLE_NAME = 'stocktake_lines' THEN
+    IF TG_OP <> 'INSERT' THEN v_old_parent := OLD.stocktake_id; END IF;
+    IF TG_OP <> 'DELETE' THEN v_new_parent := NEW.stocktake_id; END IF;
+  ELSE
+    RAISE EXCEPTION 'Unexpected table % for trg_guard_document_line_draft', TG_TABLE_NAME
+      USING ERRCODE = '55000';
+  END IF;
+
+  v_parents := CASE
+    WHEN TG_OP = 'INSERT' THEN ARRAY[v_new_parent]
+    WHEN TG_OP = 'DELETE' THEN ARRAY[v_old_parent]
+    WHEN v_new_parent IS DISTINCT FROM v_old_parent THEN ARRAY[v_old_parent, v_new_parent]
+    ELSE ARRAY[v_old_parent]
+  END;
+
+  FOREACH v_parent_id IN ARRAY v_parents LOOP
+    IF TG_TABLE_NAME = 'goods_receipt_lines' THEN
+      SELECT gr.status INTO v_status
+      FROM public.goods_receipts AS gr
+      WHERE gr.id = v_parent_id
+      FOR SHARE;
+    ELSIF TG_TABLE_NAME = 'goods_receipt_line_costs' THEN
+      SELECT gr.status INTO v_status
+      FROM public.goods_receipt_lines AS grl
+      JOIN public.goods_receipts AS gr ON gr.id = grl.receipt_id
+      WHERE grl.id = v_parent_id
+      FOR SHARE OF gr;
+    ELSE
+      SELECT st.status INTO v_status
+      FROM public.stocktakes AS st
+      WHERE st.id = v_parent_id
+      FOR SHARE;
+    END IF;
+
+    IF NOT FOUND THEN
+      -- During ON DELETE CASCADE of a draft header/line, the parent row is already gone;
+      -- non-draft headers are blocked by *_guard_non_draft_delete.
+      IF TG_OP = 'DELETE' THEN
+        CONTINUE;
+      END IF;
+      RAISE EXCEPTION 'Cannot % on %: parent % not found', TG_OP, TG_TABLE_NAME, v_parent_id
+        USING ERRCODE = '55000';
+    END IF;
+
+    IF v_status <> 'draft' THEN
+      RAISE EXCEPTION 'Cannot % on %: parent document status is % (must be draft)',
+        TG_OP, TG_TABLE_NAME, v_status
+        USING ERRCODE = '55000';
+    END IF;
+  END LOOP;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | trg_guard_non_draft_document_delete() | CREATE OR REPLACE FUNCTION public.trg_guard_non_draft_document_delete()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF OLD.status <> 'draft' THEN
+    RAISE EXCEPTION 'Cannot delete % % with status %; only draft documents can be deleted',
+      TG_TABLE_NAME, OLD.id, OLD.status
+      USING ERRCODE = '55000';
+  END IF;
+  RETURN OLD;
+END;
+$function$
+
 function | trg_guard_staff_price_update() | CREATE OR REPLACE FUNCTION public.trg_guard_staff_price_update()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -3456,6 +3547,8 @@ grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeri
 grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_capture_stocktake_line_snapshot() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_staff_price_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_stocktake_lines_track_stock() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_track_stock_change() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -3769,12 +3862,6 @@ policy | public.product_variants.Variants: admin write | PERMISSIVE | ALL | publ
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.product_variants.Variants: public read | PERMISSIVE | SELECT | public | using true
-policy | public.product_variants.Variants: staff insert | PERMISSIVE | INSERT | public | check (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = 'staff'::text))))
-policy | public.product_variants.Variants: staff update | PERMISSIVE | UPDATE | public | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = 'staff'::text))))
 policy | public.products.Products: admin write | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -3942,6 +4029,9 @@ trigger | public.cart_items.trg_cart_updated_at | CREATE TRIGGER trg_cart_update
 trigger | public.counter_sale_payments.counter_sale_payments_no_update_delete | CREATE TRIGGER counter_sale_payments_no_update_delete BEFORE DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_payments_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_sum | CREATE CONSTRAINT TRIGGER trg_counter_sale_payments_sum AFTER INSERT OR DELETE OR UPDATE ON public.counter_sale_payments DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sale_payments_sum() enabled=O
 trigger | public.counter_sales.trg_counter_sales_has_payments | CREATE CONSTRAINT TRIGGER trg_counter_sales_has_payments AFTER INSERT OR UPDATE OF total_amount ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sales_has_payments() enabled=O
+trigger | public.goods_receipt_line_costs.goods_receipt_line_costs_guard_draft | CREATE TRIGGER goods_receipt_line_costs_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
+trigger | public.goods_receipt_lines.goods_receipt_lines_guard_draft | CREATE TRIGGER goods_receipt_lines_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
+trigger | public.goods_receipts.goods_receipts_guard_non_draft_delete | CREATE TRIGGER goods_receipts_guard_non_draft_delete BEFORE DELETE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
 trigger | public.orders.trg_orders_updated_at | CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.page_translations.trg_page_translations_updated_at | CREATE TRIGGER trg_page_translations_updated_at BEFORE UPDATE ON public.page_translations FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
@@ -3958,8 +4048,10 @@ trigger | public.products.trg_products_updated_at | CREATE TRIGGER trg_products_
 trigger | public.site_settings.trg_site_settings_updated_at | CREATE TRIGGER trg_site_settings_updated_at BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.stock_movements.stock_movements_before_insert | CREATE TRIGGER stock_movements_before_insert BEFORE INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_apply_stock_movement() enabled=O
 trigger | public.stock_movements.stock_movements_no_update_delete | CREATE TRIGGER stock_movements_no_update_delete BEFORE DELETE OR UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_stock_movements_immutable() enabled=O
+trigger | public.stocktake_lines.stocktake_lines_guard_draft | CREATE TRIGGER stocktake_lines_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
 trigger | public.stocktake_lines.trg_guard_stocktake_lines_track_stock | CREATE TRIGGER trg_guard_stocktake_lines_track_stock BEFORE INSERT ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_stocktake_lines_track_stock() enabled=O
 trigger | public.stocktake_lines.trg_stocktake_lines_capture_snapshot | CREATE TRIGGER trg_stocktake_lines_capture_snapshot AFTER INSERT ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_capture_stocktake_line_snapshot() enabled=O
+trigger | public.stocktakes.stocktakes_guard_non_draft_delete | CREATE TRIGGER stocktakes_guard_non_draft_delete BEFORE DELETE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
 trigger | public.users.trg_users_keep_one_admin | CREATE TRIGGER trg_users_keep_one_admin AFTER DELETE OR UPDATE OF role ON public.users FOR EACH ROW WHEN ((old.role = 'admin'::text)) EXECUTE FUNCTION public.ensure_an_admin_remains() enabled=O
 trigger | public.users.trg_users_refuse_truncate | CREATE TRIGGER trg_users_refuse_truncate BEFORE TRUNCATE ON public.users FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_users_truncate() enabled=O
 trigger | public.users.trg_users_role_immutable | CREATE TRIGGER trg_users_role_immutable BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.enforce_role_immutability() enabled=O
