@@ -38,6 +38,18 @@ tags:
     description: Image upload (admin)
   - name: orders
     description: Order administration
+  - name: users
+    description: Staff and customer accounts (admin)
+  - name: settings
+    description: Store settings (admin)
+  - name: whatsapp
+    description: WhatsApp notifications (admin)
+  - name: usage
+    description: Plan quota usage (admin)
+  - name: inbox
+    description: Admin and staff inbox
+  - name: dashboard
+    description: Admin dashboard
 paths:
   /healthz:
     get:
@@ -2653,6 +2665,435 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /admin/users:
+    get:
+      operationId: listAdminUsers
+      tags: ["users"]
+      summary: "List users (page based)"
+      description: "Fixed page size 30, newest first. An invalid q or page is a 400 with error invalid_search."
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: role
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["customer","staff","admin"]
+        - name: q
+          in: query
+          required: false
+          description: Matches full_name or phone
+          schema:
+            type: string
+            maxLength: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createAdminUser
+      tags: ["users"]
+      summary: Add a staff member or admin by phone
+      description: "Promotes an existing customer (200, promoted true) or creates the account (201). Adding an admin counts against the admin_users quota (403 when exhausted)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAdminUserRequest"
+      responses:
+        "200":
+          description: Existing customer promoted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateAdminUserResult"
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateAdminUserResult"
+        "400":
+          description: invalid_phone or phone_reserved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: phone_ambiguous or already_staff
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+        "502":
+          description: auth_create_failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/users/{id}/role:
+    patch:
+      operationId: updateUserRole
+      tags: ["users"]
+      summary: Change a user role
+      description: "A malformed id or body returns 400 with error not_found. Demoting an admin is 403 cannot_demote_admin; removing the last admin is 409 last_admin."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRoleRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateUserRoleResult"
+        "400":
+          description: "not_found (malformed id or body), cannot_demote_self or phone_reserved"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/settings:
+    get:
+      operationId: getAdminSettings
+      tags: ["settings"]
+      summary: Get store settings as a key/value map
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreSettings"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    patch:
+      operationId: updateAdminSettings
+      tags: ["settings"]
+      summary: Update store settings
+      description: "Unknown keys are rejected (400). At least one key is required. Values are strings."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStoreSettingsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/whatsapp/status:
+    get:
+      operationId: getWhatsappStatus
+      tags: ["whatsapp"]
+      summary: WhatsApp provider configuration status
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/whatsapp/test:
+    post:
+      operationId: sendWhatsappTest
+      tags: ["whatsapp"]
+      summary: Send a WhatsApp test message
+      description: Returns 200 with ok false and an error text when the provider call fails.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendWhatsappTestRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappTestResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/notifications/{id}/retry:
+    post:
+      operationId: retryNotification
+      tags: ["whatsapp"]
+      summary: Retry a failed notification
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RetryNotificationResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Only failed notifications can be retried
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/usage:
+    get:
+      operationId: getAdminUsage
+      tags: ["usage"]
+      summary: Plan limits and live usage per quota
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUsage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+        "503":
+          description: Quota usage unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inbox/count:
+    get:
+      operationId: getInboxCount
+      tags: ["inbox"]
+      summary: Badge count of inbox items
+      description: Staff or admin. Counts needs-you items for the role plus unread events for admins.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                    minimum: 0
+                required: ["count"]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/inbox:
+    get:
+      operationId: getInbox
+      tags: ["inbox"]
+      summary: "Inbox: needs-you counts and recent events"
+      description: "events is null for staff; seen_at is the caller's last-seen marker."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InboxResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/inbox/seen:
+    post:
+      operationId: markInboxSeen
+      tags: ["inbox"]
+      summary: Mark the inbox as seen
+      description: A future seen_through is ignored and the current time is used.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkInboxSeenRequest"
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: ["dashboard"]
+      summary: Dashboard KPIs and charts for a period and its comparison period
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: ISO date-time
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          description: ISO date-time
+          schema:
+            type: string
+        - name: compareFrom
+          in: query
+          required: true
+          description: ISO date-time
+          schema:
+            type: string
+        - name: compareTo
+          in: query
+          required: true
+          description: ISO date-time
+          schema:
+            type: string
+        - name: tz
+          in: query
+          required: false
+          description: IANA time zone
+          schema:
+            type: string
+            default: Asia/Baku
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
 components:
   parameters:
     IdPath:
@@ -4200,3 +4641,382 @@ components:
           type: number
           nullable: true
       required: ["success","delivery_fee","total"]
+    AdminUserList:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              phone:
+                type: string
+                nullable: true
+              full_name:
+                type: string
+                nullable: true
+              role:
+                type: string
+                enum: ["customer","staff","admin"]
+              created_at:
+                type: string
+              order_count:
+                type: integer
+            required: ["id","phone","full_name","role","created_at","order_count"]
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required: ["users","total","page","pageSize"]
+    CreateAdminUserRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+          description: Azerbaijan phone number
+        full_name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum: ["staff","admin"]
+          default: staff
+      required: ["phone"]
+    CreateAdminUserResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+            phone:
+              type: string
+              nullable: true
+            full_name:
+              type: string
+              nullable: true
+            role:
+              type: string
+              enum: ["customer","staff","admin"]
+          required: ["id","phone","full_name","role"]
+        promoted:
+          type: boolean
+          description: true when an existing customer was promoted
+      required: ["success","user"]
+    UpdateUserRoleRequest:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: ["customer","staff","admin"]
+      required: ["role"]
+    UpdateUserRoleResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        old_role:
+          type: string
+          enum: ["customer","staff","admin"]
+        new_role:
+          type: string
+          enum: ["customer","staff","admin"]
+      required: ["success","old_role","new_role"]
+    StoreSettings:
+      type: object
+      additionalProperties:
+        type: string
+      description: Setting key to string value
+    UpdateStoreSettingsRequest:
+      type: object
+      properties:
+        brand_banner_enabled:
+          type: string
+          enum: ["true","false"]
+        low_stock_threshold:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        dead_stock_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_target_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_velocity_window_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_min_sales:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+      additionalProperties: false
+      minProperties: 1
+    SendWhatsappTestRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+      required: ["phone"]
+    MarkInboxSeenRequest:
+      type: object
+      properties:
+        seen_through:
+          type: string
+          format: date-time
+    WhatsappStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        instance:
+          type: string
+      required: ["configured","instance"]
+    WhatsappTestResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: string
+      required: ["ok"]
+    RetryNotificationResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        status:
+          type: string
+          enum: ["sent","failed"]
+        attempts:
+          type: integer
+        error:
+          type: string
+      required: ["success","status","attempts"]
+    AdminUsage:
+      type: object
+      properties:
+        data:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              limit:
+                type: integer
+                minimum: 0
+              usage:
+                type: integer
+                minimum: 0
+            required: ["limit","usage"]
+          description: "Keyed by quota resource (products, admin_users)"
+      required: ["data"]
+    InboxEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: ["order_created","counter_sale_voided","counter_sale_mismatch","stocktake_posted"]
+        time:
+          type: string
+        actor_id:
+          type: string
+          nullable: true
+        actor_name:
+          type: string
+          nullable: true
+        unread:
+          type: boolean
+        order_id:
+          type: string
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+        sale_number:
+          type: integer
+          nullable: true
+        void_reason:
+          type: string
+          nullable: true
+        total_mismatch:
+          type: boolean
+          nullable: true
+        price_mismatch:
+          type: boolean
+          nullable: true
+        reservation_override:
+          type: boolean
+          nullable: true
+        mismatch_flags:
+          type: array
+          items:
+            type: string
+          nullable: true
+        stocktake_number:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        link:
+          type: string
+          nullable: true
+      required: ["id","kind","time","actor_id","actor_name","unread"]
+    InboxResponse:
+      type: object
+      properties:
+        needs_you:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              count:
+                type: integer
+                minimum: 0
+            required: ["key","count"]
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/InboxEvent"
+          nullable: true
+        seen_at:
+          type: string
+          nullable: true
+      required: ["needs_you","events","seen_at"]
+    DashboardSummary:
+      type: object
+      properties:
+        kpis:
+          type: object
+          properties:
+            revenueCurrent:
+              type: number
+            revenuePrev:
+              type: number
+            ordersCurrent:
+              type: number
+            ordersPrev:
+              type: number
+            revenueOrdersCurrent:
+              type: number
+            revenueOrdersPrev:
+              type: number
+            aovCurrent:
+              type: number
+            aovPrev:
+              type: number
+            pendingCurrent:
+              type: number
+            pendingPrev:
+              type: number
+            cancelledCurrent:
+              type: number
+            cancelledPrev:
+              type: number
+            customersCurrent:
+              type: number
+            customersPrev:
+              type: number
+            cancelRateCurrent:
+              type: number
+            cancelRatePrev:
+              type: number
+            couponUsageCurrent:
+              type: number
+          required: ["revenueCurrent","revenuePrev","ordersCurrent","ordersPrev","revenueOrdersCurrent","revenueOrdersPrev","aovCurrent","aovPrev","pendingCurrent","pendingPrev","cancelledCurrent","cancelledPrev","customersCurrent","customersPrev","cancelRateCurrent","cancelRatePrev","couponUsageCurrent"]
+        dailyRevenue:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              revenue:
+                type: number
+            required: ["date","revenue"]
+        statusBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+              count:
+                type: integer
+            required: ["status","count"]
+        topProducts:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: string
+              title:
+                type: string
+              units:
+                type: integer
+              revenue:
+                type: number
+              image:
+                type: string
+                nullable: true
+            required: ["product_id","title","units","revenue","image"]
+        revenueByCategory:
+          type: array
+          items:
+            type: object
+            properties:
+              category_id:
+                type: string
+              title:
+                type: string
+              revenue:
+                type: number
+            required: ["category_id","title","revenue"]
+        recentOrders:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              status:
+                type: string
+              total_azn:
+                type: number
+              customer_name:
+                type: string
+                nullable: true
+              customer_phone:
+                type: string
+                nullable: true
+              created_at:
+                type: string
+            required: ["id","status","total_azn","customer_name","customer_phone","created_at"]
+        lowStockProducts:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              stock:
+                type: integer
+              title:
+                type: string
+              image:
+                type: string
+                nullable: true
+            required: ["id","stock","title","image"]
+      required: ["kpis","dailyRevenue","statusBreakdown","topProducts","revenueByCategory","recentOrders","lowStockProducts"]

@@ -1995,3 +1995,295 @@ export const ListOrderNotificationsResponseItem = zod.record(zod.string(), zod.u
 export const ListOrderNotificationsResponse = zod.array(ListOrderNotificationsResponseItem)
 
 
+/**
+ * Fixed page size 30, newest first. An invalid q or page is a 400 with error invalid_search.
+ * @summary List users (page based)
+ */
+export const listAdminUsersQueryPageDefault = 1;
+
+export const listAdminUsersQueryQMax = 50;
+
+
+
+export const ListAdminUsersQueryParams = zod.object({
+  "page": zod.coerce.number().min(1).default(listAdminUsersQueryPageDefault),
+  "role": zod.enum(['customer', 'staff', 'admin']).optional(),
+  "q": zod.coerce.string().max(listAdminUsersQueryQMax).optional().describe('Matches full_name or phone')
+})
+
+export const ListAdminUsersResponse = zod.object({
+  "users": zod.array(zod.object({
+  "id": zod.string(),
+  "phone": zod.string().nullable(),
+  "full_name": zod.string().nullable(),
+  "role": zod.enum(['customer', 'staff', 'admin']),
+  "created_at": zod.string(),
+  "order_count": zod.number()
+})),
+  "total": zod.number(),
+  "page": zod.number(),
+  "pageSize": zod.number()
+})
+
+
+/**
+ * Promotes an existing customer (200, promoted true) or creates the account (201). Adding an admin counts against the admin_users quota (403 when exhausted).
+ * @summary Add a staff member or admin by phone
+ */
+
+export const createAdminUserBodyRoleDefault = `staff`;
+
+export const CreateAdminUserBody = zod.object({
+  "phone": zod.string().min(1).describe('Azerbaijan phone number'),
+  "full_name": zod.string().nullish(),
+  "role": zod.enum(['staff', 'admin']).default(createAdminUserBodyRoleDefault)
+})
+
+export const CreateAdminUserResponse = zod.object({
+  "success": zod.boolean(),
+  "user": zod.object({
+  "id": zod.string(),
+  "phone": zod.string().nullable(),
+  "full_name": zod.string().nullable(),
+  "role": zod.enum(['customer', 'staff', 'admin'])
+}),
+  "promoted": zod.boolean().optional().describe('true when an existing customer was promoted')
+})
+
+
+/**
+ * A malformed id or body returns 400 with error not_found. Demoting an admin is 403 cannot_demote_admin; removing the last admin is 409 last_admin.
+ * @summary Change a user role
+ */
+export const UpdateUserRoleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateUserRoleBody = zod.object({
+  "role": zod.enum(['customer', 'staff', 'admin'])
+})
+
+export const UpdateUserRoleResponse = zod.object({
+  "success": zod.boolean(),
+  "old_role": zod.enum(['customer', 'staff', 'admin']),
+  "new_role": zod.enum(['customer', 'staff', 'admin'])
+})
+
+
+/**
+ * @summary Get store settings as a key/value map
+ */
+export const GetAdminSettingsResponse = zod.record(zod.string(), zod.string()).describe('Setting key to string value')
+
+
+/**
+ * Unknown keys are rejected (400). At least one key is required. Values are strings.
+ * @summary Update store settings
+ */
+export const updateAdminSettingsBodyLowStockThresholdRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateAdminSettingsBodyDeadStockDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateAdminSettingsBodyReorderTargetDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateAdminSettingsBodyReorderVelocityWindowDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateAdminSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0-9]\*$');
+
+
+export const UpdateAdminSettingsBody = zod.object({
+  "brand_banner_enabled": zod.enum(['true', 'false']).optional(),
+  "low_stock_threshold": zod.string().regex(updateAdminSettingsBodyLowStockThresholdRegExp).optional(),
+  "dead_stock_days": zod.string().regex(updateAdminSettingsBodyDeadStockDaysRegExp).optional(),
+  "reorder_target_days": zod.string().regex(updateAdminSettingsBodyReorderTargetDaysRegExp).optional(),
+  "reorder_velocity_window_days": zod.string().regex(updateAdminSettingsBodyReorderVelocityWindowDaysRegExp).optional(),
+  "reorder_min_sales": zod.string().regex(updateAdminSettingsBodyReorderMinSalesRegExp).optional()
+})
+
+export const UpdateAdminSettingsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary WhatsApp provider configuration status
+ */
+export const GetWhatsappStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "instance": zod.string()
+})
+
+
+/**
+ * Returns 200 with ok false and an error text when the provider call fails.
+ * @summary Send a WhatsApp test message
+ */
+
+
+
+export const SendWhatsappTestBody = zod.object({
+  "phone": zod.string().min(1)
+})
+
+export const SendWhatsappTestResponse = zod.object({
+  "ok": zod.boolean(),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * @summary Retry a failed notification
+ */
+export const RetryNotificationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const RetryNotificationResponse = zod.object({
+  "success": zod.boolean(),
+  "status": zod.enum(['sent', 'failed']),
+  "attempts": zod.number(),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * @summary Plan limits and live usage per quota
+ */
+export const getAdminUsageResponseDataLimitMin = 0;
+
+export const getAdminUsageResponseDataUsageMin = 0;
+
+
+
+export const GetAdminUsageResponse = zod.object({
+  "data": zod.record(zod.string(), zod.object({
+  "limit": zod.number().min(getAdminUsageResponseDataLimitMin),
+  "usage": zod.number().min(getAdminUsageResponseDataUsageMin)
+})).describe('Keyed by quota resource (products, admin_users)')
+})
+
+
+/**
+ * Staff or admin. Counts needs-you items for the role plus unread events for admins.
+ * @summary Badge count of inbox items
+ */
+export const getInboxCountResponseCountMin = 0;
+
+
+
+export const GetInboxCountResponse = zod.object({
+  "count": zod.number().min(getInboxCountResponseCountMin)
+})
+
+
+/**
+ * events is null for staff; seen_at is the caller's last-seen marker.
+ * @summary Inbox: needs-you counts and recent events
+ */
+export const getInboxResponseNeedsYouItemCountMin = 0;
+
+
+
+export const GetInboxResponse = zod.object({
+  "needs_you": zod.array(zod.object({
+  "key": zod.string(),
+  "count": zod.number().min(getInboxResponseNeedsYouItemCountMin)
+})),
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['order_created', 'counter_sale_voided', 'counter_sale_mismatch', 'stocktake_posted']),
+  "time": zod.string(),
+  "actor_id": zod.string().nullable(),
+  "actor_name": zod.string().nullable(),
+  "unread": zod.boolean(),
+  "order_id": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "void_reason": zod.string().nullish(),
+  "total_mismatch": zod.boolean().nullish(),
+  "price_mismatch": zod.boolean().nullish(),
+  "reservation_override": zod.boolean().nullish(),
+  "mismatch_flags": zod.array(zod.string()).nullish(),
+  "stocktake_number": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "link": zod.string().nullish()
+})).nullable(),
+  "seen_at": zod.string().nullable()
+})
+
+
+/**
+ * A future seen_through is ignored and the current time is used.
+ * @summary Mark the inbox as seen
+ */
+export const MarkInboxSeenBody = zod.object({
+  "seen_through": zod.coerce.date().optional()
+})
+
+
+/**
+ * @summary Dashboard KPIs and charts for a period and its comparison period
+ */
+export const getDashboardSummaryQueryTzDefault = `Asia/Baku`;
+
+export const GetDashboardSummaryQueryParams = zod.object({
+  "from": zod.coerce.string().describe('ISO date-time'),
+  "to": zod.coerce.string().describe('ISO date-time'),
+  "compareFrom": zod.coerce.string().describe('ISO date-time'),
+  "compareTo": zod.coerce.string().describe('ISO date-time'),
+  "tz": zod.coerce.string().default(getDashboardSummaryQueryTzDefault).describe('IANA time zone')
+})
+
+export const GetDashboardSummaryResponse = zod.object({
+  "kpis": zod.object({
+  "revenueCurrent": zod.number(),
+  "revenuePrev": zod.number(),
+  "ordersCurrent": zod.number(),
+  "ordersPrev": zod.number(),
+  "revenueOrdersCurrent": zod.number(),
+  "revenueOrdersPrev": zod.number(),
+  "aovCurrent": zod.number(),
+  "aovPrev": zod.number(),
+  "pendingCurrent": zod.number(),
+  "pendingPrev": zod.number(),
+  "cancelledCurrent": zod.number(),
+  "cancelledPrev": zod.number(),
+  "customersCurrent": zod.number(),
+  "customersPrev": zod.number(),
+  "cancelRateCurrent": zod.number(),
+  "cancelRatePrev": zod.number(),
+  "couponUsageCurrent": zod.number()
+}),
+  "dailyRevenue": zod.array(zod.object({
+  "date": zod.string(),
+  "revenue": zod.number()
+})),
+  "statusBreakdown": zod.array(zod.object({
+  "status": zod.string(),
+  "count": zod.number()
+})),
+  "topProducts": zod.array(zod.object({
+  "product_id": zod.string(),
+  "title": zod.string(),
+  "units": zod.number(),
+  "revenue": zod.number(),
+  "image": zod.string().nullable()
+})),
+  "revenueByCategory": zod.array(zod.object({
+  "category_id": zod.string(),
+  "title": zod.string(),
+  "revenue": zod.number()
+})),
+  "recentOrders": zod.array(zod.object({
+  "id": zod.string(),
+  "status": zod.string(),
+  "total_azn": zod.number(),
+  "customer_name": zod.string().nullable(),
+  "customer_phone": zod.string().nullable(),
+  "created_at": zod.string()
+})),
+  "lowStockProducts": zod.array(zod.object({
+  "id": zod.string(),
+  "stock": zod.number(),
+  "title": zod.string(),
+  "image": zod.string().nullable()
+}))
+})
+
+

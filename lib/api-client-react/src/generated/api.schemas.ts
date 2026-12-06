@@ -897,6 +897,297 @@ export interface UpdateOrderStatusResult {
   total: number | null;
 }
 
+export type AdminUserListUsersItemRole = typeof AdminUserListUsersItemRole[keyof typeof AdminUserListUsersItemRole];
+
+
+export const AdminUserListUsersItemRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type AdminUserListUsersItem = {
+  id: string;
+  phone: string | null;
+  full_name: string | null;
+  role: AdminUserListUsersItemRole;
+  created_at: string;
+  order_count: number;
+};
+
+export interface AdminUserList {
+  users: AdminUserListUsersItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type CreateAdminUserRequestRole = typeof CreateAdminUserRequestRole[keyof typeof CreateAdminUserRequestRole];
+
+
+export const CreateAdminUserRequestRole = {
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface CreateAdminUserRequest {
+  /**
+     * Azerbaijan phone number
+     * @minLength 1
+     */
+  phone: string;
+  full_name?: string | null;
+  role?: CreateAdminUserRequestRole;
+}
+
+export type CreateAdminUserResultUserRole = typeof CreateAdminUserResultUserRole[keyof typeof CreateAdminUserResultUserRole];
+
+
+export const CreateAdminUserResultUserRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type CreateAdminUserResultUser = {
+  id: string;
+  phone: string | null;
+  full_name: string | null;
+  role: CreateAdminUserResultUserRole;
+};
+
+export interface CreateAdminUserResult {
+  success: boolean;
+  user: CreateAdminUserResultUser;
+  /** true when an existing customer was promoted */
+  promoted?: boolean;
+}
+
+export type UpdateUserRoleRequestRole = typeof UpdateUserRoleRequestRole[keyof typeof UpdateUserRoleRequestRole];
+
+
+export const UpdateUserRoleRequestRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface UpdateUserRoleRequest {
+  role: UpdateUserRoleRequestRole;
+}
+
+export type UpdateUserRoleResultOldRole = typeof UpdateUserRoleResultOldRole[keyof typeof UpdateUserRoleResultOldRole];
+
+
+export const UpdateUserRoleResultOldRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type UpdateUserRoleResultNewRole = typeof UpdateUserRoleResultNewRole[keyof typeof UpdateUserRoleResultNewRole];
+
+
+export const UpdateUserRoleResultNewRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface UpdateUserRoleResult {
+  success: boolean;
+  old_role: UpdateUserRoleResultOldRole;
+  new_role: UpdateUserRoleResultNewRole;
+}
+
+/**
+ * Setting key to string value
+ */
+export interface StoreSettings {[key: string]: string}
+
+export type UpdateStoreSettingsRequestBrandBannerEnabled = typeof UpdateStoreSettingsRequestBrandBannerEnabled[keyof typeof UpdateStoreSettingsRequestBrandBannerEnabled];
+
+
+export const UpdateStoreSettingsRequestBrandBannerEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export interface UpdateStoreSettingsRequest {
+  brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
+  /** @pattern ^[1-9][0-9]*$ */
+  low_stock_threshold?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  dead_stock_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_target_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_velocity_window_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_min_sales?: string;
+}
+
+export interface SendWhatsappTestRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface MarkInboxSeenRequest {
+  seen_through?: string;
+}
+
+export interface WhatsappStatus {
+  configured: boolean;
+  instance: string;
+}
+
+export interface WhatsappTestResult {
+  ok: boolean;
+  error?: string;
+}
+
+export type RetryNotificationResultStatus = typeof RetryNotificationResultStatus[keyof typeof RetryNotificationResultStatus];
+
+
+export const RetryNotificationResultStatus = {
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
+export interface RetryNotificationResult {
+  success: boolean;
+  status: RetryNotificationResultStatus;
+  attempts: number;
+  error?: string;
+}
+
+/**
+ * Keyed by quota resource (products, admin_users)
+ */
+export type AdminUsageData = {[key: string]: {
+  /** @minimum 0 */
+  limit: number;
+  /** @minimum 0 */
+  usage: number;
+}};
+
+export interface AdminUsage {
+  /** Keyed by quota resource (products, admin_users) */
+  data: AdminUsageData;
+}
+
+export type InboxEventKind = typeof InboxEventKind[keyof typeof InboxEventKind];
+
+
+export const InboxEventKind = {
+  order_created: 'order_created',
+  counter_sale_voided: 'counter_sale_voided',
+  counter_sale_mismatch: 'counter_sale_mismatch',
+  stocktake_posted: 'stocktake_posted',
+} as const;
+
+export interface InboxEvent {
+  id: string;
+  kind: InboxEventKind;
+  time: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  unread: boolean;
+  order_id?: string | null;
+  customer_name?: string | null;
+  sale_number?: number | null;
+  void_reason?: string | null;
+  total_mismatch?: boolean | null;
+  price_mismatch?: boolean | null;
+  reservation_override?: boolean | null;
+  mismatch_flags?: string[] | null;
+  stocktake_number?: string | null;
+  title?: string | null;
+  link?: string | null;
+}
+
+export type InboxResponseNeedsYouItem = {
+  key: string;
+  /** @minimum 0 */
+  count: number;
+};
+
+export interface InboxResponse {
+  needs_you: InboxResponseNeedsYouItem[];
+  events: InboxEvent[] | null;
+  seen_at: string | null;
+}
+
+export type DashboardSummaryKpis = {
+  revenueCurrent: number;
+  revenuePrev: number;
+  ordersCurrent: number;
+  ordersPrev: number;
+  revenueOrdersCurrent: number;
+  revenueOrdersPrev: number;
+  aovCurrent: number;
+  aovPrev: number;
+  pendingCurrent: number;
+  pendingPrev: number;
+  cancelledCurrent: number;
+  cancelledPrev: number;
+  customersCurrent: number;
+  customersPrev: number;
+  cancelRateCurrent: number;
+  cancelRatePrev: number;
+  couponUsageCurrent: number;
+};
+
+export type DashboardSummaryDailyRevenueItem = {
+  date: string;
+  revenue: number;
+};
+
+export type DashboardSummaryStatusBreakdownItem = {
+  status: string;
+  count: number;
+};
+
+export type DashboardSummaryTopProductsItem = {
+  product_id: string;
+  title: string;
+  units: number;
+  revenue: number;
+  image: string | null;
+};
+
+export type DashboardSummaryRevenueByCategoryItem = {
+  category_id: string;
+  title: string;
+  revenue: number;
+};
+
+export type DashboardSummaryRecentOrdersItem = {
+  id: string;
+  status: string;
+  total_azn: number;
+  customer_name: string | null;
+  customer_phone: string | null;
+  created_at: string;
+};
+
+export type DashboardSummaryLowStockProductsItem = {
+  id: string;
+  stock: number;
+  title: string;
+  image: string | null;
+};
+
+export interface DashboardSummary {
+  kpis: DashboardSummaryKpis;
+  dailyRevenue: DashboardSummaryDailyRevenueItem[];
+  statusBreakdown: DashboardSummaryStatusBreakdownItem[];
+  topProducts: DashboardSummaryTopProductsItem[];
+  revenueByCategory: DashboardSummaryRevenueByCategoryItem[];
+  recentOrders: DashboardSummaryRecentOrdersItem[];
+  lowStockProducts: DashboardSummaryLowStockProductsItem[];
+}
+
 /**
  * Missing or invalid bearer token
  */
@@ -1239,5 +1530,55 @@ to?: string;
  * Matches customer name, phone, or order id (full or first 8 hex)
  */
 q?: string;
+};
+
+export type ListAdminUsersParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+role?: ListAdminUsersRole;
+/**
+ * Matches full_name or phone
+ * @maxLength 50
+ */
+q?: string;
+};
+
+export type ListAdminUsersRole = typeof ListAdminUsersRole[keyof typeof ListAdminUsersRole];
+
+
+export const ListAdminUsersRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type GetInboxCount200 = {
+  /** @minimum 0 */
+  count: number;
+};
+
+export type GetDashboardSummaryParams = {
+/**
+ * ISO date-time
+ */
+from: string;
+/**
+ * ISO date-time
+ */
+to: string;
+/**
+ * ISO date-time
+ */
+compareFrom: string;
+/**
+ * ISO date-time
+ */
+compareTo: string;
+/**
+ * IANA time zone
+ */
+tz?: string;
 };
 
