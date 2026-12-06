@@ -4041,7 +4041,12 @@ policy | public.orders.Orders: admin all | PERMISSIVE | ALL | public | using (EX
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.orders.Orders: own | PERMISSIVE | SELECT | public | using (auth.uid() = user_id)
-policy | public.page_translations.PageTranslations: public read | PERMISSIVE | SELECT | public | using true
+policy | public.page_translations.PageTranslations: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
+   FROM public.users u
+  WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
+policy | public.page_translations.PageTranslations: public read published | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
+   FROM public.pages p
+  WHERE ((p.id = page_translations.page_id) AND (p.store_id = page_translations.store_id) AND (p.published = true))))
 policy | public.pages.Pages: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
