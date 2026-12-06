@@ -40,7 +40,7 @@ test.describe("Cart Flow", () => {
 
     // Cart drawer should open (or badge should update)
     // Look for cart badge showing "1"
-    const cartBadge = page.locator('[aria-label="Cart"] span, [aria-label="Close cart"]').first();
+    const cartBadge = page.locator('[aria-label="Cart"] span, [aria-label="Səbət"] span, [aria-label="Корзина"] span, [aria-label="Close cart"], [aria-label="Səbəti bağla"], [aria-label="Закрыть корзину"]').first();
     await expect(cartBadge).toBeVisible({ timeout: 5_000 });
   });
 
@@ -84,14 +84,14 @@ test.describe("Cart Flow", () => {
     await page.waitForTimeout(500);
 
     // Click cart button to open drawer (if not already open)
-    const cartBtn = page.locator('[aria-label="Cart"]');
+    const cartBtn = page.locator('[aria-label="Cart"], [aria-label="Səbət"], [aria-label="Корзина"]');
     if (await cartBtn.isVisible()) {
       await cartBtn.click();
       await page.waitForTimeout(300);
     }
 
     // Find the increment button (+ / aria-label "Increase quantity")
-    const incrementBtn = page.locator('[aria-label="Increase quantity"]').first();
+    const incrementBtn = page.locator('[aria-label="Increase quantity"], [aria-label="Miqdarı artır"], [aria-label="Увеличить количество"]').first();
     if (await incrementBtn.isVisible()) {
       await incrementBtn.click();
       await page.waitForTimeout(300);
@@ -99,7 +99,7 @@ test.describe("Cart Flow", () => {
       // Quantity should now show "2"
       const qtyDisplay = incrementBtn.locator("xpath=../preceding-sibling::span | ../preceding-sibling::*");
       // Simply verify the cart badge updated
-      const badge = page.locator('[aria-label="Cart"] span');
+      const badge = page.locator('[aria-label="Cart"] span, [aria-label="Səbət"] span, [aria-label="Корзина"] span');
       if (await badge.isVisible()) {
         await expect(badge).toHaveText("2", { timeout: 3_000 });
       }
@@ -120,7 +120,7 @@ test.describe("Cart Flow", () => {
       await page.waitForLoadState("networkidle");
 
       // Cart badge should still show items
-      const badge = page.locator('[aria-label="Cart"] span');
+      const badge = page.locator('[aria-label="Cart"] span, [aria-label="Səbət"] span, [aria-label="Корзина"] span');
       if (await badge.isVisible()) {
         const badgeText = await badge.textContent();
         expect(Number(badgeText)).toBeGreaterThanOrEqual(1);
