@@ -3068,7 +3068,6 @@ function | private.public_variant_availability() | CREATE OR REPLACE FUNCTION pr
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-
   select a.variant_id, a.product_id, a.available_quantity
   from public.product_variant_availability a
   join public.product_variants pv on pv.id = a.variant_id
