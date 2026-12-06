@@ -1,6 +1,5 @@
 -- T2: a new table cannot be added without store isolation (design note multi-tenancy-t2 §3, §7, §8).
--- Platform tables are service-only on purpose. messaging_credentials is the same kind: it holds encrypted
--- per-store secrets that only the server (service_role) reads, so store_api and clients have no grant.
+-- Platform tables are service-only on purpose.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(6);
@@ -18,21 +17,21 @@ select is_empty(
 
 select is_empty(
   $$select relname from t2_tables
-    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups', 'messaging_credentials')
+    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
       and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t2_tables.relname
                       and p.policyname = 'store_isolation' and p.permissive = 'RESTRICTIVE')$$,
   'every tenant table has the restrictive store_isolation policy');
 
 select is_empty(
   $$select relname from t2_tables
-    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups', 'messaging_credentials')
+    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
       and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t2_tables.relname
                       and p.policyname = 'store_api_scope' and p.permissive = 'PERMISSIVE' and 'store_api' = any (p.roles))$$,
   'every tenant table has the store_api_scope policy');
 
 select is_empty(
   $$select relname from t2_tables
-    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups', 'messaging_credentials')
+    where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
       and not exists (select 1 from pg_trigger g where g.tgrelid = t2_tables.oid and g.tgname = 'trg_' || t2_tables.relname || '_store_api_guard')$$,
   'every tenant table has the store_api write guard trigger');
 
@@ -42,7 +41,7 @@ select is_empty(
 
 select is_empty(
   $$select t.relname from t2_tables t
-    where t.relname in ('stores', 'store_counters', 'store_domains', 'store_signups', 'messaging_credentials')
+    where t.relname in ('stores', 'store_counters', 'store_domains', 'store_signups')
       and (has_table_privilege('anon', t.oid, 'SELECT') or has_table_privilege('authenticated', t.oid, 'SELECT')
            or has_table_privilege('store_api', t.oid, 'SELECT'))$$,
   'platform tables are not readable by anon, authenticated or store_api');
