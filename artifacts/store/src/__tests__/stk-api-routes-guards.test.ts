@@ -69,6 +69,7 @@ function makeTableDb(handlers: Record<string, TableHandler>) {
         eq: (c: string, v: unknown) => { filters.push(["eq", c, v]); return b; },
         in: (c: string, v: unknown) => { filters.push(["in", c, v]); return b; },
         order: () => b,
+        limit: () => b,
         single: async () => exec(),
         maybeSingle: async () => exec(),
         then: (resolve: (val: unknown) => void) => resolve(exec()),
@@ -210,7 +211,10 @@ describe("STK API route guards, scoping, and write error checks", () => {
       admin: errLineDb,
     })).status).toBe(400);
 
-    const supDb = makeTableDb({ suppliers: () => ({ data: [], error: null }) });
+    const supDb = makeTableDb({
+      goods_receipts: () => ({ data: [], error: null }),
+      suppliers: () => ({ data: [], error: null }),
+    });
     expect((await invokeRoute(suppliersRouter, "delete", "/admin/suppliers/:id", { params: { id: "missing" }, admin: supDb })).status).toBe(404);
   });
 });

@@ -3,10 +3,11 @@ import { Link, useLocation } from "wouter";
 import { Upload, X, Plus, Trash2, GripVertical, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
-import { AdminApiError, adminJson } from "@/lib/admin-fetch";
+import { AdminApiError, adminFetch, adminJson } from "@/lib/admin-fetch";
 import imageCompression from "browser-image-compression";
 import { ProductImagePanel } from "@/components/admin/ProductImagePanel";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 
 const LANGS = ["az", "ru", "en"];
@@ -63,6 +64,7 @@ interface SpecRow { key: string; value: string }
 
 export default function ProductFormPage({ productId }: { productId?: string }) {
   const { t, locale } = useI18n();
+  const { role: adminRole } = useAdminRole();
   const copy = FORM_COPY[locale as keyof typeof FORM_COPY] ?? FORM_COPY.en;
   const formIdPrefix = useId();
   const [, navigate] = useLocation();
@@ -73,6 +75,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [priceInput, setPriceInput] = useState("");
   const [originalPriceInput, setOriginalPriceInput] = useState("");
   const [brand, setBrand] = useState("");
+  const [brandSuggestions, setBrandSuggestions] = useState<string[]>([]);
   const [stock, setStock] = useState(0);
   const [sortOrder, setSortOrder] = useState(0);
   const [isFeatured, setIsFeatured] = useState(false);
@@ -90,6 +93,27 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [loadingProduct, setLoadingProduct] = useState(!!productId);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await adminFetch(apiUrl("/admin/brands"));
+        if (!res?.ok || !active) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || !active) return;
+        const names = rows
+          .filter((b): b is { name: string; is_active?: boolean } =>
+            typeof b === "object" && b !== null && typeof b.name === "string" && b.is_active !== false)
+          .map((b) => b.name.trim())
+          .filter(Boolean);
+        setBrandSuggestions(Array.from(new Set(names)));
+      } catch {
+        // Non-blocking: free-text brand entry remains usable if brands list fails to load
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -307,7 +331,21 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           <F id={`${formIdPrefix}-slug`} label={t("Admin.ProductForm.labelSlug")} value={slug} onChange={(v) => { setSlug(v); setFieldErrors((fe) => ({ ...fe, slug: undefined })); }} placeholder={t("Admin.ProductForm.placeholderSlug")} error={fieldErrors.slug} />
           <DecimalField id={`${formIdPrefix}-price`} label={t("Admin.ProductForm.labelPrice")} value={priceInput} onChange={(v) => { setPriceInput(v); setFieldErrors((fe) => ({ ...fe, price: undefined })); }} error={fieldErrors.price} />
           <DecimalField id={`${formIdPrefix}-originalPrice`} label={t("Admin.ProductForm.labelOriginalPrice")} value={originalPriceInput} onChange={(v) => { setOriginalPriceInput(v); setFieldErrors((fe) => ({ ...fe, originalPrice: undefined })); }} placeholder={t("Admin.ProductForm.placeholderOriginalPrice")} error={fieldErrors.originalPrice} />
-          <F label={t("Admin.ProductForm.labelBrand")} value={brand} onChange={setBrand} placeholder={t("Admin.ProductForm.placeholderBrand")} />
+          <div>
+            <F
+              id={`${formIdPrefix}-brand`}
+              label={t("Admin.ProductForm.labelBrand")}
+              value={brand}
+              onChange={setBrand}
+              placeholder={t("Admin.ProductForm.placeholderBrand")}
+              list={`${formIdPrefix}-brands-list`}
+            />
+            <datalist id={`${formIdPrefix}-brands-list`}>
+              {brandSuggestions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          </div>
           {productId ? (
             <div>
               <label className="block text-sm font-medium mb-1">{t("Admin.ProductForm.labelStock")}</label>
@@ -395,7 +433,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       </div>
 
       {productId && (
-        <ProductVariantManager productId={productId} />
+        <ProductVariantManager productId={productId} userRole={adminRole ?? undefined} />
       )}
 
       {productId ? (
@@ -461,8 +499,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   );
 }
 
-function F({ id, label, value, onChange, placeholder, error }: {
-  id?: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; error?: string;
+function F({ id, label, value, onChange, placeholder, error, list }: {
+  id?: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; error?: string; list?: string;
 }) {
   const autoId = useId();
   const inputId = id ?? autoId;
@@ -474,6 +512,7 @@ function F({ id, label, value, onChange, placeholder, error }: {
         id={inputId}
         type="text"
         value={value}
+        list={list}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-invalid={error ? "true" : "false"}

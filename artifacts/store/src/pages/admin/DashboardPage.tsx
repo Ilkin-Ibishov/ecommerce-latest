@@ -18,13 +18,22 @@ import {
   type DailyRevenue,
   type DashboardKpis,
   type DashboardSummaryResponse,
-  type LowStockProduct,
   type RecentOrder,
   type RevenueByCat,
   type SignalsSummary,
   type StatusBucket,
   type TopProduct,
 } from "@/components/admin/dashboard/dashboard-summary";
+
+interface LowStockSignalVariant {
+  variant_id: string;
+  product_id: string;
+  product_title: string | null;
+  variant_sku: string | null;
+  available_quantity: number;
+  threshold: number;
+  status: "out" | "low";
+}
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { toastAdminError } from "@/hooks/use-toast";
@@ -58,7 +67,7 @@ export default function DashboardPage() {
   const [statusBreakdown, setStatusBreakdown] = useState<StatusBucket[]>([]);
   const [topProducts, setTopProducts] = useState<TopProduct[]>([]);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
-  const [lowStockProducts, setLowStockProducts] = useState<LowStockProduct[]>([]);
+  const [lowStockSignals, setLowStockSignals] = useState<LowStockSignalVariant[]>([]);
   const [revenueByCategory, setRevenueByCategory] = useState<RevenueByCat[]>([]);
   const [signals, setSignals] = useState<SignalsSummary | null>(null);
   const requestIdRef = useRef(0);
@@ -99,7 +108,6 @@ export default function DashboardPage() {
         setTopProducts(data.topProducts ?? []);
         setRevenueByCategory(data.revenueByCategory ?? []);
         setRecentOrders(data.recentOrders ?? []);
-        setLowStockProducts(data.lowStockProducts ?? []);
         setLoading(false);
       } catch (err: unknown) {
         if (isStale()) return;
@@ -115,14 +123,21 @@ export default function DashboardPage() {
 
     const loadSignals = async () => {
       try {
-        const sigRes = await adminFetch(apiUrl("/admin/inventory/signals/summary"), {
-          signal: controller.signal,
-        });
+        const [sigRes, lowRes] = await Promise.all([
+          adminFetch(apiUrl("/admin/inventory/signals/summary"), { signal: controller.signal }),
+          adminFetch(apiUrl("/admin/inventory/signals/low-stock"), { signal: controller.signal }),
+        ]);
         if (isStale()) return;
-        if (sigRes.ok) {
+        if (sigRes?.ok) {
           const sigData: SignalsSummary = await sigRes.json();
           if (!isStale()) {
             setSignals(sigData);
+          }
+        }
+        if (lowRes?.ok) {
+          const lowData = await lowRes.json();
+          if (!isStale() && Array.isArray(lowData?.variants)) {
+            setLowStockSignals(lowData.variants);
           }
         }
       } catch {
@@ -236,7 +251,7 @@ export default function DashboardPage() {
             <Link href="/admin/inventory?filter=low_stock" className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
               <div className="bg-card border border-border hover:border-amber-500/50 transition rounded-xl p-5 flex flex-col gap-1.5 cursor-pointer">
                 <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("Admin.Dashboard.signalLowStock")}</p>
-                <p className="text-2xl font-bold text-amber-500">{signals ? signals.low_stock_count : lowStockProducts.length}</p>
+                <p className="text-2xl font-bold text-amber-500">{signals ? signals.low_stock_count : lowStockSignals.length}</p>
                 <p className="text-xs text-muted-foreground">
                   {signals ? `${signals.out_of_stock_count} ${t("Admin.Dashboard.outOfStock")}` : t("Admin.Dashboard.signalLowStockSub")}
                 </p>
@@ -266,30 +281,32 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {/* ── Low Stock Alert ── */}
-      {!loading && lowStockProducts.length > 0 && (
+      {/* ── Low Stock Alert (SHL-010: single source of truth via /signals/low-stock) ── */}
+      {!loading && lowStockSignals.length > 0 && (
         <div className="bg-card border border-amber-500/30 rounded-xl overflow-hidden">
           <div className="px-5 py-3 bg-amber-500/10 border-b border-amber-500/20 flex items-center gap-2">
             <AlertTriangle size={14} className="text-amber-500 shrink-0" />
             <h2 className="font-semibold text-sm text-amber-600">
-              {t("Admin.Dashboard.lowStockAlert")} — {t("Admin.Dashboard.lowStockMessage").replace("{count}", String(lowStockProducts.length))}
+              {t("Admin.Dashboard.lowStockAlert")} — {t("Admin.Dashboard.lowStockMessage").replace("{count}", String(signals?.low_stock_count ?? lowStockSignals.length))}
             </h2>
-            <Link href="/admin/products" className="ml-auto text-xs text-amber-600 hover:underline shrink-0">
+            <Link href="/admin/inventory?filter=low_stock" className="ml-auto text-xs text-amber-600 hover:underline shrink-0">
               {t("Admin.Dashboard.manage")}
             </Link>
           </div>
           <div className="divide-y divide-border">
-            {lowStockProducts.map((p) => (
-              <div key={p.id} className="flex items-center gap-3 px-5 py-2.5 hover:bg-muted/20 transition">
-                <div className="w-8 h-8 rounded-lg bg-muted overflow-hidden shrink-0">
-                  {p.image ? <img src={getProxyUrl(p.image, "thumbnail")} alt={p.title} className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = p.image!; }} /> : <div className="w-full h-full bg-muted" />}
-                </div>
-                <span className="flex-1 text-sm truncate">{p.title}</span>
-                <Link href={`/admin/products/${p.id}/edit`} className="text-xs text-primary hover:underline shrink-0">{t("Admin.Common.edit")}</Link>
-                <span className={`text-sm font-bold shrink-0 w-16 text-right ${
-                  p.stock === 0 ? "text-red-500" : p.stock < 5 ? "text-orange-500" : "text-amber-500"
+            {lowStockSignals.slice(0, 10).map((item) => (
+              <div key={item.variant_id} className="flex items-center gap-3 px-5 py-2.5 hover:bg-muted/20 transition">
+                <span className="flex-1 text-sm truncate">
+                  {item.product_title ?? item.product_id}
+                  {item.variant_sku ? ` · ${item.variant_sku}` : ""}
+                </span>
+                <Link href={`/admin/products/${item.product_id}/edit`} className="text-xs text-primary hover:underline shrink-0">{t("Admin.Common.edit")}</Link>
+                <span className={`text-sm font-bold shrink-0 w-20 text-right ${
+                  item.status === "out" || item.available_quantity <= 0 ? "text-red-500" : "text-amber-500"
                 }`}>
-                  {p.stock === 0 ? t("Admin.Dashboard.outOfStock") : t("Admin.Dashboard.stockLeft").replace("{count}", String(p.stock))}
+                  {item.available_quantity <= 0
+                    ? t("Admin.Dashboard.outOfStock")
+                    : t("Admin.Dashboard.stockLeft").replace("{count}", String(item.available_quantity))}
                 </span>
               </div>
             ))}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
-import { createClient } from "@/lib/supabase/client";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 
@@ -25,12 +25,12 @@ interface FlaggedLine {
 
 export default function CounterSalesPage() {
   const { t, locale } = useI18n();
+  const { isAdmin: isOwner } = useAdminRole();
   const tRef = useRef(t);
   tRef.current = t;
   const [tab, setTab] = useState<"all" | "flagged">("all");
   const [sales, setSales] = useState<Sale[]>([]);
   const [flagged, setFlagged] = useState<{ lines: FlaggedLine[]; sales: Sale[] }>({ lines: [], sales: [] });
-  const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -83,14 +83,6 @@ export default function CounterSalesPage() {
     }
   }, [isOwner]);
 
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return;
-      const { data } = await supabase.from("users").select("role").eq("id", user.id).single();
-      setIsOwner(data?.role === "admin");
-    }).catch(() => {});
-  }, []);
   useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {

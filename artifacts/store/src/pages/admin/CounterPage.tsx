@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { priceCounterSale } from "@workspace/counter-pricing";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { createClient } from "@/lib/supabase/client";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { LookupBox } from "@/components/admin/counter/LookupBox";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
 import { CartLines } from "@/components/admin/counter/CartLines";
@@ -30,16 +30,10 @@ export default function CounterPage() {
   const [payment, setPayment] = useState<"cash" | "card" | "other">("cash");
   const [ownerDiscount, setOwnerDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
-  const [isOwner, setIsOwner] = useState(false);
+  const { isAdmin: isOwner } = useAdminRole();
 
   useEffect(() => {
     adminFetch(apiUrl("/admin/counter/bundles")).then((r) => (r.ok ? r.json() : [])).then(setBundles).catch(() => {});
-    const supabase = createClient();
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return;
-      const { data } = await supabase.from("users").select("role").eq("id", user.id).single();
-      setIsOwner(data?.role === "admin");
-    });
   }, []);
 
   const priced = useMemo(() => priceCounterSale(

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { createClient } from "@/lib/supabase/client";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,26 +28,18 @@ const computeShortfall = (agreed: number, paid: number) =>
   roundCurrency(Math.max(0, Number(agreed) - Number(paid)));
 
 export default function ReservationsPage() {
+  const { isAdmin: isOwner } = useAdminRole();
   const [items, setItems] = useState<ReservationItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"active" | "aged" | "all">("active");
   const [createOpen, setCreateOpen] = useState(false);
-  const [isOwner, setIsOwner] = useState(false);
   const [payModal, setPayModal] = useState<{ id: string; agreed: number; paid: number } | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [fulfillingId, setFulfillingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const loadRole = async () => {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from("users").select("role").eq("id", user.id).single();
-    if (data?.role === "admin") setIsOwner(true);
-  };
 
   const loadReservations = () => {
     setLoading(true);
@@ -71,7 +63,6 @@ export default function ReservationsPage() {
       });
   };
 
-  useEffect(() => { loadRole(); }, []);
   useEffect(() => { if (tab !== "aged") loadReservations(); }, [tab]);
 
   const handlePayAndCollect = async (res: ReservationItem) => {

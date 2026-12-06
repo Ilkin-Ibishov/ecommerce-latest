@@ -1,11 +1,18 @@
 import { useCallback } from "react";
-import { useLocation, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
+import {
+  ACTION_LABEL_KEYS,
+  KNOWN_AUDIT_ACTIONS,
+  getAuditEntityHref,
+} from "@/components/admin/audit-action-labels";
+
+export { KNOWN_AUDIT_ACTIONS };
 
 const ACTION_COLORS: Record<string, string> = {
   create_product: "text-green-400",
@@ -14,67 +21,17 @@ const ACTION_COLORS: Record<string, string> = {
   update_order_status: "text-yellow-400",
 };
 
-/**
- * Curated list of known audit action codes emitted by the API.
- * Used to populate the action filter dropdown without scanning `audit_log`.
- */
-export const KNOWN_AUDIT_ACTIONS: readonly string[] = [
-  "adjust_stock",
-  "adjust_stock_movement",
-  "auth_denied",
-  "bulk_delete_products",
-  "bulk_flag_products",
-  "cancel_restock",
-  "create_banner",
-  "create_brand",
-  "create_bundle",
-  "create_coupon",
-  "create_goods_receipt",
-  "create_page",
-  "create_product",
-  "create_reservation",
-  "create_supplier",
-  "create_variant",
-  "deactivate_bundle",
-  "delete_banner",
-  "delete_brand",
-  "delete_comment",
-  "delete_coupon",
-  "delete_goods_receipt",
-  "delete_page",
-  "delete_product",
-  "delete_stocktake",
-  "delete_supplier",
-  "duplicate_product",
-  "fulfil_reservation",
-  "moderate_comment",
-  "payment_recorded",
-  "post_goods_receipt",
-  "post_pending_counter_sale",
-  "post_stocktake",
-  "record_reservation_payment",
-  "release_reservation",
-  "reorder_brands",
-  "reverse_goods_receipt",
-  "send_notification",
-  "update_banner",
-  "update_brand",
-  "update_bundle",
-  "update_coupon",
-  "update_goods_receipt",
-  "update_notification_preferences",
-  "update_order_notes",
-  "update_order_status",
-  "update_page",
-  "update_product",
-  "update_product_price",
-  "update_reservation_price",
-  "update_settings",
-  "update_supplier",
-  "update_variant",
-  "upsert_page_translation",
-  "void_counter_sale",
-];
+function formatChangeValue(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
 
 /** Convert a YYYY-MM-DD date input to the local start-of-day (00:00:00.000) ISO timestamp. */
 export function toLocalStartOfDayIso(dateStr: string): string | null {
@@ -126,6 +83,7 @@ interface AuditLogRow {
   action: string;
   entity: string | null;
   entity_id: string | null;
+  changes?: Record<string, unknown> | null;
   users: { full_name: string | null } | null;
 }
 
@@ -134,6 +92,11 @@ export default function AdminAuditPage() {
   const rawSearch = useSearch();
   const [, setLocation] = useLocation();
   const { action: actionFilter, from: dateFrom, to: dateTo } = parseAuditFilters(rawSearch);
+
+  const formatActionLabel = (action: string) => {
+    const key = ACTION_LABEL_KEYS[action];
+    return key ? t(key) : action;
+  };
 
   const columns: Column<AuditLogRow>[] = [
     {
@@ -154,9 +117,11 @@ export default function AdminAuditPage() {
       key: "action",
       header: t("Admin.Audit.columnAction"),
       align: "left",
-      className: "text-xs font-mono",
+      className: "text-xs",
       cell: (log) => (
-        <span className={ACTION_COLORS[log.action] ?? "text-muted-foreground"}>{log.action}</span>
+        <span className={ACTION_COLORS[log.action] ?? "text-foreground"} title={log.action}>
+          {formatActionLabel(log.action)}
+        </span>
       ),
     },
     {
@@ -164,12 +129,47 @@ export default function AdminAuditPage() {
       header: t("Admin.Audit.columnEntity"),
       align: "left",
       className: "text-xs text-muted-foreground",
-      cell: (log) => (
-        <>
-          {log.entity}
-          {log.entity_id && <> · <span className="font-mono">{String(log.entity_id).slice(0, 8)}</span></>}
-        </>
-      ),
+      cell: (log) => {
+        const href = getAuditEntityHref(log.entity, log.entity_id);
+        const content = (
+          <>
+            {log.entity}
+            {log.entity_id && <> · <span className="font-mono">{String(log.entity_id).slice(0, 8)}</span></>}
+          </>
+        );
+        return href ? (
+          <Link href={href} className="text-primary hover:underline">
+            {content}
+          </Link>
+        ) : content;
+      },
+    },
+    {
+      key: "changes",
+      header: t("Admin.Audit.columnDetails"),
+      align: "left",
+      className: "text-xs",
+      cell: (log) => {
+        const entries = log.changes && typeof log.changes === "object" ? Object.entries(log.changes) : [];
+        if (entries.length === 0) {
+          return <span className="text-muted-foreground">—</span>;
+        }
+        return (
+          <details className="text-xs">
+            <summary className="cursor-pointer text-primary hover:underline select-none">
+              {t("Admin.Audit.viewChanges")}
+            </summary>
+            <dl className="mt-2 space-y-1 bg-muted/40 rounded p-2 font-mono text-[11px] max-w-sm overflow-x-auto">
+              {entries.map(([k, v]) => (
+                <div key={k} className="flex gap-2">
+                  <dt className="text-muted-foreground shrink-0">{k}:</dt>
+                  <dd className="break-all text-foreground">{formatChangeValue(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        );
+      },
     },
   ];
 
@@ -236,7 +236,7 @@ export default function AdminAuditPage() {
         >
           <option value="">{t("Admin.Audit.filterAllActions")}</option>
           {KNOWN_AUDIT_ACTIONS.map((action) => (
-            <option key={action} value={action}>{action}</option>
+            <option key={action} value={action}>{formatActionLabel(action)}</option>
           ))}
         </select>
 
@@ -279,7 +279,7 @@ export default function AdminAuditPage() {
         getRowKey={(log) => String(log.id)}
         empty={
           <TableEmptyState
-            colSpan={4}
+            colSpan={5}
             message={error ? (error.message || t("Admin.Common.error")) : t("Admin.Audit.emptyState")}
           />
         }

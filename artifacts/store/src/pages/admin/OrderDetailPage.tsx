@@ -120,7 +120,13 @@ export default function OrderDetailPage({ id }: { id: string }) {
           ? String(data.delivery_fee_azn)
           : ""
       );
-      setAdminNotes(data?.order_admin_notes?.notes ?? "");
+      const rawNotes = data?.order_admin_notes;
+      const noteText = Array.isArray(rawNotes)
+        ? rawNotes[0]?.notes
+        : rawNotes && typeof rawNotes === "object" && "notes" in rawNotes
+          ? (rawNotes as { notes?: string | null }).notes
+          : null;
+      setAdminNotes(noteText ?? "");
     } catch (err: unknown) {
       setOrder(null);
       setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
