@@ -147,7 +147,7 @@ const ru: MessageSchema = {
       cart: "Корзина",
       account: "Аккаунт",
     },
-    Common: {
+    Aria: {
       noImage: "Нет изображения",
       added: "Добавлено",
       close: "Закрыть",

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { ImageMagnifier } from "./ImageMagnifier";
+import { useI18n } from "@/lib/i18n/context";
 
 interface ProductImage {
   id: string;
@@ -78,6 +79,7 @@ function Lightbox({
   initialIndex: number;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
 
   const prev = useCallback(
@@ -118,7 +120,7 @@ function Lightbox({
       <button
         onClick={onClose}
         className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-        aria-label={t("Common.closeLightbox")}
+        aria-label={t("Aria.closeLightbox")}
       >
         <X size={20} />
       </button>
@@ -132,7 +134,7 @@ function Lightbox({
               prev();
             }}
             className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-            aria-label={t("Common.previousImage")}
+            aria-label={t("Aria.previousImage")}
           >
             <ChevronLeft size={20} />
           </button>
@@ -142,7 +144,7 @@ function Lightbox({
               next();
             }}
             className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-            aria-label={t("Common.nextImage")}
+            aria-label={t("Aria.nextImage")}
           >
             <ChevronRight size={20} />
           </button>
@@ -197,6 +199,7 @@ function Lightbox({
  * - onError fallback to raw URL for proxy failures
  */
 export default function ProductGallery({ images }: ProductGalleryProps) {
+  const { t } = useI18n();
   // Sort images by sort_order to ensure primary is first
   const sortedImages = [...images].sort((a, b) => a.sort_order - b.sort_order);
 
@@ -275,7 +278,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
   if (sortedImages.length === 0) {
     return (
       <div className="aspect-square rounded-2xl bg-muted border border-border flex items-center justify-center">
-        <span className="text-muted-foreground text-sm">{t("Common.noImage")}</span>
+        <span className="text-muted-foreground text-sm">{t("Aria.noImage")}</span>
       </div>
     );
   }
@@ -322,7 +325,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
                 goToPrev();
               }}
               className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-foreground shadow-sm opacity-0 group-hover:opacity-100 transition"
-              aria-label={t("Common.previousImage")}
+              aria-label={t("Aria.previousImage")}
             >
               <ChevronLeft size={16} />
             </button>
@@ -332,7 +335,7 @@ export default function ProductGallery({ images }: ProductGalleryProps) {
                 goToNext();
               }}
               className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-foreground shadow-sm opacity-0 group-hover:opacity-100 transition"
-              aria-label={t("Common.nextImage")}
+              aria-label={t("Aria.nextImage")}
             >
               <ChevronRight size={16} />
             </button>

@@ -157,20 +157,20 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
               {/* Mobile search toggle */}
               <button onClick={() => setSearchOpen(!searchOpen)}
-                className="md:hidden p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Common.search")}>
+                className="md:hidden p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.search")}>
                 <Search size={20} />
               </button>
 
               {user && (
                 <Link href={`/${locale}/wishlist`}
-                  className="hidden sm:flex p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Common.wishlist")}>
+                  className="hidden sm:flex p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.wishlist")}>
                   <Heart size={20} />
                 </Link>
               )}
 
               {/* Cart */}
               <button onClick={() => setCartOpen(true)}
-                className="hidden md:flex relative p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Common.cart")}>
+                className="hidden md:flex relative p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.cart")}>
                 <ShoppingCart size={20} />
                 {itemCount > 0 && (
                   <span ref={badgeRef} className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground,0_0%_100%))] text-[10px] font-bold rounded-full flex items-center justify-center">
@@ -183,7 +183,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
               <div className="relative hidden md:block">
                 <button
                   onClick={() => user ? setUserMenuOpen((v) => !v) : setLoginOpen(true)}
-                  className="p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Common.account")}>
+                  className="p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.account")}>
                   <User size={20} className={user ? "text-[hsl(var(--primary))]" : ""} />
                 </button>
                 {userMenuOpen && user && (

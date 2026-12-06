@@ -143,7 +143,7 @@ export function AnimatedCartButton({
         <span className="sr-only">Loading</span>
       )}
       {state === "success" && (
-        <span className="sr-only">{t("Common.added")}</span>
+        <span className="sr-only">{t("Aria.added")}</span>
       )}
     </button>
   );

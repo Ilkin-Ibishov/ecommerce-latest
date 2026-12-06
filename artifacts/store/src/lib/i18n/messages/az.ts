@@ -143,7 +143,7 @@ const az = {
       cart: "Səbət",
       account: "Hesab",
     },
-    Common: {
+    Aria: {
       noImage: "Şəkil yoxdur",
       added: "Əlavə edildi",
       close: "Bağla",

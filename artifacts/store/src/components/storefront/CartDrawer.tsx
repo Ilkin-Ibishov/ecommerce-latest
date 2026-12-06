@@ -110,7 +110,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
               <span className="text-sm bg-primary text-primary-foreground rounded-full px-2 py-0.5 font-medium">{itemCount}</span>
             )}
           </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-accent transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label={t("Common.closeCart")}>
+          <button onClick={onClose} className="p-2 rounded-lg hover:bg-accent transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" aria-label={t("Aria.closeCart")}>
             <X size={20} />
           </button>
         </div>
@@ -167,13 +167,13 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                     <div className="flex items-center gap-0 mt-2 border border-border rounded-lg w-fit touch-manipulation">
                       <button onClick={() => updateQty(item.product_id, item.quantity - 1)}
                         className="w-9 h-9 flex items-center justify-center hover:bg-accent active:bg-accent transition rounded-l-lg text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        aria-label={t("Common.decreaseQuantity")}>
+                        aria-label={t("Aria.decreaseQuantity")}>
                         <Minus size={14} />
                       </button>
                       <span className="w-9 text-center text-sm font-medium">{item.quantity}</span>
                       <button onClick={() => updateQty(item.product_id, item.quantity + 1)}
                         className="w-9 h-9 flex items-center justify-center hover:bg-accent active:bg-accent transition rounded-r-lg text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                        aria-label={t("Common.increaseQuantity")}>
+                        aria-label={t("Aria.increaseQuantity")}>
                         <Plus size={14} />
                       </button>
                     </div>
@@ -181,7 +181,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                   <div className="flex flex-col items-end justify-between shrink-0">
                     <button onClick={() => removeItem(item.product_id)}
                       className="text-muted-foreground hover:text-destructive active:text-destructive transition p-2 -m-1 touch-manipulation focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
-                      aria-label={t("Common.removeItem")}>
+                      aria-label={t("Aria.removeItem")}>
                       <Trash2 size={16} />
                     </button>
                     <p className="text-sm font-bold">{(item.price * item.quantity).toFixed(2)} AZN</p>

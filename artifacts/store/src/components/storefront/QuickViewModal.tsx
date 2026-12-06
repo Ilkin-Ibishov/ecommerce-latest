@@ -177,7 +177,7 @@ export function QuickViewModal({
               ) : (
                 <div className="w-full h-48 bg-muted rounded-md flex items-center justify-center">
                   <span className="text-muted-foreground text-xs">
-                    {t("Common.noImage")}
+                    {t("Aria.noImage")}
                   </span>
                 </div>
               )}

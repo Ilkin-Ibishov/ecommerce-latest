@@ -147,7 +147,7 @@ const en: MessageSchema = {
       cart: "Cart",
       account: "Account",
     },
-    Common: {
+    Aria: {
       noImage: "No image",
       added: "Added",
       close: "Close",

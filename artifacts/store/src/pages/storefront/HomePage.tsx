@@ -300,7 +300,7 @@ export default function HomePage({ locale }: { locale: string }) {
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {t("ProductCard.installment", { amount: (dealOfDay.price / 12).toFixed(2), months: 12 })}
+                  {t("ProductCard.installment").replace("{amount}", (dealOfDay.price / 12).toFixed(2)).replace("{months}", "12")}
                 </p>
               </div>
             </div>

@@ -14,12 +14,12 @@ export default function AnnouncementBar() {
     <div className="bg-yellow-500 text-gray-900 text-xs sm:text-sm py-2 px-8 flex items-center justify-center gap-2 relative font-medium w-full max-w-full overflow-x-clip">
       <Truck size={14} className="shrink-0" />
       <span className="text-center">
-        {t("AnnouncementBar.message", { amount: threshold })}
+        {t("AnnouncementBar.message").replace("{amount}", String(threshold))}
       </span>
       <button
         onClick={() => setDismissed(true)}
         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:opacity-60 transition"
-        aria-label={t("Common.close")}
+        aria-label={t("Aria.close")}
       >
         <X size={14} />
       </button>
