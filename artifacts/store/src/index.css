@@ -540,3 +540,21 @@ body {
   overflow-x: clip;
 }
 
+
+/* Admin tables on phones: pin the first column and show a shadow where more columns are scrolled out of view. */
+@media (max-width: 767px) {
+  .admin-scroll-x {
+    background:
+      linear-gradient(to right, hsl(var(--card)) 30%, transparent) left center / 24px 100% no-repeat local,
+      linear-gradient(to left, hsl(var(--card)) 30%, transparent) right center / 24px 100% no-repeat local,
+      linear-gradient(to right, hsl(0 0% 0% / 0.18), transparent) left center / 10px 100% no-repeat scroll,
+      linear-gradient(to left, hsl(0 0% 0% / 0.18), transparent) right center / 10px 100% no-repeat scroll;
+  }
+  .admin-scroll-x table th:first-child,
+  .admin-scroll-x table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: hsl(var(--card));
+  }
+}
