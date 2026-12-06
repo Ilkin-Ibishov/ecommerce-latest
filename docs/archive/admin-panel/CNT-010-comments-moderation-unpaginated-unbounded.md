@@ -1,6 +1,6 @@
 # CNT-010: Comment moderation loads every comment at once, with no pagination, search or filter
 
-Status: open
+Status: fixed
 Severity: medium
 Type: performance
 Area: Comments (`/admin/comments`)
@@ -41,3 +41,7 @@ it runs and update only the ids that succeeded.
 - The page requests one page (e.g. 30 rows) at a time and shows `<Pagination>`.
 - With more than 1000 comments, the oldest pending comment is reachable.
 - Bulk approve cannot be triggered twice concurrently, and a failed id stays pending.
+
+## Resolution
+- Migrated `CommentsPage.tsx` to `useAdminList` (page size 25) with server-side `.range()`, `{ count: "exact" }`, status filter (`all` / `pending` / `approved`), `<SearchInput debounceMs={0} />` over `content`, `<Pagination>`, and `bulkApproving` state disabling the bulk approve button while running.
+- Tests: `artifacts/store/src/__tests__/cnt-020-shl-004-error-states.test.ts`, `artifacts/store/src/__tests__/cnt-wave2b-medium.test.ts`.

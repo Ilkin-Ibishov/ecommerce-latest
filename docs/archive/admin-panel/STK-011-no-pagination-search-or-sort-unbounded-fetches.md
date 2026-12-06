@@ -1,6 +1,6 @@
 # STK-011: No page in purchasing & stock paginates, searches server-side or sorts; the APIs return every row ever written
 
-Status: open
+Status: fixed
 Severity: medium
 Type: performance
 Area: Receipts, suppliers, stocktakes, stocktake variance, stocktake count, reorder
@@ -41,3 +41,9 @@ the counter's own lines with a "show more".
 - Each list endpoint returns at most `limit` rows plus a total count; the pages show page controls and a search box synced to the URL.
 - The variance endpoint reads only movements inside the count window.
 - Any line of a stocktake can be reached from the count page.
+
+## Resolution
+- Added `limit`/`offset`/`q` + `{ count: "exact" }` + `.range()` to `GET /admin/receipts`, `GET /admin/suppliers`, and `GET /admin/stocktakes` (with `stocktake_lines(count)`).
+- Migrated `ReceiptsPage.tsx`, `SuppliersPage.tsx`, and `StocktakesPage.tsx` to `useAdminList` (page size 25) + `<SearchInput debounceMs={0} />` + `<Pagination>`.
+- Bounded `computeStocktakeVariance` `stock_movements` query to the count window (`minWindowIso..maxWindowIso`), added text filter + "Only discrepancies" toggle to `StocktakeVariancePage.tsx`, added "Show more" paging to `StocktakeRecentLines.tsx`, and added `<SearchInput>` to `ReorderPage.tsx`.
+- Tests: `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`.

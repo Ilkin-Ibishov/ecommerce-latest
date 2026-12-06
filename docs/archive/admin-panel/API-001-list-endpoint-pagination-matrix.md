@@ -1,6 +1,6 @@
 # API-001: Admin list endpoints are unbounded and silently truncated at 1000 rows
 
-Status: open
+Status: fixed
 Severity: medium
 Type: performance
 Area: Admin API — every list endpoint under artifacts/api-server/src/routes/admin/
@@ -66,3 +66,9 @@ that streams. Replace the `stocktake_lines(id)` embed with `stocktake_lines(coun
 - `GET /admin/orders/export` returns every matching order when more than 1000 exist (integration test with 1001 orders).
 - `GET /admin/reservations?search=` finds a reservation that is older than the newest 1000.
 - `counter/flagged` and `inventory/availability` queries have an explicit `.order()`.
+
+## Resolution
+- Added shared `PaginationQuerySchema` (`limit` 1..200 default 50, `offset` >= 0, `q`), `escapeIlike`, `quotePostgrestValue`, and `fetchAllPaged` in `artifacts/api-server/src/lib/pagination.ts`.
+- Added server-side `.range()` + `{ count: "exact" }` + deterministic ordering to `GET /admin/coupons`, `GET /admin/reservations` (SQL `effective_status` and `or(ilike)`), `GET /admin/reservations/aged`, `GET /admin/counter/sales`, `GET /admin/brands`, `GET /admin/bundles`, `GET /admin/receipts`, `GET /admin/suppliers`, `GET /admin/stocktakes` (`stocktake_lines(count)`), and `GET /admin/variants/:id/movements`.
+- Added `fetchAllPaged` to `GET /admin/orders/export`, `GET /admin/users` (order-count side query), `GET /admin/inventory/availability` (with `.order("product_id").order("variant_id")`), and `GET /admin/products` post-processing path; added explicit `.order()` to `GET /admin/counter/flagged`.
+- Tests: `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`.

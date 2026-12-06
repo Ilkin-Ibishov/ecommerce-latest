@@ -1,6 +1,6 @@
 # CAT-028: Categories list is ordered by random UUID, and the row fragments have no React key
 
-Status: open
+Status: fixed
 Severity: low
 Type: bug
 Area: Admin > Categories, Product form categories, Category filter
@@ -23,3 +23,7 @@ Order by the translated title client-side (or by `slug`/`created_at` server-side
 ## Acceptance
 - All three category lists appear in alphabetical order of the displayed title.
 - No React "unique key" warning on `/admin/categories`.
+
+## Resolution
+- `<Fragment key={cat.id}>` was already present in `CategoriesPage.tsx`.
+- Replaced `.order("id")` with `.order("slug")` + alphabetical sort by translated title in `CategoriesPage.tsx`, `CategoryFilter.tsx`, and `ProductFormPage.tsx`.
