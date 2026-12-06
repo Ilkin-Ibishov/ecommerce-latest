@@ -1449,6 +1449,22 @@ BEGIN
 END;
 $function$
 
+function | current_store_id() | CREATE OR REPLACE FUNCTION public.current_store_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select case r.role
+    when 'store_api' then public.jwt_store_id()
+    when 'authenticated' then (select u.store_id from public.users u where u.id = auth.uid())
+    when 'anon' then public.header_store_id()
+  end
+  from (
+    select coalesce((nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role', 'anon') as role
+  ) r
+$function$
+
 function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid DEFAULT NULL::uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -2359,6 +2375,20 @@ begin
 end;
 $function$
 
+function | header_store_id() | CREATE OR REPLACE FUNCTION public.header_store_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select case
+    when h.v ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then h.v::uuid
+  end
+  from (
+    select (nullif(current_setting('request.headers', true), '')::jsonb) ->> 'x-store-id' as v
+  ) h
+$function$
+
 function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | CREATE OR REPLACE FUNCTION public.increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid DEFAULT NULL::uuid, p_reference_id text DEFAULT NULL::text)
  RETURNS void
  LANGUAGE plpgsql
@@ -2394,6 +2424,32 @@ AS $function$
     select 1 from public.users
     where id = auth.uid() and role = 'admin'
   )
+$function$
+
+function | is_store_admin(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.is_store_admin(p_store_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select exists (
+    select 1 from public.users u
+    where u.id = auth.uid() and u.role = 'admin' and u.store_id = p_store_id
+  )
+$function$
+
+function | jwt_store_id() | CREATE OR REPLACE FUNCTION public.jwt_store_id()
+ RETURNS uuid
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select case
+    when c.v ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then c.v::uuid
+  end
+  from (
+    select (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'store_id' as v
+  ) c
 $function$
 
 function | next_store_counter(p_store_id uuid, p_counter_key text) | CREATE OR REPLACE FUNCTION public.next_store_counter(p_store_id uuid, p_counter_key text)
@@ -4334,6 +4390,7 @@ grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:
 grant function | consume_otp_attempt(p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -4349,8 +4406,11 @@ grant function | get_margin_report(p_start_date timestamp with time zone, p_end_
 grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | handle_new_user() | postgres:EXECUTE, service_role:EXECUTE
+grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
+grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | jwt_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -4449,7 +4509,7 @@ grant relation | variant_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:R
 grant relation | variant_option_values | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | wishlists | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant schema | private | anon:USAGE, authenticated:USAGE, postgres:CREATE, postgres:USAGE, service_role:USAGE
-grant schema | public | anon:USAGE, authenticated:USAGE, pg_database_owner:CREATE, pg_database_owner:USAGE, postgres:USAGE, service_role:USAGE, public:USAGE
+grant schema | public | anon:USAGE, authenticated:USAGE, pg_database_owner:CREATE, pg_database_owner:USAGE, postgres:USAGE, service_role:USAGE, store_api:USAGE, public:USAGE
 grant sequence | counter_sale_number_seq | anon:SELECT, anon:UPDATE, anon:USAGE, authenticated:SELECT, authenticated:UPDATE, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant sequence | stocktake_number_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant type | order_status | postgres:USAGE, public:USAGE
