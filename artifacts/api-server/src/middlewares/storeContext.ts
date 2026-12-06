@@ -6,7 +6,7 @@ import { FIRST_STORE_ID } from "../lib/store-scope";
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 
 /** Paths that run without a store (design note §2.1). Matched against req.path under /api. */
-const EXEMPT = [/^\/health/, /^\/public\/store-by-host/, /^\/platform\//, /^\/store-metrics/];
+const EXEMPT = [/^\/health/, /^\/public\/store-by-host/, /^\/public\/signup/, /^\/platform\//, /^\/store-metrics/];
 
 export function hostFromRequest(req: Pick<Request, "headers">): string | null {
   const explicit = req.headers["x-store-host"];

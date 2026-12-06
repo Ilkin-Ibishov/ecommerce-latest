@@ -1071,6 +1071,7 @@ checks.push(
         'artifacts/api-server/src/middlewares/requireStaffOrAdmin.ts',
         'artifacts/api-server/src/middlewares/requireUser.ts',
         'artifacts/api-server/src/routes/store-by-host.ts',
+        'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
         'artifacts/api-server/src/routes/store-metrics.ts',
         'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
       ];
