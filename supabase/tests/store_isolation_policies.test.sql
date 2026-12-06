@@ -2,7 +2,7 @@
 -- Representative table: categories (public read + admin write). The full matrix is a later PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(11);
 
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000000b3', 'pgtap-iso-b');
 insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000f1', 'iso-admin-a@example.invalid');
@@ -42,10 +42,10 @@ set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-40
 select set_config('t2.api_slug', (select string_agg(slug, ',') from public.categories where slug like 'iso-cat-%'), true);
 insert into public.categories (id, slug, store_id) values ('00000000-0000-4000-8000-0000000000f4', 'iso-api-b', '00000000-0000-4000-8000-0000000000b3');
 select set_config('t2.api_cross', (select (
-  case when exists (select 1 from public.categories where id = '00000000-0000-4000-8000-0000000000f2') then 'leak' else 'ok' end)), true);
+  case when exists (select 1 from public.categories where id = '00000000-0000-4000-8000-0000000000f2') then 'visible' else 'hidden' end)), true);
 reset role;
 select is(current_setting('t2.api_slug'), 'iso-cat-b', 'store_api B sees only B');
-select is(current_setting('t2.api_cross'), 'ok', 'store_api B cannot see A row by id');
+select is(current_setting('t2.api_cross'), 'hidden', 'store_api B cannot see A row by id');
 select is((select store_id from public.categories where slug = 'iso-api-b'), '00000000-0000-4000-8000-0000000000b3'::uuid, 'store_api insert for own store works');
 
 -- store_api cannot insert into another store.
