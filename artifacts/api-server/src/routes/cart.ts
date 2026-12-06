@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { mergeGuestCart, type CartEntry } from "../lib/cart-merge";
 
@@ -15,7 +15,7 @@ router.post("/cart/merge", requireUser, async (req, res) => {
   const { session_id } = req.body;
   if (!session_id) return res.status(400).json({ error: "session_id required" });
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
 
   const { data: guestItems } = await admin
     .from("cart_items")
@@ -73,7 +73,7 @@ router.post("/cart/merge", requireUser, async (req, res) => {
 router.get("/cart", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data } = await admin
     .from("cart_items")
     .select("id, quantity, products(id, slug, price, product_images(*), product_translations(*))")

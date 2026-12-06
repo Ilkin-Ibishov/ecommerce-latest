@@ -1,6 +1,6 @@
 import { Router } from "express";
 import type { Tables } from "@workspace/supabase-types";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
 import { platformStatus } from "../middlewares/platformStatus";
@@ -33,7 +33,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     displayed_delivery_fee,
   } = req.body;
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const productIds = (items as OrderItemInput[]).map((i) => i.product_id);
 
   const { data: products } = await admin
@@ -319,7 +319,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
 router.get("/profile/orders", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data: orders, error } = await admin
     .from("orders")
     .select("*, order_items(*)")
@@ -332,7 +332,7 @@ router.get("/profile/orders", requireUser, async (req, res) => {
 
 router.get("/profile/orders/:id", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
   // Fetch order — support full UUID (36 chars) or short ID (prefix match)
@@ -397,7 +397,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
 router.get("/orders/:id", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const orderId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { data: order } = await admin
     .from("orders")

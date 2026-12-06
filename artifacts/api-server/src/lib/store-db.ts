@@ -32,6 +32,9 @@ function stamp(rows: unknown, storeId: string): unknown {
   return Array.isArray(rows) ? rows.map(one) : one(rows);
 }
 
+/** What helper functions need from a database handle: satisfied by the plain client and by StoreDb. */
+export type DbHandle = Pick<SupabaseClient<Database>, "from" | "rpc">;
+
 export interface StoreDb {
   readonly storeId: string;
   // Same surface as the Supabase client for the verbs routes use.

@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbHandle } from "./store-db";
 import type { Database, Json } from "@workspace/supabase-types";
 
 /**
@@ -10,7 +10,7 @@ import type { Database, Json } from "@workspace/supabase-types";
  */
 export interface AuditInput {
   /** Service-role Supabase client used to perform the insert. */
-  admin: SupabaseClient<Database>;
+  admin: DbHandle;
   /** The originating request — used only to log write failures via `req.log`. */
   req: Request;
   /** Acting admin's user id. */

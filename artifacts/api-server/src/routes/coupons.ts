@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { calculateDiscount } from "../lib/coupon-calc";
 import { couponValidateRateLimit } from "../middlewares/rateLimits";
 
@@ -9,7 +9,7 @@ router.post("/coupons/validate", couponValidateRateLimit, async (req, res) => {
   const { code, subtotal } = req.body;
   if (!code) return res.status(400).json({ error: "Coupon code is required" });
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data: coupon } = await admin
     .from("coupons")
     .select("*")

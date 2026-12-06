@@ -74,8 +74,10 @@ vi.mock("../src/lib/supabase", () => ({
         update(updates: Record<string, unknown>) {
           h.capture.called = true;
           h.capture.updateArg = updates;
-          return {
+          // The store scope adds .eq("store_id", ...) first; the recorder tracks the row filter only.
+          const chain = {
             eq(col: string, val: unknown) {
+              if (col === "store_id") return chain;
               h.capture.eqCol = col;
               h.capture.eqVal = val;
               return {
@@ -96,6 +98,7 @@ vi.mock("../src/lib/supabase", () => ({
               };
             },
           };
+          return chain;
         },
       };
     },
