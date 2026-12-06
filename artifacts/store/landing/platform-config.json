@@ -1,0 +1,16 @@
+{
+  "_note": "Placeholder values. Change brand, domain and prices here only.",
+  "brand": "ShopNova",
+  "domain": "shopnova.example",
+  "contactWhatsapp": "",
+  "signupPath": "#start",
+  "signupOpen": false,
+  "trialDays": 14,
+  "currency": "AZN",
+  "reservedSlugs": ["www", "app", "api", "admin", "platform", "mail", "status", "landing", "az", "ru", "en"],
+  "plans": [
+    { "id": "start", "price": 49, "points": 1, "products": 300, "staff": 2 },
+    { "id": "business", "price": 99, "points": 2, "products": 2000, "staff": 5, "featured": true },
+    { "id": "pro", "price": 179, "points": 5, "products": 10000, "staff": 15 }
+  ]
+}
