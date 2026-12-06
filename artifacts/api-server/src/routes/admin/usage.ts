@@ -13,6 +13,7 @@
 import { Router, type IRouter } from "express";
 import type { Request, Response } from "express";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { storeIdOf } from "../../lib/store-scope";
 import { fetchQuotaLimits, countLiveUsage, QuotaCountError } from "../../lib/store-hooks/quota-io";
 import { queryQuotaUsage, getEffectiveLimit } from "../../lib/store-hooks/quota";
 
@@ -35,7 +36,7 @@ const TRACKED_RESOURCES = ["products", "admin_users"] as const;
  */
 router.get("/admin/usage", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   // 1. Fetch effective plan limits from the Control_Plane
-  const limits = await fetchQuotaLimits();
+  const limits = await fetchQuotaLimits(storeIdOf(req));
 
   // 2. For each tracked resource, count live usage and derive the response
   const usageEntries: Record<string, { limit: number; usage: number }> = {};
@@ -43,7 +44,7 @@ router.get("/admin/usage", requireAdmin, async (req: Request, res: Response): Pr
   try {
     for (const resource of TRACKED_RESOURCES) {
       const effectiveLimit = getEffectiveLimit(limits, resource);
-      const currentUsage = await countLiveUsage(resource);
+      const currentUsage = await countLiveUsage(resource, storeIdOf(req));
       usageEntries[resource] = queryQuotaUsage(currentUsage, effectiveLimit);
     }
   } catch (err) {

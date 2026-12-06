@@ -9,6 +9,7 @@
  * Requirements: 15.1, 15.2, 15.6, 15.7
  */
 import { getAdminSupabase } from "../supabase";
+import { createStoreDb } from "../store-db";
 import { logger } from "../logger";
 
 // ---------------------------------------------------------------------------
@@ -32,7 +33,7 @@ interface LimitsCache {
   fetchedAt: number;
 }
 
-let limitsCache: LimitsCache | null = null;
+const limitsCaches = new Map<string, LimitsCache>();
 
 /**
  * Read the PLATFORM_QUOTA_URL from env.
@@ -45,11 +46,8 @@ function getPlatformQuotaUrl(): string {
 /**
  * Read the store's own credential from env (used to authenticate to the CP).
  */
-function getStoreCredentials(): { storeId: string; secret: string } {
-  return {
-    storeId: process.env.STORE_ID ?? "",
-    secret: process.env.STORE_PLATFORM_SECRET ?? "",
-  };
+function getStoreSecret(): string {
+  return process.env.STORE_PLATFORM_SECRET ?? "";
 }
 
 /**
@@ -61,8 +59,9 @@ function getStoreCredentials(): { storeId: string; secret: string } {
  * Expected response format from Control_Plane:
  *   { "quota_limits": { "products": 100, "admin_users": 5, "orders_monthly": 500 } }
  */
-export async function fetchQuotaLimits(): Promise<QuotaLimits> {
+export async function fetchQuotaLimits(storeId: string): Promise<QuotaLimits> {
   const now = Date.now();
+  const limitsCache = limitsCaches.get(storeId) ?? null;
 
   // Return cached if fresh
   if (limitsCache && now - limitsCache.fetchedAt < QUOTA_LIMITS_TTL_MS) {
@@ -75,7 +74,7 @@ export async function fetchQuotaLimits(): Promise<QuotaLimits> {
     return limitsCache?.limits ?? null;
   }
 
-  const { storeId, secret } = getStoreCredentials();
+  const secret = getStoreSecret();
   if (!storeId || !secret) {
     return limitsCache?.limits ?? null;
   }
@@ -102,7 +101,7 @@ export async function fetchQuotaLimits(): Promise<QuotaLimits> {
     const limits = body.quota_limits ?? null;
 
     // Update cache
-    limitsCache = { limits, fetchedAt: now };
+    limitsCaches.set(storeId, { limits, fetchedAt: now });
     return limits;
   } catch (err) {
     logger.warn({ err }, "quota-limits fetch failed");
@@ -131,8 +130,8 @@ export class QuotaCountError extends Error {
  * Throws QuotaCountError on DB failure so quota checks never treat a failed
  * count as 0 usage (API-011).
  */
-export async function countLiveUsage(resource: string): Promise<number> {
-  const db = getAdminSupabase();
+export async function countLiveUsage(resource: string, storeId: string): Promise<number> {
+  const db = createStoreDb(getAdminSupabase(), storeId);
 
   switch (resource) {
     case "products": {
@@ -173,5 +172,5 @@ export async function countLiveUsage(resource: string): Promise<number> {
  * Reset the quota limits cache (useful in tests).
  */
 export function resetQuotaLimitsCache(): void {
-  limitsCache = null;
+  limitsCaches.clear();
 }

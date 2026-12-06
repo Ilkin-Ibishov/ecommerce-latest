@@ -6,4 +6,4 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ListBundles200Item = { [key: string]: unknown };
+export type ListCounterBundles200Item = { [key: string]: unknown };

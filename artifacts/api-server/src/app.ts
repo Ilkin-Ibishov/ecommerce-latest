@@ -6,6 +6,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { isAllowedOrigin } from "./lib/origin";
+import { storeContext } from "./middlewares/storeContext";
 import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
@@ -80,7 +81,7 @@ app.use(
 app.use(jsonBodyLimit);
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/api", router);
+app.use("/api", storeContext, router);
 
 // Central error handler — registered AFTER routes (R4.1); exactly one, last.
 app.use(errorHandler);

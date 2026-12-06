@@ -19,10 +19,15 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
           select: (cols: string) => {
             mocks.usersSelectSpy(cols);
             return {
-              eq: () => ({
-                single: async () => ({ data: { role: mocks.role }, error: null }),
-                maybeSingle: async () => ({ data: { role: mocks.role }, error: null }),
-              }),
+              // chainable: the store scope adds a second .eq("store_id", ...)
+              eq: () => {
+                const q: Record<string, unknown> = {
+                  single: async () => ({ data: { role: mocks.role }, error: null }),
+                  maybeSingle: async () => ({ data: { role: mocks.role }, error: null }),
+                };
+                q.eq = () => q;
+                return q;
+              },
             };
           },
         };
@@ -77,6 +82,7 @@ async function callRoute(
   };
   const req = {
     headers: { authorization: "Bearer test-token" },
+    store: { id: "s1", slug: "s", status: "active" },
     params: options?.params ?? {},
     query: {},
     body: options?.body ?? {},

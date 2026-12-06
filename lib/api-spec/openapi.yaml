@@ -68,6 +68,16 @@ paths:
       operationId: listSuppliers
       tags: [suppliers]
       summary: List suppliers
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+        - name: active
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["true", "false"]
       responses:
         "200":
           description: List of suppliers
@@ -182,23 +192,28 @@ paths:
       tags: [receipts]
       summary: List goods receipts
       parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
         - name: status
           in: query
           required: false
           schema:
             type: string
-        - name: search
-          in: query
-          required: false
-          schema:
-            type: string
+            enum: [draft, posted, reversed]
       responses:
         "200":
-          description: List of goods receipts
+          description: Page of goods receipts
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/GoodsReceiptList"
+        "400":
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
       operationId: createGoodsReceipt
       tags: [receipts]
@@ -498,6 +513,9 @@ paths:
       tags: [stocktakes]
       summary: List stocktakes
       parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
         - name: status
           in: query
           required: false
@@ -824,8 +842,11 @@ paths:
       operationId: listReservations
       tags: [reservations]
       summary: List reservations
-      description: Returns list of reservations with unified effective_status
+      description: Returns a page of reservations with unified effective_status. `q` and `search` both filter by number, customer name or phone; `q` wins.
       parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
         - name: status
           in: query
           required: false
@@ -843,13 +864,27 @@ paths:
             type: string
       responses:
         "200":
-          description: List of reservations
+          description: Page of reservations
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Reservation"
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Reservation"
+                  total:
+                    type: integer
+                required:
+                  - items
+                  - total
+        "400":
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
         "403":
@@ -888,8 +923,10 @@ paths:
       operationId: listAgedReservations
       tags: [reservations]
       summary: List aged reservations
-      description: Owner-only list of expired reservations and active deposits older than threshold
+      description: Owner-only page of expired reservations and active deposits older than threshold
       parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
         - name: days
           in: query
           required: false
@@ -898,13 +935,27 @@ paths:
             default: 7
       responses:
         "200":
-          description: List of aged reservations
+          description: Page of aged reservations
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Reservation"
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Reservation"
+                  total:
+                    type: integer
+                required:
+                  - items
+                  - total
+        "400":
+          description: Invalid pagination or days parameter
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
         "403":
@@ -1084,8 +1135,10 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
         "400":
           description: Invalid request
           content:
@@ -1101,14 +1154,45 @@ paths:
       operationId: listCounterSales
       tags: [counter]
       summary: List counter sales; flags only for the owner
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          description: Lower bound on posting_date
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          description: Upper bound on posting_date
+          schema:
+            type: string
       responses:
         "200":
-          description: OK
+          description: Page of counter sales; `q` matches the numeric sale number only
           content:
             application/json:
               schema:
                 type: object
-                additionalProperties: true
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  total:
+                    type: integer
+                required:
+                  - items
+                  - total
         "400":
           description: Invalid request
           content:
@@ -1268,16 +1352,34 @@ paths:
       operationId: listBundles
       tags: [counter]
       summary: All bundles including inactive (owner only)
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
       responses:
         "200":
-          description: OK
+          description: Page of bundles
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: true
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+                  total:
+                    type: integer
+                required:
+                  - items
+                  - total
+        "400":
+          description: Invalid pagination parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           description: Unauthorized
         "403":
@@ -1375,6 +1477,32 @@ paths:
           description: Forbidden
 
 components:
+  parameters:
+    PageLimit:
+      name: limit
+      in: query
+      required: false
+      description: Page size, 1 to 200
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    PageOffset:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    SearchQuery:
+      name: q
+      in: query
+      required: false
+      description: Case-insensitive search text (trimmed)
+      schema:
+        type: string
   schemas:
     PostCounterSaleRequest:
       type: object
@@ -1477,6 +1605,9 @@ components:
       properties:
         error:
           type: string
+        code:
+          type: string
+          description: Stable machine code (for example insufficient_stock), present on mapped database errors
       required:
         - error
     VariantOption:
@@ -1602,9 +1733,17 @@ components:
         - name
 
     SupplierList:
-      type: array
-      items:
-        $ref: "#/components/schemas/Supplier"
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Supplier"
+        total:
+          type: integer
+      required:
+        - items
+        - total
 
     GoodsReceiptLine:
       type: object
@@ -1744,9 +1883,17 @@ components:
           type: string
 
     GoodsReceiptList:
-      type: array
-      items:
-        $ref: "#/components/schemas/GoodsReceipt"
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/GoodsReceipt"
+        total:
+          type: integer
+      required:
+        - items
+        - total
 
     MarginReportVariantRow:
       type: object
@@ -1919,8 +2066,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Stocktake"
+        total:
+          type: integer
       required:
         - stocktakes
+        - total
 
     StocktakeLine:
       type: object

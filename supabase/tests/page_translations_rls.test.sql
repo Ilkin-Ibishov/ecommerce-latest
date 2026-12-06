@@ -23,6 +23,7 @@ insert into public.page_translations (id, page_id, locale, title, content) value
 -- 1. Anon can read published translation, cannot read draft translation.
 set local role anon;
 reset request.jwt.claims;
+set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
 
 select is(
   (select count(*) from public.page_translations where id = '00000000-0000-4000-8000-0000000000d1'),
