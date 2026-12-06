@@ -1,6 +1,6 @@
 # API-008: Orders CSV export allows spreadsheet formula injection
 
-Status: open
+Status: fixed
 Severity: medium
 Type: security
 Area: Admin API — orders export
@@ -32,3 +32,7 @@ including phone and status.
 ## Acceptance
 - An order with `customer_name = "=HYPERLINK(\"http://x\")"` exports as `"'=HYPERLINK(""http://x"")"` (unit test on the helper).
 - Every exported cell is quoted.
+
+## Resolution
+- Implemented `csvCell(value)` and `buildOrdersCsv(orders)` in `artifacts/api-server/src/routes/admin/orders.ts` so every exported cell is quoted, quotes are doubled, and formula prefixes (`=`, `+`, `-`, `@`, `\t`, `\r`) are neutralized with a leading `'`.
+- Verified with unit tests in `artifacts/store/src/__tests__/ord-wave2b-medium.test.ts`.

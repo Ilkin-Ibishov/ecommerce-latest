@@ -1,6 +1,6 @@
 # ORD-007: Aged-holds threshold selector does nothing — UI sends `threshold_days`, API reads `days`
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Reservations / AgedReservationsList
@@ -25,3 +25,8 @@ Send `days` from `AgedReservationsList.tsx:33` (or read `threshold_days` in the 
 ## Acceptance
 - Selecting 60 returns only holds created ≥ 60 days ago.
 - `?days=abc` returns 400, not 500.
+
+## Resolution
+- `artifacts/store/src/components/admin/AgedReservationsList.tsx`: Updated aged reservations fetch to send `?days=${daysThreshold}` instead of `threshold_days`, cleared prior error state on fetch, and surfaced non-OK responses.
+- `artifacts/api-server/src/routes/admin/reservations.ts`: Validated `days` (and legacy `threshold_days`) as a strict positive integer and returned HTTP 400 otherwise instead of silently falling back to 7.
+- Verified with unit tests in `artifacts/store/src/__tests__/ord-wave2b-medium.test.ts`.

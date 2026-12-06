@@ -163,7 +163,9 @@ router.delete("/admin/coupons/:id", requireAdmin, async (req, res): Promise<void
     .maybeSingle();
 
   if (error) {
-    sendDbError(req, res, error);
+    sendDbError(req, res, error, {
+      fkMessage: "Cannot delete a coupon that has been used in orders. Deactivate it instead.",
+    });
     return;
   }
   if (!data) {
