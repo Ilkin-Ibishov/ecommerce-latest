@@ -8,7 +8,7 @@ import {
 } from "express";
 import multer from "multer";
 import type { Database } from "@workspace/supabase-types";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { validateAndUpload, AssetValidationError, type AssetCategory } from "../lib/asset-uploader";
@@ -179,7 +179,7 @@ const DEFAULT_SETTINGS = {
  * Public endpoint — returns the full site_settings row or defaults.
  */
 router.get("/site-settings", platformStatus("storefront_read"), async (req, res): Promise<void> => {
-  const supabase = getAdminSupabase();
+  const supabase = storeDb(req);
 
   const { data, error } = await supabase
     .from("site_settings")
@@ -216,7 +216,7 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
 
   // If no valid fields provided, return early with success (nothing to update)
   if (Object.keys(updates).length === 0) {
-    const supabase = getAdminSupabase();
+    const supabase = storeDb(req);
     const { data } = await supabase
       .from("site_settings")
       .select("*")
@@ -279,11 +279,10 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
   // Set updated_at explicitly in the same update
   updates.updated_at = new Date().toISOString();
 
-  const supabase = getAdminSupabase();
+  const supabase = storeDb(req);
   const { data, error } = await supabase
     .from("site_settings")
     .update(updates as Database["public"]["Tables"]["site_settings"]["Update"])
-    .eq("id", "00000000-0000-0000-0000-000000000001")
     .select("*")
     .single();
 
@@ -298,7 +297,7 @@ router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => 
   // Fire-and-forget audit log — only include the fields the admin actually changed
   const auditChanges = { ...updates };
   delete auditChanges.updated_at;
-  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "update_settings", entityType: "site_settings", entityId: "00000000-0000-0000-0000-000000000001", details: auditChanges });
+  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "update_settings", entityType: "site_settings", entityId: (data as { id?: string } | null)?.id ?? "", details: auditChanges });
 
   res.json(data);
 });
@@ -358,11 +357,10 @@ async function handleAssetUpload(
   }
 
   // Fetch current settings to get previousUrl for cleanup
-  const supabase = getAdminSupabase();
+  const supabase = storeDb(req);
   const { data: currentSettings } = await supabase
     .from("site_settings")
     .select(urlField)
-    .eq("id", "00000000-0000-0000-0000-000000000001")
     .single();
 
   const previousUrl =
@@ -386,8 +384,7 @@ async function handleAssetUpload(
 
     const { error: updateError } = await supabase
       .from("site_settings")
-      .update(updatePayload as Database["public"]["Tables"]["site_settings"]["Update"])
-      .eq("id", "00000000-0000-0000-0000-000000000001");
+      .update(updatePayload as Database["public"]["Tables"]["site_settings"]["Update"]);
 
     if (updateError) {
       req.log.error({ error: updateError }, `Failed to update ${urlField} in site_settings`);
