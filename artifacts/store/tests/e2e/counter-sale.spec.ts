@@ -12,7 +12,7 @@ function getServiceClient(): SupabaseClient {
   if (!url) throw new Error("SUPABASE_URL environment variable is missing");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY environment variable is missing");
-  return createClient(url, key, { auth: { persistSession: false } });
+  return createClient(url, key, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
 }
 
 // The admin session saved by auth.setup.ts: no OTP sign-in per test.
