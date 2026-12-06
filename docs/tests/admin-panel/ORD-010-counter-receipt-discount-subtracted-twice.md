@@ -1,6 +1,6 @@
 # ORD-010: Counter receipts print net line totals and then subtract the discount again
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Counter / receipts
@@ -22,3 +22,8 @@ Print the gross line amount (`quantity × charged_unit_price`) on each line, the
 
 ## Acceptance
 - For a sale with a bundle discount, printed lines − discount = printed total (component test on the receipt body).
+
+## Resolution
+- Extracted shared `ReceiptBody` component (`artifacts/store/src/components/admin/counter/ReceiptBody.tsx`) with `grossLineTotal(quantity, chargedUnitPrice)` using whole-qəpik arithmetic.
+- Updated both `ReceiptModal.tsx` and `CounterReceiptPage.tsx` to render `ReceiptBody` so each line displays its gross amount (`quantity × charged_unit_price`) before the discount row and total.
+- Verified with unit test in `artifacts/store/src/__tests__/ord-wave2b-medium.test.ts`.

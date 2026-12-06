@@ -1,6 +1,6 @@
 # ORD-006: Coupon save/toggle/delete ignore server errors; deleting a used coupon fails silently and has no confirmation
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Coupons / CouponsPage + admin coupons API
@@ -26,3 +26,8 @@ Return the DB error from PATCH/DELETE (`409` on FK violation with a message sugg
 - Deleting a coupon referenced by an order shows an error and the coupon stays in the list.
 - Creating a duplicate code shows an error and keeps the form open.
 - Delete asks for confirmation.
+
+## Resolution
+- `artifacts/api-server/src/routes/admin/coupons.ts`: `DELETE /admin/coupons/:id` passes `{ fkMessage: "Cannot delete a coupon that has been used in orders. Deactivate it instead." }` to `sendDbError` so FK violations return 409 with a clear deactivation message.
+- `artifacts/store/src/pages/admin/CouponsPage.tsx`: Added `useConfirm()` + `<ConfirmDialog>` confirmation before deleting, `loading` and `deletingId` states, `!data.id` guard on POST, and visible error handling keeping rows intact on server errors.
+- Verified with unit tests in `artifacts/store/src/__tests__/ord-wave2b-medium.test.ts` and `ord-coupons-page.test.ts`.

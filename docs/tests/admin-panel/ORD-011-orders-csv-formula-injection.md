@@ -1,6 +1,6 @@
 # ORD-011: Orders CSV export is open to spreadsheet formula injection and breaks columns on unquoted phone values
 
-Status: open
+Status: fixed
 Severity: medium
 Type: security
 Area: Orders / CSV export API
@@ -22,3 +22,7 @@ Add one `csvCell(value)` helper in the API that quotes every cell, doubles quote
 ## Acceptance
 - Unit test: `csvCell("=1+1")` → `"'=1+1"`; `csvCell("a,b")` → `"a,b"` quoted.
 - An order whose phone contains a comma exports with the correct column count.
+
+## Resolution
+- Added `csvCell(value)` and `buildOrdersCsv(orders)` in `artifacts/api-server/src/routes/admin/orders.ts`, prefixing `'` when a value starts with `=`, `+`, `-`, `@`, `\t`, or `\r`, doubling embedded quotes, and wrapping every header and data cell (including `customer_phone` and `status`) in double quotes.
+- Verified with unit tests in `artifacts/store/src/__tests__/ord-wave2b-medium.test.ts`.
