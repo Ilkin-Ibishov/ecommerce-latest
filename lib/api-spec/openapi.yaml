@@ -22,6 +22,16 @@ tags:
     description: Physical stocktake, opening count, and variance review workflow
   - name: reservations
     description: Reservations, deposits, and customer hold ledger
+  - name: banners
+    description: Storefront banners (admin)
+  - name: brands
+    description: Brand entries (admin)
+  - name: categories
+    description: Categories (admin writes)
+  - name: comments
+    description: Comment moderation (admin)
+  - name: coupons
+    description: Coupons (admin)
 paths:
   /healthz:
     get:
@@ -1476,8 +1486,595 @@ paths:
         "403":
           description: Forbidden
 
+  /admin/banners:
+    get:
+      operationId: listBanners
+      tags: ["banners"]
+      summary: List banners ordered by sort_order
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminRecord"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createBanner
+      tags: ["banners"]
+      summary: Create a banner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedId"
+        "400":
+          description: "Validation error, or cta_url / image_url is not a relative path or http(s) URL"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/banners/{id}:
+    patch:
+      operationId: updateBanner
+      tags: ["banners"]
+      summary: "Replace a banner's fields"
+      description: "Sends the full banner payload; an omitted active is stored as false."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteBanner
+      tags: ["banners"]
+      summary: Delete a banner
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/brands:
+    get:
+      operationId: listBrands
+      tags: ["brands"]
+      summary: List brand entries
+      description: Ordered by sort_order then id. q matches name.
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminRecordList"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createBrand
+      tags: ["brands"]
+      summary: Create a brand entry
+      description: sort_order defaults to the current maximum plus one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBrandRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedId"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Brand name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/brands/reorder:
+    patch:
+      operationId: reorderBrands
+      tags: ["brands"]
+      summary: Reorder all brands
+      description: "ids must list every existing brand exactly once; sort_order follows the array order."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderBrandsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/brands/{id}:
+    patch:
+      operationId: updateBrand
+      tags: ["brands"]
+      summary: "Update a brand entry (partial)"
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateBrandRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Brand name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteBrand
+      tags: ["brands"]
+      summary: Delete a brand entry
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/categories:
+    post:
+      operationId: createCategory
+      tags: ["categories"]
+      summary: Create a category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryWriteRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedId"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: ["categories"]
+      summary: Replace a category
+      description: "Same payload as create; translations replace the stored set."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryWriteRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteCategory
+      tags: ["categories"]
+      summary: Delete a category
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/comments/{id}:
+    patch:
+      operationId: moderateComment
+      tags: ["comments"]
+      summary: Approve or unapprove a comment
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModerateCommentRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteComment
+      tags: ["comments"]
+      summary: Delete a comment
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/coupons:
+    get:
+      operationId: listCoupons
+      tags: ["coupons"]
+      summary: List coupons
+      description: Newest first. q matches code or description.
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminRecordList"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createCoupon
+      tags: ["coupons"]
+      summary: Create a coupon
+      description: code is upper-cased. A date-only expires_at becomes the end of that day in Asia/Baku.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCouponRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedId"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Coupon code already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/coupons/{id}:
+    patch:
+      operationId: updateCoupon
+      tags: ["coupons"]
+      summary: "Update a coupon (partial)"
+      description: Only the fields present are written. An empty body is a 400.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCouponRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteCoupon
+      tags: ["coupons"]
+      summary: Delete a coupon
+      description: "409 when the coupon was used in orders (deactivate it instead)."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
 components:
   parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
     PageLimit:
       name: limit
       in: query
@@ -1503,6 +2100,25 @@ components:
       description: Case-insensitive search text (trimmed)
       schema:
         type: string
+  responses:
+    Unauthorized:
+      description: Missing or invalid bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Caller lacks the required role, or the store is suspended or disabled
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
     PostCounterSaleRequest:
       type: object
@@ -2454,4 +3070,217 @@ components:
           type: number
       required:
         - agreed_price
-
+    AdminRecord:
+      type: object
+      additionalProperties: true
+      description: "A database row returned as-is (select *). Columns are not enumerated here."
+    AdminRecordList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminRecord"
+        total:
+          type: integer
+      required: ["items","total"]
+    CreatedId:
+      type: object
+      properties:
+        id:
+          type: string
+      required: ["id"]
+    CreateCouponRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: string
+          nullable: true
+        discount_type:
+          type: string
+          enum: ["percentage","fixed"]
+        discount_value:
+          type: number
+          description: "Greater than zero; at most 100 for percentage"
+        min_order_amount:
+          type: number
+          minimum: 0
+          nullable: true
+        max_uses:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_uses_per_user:
+          type: integer
+          minimum: 1
+          nullable: true
+        scope:
+          type: string
+          description: Defaults to global
+        scope_ids:
+          type: array
+          items:
+            type: string
+          nullable: true
+        is_active:
+          type: boolean
+        starts_at:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          description: "ISO date-time or YYYY-MM-DD; must be after starts_at"
+          nullable: true
+      required: ["code","discount_type","discount_value"]
+    UpdateCouponRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+        description:
+          type: string
+          nullable: true
+        discount_type:
+          type: string
+          enum: ["percentage","fixed"]
+        discount_value:
+          type: number
+          description: "Greater than zero; at most 100 for percentage"
+        min_order_amount:
+          type: number
+          minimum: 0
+          nullable: true
+        max_uses:
+          type: integer
+          minimum: 1
+          nullable: true
+        max_uses_per_user:
+          type: integer
+          minimum: 1
+          nullable: true
+        scope:
+          type: string
+          description: Defaults to global
+        scope_ids:
+          type: array
+          items:
+            type: string
+          nullable: true
+        is_active:
+          type: boolean
+        starts_at:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          description: "ISO date-time or YYYY-MM-DD; must be after starts_at"
+          nullable: true
+    BannerInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+        cta_text:
+          type: string
+          nullable: true
+        cta_url:
+          type: string
+          nullable: true
+        sort_order:
+          type: number
+        active:
+          type: boolean
+      required: ["title"]
+    CreateBrandRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        logo_url:
+          type: string
+          minLength: 1
+          maxLength: 100000
+          pattern: "^(data:image/svg\\+xml|https://)"
+          description: "data:image/svg+xml URI or https:// URL"
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        is_active:
+          type: boolean
+      required: ["name","logo_url"]
+    UpdateBrandRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        logo_url:
+          type: string
+          minLength: 1
+          maxLength: 100000
+          pattern: "^(data:image/svg\\+xml|https://)"
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        is_active:
+          type: boolean
+    ReorderBrandsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required: ["ids"]
+    CategoryTranslationInput:
+      type: object
+      properties:
+        lang_code:
+          type: string
+          enum: ["az","ru","en"]
+        title:
+          type: string
+          minLength: 1
+      required: ["lang_code","title"]
+    CategoryWriteRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        icon_url:
+          type: string
+          nullable: true
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+        translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTranslationInput"
+      required: ["slug"]
+    ModerateCommentRequest:
+      type: object
+      properties:
+        approved:
+          type: boolean
+      required: ["approved"]

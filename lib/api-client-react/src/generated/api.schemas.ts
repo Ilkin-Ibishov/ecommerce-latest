@@ -484,6 +484,183 @@ export interface UpdateReservationPriceRequest {
 }
 
 /**
+ * A database row returned as-is (select *). Columns are not enumerated here.
+ */
+export interface AdminRecord { [key: string]: unknown }
+
+export interface AdminRecordList {
+  items: AdminRecord[];
+  total: number;
+}
+
+export interface CreatedId {
+  id: string;
+}
+
+export type CreateCouponRequestDiscountType = typeof CreateCouponRequestDiscountType[keyof typeof CreateCouponRequestDiscountType];
+
+
+export const CreateCouponRequestDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+export interface CreateCouponRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  code: string;
+  description?: string | null;
+  discount_type: CreateCouponRequestDiscountType;
+  /** Greater than zero; at most 100 for percentage */
+  discount_value: number;
+  /** @minimum 0 */
+  min_order_amount?: number | null;
+  /** @minimum 1 */
+  max_uses?: number | null;
+  /** @minimum 1 */
+  max_uses_per_user?: number | null;
+  /** Defaults to global */
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  /** ISO date-time or YYYY-MM-DD; must be after starts_at */
+  expires_at?: string | null;
+}
+
+export type UpdateCouponRequestDiscountType = typeof UpdateCouponRequestDiscountType[keyof typeof UpdateCouponRequestDiscountType];
+
+
+export const UpdateCouponRequestDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+export interface UpdateCouponRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  code?: string;
+  description?: string | null;
+  discount_type?: UpdateCouponRequestDiscountType;
+  /** Greater than zero; at most 100 for percentage */
+  discount_value?: number;
+  /** @minimum 0 */
+  min_order_amount?: number | null;
+  /** @minimum 1 */
+  max_uses?: number | null;
+  /** @minimum 1 */
+  max_uses_per_user?: number | null;
+  /** Defaults to global */
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  /** ISO date-time or YYYY-MM-DD; must be after starts_at */
+  expires_at?: string | null;
+}
+
+export interface BannerInput {
+  title: string;
+  subtitle?: string | null;
+  image_url?: string | null;
+  cta_text?: string | null;
+  cta_url?: string | null;
+  sort_order?: number;
+  active?: boolean;
+}
+
+export interface CreateBrandRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @minLength 1
+     * @maxLength 100000
+     * @pattern ^(data:image/svg\+xml|https://)
+     */
+  logo_url: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface UpdateBrandRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 100000
+     * @pattern ^(data:image/svg\+xml|https://)
+     */
+  logo_url?: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface ReorderBrandsRequest {
+  ids: string[];
+}
+
+export type CategoryTranslationInputLangCode = typeof CategoryTranslationInputLangCode[keyof typeof CategoryTranslationInputLangCode];
+
+
+export const CategoryTranslationInputLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export interface CategoryTranslationInput {
+  lang_code: CategoryTranslationInputLangCode;
+  /** @minLength 1 */
+  title: string;
+}
+
+export interface CategoryWriteRequest {
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  icon_url?: string | null;
+  parent_id?: string | null;
+  translations?: CategoryTranslationInput[];
+}
+
+export interface ModerateCommentRequest {
+  approved: boolean;
+}
+
+/**
+ * Missing or invalid bearer token
+ */
+export type UnauthorizedResponse = ErrorResponse;
+
+/**
+ * Caller lacks the required role, or the store is suspended or disabled
+ */
+export type ForbiddenResponse = ErrorResponse;
+
+/**
+ * Internal server error
+ */
+export type ServerErrorResponse = ErrorResponse;
+
+/**
  * Page size, 1 to 200
  */
 export type PageLimitParameter = number;
@@ -709,4 +886,38 @@ export type CreateBundle201 = { [key: string]: unknown };
 export type UpdateBundle200 = { [key: string]: unknown };
 
 export type DeleteBundle200 = { [key: string]: unknown };
+
+export type ListBrandsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListCouponsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
 

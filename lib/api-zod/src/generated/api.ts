@@ -1265,3 +1265,347 @@ export const DeleteBundleParams = zod.object({
 export const DeleteBundleResponse = zod.record(zod.string(), zod.unknown())
 
 
+/**
+ * @summary List banners ordered by sort_order
+ */
+export const ListBannersResponseItem = zod.record(zod.string(), zod.unknown()).describe('A database row returned as-is (select \*). Columns are not enumerated here.')
+export const ListBannersResponse = zod.array(ListBannersResponseItem)
+
+
+/**
+ * @summary Create a banner
+ */
+export const CreateBannerBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish(),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish(),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+})
+
+
+/**
+ * Sends the full banner payload; an omitted active is stored as false.
+ * @summary Replace a banner's fields
+ */
+export const UpdateBannerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateBannerBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish(),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish(),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+})
+
+export const UpdateBannerResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete a banner
+ */
+export const DeleteBannerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteBannerResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Ordered by sort_order then id. q matches name.
+ * @summary List brand entries
+ */
+export const listBrandsQueryLimitDefault = 50;
+export const listBrandsQueryLimitMax = 200;
+
+export const listBrandsQueryOffsetDefault = 0;
+export const listBrandsQueryOffsetMin = 0;
+
+
+
+export const ListBrandsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listBrandsQueryLimitMax).default(listBrandsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listBrandsQueryOffsetMin).default(listBrandsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const ListBrandsResponse = zod.object({
+  "items": zod.array(zod.record(zod.string(), zod.unknown()).describe('A database row returned as-is (select \*). Columns are not enumerated here.')),
+  "total": zod.number()
+})
+
+
+/**
+ * sort_order defaults to the current maximum plus one.
+ * @summary Create a brand entry
+ */
+export const createBrandBodyNameMax = 100;
+
+export const createBrandBodyLogoUrlMax = 100000;
+
+
+export const createBrandBodyLogoUrlRegExp = new RegExp('^(data:image\/svg\\+xml|https:\/\/)');
+export const createBrandBodySortOrderMin = 0;
+export const createBrandBodySortOrderMax = 999;
+
+
+
+export const CreateBrandBody = zod.object({
+  "name": zod.string().min(1).max(createBrandBodyNameMax),
+  "logo_url": zod.string().min(1).max(createBrandBodyLogoUrlMax).regex(createBrandBodyLogoUrlRegExp).describe('data:image\/svg+xml URI or https:\/\/ URL'),
+  "sort_order": zod.number().min(createBrandBodySortOrderMin).max(createBrandBodySortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+
+/**
+ * ids must list every existing brand exactly once; sort_order follows the array order.
+ * @summary Reorder all brands
+ */
+export const ReorderBrandsBody = zod.object({
+  "ids": zod.array(zod.string().uuid())
+})
+
+export const ReorderBrandsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Update a brand entry (partial)
+ */
+export const UpdateBrandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateBrandBodyNameMax = 100;
+
+export const updateBrandBodyLogoUrlMax = 100000;
+
+
+export const updateBrandBodyLogoUrlRegExp = new RegExp('^(data:image\/svg\\+xml|https:\/\/)');
+export const updateBrandBodySortOrderMin = 0;
+export const updateBrandBodySortOrderMax = 999;
+
+
+
+export const UpdateBrandBody = zod.object({
+  "name": zod.string().min(1).max(updateBrandBodyNameMax).optional(),
+  "logo_url": zod.string().min(1).max(updateBrandBodyLogoUrlMax).regex(updateBrandBodyLogoUrlRegExp).optional(),
+  "sort_order": zod.number().min(updateBrandBodySortOrderMin).max(updateBrandBodySortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+export const UpdateBrandResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete a brand entry
+ */
+export const DeleteBrandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteBrandResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Create a category
+ */
+export const createCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+
+
+
+export const CreateCategoryBody = zod.object({
+  "slug": zod.string().regex(createCategoryBodySlugRegExp),
+  "icon_url": zod.string().nullish(),
+  "parent_id": zod.string().uuid().nullish(),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().min(1)
+})).optional()
+})
+
+
+/**
+ * Same payload as create; translations replace the stored set.
+ * @summary Replace a category
+ */
+export const UpdateCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+
+
+
+export const UpdateCategoryBody = zod.object({
+  "slug": zod.string().regex(updateCategoryBodySlugRegExp),
+  "icon_url": zod.string().nullish(),
+  "parent_id": zod.string().uuid().nullish(),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().min(1)
+})).optional()
+})
+
+export const UpdateCategoryResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete a category
+ */
+export const DeleteCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCategoryResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Approve or unapprove a comment
+ */
+export const ModerateCommentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ModerateCommentBody = zod.object({
+  "approved": zod.boolean()
+})
+
+export const ModerateCommentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete a comment
+ */
+export const DeleteCommentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCommentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Newest first. q matches code or description.
+ * @summary List coupons
+ */
+export const listCouponsQueryLimitDefault = 50;
+export const listCouponsQueryLimitMax = 200;
+
+export const listCouponsQueryOffsetDefault = 0;
+export const listCouponsQueryOffsetMin = 0;
+
+
+
+export const ListCouponsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCouponsQueryLimitMax).default(listCouponsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listCouponsQueryOffsetMin).default(listCouponsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const ListCouponsResponse = zod.object({
+  "items": zod.array(zod.record(zod.string(), zod.unknown()).describe('A database row returned as-is (select \*). Columns are not enumerated here.')),
+  "total": zod.number()
+})
+
+
+/**
+ * code is upper-cased. A date-only expires_at becomes the end of that day in Asia/Baku.
+ * @summary Create a coupon
+ */
+export const createCouponBodyCodeMax = 50;
+
+export const createCouponBodyMinOrderAmountMin = 0;
+
+
+
+
+
+export const CreateCouponBody = zod.object({
+  "code": zod.string().min(1).max(createCouponBodyCodeMax),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']),
+  "discount_value": zod.number().describe('Greater than zero; at most 100 for percentage'),
+  "min_order_amount": zod.number().min(createCouponBodyMinOrderAmountMin).nullish(),
+  "max_uses": zod.number().min(1).nullish(),
+  "max_uses_per_user": zod.number().min(1).nullish(),
+  "scope": zod.string().optional().describe('Defaults to global'),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish().describe('ISO date-time or YYYY-MM-DD; must be after starts_at')
+})
+
+
+/**
+ * Only the fields present are written. An empty body is a 400.
+ * @summary Update a coupon (partial)
+ */
+export const UpdateCouponParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCouponBodyCodeMax = 50;
+
+export const updateCouponBodyMinOrderAmountMin = 0;
+
+
+
+
+
+export const UpdateCouponBody = zod.object({
+  "code": zod.string().min(1).max(updateCouponBodyCodeMax).optional(),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']).optional(),
+  "discount_value": zod.number().optional().describe('Greater than zero; at most 100 for percentage'),
+  "min_order_amount": zod.number().min(updateCouponBodyMinOrderAmountMin).nullish(),
+  "max_uses": zod.number().min(1).nullish(),
+  "max_uses_per_user": zod.number().min(1).nullish(),
+  "scope": zod.string().optional().describe('Defaults to global'),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish().describe('ISO date-time or YYYY-MM-DD; must be after starts_at')
+})
+
+export const UpdateCouponResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * 409 when the coupon was used in orders (deactivate it instead).
+ * @summary Delete a coupon
+ */
+export const DeleteCouponParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCouponResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
