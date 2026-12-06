@@ -110,14 +110,14 @@ describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure fe
 
     render(React.createElement(AgedReservationsList, { isOwner: true }));
     await screen.findByText("RES-1");
-    fireEvent.click(screen.getByRole("button", { name: "Release Hold" }));
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Admin.Reservations.release" }));
+    fireEvent.click(screen.getByRole("button", { name: "Admin.Common.confirm" }));
 
     expect(alertSpy).not.toHaveBeenCalled();
-    expect((await screen.findByRole("alert")).textContent).toContain("Release reason is required");
+    expect((await screen.findByRole("alert")).textContent).toContain("Admin.Reservations.releaseReasonRequired");
 
-    fireEvent.change(screen.getByPlaceholderText("Reason (refund/forfeit)"), { target: { value: "Forfeited" } });
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    fireEvent.change(screen.getByPlaceholderText("Admin.Reservations.releaseReasonPlaceholder"), { target: { value: "Forfeited" } });
+    fireEvent.click(screen.getByRole("button", { name: "Admin.Common.confirm" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Cannot release"));
     expect(alertSpy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();

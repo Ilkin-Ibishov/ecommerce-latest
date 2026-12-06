@@ -1,6 +1,8 @@
 import { useEditor } from "@tiptap/react";
+import { useI18n } from "@/lib/i18n/context";
 
 export function EditorToolbar({ editor }: { editor: ReturnType<typeof useEditor> }) {
+  const { t } = useI18n();
   if (!editor) return null;
 
   const btnClass = (active: boolean) =>
@@ -9,16 +11,16 @@ export function EditorToolbar({ editor }: { editor: ReturnType<typeof useEditor>
     }`;
 
   const handleAddLink = () => {
-    const href = window.prompt("Enter URL:");
+    const href = window.prompt(t("Admin.PageEditor.promptUrl"));
     if (href) {
       editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
     }
   };
 
   const handleAddImage = () => {
-    const src = window.prompt("Enter image URL:");
+    const src = window.prompt(t("Admin.PageEditor.promptImageUrl"));
     if (src) {
-      const alt = window.prompt("Enter alt text:") ?? "";
+      const alt = window.prompt(t("Admin.PageEditor.promptAlt")) ?? "";
       editor.chain().focus().setImage({ src, alt }).run();
     }
   };
@@ -92,14 +94,14 @@ export function EditorToolbar({ editor }: { editor: ReturnType<typeof useEditor>
         onClick={handleAddLink}
         className={btnClass(editor.isActive("link"))}
       >
-        Link
+        {t("Admin.PageEditor.toolbarLink")}
       </button>
       <button
         type="button"
         onClick={handleAddImage}
         className={btnClass(false)}
       >
-        Image
+        {t("Admin.PageEditor.toolbarImage")}
       </button>
     </div>
   );

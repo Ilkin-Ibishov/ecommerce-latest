@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { Link, useLocation, useSearch } from "wouter";
 import { Download } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -24,15 +25,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const STATUSES = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery", "cancelled"];
 
-const STATUS_KEYS: Record<string, string> = {
-  pending: "Admin.Orders.statusPending",
-  phone_verified: "Admin.Orders.statusPhoneVerified",
-  courier_assigned: "Admin.Orders.statusCourierAssigned",
-  shipped: "Admin.Orders.statusShipped",
-  delivered: "Admin.Orders.statusDelivered",
-  refused_at_delivery: "Admin.Orders.statusRefusedAtDelivery",
-  cancelled: "Admin.Orders.statusCancelled",
-};
+const STATUS_KEYS = ORDER_STATUS_KEYS;
 
 const PAGE_SIZE = 30;
 

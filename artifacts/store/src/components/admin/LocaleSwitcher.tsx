@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 interface LocaleSwitcherProps {
   current: string;
@@ -7,20 +8,16 @@ interface LocaleSwitcherProps {
 
 const locales = ["az", "ru", "en"] as const;
 
-const localeLabels: Record<string, string> = {
-  az: "Azerbaijani",
-  ru: "Russian",
-  en: "English",
-};
 
 export function LocaleSwitcher({ current, onChange }: LocaleSwitcherProps) {
+  const { t } = useI18n();
   return (
-    <div className="flex gap-1" role="group" aria-label="Language selection">
+    <div className="flex gap-1" role="group" aria-label={t("Admin.Common.languageSelection")}>
       {locales.map((loc) => (
         <button
           key={loc}
           onClick={() => onChange(loc)}
-          aria-label={`Switch to ${localeLabels[loc]}`}
+          aria-label={t("Admin.Common.switchToLang").replace("{lang}", t(`Admin.Common.lang_${loc}`))}
           className={cn(
             "px-2.5 py-1 rounded-md text-xs font-medium transition",
             loc === current

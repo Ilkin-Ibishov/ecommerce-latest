@@ -33,7 +33,7 @@ describe("CAT-001: Product image panel components authenticate via adminFetch", 
       jsonResponse({ images: [{ id: "img-1", url: "https://cdn.example.com/a.jpg", sort_order: 0, source: "paste" }] }),
     );
     render(React.createElement(ProductImagePanel, { productId: "prod-1" }));
-    await waitFor(() => expect(screen.getByText("1/5 images")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Admin.ProductImages.count")).toBeTruthy());
     expect(String(mocks.adminFetchSpy.mock.calls[0][0])).toContain("/admin/products/prod-1/images");
     expect(mocks.rawFetchSpy).not.toHaveBeenCalled();
   });
@@ -58,8 +58,8 @@ describe("CAT-001: Product image panel components authenticate via adminFetch", 
         onDelete,
       }),
     );
-    fireEvent.click(screen.getByLabelText("Delete image"));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByLabelText("Admin.ProductImages.deleteAria"));
+    fireEvent.click(screen.getByRole("button", { name: "Admin.Common.delete" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("Delete rejected");
     expect(onDelete).not.toHaveBeenCalled();
@@ -70,8 +70,8 @@ describe("CAT-001: Product image panel components authenticate via adminFetch", 
     mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ id: "img-2" }, 201));
     const onImageAdded = vi.fn();
     render(React.createElement(ImagePasteTab, { productId: "prod-1", existingUrls: [], remainingSlots: 5, onImageAdded }));
-    fireEvent.change(screen.getByPlaceholderText(/Paste image URL/i), { target: { value: "https://cdn.example.com/new.jpg" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add Image" }));
+    fireEvent.change(screen.getByPlaceholderText(/Admin.ProductImages.pastePlaceholder/), { target: { value: "https://cdn.example.com/new.jpg" } });
+    fireEvent.click(screen.getByRole("button", { name: "Admin.ProductImages.addImage" }));
     await waitFor(() => expect(onImageAdded).toHaveBeenCalledTimes(1));
     expect(mocks.adminFetchSpy).toHaveBeenCalledWith(
       expect.stringContaining("/admin/products/prod-1/images"),
@@ -95,7 +95,7 @@ describe("CAT-001: Product image panel components authenticate via adminFetch", 
   it("ImageBarcodeTab posts barcode lookup via adminFetch", async () => {
     mocks.adminFetchSpy.mockResolvedValueOnce(jsonResponse({ images: ["https://cdn.example.com/bc.jpg"] }, 200));
     render(React.createElement(ImageBarcodeTab, { productId: "prod-1", existingUrls: [], remainingSlots: 5, onImagesSelected: vi.fn() }));
-    const input = screen.getByPlaceholderText(/Enter EAN\/UPC barcode/i);
+    const input = screen.getByPlaceholderText(/Admin.ProductImages.barcodePlaceholder/);
     fireEvent.change(input, { target: { value: "4006381333931" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     await waitFor(() =>
@@ -109,7 +109,7 @@ describe("CAT-001: Product image panel components authenticate via adminFetch", 
 
   it("ImageSearchTab ignores Enter during IME composition", () => {
     render(React.createElement(ImageSearchTab, { productId: "prod-1", existingUrls: [], remainingSlots: 5, onImagesSelected: vi.fn() }));
-    const input = screen.getByPlaceholderText(/Search for product images/i);
+    const input = screen.getByPlaceholderText(/Admin.ProductImages.searchPlaceholder/);
     fireEvent.change(input, { target: { value: "iphone" } });
     fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
     expect(mocks.adminFetchSpy).not.toHaveBeenCalled();

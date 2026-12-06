@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { toast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n/context";
 import { AlertTriangle, Clock, RefreshCw } from "lucide-react";
 
 interface AgedReservation {
@@ -21,6 +22,7 @@ interface AgedReservation {
 }
 
 export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
+  const { t } = useI18n();
   const [items, setItems] = useState<AgedReservation[]>([]);
   const [loading, setLoading] = useState(true);
   const [daysThreshold, setDaysThreshold] = useState("30");
@@ -36,7 +38,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
       .then(async (r) => {
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));
-          throw new Error(j.error || `Failed to load aged reservations (${r.status})`);
+          throw new Error(j.error || `${t("Admin.Reservations.agedLoadFailed")} (${r.status})`);
         }
         return r.json();
       })
@@ -54,9 +56,9 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
 
   const handleRelease = async (id: string) => {
     if (!releaseReason.trim()) {
-      const msg = "Release reason is required (e.g. 'Customer forfeited deposit' or 'Cash refunded').";
+      const msg = t("Admin.Reservations.releaseReasonRequired");
       setError(msg);
-      toast({ title: "Error", description: msg, variant: "destructive" });
+      toast({ title: t("Admin.Common.error"), description: msg, variant: "destructive" });
       return;
     }
     setActionLoading(true);
@@ -70,9 +72,9 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
       setReleaseReason("");
       fetchAged();
     } catch (e: unknown) {
-      const msg = e instanceof Error && e.message ? e.message : "Failed to release reservation";
+      const msg = e instanceof Error && e.message ? e.message : t("Admin.Reservations.releaseFailed");
       setError(msg);
-      toast({ title: "Error", description: msg, variant: "destructive" });
+      toast({ title: t("Admin.Common.error"), description: msg, variant: "destructive" });
     } finally {
       setActionLoading(false);
     }
@@ -83,23 +85,23 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <Clock size={16} className="text-amber-500" />
-          <h2 className="text-sm font-semibold">Owner's Aged Deposits & Holds</h2>
-          <span className="text-xs text-muted-foreground">({items.length} aged records)</span>
+          <h2 className="text-sm font-semibold">{t("Admin.Reservations.agedTitle")}</h2>
+          <span className="text-xs text-muted-foreground">{t("Admin.Reservations.agedCount").replace("{count}", String(items.length))}</span>
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <span>Threshold:</span>
+          <span>{t("Admin.Reservations.threshold")}</span>
           <select
-            aria-label="Age threshold"
+            aria-label={t("Admin.Reservations.ageAria")}
             value={daysThreshold}
             onChange={(e) => setDaysThreshold(e.target.value)}
             className="px-2 py-1 rounded border border-border bg-background"
           >
-            <option value="7">7+ days old</option>
-            <option value="14">14+ days old</option>
-            <option value="30">30+ days old (standard)</option>
-            <option value="60">60+ days old</option>
+            <option value="7">{t("Admin.Reservations.days7")}</option>
+            <option value="14">{t("Admin.Reservations.days14")}</option>
+            <option value="30">{t("Admin.Reservations.days30")}</option>
+            <option value="60">{t("Admin.Reservations.days60")}</option>
           </select>
-          <button type="button" onClick={fetchAged} aria-label="Refresh aged deposits" className="p-3 -m-2 rounded hover:bg-muted text-muted-foreground">
+          <button type="button" onClick={fetchAged} aria-label={t("Admin.Reservations.refreshAria")} className="p-3 -m-2 rounded hover:bg-muted text-muted-foreground">
             <RefreshCw size={13} aria-hidden="true" className={loading ? "animate-spin" : ""} />
           </button>
         </div>
@@ -111,21 +113,21 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
         <table className="w-full text-xs">
           <thead>
             <tr className="border-b border-border bg-muted/40 text-muted-foreground text-left">
-              <th className="px-3 py-2">Hold #</th>
-              <th className="px-3 py-2">Customer</th>
-              <th className="px-3 py-2">Item</th>
-              <th className="px-3 py-2 text-right">Agreed</th>
-              <th className="px-3 py-2 text-right">Paid</th>
-              <th className="px-3 py-2 text-center">Effective State</th>
-              <th className="px-3 py-2 text-center">Age</th>
-              {isOwner && <th className="px-3 py-2 text-right">Action</th>}
+              <th className="px-3 py-2">{t("Admin.Reservations.colHold")}</th>
+              <th className="px-3 py-2">{t("Admin.Reservations.colCustomer")}</th>
+              <th className="px-3 py-2">{t("Admin.Reservations.colItem")}</th>
+              <th className="px-3 py-2 text-right">{t("Admin.Reservations.colAgreed")}</th>
+              <th className="px-3 py-2 text-right">{t("Admin.Reservations.colPaid")}</th>
+              <th className="px-3 py-2 text-center">{t("Admin.Reservations.colEffective")}</th>
+              <th className="px-3 py-2 text-center">{t("Admin.Reservations.colAge")}</th>
+              {isOwner && <th className="px-3 py-2 text-right">{t("Admin.Reservations.colAction")}</th>}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">Loading aged records…</td></tr>
+              <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">{t("Admin.Reservations.agedLoading")}</td></tr>
             ) : items.length === 0 ? (
-              <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">No deposits exceed the {daysThreshold}-day age threshold.</td></tr>
+              <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">{t("Admin.Reservations.agedNone").replace("{days}", daysThreshold)}</td></tr>
             ) : items.map((r) => {
               const days = r.days_old ?? Math.floor((Date.now() - new Date(r.created_at).getTime()) / (1000 * 60 * 60 * 24));
               return (
@@ -136,8 +138,8 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
                     <a href={`tel:${r.customer_phone}`} className="text-muted-foreground hover:underline">{r.customer_phone}</a>
                   </td>
                   <td className="px-3 py-2">
-                    <p className="line-clamp-1">{r.product_title ?? r.variant_sku ?? "Variant"}</p>
-                    <span className="text-[10px] text-muted-foreground font-mono">{r.quantity} unit(s)</span>
+                    <p className="line-clamp-1">{r.product_title ?? r.variant_sku ?? t("Admin.Reservations.variantFallback")}</p>
+                    <span className="text-[10px] text-muted-foreground font-mono">{t("Admin.Reservations.units").replace("{count}", String(r.quantity))}</span>
                   </td>
                   <td className="px-3 py-2 text-right font-medium">{Number(r.agreed_price).toFixed(2)} AZN</td>
                   <td className="px-3 py-2 text-right text-green-600 font-medium">{Number(r.paid_amount).toFixed(2)} AZN</td>
@@ -145,11 +147,11 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
                     <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
                       r.effective_status === "expired" ? "bg-red-500/10 text-red-600" : "bg-amber-500/10 text-amber-600"
                     }`}>
-                      {r.effective_status}
+                      {["active", "fulfilled", "expired", "released"].includes(r.effective_status) ? t(`Admin.Reservations.status_${r.effective_status}`) : r.effective_status}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-center">
-                    <span className="font-bold text-amber-600">{days}d</span>
+                    <span className="font-bold text-amber-600">{t("Admin.Reservations.daysShort").replace("{count}", String(days))}</span>
                   </td>
                   {isOwner && (
                     <td className="px-3 py-2 text-right">
@@ -157,8 +159,8 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
                         <div className="flex flex-col gap-1 items-end">
                           <input
                             type="text"
-                            aria-label="Release reason"
-                            placeholder="Reason (refund/forfeit)"
+                            aria-label={t("Admin.Reservations.releaseReasonAria")}
+                            placeholder={t("Admin.Reservations.releaseReasonPlaceholder")}
                             value={releaseReason}
                             onChange={(e) => setReleaseReason(e.target.value)}
                             className="px-2 py-0.5 rounded border border-border bg-background w-36"
@@ -169,13 +171,13 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
                               disabled={actionLoading}
                               className="px-2 py-0.5 rounded bg-destructive text-destructive-foreground font-semibold"
                             >
-                              Confirm
+                              {t("Admin.Common.confirm")}
                             </button>
                             <button
                               onClick={() => { setReleaseId(null); setReleaseReason(""); }}
                               className="px-2 py-0.5 rounded border border-border text-muted-foreground"
                             >
-                              Cancel
+                              {t("Admin.Common.cancel")}
                             </button>
                           </div>
                         </div>
@@ -184,7 +186,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
                           onClick={() => setReleaseId(r.id)}
                           className="px-2 py-1 rounded border border-destructive/30 hover:bg-destructive/10 text-destructive text-[11px] font-semibold"
                         >
-                          Release Hold
+                          {t("Admin.Reservations.release")}
                         </button>
                       )}
                     </td>

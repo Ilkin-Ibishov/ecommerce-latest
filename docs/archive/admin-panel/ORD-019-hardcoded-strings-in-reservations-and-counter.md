@@ -1,6 +1,6 @@
 # ORD-019: Reservations and parts of the counter bypass t(): English and Azerbaijani strings are hardcoded
 
-Status: open
+Status: fixed
 Severity: medium
 Type: i18n
 Area: Reservations, Counter, Order detail
@@ -28,3 +28,8 @@ Add `Admin.Reservations.*` keys (az/ru/en) and convert the three reservation fil
 - No literal user-visible text remains in the listed files (grep for JSX text nodes).
 - Switching locale to ru translates the reservations page and the counter receipt page.
 - `delivery_fee_required` shows a translated sentence.
+
+## Resolution
+Reservations page, aged list, deposit modal, counter pickup/variant picker/receipt page and OrderDetailPage use `Admin.Reservations/Counter/OrderDetail` keys; API error codes map to `Admin.OrderDetail.err_*`; dates use the admin locale.
+
+Commit `7dd400e`. Test: `i18n-round-e-admin-strings.test.ts` (offline Vitest).

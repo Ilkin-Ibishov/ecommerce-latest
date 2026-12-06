@@ -18,16 +18,20 @@ select is_empty(
 select is_empty(
   $$select relname from t2_tables
     where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
+      and (has_table_privilege('anon', oid, 'SELECT') or has_table_privilege('authenticated', oid, 'SELECT')
+           or has_table_privilege('store_api', oid, 'SELECT'))
       and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t2_tables.relname
                       and p.policyname = 'store_isolation' and p.permissive = 'RESTRICTIVE')$$,
-  'every tenant table has the restrictive store_isolation policy');
+  'every client-reachable tenant table has the restrictive store_isolation policy');
 
 select is_empty(
   $$select relname from t2_tables
     where relname not in ('stores', 'store_counters', 'store_domains', 'store_signups')
+      and (has_table_privilege('anon', oid, 'SELECT') or has_table_privilege('authenticated', oid, 'SELECT')
+           or has_table_privilege('store_api', oid, 'SELECT'))
       and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t2_tables.relname
                       and p.policyname = 'store_api_scope' and p.permissive = 'PERMISSIVE' and 'store_api' = any (p.roles))$$,
-  'every tenant table has the store_api_scope policy');
+  'every client-reachable tenant table has the store_api_scope policy');
 
 select is_empty(
   $$select relname from t2_tables

@@ -100,7 +100,7 @@ describe("Round D a11y & UX fixes", () => {
       }),
     );
     expect(screen.getByRole("dialog")).toBeTruthy();
-    const input = screen.getByLabelText("Counted quantity") as HTMLInputElement;
+    const input = screen.getByLabelText("Admin.Stocktakes.countedQuantity") as HTMLInputElement;
     expect(input.value).toBe("5");
   });
 
@@ -119,7 +119,7 @@ describe("Round D a11y & UX fixes", () => {
       }),
     );
 
-    fireEvent.click(screen.getByLabelText("Move image right"));
+    fireEvent.click(screen.getByLabelText("Admin.ProductImages.moveRight"));
     await waitFor(() => {
       expect(mocks.adminFetch).toHaveBeenCalledWith(
         expect.stringContaining("/admin/products/p-1/images/reorder"),
@@ -156,7 +156,7 @@ describe("Round D a11y & UX fixes", () => {
     await waitFor(() => expect(screen.getByText(/Filter \(SKU-1\) × 2/)).toBeTruthy());
 
     mocks.adminJson.mockResolvedValueOnce({ id: "b-1" }).mockResolvedValueOnce([]);
-    fireEvent.click(screen.getByText("Aktiv et"));
+    fireEvent.click(screen.getByText("Admin.Bundles.activate"));
     await waitFor(() => {
       expect(mocks.adminJson).toHaveBeenCalledWith(
         expect.stringContaining("/admin/bundles/b-1"),
