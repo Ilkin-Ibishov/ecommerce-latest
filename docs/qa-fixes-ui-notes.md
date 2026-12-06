@@ -41,3 +41,8 @@ All invariant checks passed.
 ```
 0 index file(s) written.
 ```
+
+## i18n free-delivery consistency test (follow-up)
+- `artifacts/store/src/__tests__/i18n-consistency.test.ts`: the "freeDelivery ... 100" test now covers `AnnouncementBar.message`, `TrustBadges.freeDeliverySubtitle`, `ProductDetail.freeDeliveryOver`. Each key must use the same form (`{amount}` placeholder or literal 100) in az/ru/en. Not deleted, skipped or weakened to fewer keys (it now checks more).
+- `cnt-001-site-settings-upload.test.ts` (6/6) and `db-redact.test.ts` (4/4) pass in this branch; no baseline failure reproduced, nothing fixed.
+- Ran: `pnpm exec vitest --run --project store-unit` on the three files: all pass (17, 6, 4 tests).

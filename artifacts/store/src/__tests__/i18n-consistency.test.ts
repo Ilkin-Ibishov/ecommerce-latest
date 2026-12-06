@@ -79,13 +79,24 @@ describe("i18n Consistency", () => {
   });
 
   describe("free delivery threshold consistency", () => {
-    // TrustBadges.freeDeliverySubtitle and ProductDetail.freeDeliveryOver now take {amount}, so
-    // their old "mentions 100" assertions cannot hold. AnnouncementBar is untouched (spec §8).
-    it("all freeDelivery references mention 100 AZN consistently", () => {
-      for (const locale of LOCALES) {
-        const msgs = messages[locale] as Record<string, unknown>;
-        const announcement = getAtPath(msgs, "AnnouncementBar.message") as string;
-        expect(announcement).toMatch(/100/);
+    // These keys are parameterised ({amount} comes from site setting free_delivery_threshold_azn),
+    // so each locale must carry the placeholder. A key that is still literal must say 100.
+    it("all freeDelivery references mention 100 AZN or {amount} consistently", () => {
+      const keys = [
+        "AnnouncementBar.message",
+        "TrustBadges.freeDeliverySubtitle",
+        "ProductDetail.freeDeliveryOver",
+      ];
+      for (const key of keys) {
+        const hasPlaceholder = LOCALES.map((l) =>
+          /\{amount\}/.test(getAtPath(messages[l] as Record<string, unknown>, key) as string),
+        );
+        const hasLiteral = LOCALES.map((l) =>
+          /100/.test(getAtPath(messages[l] as Record<string, unknown>, key) as string),
+        );
+        // same form in every locale, and that form is {amount} or literal 100
+        expect(new Set(hasPlaceholder).size, `${key} placeholder differs across locales`).toBe(1);
+        expect(hasPlaceholder[0] || hasLiteral.every(Boolean), `${key} has neither {amount} nor 100`).toBe(true);
       }
     });
 
