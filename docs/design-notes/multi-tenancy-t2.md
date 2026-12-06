@@ -58,6 +58,16 @@ repetitive statement block per table; splitting it would only scatter the same t
 **Rollout dependency:** anonymous browser reads need the `x-store-id` header. The storefront Supabase client must send it
 (PR 3) before this migration is applied to the hosted DB, or the live test shop shows no data.
 
+## 8. RPCs and writes (PR 4), a change from §4 item 2.6
+Re-emitting 20 large definer functions would be a big, risky diff. Instead: (a) trigger `trg_guard_store_api_write` on all 53
+tables: when the JWT role is `store_api`, any insert, update or delete whose `store_id` differs from `current_store_id()`
+raises 42501, even inside SECURITY DEFINER code that skips RLS; (b) `assert_row_in_store` / `assert_rows_in_store` added to the five
+admin RPCs that read or copy rows by id (the only ones where a foreign id could leak data; the migration is long because it
+copies those four function bodies plus one guard line); (c) stock and margin reports become SECURITY INVOKER so RLS filters them;
+(d) `GRANT EXECUTE` of the service-only RPCs to `store_api`. Inserts that rely on the column DEFAULT keep working until PR 8
+swaps the DEFAULT for `current_store_id()`, which also makes a store-less write fail instead of landing in the first store.
+Cross-store parents are already refused by the T1 composite foreign keys.
+
 ## Blocked / Assumptions / Not verified
 - Blocked: none.
 - Assumptions: `users.role = 'admin'` is the only admin level the policies need (matches `is_admin()`); the API mints
