@@ -1,6 +1,6 @@
 # SHL-007: Admin session is checked once; expiry, sign-out elsewhere and 401/403 are never handled
 
-Status: open
+Status: fixed
 Severity: high
 Type: security
 Area: Admin shell auth guard; fetch helpers; API admin middleware; logout
@@ -48,3 +48,10 @@ and drop or ignore the no-op `/auth/signout` call.
 - Signing out in tab A switches tab B's admin to the sign-in screen without reload.
 - `GET /admin/coupons` without a token returns 401; with a customer token returns 403.
 - With the API unreachable, Sign Out still clears the Supabase session and redirects.
+
+## Resolution
+- `artifacts/store/src/pages/admin/AdminLayout.tsx`: subscribed to `supabase.auth.onAuthStateChange` (kept stable across locale changes via `tRef`) and `ADMIN_UNAUTHORIZED_EVENT`, separated `"unauthenticated"` / `"not_staff"` (signed-in customer with Sign Out) / `"error"` (failed role query with Retry), and made `handleSignOut` clear the Supabase session and reset local UI state in `try/finally` without depending on `/auth/signout`.
+- `artifacts/store/src/lib/admin-fetch.ts`: omits `Authorization` header when no session token exists, triggers `signOut` + `ADMIN_UNAUTHORIZED_EVENT` once per concurrent 401 batch inside `signOutInFlight`, and throws structured `AdminApiError` in `adminJson` (preventing raw `SyntaxError` on HTML 502 responses).
+- `artifacts/api-server/src/middlewares/requireAdmin.ts`: returns 401 on missing/invalid tokens (matching `requireStaffOrAdmin`), 403 for non-admin or missing `users` row (`PGRST116`), and 500 on auth-service errors (`status >= 500`, `status === 0`, `status === undefined`, `AuthRetryableFetchError`) or non-`PGRST116` profile DB query errors.
+- Commits: `3fa28b1`, `245e058`, `7e0b7f6`, `dda20b7`
+- Tests: `artifacts/store/src/__tests__/admin-session-expiry.test.ts` (4 tests), `artifacts/store/src/__tests__/admin-fetch.test.ts` (3 tests), and `artifacts/api-server/tests/auth-middleware.test.ts` (10 `requireAdmin` tests covering 401, 403, 500, and valid admin).

@@ -1,21 +1,67 @@
 import type { Request, Response, NextFunction } from "express";
-import { requireAdmin as resolveAdmin } from "../lib/supabase";
+import { getAdminSupabase, getSupabase } from "../lib/supabase";
+import { logger } from "../lib/logger";
 
-// requireAdmin: reproduces the prior inline outcome — 403 when the request does
-// not resolve to an admin context. Reuses the existing admin-resolution logic in
-// lib/supabase.ts (aliased as `resolveAdmin`) to avoid a naming clash and keep
-// behavior identical to the current inline `requireAdmin(req)` checks.
+/**
+ * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"`.
+ * - Missing or invalid/expired token → 401 (aligns with requireStaffOrAdmin; SHL-007)
+ * - Transient auth or profile DB query failure → 500 (never masked as 401/403; SHL-007, SHL-004)
+ * - Valid token for a non-admin user (including missing profile row PGRST116) → 403 Forbidden
+ */
 export async function requireAdmin(
   req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const ctx = await resolveAdmin(req); // same logic as today's requireAdmin(req)
-  if (!ctx) {
-    res.status(403).json({ error: "Forbidden" }); // IDENTICAL to prior inline check
+  const rawAuth = req.headers.authorization;
+  const token =
+    typeof rawAuth === "string" && rawAuth.startsWith("Bearer ")
+      ? rawAuth.slice(7).trim()
+      : "";
+  if (!token) {
+    res.status(401).json({ error: "Unauthorized" });
     return;
   }
-  req.user = ctx.user;
-  req.admin = ctx.admin;
+
+  const {
+    data: { user },
+    error: authError,
+  } = await getSupabase(token).auth.getUser();
+  if (
+    authError &&
+    (authError.name === "AuthRetryableFetchError" ||
+      authError.status === undefined ||
+      authError.status === 0 ||
+      authError.status >= 500)
+  ) {
+    (req.log ?? logger).error({ err: authError }, "Auth service error while verifying admin token");
+    res.status(500).json({ error: "Internal server error" });
+    return;
+  }
+  if (!user) {
+    res.status(401).json({ error: "Invalid token" });
+    return;
+  }
+
+  const admin = getAdminSupabase();
+  const { data: profile, error: profileError } = await admin
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError && profileError.code !== "PGRST116") {
+    (req.log ?? logger).error({ err: profileError }, "Failed to verify admin role");
+    res.status(500).json({ error: "Internal server error" });
+    return;
+  }
+
+  if (profile?.role !== "admin") {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  req.user = { ...user, id: user.id };
+  req.admin = admin;
   next();
 }

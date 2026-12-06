@@ -1,6 +1,6 @@
 # SHL-006: Dashboard and metrics aggregate in the browser over unbounded queries silently capped at 1000 rows
 
-Status: open
+Status: fixed
 Severity: high
 Type: performance
 Area: Dashboard; store-metrics; Audit action filter
@@ -39,3 +39,10 @@ order count, pending, cancelled, per-day buckets, status counts and top products
 - Seed 1500 orders in range: dashboard revenue equals `SUM(subtotal_azn - discount_azn)` from SQL.
 - The dashboard issues no request whose response has more than ~100 rows.
 - `/store-metrics` total matches SQL for >1000 orders.
+
+## Resolution
+- Moved dashboard KPI, daily revenue (grouped in shop `p_tz`), all-time status breakdown, top products, revenue by category, recent orders (limit 10), and low-stock products (limit 10) into Postgres RPC `get_dashboard_summary` (`supabase/migrations/20261205120300_dashboard_summary_rpc.sql`) served by `GET /admin/dashboard/summary` (`artifacts/api-server/src/routes/admin/dashboard.ts`), eliminating unbounded browser downloads, duplicated order queries, and large `order_items.in("order_id", ...)` query strings.
+- Moved `/api/store-metrics` order count and revenue aggregation into Postgres RPC `get_store_metrics_orders` (`supabase/migrations/20261205120200_store_metrics_orders_rpc.sql`, `artifacts/api-server/src/routes/store-metrics.ts`), avoiding PostgREST's 1000-row `max_rows` cap.
+- Note: the `AuditPage.tsx` action dropdown part of this finding is owned by the `CNT` round (`FIX-PLAN.md`) and was not modified in SHL.
+- Commits: `f1062f0`, `f8b948f`
+- Tests: `artifacts/store/src/__tests__/dashboard-revenue.test.ts`, `artifacts/api-server/tests/admin-dashboard-summary.test.ts`, `artifacts/api-server/tests/store-metrics-endpoint.integration.test.ts`, and pgTAP `supabase/tests/dashboard_summary.test.sql` (pgTAP asserts 1203 orders aggregate without truncation; pending local DB stack run by coordinator).

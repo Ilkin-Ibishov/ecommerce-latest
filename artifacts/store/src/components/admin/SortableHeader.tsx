@@ -13,20 +13,34 @@ interface SortableHeaderProps {
 export function SortableHeader({ label, sortKey, currentSort, currentDir, onSort, className }: SortableHeaderProps) {
   const isActive = currentSort === sortKey;
   const nextDir = isActive && currentDir === "asc" ? "desc" : "asc";
+  const isRightAligned = Boolean(className?.split(/\s+/).includes("text-right"));
 
   return (
     <th
-      className={cn("px-4 py-3 font-medium cursor-pointer hover:text-foreground transition select-none text-muted-foreground", className)}
-      onClick={() => onSort(sortKey, nextDir)}
+      scope="col"
+      aria-sort={isActive ? (currentDir === "asc" ? "ascending" : "descending") : undefined}
+      className={cn("p-0 font-medium text-muted-foreground", className)}
     >
-      <span className="inline-flex items-center gap-1">
-        {label}
-        {isActive ? (
-          currentDir === "asc" ? <ChevronUp size={14} /> : <ChevronDown size={14} />
-        ) : (
-          <ChevronsUpDown size={14} className="opacity-30" />
+      <button
+        type="button"
+        aria-description="Sortable"
+        onClick={() => onSort(sortKey, nextDir)}
+        className={cn(
+          "w-full min-h-[36px] px-4 py-3 inline-flex items-center gap-1 font-medium hover:text-foreground transition select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          isRightAligned && "justify-end",
         )}
-      </span>
+      >
+        <span>{label}</span>
+        {isActive ? (
+          currentDir === "asc" ? (
+            <ChevronUp size={14} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={14} aria-hidden="true" />
+          )
+        ) : (
+          <ChevronsUpDown size={14} className="opacity-30" aria-hidden="true" />
+        )}
+      </button>
     </th>
   );
 }

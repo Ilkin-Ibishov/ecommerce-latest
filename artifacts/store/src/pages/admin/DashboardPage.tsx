@@ -1,9 +1,7 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { AlertTriangle } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { getProxyUrl } from "@/lib/image-proxy";
-import { getTranslatedField } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -13,8 +11,23 @@ import {
 import { getDateRange, type DatePreset, type DateRange } from "@/lib/dashboard-date-range";
 import { KpiCard, computeDelta } from "@/components/admin/dashboard/KpiCard";
 import { Skeleton, RevenueTooltip } from "@/components/admin/dashboard/DashboardWidgets";
-import { adminFetch } from "@/lib/admin-fetch";
+import {
+  EMPTY_KPIS,
+  buildStatusBuckets,
+  fillDailyRevenueBuckets,
+  type DailyRevenue,
+  type DashboardKpis,
+  type DashboardSummaryResponse,
+  type LowStockProduct,
+  type RecentOrder,
+  type RevenueByCat,
+  type SignalsSummary,
+  type StatusBucket,
+  type TopProduct,
+} from "@/components/admin/dashboard/dashboard-summary";
+import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { toastAdminError } from "@/hooks/use-toast";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/20 text-yellow-400",
@@ -26,56 +39,19 @@ const STATUS_COLORS: Record<string, string> = {
   cancelled: "bg-gray-500/20 text-gray-400",
 };
 
-const PIE_COLORS: Record<string, string> = {
-  pending: "#eab308",
-  phone_verified: "#3b82f6",
-  courier_assigned: "#8b5cf6",
-  shipped: "#6366f1",
-  delivered: "#22c55e",
-  refused_at_delivery: "#ef4444",
-  cancelled: "#6b7280",
-};
-
-const LOW_STOCK_THRESHOLD = 10;
-
-// ─── Types ────────────────────────────────────────────────────
-interface DailyRevenue { date: string; revenue: number }
-interface StatusBucket { name: string; value: number; color: string }
-interface TopProduct { product_id: string; title: string; units: number; revenue: number; image: string | null }
-interface LowStockProduct { id: string; stock: number; title: string; image: string | null }
-interface RevenueByCat { title: string; revenue: number }
-interface SignalsSummary {
-  low_stock_count: number;
-  out_of_stock_count: number;
-  dead_stock_count: number;
-  reorder_suggestions_count: number | null;
-}
-interface RecentOrder {
-  id: string;
-  status: string;
-  total_azn: number | string;
-  customer_name: string | null;
-  customer_phone: string | null;
-  created_at: string;
-}
-
 // ─── Main Page ────────────────────────────────────────────────
 export default function DashboardPage() {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [preset, setPreset] = useState<DatePreset>("thisMonth");
   const [dateRange, setDateRange] = useState<DateRange>(() => getDateRange("thisMonth"));
 
   // KPIs
-  const [kpis, setKpis] = useState({
-    revenueCurrent: 0, revenuePrev: 0,
-    ordersCurrent: 0, ordersPrev: 0,
-    aovCurrent: 0, aovPrev: 0,
-    pendingCurrent: 0, pendingPrev: 0,
-    customersCurrent: 0, customersPrev: 0,
-    cancelRateCurrent: 0, cancelRatePrev: 0,
-    couponUsageCurrent: 0,
-  });
+  const [kpis, setKpis] = useState<DashboardKpis>(EMPTY_KPIS);
 
   // Charts & lists
   const [dailyRevenue, setDailyRevenue] = useState<DailyRevenue[]>([]);
@@ -86,213 +62,76 @@ export default function DashboardPage() {
   const [revenueByCategory, setRevenueByCategory] = useState<RevenueByCat[]>([]);
   const [signals, setSignals] = useState<SignalsSummary | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const supabase = createClient();
+  useEffect(() => {
+    const controller = new AbortController();
     const { from, to, compareFrom, compareTo } = dateRange;
-    const fromISO = from.toISOString();
-    const toISO = to.toISOString();
-    const compareFromISO = compareFrom.toISOString();
-    const compareToISO = compareTo.toISOString();
-
-    const [
-      ordersThisRes,
-      ordersPrevRes,
-      recentRes,
-      allOrdersStatusRes,
-      rangeOrdersRes,
-      customersThisRes,
-      customersPrevRes,
-      couponUsageRes,
-      lowStockRes,
-    ] = await Promise.all([
-      // Orders in selected range
-      supabase.from("orders").select("id, status, subtotal_azn, discount_azn, created_at")
-        .gte("created_at", fromISO).lte("created_at", toISO),
-      // Orders in comparison range
-      supabase.from("orders").select("id, status, subtotal_azn, discount_azn, created_at")
-        .gte("created_at", compareFromISO).lte("created_at", compareToISO),
-      // Recent orders (last 10 — always latest regardless of range)
-      supabase.from("orders")
-        .select("id, status, total_azn, customer_name, customer_phone, created_at")
-        .order("created_at", { ascending: false }).limit(10),
-      // All orders for status breakdown (all-time)
-      supabase.from("orders").select("status"),
-      // Orders in range for daily chart
-      supabase.from("orders").select("subtotal_azn, discount_azn, created_at")
-        .gte("created_at", fromISO).lte("created_at", toISO)
-        .order("created_at", { ascending: true }),
-      // New customers in range
-      supabase.from("users").select("id", { count: "exact", head: true })
-        .gte("created_at", fromISO).lte("created_at", toISO),
-      // New customers in comparison range
-      supabase.from("users").select("id", { count: "exact", head: true })
-        .gte("created_at", compareFromISO).lte("created_at", compareToISO),
-      // Coupon usages in range
-      supabase.from("coupon_usages").select("id", { count: "exact", head: true })
-        .gte("used_at", fromISO).lte("used_at", toISO),
-      // Low stock products
-      supabase.from("products")
-        .select("id, stock, product_translations(lang_code, title), product_images(url, sort_order)")
-        .lt("stock", LOW_STOCK_THRESHOLD).order("stock", { ascending: true }).limit(10),
-    ]);
-
-    // ── KPIs ──
-    const thisOrders = ordersThisRes.data ?? [];
-    const prevOrders = ordersPrevRes.data ?? [];
-
-    const revCur = thisOrders.reduce((s, o) => s + (Number(o.subtotal_azn) - Number(o.discount_azn || 0)), 0);
-    const revPrev = prevOrders.reduce((s, o) => s + (Number(o.subtotal_azn) - Number(o.discount_azn || 0)), 0);
-    const ordCur = thisOrders.length;
-    const ordPrev = prevOrders.length;
-    const aovCur = ordCur > 0 ? revCur / ordCur : 0;
-    const aovPrev = ordPrev > 0 ? revPrev / ordPrev : 0;
-    const pendCur = thisOrders.filter((o) => o.status === "pending").length;
-    const pendPrev = prevOrders.filter((o) => o.status === "pending").length;
-
-    const cancelledCur = thisOrders.filter((o) => (o.status as string) === "cancelled").length;
-    const cancelledPrev = prevOrders.filter((o) => (o.status as string) === "cancelled").length;
-    const cancelRateCur = ordCur > 0 ? (cancelledCur / ordCur) * 100 : 0;
-    const cancelRatePrev = ordPrev > 0 ? (cancelledPrev / ordPrev) * 100 : 0;
-
-    const customersCur = customersThisRes.count ?? 0;
-    const customersPrev = customersPrevRes.count ?? 0;
-    const couponUsageCur = couponUsageRes.count ?? 0;
-
-    setKpis({
-      revenueCurrent: revCur, revenuePrev: revPrev,
-      ordersCurrent: ordCur, ordersPrev: ordPrev,
-      aovCurrent: aovCur, aovPrev: aovPrev,
-      pendingCurrent: pendCur, pendingPrev: pendPrev,
-      customersCurrent: customersCur, customersPrev: customersPrev,
-      cancelRateCurrent: cancelRateCur, cancelRatePrev: cancelRatePrev,
-      couponUsageCurrent: couponUsageCur,
-    });
-
-    setRecentOrders(recentRes.data ?? []);
-
-    // ── Daily revenue chart (bucket by day across selected range) ──
-    const rangeOrders = rangeOrdersRes.data ?? [];
-    const totalDays = Math.round((to.getTime() - from.getTime()) / 86400000) + 1;
-    const byDate = new Map<string, number>();
-    for (let i = 0; i < totalDays; i++) {
-      const d = new Date(from.getTime() + i * 86400000);
-      const key = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
-      byDate.set(key, 0);
-    }
-    for (const o of rangeOrders) {
-      const d = new Date(o.created_at);
-      const key = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
-      byDate.set(key, (byDate.get(key) ?? 0) + (Number(o.subtotal_azn) - Number(o.discount_azn || 0)));
-    }
-    setDailyRevenue(Array.from(byDate.entries()).map(([date, revenue]) => ({ date, revenue })));
-
-    // ── Status breakdown (all-time) ──
-    const allOrders = allOrdersStatusRes.data ?? [];
-    const statusMap = new Map<string, number>();
-    for (const o of allOrders) statusMap.set(o.status, (statusMap.get(o.status) ?? 0) + 1);
-    const breakdown: StatusBucket[] = [...statusMap.entries()]
-      .map(([name, value]) => ({ name, value, color: PIE_COLORS[name] ?? "#9ca3af" }))
-      .sort((a, b) => b.value - a.value);
-    setStatusBreakdown(breakdown);
-
-    // ── Low stock ──
-    const lowStockData = (lowStockRes.data ?? []).map((p) => {
-      const title = getTranslatedField(p.product_translations, "az", "title", "Unknown");
-      const sortedImgs = [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order);
-      return { id: p.id, stock: p.stock, title, image: sortedImgs[0]?.url ?? null };
-    });
-    setLowStockProducts(lowStockData);
-
-    // Everything above came from the one parallel batch: show it now. Top products, revenue by
-    // category and stock signals need further round trips and fill in when they arrive.
-    setLoading(false);
-
-    // ── Top products ──
-    const thisOrderIds: string[] = (ordersThisRes.data ?? []).map((o) => o.id);
-    const orderItemsThisRes = thisOrderIds.length > 0
-      ? await supabase.from("order_items")
-          .select("product_id, product_title_snapshot, line_total, quantity")
-          .in("order_id", thisOrderIds)
-      : { data: [] };
-    const items = orderItemsThisRes.data ?? [];
-    const productMap = new Map<string, { title: string; units: number; revenue: number }>();
-    for (const item of items) {
-      const pid = item.product_id ?? `snapshot:${item.product_title_snapshot}`;
-      const existing = productMap.get(pid);
-      if (existing) { existing.units += item.quantity; existing.revenue += Number(item.line_total); }
-      else { productMap.set(pid, { title: item.product_title_snapshot, units: item.quantity, revenue: Number(item.line_total) }); }
-    }
-    const top5Raw = [...productMap.entries()].map(([product_id, v]) => ({ product_id, ...v }))
-      .sort((a, b) => b.revenue - a.revenue).slice(0, 5);
-    const realProductIds = top5Raw.map((p) => p.product_id).filter((id) => !id.startsWith("snapshot:"));
-    const imageMap = new Map<string, string>();
-    if (realProductIds.length > 0) {
-      const { data: images } = await supabase.from("product_images")
-        .select("product_id, url").in("product_id", realProductIds).order("sort_order", { ascending: true });
-      (images ?? []).forEach((img) => { if (!imageMap.has(img.product_id)) imageMap.set(img.product_id, img.url); });
-    }
-    setTopProducts(top5Raw.map((p) => ({ ...p, image: imageMap.get(p.product_id) ?? null })));
-
-    // ── Revenue by category (uses product_specs __category rows) ──
-    const productIdsInOrders = [...new Set(items.map((i) => i.product_id).filter((id): id is string => Boolean(id)))];
-    if (productIdsInOrders.length > 0) {
-      const { data: catSpecs } = await supabase
-        .from("product_specs")
-        .select("product_id, spec_value")
-        .eq("spec_key", "__category")
-        .in("product_id", productIdsInOrders);
-
-      if (catSpecs && catSpecs.length > 0) {
-        const catIds = [...new Set(catSpecs.map((s) => s.spec_value))];
-        const { data: catTranslations } = await supabase
-          .from("category_translations")
-          .select("category_id, title")
-          .eq("lang_code", "az")
-          .in("category_id", catIds);
-
-        const catTitleMap = new Map<string, string>(
-          (catTranslations ?? []).map((t) => [t.category_id, t.title])
-        );
-        const prodToCat = new Map<string, string>();
-        catSpecs.forEach((s) => prodToCat.set(s.product_id, s.spec_value));
-
-        const catRevMap = new Map<string, { title: string; revenue: number }>();
-        items.forEach((item) => {
-          if (!item.product_id) return;
-          const catId = prodToCat.get(item.product_id);
-          if (!catId) return;
-          const title = catTitleMap.get(catId) ?? "Other";
-          const existing = catRevMap.get(catId);
-          if (existing) { existing.revenue += Number(item.line_total); }
-          else { catRevMap.set(catId, { title, revenue: Number(item.line_total) }); }
-        });
-
-        setRevenueByCategory(
-          [...catRevMap.values()]
-            .sort((a, b) => b.revenue - a.revenue)
-            .slice(0, 8)
-        );
-      } else {
-        setRevenueByCategory([]);
-      }
-    } else {
-      setRevenueByCategory([]);
-    }
-
-    // ── Stock Signals Summary ──
+    let tz = "Asia/Baku";
     try {
-      const sigRes = await adminFetch(apiUrl("/admin/inventory/signals/summary"));
-      if (sigRes.ok) {
-        const sigData: SignalsSummary = await sigRes.json();
-        setSignals(sigData);
-      }
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Baku";
     } catch {
-      // Signals are non-blocking for core dashboard
+      tz = "Asia/Baku";
     }
-  }, [dateRange]);
+    const params = new URLSearchParams({
+      from: from.toISOString(),
+      to: to.toISOString(),
+      compareFrom: compareFrom.toISOString(),
+      compareTo: compareTo.toISOString(),
+      tz,
+    });
 
-  useEffect(() => { load(); }, [load]);
+    setLoading(true);
+    setLoadError(null);
+
+    const loadSummary = async () => {
+      try {
+        const data = (await adminJson(
+          `${apiUrl("/admin/dashboard/summary")}?${params.toString()}`,
+          { signal: controller.signal },
+        )) as DashboardSummaryResponse;
+        if (controller.signal.aborted) return;
+
+        setKpis(data.kpis);
+        setDailyRevenue(fillDailyRevenueBuckets(from, to, data.dailyRevenue ?? []));
+        setStatusBreakdown(buildStatusBuckets(data.statusBreakdown ?? []));
+        setTopProducts(data.topProducts ?? []);
+        setRevenueByCategory(data.revenueByCategory ?? []);
+        setRecentOrders(data.recentOrders ?? []);
+        setLowStockProducts(data.lowStockProducts ?? []);
+        setLoading(false);
+      } catch (err: unknown) {
+        if (controller.signal.aborted) return;
+        const message =
+          err instanceof Error && !(err instanceof SyntaxError) && err.message
+            ? err.message
+            : tRef.current("Admin.Common.error");
+        setLoadError(message);
+        toastAdminError(tRef.current, err);
+        setLoading(false);
+      }
+    };
+
+    const loadSignals = async () => {
+      try {
+        const sigRes = await adminFetch(apiUrl("/admin/inventory/signals/summary"), {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        if (sigRes.ok) {
+          const sigData: SignalsSummary = await sigRes.json();
+          if (!controller.signal.aborted) {
+            setSignals(sigData);
+          }
+        }
+      } catch {
+        // Signals are non-blocking for core dashboard
+      }
+    };
+
+    void loadSummary();
+    void loadSignals();
+
+    return () => controller.abort();
+  }, [dateRange, reloadNonce]);
 
   const changePreset = (p: DatePreset) => { setPreset(p); setDateRange(getDateRange(p)); };
   const tickInterval = Math.max(1, Math.floor((dailyRevenue.length - 1) / 5));
@@ -306,6 +145,7 @@ export default function DashboardPage() {
           {(["7d", "30d", "thisMonth", "90d"] as DatePreset[]).map((p) => (
             <button
               key={p}
+              type="button"
               onClick={() => changePreset(p)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
                 preset === p ? "bg-primary text-primary-foreground" : "bg-muted/50 text-muted-foreground hover:bg-muted"
@@ -319,6 +159,25 @@ export default function DashboardPage() {
           </span>
         </div>
       </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
+            <p className="text-xs opacity-90">{loadError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
 
       {/* ── Row 1 KPIs ── */}
       {loading ? (
@@ -345,7 +204,7 @@ export default function DashboardPage() {
           <KpiCard
             label={t("Admin.Dashboard.cancellationRate")}
             value={`${kpis.cancelRateCurrent.toFixed(1)}%`}
-            sub={`${Math.round((kpis.cancelRateCurrent / 100) * kpis.ordersCurrent)} ${t("Admin.Dashboard.cancelled")}`}
+            sub={`${kpis.cancelledCurrent} ${t("Admin.Dashboard.cancelled")}`}
             accent={kpis.cancelRateCurrent > 10 ? "text-red-400" : "text-green-400"}
             pct={computeDelta(kpis.cancelRateCurrent, kpis.cancelRatePrev)}
             invertDelta

@@ -1,6 +1,6 @@
 # API-012: The admin router's platform-status gate runs for every later /api route
 
-Status: open
+Status: fixed
 Severity: medium
 Type: defect
 Area: Admin API — router mounting / platform suspension
@@ -39,3 +39,9 @@ storefront write routes that should be blocked.
 ## Acceptance
 - With status `suspended`, `POST /api/cart/merge` and `POST /api/wishlist` are not answered by the admin gate (unit test with a stubbed status).
 - With status `suspended`, `PATCH /api/admin/products/:id` still returns 403 and `GET /api/admin/usage` still returns 200.
+
+## Resolution
+- Scoped the admin platform-status middleware in `artifacts/api-server/src/routes/admin/index.ts` to `/admin` (`router.use("/admin", ...)`) so routers mounted after `adminRouter` in `routes/index.ts` never inherit the `admin_read` / `admin_write` gate.
+- Storefront write routes themselves are outside SHL file ownership and left untouched here.
+- Commit: `f6cbc78`
+- Tests: `artifacts/api-server/tests/admin-platform-gate-scope.test.ts` (4 tests covering `POST /api/cart/merge`, `POST /api/wishlist`, `PATCH /api/admin/products/:id`, and `GET /api/admin/usage` under `suspended`).

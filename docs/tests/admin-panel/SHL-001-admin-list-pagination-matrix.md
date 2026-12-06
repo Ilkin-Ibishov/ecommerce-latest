@@ -67,3 +67,8 @@ name server-side or drop the name sort. Render `error` from the hook in `DataTab
 - Every row of the table above has Pagination = S or a documented reason why the set is bounded.
 - Products filtered by category shows full pages and a count equal to the filtered total.
 - A failed list load shows an error message with a retry, not the empty state.
+
+## Progress
+- Shared primitives updated in commit `a8803c4` (`useAdminList`, `DataTable`, `Pagination`, `SearchInput`, `SortableHeader`) to support `deps`, `refetch()`, out-of-range page clamping, `totalLabel`, `error`/`onRetry` rendering instead of empty state, initial loading state, and `aria-sort`.
+- Kept `Status: open` because per-page adoption (Products, Brands, Inventory, Categories, Comments, Coupons, Banners, Bundles, Receipts, Stocktakes, Suppliers, Reservations, Counter sales, Reorder, Margins, Audit, Users, Orders) happens in the `CAT`, `ORD`, `STK`, and `CNT` area rounds per `FIX-PLAN.md`.
+- Tests: `artifacts/store/src/__tests__/use-admin-list.test.ts`.

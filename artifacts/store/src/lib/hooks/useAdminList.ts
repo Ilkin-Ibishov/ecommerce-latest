@@ -27,6 +27,13 @@ export interface UseAdminListOptions<Row> {
    * matching the existing admin pages (behavior preservation, R6.1).
    */
   debounceMs?: number;
+  /**
+   * Optional reactive filter/query dependencies. When provided and any element
+   * changes (compared with Object.is), the hook resets to page 1 and refetches.
+   * `fetcher` identity changes alone never trigger a refetch (use `deps` or
+   * `refetch()`), so inline arrow fetchers are safe without memoization.
+   */
+  deps?: ReadonlyArray<unknown>;
 }
 
 /**
@@ -46,10 +53,24 @@ export interface UseAdminListResult<Row> {
   setSearchInput: (v: string) => void;
   setPage: (p: number) => void;
   totalPages: number;
+  /** Manually trigger a fresh fetch using the latest fetcher and current window. */
+  refetch: () => void;
 }
 
 const DEFAULT_PAGE_SIZE = 30;
 const DEFAULT_DEBOUNCE_MS = 350;
+
+function areDepsEqual(
+  a: ReadonlyArray<unknown> | undefined,
+  b: ReadonlyArray<unknown> | undefined,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (!Object.is(a[i], b[i])) return false;
+  }
+  return true;
+}
 
 /**
  * Parse the admin-list URL state from a query string (the value returned by
@@ -120,32 +141,80 @@ export function useAdminList<Row>(opts: UseAdminListOptions<Row>): UseAdminListR
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   // Latest-value refs so effects/callbacks can read current values without
-  // adding churny dependencies (and without retriggering on identity changes).
+  // adding churny dependencies.
   const fetcherRef = useRef(opts.fetcher);
   fetcherRef.current = opts.fetcher;
   const rawSearchRef = useRef(rawSearch);
   rawSearchRef.current = rawSearch;
   const searchRef = useRef(search);
   searchRef.current = search;
+  const pageRef = useRef(page);
+  pageRef.current = page;
+  const basePathRef = useRef(basePath);
+  basePathRef.current = basePath;
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  const lastCommittedQRef = useRef(urlQ);
+
+  // Track shallow changes to optional `deps` without requiring callers to wrap
+  // `fetcher` in useCallback.
+  const prevDepsRef = useRef<ReadonlyArray<unknown> | undefined>(opts.deps);
+  const depsVersionRef = useRef(0);
+  if (opts.deps !== undefined && !areDepsEqual(prevDepsRef.current, opts.deps)) {
+    prevDepsRef.current = opts.deps;
+    depsVersionRef.current += 1;
+  }
+  const depsVersion = depsVersionRef.current;
+  const lastFetchedDepsVersionRef = useRef(depsVersion);
+
+  // Sync external URL `q` changes back into input/search state without
+  // clobbering keystrokes typed right after a local debounce commit.
+  useEffect(() => {
+    if (urlQ !== lastCommittedQRef.current) {
+      lastCommittedQRef.current = urlQ;
+      setSearchInput(urlQ);
+      setSearch(urlQ);
+    }
+  }, [urlQ]);
+
+  // Reset to page 1 when explicit `deps` change while on a later page.
+  useEffect(() => {
+    if (depsVersion > 0 && pageRef.current > 1) {
+      navigateRef.current(buildAdminListHref(basePathRef.current, rawSearchRef.current, { page: 1 }), {
+        replace: true,
+      });
+    }
+  }, [depsVersion]);
 
   // Debounce searchInput → committed search. On a real change, commit the value
   // and reset to page 1 while preserving other query params (R6.1).
   useEffect(() => {
     const timer = setTimeout(() => {
       if (searchInput !== searchRef.current) {
+        lastCommittedQRef.current = searchInput;
         setSearch(searchInput);
-        navigate(buildAdminListHref(basePath, rawSearchRef.current, { q: searchInput, page: 1 }), {
+        navigateRef.current(buildAdminListHref(basePathRef.current, rawSearchRef.current, { q: searchInput, page: 1 }), {
           replace: true,
         });
       }
     }, debounceMs);
     return () => clearTimeout(timer);
-  }, [searchInput, debounceMs, basePath, navigate]);
+  }, [searchInput, debounceMs]);
 
-  // Abortable fetch keyed on the resolved window + committed search.
+  // Abortable fetch keyed only on the resolved window, committed search, explicit
+  // deps version, and manual refetch(). `fetcher` identity is never a dependency,
+  // preventing infinite fetch/abort loops when callers pass inline arrow functions.
   useEffect(() => {
+    // If explicit deps changed while on page > 1, wait for the reset-to-page-1
+    // navigation effect so we don't fire a wasted request for the stale page.
+    if (depsVersion !== lastFetchedDepsVersionRef.current && pageRef.current > 1) {
+      return;
+    }
+    lastFetchedDepsVersionRef.current = depsVersion;
+
     const controller = new AbortController();
     setLoading(true);
     setError(null);
@@ -154,6 +223,13 @@ export function useAdminList<Row>(opts: UseAdminListOptions<Row>): UseAdminListR
       .current({ offset, limit: pageSize, search, signal: controller.signal })
       .then((result) => {
         if (controller.signal.aborted) return;
+        const maxPage = Math.max(1, Math.ceil(result.count / pageSize));
+        if (pageRef.current > maxPage) {
+          navigateRef.current(buildAdminListHref(basePathRef.current, rawSearchRef.current, { page: maxPage }), {
+            replace: true,
+          });
+          return;
+        }
         setRows(result.rows);
         setCount(result.count);
         setLoading(false);
@@ -167,7 +243,7 @@ export function useAdminList<Row>(opts: UseAdminListOptions<Row>): UseAdminListR
       });
 
     return () => controller.abort();
-  }, [offset, pageSize, search]);
+  }, [offset, pageSize, search, depsVersion, refreshNonce]);
 
   const setPage = useCallback(
     (p: number) => {
@@ -175,6 +251,10 @@ export function useAdminList<Row>(opts: UseAdminListOptions<Row>): UseAdminListR
     },
     [basePath, navigate],
   );
+
+  const refetch = useCallback(() => {
+    setRefreshNonce((n) => n + 1);
+  }, []);
 
   const totalPages = Math.ceil(count / pageSize);
 
@@ -190,5 +270,6 @@ export function useAdminList<Row>(opts: UseAdminListOptions<Row>): UseAdminListR
     setSearchInput,
     setPage,
     totalPages,
+    refetch,
   };
 }
