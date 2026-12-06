@@ -1,4 +1,5 @@
 import { getAdminSupabase } from "./supabase";
+import { DEFAULT_STORE_ID } from "./request-store";
 import {
   sendWhatsAppDeliveryFeeSet,
   sendWhatsAppOrderConfirmed,
@@ -13,12 +14,14 @@ type NotifType =
 type NotifChannel = "whatsapp";
 
 async function sendNotificationByType(
+  storeId: string,
   type: NotifType,
   recipient: string,
   payload: Record<string, any>,
 ): Promise<{ ok: boolean; error?: string }> {
   if (type === "order_confirmed") {
     return sendWhatsAppOrderConfirmed(
+      storeId,
       recipient,
       payload.order_id,
       payload.item_count ?? 1,
@@ -29,6 +32,7 @@ async function sendNotificationByType(
   }
   if (type === "status_changed") {
     return sendWhatsAppStatusUpdate(
+      storeId,
       recipient,
       payload.order_id,
       payload.status ?? "",
@@ -38,6 +42,7 @@ async function sendNotificationByType(
   }
   if (type === "delivery_fee_set") {
     return sendWhatsAppDeliveryFeeSet(
+      storeId,
       recipient,
       payload.order_id,
       Number(payload.delivery_fee ?? 0),
@@ -45,6 +50,16 @@ async function sendNotificationByType(
     );
   }
   return { ok: false, error: "unhandled type" };
+}
+
+/** The store a notification belongs to: its order's store, else the first store. */
+async function storeOfOrder(admin: any, payload: Record<string, any> | null | undefined): Promise<string> {
+  const orderId = payload?.order_id;
+  if (typeof orderId === "string") {
+    const { data } = await admin.from("orders").select("store_id").eq("id", orderId).maybeSingle();
+    if (data?.store_id) return data.store_id as string;
+  }
+  return DEFAULT_STORE_ID;
 }
 
 export async function retryExistingNotification(
@@ -55,11 +70,12 @@ export async function retryExistingNotification(
     recipient: string;
     payload: Record<string, any>;
     attempts: number;
+    store_id?: string;
   },
 ): Promise<{ ok: boolean; status: "sent" | "failed"; error?: string }> {
   let result: { ok: boolean; error?: string } = { ok: false, error: "unhandled type" };
   try {
-    result = await sendNotificationByType(notif.type, notif.recipient || "", notif.payload ?? {});
+    result = await sendNotificationByType(notif.store_id ?? (await storeOfOrder(admin, notif.payload)), notif.type, notif.recipient || "", notif.payload ?? {});
   } catch (err: any) {
     result = { ok: false, error: err?.message ?? "exception" };
   }
@@ -93,17 +109,20 @@ export async function queueNotification(params: {
   channel?: NotifChannel;
   recipient?: string;
   payload: Record<string, any>;
+  storeId?: string;
 }): Promise<void> {
   const { userId, type, payload } = params;
   const channel = params.channel ?? "whatsapp";
   const recipient = params.recipient || "";
   const admin = getAdminSupabase();
+  const storeId = params.storeId ?? (await storeOfOrder(admin, payload));
 
   let notifId: string | null = null;
   try {
     const { data } = await (admin as any)
       .from("notifications")
       .insert({
+        store_id: storeId,
         user_id: userId ?? null,
         type,
         channel,
@@ -122,11 +141,11 @@ export async function queueNotification(params: {
 
   try {
     if (type === "order_confirmed") {
-      result = await sendNotificationByType("order_confirmed", recipient, payload);
+      result = await sendNotificationByType(storeId, "order_confirmed", recipient, payload);
     } else if (type === "status_changed") {
-      result = await sendNotificationByType("status_changed", recipient, payload);
+      result = await sendNotificationByType(storeId, "status_changed", recipient, payload);
     } else if (type === "delivery_fee_set") {
-      result = await sendNotificationByType("delivery_fee_set", recipient, payload);
+      result = await sendNotificationByType(storeId, "delivery_fee_set", recipient, payload);
     }
 
     if (notifId) {

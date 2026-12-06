@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 
 const router = Router();
@@ -17,7 +17,7 @@ router.get("/search/suggest", platformStatus("storefront_read"), async (req, res
     return;
   }
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const pattern = `%${query}%`;
 
   // Fetch top 6 product suggestions (ignore price <= 0)

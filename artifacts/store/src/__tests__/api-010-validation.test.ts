@@ -152,7 +152,7 @@ describe("API-010: admin input validation boundaries", () => {
       body: { phone: "050 123 45 67" },
     });
     expect(ok.status).toBe(200);
-    expect(mocks.sendWhatsAppTestMessageSpy).toHaveBeenCalledWith("+994501234567");
+    expect(mocks.sendWhatsAppTestMessageSpy).toHaveBeenCalledWith(undefined, "+994501234567");
   });
 
   it("PATCH /admin/products/bulk-flag rejects >200 ids with 400", async () => {

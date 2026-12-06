@@ -1073,6 +1073,8 @@ checks.push(
         'artifacts/api-server/src/routes/store-by-host.ts',
         'artifacts/api-server/src/lib/request-store.ts', // store_domains host lookup (sign-in store)
         'artifacts/api-server/src/lib/store-origins.ts', // store_domains lookup for CORS
+        'artifacts/api-server/src/lib/messaging-credentials.ts', // server-only table: store_api has no grants on messaging_credentials
+        'artifacts/api-server/src/lib/whatsapp.ts', // reads the sending store's name and phone by explicit store_id
         'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
         'artifacts/api-server/src/routes/store-metrics.ts',
         'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
@@ -1092,7 +1094,7 @@ checks.push(
   },
   {
     id: 'role-written-only-by-users-route',
-    why: 'Role mutations must go through set_user_role so audit_log records the actor and old role, and trg_users_keep_one_admin enforces that at least one admin remains. No file in the API may write role to users directly, and set_user_role may only be called by the admin users route and the first-run bootstrap route.',
+    why: 'Role mutations must go through set_user_role so audit_log records the actor and old role, and trg_users_keep_one_admin enforces that at least one admin remains. No file in the API may write role to users directly, and set_user_role may only be called by the admin users route, the first-run bootstrap route and the store provisioning owner step.',
     run: (files) => {
       const hits = [];
       const setRolePat = /\bset_user_role\b/;
@@ -1104,6 +1106,7 @@ checks.push(
 
         const mayCallSetRole = r === 'artifacts/api-server/src/routes/admin/users.ts'
           || r === 'artifacts/api-server/src/routes/bootstrap.ts' // first admin: the role still goes through set_user_role
+          || r === 'artifacts/api-server/src/lib/platform/provision-steps.ts' // first admin of a newly provisioned store
           || r === 'artifacts/api-server/src/lib/store-rpc.ts'; // name list only, no call
         if (!mayCallSetRole) {
           text.split('\n').forEach((line, i) => {

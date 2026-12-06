@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { withStoreEq } from "./helpers/store-scope-mock";
 import React from "react";
 import { render, fireEvent, screen, cleanup, waitFor } from "@testing-library/react";
 import { Router } from "wouter";
@@ -134,7 +135,7 @@ describe("CNT-013: banner cta_url validation and storefront relative path routin
     expect(isSafeBannerUrl("/products")).toBe(true);
     expect(isSafeBannerUrl("https://example.com/sale")).toBe(true);
     mocks.mockAdmin = {
-      from: () => ({ select: () => ({ eq: () => ({ order: async () => ({ data: [{ id: "1", title: "Promo", cta_url: "/products", sort_order: 1 }], error: null }) }) }) }),
+      from: () => ({ select: () => ({ eq: () => withStoreEq({ order: async () => ({ data: [{ id: "1", title: "Promo", cta_url: "/products", sort_order: 1 }], error: null }) }) }) }),
     };
     const res = await invoke(publicBannersRouter, "get", "/banners");
     expect(res.status).toBe(200);

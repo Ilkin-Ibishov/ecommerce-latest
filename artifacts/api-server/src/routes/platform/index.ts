@@ -21,6 +21,7 @@ import offboardingRouter from "./offboarding";
 import lifecycleRouter from "./lifecycle";
 import storesRouter from "./stores";
 import storeDomainsRouter from "./store-domains";
+import storeActivationRouter from "./store-activation";
 
 const router: IRouter = Router();
 
@@ -65,5 +66,6 @@ router.use(lifecycleRouter);
 // Dashboard/detail routes (has /:id param routes — registered LAST in the aggregator)
 router.use(storesRouter);
 router.use(storeDomainsRouter);
+router.use(storeActivationRouter);
 
 export default router;

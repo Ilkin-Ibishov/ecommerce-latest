@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 
 const router = Router();
@@ -7,7 +7,7 @@ const router = Router();
 // GET /api/categories/:slug/products
 // Returns products for a category using product_categories
 router.get("/categories/:slug/products", platformStatus("storefront_read"), async (req, res) => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
   const page = Math.max(1, parseInt((req.query.page as string) ?? "1", 10));
   const pageSize = Math.min(100, parseInt((req.query.limit as string) ?? "24", 10));
@@ -85,7 +85,7 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
 
 // GET /api/categories — list all categories with translations
 router.get("/categories", platformStatus("storefront_read"), async (req, res) => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data } = await admin
     .from("categories")
     .select("id, slug, icon_url, parent_id, category_translations(*)")

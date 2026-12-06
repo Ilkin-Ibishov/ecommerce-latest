@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { timingSafeEqual } from "crypto";
 import { z } from "zod";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../lib/otp";
 
 const router = Router();
@@ -49,7 +49,7 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
     return;
   }
   const { phone, name } = parsed.data;
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
 
   if (!phone?.trim()) {
     res.status(400).json({ error: "phone is required" });
@@ -88,7 +88,7 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
   const fullName = name?.trim() || "Admin";
 
   let userId: string;
-  const { data: authData, error: authErr } = await admin.auth.admin.createUser({
+  const { data: authData, error: authErr } = await admin.raw.auth.admin.createUser({
     phone: normalizedPhone,
     phone_confirm: true,
     user_metadata: { full_name: fullName },
@@ -127,7 +127,7 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
 
 // GET /bootstrap/status — returns whether bootstrap is still available
 router.get("/bootstrap/status", async (req, res): Promise<void> => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data, error } = await admin
     .from("users")
     .select("id")
