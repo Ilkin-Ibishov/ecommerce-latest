@@ -1073,6 +1073,10 @@ checks.push(
         'artifacts/api-server/src/routes/store-by-host.ts',
         'artifacts/api-server/src/lib/asset-uploader.ts', // storage only, no table queries; paths start with the store id
         'artifacts/api-server/src/lib/request-store.ts', // store_domains host lookup (sign-in store)
+        'artifacts/api-server/src/lib/otp.ts', // every query and RPC takes the store id as a parameter (store-keyed OTP)
+        'artifacts/api-server/src/lib/notifications.ts', // store id is passed in or derived from the order; inserts stamp store_id
+        'artifacts/api-server/src/routes/auth.ts', // sign-in runs before a user exists: store id comes from the resolved host, every query filters or stamps it
+        'artifacts/api-server/src/routes/seo.ts', // host to store lookup, then every query filters by that store id
         'artifacts/api-server/src/lib/store-origins.ts', // store_domains lookup for CORS
         'artifacts/api-server/src/lib/messaging-credentials.ts', // server-only table: store_api has no grants on messaging_credentials
         'artifacts/api-server/src/lib/whatsapp.ts', // reads the sending store's name and phone by explicit store_id
