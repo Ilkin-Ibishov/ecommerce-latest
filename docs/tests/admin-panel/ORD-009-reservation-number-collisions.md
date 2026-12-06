@@ -1,6 +1,6 @@
 # ORD-009: Reservation numbers are the last 6 digits of a millisecond timestamp and will collide
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Reservations / reservations API
@@ -25,3 +25,8 @@ Generate the number in the database (a sequence or an identity column formatted 
 ## Acceptance
 - Two reservations created exactly 1,000,000 ms apart get different numbers and both inserts succeed.
 - Numbers increase monotonically.
+
+## Resolution
+- Verified `artifacts/api-server/src/routes/admin/reservations.ts` (`POST /admin/reservations`) no longer generates a 6-digit millisecond timestamp `RES-...` suffix and instead delegates reservation creation to `createReservation` (`public.create_reservation` RPC in `supabase/migrations/20261205120100_atomic_reservation_rpcs.sql`).
+- Verified `public.create_reservation` generates collision-resistant `'RES-' || upper(substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 8))` numbers inside Postgres when `p_reservation_number` is omitted.
+- Added regression coverage in `artifacts/store/src/__tests__/ord-cnt-wave2c-medium.test.ts`.

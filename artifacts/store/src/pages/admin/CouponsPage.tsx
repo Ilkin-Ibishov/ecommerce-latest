@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -17,8 +17,37 @@ interface Coupon {
 
 const EMPTY = { code: "", description: "", discount_type: "percentage" as "percentage" | "fixed", discount_value: 10, min_order_amount: null as number | null, max_uses: null as number | null, is_active: true, expires_at: null as string | null };
 
+/** Convert a date-only `YYYY-MM-DD` expiry value to end-of-day Asia/Baku (`23:59:59.999+04:00`). */
+export function toCouponEndOfDayIso(value: string | null): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return new Date(`${trimmed}T23:59:59.999+04:00`).toISOString();
+  }
+  return new Date(trimmed).toISOString();
+}
+
+export function validateCouponForm(form: typeof EMPTY): string | null {
+  if (!Number.isFinite(form.discount_value) || form.discount_value <= 0) {
+    return "Discount value must be greater than 0";
+  }
+  if (form.discount_type === "percentage" && form.discount_value > 100) {
+    return "Percentage discount cannot exceed 100%";
+  }
+  if (form.min_order_amount !== null && (!Number.isFinite(form.min_order_amount) || form.min_order_amount < 0)) {
+    return "Minimum order amount cannot be negative";
+  }
+  if (form.max_uses !== null && (!Number.isInteger(form.max_uses) || form.max_uses <= 0)) {
+    return "Max uses must be a positive whole number";
+  }
+  return null;
+}
+
 export default function AdminCouponsPage() {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -33,9 +62,9 @@ export default function AdminCouponsPage() {
     adminFetch(apiUrl("/admin/coupons"))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((data) => setCoupons(data ?? []))
-      .catch(() => setError(t("Admin.Common.networkError")))
+      .catch(() => setError(tRef.current("Admin.Common.networkError")))
       .finally(() => setLoading(false));
-  }, [t]);
+  }, []);
 
   const openNew = () => { setEditing(null); setForm(EMPTY); setError(null); setShowForm(true); };
   const openEdit = (c: Coupon) => {
@@ -47,9 +76,14 @@ export default function AdminCouponsPage() {
 
   const handleSave = async () => {
     if (!form.code.trim() || saving) return;
+    const validationError = validateCouponForm(form);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
     setSaving(true);
     setError(null);
-    const body = { ...form, expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null };
+    const body = { ...form, expires_at: toCouponEndOfDayIso(form.expires_at) };
     try {
       if (editing) {
         const res = await adminFetch(apiUrl(`/admin/coupons/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
@@ -142,6 +176,7 @@ export default function AdminCouponsPage() {
 
       {showForm && (
         <form
+          noValidate
           onSubmit={(e) => {
             e.preventDefault();
             void handleSave();
@@ -163,9 +198,9 @@ export default function AdminCouponsPage() {
                 <option value="fixed">{t("Admin.Coupons.typeFixed")}</option>
               </select>
             </div>
-            <N id="coupon-discount-value" name="discount_value" label={form.discount_type === "percentage" ? t("Admin.Coupons.labelDiscountPercent") : t("Admin.Coupons.labelDiscountFixed")} value={form.discount_value} onChange={(v) => setForm((f) => ({ ...f, discount_value: v }))} />
+            <N id="coupon-discount-value" name="discount_value" label={form.discount_type === "percentage" ? t("Admin.Coupons.labelDiscountPercent") : t("Admin.Coupons.labelDiscountFixed")} value={form.discount_value} max={form.discount_type === "percentage" ? 100 : undefined} onChange={(v) => setForm((f) => ({ ...f, discount_value: v }))} />
             <N id="coupon-min-order" name="min_order_amount" label={t("Admin.Coupons.labelMinOrder")} value={form.min_order_amount ?? 0} onChange={(v) => setForm((f) => ({ ...f, min_order_amount: v || null }))} />
-            <N id="coupon-max-uses" name="max_uses" label={t("Admin.Coupons.labelMaxUses")} value={form.max_uses ?? 0} onChange={(v) => setForm((f) => ({ ...f, max_uses: v || null }))} />
+            <N id="coupon-max-uses" name="max_uses" label={t("Admin.Coupons.labelMaxUses")} value={form.max_uses ?? 0} step={1} onChange={(v) => setForm((f) => ({ ...f, max_uses: v || null }))} />
             <div>
               <label htmlFor="coupon-expires-at" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelExpires")}</label>
               <input id="coupon-expires-at" name="expires_at" type="date" value={form.expires_at ?? ""} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value || null }))}
@@ -273,7 +308,7 @@ function F({
     </div>
   );
 }
-function N({ id, name, label, value, onChange }: { id: string; name: string; label: string; value: number; onChange: (v: number) => void }) {
+function N({ id, name, label, value, max, step = "any", onChange }: { id: string; name: string; label: string; value: number; max?: number; step?: number | "any"; onChange: (v: number) => void }) {
   return (
     <div>
       <label htmlFor={id} className="block text-xs text-muted-foreground mb-1">{label}</label>
@@ -282,7 +317,8 @@ function N({ id, name, label, value, onChange }: { id: string; name: string; lab
         name={name}
         type="number"
         min={0}
-        step="any"
+        max={max}
+        step={step}
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
         className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
