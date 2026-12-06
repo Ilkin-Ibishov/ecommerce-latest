@@ -22,10 +22,11 @@ vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
 vi.mock("../../../api-server/src/lib/supabase", () => ({
   getAdminSupabase: () => ({
     from: (table: string) => ({
+      // The store scope adds .eq("store_id", ...) to every count query.
       select: () =>
         table === "products"
-          ? Promise.resolve({ count: mocks.countDbError ? null : mocks.usage.products, error: mocks.countDbError })
-          : { eq: async () => ({ count: mocks.countDbError ? null : mocks.usage.admin_users, error: mocks.countDbError }) },
+          ? { eq: async () => ({ count: mocks.countDbError ? null : mocks.usage.products, error: mocks.countDbError }) }
+          : { eq: () => ({ eq: async () => ({ count: mocks.countDbError ? null : mocks.usage.admin_users, error: mocks.countDbError }) }) },
     }),
   }),
 }));
@@ -52,7 +53,7 @@ async function invoke(router: unknown, method: "post" | "patch", path: string, o
   let status = 200;
   let body: unknown;
   let sent = false;
-  const req = { method: method.toUpperCase(), params: opts.params ?? {}, query: {}, body: opts.body ?? {}, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } } as unknown as Request;
+  const req = { method: method.toUpperCase(), params: opts.params ?? {}, query: {}, body: opts.body ?? {}, headers: {}, store: { id: "s1", slug: "s", status: "active" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } } as unknown as Request;
   const res = { status(c: number) { status = c; return this; }, json(p: unknown) { body = p; sent = true; return this; } } as unknown as Response;
   for (const h of layer.route.stack) {
     if (sent) break;
@@ -167,9 +168,9 @@ describe("API-011: plan quota enforcement on duplicate, admin users, and count e
 
   it("throws QuotaCountError on DB count failure and fails closed (503) instead of treating usage as 0", async () => {
     mocks.countDbError = { message: "db connection lost" };
-    await expect(quotaIo.countLiveUsage("products")).rejects.toBeInstanceOf(quotaIo.QuotaCountError);
+    await expect(quotaIo.countLiveUsage("products", "s1")).rejects.toBeInstanceOf(quotaIo.QuotaCountError);
 
-    const decision = await checkQuota("products");
+    const decision = await checkQuota("s1", "products");
     expect(decision).toEqual({
       allowed: false,
       httpStatus: 503,
@@ -178,6 +179,6 @@ describe("API-011: plan quota enforcement on duplicate, admin users, and count e
 
     mocks.countDbError = null;
     mocks.fetchLimitsThrows = true;
-    expect(await checkQuota("products")).toEqual({ allowed: true });
+    expect(await checkQuota("s1", "products")).toEqual({ allowed: true });
   });
 });

@@ -10,7 +10,12 @@ import {
 const mockAdminClient = {
   from: () => ({
     select: () => ({
-      eq: () => Promise.resolve({ count: 1, error: null }),
+      // Chainable: the store scope adds .eq("store_id", ...) before any other filter.
+      eq: () => {
+        const q = Promise.resolve({ count: 1, error: null }) as Promise<{ count: number; error: null }> & { eq?: () => unknown };
+        q.eq = () => Promise.resolve({ count: 1, error: null });
+        return q;
+      },
       then: (resolve: (v: unknown) => unknown) =>
         Promise.resolve({ count: 5, error: null }).then(resolve),
     }),
