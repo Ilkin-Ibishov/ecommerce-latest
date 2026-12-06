@@ -1,6 +1,20 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
+import { resolveRequestStore } from "../lib/request-store";
 import { logger } from "../lib/logger";
+
+type UsersLookup = {
+  from(t: "users"): {
+    select(cols: string): {
+      eq(col: string, v: string): {
+        single(): Promise<{
+          data: { role: string | null; store_id: string } | null;
+          error: { code?: string } | null;
+        }>;
+      };
+    };
+  };
+};
 
 /**
  * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"`.
@@ -44,9 +58,10 @@ export async function requireAdmin(
   }
 
   const admin = getAdminSupabase();
-  const { data: profile, error: profileError } = await admin
+  // `users.store_id` is not in the generated types yet (regenerated after the T2 migrations).
+  const { data: profile, error: profileError } = await (admin as unknown as UsersLookup)
     .from("users")
-    .select("role")
+    .select("role, store_id")
     .eq("id", user.id)
     .single();
 
@@ -61,6 +76,16 @@ export async function requireAdmin(
     return;
   }
 
+  // The session is bound to the admin's own store. A request from another
+  // store's host (when the host is known) is refused.
+  const checkHost = process.env.NODE_ENV === "production" || Boolean(req.headers["x-store-id"]);
+  const host = checkHost ? await resolveRequestStore(req) : null;
+  if (host && host.storeId !== profile.store_id) {
+    res.status(403).json({ error: "Forbidden" });
+    return;
+  }
+
+  req.storeId = profile.store_id as string;
   req.user = { ...user, id: user.id };
   req.admin = admin;
   next();

@@ -1,0 +1,48 @@
+import type { Request } from "express";
+import { getAdminSupabase } from "./supabase";
+
+/** The first store; the column default in `20261206130100_t1_add_store_id_columns.sql`. */
+export const DEFAULT_STORE_ID = "00000000-0000-4000-8000-000000000001";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
+
+/** Hostname the browser is on: the Origin header, else the Host header. */
+export function requestHostname(req: Pick<Request, "headers">): string {
+  const origin = req.headers.origin;
+  if (typeof origin === "string" && origin) {
+    try {
+      return new URL(origin).hostname.toLowerCase();
+    } catch {
+      /* fall through to Host */
+    }
+  }
+  const host = req.headers.host;
+  return typeof host === "string" ? host.split(":")[0]!.toLowerCase() : "";
+}
+
+/**
+ * Which store a sign-in request is for. This only picks the store whose accounts
+ * and WhatsApp sender are used; it never grants access to data (spec §3).
+ * Production: the verified `store_domains` row of the request host, store active.
+ * Outside production there is no domain table to rely on, so `X-Store-Id` (a uuid)
+ * or the first store is used and no database call is made.
+ * Returns null for an unknown host.
+ */
+export async function resolveRequestStore(
+  req: Pick<Request, "headers">,
+): Promise<{ storeId: string } | null> {
+  if (process.env.NODE_ENV !== "production") {
+    const h = req.headers["x-store-id"];
+    return { storeId: typeof h === "string" && UUID.test(h) ? h.toLowerCase() : DEFAULT_STORE_ID };
+  }
+  const host = requestHostname(req);
+  if (!HOSTNAME.test(host)) return null;
+  const { data, error } = await (getAdminSupabase() as any)
+    .from("store_domains")
+    .select("store_id, verified_at, stores!inner(status)")
+    .ilike("hostname", host)
+    .maybeSingle();
+  if (error || !data || !data.verified_at || data.stores?.status !== "active") return null;
+  return { storeId: data.store_id as string };
+}
