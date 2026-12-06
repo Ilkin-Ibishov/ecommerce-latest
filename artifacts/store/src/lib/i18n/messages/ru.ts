@@ -144,7 +144,7 @@ const ru: MessageSchema = {
       account: "Аккаунт",
     },
     AnnouncementBar: {
-      message: "Бесплатная доставка для заказов от 100 AZN · По всему Азербайджану",
+      message: "Бесплатная доставка для заказов от {amount} AZN · По всему Азербайджану",
     },
     RecentlyViewed: {
       title: "Недавно просмотренные",

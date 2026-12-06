@@ -144,7 +144,7 @@ const en: MessageSchema = {
       account: "Account",
     },
     AnnouncementBar: {
-      message: "Free Delivery on orders over 100 AZN · Across all Azerbaijan",
+      message: "Free Delivery on orders over {amount} AZN · Across all Azerbaijan",
     },
     RecentlyViewed: {
       title: "Recently Viewed",

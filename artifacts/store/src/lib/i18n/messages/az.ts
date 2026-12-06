@@ -140,7 +140,7 @@ const az = {
       account: "Hesab",
     },
     AnnouncementBar: {
-      message: "100 AZN-dən yuxarı sifarişlərə Pulsuz Çatdırılma · Bütün Azərbaycan üzrə",
+      message: "{amount} AZN-dən yuxarı sifarişlərə Pulsuz Çatdırılma · Bütün Azərbaycan üzrə",
     },
     RecentlyViewed: {
       title: "Son baxılan məhsullar",
