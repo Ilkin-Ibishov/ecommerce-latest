@@ -1,6 +1,6 @@
 # CAT-011: Catalog pages ignore failed API responses and show success
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Admin > Products, Categories, Brands, Bundles, Product images
@@ -25,3 +25,10 @@ Use `adminJson` (it throws with the server's `error`) or check `res.ok` in each 
 ## Acceptance
 - Forcing each listed endpoint to return 400 produces a visible error, and the UI state matches the server after a reload.
 - Creating a category with an existing slug keeps the form open with the error shown.
+
+## Resolution
+- `CategoriesPage.tsx`: handled Supabase load errors with a `role="alert"` retry banner, switched create/edit/delete mutations to `adminJson` inside `try/catch` so failed responses keep the form open with `formError` or surface `actionError` without closing or reloading as success.
+- `BrandsPage.tsx`: rendered `useAdminList`'s `error` with Retry, switched delete to `adminJson`, and surfaced `actionError` banners on banner toggle, reorder, active toggle, and delete failures.
+- `BundlesPage.tsx`: replaced `.catch(() => {})` and unchecked `adminFetch` calls with `adminJson` error banners (`loadError` with Retry and `actionError` on deactivate failure).
+- `InventoryPage.tsx`: checked Supabase product load errors, parsed backend error messages on `availability`/`low-stock`/`dead-stock` failures, and rendered `role="alert"` banners instead of silently clearing state.
+- `ProductsPage.tsx`: handled missing `data.id` on duplicate response with an `actionError`.

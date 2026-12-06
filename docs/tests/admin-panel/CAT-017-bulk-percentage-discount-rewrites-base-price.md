@@ -1,6 +1,6 @@
 # CAT-017: Bulk "percentage discount" permanently lowers the base price, compounds, and allows 100%+ (free products)
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Admin > Products list > Bulk price
@@ -25,3 +25,10 @@ Restrict percent mode to `0 < pct < 100` and fixed mode to `> 0`. In percent mod
 - Percent 100 or more and fixed 0 are rejected with a message.
 - After a 10% discount, the products show `original_price` equal to the old price and `is_on_sale` true.
 - The modal shows old and new prices before applying.
+
+## Resolution
+- `BulkPriceModal.tsx`: rejected fixed prices `<= 0`, added a live old-vs-new price preview list before applying, and updated percentage discount mode to compute from `original_price ?? price` (preventing compounding) while sending `{ price, original_price, is_on_sale: true }`.
+- `ProductsPage.tsx`: passed `original_price` and `title` in `selectedProducts` to `BulkPriceModal`.
+- `products.ts`: included `original_price` in the admin product list select/mapper and updated `PATCH /admin/products/:id/price` (`UpdateProductPriceSchema`) to require `price > 0` and accept/persist optional `original_price > price` and `is_on_sale`.
+- `PriceCell.tsx`: aligned inline price validation to require `price > 0`.
+- Note: `cat-bulk-price-modal.test.ts:138` (outside CAT Wave 2C file boundary) still expects pre-CAT-017 `body: JSON.stringify({ price: 80 })` for a 20% discount.

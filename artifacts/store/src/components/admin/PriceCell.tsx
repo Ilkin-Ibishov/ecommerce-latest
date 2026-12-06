@@ -19,10 +19,10 @@ export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) 
     if (savingRef.current) return;
     const trimmed = value.trim();
     const newPrice = Number(trimmed);
-    if (!trimmed || !Number.isFinite(newPrice) || newPrice < 0 || newPrice > 9999999) {
+    if (!trimmed || !Number.isFinite(newPrice) || newPrice <= 0 || newPrice > 9999999) {
       setValue(String(initialPrice));
       setEditing(false);
-      setError("Enter a valid price between 0 and 9,999,999.");
+      setError("Enter a valid price greater than 0 and up to 9,999,999.");
       return;
     }
     if (newPrice === initialPrice) {

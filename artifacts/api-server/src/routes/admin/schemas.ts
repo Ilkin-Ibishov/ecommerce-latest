@@ -37,10 +37,12 @@ const ProductSpec = z
   })
   .passthrough();
 
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export const CreateProductSchema = z.object({
   sku: z.string().nullable().optional(),
-  slug: z.string(),
-  price: z.number().min(0).max(9999999),
+  slug: z.string().trim().regex(SLUG_REGEX, "Slug must contain only lowercase letters, numbers, and hyphens"),
+  price: z.number().finite().gt(0, "Price must be greater than 0").max(9999999),
   stock: z.number().int().min(0).max(999999).optional(),
   initial_quantity: z.number().int().min(0).max(999999).optional(),
   cost_price: z.number().min(0).max(9999999).optional(),
@@ -50,7 +52,7 @@ export const CreateProductSchema = z.object({
   is_on_sale: z.boolean().optional(),
   is_deal_of_day: z.boolean().optional(),
   brand: z.string().nullable().optional(),
-  original_price: z.number().min(0).max(9999999).nullable().optional(),
+  original_price: z.number().finite().min(0).max(9999999).nullable().optional(),
   translations: z
     .array(ProductTranslation)
     .refine(
@@ -61,7 +63,13 @@ export const CreateProductSchema = z.object({
   images: z.array(ProductImage).optional(),
   category_ids: z.array(z.string()).optional(),
   specs: z.array(ProductSpec).optional(),
-});
+}).refine(
+  (d) => d.original_price == null || d.original_price > d.price,
+  { message: "Original price must be greater than price", path: ["original_price"] },
+).refine(
+  (d) => !d.is_on_sale || (d.original_price != null && d.original_price > d.price),
+  { message: "Original price is required when product is on sale", path: ["original_price"] },
+);
 
 // Update sends the same full payload as create in the admin UI.
 export const UpdateProductSchema = CreateProductSchema;

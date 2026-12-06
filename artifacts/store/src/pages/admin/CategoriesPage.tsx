@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
+import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { getTranslatedField } from "@/lib/utils";
@@ -35,38 +35,57 @@ function getTitle(translations: { lang_code: string; title: string }[], lang = "
 
 export default function AdminCategoriesPage() {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Category | SubCategory | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({ open: false, title: "", message: "", onConfirm: () => {} });
 
-  const load = () => {
-    const supabase = createClient();
-    supabase
-      .from("categories")
-      .select("*, category_translations(*), subcategories:categories!parent_id(id, slug, category_translations(*))")
-      .is("parent_id", null)
-      .order("id")
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("categories")
+        .select("*, category_translations(*), subcategories:categories!parent_id(id, slug, category_translations(*))")
+        .is("parent_id", null)
+        .order("id");
+      if (error) {
+        setLoadError(error.message || tRef.current("Admin.Common.error"));
+        return;
+      }
       // TODO(types): the self-referential aliased relation (subcategories) resolves
       // to a generated shape that differs from the local Category interface; cast the
       // typed result to the view model rather than reverting to `(supabase as any)`.
-      .then(({ data }) => { setCategories((data ?? []) as unknown as Category[]); setLoading(false); });
-  };
+      setCategories((data ?? []) as unknown as Category[]);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const openNew = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setFormError(null);
     setShowForm(true);
   };
 
   const openAddSub = (parent: Category) => {
     setEditing(null);
     setForm({ ...EMPTY_FORM, parent_id: parent.id });
+    setFormError(null);
     setShowForm(true);
   };
 
@@ -81,6 +100,7 @@ export default function AdminCategoriesPage() {
         title: c.category_translations.find((t) => t.lang_code === lang_code)?.title ?? "",
       })),
     });
+    setFormError(null);
     setShowForm(true);
   };
 
@@ -88,22 +108,35 @@ export default function AdminCategoriesPage() {
     setForm((f) => ({ ...f, translations: f.translations.map((t) => t.lang_code === lang_code ? { ...t, title } : t) }));
 
   const handleSave = async () => {
-    if (!form.slug.trim()) return;
+    setFormError(null);
+    const trimmedSlug = form.slug.trim();
+    const validTranslations = form.translations
+      .map((tr) => ({ ...tr, title: tr.title.trim() }))
+      .filter((tr) => tr.title.length > 0);
+    if (!trimmedSlug || validTranslations.length === 0) {
+      setFormError(t("Admin.ProductForm.validationError"));
+      return;
+    }
     setSaving(true);
     const body = {
-      slug: form.slug,
-      icon_url: form.icon_url || null,
+      slug: trimmedSlug,
+      icon_url: form.icon_url.trim() || null,
       parent_id: form.parent_id ?? null,
-      translations: form.translations.filter((t) => t.title.trim()),
+      translations: validTranslations,
     };
-    if (editing) {
-      await adminFetch(apiUrl(`/admin/categories/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
-    } else {
-      await adminFetch(apiUrl("/admin/categories"), { method: "POST", body: JSON.stringify(body) });
+    try {
+      if (editing) {
+        await adminJson(apiUrl(`/admin/categories/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
+      } else {
+        await adminJson(apiUrl("/admin/categories"), { method: "POST", body: JSON.stringify(body) });
+      }
+      setShowForm(false);
+      await load(); // reload to get fresh hierarchy
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : t("Admin.Common.error"));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    setShowForm(false);
-    load(); // reload to get fresh hierarchy
   };
 
   const handleDelete = async (id: string, catName: string, subCount = 0) => {
@@ -116,8 +149,13 @@ export default function AdminCategoriesPage() {
       message: msg,
       onConfirm: async () => {
         setConfirmState((s) => ({ ...s, open: false }));
-        await adminFetch(apiUrl(`/admin/categories/${id}`), { method: "DELETE" });
-        load();
+        setActionError(null);
+        try {
+          await adminJson(apiUrl(`/admin/categories/${id}`), { method: "DELETE" });
+          await load();
+        } catch (err) {
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
+        }
       },
     });
   };
@@ -137,6 +175,24 @@ export default function AdminCategoriesPage() {
         </button>
       </div>
 
+      {loadError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{loadError}</span>
+          <button type="button" onClick={() => void load()} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline hover:no-underline shrink-0">
+            {t("Admin.Common.cancel")}
+          </button>
+        </div>
+      )}
+
       {/* Create / Edit form */}
       {showForm && (
         <div className="bg-card border border-border rounded-xl p-5 space-y-4">
@@ -144,8 +200,14 @@ export default function AdminCategoriesPage() {
             <h3 className="font-semibold">
               {editing ? t("Admin.Common.edit") : parentName ? t("Admin.Categories.newSubcategory") : t("Admin.Categories.newCategory")}
             </h3>
-            <button onClick={() => setShowForm(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
+            <button onClick={() => { setShowForm(false); setFormError(null); }} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
           </div>
+
+          {formError && (
+            <p role="alert" className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2">
+              {formError}
+            </p>
+          )}
 
           {/* Parent context banner for subcategories */}
           {parentName && (
@@ -180,6 +242,7 @@ export default function AdminCategoriesPage() {
       )}
 
       {/* Categories table */}
+      {(!loadError || categories.length > 0) && (
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -197,9 +260,9 @@ export default function AdminCategoriesPage() {
                 const subs = cat.subcategories ?? [];
                 const title = getTitle(cat.category_translations);
                 return (
-                  <>
+                  <Fragment key={cat.id}>
                     {/* Root category row */}
-                    <tr key={cat.id} className="border-b border-border/50 bg-muted/5 hover:bg-muted/20 transition">
+                    <tr className="border-b border-border/50 bg-muted/5 hover:bg-muted/20 transition">
                       <td className="px-4 py-3 font-semibold">
                         <div className="flex items-center gap-2">
                           {cat.icon_url && <img src={cat.icon_url} alt="" className="w-5 h-5 rounded object-cover" />}
@@ -260,13 +323,14 @@ export default function AdminCategoriesPage() {
                         </tr>
                       );
                     })}
-                  </>
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </div>
       </div>
+      )}
 
       <ConfirmDialog
         open={confirmState.open}

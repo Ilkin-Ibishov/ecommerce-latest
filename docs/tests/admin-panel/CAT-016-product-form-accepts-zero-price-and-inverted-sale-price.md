@@ -1,6 +1,6 @@
 # CAT-016: Product form saves a blank (0) price and a "was" price lower than the price, and shows raw DB errors
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Admin > Products > New / Edit product
@@ -26,3 +26,8 @@ Client side: require `price > 0` (stop coercing blank to 0, show the field error
 - Saving with an empty price shows a field error and sends no request.
 - Saving with `original_price <= price` is rejected client-side and by the API (400).
 - A duplicate slug shows a translated "slug already in use" message.
+
+## Resolution
+- `ProductFormPage.tsx`: replaced zero-coercing numeric state with string price/original-price fields, added client validation for slug format (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), `price > 0`, `original_price > price` when set, and `original_price` required when `is_on_sale` is checked, with accessible inline field errors (`aria-invalid`, `aria-describedby`, `role="alert"`) and focus management; mapped `products_slug_key` / `products_sku_key` and raw DB constraint errors to translated user-facing messages.
+- `schemas.ts`: updated `CreateProductSchema` (and `UpdateProductSchema`) to enforce slug regex, `price > 0`, `original_price > price`, and `original_price` required when `is_on_sale` is true.
+- `products.ts`: added `sendProductDbError` mapping `23505` on `products_slug_key` / `products_sku_key` / `product_variants_sku_key` to explicit 409 codes and messages.
