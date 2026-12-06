@@ -176,7 +176,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !saving && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>New Counter Deposit / Reservation</DialogTitle>

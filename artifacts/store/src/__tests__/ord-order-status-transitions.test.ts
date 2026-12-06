@@ -111,6 +111,10 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
             },
             error: null,
           }),
+          maybeSingle: async () => ({
+            data: { id: "ord-1", status: "pending" },
+            error: null,
+          }),
         }),
       }),
     });
@@ -145,6 +149,17 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
     const fail = await invokeStatusPatch("ord-1", { status: "cancelled" });
     expect(fail.status).toBe(500);
     expect(fail.json.success).toBeUndefined();
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+  });
+
+  it("pre-validates status transition before committing delivery_fee_azn when both are provided", async () => {
+    const res = await invokeStatusPatch("ord-1", {
+      delivery_fee_azn: "5.00",
+      status: "delivered",
+    });
+    expect(res.status).toBe(409);
+    expect(res.json.error).toBe("invalid_status_transition");
+    expect(mocks.rpcSpy).not.toHaveBeenCalled();
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });
 

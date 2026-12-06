@@ -2,7 +2,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(22);
 
 -- Fixtures: staff actor, product, tracked variant (on_hand = 2) and non-tracked variant
 insert into auth.users (id, email) values
@@ -134,6 +134,31 @@ select throws_ok(
 select throws_ok(
   $$select public.update_reservation_price((select id from public.reservations where reservation_number = 'RES-PGTAP-001'), 150, '00000000-0000-4000-8000-0000000003a1'::uuid)$$,
   'ST017', null, 'price update on released reservation raises ST017'
+);
+
+-- 11. Active reservation past expires_at rejects both payment and price update with ST017
+select public.create_reservation(
+  '00000000-0000-4000-8000-0000000003b1'::uuid,
+  1,
+  'Expired Hold',
+  '+994503333333',
+  100,
+  20,
+  'deposit',
+  null,
+  now() - interval '1 hour',
+  '00000000-0000-4000-8000-0000000003a1'::uuid,
+  'RES-PGTAP-EXP'
+);
+
+select throws_ok(
+  $$select public.record_reservation_payment((select id from public.reservations where reservation_number = 'RES-PGTAP-EXP'), 10, '00000000-0000-4000-8000-0000000003a1'::uuid)$$,
+  'ST017', null, 'payment on expired active reservation raises ST017'
+);
+
+select throws_ok(
+  $$select public.update_reservation_price((select id from public.reservations where reservation_number = 'RES-PGTAP-EXP'), 150, '00000000-0000-4000-8000-0000000003a1'::uuid)$$,
+  'ST017', null, 'price update on expired active reservation raises ST017'
 );
 
 reset role;

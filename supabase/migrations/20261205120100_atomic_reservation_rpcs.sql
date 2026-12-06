@@ -112,8 +112,10 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Reservation not found: %', p_reservation_id USING ERRCODE = 'ST016';
   END IF;
-  IF v_res.status <> 'active' THEN
-    RAISE EXCEPTION 'Cannot record payment for reservation in % status', v_res.status USING ERRCODE = 'ST017';
+  IF v_res.status <> 'active' OR (v_res.expires_at IS NOT NULL AND v_res.expires_at <= now()) THEN
+    RAISE EXCEPTION 'Cannot record payment for reservation in % status',
+      CASE WHEN v_res.status = 'active' THEN 'expired' ELSE v_res.status END
+      USING ERRCODE = 'ST017';
   END IF;
 
   v_new_paid := v_res.paid_amount + p_amount;
@@ -156,8 +158,10 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Reservation not found: %', p_reservation_id USING ERRCODE = 'ST016';
   END IF;
-  IF v_res.status <> 'active' THEN
-    RAISE EXCEPTION 'Cannot update price for reservation in % status', v_res.status USING ERRCODE = 'ST017';
+  IF v_res.status <> 'active' OR (v_res.expires_at IS NOT NULL AND v_res.expires_at <= now()) THEN
+    RAISE EXCEPTION 'Cannot update price for reservation in % status',
+      CASE WHEN v_res.status = 'active' THEN 'expired' ELSE v_res.status END
+      USING ERRCODE = 'ST017';
   END IF;
   IF p_agreed_price < v_res.paid_amount THEN
     RAISE EXCEPTION 'New agreed price (%) cannot be lower than amount already paid (%)',

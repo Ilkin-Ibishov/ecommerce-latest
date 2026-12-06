@@ -4,7 +4,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { setOrderStatus } from "../../lib/rpc";
-import { ORDER_STATUSES } from "../../lib/order-status";
+import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 
 const router = Router();
 
@@ -64,6 +64,32 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
   }
   const { status, delivery_fee_azn } = parsed.data;
   const admin = ctx.admin;
+
+  // Pre-validate status transition before committing delivery_fee_azn when both are sent.
+  if (delivery_fee_azn !== undefined && status !== undefined) {
+    const { data: current, error: curErr } = await admin
+      .from("orders")
+      .select("id, status")
+      .eq("id", rawId)
+      .maybeSingle();
+
+    if (curErr) {
+      if (curErr.code === "22P02") {
+        res.status(400).json({ error: "invalid_order_id" });
+        return;
+      }
+      res.status(500).json({ error: curErr.message });
+      return;
+    }
+    if (!current) {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    if (!isOrderStatusTransitionAllowed(current.status, status)) {
+      res.status(409).json({ error: "invalid_status_transition" });
+      return;
+    }
+  }
 
   // 1. Fee present -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed)
   let feeChanged = false;

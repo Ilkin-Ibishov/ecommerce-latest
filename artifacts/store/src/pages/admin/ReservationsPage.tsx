@@ -23,6 +23,10 @@ interface ReservationItem {
   variant_sku?: string | null;
 }
 
+const roundCurrency = (n: number) => Math.round(n * 100) / 100;
+const computeShortfall = (agreed: number, paid: number) =>
+  roundCurrency(Math.max(0, Number(agreed) - Number(paid)));
+
 export default function ReservationsPage() {
   const [items, setItems] = useState<ReservationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +76,7 @@ export default function ReservationsPage() {
 
   const handlePayAndCollect = async (res: ReservationItem) => {
     if (fulfillingId !== null) return;
-    const shortfall = Math.max(0, Number(res.agreed_price) - Number(res.paid_amount));
+    const shortfall = computeShortfall(res.agreed_price, res.paid_amount);
     if (shortfall > 0) {
       if (!confirm(`Collect final balance of ${shortfall.toFixed(2)} AZN and fulfil reservation?`)) return;
     }
@@ -217,7 +221,7 @@ export default function ReservationsPage() {
                 ) : filtered.length === 0 ? (
                   <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">No reservations found.</td></tr>
                 ) : filtered.map((r) => {
-                  const shortfall = Math.max(0, Number(r.agreed_price) - Number(r.paid_amount));
+                  const shortfall = computeShortfall(r.agreed_price, r.paid_amount);
                   const isActive = r.effective_status === "active";
                   return (
                     <tr key={r.id} className="border-b border-border/50 hover:bg-muted/20">
@@ -312,7 +316,7 @@ export default function ReservationsPage() {
                   type="number"
                   step="0.01"
                   min="0.01"
-                  max={payModal.agreed - payModal.paid}
+                  max={computeShortfall(payModal.agreed, payModal.paid)}
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
                   disabled={paying}

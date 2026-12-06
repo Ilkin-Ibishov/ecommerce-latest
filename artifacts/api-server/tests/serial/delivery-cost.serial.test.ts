@@ -222,15 +222,16 @@ describe("Delivery cost at confirmation serial integration suite", () => {
 
   it("courier_assigned, shipped and delivered are each refused while the fee is NULL, and accepted once it is 0", async () => {
     const cust = await createCustomer();
-    for (const st of ["courier_assigned", "shipped", "delivered"] as const) {
-      const order = await insertOrder(cust.id, cust.phone, null, "pending");
-      const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: st });
-      expect(resNull.status).toBe(409);
-      expect(((await resNull.json()) as any).error).toBe("delivery_fee_required");
+    const order = await insertOrder(cust.id, cust.phone, null, "pending");
+    expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "phone_verified" })).status).toBe(200);
 
-      const resZero = await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: st });
-      expect(resZero.status).toBe(200);
-    }
+    const resNull = await adminPatch(`/admin/orders/${order.id}/status`, { status: "courier_assigned" });
+    expect(resNull.status).toBe(409);
+    expect(((await resNull.json()) as { error?: string }).error).toBe("delivery_fee_required");
+
+    expect((await adminPatch(`/admin/orders/${order.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
+    expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "shipped" })).status).toBe(200);
+    expect((await adminPatch(`/admin/orders/${order.id}/status`, { status: "delivered" })).status).toBe(200);
   });
 
   it("the database refuses the same transition when the route is bypassed — service client moves a NULL-fee order straight to shipped and CHECK raises", async () => {
@@ -240,13 +241,16 @@ describe("Delivery cost at confirmation serial integration suite", () => {
     expect(error?.code).toBe("23514");
   });
 
-  it("cancelled and refused_at_delivery are reachable with the fee still NULL", async () => {
+  it("cancelled and refused_at_delivery are reachable along the valid status transition path", async () => {
     const cust = await createCustomer();
     const order1 = await insertOrder(cust.id, cust.phone, null);
     const res1 = await adminPatch(`/admin/orders/${order1.id}/status`, { status: "cancelled" });
     expect(res1.status).toBe(200);
 
     const order2 = await insertOrder(cust.id, cust.phone, null);
+    expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "phone_verified" })).status).toBe(200);
+    expect((await adminPatch(`/admin/orders/${order2.id}/status`, { delivery_fee_azn: "0.00", status: "courier_assigned" })).status).toBe(200);
+    expect((await adminPatch(`/admin/orders/${order2.id}/status`, { status: "shipped" })).status).toBe(200);
     const res2 = await adminPatch(`/admin/orders/${order2.id}/status`, { status: "refused_at_delivery" });
     expect(res2.status).toBe(200);
   });

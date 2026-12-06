@@ -103,4 +103,17 @@ describe("ORD-005: ReservationsPage in-flight button disabling", () => {
     expect(alert.textContent).toContain("Already fulfilled");
     expect(fulfilBtn.disabled).toBe(false);
   });
+
+  it("rounds shortfall and payment max to 2 decimals to avoid float drift", async () => {
+    mocks.adminFetchSpy.mockResolvedValue(
+      jsonResponse([{ ...ACTIVE_RES, agreed_price: 10.3, paid_amount: 10.1 }]),
+    );
+
+    render(React.createElement(ReservationsPage));
+    fireEvent.click(await screen.findByRole("button", { name: /^Pay$/i }));
+
+    const input = (await screen.findByLabelText("Payment Amount (AZN)")) as HTMLInputElement;
+    expect(input.value).toBe("0.2");
+    expect(input.max).toBe("0.2");
+  });
 });

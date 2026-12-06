@@ -8,6 +8,8 @@ Branch: `fix/admin-ord-ch` (base: `claude/magaza-admin-panel-issues-dec719`)
 2. `7cda7f0` — `fix(ord): make reservation create, payment, and price updates atomic (ORD-005, API-005, API-002, API-006)`
 3. `8899af2` — `fix(ord): load CreateDepositModal variants via counter lookup (ORD-001)`
 4. `68deb8a` — `fix(ord): preserve untouched fields on coupon PATCH and surface DB errors (ORD-004, API-006)`
+5. `442e53e` — `docs(ord): close fixed Wave 1 tasks and record fix notes (ORD-001..005, API-004, API-005)`
+6. Follow-up audit-fix commit (this commit) — addresses adversarial review findings: expired reservation guards in `record_reservation_payment`/`update_reservation_price`, step-by-step `ORD-003` transitions in `delivery-cost.serial.test.ts`, fee+status transition pre-check in `orders.ts`, 2-decimal rounding in `ReservationsPage.tsx`, and `saving` close guard in `CreateDepositModal.tsx`.
 
 ## Tasks Fixed
 
@@ -30,28 +32,30 @@ Branch: `fix/admin-ord-ch` (base: `claude/magaza-admin-panel-issues-dec719`)
 - `supabase/migrations/20261205120000_set_order_status_rpc.sql` — defines `public.set_order_status(uuid, public.order_status, uuid)` (referenced baseline definitions in `supabase/migrations/20261130061537_remote_schema.sql` for `increment_stock`, `decrement_order_stock`, `set_order_delivery_fee`, `trg_apply_stock_movement`, and `supabase/migrations/20261130070200_restore_variant_cost_basis_guards.sql` for `recompute_variant_cost`; also verified `supabase/schema.snapshot.txt` constraints/columns).
 - `supabase/migrations/20261205120100_atomic_reservation_rpcs.sql` — defines `public.create_reservation`, `public.record_reservation_payment`, and `public.update_reservation_price` (referenced `fulfil_reservation` and `reservations` schema in `20261130061537_remote_schema.sql` and `supabase/schema.snapshot.txt`).
 - `supabase/tests/order_status_transitions.test.sql` (20 assertions)
-- `supabase/tests/reservation_atomic_ops.test.sql` (20 assertions)
+- `supabase/tests/reservation_atomic_ops.test.sql` (22 assertions; includes expired `status = 'active'` checks for `record_reservation_payment` and `update_reservation_price`)
 
 ## Tests Added / Changed / Deleted
 
 - **Deleted / Renamed / Weakened from `claude/magaza-admin-panel-issues-dec719`:** None. (The superseded WIP commit's single `ord-ui-components.test.ts` file was split into `ord-deposit-modal.test.ts`, `ord-order-detail-status.test.ts`, and `ord-reservations-page.test.ts` so every new file stays under 200 lines.)
+- **Changed (`artifacts/api-server/tests/serial/delivery-cost.serial.test.ts:223-250`):**
+  - `"courier_assigned, shipped and delivered are each refused while the fee is NULL, and accepted once it is 0"` — updated to transition step-by-step (`pending -> phone_verified -> courier_assigned [409 delivery_fee_required when fee NULL; 200 once fee 0.00] -> shipped -> delivered`) per `ORD-003` state machine (all `delivery_fee_required` and `0.00` assertions preserved).
+  - `"cancelled and refused_at_delivery are reachable along the valid status transition path"` (formerly `"cancelled and refused_at_delivery are reachable with the fee still NULL"`) — keeps `pending -> cancelled` with NULL fee and transitions `order2` step-by-step `pending -> phone_verified -> courier_assigned (0.00 fee) -> shipped -> refused_at_delivery` (`200`).
 - **Added (`artifacts/store/src/__tests__/`):**
   - `ord-coupons-patch.test.ts` (6 tests): `buildCouponPatchPayload`, partial PATCH preserving unrelated fields, 404/409/500 error mapping without audit on PATCH/POST/DELETE.
   - `ord-coupons-page.test.ts` (2 tests): UI coupon edit preserves `max_uses_per_user`/`scope`/`starts_at` and toggle sends `{ is_active }`; failed PATCH displays alert and keeps form open.
-  - `ord-order-status-transitions.test.ts` (7 tests): API/store transition map parity, allowed/disallowed transitions, `PATCH /admin/orders/:id/status` error mapping (`ST052`, `ST053`, `22P02`, `XX000`), actor & restock audit.
+  - `ord-order-status-transitions.test.ts` (8 tests): API/store transition map parity, allowed/disallowed transitions, `PATCH /admin/orders/:id/status` error mapping (`ST052`, `ST053`, `22P02`, `XX000`), pre-validation rejecting fee+disallowed status with `409` before `set_order_delivery_fee`, actor & restock audit.
   - `ord-order-detail-status.test.ts` (2 tests): terminal cancelled select disabled with no transitions; pending order allowed options, restock warning, and error alert.
   - `ord-reservations-api.test.ts` (6 tests): `requireStaffOrAdmin` `role` select (`API-002`), `create_reservation` (`ST014` -> 409), `record_reservation_payment` (`ST019` -> 409 + audit), `update_reservation_price`, `fulfil` (`ST015` -> 400), `release` (409 on non-active + audit).
-  - `ord-reservations-page.test.ts` (2 tests): `"Record Payment"` and `"Pay & Collect"`/`"Pay"` in-flight disabling and failure alert.
-  - `ord-deposit-modal.test.ts` (3 tests): `"CreateDepositModal creates a deposit via /admin/counter/lookup"`, failed lookup alert, variant change price update + IME-safe Enter handling.
+  - `ord-reservations-page.test.ts` (3 tests): `"Record Payment"` and `"Pay & Collect"`/`"Pay"` in-flight disabling, failure alert, and 2-decimal shortfall/max rounding (`10.30 - 10.10` -> `0.2`).
+  - `ord-deposit-modal.test.ts` (4 tests): `"CreateDepositModal creates a deposit via /admin/counter/lookup"`, failed lookup alert, variant change price update + IME-safe Enter handling, and blocking dialog close while `saving` is true.
 - **Added (`supabase/tests/`):**
   - `order_status_transitions.test.sql` (20 pgTAP assertions)
-  - `reservation_atomic_ops.test.sql` (20 pgTAP assertions)
+  - `reservation_atomic_ops.test.sql` (22 pgTAP assertions)
 
 ## Blocked / Assumptions / Not Verified
 
 ### Blocked
 - **Local database rebuild & pgTAP tests (`pnpm db:rebuild --skip-api`, `supabase/schema.snapshot.txt` update):** Blocked in this environment because `com.docker.service` (Docker Desktop Service) is `Stopped`, `Start-Service com.docker.service` fails with `Cannot open com.docker.service service on computer '.'` (requires elevation/desktop session), and `docker info` fails on `npipe:////./pipe/dockerDesktopLinuxEngine`. Consequently `supabase/schema.snapshot.txt` could not be regenerated locally and pgTAP tests have not been executed against Postgres yet.
-- **CI conflict outside ORD ownership (`artifacts/api-server/tests/serial/delivery-cost.serial.test.ts:223-252`):** Not edited because it is outside this round's ownership list. Two existing serial integration tests insert orders with `status = 'pending'` and `delivery_fee_azn = null`, then directly `PATCH` to `courier_assigned`, `shipped`, `delivered`, or `refused_at_delivery`. Under `ORD-003` / `API-004`, `public.set_order_status` rejects direct skips from `pending` with `409 invalid_status_transition` (`ST052`), and `refused_at_delivery` requires passing through `shipped` (where `chk_orders_fee_before_dispatch` requires `delivery_fee_azn IS NOT NULL`). Those serial tests will need an update to transition step-by-step before CI `serial` runs pass.
 
 ### Assumptions
 - Restocking on `cancelled` and `refused_at_delivery` uses existing `public.stock_movement_reason` value `'customer_return'` with `reference_type = 'order'`, non-null `actor_id`, and distinguishing `note` (`'Order cancelled'` / `'Refused at delivery'`) so `public.recompute_variant_cost` resolves the original `online_sale` unit cost cleanly.
@@ -99,22 +103,22 @@ artifacts/store typecheck: Done
 
  RUN  v3.2.6 C:/Users/user/.gemini/antigravity/worktrees/11751c33-9a77-4588-a417-32900fc3ae8e/subagent-ORD-Wave-1-Fix-Builder-self-926efff2
 
- ✓  store-unit  src/__tests__/ord-reservations-api.test.ts (6 tests) 24ms
- ✓  store-unit  src/__tests__/ord-order-status-transitions.test.ts (7 tests) 23ms
- ✓  store-unit  src/__tests__/ord-coupons-patch.test.ts (6 tests) 15ms
- ✓  store-unit  src/__tests__/ord-deposit-modal.test.ts (3 tests) 1181ms
- ✓  store-unit  src/__tests__/ord-reservations-page.test.ts (2 tests) 563ms
- ✓  store-unit  src/__tests__/ord-coupons-page.test.ts (2 tests) 590ms
- ✓  store-unit  src/__tests__/ord-order-detail-status.test.ts (2 tests) 497ms
+ ✓  store-unit  src/__tests__/ord-reservations-api.test.ts (6 tests) 48ms
+ ✓  store-unit  src/__tests__/ord-order-status-transitions.test.ts (8 tests) 34ms
+ ✓  store-unit  src/__tests__/ord-coupons-patch.test.ts (6 tests) 40ms
+ ✓  store-unit  src/__tests__/ord-coupons-page.test.ts (2 tests) 843ms
+ ✓  store-unit  src/__tests__/ord-deposit-modal.test.ts (4 tests) 1977ms
+ ✓  store-unit  src/__tests__/ord-reservations-page.test.ts (3 tests) 823ms
+ ✓  store-unit  src/__tests__/ord-order-detail-status.test.ts (2 tests) 482ms
  ... (all 89 files passed; see summary below)
 
  Test Files  89 passed (89)
-      Tests  882 passed (882)
-   Start at  10:40:07
-   Duration  69.41s (transform 3.10s, setup 0ms, collect 19.60s, tests 32.96s, environment 29.36s, prepare 24.49s)
+      Tests  885 passed (885)
+   Start at  10:53:56
+   Duration  105.80s (transform 5.13s, setup 0ms, collect 31.61s, tests 40.02s, environment 38.19s, prepare 44.31s)
 ```
 
-*(Note: `--maxWorkers=2` was used per runbook guidance to avoid parallel CPU starvation timeouts; all 89 files / 882 tests in `store-unit` and `env-validation` passed.)*
+*(Note: `--maxWorkers=2` was used per runbook guidance to avoid parallel CPU starvation timeouts; all 89 files / 885 tests in `store-unit` and `env-validation` passed.)*
 
 ### `pnpm run audit:invariants`
 

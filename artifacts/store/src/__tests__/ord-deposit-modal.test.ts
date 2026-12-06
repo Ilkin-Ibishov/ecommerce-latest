@@ -11,8 +11,27 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/components/ui/dialog", () => ({
-  Dialog: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
-    open ? React.createElement("div", { "data-testid": "dialog" }, children) : null,
+  Dialog: ({
+    open,
+    onOpenChange,
+    children,
+  }: {
+    open: boolean;
+    onOpenChange?: (open: boolean) => void;
+    children: React.ReactNode;
+  }) =>
+    open
+      ? React.createElement(
+          "div",
+          { "data-testid": "dialog" },
+          React.createElement("button", {
+            type: "button",
+            "data-testid": "mock-dialog-dismiss",
+            onClick: () => onOpenChange?.(false),
+          }),
+          children,
+        )
+      : null,
   DialogContent: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
   DialogHeader: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
   DialogTitle: ({ children }: { children: React.ReactNode }) => React.createElement("h2", null, children),
@@ -105,5 +124,32 @@ describe("ORD-001: CreateDepositModal", () => {
     // Non-composing Enter selects single match
     fireEvent.keyDown(search2, { key: "Enter", isComposing: false });
     expect((screen.getByLabelText("Agreed Price (AZN)") as HTMLInputElement).value).toBe("75");
+  });
+
+  it("blocks dialog dismissal while deposit submission is in flight", async () => {
+    let resolvePost!: (r: Response) => void;
+    const pendingPost = new Promise<Response>((resolve) => { resolvePost = resolve; });
+    const onClose = vi.fn();
+
+    mocks.adminFetchSpy.mockImplementation((url: string) => {
+      if (url.includes("/admin/reservations")) return pendingPost;
+      return Promise.resolve(jsonResponse({
+        items: [{ variant_id: "var-1", sku: "SKU-1", title: "Item A", price: 50, available: 2 }],
+      }));
+    });
+
+    render(React.createElement(CreateDepositModal, { open: true, onClose, onCreated: vi.fn() }));
+    fireEvent.change(screen.getByLabelText("Item / Variant"), { target: { value: "SKU-1" } });
+    fireEvent.click(await screen.findByText(/Item A/));
+    fireEvent.change(screen.getByLabelText("Customer Name"), { target: { value: "Aysel" } });
+    fireEvent.change(screen.getByLabelText("Customer Phone"), { target: { value: "+994501112233" } });
+    fireEvent.click(screen.getByRole("button", { name: /Create Deposit/i }));
+
+    await waitFor(() => expect((screen.getByRole("button", { name: /Creating/i }) as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.click(screen.getByTestId("mock-dialog-dismiss"));
+    expect(onClose).not.toHaveBeenCalled();
+
+    resolvePost(jsonResponse({ id: "res-1" }, 201));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 });
