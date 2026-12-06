@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
+import { storeIdOf } from "../../lib/store-scope";
 import multer from "multer";
 import { z } from "zod";
-import { getAdminSupabase } from "../../lib/supabase";
 import { detectMimeType } from "../../lib/asset-uploader";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { enforceQuota } from "../../middlewares/enforceQuota";
@@ -40,9 +40,11 @@ router.post("/admin/upload", requireAdmin, upload.single("file"), async (req: an
   }
 
   const ext = detected.ext;
-  const admin = getAdminSupabase();
+  const storeId = storeIdOf(req);
+  const admin = req.admin!.raw; // storage call, not a table query
   await ensureBucket(admin);
-  const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  // New objects live under <store_id>/ (T2 storage policy)
+  const fileName = `${storeId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const { error } = await admin.storage.from(BUCKET).upload(fileName, file.buffer, {
     contentType: detected.mime, upsert: false,
   });

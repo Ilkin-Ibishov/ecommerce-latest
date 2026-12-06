@@ -13,6 +13,8 @@ export interface UploadOptions {
   file: Buffer;
   originalName: string;
   previousUrl?: string | null;
+  /** The uploading store: objects are written under <storeId>/. */
+  storeId: string;
 }
 
 export interface UploadResult {
@@ -258,7 +260,7 @@ export function generateFilename(category: AssetCategory, ext: string): string {
 export async function validateAndUpload(
   options: UploadOptions
 ): Promise<UploadResult> {
-  const { category, file, previousUrl } = options;
+  const { category, file, previousUrl, storeId } = options;
 
   // 1. Validate overall file size
   if (file.length > MAX_FILE_SIZE) {
@@ -324,7 +326,8 @@ export async function validateAndUpload(
   }
 
   // 5. Generate unique filename
-  const filename = generateFilename(category, detected.ext);
+  // New objects live under <store_id>/ (T2 storage policy); legacy objects keep their old path.
+  const filename = `${storeId}/${generateFilename(category, detected.ext)}`;
 
   // 6. Upload to Supabase Storage
   const supabase = getAdminSupabase();

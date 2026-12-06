@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { storeIdOf } from "../lib/store-scope";
 import multer from "multer";
 import type { DbHandle } from "../lib/store-db";
 import type { Database } from "@workspace/supabase-types";
@@ -370,6 +371,7 @@ router.post(
         category: "product",
         file: file.buffer,
         originalName: file.originalname,
+        storeId: storeIdOf(req),
       });
 
       // Store the returned CDN URL as a product_image
@@ -542,7 +544,7 @@ router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, r
   if (image.source === "upload") {
     const storagePath = extractStoragePath(image.url);
     if (storagePath) {
-      const supabase = getAdminSupabase();
+      const supabase = ctx.admin.raw;
       supabase.storage
         .from("site-assets")
         .remove([storagePath])

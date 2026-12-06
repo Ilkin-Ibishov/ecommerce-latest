@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
-import { getAdminSupabase } from "../../lib/supabase";
+import { storeDb } from "../../lib/store-db";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { logger } from "../../lib/logger";
@@ -143,7 +143,7 @@ const variantIdsQuerySchema = z
 
 async function getSignalSettings(req: Request): Promise<SignalSettings> {
   try {
-    const admin = getAdminSupabase();
+    const admin = storeDb(req);
     const { data, error } = await admin
       .from("store_settings")
       .select("key, value")
@@ -168,7 +168,7 @@ async function getSignalSettings(req: Request): Promise<SignalSettings> {
 
 // GET /admin/inventory/signals/summary — Dashboard counts
 router.get("/admin/inventory/signals/summary", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const isAdmin = req.userRole === "admin";
   const client = getSignalsClient(admin);
   const settings = await getSignalSettings(req);
@@ -211,7 +211,7 @@ router.get("/admin/inventory/signals/summary", requireStaffOrAdmin, async (req: 
 
 // GET /admin/inventory/signals/low-stock — Low & out of stock list
 router.get("/admin/inventory/signals/low-stock", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const search = typeof req.query.search === "string" ? req.query.search : null;
   const status = typeof req.query.status === "string" && ["out", "low"].includes(req.query.status) ? req.query.status : null;
 
@@ -229,7 +229,7 @@ router.get("/admin/inventory/signals/low-stock", requireStaffOrAdmin, async (req
 
 // GET /admin/inventory/signals/dead-stock — Dead stock list (cost stripped for staff)
 router.get("/admin/inventory/signals/dead-stock", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const settings = await getSignalSettings(req);
   const days = parseQueryPositiveInt(req.query.days) ?? settings.deadStockDays;
   const isAdmin = req.userRole === "admin";
@@ -272,7 +272,7 @@ router.get("/admin/inventory/signals/dead-stock", requireStaffOrAdmin, async (re
 
 // GET /admin/inventory/signals/reorder — Reorder suggestions (owner-only)
 router.get("/admin/inventory/signals/reorder", requireAdmin, async (req: Request, res: Response): Promise<void> => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const settings = await getSignalSettings(req);
   const windowDays = parseQueryPositiveInt(req.query.windowDays) ?? settings.reorderWindowDays;
   const targetDays = parseQueryPositiveInt(req.query.targetDays) ?? settings.reorderTargetDays;
@@ -296,7 +296,7 @@ router.get("/admin/inventory/signals/reorder", requireAdmin, async (req: Request
 
 // GET /admin/inventory/availability — Aggregate variant availability for inventory overview
 router.get("/admin/inventory/availability", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data, error } = await fetchAllPaged<Record<string, unknown>>(async (from, to) =>
     await admin
       .from("product_variant_availability")

@@ -1,3 +1,4 @@
+import { storeIdOf } from "../lib/store-scope";
 import {
   Router,
   type IRouter,
@@ -374,6 +375,7 @@ async function handleAssetUpload(
       file: file.buffer,
       originalName: file.originalname,
       previousUrl,
+      storeId: storeIdOf(req),
     });
 
     // Update the corresponding URL field in site_settings
