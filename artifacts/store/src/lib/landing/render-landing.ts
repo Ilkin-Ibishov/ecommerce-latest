@@ -44,7 +44,6 @@ h1{font-size:clamp(30px,8vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing
 .fr{width:min(188px,46vw);background:#0b1020;border-radius:26px;padding:7px;box-shadow:0 30px 60px -20px rgba(0,0,0,.65),0 0 0 2px #334155}
 .fr img{display:block;width:100%;height:auto;border-radius:20px;background:#fff}
 .fr.a{transform:rotate(-4deg);z-index:2}.fr.b{margin-left:-6%;margin-top:28px;transform:rotate(4deg)}
-.hero p.note{font-size:13px;color:#a5b4fc;text-align:center;margin:18px 0 0}
 section{padding:56px 0}.alt{background:#f8fafc}h2{font-size:clamp(24px,6vw,36px);line-height:1.2;margin:0 0 28px;letter-spacing:-.02em}
 .g{display:grid;gap:14px}.c{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px}
 .c h3{margin:0 0 6px;font-size:18px}.c p{margin:0;color:#475569}.ic{width:44px;height:44px;border-radius:12px;background:#eef2ff;color:#4f46e5;display:grid;place-items:center;margin-bottom:14px;font-size:22px}
@@ -83,7 +82,7 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`,
     )
     .join("\n");
-  const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.shop)}"></div></div><p class="note">${esc(c.mock.note)}</p></div>`;
+  const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.shop)}"></div></div></div>`;
   return `<!DOCTYPE html>
 <html lang="${c.htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${esc(c.description)}"><meta name="theme-color" content="#1e1b4b">

@@ -9,7 +9,7 @@ export interface LandingCopy {
   popular: string;
   stepsTitle: string;
   steps: ReadonlyArray<{ title: string; text: string }>;
-  mock: { shop: string; order: string; note: string };
+  mock: { shop: string; order: string };
   navPricing: string;
   navCta: string;
   navCtaClosed: string;
@@ -50,7 +50,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       { title: "Telefonu təsdiqləyin", text: "WhatsApp-a gələn kodla girin, şifrə lazım deyil." },
       { title: "Satışa başlayın", text: "Məhsulları əlavə edin, sifarişləri və stoku bir paneldən idarə edin." },
     ],
-    mock: { shop: "İdarəetmə paneli", order: "Kassa ekranı", note: "Real ekranlar, nümunə məlumatlarla" },
+    mock: { shop: "İdarəetmə paneli", order: "Kassa ekranı" },
     closing: "Mağazanızı bu gün yaradın",
     cta: "Mağaza yarat",
     ctaClosed: "Qeydiyyat tezliklə",
@@ -98,7 +98,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       { title: "Подтвердите телефон", text: "Войдите по коду из WhatsApp, пароль не нужен." },
       { title: "Начните продавать", text: "Добавьте товары, ведите заказы и склад из одной панели." },
     ],
-    mock: { shop: "Панель управления", order: "Экран кассы", note: "Реальные экраны, демо-данные" },
+    mock: { shop: "Панель управления", order: "Экран кассы" },
     closing: "Создайте магазин сегодня",
     cta: "Создать магазин",
     ctaClosed: "Регистрация скоро",
