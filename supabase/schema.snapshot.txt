@@ -697,6 +697,85 @@ AS $function$
   FROM public.counter_sales cs WHERE cs.id = p_id;
 $function$
 
+function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | CREATE OR REPLACE FUNCTION public.create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric DEFAULT 0, p_hold_type text DEFAULT 'deposit'::text, p_notes text DEFAULT NULL::text, p_expires_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_actor_id uuid DEFAULT NULL::uuid, p_reservation_number text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_on_hand numeric(12,3);
+  v_track_stock boolean;
+  v_reserved numeric(12,3);
+  v_available numeric(12,3);
+  v_res_number text;
+  v_res public.reservations%ROWTYPE;
+BEGIN
+  IF p_actor_id IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_quantity IS NULL OR p_quantity <= 0 THEN
+    RAISE EXCEPTION 'Reservation quantity must be greater than zero' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_agreed_price IS NULL OR p_agreed_price < 0 THEN
+    RAISE EXCEPTION 'Agreed price must be non-negative' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_paid_amount IS NULL OR p_paid_amount < 0 OR p_paid_amount > p_agreed_price THEN
+    RAISE EXCEPTION 'Paid amount cannot be negative or exceed agreed price' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_hold_type IS NULL OR p_hold_type NOT IN ('deposit', 'order_hold', 'cart_hold') THEN
+    RAISE EXCEPTION 'Invalid hold_type: %', p_hold_type USING ERRCODE = 'ST018';
+  END IF;
+  IF p_customer_name IS NULL OR char_length(trim(p_customer_name)) = 0 THEN
+    RAISE EXCEPTION 'Customer name is required' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_customer_phone IS NULL OR char_length(trim(p_customer_phone)) = 0 THEN
+    RAISE EXCEPTION 'Customer phone is required' USING ERRCODE = 'ST018';
+  END IF;
+
+  -- Lock the variant row to serialize concurrent holds against the same unit.
+  SELECT pv.on_hand, pv.track_stock INTO v_on_hand, v_track_stock
+  FROM public.product_variants AS pv
+  WHERE pv.id = p_variant_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Variant not found: %', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+  IF NOT v_track_stock THEN
+    RAISE EXCEPTION 'Cannot create reservation for non-tracked variant %', p_variant_id USING ERRCODE = 'ST030';
+  END IF;
+
+  SELECT COALESCE(SUM(r.quantity), 0) INTO v_reserved
+  FROM public.reservations AS r
+  WHERE r.variant_id = p_variant_id
+    AND r.status = 'active'
+    AND (r.expires_at IS NULL OR r.expires_at > now());
+
+  v_available := v_on_hand - v_reserved;
+  IF v_available < p_quantity THEN
+    RAISE EXCEPTION 'ST014: Insufficient available stock for variant % (available: %, requested: %)',
+      p_variant_id, GREATEST(0, v_available), p_quantity USING ERRCODE = 'ST014';
+  END IF;
+
+  v_res_number := COALESCE(
+    NULLIF(trim(p_reservation_number), ''),
+    'RES-' || upper(substr(replace(pg_catalog.gen_random_uuid()::text, '-', ''), 1, 8))
+  );
+
+  INSERT INTO public.reservations (
+    reservation_number, variant_id, quantity, customer_name, customer_phone,
+    hold_type, status, agreed_price, paid_amount, notes, expires_at, created_by
+  ) VALUES (
+    v_res_number, p_variant_id, p_quantity, trim(p_customer_name), trim(p_customer_phone),
+    p_hold_type, 'active', p_agreed_price, p_paid_amount, p_notes, p_expires_at, p_actor_id
+  )
+  RETURNING * INTO v_res;
+
+  RETURN to_jsonb(v_res);
+END;
+$function$
+
 function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid DEFAULT NULL::uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -948,6 +1027,175 @@ BEGIN
 
   RETURN to_jsonb(v_res);
 END;
+$function$
+
+function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | CREATE OR REPLACE FUNCTION public.get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text DEFAULT 'Asia/Baku'::text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  WITH current_orders AS (
+    SELECT
+      COALESCE(SUM(o.subtotal_azn - COALESCE(o.discount_azn, 0))
+        FILTER (WHERE o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)), 0)::numeric(14, 2) AS revenue,
+      COUNT(*)::bigint AS order_count,
+      COUNT(*) FILTER (WHERE o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status))::bigint AS revenue_order_count,
+      COUNT(*) FILTER (WHERE o.status = 'pending'::public.order_status)::bigint AS pending_count,
+      COUNT(*) FILTER (WHERE o.status = 'cancelled'::public.order_status)::bigint AS cancelled_count
+    FROM public.orders o
+    WHERE o.created_at >= p_from AND o.created_at <= p_to
+  ),
+  previous_orders AS (
+    SELECT
+      COALESCE(SUM(o.subtotal_azn - COALESCE(o.discount_azn, 0))
+        FILTER (WHERE o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)), 0)::numeric(14, 2) AS revenue,
+      COUNT(*)::bigint AS order_count,
+      COUNT(*) FILTER (WHERE o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status))::bigint AS revenue_order_count,
+      COUNT(*) FILTER (WHERE o.status = 'pending'::public.order_status)::bigint AS pending_count,
+      COUNT(*) FILTER (WHERE o.status = 'cancelled'::public.order_status)::bigint AS cancelled_count
+    FROM public.orders o
+    WHERE o.created_at >= p_compare_from AND o.created_at <= p_compare_to
+  ),
+  current_customers AS (
+    SELECT COUNT(*)::bigint AS cnt FROM public.users u WHERE u.created_at >= p_from AND u.created_at <= p_to
+  ),
+  previous_customers AS (
+    SELECT COUNT(*)::bigint AS cnt FROM public.users u WHERE u.created_at >= p_compare_from AND u.created_at <= p_compare_to
+  ),
+  current_coupons AS (
+    SELECT COUNT(*)::bigint AS cnt FROM public.coupon_usages cu WHERE cu.created_at >= p_from AND cu.created_at <= p_to
+  ),
+  daily_rev AS (
+    SELECT
+      to_char((o.created_at AT TIME ZONE COALESCE(NULLIF(p_tz, ''), 'Asia/Baku'))::date, 'YYYY-MM-DD') AS day,
+      COALESCE(SUM(o.subtotal_azn - COALESCE(o.discount_azn, 0)), 0)::numeric(14, 2) AS revenue
+    FROM public.orders o
+    WHERE o.created_at >= p_from AND o.created_at <= p_to
+      AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
+    GROUP BY 1
+    ORDER BY 1
+  ),
+  status_counts AS (
+    SELECT o.status::text AS status, COUNT(*)::bigint AS count
+    FROM public.orders o
+    GROUP BY o.status
+    ORDER BY COUNT(*) DESC, o.status::text ASC
+  ),
+  revenue_items AS (
+    SELECT oi.product_id, oi.product_title_snapshot, oi.quantity, oi.line_total
+    FROM public.order_items oi
+    JOIN public.orders o ON o.id = oi.order_id
+    WHERE o.created_at >= p_from AND o.created_at <= p_to
+      AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
+  ),
+  top_prod_agg AS (
+    SELECT
+      COALESCE(ri.product_id::text, 'snapshot:' || ri.product_title_snapshot) AS item_key,
+      ri.product_id,
+      MAX(ri.product_title_snapshot) AS title,
+      SUM(ri.quantity)::bigint AS units,
+      SUM(ri.line_total)::numeric(14, 2) AS revenue
+    FROM revenue_items ri
+    GROUP BY 1, 2
+    ORDER BY SUM(ri.line_total) DESC, 1 ASC
+    LIMIT 5
+  ),
+  top_prod_with_img AS (
+    SELECT tp.item_key AS product_id, tp.title, tp.units, tp.revenue, img.url AS image
+    FROM top_prod_agg tp
+    LEFT JOIN LATERAL (
+      SELECT pi.url FROM public.product_images pi
+      WHERE pi.product_id = tp.product_id
+      ORDER BY pi.sort_order ASC, pi.id ASC
+      LIMIT 1
+    ) img ON tp.product_id IS NOT NULL
+    ORDER BY tp.revenue DESC, tp.item_key ASC
+  ),
+  cat_rev AS (
+    SELECT pcat.category_id, COALESCE(ct.title, 'Other') AS title, SUM(ri.line_total)::numeric(14, 2) AS revenue
+    FROM revenue_items ri
+    JOIN LATERAL (
+      SELECT pc.category_id FROM public.product_categories pc
+      WHERE pc.product_id = ri.product_id
+      ORDER BY pc.category_id ASC
+      LIMIT 1
+    ) pcat ON ri.product_id IS NOT NULL
+    LEFT JOIN LATERAL (
+      SELECT c.title FROM public.category_translations c
+      WHERE c.category_id = pcat.category_id
+      ORDER BY (c.lang_code = 'az') DESC, c.lang_code ASC
+      LIMIT 1
+    ) ct ON true
+    GROUP BY pcat.category_id, COALESCE(ct.title, 'Other')
+    ORDER BY SUM(ri.line_total) DESC, pcat.category_id ASC
+    LIMIT 8
+  ),
+  recent_ord AS (
+    SELECT o.id, o.status::text AS status, o.total_azn, o.customer_name, o.customer_phone, o.created_at
+    FROM public.orders o
+    ORDER BY o.created_at DESC, o.id DESC
+    LIMIT 10
+  ),
+  low_stock AS (
+    SELECT p.id, p.stock, COALESCE(pt.title, 'Unknown') AS title, img.url AS image
+    FROM public.products p
+    LEFT JOIN LATERAL (
+      SELECT t.title FROM public.product_translations t
+      WHERE t.product_id = p.id
+      ORDER BY (t.lang_code = 'az') DESC, t.lang_code ASC
+      LIMIT 1
+    ) pt ON true
+    LEFT JOIN LATERAL (
+      SELECT pi.url FROM public.product_images pi
+      WHERE pi.product_id = p.id
+      ORDER BY pi.sort_order ASC, pi.id ASC
+      LIMIT 1
+    ) img ON true
+    WHERE p.stock < 10
+    ORDER BY p.stock ASC, p.id ASC
+    LIMIT 10
+  )
+  SELECT jsonb_build_object(
+    'current', (SELECT jsonb_build_object(
+      'revenue', co.revenue, 'order_count', co.order_count, 'revenue_order_count', co.revenue_order_count,
+      'pending_count', co.pending_count, 'cancelled_count', co.cancelled_count,
+      'new_customers', cc.cnt, 'coupon_usages', cu.cnt
+    ) FROM current_orders co, current_customers cc, current_coupons cu),
+    'previous', (SELECT jsonb_build_object(
+      'revenue', po.revenue, 'order_count', po.order_count, 'revenue_order_count', po.revenue_order_count,
+      'pending_count', po.pending_count, 'cancelled_count', po.cancelled_count, 'new_customers', pc.cnt
+    ) FROM previous_orders po, previous_customers pc),
+    'daily_revenue', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object('date', d.day, 'revenue', d.revenue) ORDER BY d.day) FROM daily_rev d),
+      '[]'::jsonb
+    ),
+    'status_breakdown', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object('status', s.status, 'count', s.count) ORDER BY s.count DESC, s.status ASC) FROM status_counts s),
+      '[]'::jsonb
+    ),
+    'top_products', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object('product_id', tp.product_id, 'title', tp.title, 'units', tp.units, 'revenue', tp.revenue, 'image', tp.image)
+        ORDER BY tp.revenue DESC, tp.product_id ASC) FROM top_prod_with_img tp),
+      '[]'::jsonb
+    ),
+    'revenue_by_category', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object('category_id', cr.category_id, 'title', cr.title, 'revenue', cr.revenue)
+        ORDER BY cr.revenue DESC, cr.category_id ASC) FROM cat_rev cr),
+      '[]'::jsonb
+    ),
+    'recent_orders', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object('id', r.id, 'status', r.status, 'total_azn', r.total_azn,
+        'customer_name', r.customer_name, 'customer_phone', r.customer_phone, 'created_at', r.created_at)
+        ORDER BY r.created_at DESC, r.id DESC) FROM recent_ord r),
+      '[]'::jsonb
+    ),
+    'low_stock_products', COALESCE(
+      (SELECT jsonb_agg(jsonb_build_object('id', ls.id, 'stock', ls.stock, 'title', ls.title, 'image', ls.image)
+        ORDER BY ls.stock ASC, ls.id ASC) FROM low_stock ls),
+      '[]'::jsonb
+    )
+  );
 $function$
 
 function | get_dead_stock_signals(p_days integer) | CREATE OR REPLACE FUNCTION public.get_dead_stock_signals(p_days integer DEFAULT 90)
@@ -1376,6 +1624,25 @@ BEGIN
     AND (c.v_available <= 0 OR (c.v_available / c.v_velocity) < p_target_days)
   ORDER BY c.sup_name ASC NULLS LAST, (c.v_sales_count >= p_min_sales) DESC, c.v_available ASC;
 END;
+$function$
+
+function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | CREATE OR REPLACE FUNCTION public.get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  SELECT jsonb_build_object(
+    'order_count', COUNT(*)::bigint,
+    'revenue_total', COALESCE(
+      SUM(o.subtotal_azn - COALESCE(o.discount_azn, 0))
+        FILTER (WHERE o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)),
+      0
+    )::numeric(14, 2)
+  )
+  FROM public.orders o
+  WHERE o.created_at >= p_from
+    AND o.created_at <= p_to;
 $function$
 
 function | handle_new_user() | CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -2205,6 +2472,48 @@ BEGIN
 END;
 $function$
 
+function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_res public.reservations%ROWTYPE;
+  v_new_paid numeric(10,2);
+BEGIN
+  IF p_actor_id IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 THEN
+    RAISE EXCEPTION 'Payment amount must be greater than zero' USING ERRCODE = 'ST018';
+  END IF;
+
+  SELECT r.* INTO v_res FROM public.reservations AS r WHERE r.id = p_reservation_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Reservation not found: %', p_reservation_id USING ERRCODE = 'ST016';
+  END IF;
+  IF v_res.status <> 'active' OR (v_res.expires_at IS NOT NULL AND v_res.expires_at <= now()) THEN
+    RAISE EXCEPTION 'Cannot record payment for reservation in % status',
+      CASE WHEN v_res.status = 'active' THEN 'expired' ELSE v_res.status END
+      USING ERRCODE = 'ST017';
+  END IF;
+
+  v_new_paid := v_res.paid_amount + p_amount;
+  IF v_new_paid > v_res.agreed_price THEN
+    RAISE EXCEPTION 'Payment amount of % AZN exceeds remaining balance of % AZN',
+      p_amount, (v_res.agreed_price - v_res.paid_amount) USING ERRCODE = 'ST019';
+  END IF;
+
+  UPDATE public.reservations AS r
+  SET paid_amount = v_new_paid, updated_at = now()
+  WHERE r.id = p_reservation_id
+  RETURNING * INTO v_res;
+
+  RETURN to_jsonb(v_res);
+END;
+$function$
+
 function | refuse_users_truncate() | CREATE OR REPLACE FUNCTION public.refuse_users_truncate()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -2385,6 +2694,164 @@ BEGIN
   status := v_status::text;
   RETURN NEXT;
   RETURN;
+END;
+$function$
+
+function | set_order_status(p_order uuid, p_status public.order_status, p_actor uuid) | CREATE OR REPLACE FUNCTION public.set_order_status(p_order uuid, p_status public.order_status, p_actor uuid)
+ RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_old_status      public.order_status;
+  v_delivery_fee    numeric(10,2);
+  v_total           numeric(10,2);
+  v_allowed         boolean := false;
+  v_restocked_count integer := 0;
+  v_note            text;
+  v_rec             record;
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required for order status change'
+      USING ERRCODE = 'ST054';
+  END IF;
+
+  -- Lock the order row to serialize concurrent status changes and restocks.
+  SELECT o.status, o.delivery_fee_azn, o.total_azn
+  INTO v_old_status, v_delivery_fee, v_total
+  FROM public.orders AS o
+  WHERE o.id = p_order
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order
+      USING ERRCODE = 'ST050';
+  END IF;
+
+  -- Enforce the order status state machine.
+  v_allowed := CASE v_old_status
+    WHEN 'pending'::public.order_status THEN
+      p_status IN ('phone_verified'::public.order_status, 'cancelled'::public.order_status)
+    WHEN 'phone_verified'::public.order_status THEN
+      p_status IN ('courier_assigned'::public.order_status, 'cancelled'::public.order_status)
+    WHEN 'courier_assigned'::public.order_status THEN
+      p_status IN ('shipped'::public.order_status, 'cancelled'::public.order_status)
+    WHEN 'shipped'::public.order_status THEN
+      p_status IN ('delivered'::public.order_status, 'refused_at_delivery'::public.order_status)
+    ELSE false
+  END;
+
+  IF NOT v_allowed THEN
+    RAISE EXCEPTION 'Invalid order status transition from % to %', v_old_status, p_status
+      USING ERRCODE = 'ST052';
+  END IF;
+
+  IF p_status IN (
+    'courier_assigned'::public.order_status,
+    'shipped'::public.order_status,
+    'delivered'::public.order_status
+  ) AND v_delivery_fee IS NULL THEN
+    RAISE EXCEPTION 'Delivery fee must be set before moving order to %', p_status
+      USING ERRCODE = 'ST053';
+  END IF;
+
+  UPDATE public.orders AS o
+  SET status = p_status
+  WHERE o.id = p_order
+  RETURNING o.delivery_fee_azn, o.total_azn
+  INTO v_delivery_fee, v_total;
+
+  INSERT INTO public.order_status_history (
+    order_id,
+    old_status,
+    new_status,
+    changed_by
+  ) VALUES (
+    p_order,
+    v_old_status::text,
+    p_status::text,
+    p_actor
+  );
+
+  -- Restock tracked variants once on cancellation or refusal at delivery.
+  IF p_status IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status) THEN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM public.stock_movements AS sm
+      WHERE sm.reference_type = 'order'
+        AND sm.reference_id = p_order::text
+        AND sm.reason = 'customer_return'::public.stock_movement_reason
+    ) THEN
+      v_note := CASE
+        WHEN p_status = 'cancelled'::public.order_status THEN 'Order cancelled'
+        ELSE 'Refused at delivery'
+      END;
+
+      FOR v_rec IN
+        WITH resolved_lines AS (
+          SELECT
+            COALESCE(
+              oi.variant_id,
+              (
+                SELECT pv0.id
+                FROM public.product_variants AS pv0
+                WHERE pv0.product_id = oi.product_id
+                  AND pv0.is_default = true
+                LIMIT 1
+              )
+            ) AS resolved_variant_id,
+            oi.quantity
+          FROM public.order_items AS oi
+          WHERE oi.order_id = p_order
+        ),
+        aggregated AS (
+          SELECT
+            rl.resolved_variant_id AS variant_id,
+            SUM(rl.quantity)::numeric(12,3) AS restock_qty
+          FROM resolved_lines AS rl
+          WHERE rl.resolved_variant_id IS NOT NULL
+          GROUP BY rl.resolved_variant_id
+        )
+        SELECT agg.variant_id, agg.restock_qty, pv.track_stock
+        FROM aggregated AS agg
+        JOIN public.product_variants AS pv ON pv.id = agg.variant_id
+        ORDER BY pv.id ASC
+        FOR UPDATE OF pv
+      LOOP
+        -- Skip non-tracked variants so trg_apply_stock_movement does not raise ST030.
+        IF v_rec.track_stock AND v_rec.restock_qty > 0 THEN
+          INSERT INTO public.stock_movements (
+            variant_id,
+            quantity_delta,
+            reason,
+            reference_type,
+            reference_id,
+            actor_id,
+            note
+          ) VALUES (
+            v_rec.variant_id,
+            v_rec.restock_qty,
+            'customer_return'::public.stock_movement_reason,
+            'order',
+            p_order::text,
+            p_actor,
+            v_note
+          );
+
+          PERFORM public.recompute_variant_cost(v_rec.variant_id, now());
+          v_restocked_count := v_restocked_count + 1;
+        END IF;
+      END LOOP;
+    END IF;
+  END IF;
+
+  old_status := v_old_status::text;
+  new_status := p_status::text;
+  delivery_fee_azn := v_delivery_fee;
+  total_azn := v_total;
+  restocked_count := v_restocked_count;
+  RETURN NEXT;
 END;
 $function$
 
@@ -2740,6 +3207,45 @@ begin
 end;
 $function$
 
+function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_res public.reservations%ROWTYPE;
+BEGIN
+  IF p_actor_id IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_agreed_price IS NULL OR p_agreed_price < 0 THEN
+    RAISE EXCEPTION 'Agreed price must be non-negative' USING ERRCODE = 'ST018';
+  END IF;
+
+  SELECT r.* INTO v_res FROM public.reservations AS r WHERE r.id = p_reservation_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Reservation not found: %', p_reservation_id USING ERRCODE = 'ST016';
+  END IF;
+  IF v_res.status <> 'active' OR (v_res.expires_at IS NOT NULL AND v_res.expires_at <= now()) THEN
+    RAISE EXCEPTION 'Cannot update price for reservation in % status',
+      CASE WHEN v_res.status = 'active' THEN 'expired' ELSE v_res.status END
+      USING ERRCODE = 'ST017';
+  END IF;
+  IF p_agreed_price < v_res.paid_amount THEN
+    RAISE EXCEPTION 'New agreed price (%) cannot be lower than amount already paid (%)',
+      p_agreed_price, v_res.paid_amount USING ERRCODE = 'ST019';
+  END IF;
+
+  UPDATE public.reservations AS r
+  SET agreed_price = p_agreed_price, updated_at = now()
+  WHERE r.id = p_reservation_id
+  RETURNING * INTO v_res;
+
+  RETURN to_jsonb(v_res);
+END;
+$function$
+
 function | verify_stock_integrity() | CREATE OR REPLACE FUNCTION public.verify_stock_integrity()
  RETURNS TABLE(variant_id uuid, sku text, check_name text, expected_value numeric, actual_value numeric, diff numeric, details text)
  LANGUAGE plpgsql
@@ -2905,6 +3411,7 @@ grant column | users.full_name | authenticated:UPDATE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -2912,10 +3419,12 @@ grant function | ensure_an_admin_remains() | anon:EXECUTE, authenticated:EXECUTE
 grant function | find_auth_user_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | fn_update_search_text() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric) | postgres:EXECUTE, service_role:EXECUTE
+grant function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_dead_stock_signals(p_days integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_low_stock_signals(p_search text, p_status text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | postgres:EXECUTE, service_role:EXECUTE
+grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | handle_new_user() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
@@ -2926,10 +3435,12 @@ grant function | post_pending_counter_sale(p_id uuid, p_session_user uuid) | pos
 grant function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
+grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE
+grant function | set_order_status(p_order uuid, p_status public.order_status, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE
@@ -2945,6 +3456,7 @@ grant function | trg_guard_variant_on_hand_update() | anon:EXECUTE, authenticate
 grant function | trg_guard_variant_uom_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_product_search_vector() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | verify_stock_integrity() | postgres:EXECUTE, service_role:EXECUTE
 grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant relation | admin_inbox_seen | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
