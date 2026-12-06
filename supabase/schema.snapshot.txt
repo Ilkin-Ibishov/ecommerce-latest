@@ -808,6 +808,7 @@ DECLARE
   v_new_ov_id uuid;
   v_opt_val_map jsonb := '{}'::jsonb;
 BEGIN
+  PERFORM public.assert_row_in_store('products', p_product_id);
   SELECT * INTO v_src
   FROM public.products
   WHERE id = p_product_id;
@@ -960,6 +961,7 @@ DECLARE
   v_expected_count integer;
   v_matched_count integer;
 BEGIN
+  PERFORM public.assert_rows_in_store('brand_entries', p_ids);
   IF p_ids IS NULL OR array_length(p_ids, 1) IS NULL THEN
     RAISE EXCEPTION 'Brand ID list must not be empty' USING ERRCODE = 'ST018';
   END IF;
@@ -997,6 +999,7 @@ DECLARE
   v_id uuid;
   v_store_id uuid;
 BEGIN
+  PERFORM public.assert_row_in_store('bundles', p_bundle_id);
   IF p_bundle_id IS NULL THEN
     INSERT INTO public.bundles (name, bundle_price, is_active, created_by)
     VALUES (p_name, p_bundle_price, COALESCE(p_is_active, true), p_actor_id)
@@ -1035,6 +1038,8 @@ DECLARE
   v_id uuid;
   v_store_id uuid;
 BEGIN
+  PERFORM public.assert_row_in_store('categories', p_category_id);
+  PERFORM public.assert_row_in_store('categories', p_parent_id);
   IF p_category_id IS NOT NULL AND p_parent_id = p_category_id THEN
     RAISE EXCEPTION 'Category cannot be its own parent' USING ERRCODE = 'ST018';
   END IF;
@@ -1088,6 +1093,7 @@ DECLARE
   v_cost_price numeric;
   v_opening_qty numeric;
 BEGIN
+  PERFORM public.assert_row_in_store('products', p_product_id);
   v_sku := CASE WHEN jsonb_typeof(p_payload->'sku') = 'string' THEN p_payload->>'sku' ELSE NULL END;
   v_slug := p_payload->>'slug';
   v_price := (p_payload->>'price')::numeric;
@@ -1234,6 +1240,45 @@ BEGIN
 
   RETURN v_id;
 END;
+$function$
+
+function | assert_row_in_store(p_table text, p_id uuid) | CREATE OR REPLACE FUNCTION public.assert_row_in_store(p_table text, p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v_store uuid;
+begin
+  if p_id is null or (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') is distinct from 'store_api' then
+    return;
+  end if;
+  execute format('select store_id from public.%I where id = $1', p_table) into v_store using p_id;
+  if v_store is not null and v_store is distinct from public.current_store_id() then
+    raise exception 'row belongs to another store' using errcode = '42501';
+  end if;
+end;
+$function$
+
+function | assert_rows_in_store(p_table text, p_ids uuid[]) | CREATE OR REPLACE FUNCTION public.assert_rows_in_store(p_table text, p_ids uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+declare
+  v_foreign boolean;
+begin
+  if p_ids is null or (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') is distinct from 'store_api' then
+    return;
+  end if;
+  execute format('select exists (select 1 from public.%I where id = any($1) and store_id is distinct from $2)', p_table)
+    into v_foreign using p_ids, public.current_store_id();
+  if v_foreign then
+    raise exception 'row belongs to another store' using errcode = '42501';
+  end if;
+end;
 $function$
 
 function | chk_counter_sale_payments_sum() | CREATE OR REPLACE FUNCTION public.chk_counter_sale_payments_sum()
@@ -1918,7 +1963,6 @@ $function$
 function | get_dead_stock_signals(p_days integer) | CREATE OR REPLACE FUNCTION public.get_dead_stock_signals(p_days integer DEFAULT 90)
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, on_hand numeric, days_since_last_sale integer, days_since_first_receipt integer, unit_cost numeric, capital_tied_up numeric)
  LANGUAGE plpgsql
- SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -2000,7 +2044,6 @@ $function$
 function | get_low_stock_signals(p_search text, p_status text) | CREATE OR REPLACE FUNCTION public.get_low_stock_signals(p_search text DEFAULT NULL::text, p_status text DEFAULT NULL::text)
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, on_hand numeric, reserved_quantity numeric, available_quantity numeric, threshold numeric, status text)
  LANGUAGE plpgsql
- SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
@@ -2066,7 +2109,6 @@ $function$
 function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | CREATE OR REPLACE FUNCTION public.get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid DEFAULT NULL::uuid)
  RETURNS TABLE(variant_id uuid, sku text, product_id uuid, product_title text, category_id uuid, category_name text, revenue numeric, cogs numeric, gross_margin numeric, margin_percent numeric, units_sold numeric, unpriced_units_out numeric)
  LANGUAGE plpgsql
- SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -2230,7 +2272,6 @@ $function$
 function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | CREATE OR REPLACE FUNCTION public.get_reorder_suggestions(p_window_days integer DEFAULT 28, p_target_days integer DEFAULT 60, p_min_sales integer DEFAULT 3)
  RETURNS TABLE(variant_id uuid, product_id uuid, product_title text, variant_sku text, barcode text, unit_of_measure text, supplier_id uuid, supplier_name text, supplier_contact text, on_hand numeric, reserved_quantity numeric, available_quantity numeric, units_sold_window numeric, sales_count integer, velocity numeric, days_of_cover numeric, suggested_qty numeric, has_enough_data boolean)
  LANGUAGE plpgsql
- SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -4079,6 +4120,31 @@ BEGIN
 END;
 $function$
 
+function | trg_guard_store_api_write() | CREATE OR REPLACE FUNCTION public.trg_guard_store_api_write()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare
+  v_store uuid;
+begin
+  if (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') is distinct from 'store_api' then
+    if tg_op = 'DELETE' then return old; end if;
+    return new;
+  end if;
+  if tg_op = 'DELETE' then
+    v_store := old.store_id;
+  else
+    v_store := new.store_id;
+  end if;
+  if v_store is distinct from public.current_store_id() then
+    raise exception 'store_api write outside its store' using errcode = '42501';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$
+
 function | trg_guard_store_id_immutable() | CREATE OR REPLACE FUNCTION public.trg_guard_store_id_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4243,7 +4309,6 @@ $function$
 function | verify_stock_integrity() | CREATE OR REPLACE FUNCTION public.verify_stock_integrity()
  RETURNS TABLE(variant_id uuid, sku text, check_name text, expected_value numeric, actual_value numeric, diff numeric, details text)
  LANGUAGE plpgsql
- SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 BEGIN
@@ -4404,32 +4469,34 @@ $function$
 
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
-grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE
-grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE
-grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb) | postgres:EXECUTE, service_role:EXECUTE
-grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
+grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | assert_row_in_store(p_table text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
-grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | ensure_an_admin_remains() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | find_auth_user_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
-grant function | find_auth_user_id_by_email(p_email text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | find_auth_user_id_by_email(p_email text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | find_auth_user_id_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | fn_update_search_text() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric) | postgres:EXECUTE, service_role:EXECUTE
-grant function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | postgres:EXECUTE, service_role:EXECUTE
-grant function | get_dead_stock_signals(p_days integer) | postgres:EXECUTE, service_role:EXECUTE
-grant function | get_low_stock_signals(p_search text, p_status text) | postgres:EXECUTE, service_role:EXECUTE
-grant function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | postgres:EXECUTE, service_role:EXECUTE
-grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
+grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | get_dead_stock_signals(p_days integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | get_low_stock_signals(p_search text, p_status text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | get_margin_report(p_start_date timestamp with time zone, p_end_date timestamp with time zone, p_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | get_reorder_suggestions(p_window_days integer, p_target_days integer, p_min_sales integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | handle_new_user() | postgres:EXECUTE, service_role:EXECUTE
 grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -4438,23 +4505,23 @@ grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:E
 grant function | jwt_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | post_pending_counter_sale(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | post_pending_counter_sale(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE
-grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
-grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
-grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE
-grant function | set_order_status(p_order uuid, p_status public.order_status, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_order_status(p_order uuid, p_status public.order_status, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, service_role:EXECUTE
@@ -4463,6 +4530,7 @@ grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_rol
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_staff_price_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_stocktake_lines_track_stock() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_guard_store_api_write() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_store_id_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_track_stock_change() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_variant_on_hand_insert() | postgres:EXECUTE, service_role:EXECUTE
@@ -4470,9 +4538,9 @@ grant function | trg_guard_variant_on_hand_update() | anon:EXECUTE, authenticate
 grant function | trg_guard_variant_uom_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_product_search_vector() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | verify_stock_integrity() | postgres:EXECUTE, service_role:EXECUTE
-grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | verify_stock_integrity() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant relation | admin_inbox_seen | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | audit_log | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | banners | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -5092,94 +5160,147 @@ table | variant_option_values | rls=true forced=false replica=d
 table | wishlists | rls=true forced=false replica=d
 trigger | auth.users.trg_new_user | CREATE TRIGGER trg_new_user AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user() enabled=O
 trigger | public.admin_inbox_seen.trg_admin_inbox_seen_guard_store_id | CREATE TRIGGER trg_admin_inbox_seen_guard_store_id BEFORE UPDATE ON public.admin_inbox_seen FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.admin_inbox_seen.trg_admin_inbox_seen_store_api_guard | CREATE TRIGGER trg_admin_inbox_seen_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.admin_inbox_seen FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.audit_log.trg_audit_log_guard_store_id | CREATE TRIGGER trg_audit_log_guard_store_id BEFORE UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.audit_log.trg_audit_log_store_api_guard | CREATE TRIGGER trg_audit_log_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.banners.trg_banners_guard_store_id | CREATE TRIGGER trg_banners_guard_store_id BEFORE UPDATE ON public.banners FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.banners.trg_banners_store_api_guard | CREATE TRIGGER trg_banners_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.banners FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.banners.trg_banners_updated_at | CREATE TRIGGER trg_banners_updated_at BEFORE UPDATE ON public.banners FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.brand_entries.trg_brand_entries_guard_store_id | CREATE TRIGGER trg_brand_entries_guard_store_id BEFORE UPDATE ON public.brand_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.brand_entries.trg_brand_entries_store_api_guard | CREATE TRIGGER trg_brand_entries_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.brand_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.brand_entries.trg_brand_entries_updated_at | CREATE TRIGGER trg_brand_entries_updated_at BEFORE UPDATE ON public.brand_entries FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.bundle_lines.trg_bundle_lines_guard_store_id | CREATE TRIGGER trg_bundle_lines_guard_store_id BEFORE UPDATE ON public.bundle_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.bundle_lines.trg_bundle_lines_store_api_guard | CREATE TRIGGER trg_bundle_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.bundle_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.bundles.trg_bundles_guard_store_id | CREATE TRIGGER trg_bundles_guard_store_id BEFORE UPDATE ON public.bundles FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.bundles.trg_bundles_store_api_guard | CREATE TRIGGER trg_bundles_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.bundles FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.cart_items.trg_cart_items_guard_store_id | CREATE TRIGGER trg_cart_items_guard_store_id BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.cart_items.trg_cart_items_store_api_guard | CREATE TRIGGER trg_cart_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.cart_items.trg_cart_updated_at | CREATE TRIGGER trg_cart_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.categories.trg_categories_guard_store_id | CREATE TRIGGER trg_categories_guard_store_id BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.categories.trg_categories_store_api_guard | CREATE TRIGGER trg_categories_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.category_translations.trg_category_translations_guard_store_id | CREATE TRIGGER trg_category_translations_guard_store_id BEFORE UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.category_translations.trg_category_translations_store_api_guard | CREATE TRIGGER trg_category_translations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.comments.trg_comments_guard_store_id | CREATE TRIGGER trg_comments_guard_store_id BEFORE UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.comments.trg_comments_store_api_guard | CREATE TRIGGER trg_comments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_lines.trg_counter_sale_lines_guard_store_id | CREATE TRIGGER trg_counter_sale_lines_guard_store_id BEFORE UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_sale_lines.trg_counter_sale_lines_store_api_guard | CREATE TRIGGER trg_counter_sale_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_payments.counter_sale_payments_no_update_delete | CREATE TRIGGER counter_sale_payments_no_update_delete BEFORE DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_payments_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_guard_store_id | CREATE TRIGGER trg_counter_sale_payments_guard_store_id BEFORE UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_sale_payments.trg_counter_sale_payments_store_api_guard | CREATE TRIGGER trg_counter_sale_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_sum | CREATE CONSTRAINT TRIGGER trg_counter_sale_payments_sum AFTER INSERT OR DELETE OR UPDATE ON public.counter_sale_payments DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sale_payments_sum() enabled=O
 trigger | public.counter_sales.trg_counter_sales_guard_store_id | CREATE TRIGGER trg_counter_sales_guard_store_id BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sales.trg_counter_sales_has_payments | CREATE CONSTRAINT TRIGGER trg_counter_sales_has_payments AFTER INSERT OR UPDATE OF total_amount ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sales_has_payments() enabled=O
+trigger | public.counter_sales.trg_counter_sales_store_api_guard | CREATE TRIGGER trg_counter_sales_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.coupon_usages.trg_coupon_usages_guard_store_id | CREATE TRIGGER trg_coupon_usages_guard_store_id BEFORE UPDATE ON public.coupon_usages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.coupon_usages.trg_coupon_usages_store_api_guard | CREATE TRIGGER trg_coupon_usages_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.coupon_usages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.coupons.trg_coupons_guard_store_id | CREATE TRIGGER trg_coupons_guard_store_id BEFORE UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.coupons.trg_coupons_store_api_guard | CREATE TRIGGER trg_coupons_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.goods_receipt_costs.trg_goods_receipt_costs_guard_store_id | CREATE TRIGGER trg_goods_receipt_costs_guard_store_id BEFORE UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.goods_receipt_costs.trg_goods_receipt_costs_store_api_guard | CREATE TRIGGER trg_goods_receipt_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.goods_receipt_line_costs.goods_receipt_line_costs_guard_draft | CREATE TRIGGER goods_receipt_line_costs_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
 trigger | public.goods_receipt_line_costs.trg_goods_receipt_line_costs_guard_store_id | CREATE TRIGGER trg_goods_receipt_line_costs_guard_store_id BEFORE UPDATE ON public.goods_receipt_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.goods_receipt_line_costs.trg_goods_receipt_line_costs_store_api_guard | CREATE TRIGGER trg_goods_receipt_line_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.goods_receipt_lines.goods_receipt_lines_guard_draft | CREATE TRIGGER goods_receipt_lines_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
 trigger | public.goods_receipt_lines.trg_goods_receipt_lines_guard_store_id | CREATE TRIGGER trg_goods_receipt_lines_guard_store_id BEFORE UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.goods_receipt_lines.trg_goods_receipt_lines_store_api_guard | CREATE TRIGGER trg_goods_receipt_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.goods_receipts.goods_receipts_guard_non_draft_delete | CREATE TRIGGER goods_receipts_guard_non_draft_delete BEFORE DELETE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
 trigger | public.goods_receipts.trg_goods_receipts_guard_store_id | CREATE TRIGGER trg_goods_receipts_guard_store_id BEFORE UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.goods_receipts.trg_goods_receipts_store_api_guard | CREATE TRIGGER trg_goods_receipts_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER trg_notifications_guard_store_id BEFORE UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.notifications.trg_notifications_store_api_guard | CREATE TRIGGER trg_notifications_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_admin_notes.trg_order_admin_notes_store_api_guard | CREATE TRIGGER trg_order_admin_notes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_items.trg_order_items_store_api_guard | CREATE TRIGGER trg_order_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_status_history.trg_order_status_history_guard_store_id | CREATE TRIGGER trg_order_status_history_guard_store_id BEFORE UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_status_history.trg_order_status_history_store_api_guard | CREATE TRIGGER trg_order_status_history_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.orders.trg_orders_store_api_guard | CREATE TRIGGER trg_orders_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_updated_at | CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.otp_requests.trg_otp_requests_guard_store_id | CREATE TRIGGER trg_otp_requests_guard_store_id BEFORE UPDATE ON public.otp_requests FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.otp_requests.trg_otp_requests_store_api_guard | CREATE TRIGGER trg_otp_requests_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.otp_requests FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.page_translations.trg_page_translations_guard_store_id | CREATE TRIGGER trg_page_translations_guard_store_id BEFORE UPDATE ON public.page_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.page_translations.trg_page_translations_store_api_guard | CREATE TRIGGER trg_page_translations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.page_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.page_translations.trg_page_translations_updated_at | CREATE TRIGGER trg_page_translations_updated_at BEFORE UPDATE ON public.page_translations FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.pages.trg_pages_guard_store_id | CREATE TRIGGER trg_pages_guard_store_id BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.pages.trg_pages_store_api_guard | CREATE TRIGGER trg_pages_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.pages.trg_pages_updated_at | CREATE TRIGGER trg_pages_updated_at BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.payment_methods.trg_payment_methods_guard_store_id | CREATE TRIGGER trg_payment_methods_guard_store_id BEFORE UPDATE ON public.payment_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.payment_methods.trg_payment_methods_store_api_guard | CREATE TRIGGER trg_payment_methods_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.payment_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_categories.trg_product_categories_guard_store_id | CREATE TRIGGER trg_product_categories_guard_store_id BEFORE UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_categories.trg_product_categories_store_api_guard | CREATE TRIGGER trg_product_categories_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_images.trg_product_images_guard_store_id | CREATE TRIGGER trg_product_images_guard_store_id BEFORE UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_images.trg_product_images_store_api_guard | CREATE TRIGGER trg_product_images_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_option_types.trg_product_option_types_guard_store_id | CREATE TRIGGER trg_product_option_types_guard_store_id BEFORE UPDATE ON public.product_option_types FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_option_types.trg_product_option_types_store_api_guard | CREATE TRIGGER trg_product_option_types_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_option_types FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_option_values.trg_product_option_values_guard_store_id | CREATE TRIGGER trg_product_option_values_guard_store_id BEFORE UPDATE ON public.product_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_option_values.trg_product_option_values_store_api_guard | CREATE TRIGGER trg_product_option_values_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_specs.trg_product_specs_guard_store_id | CREATE TRIGGER trg_product_specs_guard_store_id BEFORE UPDATE ON public.product_specs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_specs.trg_product_specs_store_api_guard | CREATE TRIGGER trg_product_specs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_specs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_translations.trg_product_search_vector | CREATE TRIGGER trg_product_search_vector AFTER INSERT OR UPDATE ON public.product_translations FOR EACH ROW EXECUTE FUNCTION public.update_product_search_vector() enabled=O
 trigger | public.product_translations.trg_product_translations_guard_store_id | CREATE TRIGGER trg_product_translations_guard_store_id BEFORE UPDATE ON public.product_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_translations.trg_product_translations_search_text | CREATE TRIGGER trg_product_translations_search_text AFTER INSERT OR UPDATE OF title ON public.product_translations FOR EACH ROW WHEN ((new.lang_code = 'az'::text)) EXECUTE FUNCTION public.fn_update_search_text() enabled=O
+trigger | public.product_translations.trg_product_translations_store_api_guard | CREATE TRIGGER trg_product_translations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand | CREATE TRIGGER product_variants_guard_on_hand BEFORE UPDATE OF on_hand ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_update() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand_insert | CREATE TRIGGER product_variants_guard_on_hand_insert BEFORE INSERT ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_insert() enabled=O
 trigger | public.product_variants.product_variants_guard_price | CREATE TRIGGER product_variants_guard_price BEFORE UPDATE OF price ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_staff_price_update() enabled=O
 trigger | public.product_variants.product_variants_guard_uom | CREATE TRIGGER product_variants_guard_uom BEFORE UPDATE OF unit_of_measure ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_uom_immutable() enabled=O
 trigger | public.product_variants.trg_guard_variant_track_stock | CREATE TRIGGER trg_guard_variant_track_stock BEFORE UPDATE OF track_stock ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_track_stock_change() enabled=O
 trigger | public.product_variants.trg_product_variants_guard_store_id | CREATE TRIGGER trg_product_variants_guard_store_id BEFORE UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.product_variants.trg_product_variants_store_api_guard | CREATE TRIGGER trg_product_variants_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.products.trg_products_guard_store_id | CREATE TRIGGER trg_products_guard_store_id BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products_search_text AFTER INSERT OR UPDATE OF slug, brand ON public.products FOR EACH ROW EXECUTE FUNCTION public.fn_update_search_text() enabled=O
+trigger | public.products.trg_products_store_api_guard | CREATE TRIGGER trg_products_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.products.trg_products_updated_at | CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.reservations.trg_reservations_guard_store_id | CREATE TRIGGER trg_reservations_guard_store_id BEFORE UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.reservations.trg_reservations_store_api_guard | CREATE TRIGGER trg_reservations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.site_settings.trg_site_settings_guard_store_id | CREATE TRIGGER trg_site_settings_guard_store_id BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.site_settings.trg_site_settings_store_api_guard | CREATE TRIGGER trg_site_settings_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.site_settings.trg_site_settings_updated_at | CREATE TRIGGER trg_site_settings_updated_at BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.size_guides.trg_size_guides_guard_store_id | CREATE TRIGGER trg_size_guides_guard_store_id BEFORE UPDATE ON public.size_guides FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.size_guides.trg_size_guides_store_api_guard | CREATE TRIGGER trg_size_guides_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.size_guides FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stock_movement_costs.trg_stock_movement_costs_guard_store_id | CREATE TRIGGER trg_stock_movement_costs_guard_store_id BEFORE UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stock_movement_costs.trg_stock_movement_costs_store_api_guard | CREATE TRIGGER trg_stock_movement_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stock_movements.stock_movements_before_insert | CREATE TRIGGER stock_movements_before_insert BEFORE INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_apply_stock_movement() enabled=O
 trigger | public.stock_movements.stock_movements_no_update_delete | CREATE TRIGGER stock_movements_no_update_delete BEFORE DELETE OR UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_stock_movements_immutable() enabled=O
 trigger | public.stock_movements.trg_stock_movements_guard_store_id | CREATE TRIGGER trg_stock_movements_guard_store_id BEFORE UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stock_movements.trg_stock_movements_store_api_guard | CREATE TRIGGER trg_stock_movements_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stocktake_line_snapshots.trg_stocktake_line_snapshots_guard_store_id | CREATE TRIGGER trg_stocktake_line_snapshots_guard_store_id BEFORE UPDATE ON public.stocktake_line_snapshots FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktake_line_snapshots.trg_stocktake_line_snapshots_store_api_guard | CREATE TRIGGER trg_stocktake_line_snapshots_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_line_snapshots FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stocktake_lines.stocktake_lines_guard_draft | CREATE TRIGGER stocktake_lines_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
 trigger | public.stocktake_lines.trg_guard_stocktake_lines_track_stock | CREATE TRIGGER trg_guard_stocktake_lines_track_stock BEFORE INSERT ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_stocktake_lines_track_stock() enabled=O
 trigger | public.stocktake_lines.trg_stocktake_lines_capture_snapshot | CREATE TRIGGER trg_stocktake_lines_capture_snapshot AFTER INSERT ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_capture_stocktake_line_snapshot() enabled=O
 trigger | public.stocktake_lines.trg_stocktake_lines_guard_store_id | CREATE TRIGGER trg_stocktake_lines_guard_store_id BEFORE UPDATE ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktake_lines.trg_stocktake_lines_store_api_guard | CREATE TRIGGER trg_stocktake_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stocktake_opening_costs.trg_stocktake_opening_costs_guard_store_id | CREATE TRIGGER trg_stocktake_opening_costs_guard_store_id BEFORE UPDATE ON public.stocktake_opening_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktake_opening_costs.trg_stocktake_opening_costs_store_api_guard | CREATE TRIGGER trg_stocktake_opening_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_opening_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stocktake_resolutions.trg_stocktake_resolutions_guard_store_id | CREATE TRIGGER trg_stocktake_resolutions_guard_store_id BEFORE UPDATE ON public.stocktake_resolutions FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktake_resolutions.trg_stocktake_resolutions_store_api_guard | CREATE TRIGGER trg_stocktake_resolutions_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_resolutions FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stocktakes.stocktakes_guard_non_draft_delete | CREATE TRIGGER stocktakes_guard_non_draft_delete BEFORE DELETE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
 trigger | public.stocktakes.trg_stocktakes_guard_store_id | CREATE TRIGGER trg_stocktakes_guard_store_id BEFORE UPDATE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.stocktakes.trg_stocktakes_store_api_guard | CREATE TRIGGER trg_stocktakes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_counters.trg_store_counters_guard_store_id | CREATE TRIGGER trg_store_counters_guard_store_id BEFORE UPDATE ON public.store_counters FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_domains.trg_store_domains_guard_store_id | CREATE TRIGGER trg_store_domains_guard_store_id BEFORE UPDATE ON public.store_domains FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_settings.trg_store_settings_guard_store_id | CREATE TRIGGER trg_store_settings_guard_store_id BEFORE UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_settings.trg_store_settings_store_api_guard | CREATE TRIGGER trg_store_settings_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_signups.trg_store_signups_guard_store_id | CREATE TRIGGER trg_store_signups_guard_store_id BEFORE UPDATE ON public.store_signups FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.suppliers.trg_suppliers_guard_store_id | CREATE TRIGGER trg_suppliers_guard_store_id BEFORE UPDATE ON public.suppliers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.suppliers.trg_suppliers_store_api_guard | CREATE TRIGGER trg_suppliers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.suppliers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.users.trg_users_guard_store_id | CREATE TRIGGER trg_users_guard_store_id BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.users.trg_users_keep_one_admin | CREATE TRIGGER trg_users_keep_one_admin AFTER DELETE OR UPDATE OF role ON public.users FOR EACH ROW WHEN ((old.role = 'admin'::text)) EXECUTE FUNCTION public.ensure_an_admin_remains() enabled=O
 trigger | public.users.trg_users_refuse_truncate | CREATE TRIGGER trg_users_refuse_truncate BEFORE TRUNCATE ON public.users FOR EACH STATEMENT EXECUTE FUNCTION public.refuse_users_truncate() enabled=O
 trigger | public.users.trg_users_role_immutable | CREATE TRIGGER trg_users_role_immutable BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.enforce_role_immutability() enabled=O
+trigger | public.users.trg_users_store_api_guard | CREATE TRIGGER trg_users_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.users.trg_users_updated_at | CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_guard_store_id | CREATE TRIGGER trg_variant_barcodes_guard_store_id BEFORE UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.variant_barcodes.trg_variant_barcodes_store_api_guard | CREATE TRIGGER trg_variant_barcodes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_costs.trg_variant_costs_guard_store_id | CREATE TRIGGER trg_variant_costs_guard_store_id BEFORE UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.variant_costs.trg_variant_costs_store_api_guard | CREATE TRIGGER trg_variant_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_option_values.trg_variant_option_values_guard_store_id | CREATE TRIGGER trg_variant_option_values_guard_store_id BEFORE UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.variant_option_values.trg_variant_option_values_store_api_guard | CREATE TRIGGER trg_variant_option_values_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.wishlists.trg_wishlists_guard_store_id | CREATE TRIGGER trg_wishlists_guard_store_id BEFORE UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.wishlists.trg_wishlists_store_api_guard | CREATE TRIGGER trg_wishlists_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 view | product_variant_availability | no options
  SELECT pv.id AS variant_id,
     pv.product_id,
