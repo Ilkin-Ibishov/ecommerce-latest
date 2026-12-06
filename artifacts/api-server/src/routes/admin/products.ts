@@ -405,9 +405,15 @@ const BulkFlagProductsSchema = z.object({
 router.patch("/admin/products/bulk-flag", requireAdmin, validate(BulkFlagProductsSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const { ids, field, value } = req.validatedBody as z.infer<typeof BulkFlagProductsSchema>;
+  const flagPatch: { is_featured?: boolean; is_on_sale?: boolean; is_deal_of_day?: boolean } =
+    field === "is_featured"
+      ? { is_featured: value }
+      : field === "is_on_sale"
+        ? { is_on_sale: value }
+        : { is_deal_of_day: value };
   const { data: updated, error } = await ctx.admin
     .from("products")
-    .update({ [field]: value })
+    .update(flagPatch)
     .in("id", ids)
     .select("id");
 
@@ -855,8 +861,10 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
   };
 
   const newSlug = `${src.slug}-copy-${Date.now()}`;
+  // products.sku is nullable in Postgres (remote_schema.sql:530), while generated database.types.ts lags until PR #59.
+  const dupSku = (src.sku ? `${src.sku}-COPY` : null) as unknown as string;
   const { data: newProduct, error } = await admin.from("products").insert({
-    sku: src.sku ? `${src.sku}-COPY` : null, slug: newSlug, price: src.price,
+    sku: dupSku, slug: newSlug, price: src.price,
     stock: 0, is_featured: false, is_on_sale: src.is_on_sale, is_deal_of_day: false,
     sort_order: src.sort_order, brand: src.brand, original_price: src.original_price,
   }).select("id").single();
