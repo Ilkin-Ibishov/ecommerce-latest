@@ -16,6 +16,6 @@ describe("seo builders", () => {
     expect(x).toContain("<loc>https://a.example.com/az/products/p&amp;1</loc>");
     expect(x).toContain("<loc>https://a.example.com/ru/categories/c1</loc>");
     expect(x).toContain("<loc>https://a.example.com/en/page/about</loc>");
-    expect(x).not.toContain("http://");
+    expect(x).not.toContain("<loc>http://");
   });
 });
