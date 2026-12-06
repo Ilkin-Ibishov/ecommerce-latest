@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { apiUrl } from "@/lib/api";
+import { resolveNavPages } from "@/lib/nav-pages";
 
 // ─── Navigation Pages Hook ───────────────────────────────────────────────────
 
@@ -30,11 +31,22 @@ function useHeaderPages(locale: string): NavPage[] {
   useEffect(() => {
     fetch(apiUrl(`/pages?locale=${locale}`))
       .then((r) => (r.ok ? r.json() : []))
-      .then((data: NavPage[]) => {
+      .then(async (data: NavPage[]) => {
         const headerPages = data
           .filter((p) => p.show_in_header)
           .sort((a, b) => a.sort_order - b.sort_order);
-        setPages(headerPages);
+        const needsFallback = headerPages.some((p) => !p.title?.trim());
+        let fallbackPages: NavPage[] = [];
+        if (needsFallback) {
+          const fallbackLocale = locale === "az" ? "en" : "az";
+          try {
+            const fbRes = await fetch(apiUrl(`/pages?locale=${fallbackLocale}`));
+            if (fbRes.ok) fallbackPages = await fbRes.json();
+          } catch {
+            // ignore fallback fetch failure
+          }
+        }
+        setPages(resolveNavPages(headerPages, fallbackPages));
       })
       .catch(() => setPages([]));
   }, [locale]);
