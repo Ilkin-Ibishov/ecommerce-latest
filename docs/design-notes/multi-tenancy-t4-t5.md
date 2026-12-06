@@ -1,0 +1,82 @@
+# Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane)
+
+Status: for review. Written 2026-12-06. Spec: `docs/tasks/shared-multi-tenancy.md` §6–7. Gap list: items 4.4, 4.7, 5.2, 5.3.
+These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate).
+
+## 1. Runtime branding (small, done in the same PR)
+The admin shell read `VITE_STORE_NAME` at build time, so every store would show one name. `site_settings.store_name`
+(az/ru/en) already exists and the storefront already uses it. New hook `useStoreName(locale)` reads the settings cache,
+then `/site-settings`, and falls back to "Store". `AdminLayout` uses it. Left for later: `api-server/lib/whatsapp.ts`
+still reads `VITE_STORE_NAME` for the OTP text. That is per-store WhatsApp (gap 4.3) and belongs to the messaging slice.
+
+## 2. SEO per host
+Facts read in code: `useDocumentHead` already sets canonical from `window.location.origin`, so canonical is per host.
+Titles use `getStoreName`. `public/robots.txt` is static (`Allow: /`, no sitemap). No sitemap exists for stores.
+The store is a client-rendered SPA, so crawlers that do not run JS (WhatsApp previews) see only `index.html`.
+
+Proposal, in order:
+1. **`GET /api/public/seo/robots` and `/api/public/seo/sitemap`**: take `Host` (or `X-Forwarded-Host`), resolve the
+   store through `store_domains` (as `store-by-host.ts`), return plain text or XML with that host's absolute URLs
+   (products, categories, CMS pages, az/ru/en). Unknown host or non-`active` store: robots `Disallow: /`, no sitemap.
+2. **`vercel.json`**: for store hosts rewrite `/robots.txt` and `/sitemap.xml` to the API URLs above (platform host keeps
+   its own landing files). The API base is hard-coded in the rewrite because Vercel cannot read env vars there.
+3. **Provisioning stores stay out of the index**: `StoreHostGate`'s "coming soon" page sets `noindex`.
+4. Out of scope: server-side rendering or prerendering for link previews. Trade-off: a small edge/API HTML shell for
+   product URLs would fix WhatsApp previews but is a separate task (`docs/tasks/seo-optimization.md`).
+Simplification considered: serve one sitemap from Vercel static files at build time. Rejected, it is per store and changes with catalog.
+
+## 3. Provisioning (activate a `store_signups` reservation)
+Input: store `provisioning` + `store_domains` + `store_signups(phone, owner_name)` from PR 88. Output: store `active`.
+`POST /api/platform/stores/:id/activate` (super admin only). Idempotent steps, each safe to run again, progress stored in a new
+`store_provisioning_steps(store_id, step, done_at, error)` table (service-role only, RLS on, store-scoped):
+1. `seed`: insert default `site_settings`, `store_settings`, `payment_methods` rows for the store with `ON CONFLICT DO NOTHING`
+   (defaults copied from one template; the first store is never used as a source of customer data).
+2. `owner`: create the Auth user (email `<digits>.<store_id>@phoneauth.internal`, depends on gap 2.4) and the `users` row with
+   `role='admin'` and `store_id`. Skip if present.
+3. `domain`: confirm the `store_domains` row is verified and resolves via `store-by-host`.
+4. `smoke`: call the store's own `/site-settings` and `/products` through its host; must return only that store's rows.
+5. `activate`: set `stores.status='active'`; later mirror status to the control plane (§4).
+**Gate:** the endpoint refuses (409) unless `MULTI_TENANT_ACTIVATION=1`, which stays off until the T2/T3 isolation matrices pass
+(spec §7). Until then only steps 1 and 3 can run, so the code and tests ship without exposing a second real store.
+
+## 4. Control plane off one-instance-per-store
+Not yet read line by line (Not verified). Known from the gap list: `lib/control-plane-supabase.ts`, `lib/platform/*`, `routes/platform/*`
+and `store-metrics.ts` use `STORE_ID` env, a per-instance URL and metrics ingest. Spec §6: it stays a separate DB and the source of
+truth for billing and status; changes are copied to `stores.status`; the store API holds no control-plane key.
+Plan: (a) inventory every `STORE_ID`/per-instance use in a short list, (b) make `stores.id` the key in the control plane,
+(c) a one-way status sync control plane → `stores.status`, (d) metrics computed from the shared DB per `store_id`.
+This part waits on T3 (`STORE_ID` env removal, gap 3.4) and gets its own note before code.
+
+## 4b. Custom domain per store (owner request 2026-12-06)
+Base: `store_domains(hostname unique lower, is_primary, verified_at)` already maps host to store; `store-by-host` only accepts rows with
+`verified_at`. Missing: proof of ownership, TLS, CORS and primary-host rules. Proposal:
+1. **Add** (`POST /api/admin/domain`, store admin; later behind plan limits): validate hostname (no platform domain, no IP, no
+   reserved), insert `store_domains` with `verified_at NULL` and new columns `verify_token`, `vercel_status`. Migration is small and
+   goes in the provisioning PR. Subdomains of the platform stay auto-verified (as PR 88 does).
+2. **Verify ownership**: owner creates `TXT _shop-verify.<hostname> = <verify_token>` plus a CNAME (subdomain) or A record (apex) to Vercel.
+   `POST /api/admin/domain/:id/verify` resolves TXT with `dns.resolveTxt` and sets `verified_at`. No background job: the owner presses
+   "check" (shops are few; a manual check is enough).
+3. **Vercel + SSL**: after TXT passes, API calls Vercel "add project domain" (`POST /v10/projects/{id}/domains`) with a token held only by
+   the API (`VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, new env, never in the store bundle) and then polls "get domain config" for `misconfigured`.
+   Vercel issues the certificate once DNS points at it. Status is shown in admin ("waiting for DNS", "active"). Removing a domain calls the delete endpoint.
+   Why TXT before Vercel: stops a stranger claiming someone else's domain on our Vercel project. Vercel plan domain limits: Not verified.
+4. **Primary host**: one `is_primary` per store (partial unique index). Canonical, sitemap and robots (§2) use the primary host; the other
+   verified hosts answer but their canonical points at the primary; optional later 308 redirect to primary.
+5. **CORS**: `isAllowedOrigin` gains a lookup of verified `store_domains` hostnames (https, no port). Cache per process 60 s keyed by hostname;
+   a DB read per preflight is fine at this scale but the short cache avoids one per request. `ALLOWED_ORIGINS` stays for platform hosts only.
+6. **Cookies/Auth**: sessions are per host (spec §4.1 says per-store accounts), so switching host logs a customer out. Accepted and stated in UI.
+Order: subdomains first (§2, §3), custom domain after (needs the Vercel token from Ilkin, and the `PLATFORM_DOMAIN` setup). Security: the
+verify token is random 128 bit; domain add is rate limited; a hostname can belong to one store only (existing unique index).
+
+## 5. PR order
+1. This PR: design note + runtime branding (`useStoreName`).
+2. Per-host robots/sitemap API + `vercel.json` rewrite + `noindex` on coming-soon (needs PR 88 merged for the `stores.status` rule only if used; it is independent).
+3. Provisioning steps 1 and 3 + the table + tests; gate flag.
+4. Custom domains (§4b) after subdomains work.
+5. Control plane inventory note. Owner decisions (payment provider, prices) stay open (spec §10).
+
+## 6. Blocked / Assumptions / Not verified
+- Blocked: none.
+- Assumptions: PR 88's `store_signups` shape is final; the design applies after it merges. Hosted DB gets migrations via SQL Editor.
+- Not verified: Vercel external rewrites forward the original host (`X-Forwarded-Host`); behavior of Auth with email-only users (spec §12);
+  Vercel domain API limits on the current plan and how DNS apex records are checked; control plane code beyond the file names above; template defaults for step 1 (to be read from `site_settings` migrations).

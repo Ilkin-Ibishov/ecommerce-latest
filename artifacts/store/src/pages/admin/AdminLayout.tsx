@@ -12,6 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
+import { useStoreName } from "@/lib/settings/use-store-name";
 import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 
 export const VALID_LOCALES = ["az", "ru", "en"] as const;
@@ -114,7 +115,7 @@ function AdminLayoutInner({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasSidebarOpenRef = useRef(false);
   const [inboxCount, setInboxCount] = useState<number>(0);
-  const storeName = import.meta.env.VITE_STORE_NAME ?? "Store";
+  const storeName = useStoreName(adminLocale);
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
 
