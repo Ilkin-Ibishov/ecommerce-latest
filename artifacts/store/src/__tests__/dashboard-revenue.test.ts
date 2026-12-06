@@ -108,19 +108,20 @@ afterEach(() => {
 });
 
 describe("SHL-005 & SHL-006: dashboard summary helpers and SQL RPC contract", () => {
-  it("fillDailyRevenueBuckets fills missing UTC days with 0 and formats DD/MM labels", () => {
-    const from = new Date("2026-12-01T00:00:00.000Z");
-    const to = new Date("2026-12-03T23:59:59.000Z");
+  it("fillDailyRevenueBuckets uses local calendar dates matching getDateRange (e.g. UTC+4 never shifts to previous month)", () => {
+    // 2026-12-01 00:00:00 local (e.g. 2026-11-30T20:00:00Z in Asia/Baku) through 2026-12-07 23:59:59 local = 7 buckets.
+    const from = new Date(2026, 11, 1, 0, 0, 0, 0);
+    const to = new Date(2026, 11, 7, 23, 59, 59, 0);
     const filled = fillDailyRevenueBuckets(from, to, [
       { date: "2026-12-01", revenue: 100 },
       { date: "2026-12-03", revenue: 45.5 },
     ]);
 
-    expect(filled).toEqual([
-      { date: "01/12", revenue: 100 },
-      { date: "02/12", revenue: 0 },
-      { date: "03/12", revenue: 45.5 },
-    ]);
+    expect(filled).toHaveLength(7);
+    expect(filled[0]).toEqual({ date: "01/12", revenue: 100 });
+    expect(filled[1]).toEqual({ date: "02/12", revenue: 0 });
+    expect(filled[2]).toEqual({ date: "03/12", revenue: 45.5 });
+    expect(filled[6]).toEqual({ date: "07/12", revenue: 0 });
   });
 
   it("buildStatusBuckets sorts descending by count and assigns known colors", () => {
@@ -133,18 +134,23 @@ describe("SHL-005 & SHL-006: dashboard summary helpers and SQL RPC contract", ()
     expect(buckets[1].name).toBe("cancelled");
   });
 
-  it("SQL migration excludes both cancelled and refused_at_delivery from revenue and top products", () => {
-    const migrationPath = path.resolve(
-      import.meta.dirname,
-      "../../../../supabase/migrations/20261205120000_dashboard_summary_rpc.sql",
+  it("SQL migrations exclude cancelled and refused_at_delivery and support p_tz bucketing", () => {
+    const metricsSql = fs.readFileSync(
+      path.resolve(import.meta.dirname, "../../../../supabase/migrations/20261205120200_store_metrics_orders_rpc.sql"),
+      "utf8",
     );
-    const sql = fs.readFileSync(migrationPath, "utf8");
-    expect(sql).toContain("get_store_metrics_orders");
-    expect(sql).toContain("get_dashboard_summary");
-    expect(sql).toContain("'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status");
-    expect(sql).toContain("SECURITY INVOKER");
-    expect(sql).toContain("REVOKE ALL ON FUNCTION public.get_dashboard_summary");
-    expect(sql).toContain("REVOKE ALL ON FUNCTION public.get_store_metrics_orders");
+    const dashSql = fs.readFileSync(
+      path.resolve(import.meta.dirname, "../../../../supabase/migrations/20261205120300_dashboard_summary_rpc.sql"),
+      "utf8",
+    );
+    expect(metricsSql).toContain("get_store_metrics_orders");
+    expect(metricsSql).toContain("'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status");
+    expect(metricsSql).toContain("REVOKE ALL ON FUNCTION public.get_store_metrics_orders");
+    expect(dashSql).toContain("get_dashboard_summary");
+    expect(dashSql).toContain("p_tz");
+    expect(dashSql).toContain("'cancelled'::public.order_status, 'refused_at_delivery'::public.order_status");
+    expect(dashSql).toContain("SECURITY INVOKER");
+    expect(dashSql).toContain("REVOKE ALL ON FUNCTION public.get_dashboard_summary");
   });
 });
 

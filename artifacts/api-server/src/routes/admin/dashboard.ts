@@ -13,23 +13,24 @@ const summaryQuerySchema = z
     to: z.string().min(1),
     compareFrom: z.string().min(1),
     compareTo: z.string().min(1),
+    tz: z.string().min(1).default("Asia/Baku"),
   })
   .superRefine((val, ctx) => {
     const fromDate = new Date(val.from);
     const toDate = new Date(val.to);
     const compareFromDate = new Date(val.compareFrom);
     const compareToDate = new Date(val.compareTo);
-    if (
-      Number.isNaN(fromDate.getTime()) ||
-      Number.isNaN(toDate.getTime()) ||
-      Number.isNaN(compareFromDate.getTime()) ||
-      Number.isNaN(compareToDate.getTime())
-    ) {
+    if ([fromDate, toDate, compareFromDate, compareToDate].some((d) => Number.isNaN(d.getTime()))) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid ISO date parameter" });
       return;
     }
     if (fromDate > toDate || compareFromDate > compareToDate) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Start date must not be after end date" });
+    }
+    try {
+      Intl.DateTimeFormat(undefined, { timeZone: val.tz });
+    } catch {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid timezone parameter" });
     }
   });
 
@@ -105,6 +106,7 @@ interface DashboardRpcClient {
       p_to: string;
       p_compare_from: string;
       p_compare_to: string;
+      p_tz: string;
     },
   ): Promise<{ data: unknown; error: { message: string } | null }>;
 }
@@ -162,7 +164,7 @@ router.get(
       return;
     }
 
-    const { from, to, compareFrom, compareTo } = queryParsed.data;
+    const { from, to, compareFrom, compareTo, tz } = queryParsed.data;
     const rpcClient = req.admin as unknown as DashboardRpcClient;
 
     const { data, error } = await rpcClient.rpc("get_dashboard_summary", {
@@ -170,6 +172,7 @@ router.get(
       p_to: to,
       p_compare_from: compareFrom,
       p_compare_to: compareTo,
+      p_tz: tz,
     });
 
     if (error) {

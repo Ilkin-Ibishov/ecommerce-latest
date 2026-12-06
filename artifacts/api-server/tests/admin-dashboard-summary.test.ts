@@ -43,43 +43,17 @@ import dashboardRouter, {
 const SAMPLE_RPC_PAYLOAD: DashboardRpcPayload = {
   // 1 delivered (100 AZN) + 1 cancelled (50 AZN) + 1 refused_at_delivery (40 AZN):
   // Revenue = 100, order_count = 3, revenue_order_count = 1 → AOV = 100.00, cancelRate = 33.33%
-  current: {
-    revenue: 100,
-    order_count: 3,
-    revenue_order_count: 1,
-    pending_count: 0,
-    cancelled_count: 1,
-    new_customers: 2,
-    coupon_usages: 1,
-  },
-  previous: {
-    revenue: 200,
-    order_count: 4,
-    revenue_order_count: 2,
-    pending_count: 1,
-    cancelled_count: 2,
-    new_customers: 4,
-  },
+  current: { revenue: 100, order_count: 3, revenue_order_count: 1, pending_count: 0, cancelled_count: 1, new_customers: 2, coupon_usages: 1 },
+  previous: { revenue: 200, order_count: 4, revenue_order_count: 2, pending_count: 1, cancelled_count: 2, new_customers: 4 },
   daily_revenue: [{ date: "2026-12-01", revenue: 100 }],
   status_breakdown: [
     { status: "delivered", count: 1 },
     { status: "cancelled", count: 1 },
     { status: "refused_at_delivery", count: 1 },
   ],
-  top_products: [
-    { product_id: "prod-1", title: "Delivered Widget", units: 1, revenue: 100, image: null },
-  ],
+  top_products: [{ product_id: "prod-1", title: "Delivered Widget", units: 1, revenue: 100, image: null }],
   revenue_by_category: [{ category_id: "cat-1", title: "Electronics", revenue: 100 }],
-  recent_orders: [
-    {
-      id: "ord-1",
-      status: "delivered",
-      total_azn: 100,
-      customer_name: "Aysel",
-      customer_phone: "+994501112233",
-      created_at: "2026-12-01T10:00:00.000Z",
-    },
-  ],
+  recent_orders: [{ id: "ord-1", status: "delivered", total_azn: 100, customer_name: "Aysel", customer_phone: "+994501112233", created_at: "2026-12-01T10:00:00.000Z" }],
   low_stock_products: [{ id: "prod-1", stock: 3, title: "Delivered Widget", image: null }],
 };
 
@@ -133,7 +107,7 @@ describe("SHL-005 & SHL-006: GET /admin/dashboard/summary", () => {
     expect(summary.kpis.cancelRatePrev).toBe(50);
   });
 
-  it("returns 200 with SQL-aggregated KPIs and forwards date range args to get_dashboard_summary", async () => {
+  it("returns 200 with SQL-aggregated KPIs and forwards date range + tz args to get_dashboard_summary", async () => {
     const qs = new URLSearchParams({
       from: "2026-12-01T00:00:00.000Z",
       to: "2026-12-31T23:59:59.000Z",
@@ -154,12 +128,12 @@ describe("SHL-005 & SHL-006: GET /admin/dashboard/summary", () => {
       p_to: "2026-12-31T23:59:59.000Z",
       p_compare_from: "2026-11-01T00:00:00.000Z",
       p_compare_to: "2026-11-30T23:59:59.000Z",
+      p_tz: "Asia/Baku",
     });
   });
 
-  it("returns 400 when date query params are missing or inverted", async () => {
-    const resMissing = await fetch(`${baseUrl}/admin/dashboard/summary`);
-    expect(resMissing.status).toBe(400);
+  it("returns 400 when date query params are missing, inverted, or tz is invalid", async () => {
+    expect((await fetch(`${baseUrl}/admin/dashboard/summary`)).status).toBe(400);
 
     const qsInverted = new URLSearchParams({
       from: "2026-12-31T00:00:00.000Z",
@@ -167,8 +141,16 @@ describe("SHL-005 & SHL-006: GET /admin/dashboard/summary", () => {
       compareFrom: "2026-11-01T00:00:00.000Z",
       compareTo: "2026-11-30T00:00:00.000Z",
     });
-    const resInverted = await fetch(`${baseUrl}/admin/dashboard/summary?${qsInverted.toString()}`);
-    expect(resInverted.status).toBe(400);
+    expect((await fetch(`${baseUrl}/admin/dashboard/summary?${qsInverted.toString()}`)).status).toBe(400);
+
+    const qsBadTz = new URLSearchParams({
+      from: "2026-12-01T00:00:00.000Z",
+      to: "2026-12-31T00:00:00.000Z",
+      compareFrom: "2026-11-01T00:00:00.000Z",
+      compareTo: "2026-11-30T00:00:00.000Z",
+      tz: "Mars/Olympus",
+    });
+    expect((await fetch(`${baseUrl}/admin/dashboard/summary?${qsBadTz.toString()}`)).status).toBe(400);
   });
 
   it("returns 500 when the RPC fails", async () => {

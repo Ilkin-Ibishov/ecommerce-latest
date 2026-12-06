@@ -107,8 +107,9 @@ export const PIE_COLORS: Record<string, string> = {
 };
 
 /**
- * Fill daily revenue chart buckets (DD/MM labels) across [from, to] in UTC,
- * merging sparse YYYY-MM-DD SQL buckets so zero-sales days still render on the X-axis.
+ * Fill daily revenue chart buckets (DD/MM labels) across local calendar dates
+ * [from, to] (matching `getDateRange()`), merging sparse YYYY-MM-DD SQL buckets
+ * so zero-sales days still render on the X-axis.
  */
 export function fillDailyRevenueBuckets(
   from: Date,
@@ -120,16 +121,22 @@ export function fillDailyRevenueBuckets(
     byIsoDay.set(b.date, Number(b.revenue) || 0);
   }
 
-  const startUtc = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
-  const endUtc = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
-  const totalDays = Math.max(1, Math.floor((endUtc - startUtc) / 86400000) + 1);
+  const startYear = from.getFullYear();
+  const startMonth = from.getMonth();
+  const startDay = from.getDate();
+  const startMidnight = new Date(startYear, startMonth, startDay);
+  const endMidnight = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+  const totalDays = Math.max(
+    1,
+    Math.round((endMidnight.getTime() - startMidnight.getTime()) / 86400000) + 1,
+  );
 
   const filled: DailyRevenue[] = [];
   for (let i = 0; i < totalDays; i++) {
-    const d = new Date(startUtc + i * 86400000);
-    const yyyy = d.getUTCFullYear();
-    const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-    const dd = String(d.getUTCDate()).padStart(2, "0");
+    const d = new Date(startYear, startMonth, startDay + i);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
     const isoDay = `${yyyy}-${mm}-${dd}`;
     filled.push({
       date: `${dd}/${mm}`,

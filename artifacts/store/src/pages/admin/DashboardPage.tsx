@@ -65,11 +65,18 @@ export default function DashboardPage() {
   useEffect(() => {
     const controller = new AbortController();
     const { from, to, compareFrom, compareTo } = dateRange;
+    let tz = "Asia/Baku";
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Baku";
+    } catch {
+      tz = "Asia/Baku";
+    }
     const params = new URLSearchParams({
       from: from.toISOString(),
       to: to.toISOString(),
       compareFrom: compareFrom.toISOString(),
       compareTo: compareTo.toISOString(),
+      tz,
     });
 
     setLoading(true);

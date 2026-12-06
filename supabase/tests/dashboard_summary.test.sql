@@ -7,21 +7,21 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(10);
+select plan(11);
 
 -- 1. Privilege checks: anon and authenticated cannot execute either RPC; service_role can.
 select is(
-  has_function_privilege('anon', 'public.get_dashboard_summary(timestamptz,timestamptz,timestamptz,timestamptz)', 'EXECUTE'),
+  has_function_privilege('anon', 'public.get_dashboard_summary(timestamptz,timestamptz,timestamptz,timestamptz,text)', 'EXECUTE'),
   false,
   'anon cannot execute get_dashboard_summary'
 );
 select is(
-  has_function_privilege('authenticated', 'public.get_dashboard_summary(timestamptz,timestamptz,timestamptz,timestamptz)', 'EXECUTE'),
+  has_function_privilege('authenticated', 'public.get_dashboard_summary(timestamptz,timestamptz,timestamptz,timestamptz,text)', 'EXECUTE'),
   false,
   'authenticated cannot execute get_dashboard_summary'
 );
 select is(
-  has_function_privilege('service_role', 'public.get_dashboard_summary(timestamptz,timestamptz,timestamptz,timestamptz)', 'EXECUTE'),
+  has_function_privilege('service_role', 'public.get_dashboard_summary(timestamptz,timestamptz,timestamptz,timestamptz,text)', 'EXECUTE'),
   true,
   'service_role can execute get_dashboard_summary'
 );
@@ -106,6 +106,22 @@ select is(
   (public.get_store_metrics_orders('2031-06-01T00:00:00Z', '2031-06-30T23:59:59Z')->>'revenue_total')::numeric,
   12100.00::numeric,
   'get_store_metrics_orders aggregates >1000 orders accurately without truncation'
+);
+
+-- 5. Verify p_tz groups late-UTC orders into the shop local calendar day (21:00Z = 01:00+04 next day in Asia/Baku).
+insert into public.orders (user_id, customer_name, customer_phone, delivery_address, status, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, created_at)
+values ('00000000-0000-4000-8000-00000000d001', 'Night Buyer', '+994501112233', 'Baku', 'delivered', 25.00, 0.00, 0.00, 25.00, '2031-06-15T21:00:00Z');
+
+select is(
+  (
+    select elem->>'date'
+    from jsonb_array_elements(
+      public.get_dashboard_summary('2031-06-15T20:00:00Z', '2031-06-16T19:59:59Z', '2031-06-14T20:00:00Z', '2031-06-15T19:59:59Z', 'Asia/Baku')->'daily_revenue'
+    ) elem
+    limit 1
+  ),
+  '2031-06-16',
+  'get_dashboard_summary buckets daily_revenue by p_tz calendar day'
 );
 
 select * from finish();
