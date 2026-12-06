@@ -78,6 +78,8 @@ const admin: SupabaseClient<Database> = createClient<Database>(
 /** A plain anonymous client (no JWT) — RLS evaluates it as the `anon` role. */
 function anonClient(): SupabaseClient<Database> {
   return createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    // Anonymous reads name the store through this header (T2 RLS); the first store is the test data.
+    global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
     auth: { autoRefreshToken: false, persistSession: false },
   });
 }
