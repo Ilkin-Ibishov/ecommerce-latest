@@ -1,6 +1,6 @@
 # API-004: Cancelling an order restocks every time, with no status transition rules
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: Admin API — order status
@@ -39,3 +39,8 @@ movement with `reference_id = order id` exists yet. The route calls the RPC and 
 - cancelled → pending → cancelled leaves `on_hand` equal to its value after the first cancel (api-integration test).
 - Two parallel `PATCH ... {status:"cancelled"}` produce exactly one restock per item.
 - A disallowed transition returns 409 and changes nothing.
+
+## Resolution
+- **Commit:** `4d21821`
+- **Changes:** Moved order status transitions, history insertion, and idempotent tracked-variant restock into `public.set_order_status` (`supabase/migrations/20261205120000_set_order_status_rpc.sql`), locking the order row `FOR UPDATE`, rejecting disallowed/terminal moves with `ST052` (mapped to HTTP 409 in `artifacts/api-server/src/routes/admin/orders.ts`), and checking `NOT EXISTS` on `stock_movements` (`reference_type = 'order'`, `reference_id = order_id`, `reason = 'customer_return'`) before restocking.
+- **Tests:** `artifacts/store/src/__tests__/ord-order-status-transitions.test.ts` and `supabase/tests/order_status_transitions.test.sql` (live `api-integration` tier requires CI Supabase + running server).

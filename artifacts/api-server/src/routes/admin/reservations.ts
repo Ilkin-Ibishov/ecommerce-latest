@@ -1,8 +1,16 @@
 import { Router, type Request, type Response } from "express";
-import { getAdminSupabase, getSupabase } from "../../lib/supabase";
-import { fulfilReservation } from "../../lib/rpc";
+import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { writeAudit } from "../../lib/audit";
+import {
+  createReservation,
+  fulfilReservation,
+  recordReservationPayment,
+  updateReservationPrice,
+  type RpcErrorLike,
+} from "../../lib/rpc";
 import {
   CreateReservationBody,
+  FulfilReservationBody,
   RecordReservationPaymentBody,
   ReleaseReservationBody,
   UpdateReservationPriceBody,
@@ -10,44 +18,72 @@ import {
 
 const router = Router();
 
-async function requireStaffOrAdmin(req: Request, res: Response, next: () => void): Promise<void> {
-  const token = req.headers.authorization?.replace("Bearer ", "");
-  if (!token) return void res.status(401).json({ error: "Unauthorized" });
-  const supabase = getSupabase(token);
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return void res.status(401).json({ error: "Invalid token" });
-  const admin = getAdminSupabase();
-  const { data: profile } = await (admin as any).from("users").select("role, name").eq("id", user.id).single();
-  if (profile?.role !== "admin" && profile?.role !== "staff") {
-    return void res.status(403).json({ error: "Forbidden: staff or admin required" });
-  }
-  (req as any).user = user;
-  (req as any).userRole = profile.role;
-  (req as any).userName = profile.name;
-  (req as any).admin = admin;
-  next();
+interface RawReservationRow {
+  reservation_number?: string | null;
+  customer_name?: string | null;
+  customer_phone?: string | null;
+  created_at?: string | null;
+  status?: string;
+  effective_status?: string;
+  expires_at?: string | null;
+  product_title?: string | null;
+  variant_sku?: string | null;
+  product_variants?: {
+    sku?: string | null;
+    products?: {
+      product_translations?: Array<{ lang_code?: string; title?: string }>;
+    } | null;
+  } | null;
+  [key: string]: unknown;
 }
 
-function mapReservationRow(r: any) {
-  const effective_status = (r.status === "active" && r.expires_at && new Date(r.expires_at) < new Date())
-    ? "expired"
-    : (r.effective_status ?? r.status);
+function normalizeId(raw: string | string[] | undefined): string {
+  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
+}
+
+function mapReservationRow(r: RawReservationRow) {
+  const effective_status =
+    r.status === "active" && r.expires_at && new Date(r.expires_at) < new Date()
+      ? "expired"
+      : (r.effective_status ?? r.status);
+
+  const translations = r.product_variants?.products?.product_translations ?? [];
+  const translatedTitle =
+    translations.find((t) => t.lang_code === "az")?.title ?? translations[0]?.title ?? null;
 
   return {
     ...r,
     effective_status,
-    product_title: r.product_variants?.products?.product_translations?.[0]?.title ?? r.product_title ?? null,
+    product_title: translatedTitle ?? r.product_title ?? null,
     variant_sku: r.product_variants?.sku ?? r.variant_sku ?? null,
     product_variants: undefined,
   };
 }
 
+function mapReservationRpcError(res: Response, err: RpcErrorLike): void {
+  const code = err.code ?? "";
+  const msg = err.message ?? "Reservation operation failed";
+  if (code === "ST016") {
+    res.status(404).json({ error: msg, code });
+    return;
+  }
+  if (code === "ST001" || code === "ST014" || code === "ST017" || code === "ST019" || code === "23505") {
+    res.status(409).json({ error: msg, code });
+    return;
+  }
+  if (code === "ST002" || code === "ST015" || code === "ST018" || code === "ST030" || code === "22P02") {
+    res.status(400).json({ error: msg, code });
+    return;
+  }
+  res.status(500).json({ error: msg, code: code || undefined });
+}
+
 // ─── 1. List Reservations (Staff & Admin) ───────────────────────────────────
-router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
+router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
   const { status, search, variant_id } = req.query;
 
-  let query = (admin as any)
+  let query = admin
     .from("reservations_view")
     .select(`
       *,
@@ -70,309 +106,347 @@ router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res:
   }
 
   const { data: reservations, error } = await query;
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) {
+    res.status(500).json({ error: error.message });
+    return;
+  }
 
-  let results = (reservations ?? []).map(mapReservationRow);
+  let results = ((reservations ?? []) as unknown as RawReservationRow[]).map(mapReservationRow);
 
   if (typeof status === "string" && status) {
-    results = results.filter((r: any) => r.effective_status === status);
+    results = results.filter((r) => r.effective_status === status);
   }
 
   if (typeof search === "string" && search.trim()) {
     const s = search.trim().toLowerCase();
-    results = results.filter((r: any) =>
-      r.reservation_number?.toLowerCase().includes(s) ||
-      r.customer_name?.toLowerCase().includes(s) ||
-      r.customer_phone?.toLowerCase().includes(s) ||
-      r.product_title?.toLowerCase().includes(s) ||
-      r.variant_sku?.toLowerCase().includes(s)
+    results = results.filter(
+      (r) =>
+        String(r.reservation_number ?? "").toLowerCase().includes(s) ||
+        String(r.customer_name ?? "").toLowerCase().includes(s) ||
+        String(r.customer_phone ?? "").toLowerCase().includes(s) ||
+        String(r.product_title ?? "").toLowerCase().includes(s) ||
+        String(r.variant_sku ?? "").toLowerCase().includes(s),
     );
   }
 
-  return res.json(results);
+  res.json(results);
+  return;
 });
 
 // ─── 2. Aged Reservations List (Owner Only) ─────────────────────────────────
-router.get("/admin/reservations/aged", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const userRole = (req as any).userRole;
-  if (userRole !== "admin") {
-    return res.status(403).json({ error: "Forbidden: only owners can access the aged reservations list" });
-  }
+router.get(
+  "/admin/reservations/aged",
+  requireStaffOrAdmin,
+  ownerOnly,
+  async (req: Request, res: Response): Promise<void> => {
+    const admin = req.admin!;
+    const rawDays = req.query.days ?? req.query.threshold_days;
+    const parsedDays = rawDays ? parseInt(String(rawDays), 10) : 7;
+    const days = Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : 7;
+    const thresholdDate = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
 
-  const admin = (req as any).admin;
-  const days = req.query.days ? parseInt(String(req.query.days), 10) : 7;
-  const thresholdDate = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
-
-  const { data: reservations, error } = await (admin as any)
-    .from("reservations_view")
-    .select(`
-      *,
-      product_variants:variant_id (
-        id,
-        sku,
-        products:product_id (
+    const { data: reservations, error } = await admin
+      .from("reservations_view")
+      .select(`
+        *,
+        product_variants:variant_id (
           id,
-          product_translations (
-            lang_code,
-            title
+          sku,
+          products:product_id (
+            id,
+            product_translations (
+              lang_code,
+              title
+            )
           )
         )
-      )
-    `)
-    .order("created_at", { ascending: true });
+      `)
+      .order("created_at", { ascending: true });
 
-  if (error) return res.status(500).json({ error: error.message });
-
-  const allMapped = (reservations ?? []).map(mapReservationRow);
-
-  // Aged reservations: either expired, or active deposits older than threshold
-  const aged = allMapped.filter((r: any) => {
-    if (r.effective_status === "expired") return true;
-    if (r.effective_status === "active" && (!r.expires_at || r.created_at <= thresholdDate)) {
-      return r.created_at <= thresholdDate;
+    if (error) {
+      res.status(500).json({ error: error.message });
+      return;
     }
-    return false;
-  });
 
-  return res.json(aged);
-});
+    const allMapped = ((reservations ?? []) as unknown as RawReservationRow[]).map(mapReservationRow);
+
+    const aged = allMapped.filter((r) => {
+      if (r.effective_status === "expired") return true;
+      const createdAt = typeof r.created_at === "string" ? r.created_at : "";
+      if (r.effective_status === "active" && (!r.expires_at || createdAt <= thresholdDate)) {
+        return createdAt <= thresholdDate;
+      }
+      return false;
+    });
+
+    res.json(aged);
+    return;
+  },
+);
 
 // ─── 3. Create Deposit Reservation (Staff & Admin) ───────────────────────────
-router.post("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response) => {
+router.post("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const parseResult = CreateReservationBody.safeParse(req.body);
   if (!parseResult.success) {
-    return res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
+    res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
+    return;
   }
 
-  const { variant_id, quantity, customer_name, customer_phone, hold_type = "deposit", agreed_price, paid_amount = 0, notes, expires_at } = parseResult.data;
-  const admin = (req as any).admin;
-  const user = (req as any).user;
+  const {
+    variant_id,
+    quantity,
+    customer_name,
+    customer_phone,
+    hold_type = "deposit",
+    agreed_price,
+    paid_amount = 0,
+    notes,
+    expires_at,
+  } = parseResult.data;
 
   if (paid_amount > agreed_price) {
-    return res.status(400).json({ error: "Paid amount cannot exceed agreed price" });
+    res.status(400).json({ error: "Paid amount cannot exceed agreed price" });
+    return;
   }
 
-  // Check available stock from product_variant_availability view
-  const { data: availData, error: availErr } = await (admin as any)
-    .from("product_variant_availability")
-    .select("available_quantity, on_hand, reserved_quantity, track_stock")
-    .eq("variant_id", variant_id)
-    .single();
+  const admin = req.admin!;
+  const user = req.user!;
 
-  if (availErr || !availData) {
-    return res.status(400).json({ error: "Variant not found or unable to check availability" });
+  const { data: created, error: rpcErr } = await createReservation(admin, {
+    variantId: variant_id,
+    quantity,
+    customerName: customer_name,
+    customerPhone: customer_phone,
+    agreedPrice: agreed_price,
+    paidAmount: paid_amount,
+    holdType: hold_type,
+    notes: notes ?? null,
+    expiresAt: expires_at ? new Date(expires_at).toISOString() : null,
+    actorId: user.id,
+  });
+
+  if (rpcErr || !created) {
+    mapReservationRpcError(res, rpcErr ?? { message: "Failed to create reservation" });
+    return;
   }
 
-  if (availData.track_stock === false || availData.available_quantity === null) {
-    return res.status(400).json({ error: "Cannot create reservation for non-tracked variant" });
-  }
-
-  const available = Number(availData.available_quantity);
-  if (available < quantity) {
-    return res.status(400).json({
-      error: `ST014: Insufficient available stock for variant (available: ${available}, requested: ${quantity})`
-    });
-  }
-
-  const reservationNumber = `RES-${Date.now().toString().slice(-6)}`;
-
-  const { data: created, error: insertErr } = await (admin as any)
-    .from("reservations")
-    .insert({
-      reservation_number: reservationNumber,
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "create_reservation",
+    entityType: "reservation",
+    entityId: String(created.id ?? ""),
+    details: {
       variant_id,
       quantity,
-      customer_name,
-      customer_phone,
-      hold_type,
-      status: "active",
       agreed_price,
       paid_amount,
-      notes: notes ?? null,
-      expires_at: expires_at ? new Date(expires_at).toISOString() : null,
-      created_by: user.id,
-    })
-    .select()
-    .single();
+      hold_type,
+    },
+  });
 
-  if (insertErr) {
-    return res.status(500).json({ error: insertErr.message });
-  }
-
-  return res.status(201).json(mapReservationRow(created));
+  res.status(201).json(mapReservationRow(created));
+  return;
 });
 
 // ─── 4. Record Payment Installment (Staff & Admin) ───────────────────────────
-router.post("/admin/reservations/:id/payment", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const parseResult = RecordReservationPaymentBody.safeParse(req.body);
-  if (!parseResult.success) {
-    return res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
-  }
+router.post(
+  "/admin/reservations/:id/payment",
+  requireStaffOrAdmin,
+  async (req: Request, res: Response): Promise<void> => {
+    const parseResult = RecordReservationPaymentBody.safeParse(req.body);
+    if (!parseResult.success) {
+      res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
+      return;
+    }
 
-  const { amount } = parseResult.data;
-  if (amount <= 0) {
-    return res.status(400).json({ error: "Payment amount must be greater than zero" });
-  }
+    const { amount } = parseResult.data;
+    if (amount <= 0) {
+      res.status(400).json({ error: "Payment amount must be greater than zero" });
+      return;
+    }
 
-  const admin = (req as any).admin;
-  const id = String(req.params.id);
+    const admin = req.admin!;
+    const user = req.user!;
+    const id = normalizeId(req.params.id);
 
-  const { data: resRow, error: fetchErr } = await (admin as any)
-    .from("reservations")
-    .select("*")
-    .eq("id", id)
-    .single();
+    const { data: updated, error: rpcErr } = await recordReservationPayment(admin, id, amount, user.id);
+    if (rpcErr || !updated) {
+      mapReservationRpcError(res, rpcErr ?? { message: "Failed to record payment" });
+      return;
+    }
 
-  if (fetchErr || !resRow) {
-    return res.status(404).json({ error: "Reservation not found" });
-  }
-
-  if (resRow.status !== "active") {
-    return res.status(400).json({ error: `Cannot record payment for reservation in ${resRow.status} status` });
-  }
-
-  const newPaid = Number(resRow.paid_amount) + amount;
-  if (newPaid > Number(resRow.agreed_price)) {
-    return res.status(400).json({
-      error: `Payment amount of ${amount} AZN exceeds remaining balance of ${Number(resRow.agreed_price) - Number(resRow.paid_amount)} AZN`
+    writeAudit({
+      admin,
+      req,
+      actorId: user.id,
+      action: "record_reservation_payment",
+      entityType: "reservation",
+      entityId: id,
+      details: {
+        amount,
+        paid_amount: updated.paid_amount,
+        agreed_price: updated.agreed_price,
+      },
     });
-  }
 
-  const { data: updated, error: updateErr } = await (admin as any)
-    .from("reservations")
-    .update({
-      paid_amount: newPaid,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (updateErr) {
-    return res.status(500).json({ error: updateErr.message });
-  }
-
-  return res.json(mapReservationRow(updated));
-});
+    res.json(mapReservationRow(updated));
+    return;
+  },
+);
 
 // ─── 5. Fulfil Reservation (Staff & Admin) ───────────────────────────────────
-router.post("/admin/reservations/:id/fulfil", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const user = (req as any).user;
-  const id = String(req.params.id);
-  const finalPayment = req.body?.final_payment !== undefined ? Number(req.body.final_payment) : 0;
+router.post(
+  "/admin/reservations/:id/fulfil",
+  requireStaffOrAdmin,
+  async (req: Request, res: Response): Promise<void> => {
+    const parseResult = FulfilReservationBody.safeParse(req.body ?? {});
+    if (!parseResult.success) {
+      res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
+      return;
+    }
 
-  const { data, error } = await fulfilReservation(admin, id, user.id, finalPayment);
-  if (error) {
-    const msg = (error as any)?.message ?? "Fulfilment failed";
-    return res.status(400).json({ error: msg });
-  }
+    const finalPayment = parseResult.data.final_payment;
+    if (!Number.isFinite(finalPayment) || finalPayment < 0) {
+      res.status(400).json({ error: "final_payment must be a non-negative number" });
+      return;
+    }
 
-  return res.json(mapReservationRow(data));
-});
+    const admin = req.admin!;
+    const user = req.user!;
+    const id = normalizeId(req.params.id);
+
+    const { data, error } = await fulfilReservation(admin, id, user.id, finalPayment);
+    if (error || !data) {
+      mapReservationRpcError(res, (error as RpcErrorLike) ?? { message: "Fulfilment failed" });
+      return;
+    }
+
+    writeAudit({
+      admin,
+      req,
+      actorId: user.id,
+      action: "fulfil_reservation",
+      entityType: "reservation",
+      entityId: id,
+      details: { final_payment: finalPayment },
+    });
+
+    res.json(mapReservationRow(data as RawReservationRow));
+    return;
+  },
+);
 
 // ─── 6. Release Reservation (Owner Only) ─────────────────────────────────────
-router.post("/admin/reservations/:id/release", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const userRole = (req as any).userRole;
-  if (userRole !== "admin") {
-    return res.status(403).json({ error: "Forbidden: only owners can release reservations" });
-  }
+router.post(
+  "/admin/reservations/:id/release",
+  requireStaffOrAdmin,
+  ownerOnly,
+  async (req: Request, res: Response): Promise<void> => {
+    const parseResult = ReleaseReservationBody.safeParse(req.body);
+    if (!parseResult.success) {
+      res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
+      return;
+    }
 
-  const parseResult = ReleaseReservationBody.safeParse(req.body);
-  if (!parseResult.success) {
-    return res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
-  }
+    const release_reason = parseResult.data.release_reason.trim();
+    if (!release_reason) {
+      res.status(400).json({ error: "Release reason is required" });
+      return;
+    }
+    const admin = req.admin!;
+    const user = req.user!;
+    const id = normalizeId(req.params.id);
 
-  const { release_reason } = parseResult.data;
-  const admin = (req as any).admin;
-  const user = (req as any).user;
-  const id = String(req.params.id);
+    const { data: updated, error: updateErr } = await admin
+      .from("reservations")
+      .update({
+        status: "released",
+        released_by: user.id,
+        released_at: new Date().toISOString(),
+        release_reason,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq("status", "active")
+      .select()
+      .maybeSingle();
 
-  const { data: resRow, error: fetchErr } = await (admin as any)
-    .from("reservations")
-    .select("*")
-    .eq("id", id)
-    .single();
+    if (updateErr) {
+      mapReservationRpcError(res, updateErr);
+      return;
+    }
 
-  if (fetchErr || !resRow) {
-    return res.status(404).json({ error: "Reservation not found" });
-  }
+    if (!updated) {
+      const { data: existing, error: existingErr } = await admin
+        .from("reservations")
+        .select("id, status")
+        .eq("id", id)
+        .maybeSingle();
+      if (existingErr) {
+        mapReservationRpcError(res, existingErr);
+        return;
+      }
+      if (!existing) {
+        res.status(404).json({ error: "Reservation not found" });
+        return;
+      }
+      res.status(409).json({ error: `Cannot release reservation in ${existing.status} status` });
+      return;
+    }
 
-  if (resRow.status !== "active") {
-    return res.status(400).json({ error: `Cannot release reservation in ${resRow.status} status` });
-  }
+    writeAudit({
+      admin,
+      req,
+      actorId: user.id,
+      action: "release_reservation",
+      entityType: "reservation",
+      entityId: id,
+      details: { release_reason },
+    });
 
-  const { data: updated, error: updateErr } = await (admin as any)
-    .from("reservations")
-    .update({
-      status: "released",
-      released_by: user.id,
-      released_at: new Date().toISOString(),
-      release_reason,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (updateErr) {
-    return res.status(500).json({ error: updateErr.message });
-  }
-
-  return res.json(mapReservationRow(updated));
-});
+    res.json(mapReservationRow(updated as unknown as RawReservationRow));
+    return;
+  },
+);
 
 // ─── 7. Update Agreed Price (Owner Only) ─────────────────────────────────────
-router.patch("/admin/reservations/:id/price", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const userRole = (req as any).userRole;
-  if (userRole !== "admin") {
-    return res.status(403).json({ error: "Forbidden: only owners can update the agreed price" });
-  }
+router.patch(
+  "/admin/reservations/:id/price",
+  requireStaffOrAdmin,
+  ownerOnly,
+  async (req: Request, res: Response): Promise<void> => {
+    const parseResult = UpdateReservationPriceBody.safeParse(req.body);
+    if (!parseResult.success) {
+      res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
+      return;
+    }
 
-  const parseResult = UpdateReservationPriceBody.safeParse(req.body);
-  if (!parseResult.success) {
-    return res.status(400).json({ error: "Validation failed", details: parseResult.error.format() });
-  }
+    const { agreed_price } = parseResult.data;
+    const admin = req.admin!;
+    const user = req.user!;
+    const id = normalizeId(req.params.id);
 
-  const { agreed_price } = parseResult.data;
-  const admin = (req as any).admin;
-  const id = String(req.params.id);
+    const { data: updated, error: rpcErr } = await updateReservationPrice(admin, id, agreed_price, user.id);
+    if (rpcErr || !updated) {
+      mapReservationRpcError(res, rpcErr ?? { message: "Failed to update reservation price" });
+      return;
+    }
 
-  const { data: resRow, error: fetchErr } = await (admin as any)
-    .from("reservations")
-    .select("*")
-    .eq("id", id)
-    .single();
-
-  if (fetchErr || !resRow) {
-    return res.status(404).json({ error: "Reservation not found" });
-  }
-
-  if (resRow.status !== "active") {
-    return res.status(400).json({ error: `Cannot update price for reservation in ${resRow.status} status` });
-  }
-
-  if (agreed_price < Number(resRow.paid_amount)) {
-    return res.status(400).json({
-      error: `New agreed price (${agreed_price}) cannot be lower than amount already paid (${resRow.paid_amount})`
+    writeAudit({
+      admin,
+      req,
+      actorId: user.id,
+      action: "update_reservation_price",
+      entityType: "reservation",
+      entityId: id,
+      details: { agreed_price },
     });
-  }
 
-  const { data: updated, error: updateErr } = await (admin as any)
-    .from("reservations")
-    .update({
-      agreed_price,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (updateErr) {
-    return res.status(500).json({ error: updateErr.message });
-  }
-
-  return res.json(mapReservationRow(updated));
-});
+    res.json(mapReservationRow(updated));
+    return;
+  },
+);
 
 export default router;

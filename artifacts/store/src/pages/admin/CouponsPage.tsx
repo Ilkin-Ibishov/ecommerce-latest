@@ -8,6 +8,8 @@ interface Coupon {
   id: string; code: string; description: string | null;
   discount_type: "percentage" | "fixed"; discount_value: number;
   min_order_amount: number | null; max_uses: number | null;
+  max_uses_per_user?: number | null; scope?: string; scope_ids?: string[] | null;
+  starts_at?: string | null;
   used_count: number; is_active: boolean; expires_at: string | null;
 }
 
@@ -20,87 +22,141 @@ export default function AdminCouponsPage() {
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [form, setForm] = useState<typeof EMPTY>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     adminFetch(apiUrl("/admin/coupons"))
-      .then((r) => r.json())
-      .then((data) => setCoupons(data ?? []));
-  }, []);
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data) => setCoupons(data ?? []))
+      .catch(() => setError(t("Admin.Common.networkError")));
+  }, [t]);
 
-  const openNew = () => { setEditing(null); setForm(EMPTY); setShowForm(true); };
+  const openNew = () => { setEditing(null); setForm(EMPTY); setError(null); setShowForm(true); };
   const openEdit = (c: Coupon) => {
     setEditing(c);
+    setError(null);
     setForm({ code: c.code, description: c.description ?? "", discount_type: c.discount_type, discount_value: c.discount_value, min_order_amount: c.min_order_amount, max_uses: c.max_uses, is_active: c.is_active, expires_at: c.expires_at ? c.expires_at.split("T")[0] : null });
     setShowForm(true);
   };
 
   const handleSave = async () => {
-    if (!form.code.trim()) return;
+    if (!form.code.trim() || saving) return;
     setSaving(true);
+    setError(null);
     const body = { ...form, expires_at: form.expires_at ? new Date(form.expires_at).toISOString() : null };
-    if (editing) {
-      await adminFetch(apiUrl(`/admin/coupons/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
-      setCoupons((prev) => prev.map((c) => c.id === editing.id ? { ...c, ...form } : c));
-    } else {
-      const res = await adminFetch(apiUrl("/admin/coupons"), { method: "POST", body: JSON.stringify(body) });
-      const data = await res.json();
-      if (data.id) setCoupons((prev) => [{ id: data.id, used_count: 0, ...form } as Coupon, ...prev]);
+    try {
+      if (editing) {
+        const res = await adminFetch(apiUrl(`/admin/coupons/${editing.id}`), { method: "PATCH", body: JSON.stringify(body) });
+        if (!res.ok) {
+          const j: { error?: string } = await res.json().catch(() => ({}));
+          setError(j.error ?? t("Admin.Common.networkError"));
+          return;
+        }
+        setCoupons((prev) => prev.map((c) => c.id === editing.id ? { ...c, ...form, expires_at: body.expires_at } : c));
+      } else {
+        const res = await adminFetch(apiUrl("/admin/coupons"), { method: "POST", body: JSON.stringify(body) });
+        if (!res.ok) {
+          const j: { error?: string } = await res.json().catch(() => ({}));
+          setError(j.error ?? t("Admin.Common.networkError"));
+          return;
+        }
+        const data: { id?: string } = await res.json();
+        if (data.id) setCoupons((prev) => [{ id: data.id!, used_count: 0, ...form, expires_at: body.expires_at }, ...prev]);
+      }
+      setShowForm(false);
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    } finally {
+      setSaving(false);
     }
-    setSaving(false); setShowForm(false);
   };
 
   const handleDelete = async (id: string) => {
-    await adminFetch(apiUrl(`/admin/coupons/${id}`), { method: "DELETE" });
-    setCoupons((prev) => prev.filter((c) => c.id !== id));
+    setError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/coupons/${id}`), { method: "DELETE" });
+      if (!res.ok) {
+        const j: { error?: string } = await res.json().catch(() => ({}));
+        setError(j.error ?? t("Admin.Common.networkError"));
+        return;
+      }
+      setCoupons((prev) => prev.filter((c) => c.id !== id));
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    }
   };
 
   const toggleActive = async (c: Coupon) => {
-    await adminFetch(apiUrl(`/admin/coupons/${c.id}`), { method: "PATCH", body: JSON.stringify({ ...c, is_active: !c.is_active }) });
-    setCoupons((prev) => prev.map((x) => x.id === c.id ? { ...x, is_active: !x.is_active } : x));
+    setError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/coupons/${c.id}`), {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !c.is_active }),
+      });
+      if (!res.ok) {
+        const j: { error?: string } = await res.json().catch(() => ({}));
+        setError(j.error ?? t("Admin.Common.networkError"));
+        return;
+      }
+      setCoupons((prev) => prev.map((x) => x.id === c.id ? { ...x, is_active: !x.is_active } : x));
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    }
   };
 
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{t("Admin.Coupons.title")}</h1>
-      <button onClick={openNew} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+      {error && (
+        <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">
+          {error}
+        </div>
+      )}
+      <button type="button" onClick={openNew} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
         <Plus size={16} /> {t("Admin.Coupons.newCoupon")}
       </button>
 
       {showForm && (
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSave();
+          }}
+          className="bg-card border border-border rounded-xl p-5 space-y-4"
+        >
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">{editing ? t("Admin.Coupons.editCoupon") : t("Admin.Coupons.newCoupon")}</h3>
-            <button onClick={() => setShowForm(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
+            <button type="button" onClick={() => setShowForm(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <F label={t("Admin.Coupons.labelCode")} value={form.code} onChange={(v) => setForm((f) => ({ ...f, code: v.toUpperCase() }))} placeholder={t("Admin.Coupons.placeholderCode")} />
-            <F label={t("Admin.Coupons.labelDescription")} value={form.description ?? ""} onChange={(v) => setForm((f) => ({ ...f, description: v }))} placeholder={t("Admin.Coupons.placeholderDescription")} />
+            <F id="coupon-code" name="code" label={t("Admin.Coupons.labelCode")} value={form.code} onChange={(v) => setForm((f) => ({ ...f, code: v.toUpperCase() }))} placeholder={t("Admin.Coupons.placeholderCode")} required autoCorrect="off" autoCapitalize="characters" spellCheck={false} />
+            <F id="coupon-description" name="description" label={t("Admin.Coupons.labelDescription")} value={form.description ?? ""} onChange={(v) => setForm((f) => ({ ...f, description: v }))} placeholder={t("Admin.Coupons.placeholderDescription")} />
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelType")}</label>
-              <select value={form.discount_type} onChange={(e) => setForm((f) => ({ ...f, discount_type: e.target.value as any }))}
+              <label htmlFor="coupon-discount-type" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelType")}</label>
+              <select id="coupon-discount-type" name="discount_type" value={form.discount_type} onChange={(e) => setForm((f) => ({ ...f, discount_type: e.target.value as "percentage" | "fixed" }))}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
                 <option value="percentage">{t("Admin.Coupons.typePercentage")}</option>
                 <option value="fixed">{t("Admin.Coupons.typeFixed")}</option>
               </select>
             </div>
-            <N label={form.discount_type === "percentage" ? t("Admin.Coupons.labelDiscountPercent") : t("Admin.Coupons.labelDiscountFixed")} value={form.discount_value} onChange={(v) => setForm((f) => ({ ...f, discount_value: v }))} />
-            <N label={t("Admin.Coupons.labelMinOrder")} value={form.min_order_amount ?? 0} onChange={(v) => setForm((f) => ({ ...f, min_order_amount: v || null }))} />
-            <N label={t("Admin.Coupons.labelMaxUses")} value={form.max_uses ?? 0} onChange={(v) => setForm((f) => ({ ...f, max_uses: v || null }))} />
+            <N id="coupon-discount-value" name="discount_value" label={form.discount_type === "percentage" ? t("Admin.Coupons.labelDiscountPercent") : t("Admin.Coupons.labelDiscountFixed")} value={form.discount_value} onChange={(v) => setForm((f) => ({ ...f, discount_value: v }))} />
+            <N id="coupon-min-order" name="min_order_amount" label={t("Admin.Coupons.labelMinOrder")} value={form.min_order_amount ?? 0} onChange={(v) => setForm((f) => ({ ...f, min_order_amount: v || null }))} />
+            <N id="coupon-max-uses" name="max_uses" label={t("Admin.Coupons.labelMaxUses")} value={form.max_uses ?? 0} onChange={(v) => setForm((f) => ({ ...f, max_uses: v || null }))} />
             <div>
-              <label className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelExpires")}</label>
-              <input type="date" value={form.expires_at ?? ""} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value || null }))}
+              <label htmlFor="coupon-expires-at" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelExpires")}</label>
+              <input id="coupon-expires-at" name="expires_at" type="date" value={form.expires_at ?? ""} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value || null }))}
                 className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
             </div>
             <div className="flex items-center gap-2 mt-5">
-              <input type="checkbox" id="is_active" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4" />
+              <input type="checkbox" id="is_active" name="is_active" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4" />
               <label htmlFor="is_active" className="text-sm">{t("Admin.Coupons.labelActive")}</label>
             </div>
           </div>
-          <button onClick={handleSave} disabled={saving}
+          <button type="submit" disabled={saving}
             className="px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
             {saving ? t("Admin.Common.saving") : t("Admin.Coupons.saveCoupon")}
           </button>
-        </div>
+        </form>
       )}
 
       <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -128,15 +184,15 @@ export default function AdminCouponsPage() {
                 <td className="px-4 py-3 text-right">{c.used_count} / {c.max_uses ?? t("Admin.Coupons.unlimited")}</td>
                 <td className="px-4 py-3 text-muted-foreground text-xs">{c.expires_at ? new Date(c.expires_at).toLocaleDateString() : t("Admin.Coupons.expiresNever")}</td>
                 <td className="px-4 py-3">
-                  <button onClick={() => toggleActive(c)}
+                  <button type="button" onClick={() => toggleActive(c)}
                     className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"}`}>
                     {c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
                   </button>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
-                    <button onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
-                    <button onClick={() => handleDelete(c.id)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"><Trash2 size={13} /></button>
+                    <button type="button" onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
+                    <button type="button" onClick={() => handleDelete(c.id)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"><Trash2 size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -148,21 +204,62 @@ export default function AdminCouponsPage() {
   );
 }
 
-function F({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function F({
+  id,
+  name,
+  label,
+  value,
+  onChange,
+  placeholder,
+  required,
+  autoCorrect,
+  autoCapitalize,
+  spellCheck,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  required?: boolean;
+  autoCorrect?: string;
+  autoCapitalize?: string;
+  spellCheck?: boolean;
+}) {
   return (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1">{label}</label>
-      <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+      <label htmlFor={id} className="block text-xs text-muted-foreground mb-1">{label}</label>
+      <input
+        id={id}
+        name={name}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        required={required}
+        autoCorrect={autoCorrect}
+        autoCapitalize={autoCapitalize}
+        spellCheck={spellCheck}
+        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      />
     </div>
   );
 }
-function N({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function N({ id, name, label, value, onChange }: { id: string; name: string; label: string; value: number; onChange: (v: number) => void }) {
   return (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1">{label}</label>
-      <input type="number" min={0} value={value} onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+      <label htmlFor={id} className="block text-xs text-muted-foreground mb-1">{label}</label>
+      <input
+        id={id}
+        name={name}
+        type="number"
+        min={0}
+        step="any"
+        value={value}
+        onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
+        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+      />
     </div>
   );
 }

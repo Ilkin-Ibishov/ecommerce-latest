@@ -4,6 +4,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { createClient } from "@/lib/supabase/client";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookmarkCheck, Plus, Search, CheckCircle, DollarSign, Clock } from "lucide-react";
 
 interface ReservationItem {
@@ -22,6 +23,10 @@ interface ReservationItem {
   variant_sku?: string | null;
 }
 
+const roundCurrency = (n: number) => Math.round(n * 100) / 100;
+const computeShortfall = (agreed: number, paid: number) =>
+  roundCurrency(Math.max(0, Number(agreed) - Number(paid)));
+
 export default function ReservationsPage() {
   const [items, setItems] = useState<ReservationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +36,10 @@ export default function ReservationsPage() {
   const [isOwner, setIsOwner] = useState(false);
   const [payModal, setPayModal] = useState<{ id: string; agreed: number; paid: number } | null>(null);
   const [payAmount, setPayAmount] = useState("");
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const [fulfillingId, setFulfillingId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const loadRole = async () => {
     const supabase = createClient();
@@ -42,51 +51,81 @@ export default function ReservationsPage() {
 
   const loadReservations = () => {
     setLoading(true);
+    setActionError(null);
     adminFetch(apiUrl(`/admin/reservations${tab === "active" ? "?status=active" : ""}`))
-      .then((r) => r.ok ? r.json() : [])
-      .then((data) => { setItems(data); setLoading(false); })
-      .catch(() => setLoading(false));
+      .then(async (r) => {
+        const body = await r.json().catch(() => null);
+        if (!r.ok) {
+          const msg = body && typeof body === "object" && "error" in body ? String(body.error) : `Failed to load reservations (${r.status})`;
+          throw new Error(msg);
+        }
+        return Array.isArray(body) ? body : [];
+      })
+      .then((data) => {
+        setItems(data);
+        setLoading(false);
+      })
+      .catch((e: unknown) => {
+        setActionError(e instanceof Error ? e.message : "Failed to load reservations");
+        setLoading(false);
+      });
   };
 
   useEffect(() => { loadRole(); }, []);
   useEffect(() => { if (tab !== "aged") loadReservations(); }, [tab]);
 
   const handlePayAndCollect = async (res: ReservationItem) => {
-    const shortfall = Math.max(0, Number(res.agreed_price) - Number(res.paid_amount));
+    if (fulfillingId !== null) return;
+    const shortfall = computeShortfall(res.agreed_price, res.paid_amount);
     if (shortfall > 0) {
       if (!confirm(`Collect final balance of ${shortfall.toFixed(2)} AZN and fulfil reservation?`)) return;
     }
+    setFulfillingId(res.id);
+    setActionError(null);
     try {
       const response = await adminFetch(apiUrl(`/admin/reservations/${res.id}/fulfil`), {
         method: "POST",
         body: JSON.stringify({ final_payment: shortfall }),
       });
       if (!response.ok) {
-        const j = await response.json().catch(() => ({}));
+        const j: { error?: string } = await response.json().catch(() => ({}));
         throw new Error(j.error || "Fulfilment failed");
       }
       loadReservations();
-    } catch (e: any) { alert(e.message); }
+    } catch (e: unknown) {
+      setActionError(e instanceof Error ? e.message : "Fulfilment failed");
+    } finally {
+      setFulfillingId(null);
+    }
   };
 
   const handlePartialPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!payModal) return;
+    if (!payModal || paying) return;
     const amt = parseFloat(payAmount);
-    if (isNaN(amt) || amt <= 0) return alert("Invalid payment amount");
+    if (isNaN(amt) || amt <= 0) {
+      setPayError("Invalid payment amount");
+      return;
+    }
+    setPaying(true);
+    setPayError(null);
     try {
       const res = await adminFetch(apiUrl(`/admin/reservations/${payModal.id}/payment`), {
         method: "POST",
         body: JSON.stringify({ amount: amt }),
       });
       if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
+        const j: { error?: string } = await res.json().catch(() => ({}));
         throw new Error(j.error || "Payment failed");
       }
       setPayModal(null);
       setPayAmount("");
       loadReservations();
-    } catch (e: any) { alert(e.message); }
+    } catch (e: unknown) {
+      setPayError(e instanceof Error ? e.message : "Payment failed");
+    } finally {
+      setPaying(false);
+    }
   };
 
   const filtered = items.filter((r) => {
@@ -109,6 +148,7 @@ export default function ReservationsPage() {
           <p className="text-xs text-muted-foreground">Fast counter reservation management, pay-and-collect, and aged stock holds.</p>
         </div>
         <button
+          type="button"
           onClick={() => setCreateOpen(true)}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition shadow-sm"
         >
@@ -118,24 +158,33 @@ export default function ReservationsPage() {
 
       <div className="flex gap-2 border-b border-border">
         <button
+          type="button"
           onClick={() => setTab("active")}
           className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "active" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
         >
           Active Counter Holds
         </button>
         <button
+          type="button"
           onClick={() => setTab("aged")}
           className={`pb-2 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1 ${tab === "aged" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
         >
           <Clock size={13} /> Owner's Aged Holds
         </button>
         <button
+          type="button"
           onClick={() => setTab("all")}
           className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "all" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
         >
           All History
         </button>
       </div>
+
+      {actionError && (
+        <div role="alert" className="p-3 text-xs rounded-lg bg-destructive/10 text-destructive">
+          {actionError}
+        </div>
+      )}
 
       {tab === "aged" ? (
         <AgedReservationsList isOwner={isOwner} />
@@ -172,7 +221,7 @@ export default function ReservationsPage() {
                 ) : filtered.length === 0 ? (
                   <tr><td colSpan={8} className="p-4 text-center text-muted-foreground">No reservations found.</td></tr>
                 ) : filtered.map((r) => {
-                  const shortfall = Math.max(0, Number(r.agreed_price) - Number(r.paid_amount));
+                  const shortfall = computeShortfall(r.agreed_price, r.paid_amount);
                   const isActive = r.effective_status === "active";
                   return (
                     <tr key={r.id} className="border-b border-border/50 hover:bg-muted/20">
@@ -202,15 +251,23 @@ export default function ReservationsPage() {
                         {isActive && (
                           <div className="flex items-center justify-end gap-1.5">
                             <button
+                              type="button"
                               onClick={() => handlePayAndCollect(r)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-green-600 text-white font-semibold hover:bg-green-700 shadow-sm"
+                              disabled={fulfillingId !== null}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-green-600 text-white font-semibold hover:bg-green-700 shadow-sm disabled:opacity-50"
                               title="1-click pay shortfall and release goods"
                             >
-                              <CheckCircle size={11} /> Pay &amp; Collect
+                              <CheckCircle size={11} /> {fulfillingId === r.id ? "Processing…" : "Pay & Collect"}
                             </button>
                             <button
-                              onClick={() => { setPayModal({ id: r.id, agreed: Number(r.agreed_price), paid: Number(r.paid_amount) }); setPayAmount(String(shortfall)); }}
-                              className="inline-flex items-center gap-0.5 px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground"
+                              type="button"
+                              disabled={fulfillingId !== null}
+                              onClick={() => {
+                                setPayError(null);
+                                setPayModal({ id: r.id, agreed: Number(r.agreed_price), paid: Number(r.paid_amount) });
+                                setPayAmount(String(shortfall));
+                              }}
+                              className="inline-flex items-center gap-0.5 px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
                             >
                               <DollarSign size={11} /> Pay
                             </button>
@@ -226,32 +283,72 @@ export default function ReservationsPage() {
         </div>
       )}
 
-      {payModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <form onSubmit={handlePartialPayment} className="bg-card border border-border rounded-xl p-5 max-w-xs w-full space-y-3 text-xs shadow-xl">
-            <h3 className="font-semibold text-sm">Record Partial Payment</h3>
-            <p className="text-muted-foreground">Agreed: {payModal.agreed.toFixed(2)} AZN | Paid: {payModal.paid.toFixed(2)} AZN</p>
-            <div>
-              <label className="block mb-1 font-medium">Payment Amount (AZN)</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                max={payModal.agreed - payModal.paid}
-                value={payAmount}
-                onChange={(e) => setPayAmount(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
-                required
-                autoFocus
-              />
-            </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-border">
-              <button type="button" onClick={() => setPayModal(null)} className="px-3 py-1 rounded border border-border">Cancel</button>
-              <button type="submit" className="px-3 py-1 rounded bg-primary text-primary-foreground font-semibold">Record Payment</button>
-            </div>
-          </form>
-        </div>
-      )}
+      <Dialog
+        open={Boolean(payModal)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen && !paying) {
+            setPayModal(null);
+            setPayError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-xs">
+          <DialogHeader>
+            <DialogTitle>Record Partial Payment</DialogTitle>
+          </DialogHeader>
+          {payModal && (
+            <form onSubmit={handlePartialPayment} className="space-y-3 text-xs">
+              <p className="text-muted-foreground">
+                Agreed: {payModal.agreed.toFixed(2)} AZN | Paid: {payModal.paid.toFixed(2)} AZN
+              </p>
+              {payError && (
+                <div role="alert" className="p-2 rounded bg-destructive/10 text-destructive">
+                  {payError}
+                </div>
+              )}
+              <div>
+                <label htmlFor="reservation-payment-amount" className="block mb-1 font-medium">
+                  Payment Amount (AZN)
+                </label>
+                <input
+                  id="reservation-payment-amount"
+                  name="amount"
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  max={computeShortfall(payModal.agreed, payModal.paid)}
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  disabled={paying}
+                  className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
+                  required
+                  autoFocus
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-border">
+                <button
+                  type="button"
+                  disabled={paying}
+                  onClick={() => {
+                    setPayModal(null);
+                    setPayError(null);
+                  }}
+                  className="px-3 py-1 rounded border border-border disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={paying}
+                  className="px-3 py-1 rounded bg-primary text-primary-foreground font-semibold disabled:opacity-50"
+                >
+                  {paying ? "Recording…" : "Record Payment"}
+                </button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <CreateDepositModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={loadReservations} />
     </div>

@@ -1,6 +1,6 @@
 # ORD-002: Cancelling an order restocks outside a transaction, can restock twice, and writes ledger rows with no actor
 
-Status: open
+Status: fixed
 Severity: critical
 Type: business
 Area: Orders / order status API
@@ -26,3 +26,8 @@ Move cancel into one SECURITY DEFINER RPC (e.g. `cancel_order(p_order, p_actor)`
 - Two concurrent cancels of the same order produce exactly one set of restock movements (integration test).
 - A failing line rolls back the whole cancel and the API returns an error.
 - Every restock movement has a non-null `actor_id`.
+
+## Resolution
+- **Commit:** `4d21821`
+- **Changes:** Added `public.set_order_status(uuid, public.order_status, uuid)` (`SECURITY DEFINER`, `SET search_path = ''`, `service_role`-only) in `supabase/migrations/20261205120000_set_order_status_rpc.sql` to lock the order `FOR UPDATE`, validate the state transition, update status, write `order_status_history`, and idempotently restock tracked variants (`track_stock = true` only, skipping non-tracked without `ST030`) with `actor_id = p_actor` and `recompute_variant_cost`. Wired `PATCH /admin/orders/:id/status` in `artifacts/api-server/src/routes/admin/orders.ts` through `setOrderStatus` in `artifacts/api-server/src/lib/rpc.ts`, mapping `ST050`->404, `ST052`/`ST053`->409, `ST054`/`22P02`->400, and 5xx without returning false success.
+- **Tests:** `supabase/tests/order_status_transitions.test.sql` (pgTAP, not executed locally because Docker daemon is stopped) and `artifacts/store/src/__tests__/ord-order-status-transitions.test.ts` (unit).
