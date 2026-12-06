@@ -2,7 +2,6 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
-import { getAdminSupabase } from "../../lib/supabase";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
@@ -215,7 +214,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
   }
 
   let userId: string;
-  const { data: createdAuth, error: createErr } = await getAdminSupabase(storeIdOf(req)).auth.admin.createUser({
+  const { data: createdAuth, error: createErr } = await ctx.admin.raw.auth.admin.createUser({
     phone: canonicalPhone,
     phone_confirm: true,
   });

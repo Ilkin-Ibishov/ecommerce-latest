@@ -186,6 +186,10 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
         }
         return Promise.resolve({ data: null, error: null });
       },
+      // The real handle exposes the service client as `raw` (auth admin calls); here the mock is its own raw client.
+      get raw() {
+        return this;
+      },
       auth: {
         admin: {
           createUser: ({ phone, phone_confirm }: { phone: string; phone_confirm: boolean }) => {

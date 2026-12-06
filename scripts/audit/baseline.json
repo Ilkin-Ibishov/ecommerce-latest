@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T22:31:56.725Z",
+  "generated": "2026-12-06T22:32:56.438Z",
   "known": [
     "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
@@ -16,7 +16,6 @@
     "admin-client-allow-list|artifacts/api-server/src/routes/admin/inventory-signals.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/admin/margins.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/admin/products.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/users.ts|const { data: createdAuth, error: createErr } = await getAdminSupabase(storeIdOf(req)).auth.admin.createUser({",
     "admin-client-allow-list|artifacts/api-server/src/routes/auth.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/inventory.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/product-images.ts|const supabase = getAdminSupabase();",
