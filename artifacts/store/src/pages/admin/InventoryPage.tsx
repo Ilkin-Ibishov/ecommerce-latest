@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ClipboardCheck, BookmarkCheck, Plus, AlertTriangle, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -63,6 +63,8 @@ function SummaryCard({ label, value, color, sub }: {
 
 export default function AdminInventoryPage() {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { isAdmin } = useAdminRole();
   const [location] = useLocation();
   const [products, setProducts] = useState<InventoryProduct[]>([]);
@@ -80,7 +82,8 @@ export default function AdminInventoryPage() {
   const [notSellingDays, setNotSellingDays] = useState<number | null>(null);
   const [totalDeadCapital, setTotalDeadCapital] = useState<number | null>(null);
   const [lowStockProductIds, setLowStockProductIds] = useState<Set<string>>(new Set());
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [deadStockError, setDeadStockError] = useState<string | null>(null);
 
   // URL query sync
   useEffect(() => {
@@ -96,9 +99,16 @@ export default function AdminInventoryPage() {
     if (filter !== "not_selling") return;
     let active = true;
     setDeadStockLoading(true);
+    setDeadStockError(null);
     const query = notSellingDays !== null ? `?days=${notSellingDays}` : "";
     adminFetch(apiUrl(`/admin/inventory/signals/dead-stock${query}`))
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
+      .then(async (res) => {
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.error || `Request failed (${res.status})`);
+        }
+        return res.json();
+      })
       .then((data) => {
         if (!active) return;
         setDeadStockVariants(data.variants ?? []);
@@ -107,8 +117,11 @@ export default function AdminInventoryPage() {
           setNotSellingDays(data.days);
         }
       })
-      .catch(() => {
-        if (active) setDeadStockVariants([]);
+      .catch((err) => {
+        if (active) {
+          setDeadStockVariants([]);
+          setDeadStockError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
+        }
       })
       .finally(() => {
         if (active) setDeadStockLoading(false);
@@ -119,19 +132,26 @@ export default function AdminInventoryPage() {
   }, [filter, notSellingDays]);
 
   const loadData = async () => {
-    setLoadError(false);
+    setLoadError(null);
     setLoading(true);
 
     try {
       const supabase = createClient();
-      const { data: prods } = await supabase
+      const { data: prods, error: prodsError } = await supabase
         .from("products")
         .select("id, slug, sku, price, brand, product_translations(lang_code, title), product_images(url, sort_order), product_categories(category_id)")
         .order("id", { ascending: true });
 
+      if (prodsError) {
+        setLoadError(prodsError.message || t("Admin.Common.networkError"));
+        setLoading(false);
+        return;
+      }
+
       const availRes = await adminFetch(apiUrl("/admin/inventory/availability"));
       if (!availRes.ok) {
-        setLoadError(true);
+        const errBody = await availRes.json().catch(() => ({}));
+        setLoadError(errBody.error || t("Admin.Common.networkError"));
         setLoading(false);
         return;
       }
@@ -146,7 +166,8 @@ export default function AdminInventoryPage() {
 
       const lowRes = await adminFetch(apiUrl("/admin/inventory/signals/low-stock"));
       if (!lowRes.ok) {
-        setLoadError(true);
+        const errBody = await lowRes.json().catch(() => ({}));
+        setLoadError(errBody.error || t("Admin.Common.networkError"));
         setLoading(false);
         return;
       }
@@ -196,8 +217,8 @@ export default function AdminInventoryPage() {
 
       setProducts(mapped);
       setLoading(false);
-    } catch {
-      setLoadError(true);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
       setLoading(false);
     }
   };
@@ -353,7 +374,7 @@ export default function AdminInventoryPage() {
 
       {loadError ? (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl p-6 flex items-center justify-between gap-4">
-          <p className="text-sm font-medium text-destructive">{t("Admin.Common.networkError")}</p>
+          <p className="text-sm font-medium text-destructive">{loadError}</p>
           <button
             type="button"
             onClick={loadData}
@@ -452,6 +473,11 @@ export default function AdminInventoryPage() {
       </div>
 
       {/* Toolbar: Search, Category Filter, CSV Export */}
+      {filter === "not_selling" && deadStockError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 text-sm text-destructive">
+          {deadStockError}
+        </div>
+      )}
       <div className="flex items-center gap-3 flex-wrap">
         <SearchInput
           placeholder={t("Admin.Inventory.searchPlaceholder")}
@@ -565,12 +591,16 @@ export default function AdminInventoryPage() {
                           ? <img src={getProxyUrl(p.image, "thumbnail")} alt={p.title} className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = p.image!; }} />
                           : <div className="w-full h-full bg-muted" />}
                       </div>
-                      <Link
-                        href={`/admin/products/${p.id}/edit`}
-                        className="font-medium hover:text-primary transition line-clamp-1 max-w-[220px]"
-                      >
-                        {p.title}
-                      </Link>
+                      {isAdmin ? (
+                        <Link
+                          href={`/admin/products/${p.id}/edit`}
+                          className="font-medium hover:text-primary transition line-clamp-1 max-w-[220px]"
+                        >
+                          {p.title}
+                        </Link>
+                      ) : (
+                        <span className="font-medium line-clamp-1 max-w-[220px]">{p.title}</span>
+                      )}
                     </div>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{p.sku ?? "—"}</td>
@@ -581,6 +611,7 @@ export default function AdminInventoryPage() {
                       productId={p.id}
                       initialStock={p.on_hand}
                       variantCount={p.variant_count}
+                      readOnly={!isAdmin}
                       onSaved={(id, newOnHand) =>
                         setProducts((prev) => prev.map((x) => x.id === id ? {
                           ...x,

@@ -13,10 +13,11 @@ const REASONS = [
   { value: "return_to_supplier", label: "Return to Supplier" },
 ];
 
-export function StockCell({ productId, initialStock, variantCount, onSaved }: {
+export function StockCell({ productId, initialStock, variantCount, readOnly = false, onSaved }: {
   productId: string;
   initialStock: number;
   variantCount?: number;
+  readOnly?: boolean;
   onSaved: (id: string, stock: number) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -24,6 +25,21 @@ export function StockCell({ productId, initialStock, variantCount, onSaved }: {
   const [reason, setReason] = useState("manual_adjustment");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (readOnly) {
+    return (
+      <span
+        className={`font-medium text-right w-full inline-flex items-center justify-end gap-1 ${
+          initialStock === 0 ? "text-red-400" : initialStock < 5 ? "text-orange-400" : ""
+        }`}
+      >
+        <span>{initialStock}</span>
+        {variantCount !== undefined && variantCount > 1 && (
+          <span className="text-[10px] font-normal text-muted-foreground">({variantCount})</span>
+        )}
+      </span>
+    );
+  }
 
   if (variantCount !== undefined && variantCount > 1) {
     return (

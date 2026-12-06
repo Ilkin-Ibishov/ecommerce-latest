@@ -1,9 +1,9 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Upload, X, Plus, Trash2, GripVertical, AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { AdminApiError, adminJson } from "@/lib/admin-fetch";
 import imageCompression from "browser-image-compression";
 import { ProductImagePanel } from "@/components/admin/ProductImagePanel";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
@@ -12,19 +12,66 @@ import { useI18n } from "@/lib/i18n/context";
 const LANGS = ["az", "ru", "en"];
 const LANG_LABELS: Record<string, string> = { az: "Azərbaycan", ru: "Русский", en: "English" };
 const defaultTranslations = LANGS.map((lang_code) => ({ lang_code, title: "", description: "" }));
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+const FORM_COPY = {
+  en: {
+    openingStock: "Opening stock",
+    stockManagedInInventory: "Read-only (variants total). Manage in Inventory",
+    invalidSlug: "Slug must contain only lowercase letters, numbers, and hyphens.",
+    invalidPrice: "Price must be greater than 0.",
+    invalidOriginalPrice: "Original price must be greater than the current price.",
+    originalPriceRequiredOnSale: "Original price is required and must exceed the sale price.",
+    duplicateSlug: "This slug is already in use.",
+    duplicateSku: "This SKU is already in use.",
+    saveConflict: "Could not save product due to a duplicate value.",
+  },
+  az: {
+    openingStock: "İlkin stok",
+    stockManagedInInventory: "Yalnız oxumaq üçün (variantların cəmi). İnventarda idarə edin",
+    invalidSlug: "Slug yalnız kiçik hərflər, rəqəmlər və defisdən ibarət olmalıdır.",
+    invalidPrice: "Qiymət 0-dan böyük olmalıdır.",
+    invalidOriginalPrice: "Əvvəlki qiymət cari qiymətdən böyük olmalıdır.",
+    originalPriceRequiredOnSale: "Endirimdə olan məhsul üçün əvvəlki qiymət tələb olunur.",
+    duplicateSlug: "Bu slug artıq istifadə olunur.",
+    duplicateSku: "Bu SKU artıq istifadə olunur.",
+    saveConflict: "Təkrarlanan dəyər səbəbindən məhsul yadda saxlanılmadı.",
+  },
+  ru: {
+    openingStock: "Начальный остаток",
+    stockManagedInInventory: "Только чтение (сумма вариантов). Управляйте на складе",
+    invalidSlug: "Slug должен содержать только строчные буквы, цифры и дефисы.",
+    invalidPrice: "Цена должна быть больше 0.",
+    invalidOriginalPrice: "Старая цена должна быть больше текущей цены.",
+    originalPriceRequiredOnSale: "Для товара по акции требуется указать старую цену.",
+    duplicateSlug: "Этот slug уже используется.",
+    duplicateSku: "Этот SKU уже используется.",
+    saveConflict: "Не удалось сохранить товар из-за дублирующегося значения.",
+  },
+} as const;
+
+type FormFieldErrors = {
+  slug?: string;
+  price?: string;
+  originalPrice?: string;
+  sku?: string;
+  title?: string;
+};
 
 interface ImageItem { url: string; alt_text: string }
 interface SpecRow { key: string; value: string }
 
 export default function ProductFormPage({ productId }: { productId?: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const copy = FORM_COPY[locale as keyof typeof FORM_COPY] ?? FORM_COPY.en;
+  const formIdPrefix = useId();
   const [, navigate] = useLocation();
   const fileRef = useRef<HTMLInputElement>(null);
   const [activeLang, setActiveLang] = useState("az");
   const [sku, setSku] = useState("");
   const [slug, setSlug] = useState("");
-  const [price, setPrice] = useState(0);
-  const [originalPrice, setOriginalPrice] = useState(0);
+  const [priceInput, setPriceInput] = useState("");
+  const [originalPriceInput, setOriginalPriceInput] = useState("");
   const [brand, setBrand] = useState("");
   const [stock, setStock] = useState(0);
   const [sortOrder, setSortOrder] = useState(0);
@@ -39,6 +86,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
   const [loadingProduct, setLoadingProduct] = useState(!!productId);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -52,7 +100,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       (async () => {
         const [productRes, specsRes] = await Promise.all([
           (supabase as any).from("products")
-            .select("*, product_translations(*), product_images(*), product_categories(category_id)")
+            .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(on_hand)")
             .eq("id", productId).single(),
           supabase.from("product_specs")
             .select("spec_key, spec_value, sort_order")
@@ -67,11 +115,22 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         const data = productRes.data;
         if (data) {
           setSku(data.sku ?? "");
-          setSlug(data.slug); setPrice(data.price); setStock(data.stock);
-          setSortOrder(data.sort_order); setIsFeatured(data.is_featured);
+          setSlug(data.slug ?? "");
+          setPriceInput(data.price != null ? String(data.price) : "");
+          const variants = Array.isArray(data.product_variants) ? data.product_variants : [];
+          const totalOnHand = variants.reduce(
+            (sum: number, v: { on_hand?: number | string | null }) => sum + Number(v.on_hand ?? 0),
+            0,
+          );
+          setStock(totalOnHand);
+          setSortOrder(data.sort_order ?? 0); setIsFeatured(data.is_featured);
           setIsOnSale(data.is_on_sale); setIsDeal(data.is_deal_of_day);
           setBrand(data.brand ?? "");
-          setOriginalPrice(data.original_price ?? 0);
+          setOriginalPriceInput(
+            data.original_price != null && Number(data.original_price) > 0
+              ? String(data.original_price)
+              : "",
+          );
           setTranslations(LANGS.map((lang) => ({
             lang_code: lang,
             title: data.product_translations?.find((t: any) => t.lang_code === lang)?.title ?? "",
@@ -115,18 +174,59 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     setSpecs((prev) => prev.map((s, idx) => idx === i ? { ...s, [field]: val } : s));
 
   const handleSave = async () => {
-    if (!slug.trim() || !translations.some((t) => t.title.trim())) {
-      setError(t("Admin.ProductForm.validationError")); return;
+    const trimmedSlug = slug.trim();
+    const trimmedPrice = priceInput.trim();
+    const trimmedOrig = originalPriceInput.trim();
+    const parsedPrice = Number(trimmedPrice);
+    const hasOrig = trimmedOrig !== "";
+    const parsedOrig = hasOrig ? Number(trimmedOrig) : null;
+
+    const nextErrors: FormFieldErrors = {};
+    if (!trimmedSlug || !SLUG_REGEX.test(trimmedSlug)) {
+      nextErrors.slug = copy.invalidSlug;
     }
-    setSaving(true); setError("");
+    if (!trimmedPrice || !Number.isFinite(parsedPrice) || parsedPrice <= 0 || parsedPrice > 9999999) {
+      nextErrors.price = copy.invalidPrice;
+    }
+    if (hasOrig) {
+      if (
+        parsedOrig === null ||
+        !Number.isFinite(parsedOrig) ||
+        parsedOrig > 9999999 ||
+        (!nextErrors.price && parsedOrig <= parsedPrice)
+      ) {
+        nextErrors.originalPrice = copy.invalidOriginalPrice;
+      }
+    } else if (isOnSale) {
+      nextErrors.originalPrice = copy.originalPriceRequiredOnSale;
+    }
+    if (!translations.some((tr) => tr.title.trim())) {
+      nextErrors.title = t("Admin.ProductForm.validationError");
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setError(Object.values(nextErrors)[0] ?? t("Admin.ProductForm.validationError"));
+      const firstKey = (["slug", "price", "originalPrice", "title"] as const).find((k) => nextErrors[k]);
+      if (firstKey) {
+        document.getElementById(`${formIdPrefix}-${firstKey}`)?.focus();
+      }
+      return;
+    }
+
+    setFieldErrors({});
+    setSaving(true);
+    setError("");
     const body: Record<string, unknown> = {
       sku: sku.trim() || null,
-      slug, price, stock, sort_order: sortOrder,
+      slug: trimmedSlug,
+      price: parsedPrice,
+      sort_order: sortOrder,
       is_featured: isFeatured, is_on_sale: isOnSale, is_deal_of_day: isDeal,
       brand: brand.trim() || null,
-      original_price: originalPrice > 0 ? originalPrice : null,
-      translations: translations.filter((t) => t.title.trim()),
-      ...(!productId ? { images } : {}),
+      original_price: parsedOrig,
+      translations: translations.filter((tr) => tr.title.trim()),
+      ...(!productId ? { stock, images } : {}),
       category_ids: categoryIds,
       specs: specs.filter((s) => s.key.trim() && s.value.trim()).map((s, i) => ({
         spec_key: s.key.trim(), spec_value: s.value.trim(), sort_order: i,
@@ -137,7 +237,25 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       const method = productId ? "PATCH" : "POST";
       await adminJson<{ id?: string; success?: boolean }>(url, { method, body: JSON.stringify(body) });
       navigate("/admin/products");
-    } catch (e: any) { setError(e.message); setSaving(false); }
+    } catch (err: unknown) {
+      const apiCode = err instanceof AdminApiError ? err.code : undefined;
+      const rawMessage = err instanceof Error ? err.message : t("Admin.Common.error");
+      if (apiCode === "products_slug_key" || /products_slug_key|slug is already in use/i.test(rawMessage)) {
+        setFieldErrors({ slug: copy.duplicateSlug });
+        setError(copy.duplicateSlug);
+      } else if (
+        apiCode === "products_sku_key" ||
+        /products_sku_key|product_variants_sku_key|sku is already in use/i.test(rawMessage)
+      ) {
+        setFieldErrors({ sku: copy.duplicateSku });
+        setError(copy.duplicateSku);
+      } else if (/duplicate key|violates|constraint|^conflict$/i.test(rawMessage)) {
+        setError(copy.saveConflict);
+      } else {
+        setError(rawMessage);
+      }
+      setSaving(false);
+    }
   };
 
   const currentT = translations.find((t) => t.lang_code === activeLang)!;
@@ -163,6 +281,16 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     </div>
   );
 
+  const parsedPricePreview = Number(priceInput.trim());
+  const parsedOriginalPreview = Number(originalPriceInput.trim());
+  const showDiscountHint =
+    priceInput.trim() !== "" &&
+    originalPriceInput.trim() !== "" &&
+    Number.isFinite(parsedPricePreview) &&
+    Number.isFinite(parsedOriginalPreview) &&
+    parsedPricePreview > 0 &&
+    parsedOriginalPreview > parsedPricePreview;
+
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="flex items-center gap-4">
@@ -170,22 +298,37 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         <h1 className="text-2xl font-bold">{productId ? t("Admin.ProductForm.editProduct") : t("Admin.ProductForm.newProduct")}</h1>
       </div>
 
-      {error && <div className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
+      {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
 
       <div className="bg-card border border-border rounded-xl p-5 space-y-4">
         <h2 className="font-semibold">{t("Admin.ProductForm.basicInfo")}</h2>
         <div className="grid grid-cols-2 gap-4">
-          <F label={t("Admin.ProductForm.labelSku")} value={sku} onChange={setSku} placeholder={t("Admin.ProductForm.placeholderSku")} />
-          <F label={t("Admin.ProductForm.labelSlug")} value={slug} onChange={setSlug} placeholder={t("Admin.ProductForm.placeholderSlug")} />
-          <N label={t("Admin.ProductForm.labelPrice")} value={price} onChange={setPrice} />
-          <N label={t("Admin.ProductForm.labelOriginalPrice")} value={originalPrice} onChange={setOriginalPrice} placeholder={t("Admin.ProductForm.placeholderOriginalPrice")} />
+          <F id={`${formIdPrefix}-sku`} label={t("Admin.ProductForm.labelSku")} value={sku} onChange={(v) => { setSku(v); setFieldErrors((fe) => ({ ...fe, sku: undefined })); }} placeholder={t("Admin.ProductForm.placeholderSku")} error={fieldErrors.sku} />
+          <F id={`${formIdPrefix}-slug`} label={t("Admin.ProductForm.labelSlug")} value={slug} onChange={(v) => { setSlug(v); setFieldErrors((fe) => ({ ...fe, slug: undefined })); }} placeholder={t("Admin.ProductForm.placeholderSlug")} error={fieldErrors.slug} />
+          <DecimalField id={`${formIdPrefix}-price`} label={t("Admin.ProductForm.labelPrice")} value={priceInput} onChange={(v) => { setPriceInput(v); setFieldErrors((fe) => ({ ...fe, price: undefined })); }} error={fieldErrors.price} />
+          <DecimalField id={`${formIdPrefix}-originalPrice`} label={t("Admin.ProductForm.labelOriginalPrice")} value={originalPriceInput} onChange={(v) => { setOriginalPriceInput(v); setFieldErrors((fe) => ({ ...fe, originalPrice: undefined })); }} placeholder={t("Admin.ProductForm.placeholderOriginalPrice")} error={fieldErrors.originalPrice} />
           <F label={t("Admin.ProductForm.labelBrand")} value={brand} onChange={setBrand} placeholder={t("Admin.ProductForm.placeholderBrand")} />
-          <N label={t("Admin.ProductForm.labelStock")} value={stock} onChange={setStock} integer />
+          {productId ? (
+            <div>
+              <label className="block text-sm font-medium mb-1">{t("Admin.ProductForm.labelStock")}</label>
+              <div data-testid="product-stock-readonly" className="w-full px-3 py-2 rounded-lg border border-border bg-muted/40 text-sm font-medium">
+                {stock}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {copy.stockManagedInInventory}{" "}
+                <Link href="/admin/inventory" className="text-primary hover:underline">
+                  {t("Admin.Nav.inventory")}
+                </Link>
+              </p>
+            </div>
+          ) : (
+            <N label={copy.openingStock} value={stock} onChange={setStock} integer />
+          )}
           <N label={t("Admin.ProductForm.labelSortOrder")} value={sortOrder} onChange={setSortOrder} integer />
         </div>
-        {originalPrice > 0 && originalPrice > price && (
+        {showDiscountHint && (
           <p className="text-xs text-green-600 font-medium">
-            ✓ {t("Admin.ProductForm.discountHint").replace("{percent}", String(Math.round(((originalPrice - price) / originalPrice) * 100)))}
+            ✓ {t("Admin.ProductForm.discountHint").replace("{percent}", String(Math.round(((parsedOriginalPreview - parsedPricePreview) / parsedOriginalPreview) * 100)))}
           </p>
         )}
         <div className="flex gap-6">
@@ -208,7 +351,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
             </button>
           ))}
         </div>
-        <F label={t("Admin.ProductForm.labelTitle")} value={currentT.title} onChange={(v) => setTranslationField(activeLang, "title", v)} placeholder={t("Admin.ProductForm.placeholderTitle").replace("{lang}", activeLang)} />
+        <F id={`${formIdPrefix}-title`} label={t("Admin.ProductForm.labelTitle")} value={currentT.title} onChange={(v) => { setTranslationField(activeLang, "title", v); setFieldErrors((fe) => ({ ...fe, title: undefined })); }} placeholder={t("Admin.ProductForm.placeholderTitle").replace("{lang}", activeLang)} error={fieldErrors.title} />
         <div>
           <label className="block text-sm font-medium mb-1">{t("Admin.ProductForm.labelDescription")}</label>
           <textarea value={currentT.description} onChange={(e) => setTranslationField(activeLang, "description", e.target.value)}
@@ -318,21 +461,66 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   );
 }
 
-function F({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function F({ id, label, value, onChange, placeholder, error }: {
+  id?: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; error?: string;
+}) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const errId = `${inputId}-err`;
   return (
     <div>
-      <label className="block text-sm font-medium mb-1">{label}</label>
-      <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+      <label htmlFor={inputId} className="block text-sm font-medium mb-1">{label}</label>
+      <input
+        id={inputId}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-invalid={error ? "true" : "false"}
+        aria-describedby={error ? errId : undefined}
+        className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
+          error ? "border-destructive" : "border-border"
+        }`}
+      />
+      {error && <p id={errId} role="alert" className="text-xs text-destructive mt-1">{error}</p>}
+    </div>
+  );
+}
+
+function DecimalField({ id, label, value, onChange, placeholder, error }: {
+  id?: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; error?: string;
+}) {
+  const autoId = useId();
+  const inputId = id ?? autoId;
+  const errId = `${inputId}-err`;
+  return (
+    <div>
+      <label htmlFor={inputId} className="block text-sm font-medium mb-1">{label}</label>
+      <input
+        id={inputId}
+        type="number"
+        min={0}
+        step={0.01}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? "true" : "false"}
+        aria-describedby={error ? errId : undefined}
+        className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
+          error ? "border-destructive" : "border-border"
+        }`}
+      />
+      {error && <p id={errId} role="alert" className="text-xs text-destructive mt-1">{error}</p>}
     </div>
   );
 }
 
 function N({ label, value, onChange, integer, placeholder }: { label: string; value: number; onChange: (v: number) => void; integer?: boolean; placeholder?: string }) {
+  const inputId = useId();
   return (
     <div>
-      <label className="block text-sm font-medium mb-1">{label}</label>
-      <input type="number" min={0} step={integer ? 1 : 0.01} value={value || ""} placeholder={placeholder}
+      <label htmlFor={inputId} className="block text-sm font-medium mb-1">{label}</label>
+      <input id={inputId} type="number" min={0} step={integer ? 1 : 0.01} value={value || ""} placeholder={placeholder}
         onChange={(e) => onChange(integer ? parseInt(e.target.value) || 0 : parseFloat(e.target.value) || 0)}
         className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
     </div>

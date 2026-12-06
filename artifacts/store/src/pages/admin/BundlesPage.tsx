@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { apiUrl } from "@/lib/api";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { adminJson } from "@/lib/admin-fetch";
 import { LookupBox } from "@/components/admin/counter/LookupBox";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
 import { optionLabel, type LookupItem } from "@/components/admin/counter/types";
@@ -21,9 +21,19 @@ export default function BundlesPage() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [picker, setPicker] = useState<LookupItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const load = () => adminFetch(apiUrl("/admin/bundles")).then((r) => (r.ok ? r.json() : [])).then(setBundles).catch(() => {});
-  useEffect(() => { void load(); }, []);
+  const load = useCallback(async () => {
+    setLoadError(null);
+    try {
+      const data = await adminJson<Bundle[]>(apiUrl("/admin/bundles"));
+      setBundles(Array.isArray(data) ? data : []);
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : "Dəstlər yüklənmədi");
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const addLine = (item: LookupItem) => {
     setPicker(null);
@@ -51,16 +61,35 @@ export default function BundlesPage() {
 
   const deactivate = async (b: Bundle) => {
     if (!confirm(`"${b.name}" deaktiv edilsin?`)) return;
-    await adminFetch(apiUrl(`/admin/bundles/${b.id}`), { method: "DELETE" });
-    void load();
+    setActionError(null);
+    try {
+      await adminJson(apiUrl(`/admin/bundles/${b.id}`), { method: "DELETE" });
+      await load();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Deaktivasiya uğursuz oldu");
+    }
   };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Dəstlər</h1>
-        <button type="button" onClick={() => setDraft({ ...empty })} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">Yeni dəst</button>
+        <button type="button" onClick={() => { setError(null); setDraft({ ...empty }); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">Yeni dəst</button>
       </div>
+
+      {loadError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{loadError}</span>
+          <button type="button" onClick={() => void load()} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium">Yenidən cəhd et</button>
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
+          <span>{actionError}</span>
+          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline">Bağla</button>
+        </div>
+      )}
 
       {draft && (
         <section className="space-y-3 rounded-xl border border-border p-4">
