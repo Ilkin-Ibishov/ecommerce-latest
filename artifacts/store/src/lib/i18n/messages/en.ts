@@ -625,6 +625,7 @@ const en: MessageSchema = {
         categories: "Categories",
         saveProduct: "Save Product",
         validationError: "Please fill in slug and at least one title.",
+        invalidPrice: "Price must be greater than 0.",
         loadError: "Failed to load product data",
       },
       Comments: {
@@ -899,6 +900,7 @@ const en: MessageSchema = {
         tabTypography: "Typography",
         colorPalette: "Color Palette",
         invalidHexColor: "Enter a valid 6-digit hex color",
+        lowTextContrast: "Text and background contrast must be at least 4.5:1 (currently {ratio}:1)",
         tabDelivery: "Delivery",
         deliverySettings: "Delivery settings",
         deliveryFeeLabel: "Delivery fee (AZN)",
@@ -1336,6 +1338,7 @@ const en: MessageSchema = {
     },
     Toast: {
       cartAdd: "{name} added to cart",
+      cartItemsRemoved: "Unavailable or invalid-price item(s) were removed from your cart.",
       wishlistAdd: "Added to wishlist",
       couponApplied: "Coupon applied successfully",
       outOfStock: "This item is currently out of stock",

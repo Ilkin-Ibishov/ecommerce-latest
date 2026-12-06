@@ -132,20 +132,23 @@ export function QuickViewModal({
     }
   }, [open, triggerRef]);
 
+  const hasValidPrice = Boolean(product && Number.isFinite(Number(product.price)) && Number(product.price) > 0);
+
   const handleAddToCart = useCallback(async () => {
-    if (!product) return;
-    addItem(
+    if (!product || !hasValidPrice) return;
+    if (addItem(
       {
         product_id: product.product_id,
         slug: product.slug,
         title: product.title,
-        price: product.price,
+        price: Number(product.price),
         image: product.image,
       },
       1
-    );
-    toastCartAdd(t, product.title);
-  }, [product, addItem, t]);
+    )) {
+      toastCartAdd(t, product.title);
+    }
+  }, [product, hasValidPrice, addItem, t]);
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -207,7 +210,7 @@ export function QuickViewModal({
               <div className="mt-auto pt-2">
                 <AnimatedCartButton
                   onAdd={handleAddToCart}
-                  disabled={product.stock === 0}
+                  disabled={product.stock === 0 || !hasValidPrice}
                   label={
                     product.stock === 0
                       ? t("StickyBar.outOfStock")

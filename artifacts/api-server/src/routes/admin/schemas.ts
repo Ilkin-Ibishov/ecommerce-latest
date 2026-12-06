@@ -54,7 +54,7 @@ export const CreateProductSchema = z.object({
   is_on_sale: z.boolean().optional(),
   is_deal_of_day: z.boolean().optional(),
   brand: z.string().nullable().optional(),
-  original_price: z.number().finite().min(0).max(9999999).nullable().optional(),
+  original_price: z.number().finite().gt(0, "Original price must be greater than 0").max(9999999).nullable().optional(),
   translations: z
     .array(ProductTranslation)
     .refine(

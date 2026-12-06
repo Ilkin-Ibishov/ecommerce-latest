@@ -747,6 +747,7 @@ const az = {
         tabTypography: "Tipografiya",
         colorPalette: "Rəng Palitrası",
         invalidHexColor: "Düzgün 6 rəqəmli hex rəng daxil edin",
+        lowTextContrast: "Mətn rəngi ilə fon arasındakı kontrast ən azı 4.5:1 olmalıdır (hazırda {ratio}:1)",
         tabDelivery: "Çatdırılma",
         deliverySettings: "Çatdırılma parametrləri",
         deliveryFeeLabel: "Çatdırılma haqqı (AZN)",
@@ -956,6 +957,7 @@ const az = {
         categories: "Kateqoriyalar",
         saveProduct: "Məhsulu yadda saxla",
         validationError: "Slug və ən azı bir başlıq daxil edin.",
+        invalidPrice: "Qiymət 0-dan böyük olmalıdır.",
         loadError: "Məhsul məlumatları yüklənə bilmədi",
       },
       Comments: {
@@ -1332,6 +1334,7 @@ const az = {
     },
     Toast: {
       cartAdd: "{name} səbətə əlavə edildi",
+      cartItemsRemoved: "Qiyməti və ya məlumatı etibarsız olan məhsul(lar) səbətdən silindi.",
       wishlistAdd: "İstək siyahısına əlavə edildi",
       couponApplied: "Kupon uğurla tətbiq edildi",
       outOfStock: "Bu məhsul hazırda stokda yoxdur",

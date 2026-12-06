@@ -80,8 +80,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         if (!priceMap) return;
         for (const item of items) {
           const server = priceMap[item.product_id];
-          if (!server) {
-            // Product no longer exists — remove from cart
+          if (!server || !Number.isFinite(Number(server.price)) || Number(server.price) <= 0) {
+            // Product no longer exists or has invalid price — remove from cart
             removeItem(item.product_id);
           } else if (server.available === null) {
             // Non-tracked item is unlimited — do not remove and do not clamp its quantity; still apply a price change

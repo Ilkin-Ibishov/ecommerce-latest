@@ -751,6 +751,7 @@ const ru: MessageSchema = {
         tabTypography: "Типографика",
         colorPalette: "Цветовая палитра",
         invalidHexColor: "Введите корректный 6-значный hex цвет",
+        lowTextContrast: "Контраст между цветом текста и фоном должен быть не менее 4.5:1 (сейчас {ratio}:1)",
         tabDelivery: "Доставка",
         deliverySettings: "Настройки доставки",
         deliveryFeeLabel: "Стоимость доставки (AZN)",
@@ -960,6 +961,7 @@ const ru: MessageSchema = {
         categories: "Категории",
         saveProduct: "Сохранить товар",
         validationError: "Заполните slug и хотя бы одно название.",
+        invalidPrice: "Цена должна быть больше 0.",
         loadError: "Не удалось загрузить данные товара",
       },
       Comments: {
@@ -1336,6 +1338,7 @@ const ru: MessageSchema = {
     },
     Toast: {
       cartAdd: "{name} добавлен в корзину",
+      cartItemsRemoved: "Товары с недействительной ценой или данными были удалены из корзины.",
       wishlistAdd: "Добавлено в избранное",
       couponApplied: "Купон успешно применён",
       outOfStock: "Этот товар в настоящее время отсутствует в наличии",
