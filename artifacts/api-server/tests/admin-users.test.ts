@@ -24,7 +24,7 @@ const h = vi.hoisted(() => {
     authRole: "admin" as "admin" | "staff" | "shopper" | "none",
     actingUserId: ACTOR_ID,
     users: new Map<string, MockUser>(),
-    authCreated: [] as Array<{ id: string; phone: string; phone_confirm: boolean }>,
+    authCreated: [] as Array<{ id: string; email: string; app_metadata?: { store_id?: string } }>,
     rpcCalls: [] as RpcCall[],
     // Set to an id: createUser fails as "already registered" and the phone lookup finds this auth user.
     existingAuthUserId: null as string | null,
@@ -181,7 +181,7 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
           u.role = targetRole;
           return Promise.resolve({ data: oldRole, error: null });
         }
-        if (fn === "find_auth_user_by_phone") {
+        if (fn === "find_auth_user_id_by_email") {
           return Promise.resolve({ data: h.state.existingAuthUserId, error: null });
         }
         return Promise.resolve({ data: null, error: null });
@@ -192,12 +192,12 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
       },
       auth: {
         admin: {
-          createUser: ({ phone, phone_confirm }: { phone: string; phone_confirm: boolean }) => {
+          createUser: ({ email, app_metadata }: { email: string; app_metadata?: { store_id?: string } }) => {
             if (h.state.existingAuthUserId) {
               return Promise.resolve({ data: { user: null }, error: { message: "already registered" } });
             }
             const id = randomUUID();
-            h.state.authCreated.push({ id, phone, phone_confirm });
+            h.state.authCreated.push({ id, email, app_metadata });
             return Promise.resolve({ data: { user: { id } }, error: null });
           },
         },
@@ -336,7 +336,9 @@ describe("Admin Users & Staff Management API", () => {
       expect(body.user.role).toBe("staff");
 
       expect(h.state.authCreated).toHaveLength(1);
-      expect(h.state.authCreated[0].phone).toBe("+994501112233");
+      // Auth users carry no phone: the internal address holds the digits and the store.
+      expect(h.state.authCreated[0].email).toMatch(/^994501112233\..+@phoneauth\.internal$/);
+      expect(h.state.authCreated[0].app_metadata?.store_id).toBeTruthy();
 
       const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "set_user_role");
       expect(setRoleCall).toBeDefined();

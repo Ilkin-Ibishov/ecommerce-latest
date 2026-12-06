@@ -30,6 +30,10 @@ const STORE_AWARE: Record<string, boolean> = {
   admin_save_bundle: true,
   admin_save_category: true,
   admin_save_product: true,
+  // Per-store auth functions (auth thread): they take the store in their signature.
+  consume_otp_attempt: true,
+  request_otp_code: true,
+  find_auth_user_id_by_email: true,
   // Report and lookup functions still read all stores under the service role (DB thread ships filtered versions).
   find_auth_user_by_phone: false,
   get_dashboard_summary: false,
