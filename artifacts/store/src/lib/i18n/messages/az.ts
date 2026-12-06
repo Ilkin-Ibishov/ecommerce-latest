@@ -504,6 +504,9 @@ const az = {
         mobileAdmin: "Admin",
         notAvailable: "Bu bölmə yalnız adminlər üçündür",
         notAvailableDescription: "Sizin bu səhifəyə daxil olmaq üçün icazəniz yoxdur.",
+        openMenu: "Menyunu aç",
+        closeMenu: "Menyunu bağla",
+        skipToContent: "Məzmuna keç",
       },
       Common: {
         confirm: "Təsdiq et",
@@ -524,6 +527,9 @@ const az = {
         selected: "{count} seçilmiş",
         noResults: "Nəticə tapılmadı",
         allCategories: "Bütün kateqoriyalar",
+        unsavedChangesTitle: "Saxlanılmamış dəyişikliklər",
+        unsavedChangesMessage: "Saxlanılmamış dəyişikliklər var. Saxlamadan çıxmaq istəyirsiniz?",
+        discard: "Saxlamadan çıx",
       },
       Dashboard: {
         title: "İdarə paneli",
