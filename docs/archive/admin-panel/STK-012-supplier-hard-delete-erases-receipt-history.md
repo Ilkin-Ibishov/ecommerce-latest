@@ -1,6 +1,6 @@
 # STK-012: Deleting a supplier hard-deletes it and blanks the supplier on every posted receipt
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Suppliers (SuppliersPage, suppliers API)
@@ -31,3 +31,6 @@ or replace delete with deactivate entirely. Hide the delete action for non-owner
 - Deleting a supplier with receipts returns 409 and leaves all receipts' `supplier_id` intact.
 - A supplier with no receipts can still be deleted by the owner after confirmation.
 - Staff do not see the delete action.
+
+## Resolution
+Closed 2026-12-06 in Round C. Updated `DELETE /admin/suppliers/:id` (`suppliers.ts`) to check `goods_receipts` first and return `409 supplier_in_use` when any receipt references the supplier, and updated `SuppliersPage.tsx` using `useAdminRole()` to hide the Delete button from staff users. Verified in `artifacts/store/src/__tests__/stk-012-017-018-022.test.ts`.

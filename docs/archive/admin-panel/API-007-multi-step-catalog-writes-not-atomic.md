@@ -1,6 +1,6 @@
 # API-007: Product, category, bundle and brand writes run as separate statements
 
-Status: open
+Status: fixed
 Severity: medium
 Type: defect
 Area: Admin API — catalog editing
@@ -40,3 +40,6 @@ replaced inside the function's single transaction.
 - A product update whose image insert fails leaves the previous translations, images, categories and specs intact (api-integration or pgTAP test).
 - Product create either creates the product with its default variant and cost row, or creates nothing.
 - Brand reorder is all-or-nothing.
+
+## Resolution
+Closed 2026-12-06 in Round C. Replaced multi-statement catalog mutations in `products.ts` (`POST /admin/products`, `PATCH /admin/products/:id`, `POST /admin/products/:id/duplicate`), `categories.ts` (`POST /admin/categories`, `PATCH /admin/categories/:id`), `bundles.ts` (`POST /admin/bundles`, `PUT /admin/bundles/:id`), and `brands-management.ts` (`PATCH /admin/brands/reorder`) with `SECURITY DEFINER`, `service_role`-only Postgres RPCs (`admin_save_product`, `admin_duplicate_product`, `admin_save_category`, `admin_save_bundle`, `admin_reorder_brands` in `20261206150400`, `20261206150500`, `20261206150600`). Verified rollback atomicity via `supabase/tests/atomic_catalog_writes.test.sql` and route unit tests in `cat-categories-api.test.ts`, `cat-products-create-dup-api.test.ts`, `cat-products-write-api.test.ts`, and `api-007-cat-025-catalog-rpcs.test.ts`.

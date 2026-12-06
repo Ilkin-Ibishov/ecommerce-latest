@@ -1,6 +1,6 @@
 # API-009: OTP attempt limit and send limits can be raced (admin login brute force, message pumping)
 
-Status: open
+Status: fixed
 Severity: medium
 Type: security
 Area: Admin auth — OTP login used by owner and staff
@@ -40,3 +40,6 @@ the per-IP one.
 - 50 parallel wrong verifies against one code make the 6th and later attempts fail with `max_attempts`, and the code is consumed (api-integration test).
 - 10 parallel `/auth/otp/request` for one phone create at most one `otp_requests` row.
 - `POST /auth/otp/verify` with `code: 123456` (number) returns 400.
+
+## Resolution
+Closed 2026-12-06 in Round C. Added `request_otp_code` and `consume_otp_attempt` Postgres RPCs (`20261206150000_atomic_otp_rpcs.sql`) using transaction-scoped advisory locks and atomic attempt locking (`code_hash = ''` on the 5th wrong attempt), added `authPhoneRateLimit` in `rateLimits.ts`, and added Zod validation (`RequestOtpSchema`, strict 6-digit string `VerifyOtpSchema`) on `/auth/otp/request` and `/auth/otp/verify`. Verified in `supabase/tests/otp_atomic_limits.test.sql` (pgTAP), `artifacts/store/src/__tests__/api-009-shl-017-auth.test.ts`, and `otp-verify-500.*.test.ts`.
