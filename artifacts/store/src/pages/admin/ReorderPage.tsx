@@ -33,7 +33,9 @@ export default function ReorderPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await adminJson(apiUrl("/admin/inventory/signals/reorder"));
+      const data = await adminJson<{ suggestions: ReorderItem[]; count: number }>(
+        apiUrl("/admin/inventory/signals/reorder"),
+      );
       setItems(data.suggestions ?? []);
     } catch (err: any) {
       setError(err?.message || "Failed to load");

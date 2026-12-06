@@ -197,7 +197,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
 
     try {
       // Single admin request returns the page (draft or published) with all full translations
-      const found = (await adminJson(apiUrl(`/admin/pages/${pageId}`))) as PageData | null;
+      const found = await adminJson<PageData | null>(apiUrl(`/admin/pages/${pageId}`));
       if (!found || !found.id) {
         setPage(null);
         setLoadError(tRef.current("Admin.PageEditor.notFound"));
@@ -368,7 +368,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
       let targetPageId = page?.id;
 
       if (isNew) {
-        const created = (await adminJson(apiUrl("/admin/pages"), {
+        const created = await adminJson<PageData>(apiUrl("/admin/pages"), {
           method: "POST",
           body: JSON.stringify({
             slug: resolvedSlug,
@@ -376,12 +376,12 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
             show_in_header: showInHeader,
             show_in_footer: showInFooter,
           }),
-        })) as PageData;
+        });
         targetPageId = created.id;
         setPage(created);
       } else {
         // Save page-level metadata for existing pages
-        await adminJson(apiUrl(`/admin/pages/${targetPageId}`), {
+        await adminJson<PageData>(apiUrl(`/admin/pages/${targetPageId}`), {
           method: "PATCH",
           body: JSON.stringify({
             show_in_header: showInHeader,
@@ -393,7 +393,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
       // Persist every edited non-empty locale translation
       for (const locale of localesToSave) {
         const tr = currentTranslations[locale];
-        await adminJson(apiUrl(`/admin/pages/${targetPageId}/translations/${locale}`), {
+        await adminJson<PageTranslation>(apiUrl(`/admin/pages/${targetPageId}/translations/${locale}`), {
           method: "PUT",
           body: JSON.stringify({
             title: tr.title.trim(),

@@ -1,6 +1,6 @@
 # STK-008: Margin report contributor tables read fields the API does not send, list the same products as best and worst, and hide the full breakdown
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Margin report (MarginReportPage, MarginContributorsTable)
@@ -33,3 +33,9 @@ volume) and the `categories` breakdown.
 - Contributor rows render a category and have stable keys (no React key warning).
 - With fewer than ten sold variants no variant appears in both tables.
 - Every sold variant of the period can be found on the page, sortable by margin and margin %.
+
+## Resolution
+- Updated `MarginKpis.tsx`, `MarginContributorsTable.tsx`, and `MarginReportPage.tsx` to read the exact fields returned by `artifacts/api-server/src/routes/admin/margins.ts` (`total_revenue`, `total_cogs`, `total_gross_margin`, `total_margin_percent`, `total_units_sold`, `total_unpriced_units`, `best_contributors`, `worst_contributors`, `variants`, `categories`, and `variant_id`, `product_title`, `category_name`, `gross_margin`).
+- Partitioned best and worst contributor lists in `parseMarginReportResponse` so top (non-negative margin) and bottom lists are strictly disjoint even when fewer than ten variants exist.
+- Added the `categories` breakdown table and a sortable, paginated full `variants` breakdown table on `MarginReportPage.tsx`.
+- Surfaced load errors via an alert banner with retry instead of rendering the empty state.

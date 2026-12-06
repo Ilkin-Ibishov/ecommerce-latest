@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -33,7 +34,7 @@ router.get("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: Re
     .order("name", { ascending: true });
 
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   res.json(data ?? []);
@@ -50,7 +51,7 @@ router.get("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, res
     .maybeSingle();
 
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!data) {
@@ -84,7 +85,7 @@ router.post("/admin/suppliers", requireStaffOrAdmin, async (req: Request, res: R
     .single();
 
   if (error || !data) {
-    res.status(400).json({ error: error?.message ?? "Failed to create supplier" });
+    sendDbError(req, res, error ?? new Error("Failed to create supplier"));
     return;
   }
 
@@ -132,7 +133,7 @@ router.patch("/admin/suppliers/:id", requireStaffOrAdmin, async (req: Request, r
     .maybeSingle();
 
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!data) {
@@ -164,8 +165,7 @@ router.delete("/admin/suppliers/:id", requireAdmin, async (req: Request, res: Re
     .eq("id", id)
     .select("id");
   if (error) {
-    const status = error.code === "23503" ? 409 : 400;
-    res.status(status).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!deleted || deleted.length === 0) {

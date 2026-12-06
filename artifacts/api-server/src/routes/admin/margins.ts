@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { getAdminSupabase } from "../../lib/supabase";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -24,7 +25,8 @@ router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (re
   });
 
   if (error) {
-    return res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
+    return;
   }
 
   const variants = (rows ?? []).map((r: any) => ({

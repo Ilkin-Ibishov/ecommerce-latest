@@ -90,7 +90,7 @@ export function SupplierModal({ open, supplier, onClose, onSaved }: SupplierModa
     };
     try {
       const url = supplier ? `/admin/suppliers/${supplier.id}` : "/admin/suppliers";
-      await adminJson(apiUrl(url), {
+      await adminJson<SupplierItem>(apiUrl(url), {
         method: supplier ? "PATCH" : "POST",
         body: JSON.stringify(payload),
       });

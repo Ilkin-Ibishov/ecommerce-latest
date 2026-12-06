@@ -1,6 +1,6 @@
 # API-003: Receipt and stocktake line routes edit lines of posted documents
 
-Status: open
+Status: fixed
 Severity: high
 Type: security
 Area: Admin API — goods receipt lines, stocktake lines
@@ -46,10 +46,8 @@ draft receipt. Defence in depth: add a BEFORE UPDATE/DELETE trigger on `goods_re
 - A direct SQL `UPDATE goods_receipt_lines` on a posted receipt's line fails (pgTAP test).
 
 
-## Resolution (partial — API routes fixed)
-- **What changed:** Added `.eq("receipt_id", receiptId)` / `.eq("stocktake_id", stocktakeId)` scoping on line reads, updates, and deletes in `receipt-lines.ts` and `stocktake-lines.ts`, confirmed line ownership before upserting `goods_receipt_line_costs`, and returned 404 when no row matches.
-- **Commits:** `e5f2edb`, `a71580d`, `0d6ae55`
-- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`STK-004/API-003: receipt-lines PATCH/DELETE...`, `STK-004/API-003: stocktake-lines PATCH/DELETE...`)
-
-## Not fixed
-- Defence-in-depth `BEFORE UPDATE OR DELETE` SQL trigger migration on `goods_receipt_lines`, `goods_receipt_line_costs`, and `stocktake_lines` (and pgTAP/api-integration tests) was not added because Wave 1 rules prohibit touching `supabase/migrations/`. Reported under Blocked in `docs/tests/admin-panel/notes/STK-fix-notes.md`.
+## Resolution
+- **What changed (API routes):** Added `.eq("receipt_id", receiptId)` / `.eq("stocktake_id", stocktakeId)` scoping on line reads, updates, and deletes in `receipt-lines.ts` and `stocktake-lines.ts`, confirmed line ownership before upserting `goods_receipt_line_costs`, and returned 404 when no row matches.
+- **What changed (DB layer):** Added `supabase/migrations/20261206120000_guard_posted_document_lines.sql` installing `BEFORE INSERT OR UPDATE OR DELETE` trigger `trg_guard_document_line_draft()` (`ERRCODE = '55000'`) on `public.goods_receipt_lines`, `public.goods_receipt_line_costs`, and `public.stocktake_lines` (refusing mutations when the parent receipt/stocktake is not `'draft'`, including cross-document re-parenting, while preserving `ON DELETE CASCADE` on draft deletion and leaving `post_goods_receipt`, `reverse_goods_receipt`, and `post_stocktake` working), plus `BEFORE DELETE` trigger `trg_guard_non_draft_document_delete()` on `public.goods_receipts` and `public.stocktakes`.
+- **Commits:** `e5f2edb`, `a71580d`, `0d6ae55` (API routes); `0523ad9` (DB triggers & pgTAP)
+- **Tests:** `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (`STK-004/API-003: receipt-lines PATCH/DELETE...`, `STK-004/API-003: stocktake-lines PATCH/DELETE...`); `supabase/tests/posted_document_line_guards.test.sql` (31 pgTAP assertions verified via `pnpm db:rebuild --skip-api`)

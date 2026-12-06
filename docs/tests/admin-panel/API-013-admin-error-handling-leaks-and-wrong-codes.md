@@ -1,6 +1,6 @@
 # API-013: Admin routes return raw Postgres errors, 500 for bad input, and no 404 for missing ids
 
-Status: open
+Status: fixed
 Severity: low
 Type: defect
 Area: Admin API — error handling (all routers)
@@ -45,3 +45,9 @@ Add one helper in `lib/` (e.g. `sendDbError(res, err)`) that maps `PGRST116` →
 - No admin response body contains a Postgres constraint or column name (grep the API test fixtures for `_key"`/`violates`).
 - `DELETE /admin/stocktakes/<posted id>` returns 409; `<unknown uuid>` returns 404.
 - `GET /admin/suppliers/<unknown uuid>` returns 404.
+
+## Resolution
+- Added `artifacts/api-server/src/lib/db-error.ts` (`mapDbError`, `sendDbError`) mapping `PGRST116` → `404`, `23505`/`23503` → `409`, `22P02`/`23514`/`23502` → `400`, `ST0xx` domain codes → `400`/`404`/`409` without SQL leaks, and unknown DB errors → `500 { error: "Internal server error" }` logged via `req.log?.error`.
+- Adopted `sendDbError` across `artifacts/api-server/src/routes/admin/*` (removing raw `error.message` DB leaks), fixed `DELETE /admin/stocktakes/:id` to return `409` when non-draft and `404` when missing, added missing-row `404` checks on `banners` and `comments`, and verified `GET`/`PATCH`/`DELETE /admin/suppliers/:id` return `404` when missing and `400` on `22P02`.
+- Up-front `:id` UUID pre-validation across all routes remains tracked separately by `API-010` (`22P02` now returns `400 { error: "invalid_input" }` uniformly).
+- Verified with `artifacts/store/src/__tests__/api-013-db-error.test.ts` and existing admin router unit tests.

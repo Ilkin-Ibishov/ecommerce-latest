@@ -9,5 +9,5 @@ export function toScanMatches(data: unknown): BarcodeScanMatch[] {
 
 /** Throws on 404 and other errors, like `adminJson`. */
 export async function scanBarcode(code: string): Promise<BarcodeScanMatch[]> {
-  return toScanMatches(await adminJson(apiUrl(`/inventory/scan/${encodeURIComponent(code)}`)));
+  return toScanMatches(await adminJson<BarcodeScanMatch[]>(apiUrl(`/inventory/scan/${encodeURIComponent(code)}`)));
 }

@@ -1,18 +1,18 @@
 import { useI18n } from "@/lib/i18n/context";
 
 export interface MarginKpiData {
-  revenue: number;
-  cogs: number;
-  gross_margin: number;
-  margin_percent: number;
-  units_sold: number;
-  unpriced_units_out?: number;
+  total_revenue: number;
+  total_cogs: number;
+  total_gross_margin: number;
+  total_margin_percent: number;
+  total_units_sold: number;
+  total_unpriced_units?: number;
 }
 
 export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
   const { t } = useI18n();
 
-  const isPositive = kpis.gross_margin >= 0;
+  const isPositive = kpis.total_gross_margin >= 0;
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -21,7 +21,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.revenue")}
         </span>
         <span className="text-2xl font-bold font-mono text-foreground">
-          {kpis.revenue.toFixed(2)} ₼
+          {Number(kpis.total_revenue).toFixed(2)} ₼
         </span>
       </div>
 
@@ -30,7 +30,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.cogs")}
         </span>
         <span className="text-2xl font-bold font-mono text-muted-foreground">
-          {kpis.cogs.toFixed(2)} ₼
+          {Number(kpis.total_cogs).toFixed(2)} ₼
         </span>
       </div>
 
@@ -39,7 +39,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.grossMargin")}
         </span>
         <span className={`text-2xl font-bold font-mono ${isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-          {kpis.gross_margin.toFixed(2)} ₼
+          {Number(kpis.total_gross_margin).toFixed(2)} ₼
         </span>
       </div>
 
@@ -48,7 +48,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.marginPercent")}
         </span>
         <span className={`text-2xl font-bold font-mono ${isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-          {kpis.margin_percent.toFixed(1)}%
+          {Number(kpis.total_margin_percent).toFixed(1)}%
         </span>
       </div>
 
@@ -57,7 +57,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.unitsSold")}
         </span>
         <span className="text-2xl font-bold font-mono text-foreground">
-          {kpis.units_sold}
+          {kpis.total_units_sold}
         </span>
       </div>
     </div>

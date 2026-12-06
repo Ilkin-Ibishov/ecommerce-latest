@@ -47,8 +47,8 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
   useEffect(() => {
     if (!open) return;
     let activeRequest = true;
-    adminJson(apiUrl("/admin/suppliers"))
-      .then((res: SupplierItem[]) => {
+    adminJson<SupplierItem[]>(apiUrl("/admin/suppliers"))
+      .then((res) => {
         if (!activeRequest) return;
         const active = (Array.isArray(res) ? res : []).filter((s) => s.is_active);
         setSuppliers(active);
@@ -117,7 +117,7 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
     setError(null);
 
     try {
-      const res: CreatedReceiptResponse = await adminJson(apiUrl("/admin/receipts"), {
+      const res = await adminJson<CreatedReceiptResponse>(apiUrl("/admin/receipts"), {
         method: "POST",
         body: JSON.stringify(payload),
       });

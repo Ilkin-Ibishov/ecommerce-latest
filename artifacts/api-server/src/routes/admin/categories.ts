@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -23,13 +24,6 @@ const CategoryWriteSchema = z.object({
     .optional(),
 });
 
-function dbErrorStatus(error: { code?: string } | null | undefined): number {
-  if (!error?.code) return 500;
-  if (error.code === "23505" || error.code === "23503") return 409;
-  if (error.code === "22P02" || error.code === "23502" || error.code === "23514") return 400;
-  return 500;
-}
-
 router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const { slug, icon_url, parent_id, translations } = req.validatedBody as z.infer<typeof CategoryWriteSchema>;
@@ -40,7 +34,7 @@ router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), as
     .select("id")
     .single();
   if (error || !cat) {
-    res.status(error ? dbErrorStatus(error) : 500).json({ error: error?.message ?? "Failed to create category" });
+    sendDbError(req, res, error ?? new Error("Failed to create category"));
     return;
   }
 
@@ -50,7 +44,7 @@ router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), as
       .insert(translations.map((t) => ({ lang_code: t.lang_code, title: t.title, category_id: cat.id })));
     if (transErr) {
       await admin.from("categories").delete().eq("id", cat.id);
-      res.status(dbErrorStatus(transErr)).json({ error: transErr.message });
+      sendDbError(req, res, transErr);
       return;
     }
   }
@@ -69,7 +63,7 @@ router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema
     .select("id");
 
   if (updateErr) {
-    res.status(dbErrorStatus(updateErr)).json({ error: updateErr.message });
+    sendDbError(req, res, updateErr);
     return;
   }
   if (!updated || updated.length === 0) {
@@ -79,7 +73,7 @@ router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema
 
   const { error: delErr } = await admin.from("category_translations").delete().eq("category_id", rawId);
   if (delErr) {
-    res.status(dbErrorStatus(delErr)).json({ error: delErr.message });
+    sendDbError(req, res, delErr);
     return;
   }
 
@@ -88,7 +82,7 @@ router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema
       .from("category_translations")
       .insert(translations.map((t) => ({ lang_code: t.lang_code, title: t.title, category_id: rawId })));
     if (insErr) {
-      res.status(dbErrorStatus(insErr)).json({ error: insErr.message });
+      sendDbError(req, res, insErr);
       return;
     }
   }
@@ -100,7 +94,7 @@ router.delete("/admin/categories/:id", requireAdmin, async (req, res): Promise<v
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { data, error } = await admin.from("categories").delete().eq("id", rawId).select("id");
   if (error) {
-    res.status(dbErrorStatus(error)).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!data || data.length === 0) {

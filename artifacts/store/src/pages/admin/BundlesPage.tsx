@@ -41,7 +41,7 @@ export default function BundlesPage() {
       lines: draft.lines.map(({ variant_id, quantity }) => ({ variant_id, quantity })),
     });
     try {
-      await adminJson(apiUrl(draft.id ? `/admin/bundles/${draft.id}` : "/admin/bundles"), { method: draft.id ? "PUT" : "POST", body });
+      await adminJson<{ id: string }>(apiUrl(draft.id ? `/admin/bundles/${draft.id}` : "/admin/bundles"), { method: draft.id ? "PUT" : "POST", body });
       setDraft(null);
       void load();
     } catch (e) {

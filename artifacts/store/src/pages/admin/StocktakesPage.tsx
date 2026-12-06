@@ -44,7 +44,7 @@ export default function StocktakesPage() {
         statusFilter === "all"
           ? apiUrl("/admin/stocktakes")
           : apiUrl(`/admin/stocktakes?status=${statusFilter}`);
-      const data: StocktakeListResponse = await adminJson(url);
+      const data = await adminJson<StocktakeListResponse>(url);
       setStocktakes(Array.isArray(data?.stocktakes) ? data.stocktakes : []);
     } catch (err: unknown) {
       setStocktakes([]);
@@ -66,7 +66,7 @@ export default function StocktakesPage() {
       onConfirm: async () => {
         try {
           setErrorMsg(null);
-          await adminJson(apiUrl(`/admin/stocktakes/${st.id}`), { method: "DELETE" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${st.id}`), { method: "DELETE" });
           await fetchStocktakes();
         } catch (err: unknown) {
           setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));

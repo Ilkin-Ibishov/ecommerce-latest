@@ -98,7 +98,7 @@ export default function BannersPage() {
       const webpFile = new File([compressed], file.name.replace(/\.[^.]+$/, ".webp"), { type: "image/webp" });
       const fd = new FormData();
       fd.append("file", webpFile);
-      const data = await adminJson(apiUrl("/admin/upload"), { method: "POST", body: fd });
+      const data = await adminJson<{ url: string }>(apiUrl("/admin/upload"), { method: "POST", body: fd });
       setForm((f) => ({ ...f, image_url: data.url }));
     } catch (e: any) { setError(e.message); }
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
@@ -109,11 +109,11 @@ export default function BannersPage() {
     setSaving(true); setError("");
     try {
       if (modal.editing) {
-        await adminJson(apiUrl(`/admin/banners/${modal.editing.id}`), {
+        await adminJson<{ success: boolean }>(apiUrl(`/admin/banners/${modal.editing.id}`), {
           method: "PATCH", body: JSON.stringify(form),
         });
       } else {
-        await adminJson(apiUrl("/admin/banners"), {
+        await adminJson<{ id: string }>(apiUrl("/admin/banners"), {
           method: "POST", body: JSON.stringify(form),
         });
       }
@@ -142,7 +142,7 @@ export default function BannersPage() {
   };
 
   const toggleActive = async (b: Banner) => {
-    await adminJson(apiUrl(`/admin/banners/${b.id}`), {
+    await adminJson<{ success: boolean }>(apiUrl(`/admin/banners/${b.id}`), {
       method: "PATCH", body: JSON.stringify({ ...b, active: !b.active }),
     });
     await load();

@@ -2,12 +2,14 @@
 -- ledger sum. A direct update stays refused. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
-  ('00000000-0000-4000-8000-0000000000b3', 'staff-repair@example.invalid');
+  ('00000000-0000-4000-8000-0000000000b3', 'staff-repair@example.invalid'),
+  ('00000000-0000-4000-8000-0000000000b5', 'admin-repair@example.invalid');
 set local session_replication_role = replica;
 update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000000b3';
+update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000000b5';
 set local session_replication_role = origin;
 
 insert into public.products (id, slug, price)
@@ -29,10 +31,17 @@ select throws_ok(
 reset role;
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b3","role":"authenticated"}';
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b5","role":"authenticated"}';
 select throws_ok(
   $$update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'$$,
-  '55000', null, 'direct on_hand update is refused for staff');
+  '55000', null, 'direct on_hand update is refused for admin');
+
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b3","role":"authenticated"}';
+with upd as (
+  update public.product_variants set on_hand = 9 where id = '00000000-0000-4000-8000-0000000000b2'
+  returning 1
+)
+select is((select count(*) from upd), 0::bigint, 'direct on_hand update by staff changes 0 rows under RLS');
 reset role;
 reset request.jwt.claims;
 

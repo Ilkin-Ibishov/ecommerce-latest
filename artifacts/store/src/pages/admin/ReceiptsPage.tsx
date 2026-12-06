@@ -41,7 +41,7 @@ export default function ReceiptsPage() {
         statusFilter === "all"
           ? apiUrl("/admin/receipts")
           : apiUrl(`/admin/receipts?status=${statusFilter}`);
-      const data: ReceiptListItem[] = await adminJson(url);
+      const data = await adminJson<ReceiptListItem[]>(url);
       setReceipts(Array.isArray(data) ? data : []);
     } catch (err: unknown) {
       setReceipts([]);

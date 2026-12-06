@@ -22,7 +22,7 @@ export default function SuppliersPage() {
     try {
       setLoading(true);
       setErrorMsg(null);
-      const data: SupplierItem[] = await adminJson(apiUrl("/admin/suppliers"));
+      const data = await adminJson<SupplierItem[]>(apiUrl("/admin/suppliers"));
       setSuppliers(Array.isArray(data) ? data : []);
     } catch (err: unknown) {
       setSuppliers([]);
@@ -44,7 +44,7 @@ export default function SuppliersPage() {
       onConfirm: async () => {
         try {
           setErrorMsg(null);
-          await adminJson(apiUrl(`/admin/suppliers/${supplier.id}`), { method: "DELETE" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/suppliers/${supplier.id}`), { method: "DELETE" });
           fetchSuppliers();
         } catch (err: unknown) {
           setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));

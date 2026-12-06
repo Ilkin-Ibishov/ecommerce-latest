@@ -30,7 +30,7 @@ export function PickupPanel() {
     const balance = Math.max(0, Number(r.agreed_price) - Number(r.paid_amount));
     if (!confirm(`${r.customer_name}: qalıq ${balance.toFixed(2)} AZN alınsın və mal təhvil verilsin?`)) return;
     try {
-      await adminJson(apiUrl(`/admin/reservations/${r.id}/fulfil`), {
+      await adminJson<Reservation>(apiUrl(`/admin/reservations/${r.id}/fulfil`), {
         method: "POST",
         body: JSON.stringify({ final_payment: balance }),
       });

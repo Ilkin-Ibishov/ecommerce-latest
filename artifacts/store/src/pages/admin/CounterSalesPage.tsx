@@ -56,7 +56,7 @@ export default function CounterSalesPage() {
   const act = async (path: string, body?: object) => {
     setMessage(null);
     try {
-      await adminJson(apiUrl(path), { method: "POST", body: JSON.stringify(body ?? {}) });
+      await adminJson<Sale>(apiUrl(path), { method: "POST", body: JSON.stringify(body ?? {}) });
       load();
     } catch (e) {
       setMessage((e as Error).message);

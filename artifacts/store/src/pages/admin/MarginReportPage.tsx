@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { TrendingUp, ShieldAlert, Calendar, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -8,8 +8,99 @@ import { createClient } from "@/lib/supabase/client";
 import { MarginKpis, type MarginKpiData } from "@/components/admin/MarginKpis";
 import { MarginContributorsTable, type MarginContributor } from "@/components/admin/MarginContributorsTable";
 
+export interface MarginCategoryBreakdown {
+  category_id: string | null;
+  category_name: string;
+  revenue: number;
+  cogs: number;
+  gross_margin: number;
+  margin_percent: number;
+  units_sold: number;
+  unpriced_units_out: number;
+}
+
+export interface MarginReportResponse {
+  start_date: string;
+  end_date: string;
+  total_revenue: number;
+  total_cogs: number;
+  total_gross_margin: number;
+  total_margin_percent: number;
+  total_units_sold: number;
+  total_unpriced_units: number;
+  unpriced_units_out: number;
+  variants: MarginContributor[];
+  categories: MarginCategoryBreakdown[];
+  best_contributors: MarginContributor[];
+  worst_contributors: MarginContributor[];
+}
+
+export interface ParsedMarginReport {
+  kpis: MarginKpiData;
+  topContributors: MarginContributor[];
+  bottomContributors: MarginContributor[];
+  variants: MarginContributor[];
+  categories: MarginCategoryBreakdown[];
+  unpricedUnitsOut: number;
+}
+
+export function parseMarginReportResponse(data: MarginReportResponse): ParsedMarginReport | null {
+  const variants = Array.isArray(data.variants) ? data.variants : [];
+  const categories = Array.isArray(data.categories) ? data.categories : [];
+  const totalRevenue = Number(data.total_revenue ?? 0);
+  const totalCogs = Number(data.total_cogs ?? 0);
+  const totalGrossMargin = Number(data.total_gross_margin ?? 0);
+  const totalMarginPercent = Number(data.total_margin_percent ?? 0);
+  const totalUnitsSold = Number(data.total_units_sold ?? 0);
+  const unpricedUnitsOut = Number(data.total_unpriced_units ?? data.unpriced_units_out ?? 0);
+
+  const hasSales =
+    variants.length > 0 ||
+    totalUnitsSold > 0 ||
+    unpricedUnitsOut > 0 ||
+    totalRevenue !== 0 ||
+    totalCogs !== 0;
+
+  if (!hasSales) {
+    return null;
+  }
+
+  const bestSource =
+    Array.isArray(data.best_contributors) && data.best_contributors.length > 0
+      ? data.best_contributors
+      : [...variants].sort((a, b) => b.gross_margin - a.gross_margin);
+  const topContributors = bestSource.filter((v) => v.gross_margin >= 0).slice(0, 5);
+  const topIds = new Set(topContributors.map((v) => v.variant_id));
+
+  const worstSource =
+    variants.length > 0
+      ? [...variants].sort((a, b) => a.gross_margin - b.gross_margin)
+      : Array.isArray(data.worst_contributors)
+        ? data.worst_contributors
+        : [];
+  const bottomContributors = worstSource.filter((v) => !topIds.has(v.variant_id)).slice(0, 5);
+
+  return {
+    kpis: {
+      total_revenue: totalRevenue,
+      total_cogs: totalCogs,
+      total_gross_margin: totalGrossMargin,
+      total_margin_percent: totalMarginPercent,
+      total_units_sold: totalUnitsSold,
+      total_unpriced_units: unpricedUnitsOut,
+    },
+    topContributors,
+    bottomContributors,
+    variants,
+    categories,
+    unpricedUnitsOut,
+  };
+}
+
 export default function MarginReportPage() {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const { isAdmin, loading: roleLoading } = useAdminRole();
 
   const [from, setFrom] = useState(() => {
@@ -22,9 +113,8 @@ export default function MarginReportPage() {
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
 
   const [loading, setLoading] = useState(true);
-  const [kpis, setKpis] = useState<MarginKpiData | null>(null);
-  const [topContributors, setTopContributors] = useState<MarginContributor[]>([]);
-  const [bottomContributors, setBottomContributors] = useState<MarginContributor[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [report, setReport] = useState<ParsedMarginReport | null>(null);
 
   useEffect(() => {
     const supabase = createClient();
@@ -37,17 +127,19 @@ export default function MarginReportPage() {
     if (!isAdmin) return;
     try {
       setLoading(true);
+      setLoadError(null);
       const params = new URLSearchParams({
         from: `${from}T00:00:00Z`,
         to: `${to}T23:59:59Z`,
       });
       if (categoryId) params.set("category_id", categoryId);
-      const data = await adminJson(apiUrl(`/admin/margins?${params.toString()}`));
-      setKpis(data.kpis ?? null);
-      setTopContributors(data.top_contributors ?? []);
-      setBottomContributors(data.bottom_contributors ?? []);
-    } catch {
-      setKpis(null);
+      const data = await adminJson<MarginReportResponse>(apiUrl(`/admin/margins?${params.toString()}`));
+      setReport(parseMarginReportResponse(data));
+    } catch (err: unknown) {
+      setReport(null);
+      const message =
+        err instanceof Error && err.message ? err.message : tRef.current("Admin.Common.error");
+      setLoadError(message);
     } finally {
       setLoading(false);
     }
@@ -111,6 +203,7 @@ export default function MarginReportPage() {
         </select>
 
         <button
+          type="button"
           onClick={fetchReport}
           className="px-4 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition ml-auto"
         >
@@ -120,14 +213,31 @@ export default function MarginReportPage() {
 
       {loading ? (
         <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>
-      ) : kpis ? (
+      ) : loadError ? (
+        <div
+          role="alert"
+          className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
+            <p className="text-xs opacity-90">{loadError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={fetchReport}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      ) : report ? (
         <div className="space-y-6">
-          {Number(kpis.unpriced_units_out ?? 0) > 0 && (
+          {report.unpricedUnitsOut > 0 && (
             <div className="p-4 bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 rounded-xl text-sm flex items-center gap-3">
               <AlertTriangle size={20} className="shrink-0 text-amber-600 dark:text-amber-400" />
               <div>
                 <span className="font-semibold block">
-                  {kpis.unpriced_units_out} {t("Admin.Margins.unpricedUnitsNote")}
+                  {report.unpricedUnitsOut} {t("Admin.Margins.unpricedUnitsNote")}
                 </span>
                 <span className="text-xs text-muted-foreground block">
                   {t("Admin.Margins.unpricedUnitsExplanation")}
@@ -135,18 +245,70 @@ export default function MarginReportPage() {
               </div>
             </div>
           )}
-          <MarginKpis kpis={kpis} />
+          <MarginKpis kpis={report.kpis} />
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <MarginContributorsTable
               title={t("Admin.Margins.topContributors")}
-              contributors={topContributors}
-              isTop
+              contributors={report.topContributors}
             />
             <MarginContributorsTable
               title={t("Admin.Margins.bottomContributors")}
-              contributors={bottomContributors}
+              contributors={report.bottomContributors}
             />
           </div>
+
+          {report.categories.length > 0 && (
+            <div className="bg-card border border-border rounded-xl overflow-hidden space-y-3 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-sm text-foreground">{t("Admin.Nav.categories")}</h3>
+                <span className="text-xs text-muted-foreground">{report.categories.length}</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[540px] text-left text-xs">
+                  <thead className="bg-muted/30 border-b border-border text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="px-3 py-2">{t("Admin.Margins.category")}</th>
+                      <th scope="col" className="px-3 py-2 text-right">{t("Admin.Margins.unitsSold")}</th>
+                      <th scope="col" className="px-3 py-2 text-right">{t("Admin.Margins.revenue")}</th>
+                      <th scope="col" className="px-3 py-2 text-right">{t("Admin.Margins.cogs")}</th>
+                      <th scope="col" className="px-3 py-2 text-right">{t("Admin.Margins.margin")}</th>
+                      <th scope="col" className="px-3 py-2 text-right">{t("Admin.Margins.marginPercent")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border font-mono">
+                    {report.categories.map((cat) => {
+                      const pos = cat.gross_margin >= 0;
+                      return (
+                        <tr key={cat.category_id ?? cat.category_name} className="hover:bg-muted/20 transition">
+                          <td className="px-3 py-2 font-sans font-medium text-foreground">{cat.category_name}</td>
+                          <td className="px-3 py-2 text-right text-foreground">{cat.units_sold}</td>
+                          <td className="px-3 py-2 text-right text-foreground">{Number(cat.revenue).toFixed(2)} ₼</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground">{Number(cat.cogs).toFixed(2)} ₼</td>
+                          <td className={`px-3 py-2 text-right font-semibold ${
+                            pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                          }`}>
+                            {Number(cat.gross_margin).toFixed(2)} ₼
+                          </td>
+                          <td className={`px-3 py-2 text-right font-semibold ${
+                            pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                          }`}>
+                            {Number(cat.margin_percent).toFixed(1)}%
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <MarginContributorsTable
+            title={t("Admin.Nav.products")}
+            contributors={report.variants}
+            sortable
+            pageSize={20}
+          />
         </div>
       ) : (
         <div className="text-center py-12 border border-dashed border-border rounded-xl text-sm text-muted-foreground">

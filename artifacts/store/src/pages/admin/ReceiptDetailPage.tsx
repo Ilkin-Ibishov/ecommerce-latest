@@ -64,7 +64,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     try {
       setLoading(true);
       setErrorMsg(null);
-      const data: ReceiptDetailResponse = await adminJson(apiUrl(`/admin/receipts/${receiptId}`));
+      const data = await adminJson<ReceiptDetailResponse>(apiUrl(`/admin/receipts/${receiptId}`));
       setReceipt(data);
       setLines(Array.isArray(data?.lines) ? data.lines : []);
     } catch (err: unknown) {
@@ -90,7 +90,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     );
     setEditingHeader(true);
     try {
-      const list: SupplierItem[] = await adminJson(apiUrl("/admin/suppliers"));
+      const list = await adminJson<SupplierItem[]>(apiUrl("/admin/suppliers"));
       setSuppliers(Array.isArray(list) ? list : []);
     } catch {
       setSuppliers([]);
@@ -127,7 +127,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     }
 
     try {
-      await adminJson(apiUrl(`/admin/receipts/${receiptId}`), {
+      await adminJson<Record<string, unknown>>(apiUrl(`/admin/receipts/${receiptId}`), {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
@@ -144,7 +144,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     if (!receiptId) return;
     setErrorMsg(null);
     try {
-      await adminJson(apiUrl(`/admin/receipts/${receiptId}/lines`), {
+      await adminJson<Record<string, unknown>>(apiUrl(`/admin/receipts/${receiptId}/lines`), {
         method: "POST",
         body: JSON.stringify({ variant_id: variantId, quantity, unit_cost: unitCost }),
       });
@@ -160,7 +160,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   ) => {
     if (!receiptId) return;
     setErrorMsg(null);
-    await adminJson(apiUrl(`/admin/receipts/${receiptId}/lines/${lineId}`), {
+    await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}/lines/${lineId}`), {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
@@ -171,7 +171,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     if (!receiptId) return;
     setErrorMsg(null);
     try {
-      await adminJson(apiUrl(`/admin/receipts/${receiptId}/lines/${lineId}`), {
+      await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}/lines/${lineId}`), {
         method: "DELETE",
       });
       await fetchReceipt();
@@ -190,7 +190,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         setActionLoading(true);
         setErrorMsg(null);
         try {
-          await adminJson(apiUrl(`/admin/receipts/${receiptId}`), { method: "DELETE" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}`), { method: "DELETE" });
           setLocation("/admin/receipts");
         } catch (err: unknown) {
           setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
@@ -210,7 +210,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         setActionLoading(true);
         setErrorMsg(null);
         try {
-          await adminJson(apiUrl(`/admin/receipts/${receiptId}/post`), { method: "POST" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}/post`), { method: "POST" });
           await fetchReceipt();
         } catch (err: unknown) {
           setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
@@ -228,7 +228,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     setActionLoading(true);
     setErrorMsg(null);
     try {
-      await adminJson(apiUrl(`/admin/receipts/${receiptId}/reverse`), {
+      await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}/reverse`), {
         method: "POST",
         body: JSON.stringify({ reason: reason.trim() }),
       });
