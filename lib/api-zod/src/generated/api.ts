@@ -2492,3 +2492,464 @@ export const ListVariantAvailabilityResponse = zod.object({
 })
 
 
+/**
+ * Staff or admin. Newest first. Query parameters limit (1 to 200, default 25) and offset (default 0) are accepted but not declared here: Orval names the query-parameter type of an operation with a path parameter the same as its path-parameter schema, which breaks the shared libs build. unit_cost is returned to admins only.
+ * @summary Stock movement history of a variant
+ */
+export const ListVariantMovementsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListVariantMovementsResponse = zod.object({
+  "movements": zod.array(zod.object({
+  "id": zod.string(),
+  "variant_id": zod.string(),
+  "quantity_delta": zod.number(),
+  "reason": zod.string(),
+  "reference_type": zod.string().nullish(),
+  "reference_id": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "posting_date": zod.string().nullish(),
+  "transaction_id": zod.string().nullish(),
+  "correlation_id": zod.string().nullish(),
+  "created_at": zod.string(),
+  "users": zod.object({
+  "id": zod.string().optional(),
+  "full_name": zod.string().nullish(),
+  "role": zod.string().optional()
+}).nullish(),
+  "unit_cost": zod.number().nullish().describe('Admin only')
+})),
+  "total": zod.number()
+})
+
+
+/**
+ * Staff or admin. cost_price is returned to admins only.
+ * @summary List the variants of a product
+ */
+export const ListProductVariantsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListProductVariantsResponse = zod.object({
+  "variants": zod.array(zod.object({
+  "id": zod.string(),
+  "product_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "price": zod.number(),
+  "on_hand": zod.number(),
+  "unit_of_measure": zod.string().nullish(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().nullish(),
+  "is_default": zod.boolean(),
+  "sort_order": zod.number().optional(),
+  "barcode": zod.string().nullable(),
+  "barcodes": zod.array(zod.object({
+  "id": zod.string(),
+  "barcode": zod.string(),
+  "source": zod.string().optional(),
+  "is_primary": zod.boolean(),
+  "pack_quantity": zod.number().optional(),
+  "pack_unit": zod.string().nullish()
+})),
+  "cost_price": zod.number().optional().describe('Admin only')
+}).describe('Also carries variant_option_values (option value links) as returned by the database.'))
+})
+
+
+/**
+ * Staff receive 403. A non-zero initial_quantity posts an opening_balance stock movement.
+ * @summary Create a variant (admin only)
+ */
+export const CreateProductVariantParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const createProductVariantBodyPriceMin = 0;
+
+export const createProductVariantBodyInitialQuantityMin = 0;
+
+export const createProductVariantBodyCostPriceMin = 0;
+
+export const createProductVariantBodyLowStockThresholdMin = 0;
+
+export const createProductVariantBodyPackQuantityExclusiveMin = 0;
+
+
+
+export const CreateProductVariantBody = zod.object({
+  "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "price": zod.number().min(createProductVariantBodyPriceMin),
+  "initial_quantity": zod.number().min(createProductVariantBodyInitialQuantityMin).optional(),
+  "unit_of_measure": zod.string().optional().describe('Defaults to pcs'),
+  "sort_order": zod.number().optional(),
+  "option_value_ids": zod.array(zod.string()).optional(),
+  "cost_price": zod.number().min(createProductVariantBodyCostPriceMin).optional(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(createProductVariantBodyLowStockThresholdMin).optional(),
+  "pack_quantity": zod.number().gt(createProductVariantBodyPackQuantityExclusiveMin).optional(),
+  "pack_unit": zod.string().optional()
+})
+
+
+/**
+ * Only the fields present are written. Staff receive 403 when sending price or is_default. cost_price is applied for admins only. barcode null or empty clears the primary barcode.
+ * @summary Update a variant
+ */
+export const UpdateVariantParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateVariantBodyPriceMin = 0;
+
+export const updateVariantBodyCostPriceMin = 0;
+
+export const updateVariantBodyLowStockThresholdMin = 0;
+
+export const updateVariantBodyPackQuantityExclusiveMin = 0;
+
+
+
+export const UpdateVariantBody = zod.object({
+  "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "price": zod.number().min(updateVariantBodyPriceMin).optional(),
+  "unit_of_measure": zod.string().optional(),
+  "sort_order": zod.number().optional(),
+  "is_default": zod.boolean().optional(),
+  "cost_price": zod.number().min(updateVariantBodyCostPriceMin).optional(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(updateVariantBodyLowStockThresholdMin).nullish(),
+  "pack_quantity": zod.number().gt(updateVariantBodyPackQuantityExclusiveMin).optional(),
+  "pack_unit": zod.string().optional()
+})
+
+export const UpdateVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Staff or admin. opening_balance and stocktake_correction are admin-only reasons. variant_id may be omitted when barcode resolves to exactly one variant; quantity_delta then defaults to pack_count (default 1) times the barcode pack quantity.
+ * @summary Adjust stock through the movement ledger
+ */
+export const AdjustStockBody = zod.object({
+  "variant_id": zod.string().optional(),
+  "barcode": zod.string().optional(),
+  "quantity_delta": zod.number().optional().describe('Non-zero; required unless barcode is given'),
+  "pack_count": zod.number().optional(),
+  "reason": zod.enum(['goods_receipt', 'customer_return', 'return_to_supplier', 'damage_write_off', 'stocktake_correction', 'manual_adjustment', 'opening_balance']),
+  "note": zod.string().nullish(),
+  "posting_date": zod.string().optional(),
+  "transaction_id": zod.string().optional(),
+  "correlation_id": zod.string().optional()
+})
+
+export const AdjustStockResponse = zod.object({
+  "success": zod.boolean(),
+  "on_hand": zod.number()
+})
+
+
+/**
+ * Ordered by sort_order.
+ * @summary List all pages including drafts
+ */
+export const ListAdminPagesResponseItem = zod.object({
+  "id": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean(),
+  "published": zod.boolean(),
+  "show_in_header": zod.boolean(),
+  "show_in_footer": zod.boolean(),
+  "sort_order": zod.number(),
+  "created_at": zod.string(),
+  "updated_at": zod.string(),
+  "page_translations": zod.array(zod.object({
+  "id": zod.string(),
+  "locale": zod.string(),
+  "title": zod.string()
+})).optional()
+}).describe('page_translations is present on the list only')
+export const ListAdminPagesResponse = zod.array(ListAdminPagesResponseItem)
+
+
+/**
+ * title and body are validated for length but only the page record is stored; write content through the translations endpoint.
+ * @summary Create a page
+ */
+export const createPageBodySlugMax = 100;
+
+
+export const createPageBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const createPageBodyTitleMax = 200;
+
+export const createPageBodyBodyMax = 50000;
+
+export const createPageBodySortOrderMin = 0;
+export const createPageBodySortOrderMax = 999;
+
+
+
+export const CreatePageBody = zod.object({
+  "slug": zod.string().min(1).max(createPageBodySlugMax).regex(createPageBodySlugRegExp),
+  "title": zod.string().max(createPageBodyTitleMax).optional(),
+  "body": zod.string().max(createPageBodyBodyMax).optional(),
+  "published": zod.boolean().optional(),
+  "sort_order": zod.number().min(createPageBodySortOrderMin).max(createPageBodySortOrderMax).optional(),
+  "show_in_header": zod.boolean().optional(),
+  "show_in_footer": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Get a page with its full translations
+ */
+export const GetAdminPageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetAdminPageResponse = zod.object({
+  "id": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean(),
+  "published": zod.boolean(),
+  "show_in_header": zod.boolean(),
+  "show_in_footer": zod.boolean(),
+  "sort_order": zod.number(),
+  "created_at": zod.string(),
+  "updated_at": zod.string(),
+  "page_translations": zod.array(zod.object({
+  "id": zod.string(),
+  "page_id": zod.string().optional(),
+  "locale": zod.string(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "meta_title": zod.string().nullish(),
+  "meta_description": zod.string().nullish(),
+  "updated_at": zod.string().optional()
+}))
+})
+
+
+/**
+ * Only the fields present are written; with none, the unchanged page is returned. title and body are validated for length only.
+ * @summary Update page settings
+ */
+export const UpdatePageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updatePageBodySlugMax = 100;
+
+
+export const updatePageBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const updatePageBodyTitleMax = 200;
+
+export const updatePageBodyBodyMax = 50000;
+
+export const updatePageBodySortOrderMin = 0;
+export const updatePageBodySortOrderMax = 999;
+
+
+
+export const UpdatePageBody = zod.object({
+  "slug": zod.string().min(1).max(updatePageBodySlugMax).regex(updatePageBodySlugRegExp).optional(),
+  "title": zod.string().max(updatePageBodyTitleMax).optional(),
+  "body": zod.string().max(updatePageBodyBodyMax).optional(),
+  "published": zod.boolean().optional(),
+  "sort_order": zod.number().min(updatePageBodySortOrderMin).max(updatePageBodySortOrderMax).optional(),
+  "show_in_header": zod.boolean().optional(),
+  "show_in_footer": zod.boolean().optional()
+})
+
+export const UpdatePageResponse = zod.object({
+  "id": zod.string(),
+  "slug": zod.string(),
+  "is_system": zod.boolean(),
+  "published": zod.boolean(),
+  "show_in_header": zod.boolean(),
+  "show_in_footer": zod.boolean(),
+  "sort_order": zod.number(),
+  "created_at": zod.string(),
+  "updated_at": zod.string(),
+  "page_translations": zod.array(zod.object({
+  "id": zod.string(),
+  "locale": zod.string(),
+  "title": zod.string()
+})).optional()
+}).describe('page_translations is present on the list only')
+
+
+/**
+ * System pages cannot be deleted (400).
+ * @summary Delete a page
+ */
+export const DeletePageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * content is sanitized to a small HTML allowlist and limited to 500 KB.
+ * @summary Create or replace the translation of a page for a locale
+ */
+export const UpsertPageTranslationParams = zod.object({
+  "id": zod.coerce.string(),
+  "locale": zod.coerce.string()
+})
+
+export const upsertPageTranslationBodyTitleMax = 200;
+
+export const upsertPageTranslationBodyMetaTitleMax = 160;
+
+export const upsertPageTranslationBodyMetaDescriptionMax = 500;
+
+
+
+export const UpsertPageTranslationBody = zod.object({
+  "title": zod.string().min(1).max(upsertPageTranslationBodyTitleMax),
+  "content": zod.string().nullish().describe('Sanitized HTML, at most 500 KB'),
+  "meta_title": zod.string().max(upsertPageTranslationBodyMetaTitleMax).nullish(),
+  "meta_description": zod.string().max(upsertPageTranslationBodyMetaDescriptionMax).nullish()
+})
+
+export const UpsertPageTranslationResponse = zod.object({
+  "id": zod.string(),
+  "page_id": zod.string().optional(),
+  "locale": zod.string(),
+  "title": zod.string(),
+  "content": zod.string(),
+  "meta_title": zod.string().nullish(),
+  "meta_description": zod.string().nullish(),
+  "updated_at": zod.string().optional()
+})
+
+
+/**
+ * @summary List the images of a product
+ */
+export const ListProductImagesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListProductImagesResponse = zod.object({
+  "images": zod.array(zod.object({
+  "id": zod.string(),
+  "product_id": zod.string(),
+  "url": zod.string(),
+  "alt_text": zod.string().nullish(),
+  "sort_order": zod.number(),
+  "source": zod.enum(['search', 'barcode', 'paste', 'upload']),
+  "created_at": zod.string().optional()
+}))
+})
+
+
+/**
+ * At most 5 images per product.
+ * @summary Add an image by HTTPS URL
+ */
+export const AddProductImageByUrlParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const addProductImageByUrlBodyUrlRegExp = new RegExp('^https:\/');
+
+
+export const AddProductImageByUrlBody = zod.object({
+  "url": zod.string().regex(addProductImageByUrlBodyUrlRegExp),
+  "alt_text": zod.string().nullish(),
+  "source": zod.enum(['search', 'barcode', 'paste', 'upload']).optional().describe('Any other value is stored as paste')
+})
+
+
+/**
+ * Rate limited by a cooldown (429).
+ * @summary Search the web for product images
+ */
+export const SearchProductImagesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const searchProductImagesBodyQueryMin = 2;
+export const searchProductImagesBodyQueryMax = 200;
+
+
+
+export const SearchProductImagesBody = zod.object({
+  "query": zod.string().min(searchProductImagesBodyQueryMin).max(searchProductImagesBodyQueryMax)
+})
+
+export const SearchProductImagesResponse = zod.object({
+  "images": zod.array(zod.string())
+})
+
+
+/**
+ * Limited to 100 lookups per day (429). title is present only when images were found.
+ * @summary Look up product images by barcode
+ */
+export const LookupProductImagesByBarcodeParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const LookupProductImagesByBarcodeBody = zod.object({
+  "barcode": zod.string()
+})
+
+export const LookupProductImagesByBarcodeResponse = zod.object({
+  "images": zod.array(zod.string()),
+  "title": zod.string().optional()
+})
+
+
+/**
+ * At most 5 images per product; file limit 5 MB. The body is multipart/form-data with one part named file; it is not modelled as a requestBody because the generated Zod and client types for a binary part do not compile in the shared libs (no DOM File/Blob types).
+ * @summary Upload an image file for a product
+ */
+export const UploadProductImageFileParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * image_ids must list every image of the product exactly once.
+ * @summary Reorder the images of a product
+ */
+export const ReorderProductImagesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const ReorderProductImagesBody = zod.object({
+  "image_ids": zod.array(zod.string()).min(1)
+})
+
+export const ReorderProductImagesResponse = zod.object({
+  "images": zod.array(zod.object({
+  "id": zod.string(),
+  "product_id": zod.string(),
+  "url": zod.string(),
+  "alt_text": zod.string().nullish(),
+  "sort_order": zod.number(),
+  "source": zod.enum(['search', 'barcode', 'paste', 'upload']),
+  "created_at": zod.string().optional()
+}))
+})
+
+
+/**
+ * Remaining images are re-indexed.
+ * @summary Delete a product image
+ */
+export const DeleteProductImageParams = zod.object({
+  "id": zod.coerce.string(),
+  "imageId": zod.coerce.string()
+})
+
+

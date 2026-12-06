@@ -1284,6 +1284,310 @@ export interface VariantAvailabilityList {
   rows: VariantAvailabilityListRowsItem[];
 }
 
+export type VariantMovementUsers = {
+  id?: string;
+  full_name?: string | null;
+  role?: string;
+} | null;
+
+export interface VariantMovement {
+  id: string;
+  variant_id: string;
+  quantity_delta: number;
+  reason: string;
+  reference_type?: string | null;
+  reference_id?: string | null;
+  note?: string | null;
+  posting_date?: string | null;
+  transaction_id?: string | null;
+  correlation_id?: string | null;
+  created_at: string;
+  users?: VariantMovementUsers;
+  /** Admin only */
+  unit_cost?: number | null;
+  [key: string]: unknown;
+ }
+
+export interface VariantMovementList {
+  movements: VariantMovement[];
+  total: number;
+}
+
+export interface VariantBarcode {
+  id: string;
+  barcode: string;
+  source?: string;
+  is_primary: boolean;
+  pack_quantity?: number;
+  pack_unit?: string | null;
+}
+
+/**
+ * Also carries variant_option_values (option value links) as returned by the database.
+ */
+export interface ProductVariant {
+  id: string;
+  product_id: string;
+  sku?: string | null;
+  price: number;
+  on_hand: number;
+  unit_of_measure?: string | null;
+  track_stock?: boolean;
+  low_stock_threshold?: number | null;
+  is_default: boolean;
+  sort_order?: number;
+  barcode: string | null;
+  barcodes: VariantBarcode[];
+  /** Admin only */
+  cost_price?: number;
+  [key: string]: unknown;
+ }
+
+export interface ProductVariantList {
+  variants: ProductVariant[];
+}
+
+export interface CreateVariantRequest {
+  sku?: string | null;
+  barcode?: string | null;
+  /** @minimum 0 */
+  price: number;
+  /** @minimum 0 */
+  initial_quantity?: number;
+  /** Defaults to pcs */
+  unit_of_measure?: string;
+  sort_order?: number;
+  option_value_ids?: string[];
+  /** @minimum 0 */
+  cost_price?: number;
+  track_stock?: boolean;
+  /** @minimum 0 */
+  low_stock_threshold?: number;
+  /** @exclusiveMinimum 0 */
+  pack_quantity?: number;
+  pack_unit?: string;
+}
+
+export interface UpdateVariantRequest {
+  sku?: string | null;
+  barcode?: string | null;
+  /** @minimum 0 */
+  price?: number;
+  unit_of_measure?: string;
+  sort_order?: number;
+  is_default?: boolean;
+  /** @minimum 0 */
+  cost_price?: number;
+  track_stock?: boolean;
+  /** @minimum 0 */
+  low_stock_threshold?: number | null;
+  /** @exclusiveMinimum 0 */
+  pack_quantity?: number;
+  pack_unit?: string;
+}
+
+export type AdjustStockRequestReason = typeof AdjustStockRequestReason[keyof typeof AdjustStockRequestReason];
+
+
+export const AdjustStockRequestReason = {
+  goods_receipt: 'goods_receipt',
+  customer_return: 'customer_return',
+  return_to_supplier: 'return_to_supplier',
+  damage_write_off: 'damage_write_off',
+  stocktake_correction: 'stocktake_correction',
+  manual_adjustment: 'manual_adjustment',
+  opening_balance: 'opening_balance',
+} as const;
+
+export interface AdjustStockRequest {
+  variant_id?: string;
+  barcode?: string;
+  /** Non-zero; required unless barcode is given */
+  quantity_delta?: number;
+  pack_count?: number;
+  reason: AdjustStockRequestReason;
+  note?: string | null;
+  posting_date?: string;
+  transaction_id?: string;
+  correlation_id?: string;
+}
+
+export interface AdjustStockResult {
+  success: boolean;
+  on_hand: number;
+}
+
+export interface PageTranslationBrief {
+  id: string;
+  locale: string;
+  title: string;
+}
+
+/**
+ * page_translations is present on the list only
+ */
+export interface AdminPage {
+  id: string;
+  slug: string;
+  is_system: boolean;
+  published: boolean;
+  show_in_header: boolean;
+  show_in_footer: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  page_translations?: PageTranslationBrief[];
+}
+
+export interface PageTranslation {
+  id: string;
+  page_id?: string;
+  locale: string;
+  title: string;
+  content: string;
+  meta_title?: string | null;
+  meta_description?: string | null;
+  updated_at?: string;
+  [key: string]: unknown;
+ }
+
+export interface AdminPageDetail {
+  id: string;
+  slug: string;
+  is_system: boolean;
+  published: boolean;
+  show_in_header: boolean;
+  show_in_footer: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  page_translations: PageTranslation[];
+}
+
+export interface CreatePageRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug: string;
+  /** @maxLength 200 */
+  title?: string;
+  /** @maxLength 50000 */
+  body?: string;
+  published?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  show_in_header?: boolean;
+  show_in_footer?: boolean;
+}
+
+export interface UpdatePageRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug?: string;
+  /** @maxLength 200 */
+  title?: string;
+  /** @maxLength 50000 */
+  body?: string;
+  published?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  show_in_header?: boolean;
+  show_in_footer?: boolean;
+}
+
+export interface PageTranslationInput {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /** Sanitized HTML, at most 500 KB */
+  content?: string | null;
+  /** @maxLength 160 */
+  meta_title?: string | null;
+  /** @maxLength 500 */
+  meta_description?: string | null;
+}
+
+export type ProductImageSource = typeof ProductImageSource[keyof typeof ProductImageSource];
+
+
+export const ProductImageSource = {
+  search: 'search',
+  barcode: 'barcode',
+  paste: 'paste',
+  upload: 'upload',
+} as const;
+
+export interface ProductImage {
+  id: string;
+  product_id: string;
+  url: string;
+  alt_text?: string | null;
+  sort_order: number;
+  source: ProductImageSource;
+  created_at?: string;
+  [key: string]: unknown;
+ }
+
+export interface SearchProductImagesRequest {
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  query: string;
+}
+
+export interface LookupProductImagesByBarcodeRequest {
+  barcode: string;
+}
+
+export interface ReorderProductImagesRequest {
+  /** @minItems 1 */
+  image_ids: string[];
+}
+
+export interface ProductImageList {
+  images: ProductImage[];
+}
+
+/**
+ * Any other value is stored as paste
+ */
+export type AddProductImageRequestSource = typeof AddProductImageRequestSource[keyof typeof AddProductImageRequestSource];
+
+
+export const AddProductImageRequestSource = {
+  search: 'search',
+  barcode: 'barcode',
+  paste: 'paste',
+  upload: 'upload',
+} as const;
+
+export interface AddProductImageRequest {
+  /** @pattern ^https:// */
+  url: string;
+  alt_text?: string | null;
+  /** Any other value is stored as paste */
+  source?: AddProductImageRequestSource;
+}
+
+export interface BarcodeImageLookup {
+  images: string[];
+  title?: string;
+}
+
 /**
  * Missing or invalid bearer token
  */
@@ -1742,5 +2046,9 @@ targetDays?: number;
  * @minimum 1
  */
 minSales?: number;
+};
+
+export type SearchProductImages200 = {
+  images: string[];
 };
 

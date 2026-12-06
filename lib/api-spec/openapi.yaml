@@ -50,6 +50,12 @@ tags:
     description: Admin and staff inbox
   - name: dashboard
     description: Admin dashboard
+  - name: variants
+    description: Product variants and stock movements (admin)
+  - name: pages
+    description: CMS pages (admin)
+  - name: product-images
+    description: Product image management (admin)
 paths:
   /healthz:
     get:
@@ -3308,6 +3314,682 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /admin/variants/{id}/movements:
+    get:
+      operationId: listVariantMovements
+      tags: ["variants"]
+      summary: Stock movement history of a variant
+      description: "Staff or admin. Newest first. Query parameters limit (1 to 200, default 25) and offset (default 0) are accepted but not declared here: Orval names the query-parameter type of an operation with a path parameter the same as its path-parameter schema, which breaks the shared libs build. unit_cost is returned to admins only."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VariantMovementList"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/variants:
+    get:
+      operationId: listProductVariants
+      tags: ["variants"]
+      summary: List the variants of a product
+      description: Staff or admin. cost_price is returned to admins only.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductVariantList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createProductVariant
+      tags: ["variants"]
+      summary: "Create a variant (admin only)"
+      description: Staff receive 403. A non-zero initial_quantity posts an opening_balance stock movement.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVariantRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedId"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "Duplicate SKU or barcode, or a foreign-key conflict"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/variants/{id}:
+    patch:
+      operationId: updateVariant
+      tags: ["variants"]
+      summary: Update a variant
+      description: Only the fields present are written. Staff receive 403 when sending price or is_default. cost_price is applied for admins only. barcode null or empty clears the primary barcode.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVariantRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/stock/adjust:
+    post:
+      operationId: adjustStock
+      tags: ["variants"]
+      summary: Adjust stock through the movement ledger
+      description: "Staff or admin. opening_balance and stocktake_correction are admin-only reasons. variant_id may be omitted when barcode resolves to exactly one variant; quantity_delta then defaults to pack_count (default 1) times the barcode pack quantity."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustStockRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdjustStockResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/pages:
+    get:
+      operationId: listAdminPages
+      tags: ["pages"]
+      summary: List all pages including drafts
+      description: Ordered by sort_order.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createPage
+      tags: ["pages"]
+      summary: Create a page
+      description: "title and body are validated for length but only the page record is stored; write content through the translations endpoint."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePageRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPage"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Slug already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/pages/{id}:
+    get:
+      operationId: getAdminPage
+      tags: ["pages"]
+      summary: Get a page with its full translations
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPageDetail"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    patch:
+      operationId: updatePage
+      tags: ["pages"]
+      summary: Update page settings
+      description: "Only the fields present are written; with none, the unchanged page is returned. title and body are validated for length only."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePageRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPage"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Slug already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deletePage
+      tags: ["pages"]
+      summary: Delete a page
+      description: "System pages cannot be deleted (400)."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/pages/{id}/translations/{locale}:
+    put:
+      operationId: upsertPageTranslation
+      tags: ["pages"]
+      summary: Create or replace the translation of a page for a locale
+      description: content is sanitized to a small HTML allowlist and limited to 500 KB.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - name: locale
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PageTranslationInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageTranslation"
+        "400":
+          description: "Unsupported locale (az, ru, en) or invalid field"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/images:
+    get:
+      operationId: listProductImages
+      tags: ["product-images"]
+      summary: List the images of a product
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductImageList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: addProductImageByUrl
+      tags: ["product-images"]
+      summary: Add an image by HTTPS URL
+      description: At most 5 images per product.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddProductImageRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductImage"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The image is already added to the product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/images/search:
+    post:
+      operationId: searchProductImages
+      tags: ["product-images"]
+      summary: Search the web for product images
+      description: "Rate limited by a cooldown (429)."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchProductImagesRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  images:
+                    type: array
+                    items:
+                      type: string
+                required: ["images"]
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Search cooldown active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+        "502":
+          description: Image search unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images/barcode:
+    post:
+      operationId: lookupProductImagesByBarcode
+      tags: ["product-images"]
+      summary: Look up product images by barcode
+      description: "Limited to 100 lookups per day (429). title is present only when images were found."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LookupProductImagesByBarcodeRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BarcodeImageLookup"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Daily lookup limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+        "502":
+          description: Barcode lookup unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images/upload:
+    post:
+      operationId: uploadProductImageFile
+      tags: ["product-images"]
+      summary: Upload an image file for a product
+      description: "At most 5 images per product; file limit 5 MB. The body is multipart/form-data with one part named file; it is not modelled as a requestBody because the generated Zod and client types for a binary part do not compile in the shared libs (no DOM File/Blob types)."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductImage"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: File exceeds 5 MB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          description: Unsupported image type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/images/reorder:
+    patch:
+      operationId: reorderProductImages
+      tags: ["product-images"]
+      summary: Reorder the images of a product
+      description: image_ids must list every image of the product exactly once.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderProductImagesRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductImageList"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/images/{imageId}:
+    delete:
+      operationId: deleteProductImage
+      tags: ["product-images"]
+      summary: Delete a product image
+      description: Remaining images are re-indexed.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+        - name: imageId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: No content
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
 components:
   parameters:
     IdPath:
@@ -5427,3 +6109,459 @@ components:
                 type: number
             required: ["product_id","on_hand","reserved_quantity","available_quantity","deficit_quantity"]
       required: ["rows"]
+    VariantMovement:
+      type: object
+      properties:
+        id:
+          type: string
+        variant_id:
+          type: string
+        quantity_delta:
+          type: number
+        reason:
+          type: string
+        reference_type:
+          type: string
+          nullable: true
+        reference_id:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        posting_date:
+          type: string
+          nullable: true
+        transaction_id:
+          type: string
+          nullable: true
+        correlation_id:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+        users:
+          type: object
+          properties:
+            id:
+              type: string
+            full_name:
+              type: string
+              nullable: true
+            role:
+              type: string
+          nullable: true
+        unit_cost:
+          type: number
+          description: Admin only
+          nullable: true
+      required: ["id","variant_id","quantity_delta","reason","created_at"]
+      additionalProperties: true
+    VariantMovementList:
+      type: object
+      properties:
+        movements:
+          type: array
+          items:
+            $ref: "#/components/schemas/VariantMovement"
+        total:
+          type: integer
+      required: ["movements","total"]
+    VariantBarcode:
+      type: object
+      properties:
+        id:
+          type: string
+        barcode:
+          type: string
+        source:
+          type: string
+        is_primary:
+          type: boolean
+        pack_quantity:
+          type: number
+        pack_unit:
+          type: string
+          nullable: true
+      required: ["id","barcode","is_primary"]
+    ProductVariant:
+      type: object
+      properties:
+        id:
+          type: string
+        product_id:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        price:
+          type: number
+        on_hand:
+          type: number
+        unit_of_measure:
+          type: string
+          nullable: true
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: number
+          nullable: true
+        is_default:
+          type: boolean
+        sort_order:
+          type: number
+        barcode:
+          type: string
+          nullable: true
+        barcodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/VariantBarcode"
+        cost_price:
+          type: number
+          description: Admin only
+      required: ["id","product_id","price","on_hand","is_default","barcode","barcodes"]
+      additionalProperties: true
+      description: "Also carries variant_option_values (option value links) as returned by the database."
+    ProductVariantList:
+      type: object
+      properties:
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariant"
+      required: ["variants"]
+    CreateVariantRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+        initial_quantity:
+          type: number
+          minimum: 0
+        unit_of_measure:
+          type: string
+          description: Defaults to pcs
+        sort_order:
+          type: number
+        option_value_ids:
+          type: array
+          items:
+            type: string
+        cost_price:
+          type: number
+          minimum: 0
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: number
+          minimum: 0
+        pack_quantity:
+          type: number
+          exclusiveMinimum: 0
+        pack_unit:
+          type: string
+      required: ["price"]
+    UpdateVariantRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+        unit_of_measure:
+          type: string
+        sort_order:
+          type: number
+        is_default:
+          type: boolean
+        cost_price:
+          type: number
+          minimum: 0
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: number
+          minimum: 0
+          nullable: true
+        pack_quantity:
+          type: number
+          exclusiveMinimum: 0
+        pack_unit:
+          type: string
+    AdjustStockRequest:
+      type: object
+      properties:
+        variant_id:
+          type: string
+        barcode:
+          type: string
+        quantity_delta:
+          type: number
+          description: "Non-zero; required unless barcode is given"
+        pack_count:
+          type: number
+        reason:
+          type: string
+          enum: ["goods_receipt","customer_return","return_to_supplier","damage_write_off","stocktake_correction","manual_adjustment","opening_balance"]
+        note:
+          type: string
+          nullable: true
+        posting_date:
+          type: string
+        transaction_id:
+          type: string
+        correlation_id:
+          type: string
+      required: ["reason"]
+    AdjustStockResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        on_hand:
+          type: number
+      required: ["success","on_hand"]
+    PageTranslationBrief:
+      type: object
+      properties:
+        id:
+          type: string
+        locale:
+          type: string
+        title:
+          type: string
+      required: ["id","locale","title"]
+    AdminPage:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        is_system:
+          type: boolean
+        published:
+          type: boolean
+        show_in_header:
+          type: boolean
+        show_in_footer:
+          type: boolean
+        sort_order:
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        page_translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/PageTranslationBrief"
+      required: ["id","slug","is_system","published","show_in_header","show_in_footer","sort_order","created_at","updated_at"]
+      description: page_translations is present on the list only
+    PageTranslation:
+      type: object
+      properties:
+        id:
+          type: string
+        page_id:
+          type: string
+        locale:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        meta_title:
+          type: string
+          nullable: true
+        meta_description:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+      required: ["id","locale","title","content"]
+      additionalProperties: true
+    AdminPageDetail:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        is_system:
+          type: boolean
+        published:
+          type: boolean
+        show_in_header:
+          type: boolean
+        show_in_footer:
+          type: boolean
+        sort_order:
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        page_translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/PageTranslation"
+      required: ["id","slug","is_system","published","show_in_header","show_in_footer","sort_order","created_at","updated_at","page_translations"]
+    CreatePageRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 50000
+        published:
+          type: boolean
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        show_in_header:
+          type: boolean
+        show_in_footer:
+          type: boolean
+      required: ["slug"]
+    UpdatePageRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          maxLength: 50000
+        published:
+          type: boolean
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        show_in_header:
+          type: boolean
+        show_in_footer:
+          type: boolean
+    PageTranslationInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+          description: "Sanitized HTML, at most 500 KB"
+          nullable: true
+        meta_title:
+          type: string
+          maxLength: 160
+          nullable: true
+        meta_description:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: ["title"]
+    ProductImage:
+      type: object
+      properties:
+        id:
+          type: string
+        product_id:
+          type: string
+        url:
+          type: string
+        alt_text:
+          type: string
+          nullable: true
+        sort_order:
+          type: integer
+        source:
+          type: string
+          enum: ["search","barcode","paste","upload"]
+        created_at:
+          type: string
+      required: ["id","product_id","url","sort_order","source"]
+      additionalProperties: true
+    SearchProductImagesRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 2
+          maxLength: 200
+      required: ["query"]
+    LookupProductImagesByBarcodeRequest:
+      type: object
+      properties:
+        barcode:
+          type: string
+      required: ["barcode"]
+    ReorderProductImagesRequest:
+      type: object
+      properties:
+        image_ids:
+          type: array
+          items:
+            type: string
+          minItems: 1
+      required: ["image_ids"]
+    ProductImageList:
+      type: object
+      properties:
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+      required: ["images"]
+    AddProductImageRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          pattern: "^https://"
+        alt_text:
+          type: string
+          nullable: true
+        source:
+          type: string
+          enum: ["search","barcode","paste","upload"]
+          description: Any other value is stored as paste
+      required: ["url"]
+    BarcodeImageLookup:
+      type: object
+      properties:
+        images:
+          type: array
+          items:
+            type: string
+        title:
+          type: string
+      required: ["images"]
