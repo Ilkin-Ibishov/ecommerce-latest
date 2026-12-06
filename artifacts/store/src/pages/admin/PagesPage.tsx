@@ -28,12 +28,11 @@ interface PageItem {
   page_translations: PageTranslation[];
 }
 
-function getTitle(translations: PageTranslation[]): string {
-  return getTranslatedField(translations as unknown as Record<string, unknown>[], "az", "title", "Untitled");
-}
 
 export default function PagesPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const getTitle = (translations: PageTranslation[]): string =>
+    getTranslatedField(translations as unknown as Record<string, unknown>[], locale, "title", t("Admin.Products.untitled"));
   const [pages, setPages] = useState<PageItem[]>([]);
   const [loading, setLoading] = useState(true);
   const sortTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -44,7 +43,7 @@ export default function PagesPage() {
       const data = await adminJson<PageItem[]>(apiUrl("/admin/pages"));
       setPages(data ?? []);
     } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("Admin.Common.error"), description: err.message, variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -78,7 +77,7 @@ export default function PagesPage() {
       setPages((prev) =>
         prev.map((p) => (p.id === page.id ? { ...p, published: !newValue } : p))
       );
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("Admin.Common.error"), description: err.message, variant: "destructive" });
     }
   };
 
@@ -104,7 +103,7 @@ export default function PagesPage() {
         });
         toast({ title: t("Admin.Pages.sortOrderUpdated"), description: `"${getTitle(page.page_translations)}" → ${numValue}` });
       } catch (err: any) {
-        toast({ title: "Error", description: err.message, variant: "destructive" });
+        toast({ title: t("Admin.Common.error"), description: err.message, variant: "destructive" });
       }
     }, 1500);
 
@@ -122,7 +121,7 @@ export default function PagesPage() {
           toast({ title: t("Admin.Common.delete"), description: `"${getTitle(page.page_translations)}" ${t("Admin.Pages.deleted")}` });
           await load();
         } catch (err: any) {
-          toast({ title: "Error", description: err.message, variant: "destructive" });
+          toast({ title: t("Admin.Common.error"), description: err.message, variant: "destructive" });
         }
       },
     });
@@ -198,7 +197,7 @@ export default function PagesPage() {
                           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
                             page.published ? "bg-green-500" : "bg-muted-foreground/30"
                           }`}
-                          aria-label={`Toggle published for ${title}`}
+                          aria-label={t("Admin.Pages.togglePublished").replace("{title}", title)}
                         >
                           <span
                             className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${

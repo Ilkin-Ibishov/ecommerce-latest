@@ -77,6 +77,15 @@ are tied to `name`, so renaming rows in SQL would orphan files; moving needs the
 separate one-off task. New stores write only under their own uuid, so they cannot collide with the legacy files. The API (service
 role) must add the `<store_id>/` prefix itself: API thread.
 
+## 10. The API's service-role path (PR 6), a change from §1
+The API thread built its store scoping on the service-role client (code filters), not on `store_api` tokens. So the database now
+also protects that path: a service-role request that sends `x-store-id` gets `current_store_id()` = that header (only the API holds
+the service key, so it is trusted). The write guard and the row asserts then apply to it too, so a route bug cannot modify another
+store's row, even through an RPC. Service role **without** the header is unchanged (platform jobs, migrations, tests).
+Consequences for later steps: the column DEFAULT swap to `current_store_id()` works for RPCs and routes as long as the header is
+sent; reports (SECURITY INVOKER) bypass RLS under service role, so PR 7 reads tenant tables through `tenant.*` filtered views.
+`reservations_view` gains `store_id` as its last column.
+
 ## Blocked / Assumptions / Not verified
 - Blocked: none.
 - Assumptions: `users.role = 'admin'` is the only admin level the policies need (matches `is_admin()`); the API mints

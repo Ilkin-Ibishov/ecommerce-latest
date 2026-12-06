@@ -3,6 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { History, ArrowUpRight, ArrowDownRight, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useI18n } from "@/lib/i18n/context";
 
 interface MovementRecord {
   id: string;
@@ -17,18 +18,18 @@ interface MovementRecord {
   users: { id: string; full_name: string | null; role: string } | null;
 }
 
-const REASON_LABELS: Record<string, string> = {
-  goods_receipt: "Goods Receipt",
-  online_sale: "Online Sale",
-  counter_sale: "Counter Sale",
-  customer_return: "Customer Return",
-  return_to_supplier: "Return to Supplier",
-  damage_write_off: "Damage / Write-off",
-  stocktake_correction: "Stocktake Correction",
-  manual_adjustment: "Manual Adjustment",
-  opening_balance: "Opening Balance",
-  assembly_consume: "Assembly Consume",
-  assembly_produce: "Assembly Produce",
+const REASON_KEYS: Record<string, string> = {
+  goods_receipt: "Admin.StockReasons.goods_receipt",
+  online_sale: "Admin.StockReasons.online_sale",
+  counter_sale: "Admin.StockReasons.counter_sale",
+  customer_return: "Admin.StockReasons.customer_return",
+  return_to_supplier: "Admin.StockReasons.return_to_supplier",
+  damage_write_off: "Admin.StockReasons.damage_write_off",
+  stocktake_correction: "Admin.StockReasons.stocktake_correction",
+  manual_adjustment: "Admin.StockReasons.manual_adjustment",
+  opening_balance: "Admin.StockReasons.opening_balance",
+  assembly_consume: "Admin.StockReasons.assembly_consume",
+  assembly_produce: "Admin.StockReasons.assembly_produce",
 };
 
 export function VariantMovementHistoryModal({
@@ -40,6 +41,7 @@ export function VariantMovementHistoryModal({
   variantLabel: string;
   onClose: () => void;
 }) {
+  const { t, locale } = useI18n();
   const PAGE_SIZE = 25;
   const [movements, setMovements] = useState<MovementRecord[]>([]);
   const [total, setTotal] = useState(0);
@@ -52,13 +54,13 @@ export function VariantMovementHistoryModal({
     else setLoading(true);
     try {
       const res = await adminFetch(apiUrl(`/admin/variants/${variantId}/movements?limit=${PAGE_SIZE}&offset=${offset}`));
-      if (!res.ok) throw new Error("Failed to load movement history");
+      if (!res.ok) throw new Error(t("Admin.Variants.loadHistoryFailed"));
       const json = await res.json();
       const pageRows: MovementRecord[] = json.movements || [];
       setMovements((prev) => (append ? [...prev, ...pageRows] : pageRows));
       setTotal(typeof json.total === "number" ? json.total : pageRows.length);
     } catch (err: any) {
-      setError(err.message || "Failed to load movements");
+      setError(err.message || t("Admin.Variants.loadMovementsFailed"));
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -76,7 +78,7 @@ export function VariantMovementHistoryModal({
           <div className="flex items-center gap-2">
             <History className="text-primary" size={20} aria-hidden="true" />
             <div>
-              <DialogTitle className="font-semibold text-lg">Stock Movement Ledger</DialogTitle>
+              <DialogTitle className="font-semibold text-lg">{t("Admin.Variants.ledgerTitle")}</DialogTitle>
               <p className="text-xs text-muted-foreground">{variantLabel}</p>
             </div>
           </div>
@@ -86,19 +88,19 @@ export function VariantMovementHistoryModal({
         <div className="flex-1 overflow-y-auto p-5">
           {loading ? (
             <div className="text-sm text-muted-foreground py-8 text-center flex items-center justify-center gap-2">
-              <Clock className="animate-spin" size={16} /> Loading audit trail...
+              <Clock className="animate-spin" size={16} /> {t("Admin.Variants.loadingTrail")}
             </div>
           ) : error ? (
             <div className="p-4 rounded-lg bg-destructive/10 text-destructive text-sm">{error}</div>
           ) : movements.length === 0 ? (
-            <div className="text-sm text-muted-foreground py-8 text-center">No movements recorded yet.</div>
+            <div className="text-sm text-muted-foreground py-8 text-center">{t("Admin.Variants.noMovements")}</div>
           ) : (
             <div className="space-y-3">
               {movements.map((m) => {
                 const isPositive = Number(m.quantity_delta) > 0;
-                const formattedDate = new Date(m.created_at).toLocaleString();
-                const reasonLabel = REASON_LABELS[m.reason] || m.reason;
-                const actorName = m.users?.full_name || m.users?.role || "System";
+                const formattedDate = new Date(m.created_at).toLocaleString(locale);
+                const reasonLabel = REASON_KEYS[m.reason] ? t(REASON_KEYS[m.reason]) : m.reason;
+                const actorName = m.users?.full_name || m.users?.role || t("Admin.Variants.system");
 
                 return (
                   <div key={m.id} className="flex items-center justify-between p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/30 transition text-sm">
@@ -110,13 +112,13 @@ export function VariantMovementHistoryModal({
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-foreground">{reasonLabel}</span>
                           <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
-                            by {actorName}
+                            {t("Admin.Variants.by").replace("{name}", actorName)}
                           </span>
                         </div>
                         <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
                           <span>{formattedDate}</span>
                           {m.note && <span>• {m.note}</span>}
-                          {m.reference_id && <span>• Ref: {m.reference_id}</span>}
+                          {m.reference_id && <span>• {t("Admin.Variants.ref").replace("{id}", m.reference_id)}</span>}
                         </div>
                       </div>
                     </div>
@@ -136,7 +138,7 @@ export function VariantMovementHistoryModal({
                     onClick={() => void loadPage(movements.length, true)}
                     className="px-4 py-1.5 rounded-lg border border-border text-xs font-medium hover:bg-muted transition disabled:opacity-50"
                   >
-                    {loadingMore ? "Loading..." : `Load more (${movements.length} / ${total})`}
+                    {loadingMore ? t("Admin.Common.loading") : t("Admin.Variants.loadMore").replace("{shown}", String(movements.length)).replace("{total}", String(total))}
                   </button>
                 </div>
               )}

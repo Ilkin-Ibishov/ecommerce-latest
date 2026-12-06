@@ -33,14 +33,14 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
     try {
       const matches = await scanBarcode(cleanBarcode);
       if (matches.length === 0) {
-        setErrorMsg(`Barcode "${cleanBarcode}" not found`);
+        setErrorMsg(t("Admin.Receipts.barcodeNotFound").replace("{code}", cleanBarcode));
       } else if (matches.length === 1) {
         await addMatchedVariant(matches[0]);
       } else {
         setCandidates(matches);
       }
     } catch {
-      setErrorMsg(`Barcode "${cleanBarcode}" not found in inventory`);
+      setErrorMsg(t("Admin.Receipts.barcodeNotInInventory").replace("{code}", cleanBarcode));
     } finally {
       setLoading(false);
     }

@@ -15,17 +15,8 @@ import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
 import { useStoreName } from "@/lib/settings/use-store-name";
 import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 
-export const VALID_LOCALES = ["az", "ru", "en"] as const;
-export const LOCALE_STORAGE_KEY = "admin-locale";
-export const DEFAULT_LOCALE = "en";
-
-export function getStoredLocale(): string {
-  try {
-    const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (stored && (VALID_LOCALES as readonly string[]).includes(stored)) return stored;
-  } catch { /* localStorage unavailable (private browsing) */ }
-  return DEFAULT_LOCALE;
-}
+import { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale } from "@/lib/admin-locale";
+export { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale };
 
 export function isStaffAllowedAdminPath(path: string): boolean {
   if (path === "/admin/inventory/reorder" || path.startsWith("/admin/inventory/reorder/")) {

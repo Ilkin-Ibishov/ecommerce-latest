@@ -103,14 +103,14 @@ describe("STK-013 & STK-014: Stocktake counting locks, recount safety, and blind
     mocks.scanBarcode.mockResolvedValueOnce([]);
     render(h(StocktakeCountPage, { id: "st-1" }));
     await waitFor(() => expect(screen.getByText("Tea")).toBeTruthy());
-    const input = screen.getByPlaceholderText("Scan barcode or type SKU…") as HTMLInputElement;
+    const input = screen.getByPlaceholderText("Admin.Stocktakes.scanPlaceholder") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "MISSING-99" } });
     fireEvent.submit(input.closest("form")!);
-    await waitFor(() => expect(screen.getByText(/not found/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Admin.Stocktakes.itemNotFound/)).toBeTruthy());
     expect(input.value).toBe("MISSING-99");
-    fireEvent.click(screen.getByRole("button", { name: "Recount Tea" }));
+    fireEvent.click(screen.getByRole("button", { name: "Admin.Stocktakes.recount Tea" }));
     expect(screen.getByText("4")).toBeTruthy();
-    const saveBtn = screen.getByRole("button", { name: /Save Count/i }) as HTMLButtonElement;
+    const saveBtn = screen.getByRole("button", { name: /Admin.Stocktakes.saveCount/ }) as HTMLButtonElement;
     fireEvent.click(saveBtn);
     fireEvent.click(saveBtn);
     expect(saveBtn.disabled).toBe(true);
@@ -125,9 +125,9 @@ describe("STK-013 & STK-014: Stocktake counting locks, recount safety, and blind
       lines: [{ id: "l1", counter_id: "u-1", sku: "S1", product_title: "Mine", counted_quantity: 3 }, { id: "l2", counter_id: "u-2", sku: "S2", product_title: "Theirs", counted_quantity: 9 }],
       onFixTypo: vi.fn(), onRecount: vi.fn(),
     }));
-    expect(screen.queryByRole("button", { name: "Fix Typo Mine" })).not.toBeNull();
-    expect(screen.queryByRole("button", { name: "Fix Typo Theirs" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Recount Theirs" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Admin.Stocktakes.fixTypo Mine" })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Admin.Stocktakes.fixTypo Theirs" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Admin.Stocktakes.recount Theirs" })).toBeNull();
 
     const { default: stocktakesRouter } = await import("../../../api-server/src/routes/admin/stocktakes");
     type Layer = { route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: (req: Request, res: Response, next: NextFunction) => unknown }> } };

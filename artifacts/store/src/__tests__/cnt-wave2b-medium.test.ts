@@ -153,14 +153,14 @@ describe("CNT-015: SettingsPage validation, color guard, and server 400 details"
     fireEvent.click(screen.getByText("Admin.Settings.tabDelivery"));
     fireEvent.click(screen.getByText("Admin.Settings.saveChanges"));
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("Phone must contain only digits");
+      expect(screen.getByRole("alert").textContent).toContain("Admin.Settings.v_phoneChars");
       expect(container.querySelector('[data-field="phone"]')).toBeTruthy();
     });
     fireEvent.click(screen.getByText("Admin.Settings.tabBranding"));
-    const primaryInput = screen.getByLabelText("primary") as HTMLInputElement;
+    const primaryInput = screen.getByLabelText("Admin.Settings.color_primary") as HTMLInputElement;
     fireEvent.change(primaryInput, { target: { value: "" } });
     fireEvent.click(screen.getByText("Admin.Settings.saveChanges"));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("6-digit hex"));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Admin.Settings.invalidHexColor"));
     fireEvent.change(primaryInput, { target: { value: "112233" } });
     fireEvent.click(screen.getByText("Admin.Settings.tabIdentity"));
     fireEvent.change(container.querySelector('[data-field="phone"] input')!, { target: { value: "+994 50 123 45 67" } });

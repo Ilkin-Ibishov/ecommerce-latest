@@ -57,7 +57,7 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
       })
       .catch((err: unknown) => {
         if (!activeRequest) return;
-        setError(err instanceof Error ? err.message : "Failed to load suppliers");
+        setError(err instanceof Error ? err.message : t("Admin.Receipts.suppliersFailed"));
       });
     setReferenceNote("");
     setPostingDate(new Date().toISOString().split("T")[0]);
@@ -94,7 +94,7 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!supplierId) {
-      setError("Please select a supplier");
+      setError(t("Admin.Receipts.supplierRequired"));
       return;
     }
 
@@ -108,7 +108,7 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
     if (isAdmin && additionalCosts.trim() !== "") {
       const parsedCost = Number(additionalCosts);
       if (!Number.isFinite(parsedCost) || parsedCost < 0) {
-        setError("Additional costs must be a non-negative number");
+        setError(t("Admin.Receipts.costsNonNegative"));
         return;
       }
       payload.additional_costs = parsedCost;
@@ -125,7 +125,7 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
       onCreated(res.id);
       onClose();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to create receipt");
+      setError(err instanceof Error ? err.message : t("Admin.Receipts.createFailed"));
     } finally {
       setSaving(false);
     }

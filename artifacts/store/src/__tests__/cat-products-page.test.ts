@@ -49,7 +49,7 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     const row = (await screen.findByText("Protected Product")).closest("tr") as HTMLTableRowElement;
     const buttons = row.querySelectorAll("button");
     fireEvent.click(buttons[buttons.length - 1]);
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Admin.Common.confirm" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("stock or sales history");
@@ -67,7 +67,7 @@ describe("CAT-003 & CAT-005 UI: ProductsPage stock display, delete errors, and b
     await screen.findByText("Deletable Item");
     fireEvent.click(screen.getAllByRole("checkbox")[0]);
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.delete" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Confirm" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Admin.Common.confirm" }));
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("could not be deleted");

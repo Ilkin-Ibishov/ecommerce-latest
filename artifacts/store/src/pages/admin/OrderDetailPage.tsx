@@ -52,7 +52,13 @@ type Notification = {
 };
 
 export default function OrderDetailPage({ id }: { id: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  // The API sends machine codes (delivery_fee_required, fee_closed, ...): show a sentence for the known ones.
+  const apiError = (code: unknown, fallback: string): string => {
+    const key = `Admin.OrderDetail.err_${String(code)}`;
+    const msg = t(key);
+    return msg === key ? (typeof code === "string" && code ? code : fallback) : msg;
+  };
   const tRef = useRef(t);
   tRef.current = t;
   const [order, setOrder] = useState<any>(null);
@@ -157,7 +163,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? t("Admin.OrderDetail.failedToUpdate"));
+        setError(apiError(data.error, t("Admin.OrderDetail.failedToUpdate")));
       } else {
         setOrder((prev: any) => ({
           ...prev,
@@ -185,7 +191,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? t("Admin.OrderDetail.failedToUpdate"));
+        setError(apiError(data.error, t("Admin.OrderDetail.failedToUpdate")));
       } else {
         setOrder((prev: any) => ({
           ...prev,
@@ -213,7 +219,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.error ?? t("Admin.Common.error"));
+        setError(apiError(data.error, t("Admin.Common.error")));
       } else {
         setNotesSaved(true);
         setTimeout(() => setNotesSaved(false), 2000);
@@ -235,7 +241,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        setError(data.error ?? t("Admin.Common.error"));
+        setError(apiError(data.error, t("Admin.Common.error")));
       } else {
         setNotifRefreshKey((k) => k + 1);
       }
@@ -258,7 +264,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       if (!res.ok) {
         setTestResult(`${t("Admin.Common.error")}: ${data.error ?? `HTTP ${res.status}`}`);
       } else {
-        setTestResult(data.ok ? `✓ ${t("Admin.OrderDetail.sent")}` : `${t("Admin.Common.networkError")}: ${data.error ?? "unknown"}`);
+        setTestResult(data.ok ? `✓ ${t("Admin.OrderDetail.sent")}` : `${t("Admin.Common.networkError")}: ${data.error ?? t("Admin.OrderDetail.unknownError")}`);
       }
     } catch {
       setTestResult(t("Admin.Common.networkError"));
@@ -317,7 +323,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       {/* Print-only store header */}
       <div className="hidden print:block border-b pb-4 mb-4">
         <p className="text-lg font-bold">{t("Admin.OrderDetail.deliveryReceipt")}</p>
-        <p className="text-sm text-gray-500">{new Date(order.created_at).toLocaleDateString("az-AZ", { year: "numeric", month: "long", day: "numeric" })}</p>
+        <p className="text-sm text-gray-500">{new Date(order.created_at).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" })}</p>
       </div>
 
       {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg no-print">{error}</div>}
@@ -337,7 +343,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         <div className="bg-card border border-border rounded-xl p-5 space-y-3">
           <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionOrderInfo")}</h2>
           <div className="space-y-1 text-sm">
-            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldPlaced")}</span> {new Date(order.created_at).toLocaleString()}</p>
+            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldPlaced")}</span> {new Date(order.created_at).toLocaleString(locale)}</p>
             <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldSubtotal")}</span> {Number(order.subtotal_azn ?? order.total_azn).toFixed(2)} AZN</p>
             {Number(order.discount_azn) > 0 && (
               <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldDiscount")}</span> -{Number(order.discount_azn).toFixed(2)} AZN {order.coupons?.code && `(${order.coupons.code})`}</p>
@@ -364,7 +370,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
           {(order.order_items ?? []).map((item: any) => (
             <div key={item.id} className="flex justify-between py-2 text-sm">
               <span className="text-muted-foreground">
-                {item.product_title_snapshot ?? item.products?.product_translations?.[0]?.title ?? "Product"} ×{item.quantity}
+                {item.product_title_snapshot ?? item.products?.product_translations?.[0]?.title ?? t("Admin.Counter.productFallback")} ×{item.quantity}
               </span>
               <span className="font-medium">{Number(item.line_total).toFixed(2)} AZN</span>
             </div>
@@ -479,11 +485,11 @@ export default function OrderDetailPage({ id }: { id: string }) {
               <div className="space-y-2">
                 {notifications.map((n) => (
                   <div key={n.id} className="flex flex-wrap items-start gap-2 text-xs py-2 border-b border-border last:border-0">
-                    <span className="font-mono text-muted-foreground">{new Date(n.created_at).toLocaleString()}</span>
-                    <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{n.channel}</span>
+                    <span className="font-mono text-muted-foreground">{new Date(n.created_at).toLocaleString(locale)}</span>
+                    <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{["whatsapp", "sms", "email"].includes(n.channel) ? t(`Admin.OrderDetail.channel_${n.channel}`) : n.channel}</span>
                     <span className="text-muted-foreground">{getNotifTypeLabel(n.type)}</span>
                     <span className={`px-1.5 py-0.5 rounded font-semibold ${NOTIF_STATUS_COLORS[n.status] ?? "bg-gray-500/20 text-gray-400"}`}>
-                      {n.status}
+                      {t(`Admin.OrderDetail.notifStatus_${n.status}`) === `Admin.OrderDetail.notifStatus_${n.status}` ? n.status : t(`Admin.OrderDetail.notifStatus_${n.status}`)}
                     </span>
                     {n.error_message && (
                       <span className="text-red-400 truncate max-w-xs" title={n.error_message}>{n.error_message}</span>

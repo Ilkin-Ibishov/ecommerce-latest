@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useI18n } from "@/lib/i18n/context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export interface LookupVariantItem {
@@ -24,6 +25,7 @@ interface Props {
 }
 
 export function CreateDepositModal({ open, onClose, onCreated }: Props) {
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
   const [results, setResults] = useState<LookupVariantItem[]>([]);
   const [searching, setSearching] = useState(false);
@@ -88,7 +90,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
         if (seq !== requestSeqRef.current) return;
         if (!res.ok) {
           setResults([]);
-          setLookupError(payload.error || `Failed to load variants (${res.status})`);
+          setLookupError(payload.error || `${t("Admin.Reservations.variantsFailed")} (${res.status})`);
           return;
         }
         const items = Array.isArray(payload.items) ? payload.items : [];
@@ -96,7 +98,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
       } catch (err: unknown) {
         if (seq !== requestSeqRef.current) return;
         setResults([]);
-        setLookupError(err instanceof Error ? err.message : "Failed to load variants");
+        setLookupError(err instanceof Error ? err.message : t("Admin.Reservations.variantsFailed"));
       } finally {
         if (seq === requestSeqRef.current) {
           setSearching(false);
@@ -123,22 +125,22 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
     if (saving) return;
 
     if (!selectedVariant || !customerName.trim() || !customerPhone.trim()) {
-      setError("Please fill in variant, customer name, and phone.");
+      setError(t("Admin.Reservations.fillRequired"));
       return;
     }
     const priceNum = parseFloat(agreedPrice);
     const paidNum = paidAmount ? parseFloat(paidAmount) : 0;
     const qtyNum = parseFloat(quantity);
     if (isNaN(qtyNum) || qtyNum <= 0) {
-      setError("Please enter a valid quantity.");
+      setError(t("Admin.Reservations.qtyInvalid"));
       return;
     }
     if (isNaN(priceNum) || priceNum < 0) {
-      setError("Please enter a valid agreed price.");
+      setError(t("Admin.Reservations.priceInvalid"));
       return;
     }
     if (isNaN(paidNum) || paidNum < 0 || paidNum > priceNum) {
-      setError("Deposit amount cannot be negative or exceed agreed price.");
+      setError(t("Admin.Reservations.depositInvalid"));
       return;
     }
 
@@ -167,7 +169,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
       });
       if (!res.ok) {
         const json: { error?: string } = await res.json().catch(() => ({}));
-        throw new Error(json.error || "Failed to create reservation");
+        throw new Error(json.error || t("Admin.Reservations.createFailed"));
       }
       setSaving(false);
       resetForm();
@@ -175,7 +177,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
       onClose();
     } catch (err: unknown) {
       setSaving(false);
-      setError(err instanceof Error ? err.message : "Failed to create deposit");
+      setError(err instanceof Error ? err.message : t("Admin.Reservations.depositFailed"));
     }
   };
 
@@ -183,7 +185,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !saving && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>New Counter Deposit / Reservation</DialogTitle>
+          <DialogTitle>{t("Admin.Reservations.modalTitle")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-3.5 text-xs">
           {error && (
@@ -193,7 +195,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
           )}
           <div>
             <label htmlFor="deposit-variant-search" className="font-semibold block mb-1">
-              Item / Variant
+              {t("Admin.Reservations.itemVariant")}
             </label>
             {selectedVariant ? (
               <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded border border-border bg-muted/40">
@@ -205,7 +207,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   <p className="text-[11px] text-muted-foreground">
                     {Number(selectedVariant.price).toFixed(2)} AZN
                     {selectedVariant.available !== null
-                      ? ` · Avail: ${selectedVariant.available}`
+                      ? ` · ${t("Admin.Reservations.availLong").replace("{count}", String(selectedVariant.available))}`
                       : ""}
                   </p>
                 </div>
@@ -218,7 +220,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   }}
                   className="px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground shrink-0"
                 >
-                  Change
+                  {t("Admin.Reservations.change")}
                 </button>
               </div>
             ) : (
@@ -236,7 +238,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                       if (results.length === 1) handleSelectVariant(results[0]);
                     }
                   }}
-                  placeholder="Search by SKU, barcode, or product title…"
+                  placeholder={t("Admin.Reservations.itemSearch")}
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
@@ -244,7 +246,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 />
                 {searching && (
                   <p role="status" className="text-[11px] text-muted-foreground">
-                    Searching variants…
+                    {t("Admin.Reservations.searchingVariants")}
                   </p>
                 )}
                 {lookupError && (
@@ -253,12 +255,12 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                   </p>
                 )}
                 {!searching && !lookupError && searchQuery.trim() !== "" && results.length === 0 && (
-                  <p className="text-[11px] text-muted-foreground">No matching variants found.</p>
+                  <p className="text-[11px] text-muted-foreground">{t("Admin.Reservations.noVariants")}</p>
                 )}
                 {results.length > 0 && (
                   <ul
                     role="listbox"
-                    aria-label="Matching variants"
+                    aria-label={t("Admin.Reservations.matchingAria")}
                     className="max-h-40 overflow-y-auto rounded border border-border divide-y divide-border bg-background"
                   >
                     {results.map((item) => (
@@ -274,7 +276,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                           </span>
                           <span className="shrink-0 font-mono text-muted-foreground">
                             {Number(item.price).toFixed(2)} AZN
-                            {item.available !== null ? ` · ${item.available} avail` : ""}
+                            {item.available !== null ? ` · ${t("Admin.Reservations.availShort").replace("{count}", String(item.available))}` : ""}
                           </span>
                         </button>
                       </li>
@@ -287,7 +289,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="deposit-customer-name" className="font-semibold block mb-1">
-                Customer Name
+                {t("Admin.Reservations.customerName")}
               </label>
               <input
                 id="deposit-customer-name"
@@ -296,14 +298,14 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 autoComplete="name"
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="Full name"
+                placeholder={t("Admin.Reservations.fullName")}
                 className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
                 required
               />
             </div>
             <div>
               <label htmlFor="deposit-customer-phone" className="font-semibold block mb-1">
-                Customer Phone
+                {t("Admin.Reservations.customerPhone")}
               </label>
               <input
                 id="deposit-customer-phone"
@@ -321,7 +323,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
           <div className="grid grid-cols-3 gap-2">
             <div>
               <label htmlFor="deposit-quantity" className="font-semibold block mb-1">
-                Quantity
+                {t("Admin.Reservations.quantity")}
               </label>
               <input
                 id="deposit-quantity"
@@ -337,7 +339,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
             </div>
             <div>
               <label htmlFor="deposit-agreed-price" className="font-semibold block mb-1">
-                Agreed Price (AZN)
+                {t("Admin.Reservations.agreedPrice")}
               </label>
               <input
                 id="deposit-agreed-price"
@@ -356,7 +358,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
             </div>
             <div>
               <label htmlFor="deposit-paid-amount" className="font-semibold block mb-1">
-                Deposit Paid (AZN)
+                {t("Admin.Reservations.depositPaid")}
               </label>
               <input
                 id="deposit-paid-amount"
@@ -374,7 +376,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="deposit-expires-at" className="font-semibold block mb-1">
-                Expiry Date (Optional)
+                {t("Admin.Reservations.expiry")}
               </label>
               <input
                 id="deposit-expires-at"
@@ -387,7 +389,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
             </div>
             <div>
               <label htmlFor="deposit-notes" className="font-semibold block mb-1">
-                Notes (Optional)
+                {t("Admin.Reservations.notes")}
               </label>
               <input
                 id="deposit-notes"
@@ -395,7 +397,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Counter note"
+                placeholder={t("Admin.Reservations.notePlaceholder")}
                 className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
               />
             </div>
@@ -407,14 +409,14 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
               disabled={saving}
               className="px-3 py-1.5 rounded border border-border hover:bg-muted text-muted-foreground disabled:opacity-50"
             >
-              Cancel
+              {t("Admin.Common.cancel")}
             </button>
             <button
               type="submit"
               disabled={saving}
               className="px-4 py-1.5 rounded bg-primary text-primary-foreground hover:bg-primary/90 font-semibold disabled:opacity-50"
             >
-              {saving ? "Creating…" : "Create Deposit (< 1 min)"}
+              {saving ? t("Admin.Reservations.creating") : t("Admin.Reservations.create")}
             </button>
           </div>
         </form>

@@ -60,7 +60,7 @@ export function ReceiptLinesTable({
     const raw = qtyValue(line);
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      setRowError("Quantity must be greater than 0");
+      setRowError(t("Admin.Receipts.qtyPositive"));
       clearDraft(setQtyDrafts, line.id);
       return;
     }
@@ -88,7 +88,7 @@ export function ReceiptLinesTable({
     if (raw === "") return;
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed < 0) {
-      setRowError("Unit cost must be a non-negative number");
+      setRowError(t("Admin.Receipts.costNonNegative"));
       clearDraft(setCostDrafts, line.id);
       return;
     }
@@ -167,7 +167,7 @@ export function ReceiptLinesTable({
                       {missingCost && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
                           <AlertTriangle size={11} aria-hidden="true" />
-                          Missing cost
+                          {t("Admin.Receipts.missingCost")}
                         </span>
                       )}
                     </div>

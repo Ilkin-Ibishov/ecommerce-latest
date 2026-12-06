@@ -3,6 +3,7 @@ import { Search, Loader2 } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ImageCandidateGrid } from "./ImageCandidateGrid";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface ImageSearchTabProps {
   productId: string;
@@ -26,6 +27,7 @@ export function ImageSearchTab({
   remainingSlots,
   onImagesSelected,
 }: ImageSearchTabProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<string[]>([]);
   const [selectedUrls, setSelectedUrls] = useState<string[]>([]);
@@ -55,13 +57,13 @@ export function ImageSearchTab({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? `Search failed (${res.status})`);
+        throw new Error(data.error ?? `${t("Admin.ProductImages.searchFailed")} (${res.status})`);
       }
 
       const data = await res.json();
       setCandidates(data.images ?? []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An unexpected error occurred");
+      setError(err instanceof Error ? err.message : t("Admin.ProductImages.unexpected"));
     } finally {
       setLoading(false);
     }
@@ -93,7 +95,7 @@ export function ImageSearchTab({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Search for product images..."
+          placeholder={t("Admin.ProductImages.searchPlaceholder")}
           className="flex-1 rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
           disabled={loading}
         />
@@ -115,7 +117,7 @@ export function ImageSearchTab({
       {/* Validation hint */}
       {query.length > 0 && query.trim().length < 2 && (
         <p className="text-xs text-muted-foreground">
-          Please enter at least 2 characters
+          {t("Admin.ProductImages.minChars")}
         </p>
       )}
 
@@ -123,7 +125,7 @@ export function ImageSearchTab({
       {loading && (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="w-5 h-5 animate-spin mr-2" />
-          <span className="text-sm">Searching...</span>
+          <span className="text-sm">{t("Admin.ProductImages.searching")}</span>
         </div>
       )}
 
@@ -144,7 +146,7 @@ export function ImageSearchTab({
       {/* Empty state */}
       {!loading && !error && hasSearched && candidates.length === 0 && (
         <p className="text-center text-sm text-muted-foreground py-8">
-          No images found
+          {t("Admin.ProductImages.noneFound")}
         </p>
       )}
 
@@ -166,7 +168,7 @@ export function ImageSearchTab({
               onClick={handleAddSelected}
               className="w-full rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
             >
-              Add selected ({selectedUrls.length})
+              {t("Admin.ProductImages.addSelected").replace("{count}", String(selectedUrls.length))}
             </button>
           )}
         </>
