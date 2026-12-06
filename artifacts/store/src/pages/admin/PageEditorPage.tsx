@@ -93,6 +93,29 @@ export function isTranslationDirty(
   );
 }
 
+const SLUG_CHAR_MAP: Record<string, string> = {
+  // Azerbaijani
+  ə: "e", ş: "s", ç: "c", ğ: "g", ö: "o", ü: "u", ı: "i",
+  // Russian Cyrillic
+  а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "yo", ж: "zh",
+  з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o",
+  п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "kh", ц: "ts",
+  ч: "ch", ш: "sh", щ: "shch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya",
+};
+
+/** Convert a title string to a URL-friendly slug, transliterating AZ/RU characters. */
+export function generateSlug(text: string): string {
+  return Array.from(text.replace(/İ/g, "i").toLowerCase().trim())
+    .map((ch) => SLUG_CHAR_MAP[ch] ?? ch)
+    .join("")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s_-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 /** Return every locale that changed since load and is not completely empty. */
 export function getLocalesToSave(
   current: Record<Locale, PageTranslation>,
@@ -138,18 +161,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [validationErrors, setValidationErrors] = useState<{ slug?: string; title?: string }>({});
 
-  const isNew = pageId === "new";
-
-  /** Convert a title string to a URL-friendly slug */
-  const generateSlug = (text: string): string => {
-    return text
-      .toLowerCase()
-      .trim()
-      .replace(/[^\w\s-]/g, "") // remove non-word chars except spaces/hyphens
-      .replace(/\s+/g, "-")     // spaces → hyphens
-      .replace(/-+/g, "-")      // collapse multiple hyphens
-      .replace(/^-+|-+$/g, ""); // trim leading/trailing hyphens
-  };
+  const isNew = pageId === "new" && !page?.id;
 
   // TipTap editor
   const editor = useEditor({
@@ -286,7 +298,7 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
   // ─── Save handler ─────────────────────────────────────────────────────────
 
   const handleSave = async () => {
-    if (loadError || (!isNew && !page)) return;
+    if (saving || loadError || (!isNew && !page)) return;
 
     // Clear previous validation errors
     setValidationErrors({});
@@ -402,9 +414,11 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
             meta_description: tr.meta_description.trim() || null,
           }),
         });
+        initialTranslationsRef.current = {
+          ...initialTranslationsRef.current,
+          [locale]: { ...currentTranslations[locale] },
+        };
       }
-
-      initialTranslationsRef.current = cloneTranslations(currentTranslations);
 
       const savedLabel = (localesToSave.length > 0 ? localesToSave : [activeLocale])
         .map((l) => LOCALE_LABELS[l])
@@ -415,9 +429,9 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
         description: t("Admin.PageEditor.savedDescription").replace("{locale}", savedLabel),
       });
 
-      // After creating a new page, navigate to its edit URL
-      if (isNew && targetPageId) {
-        navigate(`/admin/pages/${targetPageId}/edit`);
+      // After creating a new page and saving its translations, navigate to its edit URL
+      if (pageId === "new" && targetPageId) {
+        navigate(`/admin/pages/${targetPageId}/edit`, { replace: true });
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : t("Admin.Common.error");
@@ -613,8 +627,8 @@ export default function PageEditorPage({ pageId }: { pageId: string }) {
               onChange={(e) => {
                 updateField("title", e.target.value);
                 setValidationErrors((prev) => ({ ...prev, title: undefined }));
-                // Auto-generate slug from the az title for new pages
-                if (isNew && activeLocale === "az" && !slugManuallyEdited) {
+                // Auto-generate slug from title for new pages (az takes precedence)
+                if (isNew && !slugManuallyEdited && (activeLocale === "az" || !translationsRef.current.az.title.trim())) {
                   setSlug(generateSlug(e.target.value));
                   setValidationErrors((prev) => ({ ...prev, slug: undefined }));
                 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Printer } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -53,8 +53,11 @@ type Notification = {
 
 export default function OrderDetailPage({ id }: { id: string }) {
   const { t } = useI18n();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [order, setOrder] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [newStatus, setNewStatus] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -73,6 +76,8 @@ export default function OrderDetailPage({ id }: { id: string }) {
   // WhatsApp notifications
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [notifsOpen, setNotifsOpen] = useState(false);
+  const [retryingNotifId, setRetryingNotifId] = useState<string | null>(null);
+  const [notifRefreshKey, setNotifRefreshKey] = useState(0);
   const [testPhone, setTestPhone] = useState("");
   const [testSending, setTestSending] = useState(false);
   const [testResult, setTestResult] = useState<string>("");
@@ -87,23 +92,46 @@ export default function OrderDetailPage({ id }: { id: string }) {
     return key ? t(`Admin.OrderDetail.${key}`) : type;
   };
 
-  useEffect(() => {
+  const loadOrder = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     const supabase = createClient();
-    supabase.from("orders")
-      .select("*, order_items(*, products(slug, product_translations(lang_code,title))), coupons(code), order_admin_notes(notes)")
-      .eq("id", id).single()
-      .then(({ data }) => {
-        setOrder(data);
-        setNewStatus(data?.status ?? "");
-        setDeliveryFeeInput(
-          data?.delivery_fee_azn !== null && data?.delivery_fee_azn !== undefined
-            ? String(data.delivery_fee_azn)
-            : ""
-        );
-        setAdminNotes(data?.order_admin_notes?.notes ?? "");
-        setLoading(false);
-      });
+    try {
+      const { data, error: fetchErr } = await supabase
+        .from("orders")
+        .select("*, order_items(*, products(slug, product_translations(lang_code,title))), coupons(code), order_admin_notes(notes)")
+        .eq("id", id)
+        .single();
+
+      if (fetchErr) {
+        if (fetchErr.code === "PGRST116") {
+          setOrder(null);
+        } else {
+          setOrder(null);
+          setLoadError(fetchErr.message || tRef.current("Admin.Common.error"));
+        }
+        return;
+      }
+
+      setOrder(data);
+      setNewStatus(data?.status ?? "");
+      setDeliveryFeeInput(
+        data?.delivery_fee_azn !== null && data?.delivery_fee_azn !== undefined
+          ? String(data.delivery_fee_azn)
+          : ""
+      );
+      setAdminNotes(data?.order_admin_notes?.notes ?? "");
+    } catch (err: unknown) {
+      setOrder(null);
+      setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    void loadOrder();
+  }, [loadOrder]);
 
   useEffect(() => {
     if (!id) return;
@@ -111,7 +139,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       .then((r) => r.ok ? r.json() : [])
       .then(setNotifications)
       .catch(() => {});
-  }, [id, saved, feeSaved]);
+  }, [id, saved, feeSaved, notifRefreshKey]);
 
   const handleSaveStatus = async () => {
     if (saving || newStatus === order.status) return;
@@ -168,7 +196,9 @@ export default function OrderDetailPage({ id }: { id: string }) {
   };
 
   const handleSaveNotes = async () => {
+    if (notesSaving) return;
     setNotesSaving(true);
+    setNotesSaved(false);
     setError("");
     try {
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/notes`), {
@@ -176,15 +206,38 @@ export default function OrderDetailPage({ id }: { id: string }) {
         body: JSON.stringify({ notes: adminNotes }),
       });
       if (!res.ok) {
-        setError(t("Admin.Common.error"));
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? t("Admin.Common.error"));
       } else {
         setNotesSaved(true);
         setTimeout(() => setNotesSaved(false), 2000);
       }
     } catch {
       setError(t("Admin.Common.networkError"));
+    } finally {
+      setNotesSaving(false);
     }
-    setNotesSaving(false);
+  };
+
+  const handleRetryNotification = async (notifId: string) => {
+    if (retryingNotifId) return;
+    setRetryingNotifId(notifId);
+    setError("");
+    try {
+      const res = await adminFetch(apiUrl(`/admin/notifications/${notifId}/retry`), {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? t("Admin.Common.error"));
+      } else {
+        setNotifRefreshKey((k) => k + 1);
+      }
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    } finally {
+      setRetryingNotifId(null);
+    }
   };
 
   const handleTestSend = async () => {
@@ -204,6 +257,21 @@ export default function OrderDetailPage({ id }: { id: string }) {
   };
 
   if (loading) return <div className="text-muted-foreground">{t("Admin.Common.loading")}</div>;
+  if (loadError) return (
+    <div className="space-y-4">
+      <Link href="/admin/orders" className="text-sm text-muted-foreground hover:text-foreground">{t("Admin.OrderDetail.backToOrders")}</Link>
+      <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">
+        <span>{loadError}</span>
+        <button
+          type="button"
+          onClick={() => void loadOrder()}
+          className="px-3 py-1 rounded-md border border-border bg-background text-foreground text-xs font-medium hover:bg-muted transition shrink-0"
+        >
+          {t("Admin.Common.retry")}
+        </button>
+      </div>
+    </div>
+  );
   if (!order) return (
     <div className="space-y-4">
       <Link href="/admin/orders" className="text-sm text-muted-foreground hover:text-foreground">{t("Admin.OrderDetail.backToOrders")}</Link>
@@ -242,7 +310,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         <p className="text-sm text-gray-500">{new Date(order.created_at).toLocaleDateString("az-AZ", { year: "numeric", month: "long", day: "numeric" })}</p>
       </div>
 
-      {error && <div className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg no-print">{error}</div>}
+      {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg no-print">{error}</div>}
 
       {/* Customer + Order info */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -405,13 +473,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
                     )}
                     {n.status === "failed" && (
                       <button
-                        onClick={async () => {
-                          await adminFetch(apiUrl(`/admin/notifications/${n.id}/retry`), { method: "POST" });
-                          setSaved((v) => !v);
-                        }}
-                        className="ml-auto px-2 py-0.5 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20 transition shrink-0"
+                        type="button"
+                        disabled={retryingNotifId === n.id}
+                        onClick={() => void handleRetryNotification(n.id)}
+                        className="ml-auto px-2 py-0.5 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20 transition shrink-0 disabled:opacity-50"
                       >
-                        {t("Admin.Common.retry")}
+                        {retryingNotifId === n.id ? "…" : t("Admin.Common.retry")}
                       </button>
                     )}
                   </div>

@@ -1,6 +1,6 @@
 # CNT-016: Creating a page: slug auto-generation mangles AZ/RU titles, and a failed save cannot be retried
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Page editor (`/admin/pages/new/edit`)
@@ -44,3 +44,10 @@ to the POST instead of reading state. After a successful POST, `navigate` to
 - Title "Çatdırılma şərtləri" yields slug `catdirilma-sertleri`.
 - Typing a title on the EN tab only and saving creates the page with the generated slug.
 - If the translation PUT fails once, the next Save succeeds without a 409.
+
+## Resolution
+- Updated `artifacts/store/src/pages/admin/PageEditorPage.tsx`:
+  - Exported `generateSlug` with an Azerbaijani (`ə→e, ş→s, ç→c, ğ→g, ö→o, ü→u, ı→i, İ→i`) and Russian Cyrillic transliteration map plus `NFKD` diacritic stripping.
+  - Keyed `isNew` off `pageId === "new" && !page?.id` so once `POST /admin/pages` succeeds, any subsequent retry after a failed translation `PUT` uses `PATCH` + `PUT` on the created `page.id` instead of re-POSTing and triggering a 409.
+  - Updated `initialTranslationsRef.current` per locale as each `PUT` succeeds and navigated with `{ replace: true }` once creation + translations succeed.
+- Added unit tests in `artifacts/store/src/__tests__/ord-cnt-wave2c-medium.test.ts`.
