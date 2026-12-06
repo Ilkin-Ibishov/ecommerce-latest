@@ -1,6 +1,6 @@
 # CAT-012: Category delete promises to delete subcategories but promotes them to root; category routes have no validation or audit
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Admin > Categories
@@ -25,3 +25,6 @@ Decide the intended behaviour. Either delete the subtree explicitly in the route
 - The delete dialog text matches what the database does, and states how many products lose the category.
 - PATCH with `parent_id` equal to its own id returns 400.
 - Each category create, update and delete writes an audit row.
+
+## Resolution
+Fixed 2026-12-06 in Round A (`6975df3`, `2ac6140`). Kept `ON DELETE SET NULL` (preventing accidental deletion of subcategories) and updated `CategoriesPage.tsx` + `az.ts`/`en.ts`/`ru.ts` so the delete dialog states that subcategories move to the top level and includes the `{products}` count queried via `product_categories(count)`. Hardened `artifacts/api-server/src/routes/admin/categories.ts` with `SLUG_REGEX`, `parent_id !== self` / root-only parent / no-children-on-reparent validation, and `writeAudit` on create, update, and delete. Covered by `artifacts/store/src/__tests__/cat-012-categories-api.test.ts` and `artifacts/store/src/__tests__/cat-012-categories-ui.test.ts`.

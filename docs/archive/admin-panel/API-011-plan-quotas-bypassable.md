@@ -1,6 +1,6 @@
 # API-011: Plan quotas are bypassed by duplicate, never enforced for admins, and fail open
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Admin API — plan quotas (super-admin platform)
@@ -35,3 +35,6 @@ a design note. At minimum, count-query errors should not read as 0.
 ## Acceptance
 - With a products limit equal to current usage, `POST /admin/products/:id/duplicate` returns 403 (unit test with a mocked limit, like the existing enforceQuota tests).
 - With `admin_users` at its limit, promoting a user to `admin` returns 403; promoting to `staff` still works.
+
+## Resolution
+Fixed 2026-12-06 in Round A (`0cc53bd`). Design decision: fail-closed (`503`) on local `QuotaCountError` DB count failures (so `countLiveUsage` never reports `0` on error) while keeping Control_Plane fetch failures fail-open for store availability (`fetchQuotaLimits` caches/falls back to null, unexpected errors allow through). Added `enforceQuota("products")` to `POST /admin/products/:id/duplicate` (`products.ts`), enforced `checkQuota("admin_users")` in `POST /admin/users` (`role === "admin"`) and `PATCH /admin/users/:id/role` (`newRole === "admin"`), and handled `QuotaCountError` in `usage.ts`. Covered by `artifacts/store/src/__tests__/api-011-quota-enforcement.test.ts`.

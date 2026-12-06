@@ -1,6 +1,6 @@
 # API-006: Admin writes answer `success: true` when the database rejected them
 
-Status: open
+Status: fixed
 Severity: high
 Type: defect
 Area: Admin API — products, categories, banners, comments, coupons, settings, orders, receipts
@@ -46,3 +46,6 @@ after a successful write. Product delete should answer 409 "product has history 
 
 ## Progress (2026-12-06)
 Done for the CAT, STK and ORD routers (`docs/archive/admin-panel/notes/`). Still open: check the CNT routers (`banners`, `comments`, `settings`, `users`) and `receipt-lines` against this finding, then close it.
+
+## Resolution
+Closed 2026-12-06 in Round A (`0cc53bd`). Verified `banners.ts`, `comments.ts`, `settings.ts`, and `receipt-lines.ts` already check Supabase errors and row matches (`404`/`sendDbError`) before answering or auditing, and fixed the remaining discarded phone-normalization update error in `artifacts/api-server/src/routes/admin/users.ts` (`sendDbError` when `.update({ phone: canonicalPhone })` fails). Covered by `artifacts/store/src/__tests__/cnt-009-api-006-users-route.test.ts` alongside the existing CAT/STK/ORD/CNT error tests.
