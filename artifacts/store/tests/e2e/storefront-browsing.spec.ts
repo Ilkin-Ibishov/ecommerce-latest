@@ -75,7 +75,7 @@ test.describe("Storefront Browsing", () => {
     await page.waitForLoadState("networkidle");
 
     // Cart button exists in header (desktop)
-    const cartBtn = page.locator('[aria-label="Cart"]');
+    const cartBtn = page.locator('[aria-label="Cart"], [aria-label="Səbət"], [aria-label="Корзина"]');
     await expect(cartBtn).toBeVisible({ timeout: 5_000 });
   });
 

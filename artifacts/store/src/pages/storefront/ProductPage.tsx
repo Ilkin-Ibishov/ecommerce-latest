@@ -4,6 +4,8 @@ import { apiUrl } from "@/lib/api";
 import ProductDetail from "@/components/storefront/ProductDetail";
 import { trackView } from "@/components/storefront/RecentlyViewed";
 import { useI18n } from "@/lib/i18n/context";
+import { useSettings } from "@/lib/settings/context";
+import { useDocumentHead } from "@/lib/useDocumentHead";
 import { getTranslatedField } from "@/lib/utils";
 import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } from "@/components/storefront/StorefrontBreadcrumb";
 import { getCategoriesTree } from "@/lib/queries/categories";
@@ -15,6 +17,13 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   const [notFound, setNotFound] = useState(false);
   const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
   const { t } = useI18n();
+  const { getStoreName } = useSettings();
+  const storeName = getStoreName(locale);
+  useDocumentHead({
+    title: product?.translation?.title ? `${product.translation.title} — ${storeName}` : storeName,
+    description: product?.translation?.description ?? undefined,
+    noindex: notFound,
+  });
 
   useEffect(() => {
     const supabase = createClient();

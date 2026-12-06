@@ -538,6 +538,10 @@ checks.push(
             ) {
               continue;
             }
+            // private.public_variant_availability() backs the security_invoker view
+            // product_variant_public_availability. Anon must execute it; it returns only
+            // variant_id, product_id and available_quantity. Exempt that exact name and schema.
+            if (/^private\.public_variant_availability$/i.test(qname)) continue;
             if (!/SECURITY\s+DEFINER/i.test(pre + post) || /^trigger$/i.test(returns)) continue;
             definers.set(name, r);
             if (!roles.has(name)) roles.set(name, new Set(['public', 'anon', 'authenticated']));

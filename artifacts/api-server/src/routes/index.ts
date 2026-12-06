@@ -22,6 +22,7 @@ import storeMetricsRouter from "./store-metrics";
 import sizeGuidesRouter from "./size-guides";
 import brandsPublicRouter from "./brands-public";
 import inventoryRouter from "./inventory";
+import storeByHostRouter from "./store-by-host";
 
 const router: IRouter = Router();
 
@@ -47,6 +48,7 @@ router.use(productImagesRouter);
 router.use(storeMetricsRouter);
 router.use(sizeGuidesRouter);
 router.use(platformRouter);
+router.use(storeByHostRouter);
 
 // Dev/test routes — only active outside production
 if (process.env.NODE_ENV !== "production") {
