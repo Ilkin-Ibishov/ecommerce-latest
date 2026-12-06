@@ -1,19 +1,36 @@
 /**
- * WhatsApp messaging via UltraMsg (https://ultramsg.com)
- * Free tier: 1,000 messages/day · no server required · 5-min setup
- *
- * Required env vars:
- *   ULTRAMSG_INSTANCE  — Instance ID shown on the UltraMsg dashboard (e.g. "instance123456")
- *   ULTRAMSG_TOKEN     — API token shown on the UltraMsg dashboard
+ * WhatsApp messaging via UltraMsg (https://ultramsg.com).
+ * Each store sends through its own instance (lib/messaging-credentials.ts); the platform
+ * ULTRAMSG_INSTANCE / ULTRAMSG_TOKEN env vars are the fallback. The store's name and
+ * contact phone come from its own site_settings row.
  */
+import { getAdminSupabase } from "./supabase";
+import { resolveCredentials } from "./messaging-credentials";
 
-const ULTRAMSG_INSTANCE = process.env.ULTRAMSG_INSTANCE ?? "";
-const ULTRAMSG_TOKEN = process.env.ULTRAMSG_TOKEN ?? "";
-const STORE_NAME = process.env.VITE_STORE_NAME ?? "ILK Electronics";
-const ADMIN_PHONE = process.env.ADMIN_PHONE ?? "+994556195907";
+type StoreCtx = { name: string; phone: string };
 
-async function sendMessage(phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
-  if (!ULTRAMSG_INSTANCE || !ULTRAMSG_TOKEN) {
+async function storeContext(storeId: string): Promise<StoreCtx> {
+  try {
+    const { data } = await (getAdminSupabase() as any)
+      .from("site_settings").select("store_name, contact").eq("store_id", storeId).maybeSingle();
+    const n = data?.store_name ?? {};
+    return {
+      name: String(n.az || n.en || n.ru || "").trim() || "Mağaza",
+      phone: String(data?.contact?.phone ?? "").trim(),
+    };
+  } catch {
+    return { name: "Mağaza", phone: "" };
+  }
+}
+
+const contactLine = (ctx: StoreCtx, lead: string): string => (ctx.phone ? `\n${lead}${ctx.phone}` : "");
+
+async function sendMessage(storeId: string, phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
+  const creds = await resolveCredentials(storeId);
+  if (!creds) {
+    if (process.env.NODE_ENV === "production") {
+      return { ok: false, error: "messaging_unavailable" };
+    }
     console.log(`[WhatsApp MOCK] To ${phone}:\n${message}`);
     return { ok: true };
   }
@@ -23,12 +40,12 @@ async function sendMessage(phone: string, message: string): Promise<{ ok: boolea
     const to = phone.replace(/^\+/, "").replace(/\D/g, "");
 
     const response = await fetch(
-      `https://api.ultramsg.com/${ULTRAMSG_INSTANCE}/messages/chat`,
+      `https://api.ultramsg.com/${creds.instanceId}/messages/chat`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          token: ULTRAMSG_TOKEN,
+          token: creds.token,
           to: `+${to}`,
           body: message,
         }),
@@ -50,11 +67,12 @@ async function sendMessage(phone: string, message: string): Promise<{ ok: boolea
   }
 }
 
-export async function sendWhatsAppOTP(phone: string, code: string): Promise<void> {
+export async function sendWhatsAppOTP(storeId: string, phone: string, code: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
   const message =
-    `${STORE_NAME}: Doğrulama kodunuz *${code}*. ` +
+    `${ctx.name}: Doğrulama kodunuz *${code}*. ` +
     `10 dəqiqə ərzində etibarlıdır. Heç kimlə paylaşmayın.`;
-  await sendMessage(phone, message);
+  return sendMessage(storeId, phone, message);
 }
 
 /** Delivery-fee and grand-total lines shared by every message that states a known fee. */
@@ -67,13 +85,14 @@ function feeAndTotalLines(deliveryFee: number, totalAzn: number): { feeLine: str
 }
 
 export async function sendWhatsAppOrderConfirmed(
-  phone: string,
+  storeId: string, phone: string,
   orderId: string,
   itemCount: number,
   goodsAzn: number,
   deliveryFee: number | null,
   totalAzn: number,
 ): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
   const shortId = orderId.slice(0, 8).toUpperCase();
   let tail = `🚚 Çatdırılma: təsdiq zamanı bildirilir\n💵 Ödəniş: Çatdırılmada nağd`;
   if (deliveryFee !== null) {
@@ -81,25 +100,25 @@ export async function sendWhatsAppOrderConfirmed(
     tail = `${feeLine}\n${totalLine}`;
   }
   const message =
-    `✅ ${STORE_NAME}\n\n` +
+    `✅ ${ctx.name}\n\n` +
     `Sifariş #${shortId} qəbul edildi!\n` +
     `📦 ${itemCount} məhsul · ${goodsAzn.toFixed(2)} ₼\n` +
-    `${tail}\n\n` +
-    `Sualınız üçün: ${ADMIN_PHONE}`;
-  return sendMessage(phone, message);
+    `${tail}\n`+contactLine(ctx, "Sualınız üçün: ");
+  return sendMessage(storeId, phone, message);
 }
 
 export async function sendWhatsAppStatusUpdate(
-  phone: string,
+  storeId: string, phone: string,
   orderId: string,
   status: string,
   deliveryFee?: number | null,
   totalAzn?: number,
 ): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
   const shortId = orderId.slice(0, 8).toUpperCase();
 
   let phoneVerifiedMsg =
-    `📋 ${STORE_NAME} — Sifariş #${shortId}\n\n` +
+    `📋 ${ctx.name} — Sifariş #${shortId}\n\n` +
     `Sifarişiniz təsdiqləndi və hazırlanmağa başlandı.`;
 
   if (deliveryFee !== null && deliveryFee !== undefined) {
@@ -110,56 +129,49 @@ export async function sendWhatsAppStatusUpdate(
   const statusMessages: Record<string, string> = {
     phone_verified: phoneVerifiedMsg,
     courier_assigned:
-      `🚴 ${STORE_NAME} — Sifariş #${shortId}\n\n` +
+      `🚴 ${ctx.name} — Sifariş #${shortId}\n\n` +
       `Kuryerimiz sifarişinizi götürdü. Tezliklə çatdırılacaq!`,
     shipped:
-      `🚚 ${STORE_NAME} — Sifariş #${shortId}\n\n` +
+      `🚚 ${ctx.name} — Sifariş #${shortId}\n\n` +
       `Sifarişiniz yola düşdü! Kuryerimiz sizə çatdıracaq.`,
     delivered:
-      `🎉 ${STORE_NAME} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz çatdırıldı. ${STORE_NAME}-i seçdiyiniz üçün təşəkkür edirik!`,
+      `🎉 ${ctx.name} — Sifariş #${shortId}\n\n` +
+      `Sifarişiniz çatdırıldı. ${ctx.name}-i seçdiyiniz üçün təşəkkür edirik!`,
     refused_at_delivery:
-      `↩️ ${STORE_NAME} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz qəbul edilmədi və geri qaytarıldı.\n` +
-      `Ətraflı məlumat üçün: ${ADMIN_PHONE}`,
+      `↩️ ${ctx.name} — Sifariş #${shortId}\n\n` +
+      `Sifarişiniz qəbul edilmədi və geri qaytarıldı.` +
+      contactLine(ctx, "Ətraflı məlumat üçün: "),
     cancelled:
-      `❌ ${STORE_NAME} — Sifariş #${shortId}\n\n` +
-      `Sifarişiniz ləğv edildi.\n` +
-      `Sualınız varsa: ${ADMIN_PHONE}`,
+      `❌ ${ctx.name} — Sifariş #${shortId}\n\n` +
+      `Sifarişiniz ləğv edildi.` +
+      contactLine(ctx, "Sualınız varsa: "),
   };
 
   const message = statusMessages[status];
   if (!message) return { ok: true };
-  return sendMessage(phone, message);
+  return sendMessage(storeId, phone, message);
 }
 
 export async function sendWhatsAppDeliveryFeeSet(
-  phone: string,
+  storeId: string, phone: string,
   orderId: string,
   deliveryFee: number,
   totalAzn: number,
 ): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
   const shortId = orderId.slice(0, 8).toUpperCase();
   const { feeLine, totalLine } = feeAndTotalLines(deliveryFee, totalAzn);
   const message =
-    `📋 ${STORE_NAME} — Sifariş #${shortId}\n\n` +
+    `📋 ${ctx.name} — Sifariş #${shortId}\n\n` +
     `${feeLine}\n` +
-    `${totalLine}\n\n` +
-    `Sualınız üçün: ${ADMIN_PHONE}`;
-  return sendMessage(phone, message);
+    `${totalLine}\n`+contactLine(ctx, "Sualınız üçün: ");
+  return sendMessage(storeId, phone, message);
 }
 
-export async function sendWhatsAppTestMessage(phone: string): Promise<{ ok: boolean; error?: string }> {
+export async function sendWhatsAppTestMessage(storeId: string, phone: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
   const message =
-    `🔧 ${STORE_NAME} — WhatsApp test mesajı\n\n` +
+    `🔧 ${ctx.name} — WhatsApp test mesajı\n\n` +
     `Bu mesaj admin panelindən göndərildi. Əlaqə işləyir! ✅`;
-  return sendMessage(phone, message);
-}
-
-export function isWhatsAppConfigured(): boolean {
-  return Boolean(ULTRAMSG_INSTANCE && ULTRAMSG_TOKEN);
-}
-
-export function getWhatsAppInstance(): string {
-  return ULTRAMSG_INSTANCE || "(not configured)";
+  return sendMessage(storeId, phone, message);
 }

@@ -50,7 +50,7 @@ router.post("/public/signup/otp", authRateLimit, async (req, res): Promise<void>
     res.status(429).json({ error: "Rate limit exceeded", reason: rate.reason });
     return;
   }
-  await sendWhatsAppOTP(phone, await createOTP(PLATFORM_OTP_STORE_ID, phone));
+  await sendWhatsAppOTP(PLATFORM_OTP_STORE_ID, phone, await createOTP(PLATFORM_OTP_STORE_ID, phone));
   res.json({ success: true });
 });
 

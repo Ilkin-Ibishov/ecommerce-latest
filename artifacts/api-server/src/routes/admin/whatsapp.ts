@@ -5,16 +5,18 @@ import { validate } from "../../middlewares/validate";
 import { WhatsappTestSchema } from "./schemas";
 import { normalizePhone, validateAzPhone } from "../../lib/otp";
 import { retryExistingNotification } from "../../lib/notifications";
-import { sendWhatsAppTestMessage, isWhatsAppConfigured, getWhatsAppInstance } from "../../lib/whatsapp";
+import { sendWhatsAppTestMessage } from "../../lib/whatsapp";
+import { resolveCredentials } from "../../lib/messaging-credentials";
 import { sendDbError } from "../../lib/db-error";
 import { writeAudit } from "../../lib/audit";
 
 const router = Router();
 
 router.get("/admin/whatsapp/status", requireAdmin, async (req, res): Promise<void> => {
+  const creds = await resolveCredentials(req.storeId!);
   res.json({
-    configured: isWhatsAppConfigured(),
-    instance: getWhatsAppInstance(),
+    configured: Boolean(creds),
+    instance: creds?.instanceId ?? "(not configured)",
   });
 });
 
@@ -25,7 +27,7 @@ router.post("/admin/whatsapp/test", requireAdmin, validate(WhatsappTestSchema), 
     res.status(400).json({ error: "Invalid Azerbaijan phone number" });
     return;
   }
-  const result = await sendWhatsAppTestMessage(canonicalPhone);
+  const result = await sendWhatsAppTestMessage(req.storeId!, canonicalPhone);
   res.json(result);
 });
 
@@ -34,7 +36,7 @@ router.post("/admin/notifications/:id/retry", requireAdmin, async (req, res): Pr
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { data: notif, error: fetchErr } = await (ctx.admin as any)
     .from("notifications")
-    .select("id, type, recipient, payload, status, attempts")
+    .select("id, type, recipient, payload, status, attempts, store_id")
     .eq("id", rawId)
     .maybeSingle();
 
@@ -42,7 +44,8 @@ router.post("/admin/notifications/:id/retry", requireAdmin, async (req, res): Pr
     sendDbError(req, res, fetchErr);
     return;
   }
-  if (!notif) {
+  // A notification of another store looks like a missing one.
+  if (!notif || notif.store_id !== req.storeId) {
     res.status(404).json({ error: "Notification not found" });
     return;
   }
@@ -62,7 +65,7 @@ router.post("/admin/notifications/:id/retry", requireAdmin, async (req, res): Pr
     })
     .eq("id", rawId)
     .eq("status", "failed")
-    .select("id, type, recipient, payload, status, attempts")
+    .select("id, type, recipient, payload, status, attempts, store_id")
     .maybeSingle();
 
   if (claimErr) {
