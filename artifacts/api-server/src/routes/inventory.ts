@@ -161,7 +161,7 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
       note, posting_date, transaction_id, correlation_id, created_at,
       users(id, full_name, role)`;
 
-  const { data: movements, count, error } = await (admin as any)
+  const { data: movements, count, error } = await admin
     .from("stock_movements")
     .select(selectCols, { count: "exact" })
     .eq("variant_id", variantId)

@@ -100,7 +100,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   }
 
   const { data: orders, error } = await fetchAllPaged<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
-    let query = (ctx.admin as any)
+    let query = ctx.admin
       .from("orders")
       .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
       .order("created_at", { ascending: false })
