@@ -9,12 +9,13 @@ describe("Property: CSV escaping round-trip", () => {
    * For any string, escapeCSV(value) when parsed back by splitting on commas
    * and handling RFC 4180 quoting, produces the original value.
    */
-  it("escaped value can be parsed back to the original for any string", () => {
+  it("escaped value can be parsed back to the formula-neutralized value for any string", () => {
     fc.assert(
       fc.property(fc.string(), (value) => {
         const escaped = escapeCSV(value);
         const parsed = parseCSVField(escaped);
-        expect(parsed).toBe(value);
+        const expected = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+        expect(parsed).toBe(expected);
       }),
       { numRuns: 100 }
     );
