@@ -128,6 +128,7 @@ export default function StocktakesPage() {
             <button
               type="button"
               key={s}
+              aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(s)}
               className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
                 statusFilter === s

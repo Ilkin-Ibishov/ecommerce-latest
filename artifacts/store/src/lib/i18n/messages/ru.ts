@@ -535,6 +535,9 @@ const ru: MessageSchema = {
         mobileAdmin: "Админ",
         notAvailable: "Этот раздел доступен только администраторам",
         notAvailableDescription: "У вас нет прав для доступа к этой странице.",
+        openMenu: "Открыть меню",
+        closeMenu: "Закрыть меню",
+        skipToContent: "Перейти к содержимому",
       },
       Common: {
         confirm: "Подтвердить",
@@ -555,6 +558,9 @@ const ru: MessageSchema = {
         selected: "{count} выбрано",
         noResults: "Ничего не найдено",
         allCategories: "Все категории",
+        unsavedChangesTitle: "Несохранённые изменения",
+        unsavedChangesMessage: "Есть несохранённые изменения. Выйти без сохранения?",
+        discard: "Выйти",
       },
       Dashboard: {
         title: "Панель управления",

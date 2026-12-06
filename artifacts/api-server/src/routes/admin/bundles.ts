@@ -61,7 +61,7 @@ router.get("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request
   const { limit, offset, q } = parsed.data;
   let query = req.admin!
     .from("bundles")
-    .select("id, name, bundle_price, is_active, bundle_lines ( variant_id, quantity, product_variants ( sku ) )", { count: "exact" });
+    .select("id, name, bundle_price, is_active, bundle_lines ( variant_id, quantity, product_variants ( sku, products ( product_translations ( lang_code, title ) ) ) )", { count: "exact" });
   if (q) {
     query = query.ilike("name", `%${escapeIlike(q)}%`);
   }

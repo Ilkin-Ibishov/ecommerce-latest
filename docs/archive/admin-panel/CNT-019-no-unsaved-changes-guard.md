@@ -1,6 +1,6 @@
 # CNT-019: No unsaved-changes guard on Settings, Page editor and the Banner form
 
-Status: open
+Status: fixed
 Severity: low
 Type: ux
 Area: Settings, Page editor, Banners
@@ -31,3 +31,7 @@ loaded snapshot.
 ## Acceptance
 - Editing a setting and clicking another sidebar item asks for confirmation; Cancel stays on the page.
 - Closing the browser tab with unsaved page-editor changes triggers the browser's leave prompt.
+
+## Resolution
+- Commit `b214f65`: added `artifacts/store/src/lib/hooks/useUnsavedChanges.ts` (registers `beforeunload` while dirty and intercepts in-app `/admin` link clicks + `confirmDiscard` via `useConfirm()`/`<ConfirmDialog>`) and wired it into `SettingsPage.tsx`, `PageEditorPage.tsx`, and `BannersPage.tsx` modal close/cancel.
+- Test: `useUnsavedChanges registers beforeunload and confirms discard only when dirty (CNT-019, CAT-029)` in `artifacts/store/src/__tests__/round-d-a11y-ux.test.ts`.

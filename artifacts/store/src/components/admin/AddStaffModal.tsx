@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useId } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -30,6 +30,9 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
   const [role, setRole] = useState<"staff" | "admin">("staff");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fullNameId = useId();
+  const phoneId = useId();
+  const roleId = useId();
 
   const resetForm = () => { setFullName(""); setPhone(""); setRole("staff"); setError(null); };
   const handleClose = () => { resetForm(); onClose(); };
@@ -73,8 +76,9 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
         <form onSubmit={handleSubmit} className="space-y-4 pt-2">
           {error && <div className="bg-destructive/10 border border-destructive/20 text-destructive text-xs p-3 rounded-lg">{error}</div>}
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">{t("Admin.Users.fullName")}</label>
+            <label htmlFor={fullNameId} className="text-xs font-medium text-foreground">{t("Admin.Users.fullName")}</label>
             <input
+              id={fullNameId}
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -83,10 +87,11 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">
+            <label htmlFor={phoneId} className="text-xs font-medium text-foreground">
               {t("Admin.Users.phone")} <span className="text-destructive">*</span>
             </label>
             <input
+              id={phoneId}
               type="tel"
               required
               value={phone}
@@ -96,8 +101,9 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-foreground">{t("Admin.Users.role")}</label>
+            <label htmlFor={roleId} className="text-xs font-medium text-foreground">{t("Admin.Users.role")}</label>
             <select
+              id={roleId}
               value={role}
               onChange={(e) => setRole(e.target.value as "staff" | "admin")}
               className="w-full px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring"

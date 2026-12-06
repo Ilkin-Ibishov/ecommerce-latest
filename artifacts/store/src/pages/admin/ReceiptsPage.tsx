@@ -102,6 +102,7 @@ export default function ReceiptsPage() {
             <button
               type="button"
               key={s}
+              aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1 text-xs rounded-md font-medium transition ${
                 statusFilter === s

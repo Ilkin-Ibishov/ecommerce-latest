@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Trash2, GripVertical, AlertCircle } from "lucide-react";
+import { Trash2, GripVertical, AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -154,6 +154,15 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
     handleReorder(newOrder);
   }
 
+  function moveImage(index: number, delta: -1 | 1) {
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= sorted.length) return;
+    const newOrder = sorted.map((img) => img.id);
+    const [moved] = newOrder.splice(index, 1);
+    newOrder.splice(targetIndex, 0, moved);
+    handleReorder(newOrder);
+  }
+
   if (sorted.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground text-sm">
@@ -176,7 +185,7 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
           isReordering && "opacity-60 pointer-events-none"
         )}
       >
-        {sorted.map((image) => {
+        {sorted.map((image, index) => {
           const isPrimary = image.sort_order === 0;
           const isDragging = draggedId === image.id;
           const isDragOver = dragOverId === image.id;
@@ -209,9 +218,33 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
                 />
               </div>
 
-              {/* Drag handle */}
-              <div className="absolute top-1 left-1 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 text-white rounded p-0.5 cursor-grab active:cursor-grabbing">
-                <GripVertical className="w-4 h-4" />
+              {/* Drag handle + keyboard reorder */}
+              <div className="absolute top-1 left-1 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                <span className="bg-black/50 text-white rounded p-0.5 cursor-grab active:cursor-grabbing" aria-hidden="true">
+                  <GripVertical className="w-4 h-4" />
+                </span>
+                {index > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => moveImage(index, -1)}
+                    disabled={isReordering}
+                    aria-label="Move image left"
+                    className="bg-black/60 hover:bg-black/80 text-white rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                  >
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                )}
+                {index < sorted.length - 1 && (
+                  <button
+                    type="button"
+                    onClick={() => moveImage(index, 1)}
+                    disabled={isReordering}
+                    aria-label="Move image right"
+                    className="bg-black/60 hover:bg-black/80 text-white rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                  >
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
               {/* Delete button */}
@@ -219,10 +252,10 @@ export function ImageGrid({ productId, images, onReorder, onDelete }: ImageGridP
                 type="button"
                 onClick={() => handleDelete(image.id)}
                 disabled={isDeleting === image.id}
-                className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white rounded p-1 cursor-pointer disabled:opacity-50"
+                className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity bg-red-500 hover:bg-red-600 text-white rounded p-1 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Delete image"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
 
               {/* Source badge */}

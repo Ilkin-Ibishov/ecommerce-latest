@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { X, ClipboardCheck, Sparkles } from "lucide-react";
+import { useId, useState } from "react";
+import { ClipboardCheck, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface NewStocktakeModalProps {
   open: boolean;
@@ -13,6 +14,8 @@ interface NewStocktakeModalProps {
 
 export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStocktakeModalProps) {
   const { t } = useI18n();
+  const titleId = useId();
+  const notesId = useId();
   const [title, setTitle] = useState("");
   const [isOpeningCount, setIsOpeningCount] = useState(false);
   const [notes, setNotes] = useState("");
@@ -52,28 +55,27 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-card border border-border rounded-xl shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-muted/30">
-          <div className="flex items-center gap-2 text-foreground font-semibold">
-            <ClipboardCheck size={20} className="text-primary" />
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen && !saving) onClose(); }}>
+      <DialogContent className="max-w-lg p-0 overflow-hidden">
+        <DialogHeader className="px-6 py-4 border-b border-border bg-muted/30">
+          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+            <ClipboardCheck size={20} className="text-primary" aria-hidden="true" />
             <span>{t("Admin.Stocktakes.newCount")}</span>
-          </div>
-          <button onClick={onClose} className="p-1 rounded-md text-muted-foreground hover:text-foreground">
-            <X size={18} />
-          </button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          {error && <div className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">{error}</div>}
+          {error && <div role="alert" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">{error}</div>}
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <label htmlFor={titleId} className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
               Stocktake Title *
             </label>
             <input
+              id={titleId}
               type="text"
               required
+              autoFocus
               placeholder="e.g. Q4 Full Floor Count, Main Store Room"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -91,7 +93,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
                   className="w-4 h-4 rounded border-input text-primary focus:ring-primary"
                 />
                 <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                  <Sparkles size={16} className="text-amber-500" />
+                  <Sparkles size={16} className="text-amber-500" aria-hidden="true" />
                   Establish Initial Opening Count (Go-Live)
                 </span>
               </label>
@@ -103,10 +105,11 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
           )}
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <label htmlFor={notesId} className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
               Notes (Optional)
             </label>
             <textarea
+              id={notesId}
               rows={2}
               placeholder="Staff assignments, physical zones covered, or audit notes"
               value={notes}
@@ -132,7 +135,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

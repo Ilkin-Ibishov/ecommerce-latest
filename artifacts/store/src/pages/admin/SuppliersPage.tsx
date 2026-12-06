@@ -121,6 +121,7 @@ export default function SuppliersPage() {
             <button
               type="button"
               key={key}
+              aria-pressed={statusFilter === key}
               onClick={() => setStatusFilter(key)}
               className={`px-3 py-1 text-xs rounded-md font-medium transition ${
                 statusFilter === key

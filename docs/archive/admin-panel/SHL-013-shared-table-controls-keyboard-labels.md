@@ -1,6 +1,6 @@
 # SHL-013: Sort headers are mouse-only and the shared search box has no accessible name
 
-Status: open
+Status: fixed
 Severity: medium
 Type: a11y
 Area: `SortableHeader`, `SearchInput` (Products, Inventory, Orders, Users)
@@ -35,3 +35,7 @@ the active `<th>`. Give `SearchInput` an `aria-label` prop (defaulting to `t("Ad
 ## Acceptance
 - Tab reaches each sortable header; Enter toggles sort; the active header exposes `aria-sort`.
 - The search input and clear button have accessible names in the current admin locale.
+
+## Resolution
+- Already fixed prior to Round D in commit `8543e49` (`fix(shl): fix Pagination clamping and table/search a11y controls (SHL-001, SHL-004)`): `SortableHeader.tsx` renders `<button type="button">` inside `<th scope="col" aria-sort=...>`, and `SearchInput.tsx` uses `t("Admin.Common.search")` as default placeholder/`aria-label`, `role="searchbox"`, `type="button"` + `aria-label={t("Admin.Counter.clearSearch")}` on clear, and `onChangeRef` to avoid stale closures.
+- Verified in `artifacts/store/src/__tests__/admin-table-controls.test.ts`.

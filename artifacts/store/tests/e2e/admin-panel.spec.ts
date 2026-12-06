@@ -174,7 +174,7 @@ test.describe("Admin Panel", () => {
   test.describe("Settings Page", () => {
     test("loads settings page with branding tab", async ({ page }) => {
       await page.goto("/admin/settings");
-      await expect(page.getByRole("button", { name: /Branding/i })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("tab", { name: /Branding/i })).toBeVisible({ timeout: 20000 });
     });
   });
 });

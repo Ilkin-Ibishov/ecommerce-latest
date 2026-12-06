@@ -1,8 +1,10 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useId, useState, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { hexToHsl, hslToHex } from "@/lib/settings/color-utils";
 import type { SiteSettings, ColorPalette } from "@/lib/settings/context";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import TypographyTabComponent from "./settings/TypographyTab";
 import IdentityContactTab from "./settings/IdentityContactTab";
 import DeliveryTab from "./settings/DeliveryTab";
@@ -24,6 +26,9 @@ type Tab = SettingsTab;
 function TabButton({ active, label, onClick }: { active: boolean; label: string; onClick: () => void }) {
   return (
     <button
+      type="button"
+      role="tab"
+      aria-selected={active}
       onClick={onClick}
       className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
         active
@@ -59,13 +64,14 @@ function ColorPickerField({
   fieldId?: string;
 }) {
   const { t } = useI18n();
+  const inputId = useId();
   const isValid = hexValue.length === 0 || /^[0-9a-fA-F]{6}$/.test(hexValue);
   const hasError = Boolean(error) || !isValid;
   const previewColor = /^[0-9a-fA-F]{6}$/.test(hexValue) ? `#${hexValue}` : "#cccccc";
 
   return (
     <div className="space-y-1" data-field={fieldId}>
-      <label className="block text-sm font-medium capitalize">{label}</label>
+      <label htmlFor={inputId} className="block text-sm font-medium capitalize">{label}</label>
       <div className="flex items-center gap-2">
         <div
           className="w-10 h-10 rounded-lg border border-border flex-shrink-0"
@@ -75,6 +81,7 @@ function ColorPickerField({
         <div className="flex items-center gap-1 flex-1">
           <span className="text-sm text-muted-foreground">#</span>
           <input
+            id={inputId}
             type="text"
             aria-label={label}
             aria-invalid={hasError ? "true" : "false"}
@@ -102,6 +109,7 @@ export default function AdminSettingsPage() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<Tab>("branding");
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [savedSnapshot, setSavedSnapshot] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -118,6 +126,22 @@ export default function AdminSettingsPage() {
     text: "",
     muted: "",
   });
+  const [savedColorHexes, setSavedColorHexes] = useState<Record<keyof ColorPalette, string>>({
+    primary: "",
+    secondary: "",
+    accent: "",
+    background: "",
+    text: "",
+    muted: "",
+  });
+
+  const dirty = Boolean(
+    settings &&
+    savedSnapshot &&
+    (JSON.stringify(settings) !== JSON.stringify(savedSnapshot) ||
+      JSON.stringify(colorHexes) !== JSON.stringify(savedColorHexes))
+  );
+  const { dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty);
 
   useEffect(() => {
     fetch(apiUrl("/site-settings"))
@@ -127,12 +151,17 @@ export default function AdminSettingsPage() {
       })
       .then((data: SiteSettings) => {
         setSettings(data);
+        setSavedSnapshot(data);
         // Convert HSL colors to hex for display
         const hexes: Record<string, string> = {};
         for (const [key, hslVal] of Object.entries(data.colors ?? {})) {
           hexes[key] = hslToHex(hslVal) || "";
         }
-        setColorHexes((prev) => ({ ...prev, ...hexes }));
+        setColorHexes((prev) => {
+          const next = { ...prev, ...hexes };
+          setSavedColorHexes(next);
+          return next;
+        });
       })
       .catch(() => setErrorMsg(t("Admin.Settings.loadError")))
       .finally(() => setLoading(false));
@@ -229,12 +258,19 @@ export default function AdminSettingsPage() {
       }
       const updated = await res.json();
       setSettings(updated);
+      setSavedSnapshot(updated);
       if (updated?.colors) {
         const synced: Record<string, string> = {};
         for (const [key, hslVal] of Object.entries(updated.colors)) {
           synced[key] = hslToHex(String(hslVal)) || "";
         }
-        setColorHexes((prev) => ({ ...prev, ...synced }));
+        setColorHexes((prev) => {
+          const next = { ...prev, ...synced };
+          setSavedColorHexes(next);
+          return next;
+        });
+      } else {
+        setSavedColorHexes(colorHexes);
       }
       setSuccessMsg(t("Admin.Settings.savedSuccess"));
       setTimeout(() => setSuccessMsg(""), 3000);
@@ -278,7 +314,7 @@ export default function AdminSettingsPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-border pb-2">
+      <div role="tablist" className="flex gap-2 border-b border-border pb-2">
         <TabButton active={activeTab === "branding"} label={t("Admin.Settings.tabBranding")} onClick={() => setActiveTab("branding")} />
         <TabButton active={activeTab === "identity"} label={t("Admin.Settings.tabIdentity")} onClick={() => setActiveTab("identity")} />
         <TabButton active={activeTab === "typography"} label={t("Admin.Settings.tabTypography")} onClick={() => setActiveTab("typography")} />
@@ -331,6 +367,8 @@ export default function AdminSettingsPage() {
           errors={errors}
         />
       )}
+
+      <ConfirmDialog {...unsavedDialogProps} />
     </div>
   );
 }
