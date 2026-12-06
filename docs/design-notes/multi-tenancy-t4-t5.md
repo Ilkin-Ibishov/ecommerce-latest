@@ -47,13 +47,30 @@ per store, upserts `users` with the store id and promotes through `set_user_role
 "identity not ready" (gap 2.3). `smoke` is a data-level check, not HTTP. The `role-written-only-by-users-route` invariant now lists this file as a third
 `set_user_role` caller, same reason as bootstrap (first admin of a store).
 
-## 4. Control plane off one-instance-per-store
-Not yet read line by line (Not verified). Known from the gap list: `lib/control-plane-supabase.ts`, `lib/platform/*`, `routes/platform/*`
-and `store-metrics.ts` use `STORE_ID` env, a per-instance URL and metrics ingest. Spec §6: it stays a separate DB and the source of
-truth for billing and status; changes are copied to `stores.status`; the store API holds no control-plane key.
-Plan: (a) inventory every `STORE_ID`/per-instance use in a short list, (b) make `stores.id` the key in the control plane,
-(c) a one-way status sync control plane → `stores.status`, (d) metrics computed from the shared DB per `store_id`.
-This part waits on T3 (`STORE_ID` env removal, gap 3.4) and gets its own note before code.
+## 4. Control plane off one-instance-per-store (read from code 2026-12-06)
+What the code does today. Control plane (CP) is its own DB (`supabase/control-plane`, chain 001..009) with a `stores` registry:
+`instance_url`, `metrics_endpoint_url`, `per_store_credential_hash` (all NOT NULL), `platform_status`, `subscription_status`, plan, owner.
+- **Status and quota (store → CP):** `middlewares/platformStatus.ts` and `lib/store-hooks/quota-io.ts` call `PLATFORM_STATUS_URL` / `PLATFORM_QUOTA_URL`
+  over HTTP with `X-Store-Id` and `Authorization: Bearer $STORE_PLATFORM_SECRET`. The status cache is already keyed per store id (main, other thread);
+  the single **env secret** is the per-instance leftover. HTTP is kept on purpose: spec §6 says the store side never holds a CP key.
+- **Metrics (CP → store):** `routes/platform/metrics.ts` fetches each row's `metrics_endpoint_url` with `per_store_credential_hash` as bearer;
+  `routes/store-metrics.ts` serves it (reads settings per request; still tied to one store).
+- **Lifecycle** (`routes/platform/lifecycle.ts`, 590 lines): register, suspend, activate, disable write only CP `stores`; nothing writes shared `stores.status`.
+- **Billing** (`lib/billing/*`), plans, notifications, audit key on CP store id only: they work unchanged for many stores.
+- **Offboarding/export** (`lib/platform/offboarding.ts`, 358 lines) assumes the store's data is a whole instance. Not verified in detail; needs per-`store_id` export and delete (gap 5.6).
+Decisions (to avoid a rewrite):
+1. **Keep CP ids; add `shared_store_id uuid unique`** to CP `stores` (new CP migration 010). No FK rewrite for the first store's existing CP row. The header
+   `X-Store-Id` carries the shared id; the CP resolves it.
+2. **Per-store credential without storage:** `credential = HMAC-SHA256(PLATFORM_SECRET_MASTER, shared_store_id)`; both sides recompute it. Replaces
+   `STORE_PLATFORM_SECRET`. `per_store_credential_hash` gets a fixed marker for shared stores.
+3. **Registration** is a provisioning step `register` between `owner` and `smoke`: insert the CP row (`instance_url` = the primary host, `metrics_endpoint_url` =
+   `<api>/api/store-metrics`, status `onboarding`, `shared_store_id`). Idempotent via the unique column.
+4. **Status sync CP → shared:** after every lifecycle write, set shared `stores.status` (`active` → `active`; `onboarding` → `provisioning`; `suspended`/`disabled` → `suspended`).
+   Runtime enforcement stays with the status gate (cached CP answer); `stores.status` only drives host resolution and SEO. No background job: sync on write.
+5. **Metrics:** `/api/store-metrics` takes the store from the HMAC-verified `X-Store-Id`, not from env or default.
+6. **Not changed:** billing, plans, notifications, audit, super-admin auth.
+PR order for this part: 4.1 CP migration 010 + `register` step; 4.2 HMAC credential in status, quota, metrics; 4.3 lifecycle to `stores.status` sync;
+4.4 per-store offboarding. The CP migration is applied to the hosted CP database by the owner through the SQL Editor, like the main chain.
 
 ## 4b. Custom domain per store (owner request 2026-12-06)
 Base: `store_domains(hostname unique lower, is_primary, verified_at)` already maps host to store; `store-by-host` only accepts rows with
@@ -86,11 +103,11 @@ still works and reports `vercel: not_configured`).
 1. This PR: design note + runtime branding (`useStoreName`).
 2. Per-host robots/sitemap API + `vercel.json` rewrite + `noindex` on coming-soon (needs PR 88 merged for the `stores.status` rule only if used; it is independent).
 3. Provisioning steps 1 and 3 + the table + tests; gate flag.
-4. Custom domains (§4b) after subdomains work.
-5. Control plane inventory note. Owner decisions (payment provider, prices) stay open (spec §10).
+4. Custom domains (§4b): built.
+5. Control plane (§4): PRs 4.1 to 4.4. Owner decisions (payment provider, prices) stay open (spec §10).
 
 ## 6. Blocked / Assumptions / Not verified
 - Blocked: none.
 - Assumptions: PR 88's `store_signups` shape is final; the design applies after it merges. Hosted DB gets migrations via SQL Editor.
 - Not verified: Vercel external rewrites forward the original host (`X-Forwarded-Host`); behavior of Auth with email-only users (spec §12);
-  Vercel domain API limits on the current plan and how DNS apex records are checked; control plane code beyond the file names above; template defaults for step 1 (to be read from `site_settings` migrations).
+  Vercel domain API limits on the current plan and how DNS apex records are checked; control plane offboarding internals and exact lifecycle transition names (read only partly); template defaults for step 1 (to be read from `site_settings` migrations).
