@@ -1097,7 +1097,7 @@ changes          pass   6s
 invariants       pass   9s
 unit             pass   1m21s
 schema-replay    pass   2m37s
-integration-e2e  pass   3m45s   (baseline: 6m23s on run 46183269191; recent main: 6m06s–8m04s)
+integration-e2e  pass   3m45s   (cold cache; warm cache on run 47664761289: 2m53s; baseline: 6m23s on run 46183269191; recent main: 6m06s–8m04s)
 ```
 Inside `integration-e2e` (`146128414204`):
 ```
