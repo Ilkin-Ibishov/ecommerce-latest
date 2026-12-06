@@ -80,7 +80,7 @@ async function seed(): Promise<void> {
         stock: p.stock,
         sku: p.sku,
       })),
-      { onConflict: "slug" }
+      { onConflict: "store_id,slug" }
     )
     .select("id, slug");
 
@@ -226,7 +226,7 @@ async function seed(): Promise<void> {
     .from("categories")
     .upsert(
       categories.map((c) => ({ slug: c.slug })),
-      { onConflict: "slug" }
+      { onConflict: "store_id,slug" }
     )
     .select("id, slug");
 
@@ -270,7 +270,7 @@ async function seed(): Promise<void> {
   // 6. Upsert coupons
   const { error: couponsError } = await supabase
     .from("coupons")
-    .upsert(coupons, { onConflict: "code" });
+    .upsert(coupons, { onConflict: "store_id,code" });
 
   if (couponsError) {
     throw new Error(`Failed to upsert coupons: ${couponsError.message}`);

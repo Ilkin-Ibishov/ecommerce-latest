@@ -13,9 +13,21 @@ export default function CategoriesPage({ locale }: { locale: string }) {
     const supabase = createClient();
     supabase
       .from("categories")
-      .select("*, category_translations(*), subcategories:categories!parent_id(id, slug, category_translations(*))")
-      .is("parent_id", null)
-      .then(({ data }: any) => { setCategories(data ?? []); setLoading(false); });
+      .select("*, category_translations(*)")
+      .order("id")
+      .then(({ data }: any) => {
+        const rows: any[] = data ?? [];
+        const byParent = new Map<string, any[]>();
+        for (const row of rows) {
+          if (row.parent_id) {
+            const list = byParent.get(row.parent_id) ?? [];
+            list.push(row);
+            byParent.set(row.parent_id, list);
+          }
+        }
+        setCategories(rows.filter((row) => !row.parent_id).map((row) => ({ ...row, subcategories: byParent.get(row.id) ?? [] })));
+        setLoading(false);
+      });
   }, []);
 
   const getTitle = (translations: any[] | null) =>
