@@ -1,0 +1,90 @@
+/**
+ * Custom domains for shared-DB stores (design note multi-tenancy-t4-t5 §4b).
+ * Super-admin only for now: store admins are not store-scoped until T2/T3. The ids here are
+ * `stores.id` of the shared database, not control-plane ids.
+ */
+import { Router, type IRouter } from "express";
+import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
+import { getAdminSupabase } from "../../lib/supabase";
+import {
+  checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName,
+  vercelAddDomain, vercelEnv, vercelMisconfigured, vercelRemoveDomain,
+} from "../../lib/custom-domain";
+import { clearStoreOriginCache } from "../../lib/store-origins";
+
+const router: IRouter = Router();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const db = () => getAdminSupabase() as any;
+const str = (v: unknown) => (Array.isArray(v) ? v[0] : v) as string;
+
+router.get("/platform/store-domains", requireSuperAdmin, async (req, res): Promise<void> => {
+  const storeId = String(req.query.store_id ?? "");
+  if (!UUID.test(storeId)) { res.status(400).json({ error: "Invalid store_id" }); return; }
+  const { data, error } = await db().from("store_domains")
+    .select("id, hostname, is_primary, verified_at, verify_token").eq("store_id", storeId).order("created_at");
+  if (error) { res.status(500).json({ error: "Lookup failed" }); return; }
+  res.json((data ?? []).map((d: any) => ({ ...d, txt_name: d.verify_token ? txtRecordName(d.hostname) : null })));
+});
+
+router.post("/platform/store-domains", requireSuperAdmin, async (req, res): Promise<void> => {
+  const storeId = String(req.body?.store_id ?? "");
+  const hostname = normalizeHostname(req.body?.hostname);
+  const problem = hostnameProblem(hostname, process.env.PLATFORM_DOMAIN);
+  if (!UUID.test(storeId) || problem) { res.status(400).json({ error: "Invalid input", reason: problem ?? "store_id" }); return; }
+  const { data: store } = await db().from("stores").select("id").eq("id", storeId).maybeSingle();
+  if (!store) { res.status(404).json({ error: "Store not found" }); return; }
+  const token = newVerifyToken();
+  const { data, error } = await db().from("store_domains")
+    .insert({ store_id: storeId, hostname, is_primary: false, verified_at: null, verify_token: token })
+    .select("id").single();
+  if (error?.code === "23505") { res.status(409).json({ error: "Hostname already used" }); return; }
+  if (error || !data) { res.status(500).json({ error: "Failed" }); return; }
+  res.status(201).json({ id: data.id, hostname, txt_name: txtRecordName(hostname), txt_value: token });
+});
+
+router.post("/platform/store-domains/:id/verify", requireSuperAdmin, async (req, res): Promise<void> => {
+  const id = str(req.params.id);
+  if (!UUID.test(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const { data: row } = await db().from("store_domains").select("id, hostname, verified_at, verify_token").eq("id", id).maybeSingle();
+  if (!row?.verify_token) { res.status(404).json({ error: "Domain not found" }); return; }
+  if (!row.verified_at) {
+    if (!(await checkTxt(row.hostname, row.verify_token))) { res.json({ verified: false, reason: "txt_missing" }); return; }
+    const { error } = await db().from("store_domains").update({ verified_at: new Date().toISOString() }).eq("id", id);
+    if (error) { res.status(500).json({ error: "Failed" }); return; }
+    clearStoreOriginCache();
+  }
+  const cfg = vercelEnv();
+  if (!cfg) { res.json({ verified: true, vercel: "not_configured" }); return; }
+  const added = await vercelAddDomain(cfg, row.hostname);
+  if (!added) { res.json({ verified: true, vercel: "add_failed" }); return; }
+  const misconfigured = await vercelMisconfigured(cfg, row.hostname);
+  res.json({ verified: true, vercel: misconfigured === false ? "active" : "waiting_for_dns" });
+});
+
+router.post("/platform/store-domains/:id/primary", requireSuperAdmin, async (req, res): Promise<void> => {
+  const id = str(req.params.id);
+  if (!UUID.test(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const { data: row } = await db().from("store_domains").select("id, store_id, verified_at").eq("id", id).maybeSingle();
+  if (!row) { res.status(404).json({ error: "Domain not found" }); return; }
+  if (!row.verified_at) { res.status(409).json({ error: "Domain not verified" }); return; }
+  // Clear the old primary first so the one-primary-per-store index is never violated.
+  await db().from("store_domains").update({ is_primary: false }).eq("store_id", row.store_id).eq("is_primary", true);
+  const { error } = await db().from("store_domains").update({ is_primary: true }).eq("id", id);
+  if (error) { res.status(500).json({ error: "Failed" }); return; }
+  res.json({ success: true });
+});
+
+router.delete("/platform/store-domains/:id", requireSuperAdmin, async (req, res): Promise<void> => {
+  const id = str(req.params.id);
+  if (!UUID.test(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+  const { data: row } = await db().from("store_domains").select("id, hostname, is_primary, verify_token").eq("id", id).maybeSingle();
+  if (!row) { res.status(404).json({ error: "Domain not found" }); return; }
+  if (row.is_primary || !row.verify_token) { res.status(409).json({ error: "Primary or platform domain cannot be removed" }); return; }
+  const cfg = vercelEnv();
+  if (cfg && !(await vercelRemoveDomain(cfg, row.hostname))) { res.status(502).json({ error: "Vercel removal failed" }); return; }
+  await db().from("store_domains").delete().eq("id", id);
+  clearStoreOriginCache();
+  res.json({ success: true });
+});
+
+export default router;

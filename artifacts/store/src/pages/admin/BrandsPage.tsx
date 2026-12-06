@@ -472,7 +472,7 @@ export default function BrandsPage() {
       {listError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{listError.message}</span>
-          <button type="button" onClick={refetch} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
+          <button type="button" onClick={refetch} className="px-3 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
             {t("Admin.Common.retry")}
           </button>
         </div>

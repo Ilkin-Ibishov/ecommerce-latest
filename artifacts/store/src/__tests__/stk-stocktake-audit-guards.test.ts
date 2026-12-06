@@ -206,7 +206,7 @@ describe("STK stocktake audit fixes — opening-costs, resolve, line cleanup, st
     const res = { status: vi.fn().mockReturnThis(), json: vi.fn().mockReturnThis() };
     const next = vi.fn();
     await requireStaffOrAdmin(
-      { headers: { authorization: "Bearer tok" }, log: { error: vi.fn() } } as unknown as Request,
+      { headers: { authorization: "Bearer tok" }, store: { id: "s1", slug: "s", status: "active" }, log: { error: vi.fn() } } as unknown as Request,
       res as unknown as Response,
       next,
     );

@@ -1,5 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
-import { getSupabase } from "../lib/supabase";
+import { getSupabase, getAdminSupabase } from "../lib/supabase";
+import { createStoreDb } from "../lib/store-db";
+import { storeIdOf } from "../lib/store-scope";
 
 // requireUser: reproduces the prior inline 401 outcome — the user-token
 // boilerplate that repeats across routes like cart.ts / orders.ts. Extracts the
@@ -21,6 +23,22 @@ export async function requireUser(
   if (!user) {
     res.status(401).json({ error: "Unauthorized" }); // IDENTICAL to prior inline check
     return;
+  }
+  // A token of a user who belongs to another store is rejected. A user with no row yet passes
+  // (the signup trigger creates it), as before.
+  {
+    const { data: row } = await createStoreDb(getAdminSupabase(), storeIdOf(req))
+      .from("users")
+      .select("id")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!row) {
+      const { data: other } = await getAdminSupabase().from("users").select("id").eq("id", user.id).maybeSingle();
+      if (other) {
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
+    }
   }
   req.authUser = { id: user.id };
   next();

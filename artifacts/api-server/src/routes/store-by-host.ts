@@ -8,7 +8,7 @@ const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 /**
  * GET /api/public/store-by-host?host=<hostname>
  * Public. Tells the storefront which store a hostname belongs to.
- * Returns only slug and status of a verified domain; unknown hosts get 404.
+ * Returns only id, slug and status of a verified domain; unknown hosts get 404.
  * This resolves the host only. It does not isolate data (see shared-multi-tenancy T2/T3).
  */
 router.get("/public/store-by-host", async (req, res): Promise<void> => {
@@ -20,7 +20,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
 
   const { data, error } = await (getAdminSupabase() as any)
     .from("store_domains")
-    .select("verified_at, stores!inner(slug, status)")
+    .select("verified_at, stores!inner(id, slug, status)")
     .ilike("hostname", host)
     .maybeSingle();
 
@@ -34,7 +34,7 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json({ slug: data.stores.slug, status: data.stores.status });
+  res.json({ id: data.stores.id, slug: data.stores.slug, status: data.stores.status });
 });
 
 export default router;

@@ -12,6 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
+import { useStoreName } from "@/lib/settings/use-store-name";
 import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 
 import { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale } from "@/lib/admin-locale";
@@ -105,7 +106,7 @@ function AdminLayoutInner({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasSidebarOpenRef = useRef(false);
   const [inboxCount, setInboxCount] = useState<number>(0);
-  const storeName = import.meta.env.VITE_STORE_NAME ?? t("Admin.Layout.defaultStoreName");
+  const storeName = useStoreName(adminLocale);
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
 
@@ -555,7 +556,7 @@ function AdminLayoutInner({
               ref={menuButtonRef}
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-lg hover:bg-muted text-muted-foreground transition"
+              className="p-3 -m-1 rounded-lg hover:bg-muted text-muted-foreground transition"
               aria-label={t("Admin.Layout.openMenu")}
               aria-expanded={sidebarOpen}
               aria-controls="admin-sidebar"
@@ -566,13 +567,13 @@ function AdminLayoutInner({
             <span className="text-xs text-muted-foreground">{t("Admin.Layout.mobileAdmin")}</span>
             <Link
               href="/admin/notifications"
-              className="relative ml-auto p-2 rounded-lg hover:bg-muted text-muted-foreground transition"
+              className="relative ml-auto p-3 -m-1 rounded-lg hover:bg-muted text-muted-foreground transition"
               aria-label={t("Admin.Nav.notifications")}
             >
               <Bell size={20} aria-hidden="true" />
               {inboxCount > 0 && (
-                <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-                  {inboxCount}
+                <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
+                  {inboxCount > 99 ? "99+" : inboxCount}
                 </span>
               )}
             </Link>

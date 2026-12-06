@@ -60,12 +60,16 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     const fakeAdminClient = {
       from: vi.fn(() => ({
         select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
-              data: role ? { role } : null,
-              error: null,
-            }),
-          })),
+          // Chainable: the store scope adds .eq("store_id", ...) to the lookup.
+          eq: vi.fn(function chain(): Record<string, unknown> {
+            return {
+              eq: vi.fn(chain),
+              single: vi.fn().mockResolvedValue({
+                data: role ? { role } : null,
+                error: null,
+              }),
+            };
+          }),
         })),
       })),
     };
@@ -160,12 +164,15 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     mockedGetAdminSupabase.mockReturnValueOnce({
       from: vi.fn(() => ({
         select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
+          eq: vi.fn(function chain(): Record<string, unknown> {
+            return {
+              eq: vi.fn(chain), // the store scope adds .eq("store_id", ...)
+              single: vi.fn().mockResolvedValue({
               data: null,
               error: { code: "08006", message: "connection failure" },
             }),
-          })),
+            };
+          }),
         })),
       })),
     } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);
@@ -191,12 +198,15 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     mockedGetAdminSupabase.mockReturnValueOnce({
       from: vi.fn(() => ({
         select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
+          eq: vi.fn(function chain(): Record<string, unknown> {
+            return {
+              eq: vi.fn(chain), // the store scope adds .eq("store_id", ...)
+              single: vi.fn().mockResolvedValue({
               data: null,
               error: { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" },
             }),
-          })),
+            };
+          }),
         })),
       })),
     } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);
@@ -280,6 +290,16 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
 
 describe("requireUser middleware (R3.7)", () => {
   function mockGetUser(user: unknown) {
+    // requireUser also looks the user up in the request's store.
+    mockedGetAdminSupabase.mockReturnValue({
+      from: () => ({
+        select: () => {
+          const q: Record<string, unknown> = { maybeSingle: async () => ({ data: user ? { id: (user as { id: string }).id } : null, error: null }) };
+          q.eq = () => q;
+          return q;
+        },
+      }),
+    } as unknown as ReturnType<typeof supabaseLib.getAdminSupabase>);
     mockedGetSupabase.mockReturnValueOnce({
       auth: {
         getUser: vi.fn().mockResolvedValue({ data: { user } }),

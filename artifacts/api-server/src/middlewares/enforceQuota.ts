@@ -14,6 +14,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { claimQuota, getEffectiveLimit } from "../lib/store-hooks/quota";
 import { fetchQuotaLimits, countLiveUsage, QuotaCountError } from "../lib/store-hooks/quota-io";
+import { storeIdOf } from "../lib/store-scope";
 import { logger } from "../lib/logger";
 
 export type QuotaCheckResult =
@@ -28,16 +29,16 @@ export type QuotaCheckResult =
  *   preventing DB errors from masquerading as 0 usage (API-011).
  * - Fails OPEN on unexpected Control_Plane fetch errors to preserve store availability.
  */
-export async function checkQuota(resource: string, requested = 1): Promise<QuotaCheckResult> {
+export async function checkQuota(storeId: string, resource: string, requested = 1): Promise<QuotaCheckResult> {
   try {
     const quotaUrl = process.env.PLATFORM_QUOTA_URL;
     if (!quotaUrl) {
       return { allowed: true };
     }
 
-    const limits = await fetchQuotaLimits();
+    const limits = await fetchQuotaLimits(storeId);
     const limit = getEffectiveLimit(limits, resource);
-    const currentUsage = await countLiveUsage(resource);
+    const currentUsage = await countLiveUsage(resource, storeId);
     const result = claimQuota({ currentUsage, limit, requested });
 
     if (result.allowed) {
@@ -63,7 +64,7 @@ export async function checkQuota(resource: string, requested = 1): Promise<Quota
  */
 export function enforceQuota(resource: string, requested = 1) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const result = await checkQuota(resource, requested);
+    const result = await checkQuota(storeIdOf(req), resource, requested);
     if (result.allowed) {
       next();
       return;

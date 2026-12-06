@@ -24,7 +24,9 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
   getAdminSupabase: () => ({
     from: (table: string) => {
       if (table === "users") {
-        return { select: () => ({ eq: () => ({ single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) }) }) };
+        const q: Record<string, unknown> = { single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) };
+        q.eq = () => q; // chainable: the store scope adds .eq("store_id", ...)
+        return { select: () => ({ eq: () => q }) };
       }
       if (table === "coupons") {
         return { delete: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => mocks.couponDeleteResult }) }) }) };
@@ -67,7 +69,7 @@ async function invokeRouter(routerObj: unknown, method: string, path: string, qu
   let status = 200;
   let body: unknown;
   const res = { status(c: number) { status = c; return this; }, json(b: unknown) { body = b; return this; } };
-  const req = { headers: { authorization: "Bearer tok" }, query, params, body: {} };
+  const req = { headers: { authorization: "Bearer tok" }, store: { id: "s1", slug: "s", status: "active" }, query, params, body: {} };
   for (const h of layer.route.stack) {
     let nextCalled = false;
     await h.handle(req, res, (e?: unknown) => { if (e) throw e; nextCalled = true; });

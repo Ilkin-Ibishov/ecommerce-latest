@@ -101,7 +101,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
             <option value="30">{t("Admin.Reservations.days30")}</option>
             <option value="60">{t("Admin.Reservations.days60")}</option>
           </select>
-          <button type="button" onClick={fetchAged} aria-label={t("Admin.Reservations.refreshAria")} className="p-1 rounded hover:bg-muted text-muted-foreground">
+          <button type="button" onClick={fetchAged} aria-label={t("Admin.Reservations.refreshAria")} className="p-3 -m-2 rounded hover:bg-muted text-muted-foreground">
             <RefreshCw size={13} aria-hidden="true" className={loading ? "animate-spin" : ""} />
           </button>
         </div>

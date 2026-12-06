@@ -538,6 +538,14 @@ checks.push(
             ) {
               continue;
             }
+            // T2 RLS helpers: policies call them as the signed-in caller, like is_admin(). Exempt only the
+            // exact public signature and body (multi-tenancy-t2 design note §3).
+            const norm = body.toLowerCase().trim().replace(/\s+/g, ' ');
+            if (/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.is_store_admin\s*\(\s*p_store_id\s+uuid\s*\)/i.test(e.fn[0]) &&
+              norm === "select exists ( select 1 from public.users u where u.id = auth.uid() and u.role = 'admin' and u.store_id = p_store_id )") continue;
+            if (/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.current_store_id\s*\(\s*\)/i.test(e.fn[0]) &&
+              norm.startsWith("select case r.role when 'store_api' then public.jwt_store_id()") &&
+              norm.includes("(select u.store_id from public.users u where u.id = auth.uid())")) continue;
             // private.public_variant_availability() backs the security_invoker view
             // product_variant_public_availability. Anon must execute it; it returns only
             // variant_id, product_id and available_quantity. Exempt that exact name and schema.
@@ -1049,6 +1057,40 @@ checks.push(
     },
   },
   {
+    id: 'admin-client-allow-list',
+    why: 'getAdminSupabase() is the service-role client and bypasses RLS, so a route that uses it directly reads and writes every store. Routes must use the store-scoped handle (req.db / storeDb(req)); only the files listed here may call getAdminSupabase(). Each route-group PR of the T3 API scoping shrinks the baseline (docs/design-notes/t3-api-store-scoping.md).',
+    run: (files) => {
+      const hits = [];
+      const allowed = [
+        'artifacts/api-server/src/lib/supabase.ts',
+        'artifacts/api-server/src/lib/store-db.ts',
+        'artifacts/api-server/src/lib/control-plane-supabase.ts',
+        'artifacts/api-server/src/index.ts',
+        'artifacts/api-server/src/middlewares/storeContext.ts',
+        'artifacts/api-server/src/middlewares/requireAdmin.ts',
+        'artifacts/api-server/src/middlewares/requireStaffOrAdmin.ts',
+        'artifacts/api-server/src/middlewares/requireUser.ts',
+        'artifacts/api-server/src/routes/store-by-host.ts',
+        'artifacts/api-server/src/lib/request-store.ts', // store_domains host lookup (sign-in store)
+        'artifacts/api-server/src/lib/store-origins.ts', // store_domains lookup for CORS
+        'artifacts/api-server/src/routes/public-signup.ts', // creates stores: platform route, no store context
+        'artifacts/api-server/src/routes/store-metrics.ts',
+        'artifacts/api-server/src/lib/store-hooks/quota-io.ts',
+      ];
+      for (const { file, text } of files) {
+        if (!isCode(file)) continue;
+        const r = rel(file);
+        if (!r.startsWith('artifacts/api-server/src/') || r.includes('/__tests__/')) continue;
+        if (allowed.includes(r) || r.startsWith('artifacts/api-server/src/lib/platform/') || r.startsWith('artifacts/api-server/src/routes/platform/')) continue;
+        text.split('\n').forEach((line, i) => {
+          if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
+          if (/\bgetAdminSupabase\s*\(/.test(line)) hits.push({ file: r, line: i + 1, text: line.trim().slice(0, 140) });
+        });
+      }
+      return hits;
+    },
+  },
+  {
     id: 'role-written-only-by-users-route',
     why: 'Role mutations must go through set_user_role so audit_log records the actor and old role, and trg_users_keep_one_admin enforces that at least one admin remains. No file in the API may write role to users directly, and set_user_role may only be called by the admin users route and the first-run bootstrap route.',
     run: (files) => {
@@ -1061,7 +1103,8 @@ checks.push(
         if (!r.startsWith('artifacts/api-server/src/')) continue;
 
         const mayCallSetRole = r === 'artifacts/api-server/src/routes/admin/users.ts'
-          || r === 'artifacts/api-server/src/routes/bootstrap.ts'; // first admin: the role still goes through set_user_role
+          || r === 'artifacts/api-server/src/routes/bootstrap.ts' // first admin: the role still goes through set_user_role
+          || r === 'artifacts/api-server/src/lib/store-rpc.ts'; // name list only, no call
         if (!mayCallSetRole) {
           text.split('\n').forEach((line, i) => {
             if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;

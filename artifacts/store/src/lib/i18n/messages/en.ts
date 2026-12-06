@@ -1273,6 +1273,7 @@ const en: MessageSchema = {
         colorPalette: "Color Palette",
         invalidHexColor: "Enter a valid 6-digit hex color",
         lowTextContrast: "Text and background contrast must be at least 4.5:1 (currently {ratio}:1)",
+        storeNameFallbackHint: "If the RU or EN name is empty, the Azerbaijani name is shown in that language.",
         tabDelivery: "Delivery",
         deliverySettings: "Delivery settings",
         deliveryFeeLabel: "Delivery fee (AZN)",

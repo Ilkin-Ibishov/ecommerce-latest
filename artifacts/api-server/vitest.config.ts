@@ -5,7 +5,7 @@ export default defineConfig({
     name: "api-integration",
     root: import.meta.dirname,
     include: ["tests/**/*.test.ts"],
-    exclude: [...configDefaults.exclude, "tests/serial/**"],
+    exclude: [...configDefaults.exclude, "tests/serial/**", "tests/unit/**"],
     setupFiles: ["tests/setup.ts"],
     environment: "node",
     testTimeout: 30_000,

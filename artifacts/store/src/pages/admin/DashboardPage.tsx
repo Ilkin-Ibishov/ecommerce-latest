@@ -167,7 +167,7 @@ export default function DashboardPage() {
               key={p}
               type="button"
               onClick={() => changePreset(p)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+              className={`px-3 py-2.5 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg text-xs font-medium transition ${
                 preset === p ? "bg-primary text-primary-foreground" : "bg-muted/50 text-muted-foreground hover:bg-muted"
               }`}
             >

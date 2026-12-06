@@ -5,7 +5,19 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PageLimitParameter } from './pageLimitParameter';
+import type { PageOffsetParameter } from './pageOffsetParameter';
 
 export type ListAgedReservationsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
 days?: number;
 };

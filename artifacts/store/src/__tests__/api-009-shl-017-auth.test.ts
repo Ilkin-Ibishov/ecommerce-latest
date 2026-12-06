@@ -83,7 +83,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     expect(reqResults.filter((r) => r.status === 200)).toHaveLength(1);
     expect(reqResults.filter((r) => r.status === 429)).toHaveLength(9);
 
-    const realCode = otp.devGetLastOTP("+994502223344")!;
+    const realCode = otp.devGetLastOTP("00000000-0000-4000-8000-000000000001", "+994502223344")!;
     const wrongCode = realCode === "000000" ? "111111" : "000000";
     const wrongResults = await Promise.all(
       Array.from({ length: 50 }, () =>
@@ -108,16 +108,16 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     });
     mocks.adminMock = { rpc: rpcSpy };
     const otp = await import("../../../api-server/src/lib/otp");
-    const reqRes = await otp.requestOTP("+994503334455");
+    const reqRes = await otp.requestOTP("00000000-0000-4000-8000-000000000001", "+994503334455");
     expect(reqRes.allowed).toBe(true);
-    const verRes = await otp.verifyOTP("+994503334455", "654321");
+    const verRes = await otp.verifyOTP("00000000-0000-4000-8000-000000000001", "+994503334455", "654321");
     expect(verRes).toEqual({ valid: false, reason: "max_attempts" });
     expect(rpcSpy.mock.calls.map((c) => c[0])).toEqual(["request_otp_code", "consume_otp_attempt"]);
   });
 
-  it("SHL-017: recovers auth user on page 2 (>1000 users) and via find_auth_user_id_by_phone RPC", async () => {
+  it("SHL-017: recovers auth user on page 2 (>1000 users) and via find_auth_user_id_by_email RPC", async () => {
     vi.resetModules();
-    const page1Users = Array.from({ length: 1000 }, (_, i) => ({ id: `u-${i}`, phone: `99450000${String(i).padStart(4, "0")}` }));
+    const page1Users = Array.from({ length: 1000 }, (_, i) => ({ id: `u-${i}`, email: `99450000${String(i).padStart(4, "0")}.00000000-0000-4000-8000-000000000001@phoneauth.internal` }));
     const usersTable = {
       select: () => usersTable,
       eq: () => usersTable,
@@ -125,7 +125,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
       upsert: async () => ({ error: null }),
     };
     const listUsersSpy = vi.fn(async ({ page }: { page: number }) => ({
-      data: { users: page === 1 ? page1Users : [{ id: "u-page2", phone: "994550000001" }] },
+      data: { users: page === 1 ? page1Users : [{ id: "u-page2", email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal" }] },
       error: null,
     }));
     mocks.adminMock = {
@@ -163,7 +163,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     };
     const rpcRes = await invokeAuth(authRouter, "/auth/otp/verify", { phone: "+994550000001", code: "999999" });
     expect(rpcRes.status).toBe(200);
-    expect(rpcSpy).toHaveBeenCalledWith("find_auth_user_id_by_phone", { p_phone: "994550000001" });
+    expect(rpcSpy).toHaveBeenCalledWith("find_auth_user_id_by_email", { p_email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal" });
   });
 
   it("enforces per-phone rate limit across varying client IPs when bypass is off", async () => {

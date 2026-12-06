@@ -143,6 +143,11 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           error={errors.store_name_en}
           fieldId="store_name_en"
         />
+        {(!storeName.ru?.trim() || !storeName.en?.trim()) && (
+          <p className="text-xs text-muted-foreground" role="note">
+            {t("Admin.Settings.storeNameFallbackHint")}
+          </p>
+        )}
       </SectionCard>
 
       {/* Contact Information */}

@@ -58,7 +58,23 @@ export const ScanBarcodeResponse = zod.array(ScanBarcodeResponseItem)
 /**
  * @summary List suppliers
  */
-export const ListSuppliersResponseItem = zod.object({
+export const listSuppliersQueryLimitDefault = 50;
+export const listSuppliersQueryLimitMax = 200;
+
+export const listSuppliersQueryOffsetDefault = 0;
+export const listSuppliersQueryOffsetMin = 0;
+
+
+
+export const ListSuppliersQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listSuppliersQueryLimitMax).default(listSuppliersQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listSuppliersQueryOffsetMin).default(listSuppliersQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
+  "active": zod.enum(['true', 'false']).optional()
+})
+
+export const ListSuppliersResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string(),
   "name": zod.string(),
   "contact_info": zod.string().nullish(),
@@ -66,8 +82,9 @@ export const ListSuppliersResponseItem = zod.object({
   "is_active": zod.boolean(),
   "created_at": zod.string(),
   "updated_at": zod.string()
+})),
+  "total": zod.number()
 })
-export const ListSuppliersResponse = zod.array(ListSuppliersResponseItem)
 
 
 /**
@@ -143,12 +160,23 @@ export const DeleteSupplierResponse = zod.object({
 /**
  * @summary List goods receipts
  */
+export const listGoodsReceiptsQueryLimitDefault = 50;
+export const listGoodsReceiptsQueryLimitMax = 200;
+
+export const listGoodsReceiptsQueryOffsetDefault = 0;
+export const listGoodsReceiptsQueryOffsetMin = 0;
+
+
+
 export const ListGoodsReceiptsQueryParams = zod.object({
-  "status": zod.coerce.string().optional(),
-  "search": zod.coerce.string().optional()
+  "limit": zod.coerce.number().min(1).max(listGoodsReceiptsQueryLimitMax).default(listGoodsReceiptsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listGoodsReceiptsQueryOffsetMin).default(listGoodsReceiptsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
+  "status": zod.enum(['draft', 'posted', 'reversed']).optional()
 })
 
-export const ListGoodsReceiptsResponseItem = zod.object({
+export const ListGoodsReceiptsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string(),
   "receipt_number": zod.string(),
   "supplier_id": zod.string().nullish(),
@@ -175,8 +203,9 @@ export const ListGoodsReceiptsResponseItem = zod.object({
 })).optional(),
   "created_at": zod.string(),
   "updated_at": zod.string()
+})),
+  "total": zod.number()
 })
-export const ListGoodsReceiptsResponse = zod.array(ListGoodsReceiptsResponseItem)
 
 
 /**
@@ -446,7 +475,18 @@ export const GetMarginReportResponse = zod.object({
 /**
  * @summary List stocktakes
  */
+export const listStocktakesQueryLimitDefault = 50;
+export const listStocktakesQueryLimitMax = 200;
+
+export const listStocktakesQueryOffsetDefault = 0;
+export const listStocktakesQueryOffsetMin = 0;
+
+
+
 export const ListStocktakesQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listStocktakesQueryLimitMax).default(listStocktakesQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listStocktakesQueryOffsetMin).default(listStocktakesQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
   "status": zod.enum(['draft', 'posted', 'cancelled']).optional()
 })
 
@@ -466,7 +506,8 @@ export const ListStocktakesResponse = zod.object({
   "created_at": zod.string(),
   "updated_at": zod.string(),
   "total_lines": zod.number().optional()
-}))
+})),
+  "total": zod.number()
 })
 
 
@@ -738,16 +779,28 @@ export const PostStocktakeActionResponse = zod.object({
 
 
 /**
- * Returns list of reservations with unified effective_status
+ * Returns a page of reservations with unified effective_status. `q` and `search` both filter by number, customer name or phone; `q` wins.
  * @summary List reservations
  */
+export const listReservationsQueryLimitDefault = 50;
+export const listReservationsQueryLimitMax = 200;
+
+export const listReservationsQueryOffsetDefault = 0;
+export const listReservationsQueryOffsetMin = 0;
+
+
+
 export const ListReservationsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listReservationsQueryLimitMax).default(listReservationsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listReservationsQueryOffsetMin).default(listReservationsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
   "status": zod.coerce.string().optional(),
   "search": zod.coerce.string().optional(),
   "variant_id": zod.coerce.string().optional()
 })
 
-export const ListReservationsResponseItem = zod.object({
+export const ListReservationsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string(),
   "reservation_number": zod.string(),
   "variant_id": zod.string(),
@@ -771,8 +824,9 @@ export const ListReservationsResponseItem = zod.object({
   "updated_at": zod.coerce.date(),
   "product_title": zod.string().nullish(),
   "variant_sku": zod.string().nullish()
+})),
+  "total": zod.number()
 })
-export const ListReservationsResponse = zod.array(ListReservationsResponseItem)
 
 
 /**
@@ -796,16 +850,25 @@ export const CreateReservationBody = zod.object({
 
 
 /**
- * Owner-only list of expired reservations and active deposits older than threshold
+ * Owner-only page of expired reservations and active deposits older than threshold
  * @summary List aged reservations
  */
+export const listAgedReservationsQueryLimitDefault = 50;
+export const listAgedReservationsQueryLimitMax = 200;
+
+export const listAgedReservationsQueryOffsetDefault = 0;
+export const listAgedReservationsQueryOffsetMin = 0;
+
 export const listAgedReservationsQueryDaysDefault = 7;
 
 export const ListAgedReservationsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listAgedReservationsQueryLimitMax).default(listAgedReservationsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listAgedReservationsQueryOffsetMin).default(listAgedReservationsQueryOffsetDefault),
   "days": zod.coerce.number().default(listAgedReservationsQueryDaysDefault)
 })
 
-export const ListAgedReservationsResponseItem = zod.object({
+export const ListAgedReservationsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string(),
   "reservation_number": zod.string(),
   "variant_id": zod.string(),
@@ -829,8 +892,9 @@ export const ListAgedReservationsResponseItem = zod.object({
   "updated_at": zod.coerce.date(),
   "product_title": zod.string().nullish(),
   "variant_sku": zod.string().nullish()
+})),
+  "total": zod.number()
 })
-export const ListAgedReservationsResponse = zod.array(ListAgedReservationsResponseItem)
 
 
 /**
@@ -1008,13 +1072,34 @@ export const CounterLookupResponse = zod.record(zod.string(), zod.unknown())
 /**
  * @summary Active bundles with their lines (staff)
  */
-export const ListCounterBundlesResponse = zod.record(zod.string(), zod.unknown())
+export const ListCounterBundlesResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListCounterBundlesResponse = zod.array(ListCounterBundlesResponseItem)
 
 
 /**
  * @summary List counter sales; flags only for the owner
  */
-export const ListCounterSalesResponse = zod.record(zod.string(), zod.unknown())
+export const listCounterSalesQueryLimitDefault = 50;
+export const listCounterSalesQueryLimitMax = 200;
+
+export const listCounterSalesQueryOffsetDefault = 0;
+export const listCounterSalesQueryOffsetMin = 0;
+
+
+
+export const ListCounterSalesQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCounterSalesQueryLimitMax).default(listCounterSalesQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listCounterSalesQueryOffsetMin).default(listCounterSalesQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
+  "status": zod.coerce.string().optional(),
+  "from": zod.coerce.string().optional().describe('Lower bound on posting_date'),
+  "to": zod.coerce.string().optional().describe('Upper bound on posting_date')
+})
+
+export const ListCounterSalesResponse = zod.object({
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "total": zod.number()
+})
 
 
 /**
@@ -1098,8 +1183,24 @@ export const ListCounterFlaggedResponse = zod.record(zod.string(), zod.unknown()
 /**
  * @summary All bundles including inactive (owner only)
  */
-export const ListBundlesResponseItem = zod.record(zod.string(), zod.unknown())
-export const ListBundlesResponse = zod.array(ListBundlesResponseItem)
+export const listBundlesQueryLimitDefault = 50;
+export const listBundlesQueryLimitMax = 200;
+
+export const listBundlesQueryOffsetDefault = 0;
+export const listBundlesQueryOffsetMin = 0;
+
+
+
+export const ListBundlesQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listBundlesQueryLimitMax).default(listBundlesQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listBundlesQueryOffsetMin).default(listBundlesQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const ListBundlesResponse = zod.object({
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "total": zod.number()
+})
 
 
 /**

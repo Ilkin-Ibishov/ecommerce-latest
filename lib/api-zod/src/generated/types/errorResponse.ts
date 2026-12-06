@@ -8,4 +8,6 @@
 
 export interface ErrorResponse {
   error: string;
+  /** Stable machine code (for example insufficient_stock), present on mapped database errors */
+  code?: string;
 }
