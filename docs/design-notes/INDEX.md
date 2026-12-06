@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-8 files. The subject column is the file's own first sentence, so a
+9 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -16,4 +16,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
 | [`reproducible-database-s3a.md`](reproducible-database-s3a.md) | Design note — reproducible database, slice S3a (baseline and rebuild) | Spec: `docs/tasks/reproducible-database.md` (§4 squash approved by the owner, 2026-11-29). | 17 KB |
 | [`reproducible-database-s3b.md`](reproducible-database-s3b.md) | Design note — Reproducible database S3b (a database per CI run) | Spec: `docs/tasks/reproducible-database.md` (§2 S3b, §6, §7). | 9 KB |
+| [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Design note: staff provisioning | One proposal beyond the spec: **the role change and its audit line are one database call**, a function `set_user_role`, instead of an update followed by the fir | 17 KB |
