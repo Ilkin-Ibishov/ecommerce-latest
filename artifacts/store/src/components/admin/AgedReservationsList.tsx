@@ -99,7 +99,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
             <option value="30">30+ days old (standard)</option>
             <option value="60">60+ days old</option>
           </select>
-          <button type="button" onClick={fetchAged} aria-label="Refresh aged deposits" className="p-1 rounded hover:bg-muted text-muted-foreground">
+          <button type="button" onClick={fetchAged} aria-label="Refresh aged deposits" className="p-3 -m-2 rounded hover:bg-muted text-muted-foreground">
             <RefreshCw size={13} aria-hidden="true" className={loading ? "animate-spin" : ""} />
           </button>
         </div>

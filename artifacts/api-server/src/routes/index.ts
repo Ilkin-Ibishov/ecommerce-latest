@@ -24,6 +24,7 @@ import brandsPublicRouter from "./brands-public";
 import inventoryRouter from "./inventory";
 import storeByHostRouter from "./store-by-host";
 import publicSignupRouter from "./public-signup";
+import seoRouter from "./seo";
 
 const router: IRouter = Router();
 
@@ -50,6 +51,7 @@ router.use(storeMetricsRouter);
 router.use(sizeGuidesRouter);
 router.use(platformRouter);
 router.use(storeByHostRouter);
+router.use(seoRouter);
 router.use(publicSignupRouter);
 
 // Dev/test routes — only active outside production

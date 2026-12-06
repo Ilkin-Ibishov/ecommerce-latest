@@ -770,6 +770,7 @@ const ru: MessageSchema = {
         colorPalette: "Цветовая палитра",
         invalidHexColor: "Введите корректный 6-значный hex цвет",
         lowTextContrast: "Контраст между цветом текста и фоном должен быть не менее 4.5:1 (сейчас {ratio}:1)",
+        storeNameFallbackHint: "Если название на RU или EN пустое, в этом языке показывается азербайджанское название.",
         tabDelivery: "Доставка",
         deliverySettings: "Настройки доставки",
         deliveryFeeLabel: "Стоимость доставки (AZN)",
