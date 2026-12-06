@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 
 const router = Router();
@@ -7,7 +7,7 @@ const router = Router();
 router.get("/wishlist", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data } = await admin
     .from("wishlists")
     .select("id, product_id, created_at, products(id, slug, price, product_images(*), product_translations(*))")
@@ -23,7 +23,7 @@ router.post("/wishlist", requireUser, async (req, res) => {
   const { product_id } = req.body;
   if (!product_id) return res.status(400).json({ error: "product_id required" });
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data, error } = await admin
     .from("wishlists")
     .upsert({ user_id: user.id, product_id }, { onConflict: "user_id,product_id", ignoreDuplicates: true })
@@ -37,7 +37,7 @@ router.post("/wishlist", requireUser, async (req, res) => {
 router.delete("/wishlist/:productId", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const productId = Array.isArray(req.params.productId) ? req.params.productId[0] : req.params.productId;
   await admin
     .from("wishlists")

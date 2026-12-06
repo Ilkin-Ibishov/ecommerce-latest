@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbHandle } from "./store-db";
 import type { Database } from "@workspace/supabase-types";
 
 /**
@@ -35,7 +35,7 @@ import type { Database } from "@workspace/supabase-types";
  * Mirrors the inline call in routes/orders.ts exactly.
  */
 export async function decrementStockSafe(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   productId: string,
   qty: number,
 ): Promise<{ error: unknown }> {
@@ -53,7 +53,7 @@ export async function decrementStockSafe(
  * Locks variants in ascending variant_id order and validates available stock against active reservations.
  */
 export async function decrementOrderStock(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   orderId: string,
   lines: { variant_id: string; quantity: number }[],
   actorId?: string,
@@ -71,7 +71,7 @@ export async function decrementOrderStock(
  * Mirrors the inline call in routes/admin.ts exactly.
  */
 export async function incrementStock(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   productId: string,
   qty: number,
   referenceId?: string,
@@ -91,7 +91,7 @@ export async function incrementStock(
  * Acquires a row lock (FOR UPDATE), computes the delta, and records the movement within one transaction.
  */
 export async function setProductStockSafe(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   productId: string,
   targetStock: number,
   actorId?: string,
@@ -123,7 +123,7 @@ export async function setProductStockSafe(
  * parameter.
  */
 export async function searchProducts(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   term: string,
   locale: string,
 ): Promise<{ data: unknown; error: unknown }> {
@@ -139,7 +139,7 @@ export async function searchProducts(
  * Applies final payment and creates counter_sale movement within a single database transaction.
  */
 export async function fulfilReservation(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   reservationId: string,
   actorId: string,
   finalPayment: number = 0,
@@ -173,7 +173,7 @@ interface RpcCaller {
 }
 
 function callRpc(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   fn: string,
   params: Record<string, unknown>,
 ): Promise<{ data: unknown; error: RpcErrorLike | null }> {
@@ -185,7 +185,7 @@ function callRpc(
  * idempotently restock tracked variants on `cancelled` / `refused_at_delivery`.
  */
 export async function setOrderStatus(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   orderId: string,
   status: string,
   actorId: string,
@@ -235,7 +235,7 @@ export interface CreateReservationRpcParams {
  * Atomically lock the variant row, verify available stock, and insert a reservation.
  */
 export async function createReservation(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   params: CreateReservationRpcParams,
 ): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
   const { data, error } = await callRpc(c, "create_reservation", {
@@ -260,7 +260,7 @@ export async function createReservation(
  * Atomically lock the reservation row and increment paid_amount.
  */
 export async function recordReservationPayment(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   reservationId: string,
   amount: number,
   actorId: string,
@@ -280,7 +280,7 @@ export async function recordReservationPayment(
  * Atomically lock the reservation row and update agreed_price.
  */
 export async function updateReservationPrice(
-  c: SupabaseClient<Database>,
+  c: DbHandle,
   reservationId: string,
   agreedPrice: number,
   actorId: string,

@@ -68,6 +68,15 @@ copies those four function bodies plus one guard line); (c) stock and margin rep
 swaps the DEFAULT for `current_store_id()`, which also makes a store-less write fail instead of landing in the first store.
 Cross-store parents are already refused by the T1 composite foreign keys.
 
+## 9. Views and storage (PR 5)
+`private.public_variant_availability()` was SECURITY DEFINER and returned every store's variants to anon; it now filters to the
+caller's store (service_role with no store still sees all, until the API moves to `store_api`). `product_variant_availability`
+becomes security_invoker. Storage: RESTRICTIVE insert, update and delete policies on `storage.objects` for the two public buckets
+require the first path segment to equal `current_store_id()`. Decision: existing objects are **not** moved. Supabase storage keys
+are tied to `name`, so renaming rows in SQL would orphan files; moving needs the storage API plus rewriting stored URLs, which is a
+separate one-off task. New stores write only under their own uuid, so they cannot collide with the legacy files. The API (service
+role) must add the `<store_id>/` prefix itself: API thread.
+
 ## Blocked / Assumptions / Not verified
 - Blocked: none.
 - Assumptions: `users.role = 'admin'` is the only admin level the policies need (matches `is_admin()`); the API mints

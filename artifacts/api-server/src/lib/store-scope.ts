@@ -71,4 +71,4 @@ export function storeIdOf(req: { store?: { id: string } }): string {
 }
 
 /** Views with no store_id column. storeDb allows select only; callers filter by ids read from store-scoped rows. */
-export const ID_KEYED_VIEW_NAMES: readonly string[] = ["product_variant_public_availability"];
+export const ID_KEYED_VIEW_NAMES: readonly string[] = ["product_variant_public_availability", "product_variant_availability"];

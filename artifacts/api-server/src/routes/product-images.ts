@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbHandle } from "../lib/store-db";
 import type { Database } from "@workspace/supabase-types";
 import { getAdminSupabase } from "../lib/supabase";
 import { requireAdmin } from "../middlewares/requireAdmin";
@@ -61,7 +61,7 @@ function paramStr(value: string | string[]): string {
 /**
  * Verify that a product exists. Returns true if found, false otherwise.
  */
-async function productExists(admin: SupabaseClient<Database>, productId: string): Promise<boolean> {
+async function productExists(admin: DbHandle, productId: string): Promise<boolean> {
   const { data } = await admin
     .from("products")
     .select("id")
@@ -73,7 +73,7 @@ async function productExists(admin: SupabaseClient<Database>, productId: string)
 /**
  * Get the current image count for a product.
  */
-async function getImageCount(admin: SupabaseClient<Database>, productId: string): Promise<number> {
+async function getImageCount(admin: DbHandle, productId: string): Promise<number> {
   const { count } = await admin
     .from("product_images")
     .select("id", { count: "exact", head: true })
@@ -84,7 +84,7 @@ async function getImageCount(admin: SupabaseClient<Database>, productId: string)
 /**
  * Get the next sort_order value for a product.
  */
-async function getNextSortOrder(admin: SupabaseClient<Database>, productId: string): Promise<number> {
+async function getNextSortOrder(admin: DbHandle, productId: string): Promise<number> {
   const { data } = await admin
     .from("product_images")
     .select("sort_order")
