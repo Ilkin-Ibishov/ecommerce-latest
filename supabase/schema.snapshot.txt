@@ -433,6 +433,11 @@ column | store_settings.key | text not null
 column | store_settings.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | store_settings.updated_at | timestamp with time zone default now()
 column | store_settings.value | text not null
+column | store_signups.created_at | timestamp with time zone not null default now()
+column | store_signups.id | uuid not null default gen_random_uuid()
+column | store_signups.owner_name | text not null
+column | store_signups.phone | text not null
+column | store_signups.store_id | uuid not null
 column | stores.created_at | timestamp with time zone not null default now()
 column | stores.id | uuid not null default gen_random_uuid()
 column | stores.slug | text not null
@@ -739,6 +744,8 @@ constraint | store_domains.store_domains_pkey | PRIMARY KEY (id)
 constraint | store_domains.store_domains_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | store_settings.store_settings_pkey | PRIMARY KEY (store_id, key)
 constraint | store_settings.store_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | store_signups.store_signups_pkey | PRIMARY KEY (id)
+constraint | store_signups.store_signups_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | stores.stores_pkey | PRIMARY KEY (id)
 constraint | stores.stores_slug_key | UNIQUE (slug)
 constraint | stores.stores_status_check | CHECK ((status = ANY (ARRAY['provisioning'::text, 'active'::text, 'suspended'::text, 'archived'::text])))
@@ -3845,6 +3852,7 @@ grant relation | stocktakes | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFE
 grant relation | store_counters | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_domains | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_settings | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | store_signups | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | stores | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | suppliers | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | users | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -3990,6 +3998,9 @@ index | store_counters.store_counters_pkey | CREATE UNIQUE INDEX store_counters_
 index | store_domains.idx_store_domains_hostname_lower | CREATE UNIQUE INDEX idx_store_domains_hostname_lower ON public.store_domains USING btree (lower(hostname))
 index | store_domains.store_domains_pkey | CREATE UNIQUE INDEX store_domains_pkey ON public.store_domains USING btree (id)
 index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (store_id, key)
+index | store_signups.idx_store_signups_phone | CREATE UNIQUE INDEX idx_store_signups_phone ON public.store_signups USING btree (phone)
+index | store_signups.idx_store_signups_store_id | CREATE INDEX idx_store_signups_store_id ON public.store_signups USING btree (store_id)
+index | store_signups.store_signups_pkey | CREATE UNIQUE INDEX store_signups_pkey ON public.store_signups USING btree (id)
 index | stores.stores_pkey | CREATE UNIQUE INDEX stores_pkey ON public.stores USING btree (id)
 index | stores.stores_slug_key | CREATE UNIQUE INDEX stores_slug_key ON public.stores USING btree (slug)
 index | suppliers.suppliers_pkey | CREATE UNIQUE INDEX suppliers_pkey ON public.suppliers USING btree (id)
@@ -4188,6 +4199,7 @@ policy | public.store_settings.Admin write store_settings | PERMISSIVE | ALL | p
    FROM public.users
   WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text))))
 policy | public.store_settings.Public read store_settings | PERMISSIVE | SELECT | public | using true
+policy | public.store_signups.StoreSignups: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.stores.Stores: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.suppliers.Suppliers: admin write | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.suppliers.Suppliers: staff insert | PERMISSIVE | INSERT | authenticated | check (EXISTS ( SELECT 1
@@ -4287,6 +4299,7 @@ table | stocktakes | rls=true forced=false replica=d
 table | store_counters | rls=true forced=false replica=d
 table | store_domains | rls=true forced=false replica=d
 table | store_settings | rls=true forced=false replica=d
+table | store_signups | rls=true forced=false replica=d
 table | stores | rls=true forced=false replica=d
 table | suppliers | rls=true forced=false replica=d
 table | users | rls=true forced=false replica=d
