@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
 import { UpdateProfileSchema } from "./schemas";
@@ -14,7 +14,7 @@ const router = Router();
 router.get("/profile", requireUser, async (req, res): Promise<void> => {
   const userId = req.authUser!.id;
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data: profile, error } = await admin
     .from("users")
     .select("full_name, phone, default_address")
@@ -42,7 +42,7 @@ router.patch(
     if (body.full_name !== undefined) updates.full_name = body.full_name ?? null;
     if (body.default_address !== undefined) updates.default_address = body.default_address ?? null;
 
-    const admin = getAdminSupabase(); // service role bypasses RLS + trigger
+    const admin = storeDb(req); // service role bypasses RLS + trigger
     const { data: profile, error } = await admin
       .from("users")
       .update(updates)

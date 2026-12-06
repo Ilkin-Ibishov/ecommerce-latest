@@ -99,6 +99,7 @@ column | stores.owner_email | text not null
 column | stores.owner_name | text
 column | stores.per_store_credential_hash | text not null
 column | stores.platform_status | text not null default 'onboarding'::text
+column | stores.shared_store_id | uuid
 column | stores.status_before_suspend | text
 column | stores.subscription_status | text not null default 'trialing'::text
 column | stores.suspended_at | timestamp with time zone
@@ -218,6 +219,7 @@ index | store_metrics_cache.store_metrics_cache_pkey | CREATE UNIQUE INDEX store
 index | store_offboarding.store_offboarding_pkey | CREATE UNIQUE INDEX store_offboarding_pkey ON public.store_offboarding USING btree (store_id)
 index | stores.stores_name_norm_uniq | CREATE UNIQUE INDEX stores_name_norm_uniq ON public.stores USING btree (name_normalized)
 index | stores.stores_pkey | CREATE UNIQUE INDEX stores_pkey ON public.stores USING btree (id)
+index | stores.stores_shared_store_id_uniq | CREATE UNIQUE INDEX stores_shared_store_id_uniq ON public.stores USING btree (shared_store_id)
 index | subscription_plans.plans_name_norm_uniq | CREATE UNIQUE INDEX plans_name_norm_uniq ON public.subscription_plans USING btree (name_normalized)
 index | subscription_plans.subscription_plans_pkey | CREATE UNIQUE INDEX subscription_plans_pkey ON public.subscription_plans USING btree (id)
 publication | supabase_realtime | postgres alltables=false insert=true update=true delete=true truncate=true viaroot=false

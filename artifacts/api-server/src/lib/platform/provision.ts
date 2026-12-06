@@ -3,7 +3,7 @@
  * Design note multi-tenancy-t4-t5 §3. Each step reports whether it is already done from real state,
  * so a failed or repeated run resumes safely and needs no progress table.
  */
-export const PROVISION_STEPS = ["seed", "domain", "owner", "smoke", "activate"] as const;
+export const PROVISION_STEPS = ["seed", "domain", "owner", "register", "smoke", "activate"] as const;
 export type ProvisionStep = (typeof PROVISION_STEPS)[number];
 
 /** Steps that are safe before the T2/T3 isolation gates pass: they create no login and open no store. */

@@ -71,6 +71,7 @@ select results_eq(
 select columns_are('public', 'product_variant_public_availability', ARRAY['variant_id', 'product_id', 'available_quantity'],
   'C4: product_variant_public_availability has exactly variant_id, product_id, available_quantity');
 set local role anon;
+set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
 select is((select available_quantity from public.product_variant_public_availability where variant_id = '00000000-0000-4000-8000-000000000002'),
   4::numeric(12,3), 'C4: anon reads C2 available_quantity = 4');
 reset role;

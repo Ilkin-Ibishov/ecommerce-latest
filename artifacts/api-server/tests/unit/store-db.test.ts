@@ -62,6 +62,14 @@ describe("createStoreDb", () => {
     expect(() => db.from("store_domains")).toThrow(StoreScopeError);
   });
 
+  it("allows select-only on id-keyed views and never adds a store filter there", () => {
+    const { client, calls } = fakeClient();
+    const db = createStoreDb(client, A);
+    db.from("product_variant_public_availability").select("product_id");
+    expect(calls).toEqual([["select", "product_id"]]);
+    expect((db.from("product_variant_public_availability") as unknown as Record<string, unknown>).insert).toBeUndefined();
+  });
+
   it("needs a store id", () => {
     expect(() => createStoreDb(fakeClient().client, "")).toThrow(StoreScopeError);
   });

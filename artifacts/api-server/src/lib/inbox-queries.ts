@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DbHandle } from "./store-db";
 import type { Database } from "@workspace/supabase-types";
 import { itemsForRole, markUnread, type NeedsYouKey, type RawInboxEvent } from "./inbox";
 
@@ -21,7 +21,7 @@ function check(error: { message: string } | null): void {
 }
 
 export async function fetchNeedsYouCounts(
-  admin: SupabaseClient<Database>,
+  admin: DbHandle,
   role: string | null | undefined
 ): Promise<Record<NeedsYouKey, number>> {
   const allowed = new Set(itemsForRole(role));
@@ -98,7 +98,7 @@ export async function fetchNeedsYouCounts(
 }
 
 export async function fetchAdminEvents(
-  admin: SupabaseClient<Database>,
+  admin: DbHandle,
   userId: string
 ): Promise<{ events: RawInboxEvent[]; seenAt: string | null }> {
   const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
