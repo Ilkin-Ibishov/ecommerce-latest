@@ -1,6 +1,6 @@
 # STK-022: Stocktake numbers are the last six digits of a millisecond timestamp and can collide with the unique constraint
 
-Status: open
+Status: fixed
 Severity: low
 Type: defect
 Area: Stocktakes (API)
@@ -28,3 +28,6 @@ default, and drop the client-side construction.
 ## Acceptance
 - Creating stocktakes never fails on `stocktakes_stocktake_number_key`.
 - Stocktake numbers increase with creation time.
+
+## Resolution
+Closed 2026-12-06 in Round C. Added `stocktake_number_seq` (`20261207000300_stocktake_number_sequence.sql`, `START WITH 1000001`) setting monotonic default `'ST-' || nextval(...)` on `stocktakes.stocktake_number`, and removed client-side `Date.now().toString().slice(-6)` generation from `POST /admin/stocktakes` (`stocktakes.ts`). Verified in `supabase/tests/stocktake_number_sequence.test.sql` and `artifacts/store/src/__tests__/stk-012-017-018-022.test.ts`.

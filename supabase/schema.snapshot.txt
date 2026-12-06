@@ -414,7 +414,7 @@ column | stocktakes.posted_at | timestamp with time zone
 column | stocktakes.posted_by | uuid
 column | stocktakes.posting_date | timestamp with time zone
 column | stocktakes.status | text not null default 'draft'::text
-column | stocktakes.stocktake_number | text not null
+column | stocktakes.stocktake_number | text not null default ('ST-'::text || (nextval('public.stocktake_number_seq'::regclass))::text)
 column | stocktakes.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
 column | stocktakes.title | text not null
 column | stocktakes.transaction_id | uuid
@@ -778,6 +778,456 @@ enum | order_status | pending, phone_verified, courier_assigned, shipped, delive
 enum | stock_movement_reason | goods_receipt, online_sale, counter_sale, customer_return, return_to_supplier, damage_write_off, stocktake_correction, manual_adjustment, opening_balance, assembly_consume, assembly_produce
 extension | pg_trgm | public
 extension | unaccent | public
+function | admin_duplicate_product(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.admin_duplicate_product(p_product_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_src public.products%ROWTYPE;
+  v_new_id uuid;
+  v_slug_suffix text;
+  v_sku_suffix text;
+  v_dup_sku text;
+  v_var record;
+  v_new_var_id uuid;
+  v_var_sku text;
+  v_var_count integer := 0;
+  v_ot record;
+  v_new_ot_id uuid;
+  v_ov record;
+  v_new_ov_id uuid;
+  v_opt_val_map jsonb := '{}'::jsonb;
+BEGIN
+  SELECT * INTO v_src
+  FROM public.products
+  WHERE id = p_product_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Product not found' USING ERRCODE = 'ST016';
+  END IF;
+
+  v_slug_suffix := to_char(clock_timestamp() AT TIME ZONE 'UTC', 'YYYYMMDDHH24MISSMS')
+    || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 6);
+  v_sku_suffix := '-COPY-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+  v_dup_sku := CASE
+    WHEN v_src.sku IS NOT NULL AND v_src.sku <> '' THEN v_src.sku || v_sku_suffix
+    ELSE NULL
+  END;
+
+  INSERT INTO public.products (
+    store_id, sku, slug, price, stock, is_featured, is_on_sale, is_deal_of_day, sort_order, brand, original_price
+  ) VALUES (
+    v_src.store_id,
+    v_dup_sku,
+    v_src.slug || '-copy-' || v_slug_suffix,
+    v_src.price,
+    0,
+    false,
+    v_src.is_on_sale,
+    false,
+    v_src.sort_order,
+    v_src.brand,
+    v_src.original_price
+  )
+  RETURNING id INTO v_new_id;
+
+  FOR v_ot IN
+    SELECT * FROM public.product_option_types
+    WHERE product_id = p_product_id
+    ORDER BY sort_order ASC, name ASC
+  LOOP
+    INSERT INTO public.product_option_types (product_id, store_id, name, sort_order)
+    VALUES (v_new_id, v_src.store_id, v_ot.name, v_ot.sort_order)
+    RETURNING id INTO v_new_ot_id;
+
+    FOR v_ov IN
+      SELECT * FROM public.product_option_values
+      WHERE option_type_id = v_ot.id
+      ORDER BY sort_order ASC, value ASC
+    LOOP
+      INSERT INTO public.product_option_values (option_type_id, store_id, value, sort_order)
+      VALUES (v_new_ot_id, v_src.store_id, v_ov.value, v_ov.sort_order)
+      RETURNING id INTO v_new_ov_id;
+
+      v_opt_val_map := jsonb_set(v_opt_val_map, ARRAY[v_ov.id::text], to_jsonb(v_new_ov_id::text));
+    END LOOP;
+  END LOOP;
+
+  FOR v_var IN
+    SELECT pv.*, COALESCE(vc.cost_price, 0) AS cost_price
+    FROM public.product_variants pv
+    LEFT JOIN public.variant_costs vc ON vc.variant_id = pv.id
+    WHERE pv.product_id = p_product_id
+    ORDER BY pv.sort_order ASC, pv.created_at ASC, pv.id ASC
+  LOOP
+    v_var_count := v_var_count + 1;
+    v_var_sku := CASE
+      WHEN v_var.sku IS NULL OR v_var.sku = '' THEN NULL
+      WHEN v_var.sku = v_src.sku THEN v_dup_sku
+      ELSE v_var.sku || '-COPY-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6))
+    END;
+
+    INSERT INTO public.product_variants (
+      product_id, store_id, sku, barcode, price, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order
+    ) VALUES (
+      v_new_id,
+      v_src.store_id,
+      v_var_sku,
+      NULL,
+      v_var.price,
+      v_var.unit_of_measure,
+      v_var.track_stock,
+      v_var.low_stock_threshold,
+      v_var.is_default,
+      v_var.sort_order
+    )
+    RETURNING id INTO v_new_var_id;
+
+    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
+    VALUES (v_new_var_id, v_src.store_id, v_var.cost_price);
+
+    INSERT INTO public.variant_option_values (variant_id, store_id, option_value_id)
+    SELECT v_new_var_id, v_src.store_id, (v_opt_val_map->>(vov.option_value_id::text))::uuid
+    FROM public.variant_option_values vov
+    WHERE vov.variant_id = v_var.id
+      AND v_opt_val_map ? (vov.option_value_id::text);
+  END LOOP;
+
+  IF v_var_count = 0 THEN
+    INSERT INTO public.product_variants (
+      product_id, store_id, sku, barcode, price, unit_of_measure, track_stock, is_default, sort_order
+    ) VALUES (
+      v_new_id, v_src.store_id, v_dup_sku, NULL, v_src.price, 'pcs', true, true, 0
+    )
+    RETURNING id INTO v_new_var_id;
+
+    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
+    VALUES (v_new_var_id, v_src.store_id, 0);
+  END IF;
+
+  INSERT INTO public.product_translations (product_id, store_id, lang_code, title, description)
+  SELECT
+    v_new_id,
+    v_src.store_id,
+    pt.lang_code,
+    pt.title || CASE pt.lang_code
+      WHEN 'az' THEN ' (nüsxə)'
+      WHEN 'ru' THEN ' (копия)'
+      ELSE ' (copy)'
+    END,
+    pt.description
+  FROM public.product_translations pt
+  WHERE pt.product_id = p_product_id;
+
+  INSERT INTO public.product_images (product_id, store_id, url, alt_text, sort_order, source)
+  SELECT v_new_id, v_src.store_id, pi.url, pi.alt_text, pi.sort_order, pi.source
+  FROM public.product_images pi
+  WHERE pi.product_id = p_product_id
+  ORDER BY pi.sort_order ASC, pi.id ASC;
+
+  INSERT INTO public.product_categories (product_id, store_id, category_id)
+  SELECT v_new_id, v_src.store_id, pc.category_id
+  FROM public.product_categories pc
+  WHERE pc.product_id = p_product_id;
+
+  INSERT INTO public.product_specs (product_id, store_id, spec_key, spec_value, sort_order)
+  SELECT v_new_id, v_src.store_id, ps.spec_key, ps.spec_value, ps.sort_order
+  FROM public.product_specs ps
+  WHERE ps.product_id = p_product_id
+  ORDER BY ps.sort_order ASC, ps.id ASC;
+
+  RETURN v_new_id;
+END;
+$function$
+
+function | admin_reorder_brands(p_ids uuid[]) | CREATE OR REPLACE FUNCTION public.admin_reorder_brands(p_ids uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_expected_count integer;
+  v_matched_count integer;
+BEGIN
+  IF p_ids IS NULL OR array_length(p_ids, 1) IS NULL THEN
+    RAISE EXCEPTION 'Brand ID list must not be empty' USING ERRCODE = 'ST018';
+  END IF;
+
+  IF (SELECT count(DISTINCT u) FROM unnest(p_ids) AS u) <> array_length(p_ids, 1) THEN
+    RAISE EXCEPTION 'Duplicate brand IDs are not allowed' USING ERRCODE = 'ST018';
+  END IF;
+
+  PERFORM 1 FROM public.brand_entries ORDER BY id FOR UPDATE;
+
+  SELECT count(*) INTO v_expected_count FROM public.brand_entries;
+  SELECT count(*) INTO v_matched_count
+  FROM public.brand_entries be
+  WHERE be.id = ANY(p_ids);
+
+  IF v_matched_count <> array_length(p_ids, 1) OR v_expected_count <> array_length(p_ids, 1) THEN
+    RAISE EXCEPTION 'Brand IDs must match all existing brands' USING ERRCODE = 'ST018';
+  END IF;
+
+  UPDATE public.brand_entries AS be
+  SET sort_order = ord.pos - 1,
+      updated_at = now()
+  FROM unnest(p_ids) WITH ORDINALITY AS ord(id, pos)
+  WHERE be.id = ord.id;
+END;
+$function$
+
+function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | CREATE OR REPLACE FUNCTION public.admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_store_id uuid;
+BEGIN
+  IF p_bundle_id IS NULL THEN
+    INSERT INTO public.bundles (name, bundle_price, is_active, created_by)
+    VALUES (p_name, p_bundle_price, COALESCE(p_is_active, true), p_actor_id)
+    RETURNING id, store_id INTO v_id, v_store_id;
+  ELSE
+    UPDATE public.bundles
+    SET name = p_name,
+        bundle_price = p_bundle_price,
+        is_active = COALESCE(p_is_active, true),
+        updated_at = now()
+    WHERE id = p_bundle_id
+    RETURNING id, store_id INTO v_id, v_store_id;
+
+    IF v_id IS NULL THEN
+      RAISE EXCEPTION 'Bundle not found' USING ERRCODE = 'ST016';
+    END IF;
+
+    DELETE FROM public.bundle_lines WHERE bundle_id = v_id;
+  END IF;
+
+  INSERT INTO public.bundle_lines (bundle_id, store_id, variant_id, quantity)
+  SELECT v_id, v_store_id, (line->>'variant_id')::uuid, (line->>'quantity')::integer
+  FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) AS line;
+
+  RETURN v_id;
+END;
+$function$
+
+function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb) | CREATE OR REPLACE FUNCTION public.admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_store_id uuid;
+BEGIN
+  IF p_category_id IS NOT NULL AND p_parent_id = p_category_id THEN
+    RAISE EXCEPTION 'Category cannot be its own parent' USING ERRCODE = 'ST018';
+  END IF;
+
+  IF p_category_id IS NULL THEN
+    INSERT INTO public.categories (slug, icon_url, parent_id)
+    VALUES (p_slug, p_icon_url, p_parent_id)
+    RETURNING id, store_id INTO v_id, v_store_id;
+  ELSE
+    UPDATE public.categories
+    SET slug = p_slug,
+        icon_url = p_icon_url,
+        parent_id = p_parent_id
+    WHERE id = p_category_id
+    RETURNING id, store_id INTO v_id, v_store_id;
+
+    IF v_id IS NULL THEN
+      RAISE EXCEPTION 'Category not found' USING ERRCODE = 'ST016';
+    END IF;
+
+    DELETE FROM public.category_translations WHERE category_id = v_id;
+  END IF;
+
+  INSERT INTO public.category_translations (category_id, store_id, lang_code, title)
+  SELECT v_id, v_store_id, tr->>'lang_code', tr->>'title'
+  FROM jsonb_array_elements(COALESCE(p_translations, '[]'::jsonb)) AS tr;
+
+  RETURN v_id;
+END;
+$function$
+
+function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | CREATE OR REPLACE FUNCTION public.admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_store_id uuid;
+  v_default_var_id uuid;
+  v_sku text;
+  v_slug text;
+  v_price numeric;
+  v_is_featured boolean;
+  v_is_on_sale boolean;
+  v_is_deal_of_day boolean;
+  v_sort_order integer;
+  v_brand text;
+  v_original_price numeric;
+  v_cost_price numeric;
+  v_opening_qty numeric;
+BEGIN
+  v_sku := CASE WHEN jsonb_typeof(p_payload->'sku') = 'string' THEN p_payload->>'sku' ELSE NULL END;
+  v_slug := p_payload->>'slug';
+  v_price := (p_payload->>'price')::numeric;
+  v_is_featured := COALESCE(CASE WHEN jsonb_typeof(p_payload->'is_featured') = 'boolean' THEN (p_payload->>'is_featured')::boolean END, false);
+  v_is_on_sale := COALESCE(CASE WHEN jsonb_typeof(p_payload->'is_on_sale') = 'boolean' THEN (p_payload->>'is_on_sale')::boolean END, false);
+  v_is_deal_of_day := COALESCE(CASE WHEN jsonb_typeof(p_payload->'is_deal_of_day') = 'boolean' THEN (p_payload->>'is_deal_of_day')::boolean END, false);
+  v_sort_order := COALESCE(CASE WHEN jsonb_typeof(p_payload->'sort_order') = 'number' THEN (p_payload->>'sort_order')::integer END, 0);
+  v_brand := CASE WHEN jsonb_typeof(p_payload->'brand') = 'string' THEN p_payload->>'brand' ELSE NULL END;
+  v_original_price := CASE WHEN jsonb_typeof(p_payload->'original_price') = 'number' THEN (p_payload->>'original_price')::numeric ELSE NULL END;
+  v_cost_price := CASE
+    WHEN jsonb_typeof(p_payload->'cost_price') = 'number' AND (p_payload->>'cost_price')::numeric >= 0
+      THEN (p_payload->>'cost_price')::numeric
+    ELSE 0
+  END;
+
+  IF p_product_id IS NULL THEN
+    INSERT INTO public.products (
+      sku, slug, price, stock, is_featured, is_on_sale, is_deal_of_day, sort_order, brand, original_price
+    ) VALUES (
+      v_sku, v_slug, v_price, 0, v_is_featured, v_is_on_sale, v_is_deal_of_day, v_sort_order, v_brand, v_original_price
+    )
+    RETURNING id, store_id INTO v_id, v_store_id;
+
+    INSERT INTO public.product_variants (
+      product_id, store_id, sku, price, unit_of_measure, track_stock, low_stock_threshold, is_default, sort_order
+    ) VALUES (
+      v_id,
+      v_store_id,
+      v_sku,
+      v_price,
+      COALESCE(NULLIF(p_payload->>'unit_of_measure', ''), 'pcs'),
+      COALESCE(CASE WHEN jsonb_typeof(p_payload->'track_stock') = 'boolean' THEN (p_payload->>'track_stock')::boolean END, true),
+      CASE
+        WHEN jsonb_typeof(p_payload->'low_stock_threshold') = 'number' AND (p_payload->>'low_stock_threshold')::numeric >= 0
+          THEN (p_payload->>'low_stock_threshold')::numeric
+        ELSE NULL
+      END,
+      true,
+      0
+    )
+    RETURNING id INTO v_default_var_id;
+
+    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
+    VALUES (v_default_var_id, v_store_id, v_cost_price);
+  ELSE
+    UPDATE public.products
+    SET sku = v_sku,
+        slug = v_slug,
+        price = v_price,
+        is_featured = v_is_featured,
+        is_on_sale = v_is_on_sale,
+        is_deal_of_day = v_is_deal_of_day,
+        sort_order = v_sort_order,
+        brand = v_brand,
+        original_price = v_original_price
+    WHERE id = p_product_id
+    RETURNING id, store_id INTO v_id, v_store_id;
+
+    IF v_id IS NULL THEN
+      RAISE EXCEPTION 'Product not found' USING ERRCODE = 'ST016';
+    END IF;
+
+    SELECT pv.id INTO v_default_var_id
+    FROM public.product_variants pv
+    WHERE pv.product_id = v_id AND pv.is_default = true;
+
+    IF v_default_var_id IS NOT NULL THEN
+      IF (p_payload ? 'price') OR (p_payload ? 'sku') THEN
+        UPDATE public.product_variants
+        SET price = CASE WHEN p_payload ? 'price' THEN v_price ELSE price END,
+            sku = CASE WHEN p_payload ? 'sku' THEN v_sku ELSE sku END,
+            updated_at = now()
+        WHERE id = v_default_var_id;
+      END IF;
+
+      IF jsonb_typeof(p_payload->'cost_price') = 'number' THEN
+        INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
+        VALUES (v_default_var_id, v_store_id, v_cost_price)
+        ON CONFLICT (variant_id) DO UPDATE
+        SET cost_price = EXCLUDED.cost_price, updated_at = now();
+      ELSE
+        INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
+        VALUES (v_default_var_id, v_store_id, 0)
+        ON CONFLICT (variant_id) DO NOTHING;
+      END IF;
+    END IF;
+
+    IF p_payload ? 'translations' THEN
+      DELETE FROM public.product_translations WHERE product_id = v_id;
+    END IF;
+    IF p_payload ? 'images' THEN
+      DELETE FROM public.product_images WHERE product_id = v_id;
+    END IF;
+    IF p_payload ? 'category_ids' THEN
+      DELETE FROM public.product_categories WHERE product_id = v_id;
+    END IF;
+    IF p_payload ? 'specs' THEN
+      DELETE FROM public.product_specs WHERE product_id = v_id;
+    END IF;
+  END IF;
+
+  IF (p_product_id IS NULL OR (p_payload ? 'translations')) AND jsonb_typeof(p_payload->'translations') = 'array' THEN
+    INSERT INTO public.product_translations (product_id, store_id, lang_code, title, description)
+    SELECT v_id, v_store_id, tr->>'lang_code', COALESCE(tr->>'title', ''), tr->>'description'
+    FROM jsonb_array_elements(p_payload->'translations') AS tr;
+  END IF;
+
+  IF (p_product_id IS NULL OR (p_payload ? 'images')) AND jsonb_typeof(p_payload->'images') = 'array' THEN
+    INSERT INTO public.product_images (product_id, store_id, url, alt_text, sort_order)
+    SELECT v_id, v_store_id, img.val->>'url', img.val->>'alt_text', (img.ord - 1)::integer
+    FROM jsonb_array_elements(p_payload->'images') WITH ORDINALITY AS img(val, ord);
+  END IF;
+
+  IF (p_product_id IS NULL OR (p_payload ? 'category_ids')) AND jsonb_typeof(p_payload->'category_ids') = 'array' THEN
+    INSERT INTO public.product_categories (product_id, store_id, category_id)
+    SELECT v_id, v_store_id, cid::uuid
+    FROM jsonb_array_elements_text(p_payload->'category_ids') AS cid;
+  END IF;
+
+  IF (p_product_id IS NULL OR (p_payload ? 'specs')) AND jsonb_typeof(p_payload->'specs') = 'array' THEN
+    INSERT INTO public.product_specs (product_id, store_id, spec_key, spec_value, sort_order)
+    SELECT v_id, v_store_id, sp->>'spec_key', sp->>'spec_value', COALESCE((sp->>'sort_order')::integer, 0)
+    FROM jsonb_array_elements(p_payload->'specs') AS sp;
+  END IF;
+
+  v_opening_qty := COALESCE(
+    CASE WHEN jsonb_typeof(p_payload->'initial_quantity') = 'number' THEN (p_payload->>'initial_quantity')::numeric END,
+    CASE WHEN jsonb_typeof(p_payload->'stock') = 'number' THEN (p_payload->>'stock')::numeric END,
+    0
+  );
+  IF p_product_id IS NULL AND v_opening_qty > 0 THEN
+    INSERT INTO public.stock_movements (
+      store_id, variant_id, quantity_delta, reason, reference_type, actor_id, note
+    ) VALUES (
+      v_store_id,
+      v_default_var_id,
+      v_opening_qty,
+      'opening_balance'::public.stock_movement_reason,
+      'manual',
+      p_actor_id,
+      'Initial product creation opening balance'
+    );
+  END IF;
+
+  RETURN v_id;
+END;
+$function$
+
 function | chk_counter_sale_payments_sum() | CREATE OR REPLACE FUNCTION public.chk_counter_sale_payments_sum()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -831,6 +1281,62 @@ BEGIN
   END IF;
 
   RETURN NULL;
+END;
+$function$
+
+function | consume_otp_attempt(p_phone text, p_code_hash text) | CREATE OR REPLACE FUNCTION public.consume_otp_attempt(p_phone text, p_code_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_row public.otp_requests%ROWTYPE;
+BEGIN
+  IF p_phone IS NULL OR btrim(p_phone) = '' OR p_code_hash IS NULL OR btrim(p_code_hash) = '' THEN
+    RETURN jsonb_build_object('valid', false, 'reason', 'not_found_or_expired');
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('otp:' || p_phone));
+
+  SELECT *
+  INTO v_row
+  FROM public.otp_requests AS r
+  WHERE r.phone = p_phone
+    AND r.expires_at > now()
+  ORDER BY r.created_at DESC, r.id DESC
+  LIMIT 1
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('valid', false, 'reason', 'not_found_or_expired');
+  END IF;
+
+  IF v_row.attempts >= 5 THEN
+    UPDATE public.otp_requests AS r
+    SET code_hash = ''
+    WHERE r.id = v_row.id
+      AND r.code_hash <> '';
+    RETURN jsonb_build_object('valid', false, 'reason', 'max_attempts');
+  END IF;
+
+  UPDATE public.otp_requests AS r
+  SET attempts = r.attempts + 1
+  WHERE r.id = v_row.id;
+
+  IF v_row.code_hash <> '' AND v_row.code_hash = p_code_hash THEN
+    DELETE FROM public.otp_requests AS r
+    WHERE r.id = v_row.id;
+    RETURN jsonb_build_object('valid', true);
+  END IF;
+
+  IF v_row.attempts + 1 >= 5 THEN
+    UPDATE public.otp_requests AS r
+    SET code_hash = ''
+    WHERE r.id = v_row.id;
+  END IF;
+
+  RETURN jsonb_build_object('valid', false, 'reason', 'invalid_code');
 END;
 $function$
 
@@ -1087,6 +1593,20 @@ function | find_auth_user_by_phone(p_phone text) | CREATE OR REPLACE FUNCTION pu
  SET search_path TO ''
 AS $function$
   SELECT id FROM auth.users WHERE phone = p_phone LIMIT 1;
+$function$
+
+function | find_auth_user_id_by_phone(p_phone text) | CREATE OR REPLACE FUNCTION public.find_auth_user_id_by_phone(p_phone text)
+ RETURNS uuid
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT u.id
+  FROM auth.users AS u
+  WHERE u.phone = regexp_replace(btrim(p_phone), '^\+', '')
+     OR u.phone = '+' || regexp_replace(btrim(p_phone), '^\+', '')
+  ORDER BY u.created_at ASC
+  LIMIT 1;
 $function$
 
 function | fn_update_search_text() | CREATE OR REPLACE FUNCTION public.fn_update_search_text()
@@ -2732,6 +3252,43 @@ BEGIN
 END;
 $function$
 
+function | request_otp_code(p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | CREATE OR REPLACE FUNCTION public.request_otp_code(p_phone text, p_code_hash text, p_ttl_minutes integer DEFAULT 10, p_cooldown_seconds integer DEFAULT 60, p_max_per_hour integer DEFAULT 5)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_recent_count integer;
+  v_latest_created timestamptz;
+BEGIN
+  IF p_phone IS NULL OR btrim(p_phone) = '' OR p_code_hash IS NULL OR btrim(p_code_hash) = '' THEN
+    RAISE EXCEPTION 'Phone and code_hash are required' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('otp:' || p_phone));
+
+  SELECT COUNT(*)::integer, MAX(r.created_at)
+  INTO v_recent_count, v_latest_created
+  FROM public.otp_requests AS r
+  WHERE r.phone = p_phone
+    AND r.created_at >= now() - interval '1 hour';
+
+  IF v_recent_count >= p_max_per_hour THEN
+    RETURN jsonb_build_object('allowed', false, 'reason', 'rate_limit_hour');
+  END IF;
+
+  IF v_latest_created IS NOT NULL AND v_latest_created > now() - make_interval(secs => p_cooldown_seconds) THEN
+    RETURN jsonb_build_object('allowed', false, 'reason', 'cooldown');
+  END IF;
+
+  INSERT INTO public.otp_requests (phone, code_hash, expires_at, attempts)
+  VALUES (p_phone, p_code_hash, now() + make_interval(mins => p_ttl_minutes), 0);
+
+  RETURN jsonb_build_object('allowed', true);
+END;
+$function$
+
 function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text DEFAULT 'Clerical error correction'::text)
  RETURNS void
  LANGUAGE plpgsql
@@ -2917,6 +3474,9 @@ DECLARE
   v_old_status      public.order_status;
   v_delivery_fee    numeric(10,2);
   v_total           numeric(10,2);
+  v_coupon_id       uuid;
+  v_store_id        uuid;
+  v_deleted_usages  integer := 0;
   v_allowed         boolean := false;
   v_restocked_count integer := 0;
   v_note            text;
@@ -2927,9 +3487,9 @@ BEGIN
       USING ERRCODE = 'ST054';
   END IF;
 
-  -- Lock the order row to serialize concurrent status changes and restocks.
-  SELECT o.status, o.delivery_fee_azn, o.total_azn
-  INTO v_old_status, v_delivery_fee, v_total
+  -- Lock the order row to serialize concurrent status changes, restocks, and coupon release.
+  SELECT o.status, o.delivery_fee_azn, o.total_azn, o.coupon_id, o.store_id
+  INTO v_old_status, v_delivery_fee, v_total, v_coupon_id, v_store_id
   FROM public.orders AS o
   WHERE o.id = p_order
   FOR UPDATE;
@@ -2973,16 +3533,34 @@ BEGIN
   INTO v_delivery_fee, v_total;
 
   INSERT INTO public.order_status_history (
+    store_id,
     order_id,
     old_status,
     new_status,
     changed_by
   ) VALUES (
+    v_store_id,
     p_order,
     v_old_status::text,
     p_status::text,
     p_actor
   );
+
+  -- Release coupon usage on cancellation only (idempotent via deleted row count).
+  IF p_status = 'cancelled'::public.order_status AND v_coupon_id IS NOT NULL THEN
+    DELETE FROM public.coupon_usages AS cu
+    WHERE cu.order_id = p_order
+      AND cu.coupon_id = v_coupon_id
+      AND cu.store_id = v_store_id;
+    GET DIAGNOSTICS v_deleted_usages = ROW_COUNT;
+
+    IF v_deleted_usages > 0 THEN
+      UPDATE public.coupons AS c
+      SET used_count = GREATEST(0, c.used_count - v_deleted_usages)
+      WHERE c.id = v_coupon_id
+        AND c.store_id = v_store_id;
+    END IF;
+  END IF;
 
   -- Restock tracked variants once on cancellation or refusal at delivery.
   IF p_status IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status) THEN
@@ -3032,6 +3610,7 @@ BEGIN
         -- Skip non-tracked variants so trg_apply_stock_movement does not raise ST030.
         IF v_rec.track_stock AND v_rec.restock_qty > 0 THEN
           INSERT INTO public.stock_movements (
+            store_id,
             variant_id,
             quantity_delta,
             reason,
@@ -3040,6 +3619,7 @@ BEGIN
             actor_id,
             note
           ) VALUES (
+            v_store_id,
             v_rec.variant_id,
             v_rec.restock_qty,
             'customer_return'::public.stock_movement_reason,
@@ -3737,8 +4317,14 @@ $function$
 
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
+grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE
+grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE
+grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb) | postgres:EXECUTE, service_role:EXECUTE
+grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | consume_otp_attempt(p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -3746,6 +4332,7 @@ grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | ensure_an_admin_remains() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | find_auth_user_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | find_auth_user_id_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | fn_update_search_text() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric) | postgres:EXECUTE, service_role:EXECUTE
 grant function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | postgres:EXECUTE, service_role:EXECUTE
@@ -3768,6 +4355,7 @@ grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_
 grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | request_otp_code(p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE
@@ -3855,6 +4443,7 @@ grant relation | wishlists | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFER
 grant schema | private | anon:USAGE, authenticated:USAGE, postgres:CREATE, postgres:USAGE, service_role:USAGE
 grant schema | public | anon:USAGE, authenticated:USAGE, pg_database_owner:CREATE, pg_database_owner:USAGE, postgres:USAGE, service_role:USAGE, public:USAGE
 grant sequence | counter_sale_number_seq | anon:SELECT, anon:UPDATE, anon:USAGE, authenticated:SELECT, authenticated:UPDATE, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
+grant sequence | stocktake_number_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant type | order_status | postgres:USAGE, public:USAGE
 grant type | stock_movement_reason | postgres:USAGE, public:USAGE
 index | admin_inbox_seen.admin_inbox_seen_pkey | CREATE UNIQUE INDEX admin_inbox_seen_pkey ON public.admin_inbox_seen USING btree (user_id)
@@ -4238,6 +4827,7 @@ publication | supabase_realtime | postgres alltables=false insert=true update=tr
 schema | private | postgres
 schema | public | pg_database_owner
 sequence | counter_sale_number_seq | bigint 1 1 1 9223372036854775807 f
+sequence | stocktake_number_seq | bigint 1000001 1 1 9223372036854775807 f
 table | admin_inbox_seen | rls=true forced=false replica=d
 table | audit_log | rls=true forced=false replica=d
 table | banners | rls=true forced=false replica=d

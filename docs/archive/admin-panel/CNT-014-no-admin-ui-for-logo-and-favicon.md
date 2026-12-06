@@ -1,6 +1,6 @@
 # CNT-014: The shop owner cannot set the logo or favicon: the API exists but no admin UI calls it
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Settings (`/admin/settings`)
@@ -28,3 +28,6 @@ update `settings.logo_url`/`favicon_url` from the response. This depends on CNT-
 ## Acceptance
 - An admin can upload a logo from `/admin/settings`; the storefront header shows it after reload.
 - Same for the favicon.
+
+## Resolution
+Closed 2026-12-06 in Round C. Added logo and favicon upload sections (`POST /site-settings/upload/logo` and `/favicon` via multipart `FormData`), live image previews, error reporting, and i18n copy (`az.ts`/`ru.ts`/`en.ts`) on the Branding tab of `SettingsPage.tsx`. Verified in `artifacts/store/src/__tests__/cnt-012-014-021.test.ts`.

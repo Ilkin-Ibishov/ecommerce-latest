@@ -1,6 +1,6 @@
 # CAT-025: "Duplicate product" drops cost, unit, stock settings and extra variants, and fails on the second copy
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Admin > Products list > Duplicate
@@ -25,3 +25,6 @@ Copy the source default variant's `unit_of_measure`, `track_stock`, `low_stock_t
 ## Acceptance
 - Duplicating a kg-priced product with cost 3.50 yields a copy with unit kg and cost 3.50.
 - Duplicating the same product twice succeeds both times.
+
+## Resolution
+Closed 2026-12-06 in Round C. Implemented atomic `admin_duplicate_product` (`20261207000600_atomic_duplicate_product.sql`) wired into `POST /admin/products/:id/duplicate` to copy all variants (preserving `unit_of_measure`, `track_stock`, `low_stock_threshold`, and `variant_costs.cost_price`, omitting `barcode`), option types/values, images, categories, specs, localized copy suffixes (`(nüsxə)`/`(копия)`/`(copy)`), and unique slug/SKU suffixes across repeated copies. Verified in `supabase/tests/atomic_catalog_writes.test.sql` and `artifacts/store/src/__tests__/api-007-cat-025-catalog-rpcs.test.ts`.

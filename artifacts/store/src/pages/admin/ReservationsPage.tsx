@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { createClient } from "@/lib/supabase/client";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
@@ -36,26 +36,16 @@ const computeShortfall = (agreed: number, paid: number) =>
 const PAGE_SIZE = 25;
 
 export default function ReservationsPage() {
+  const { isAdmin: isOwner } = useAdminRole();
   const rawSearch = useSearch();
   const [tab, setTab] = useState<"active" | "aged" | "all">("active");
   const [createOpen, setCreateOpen] = useState(false);
-  const [isOwner, setIsOwner] = useState(false);
   const [payModal, setPayModal] = useState<{ id: string; agreed: number; paid: number } | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const [fulfillingId, setFulfillingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
-  const loadRole = async () => {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const { data } = await supabase.from("users").select("role").eq("id", user.id).single();
-    if (data?.role === "admin") setIsOwner(true);
-  };
-
-  useEffect(() => { loadRole(); }, []);
 
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {

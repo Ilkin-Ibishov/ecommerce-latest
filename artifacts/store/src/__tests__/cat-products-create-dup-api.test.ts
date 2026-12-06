@@ -45,25 +45,22 @@ async function invoke(method: string, path: string, opts: { params?: Record<stri
 beforeEach(() => vi.clearAllMocks());
 
 describe("CAT-007 API: create, bulk-flag, and duplicate error handling", () => {
-  it("POST /admin/products deletes orphan product if default variant insert fails", async () => {
-    const deletedIds: string[] = [];
+  it("POST /admin/products delegates write atomically to admin_save_product and skips audit on error", async () => {
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
     mocks.mockAdmin = {
+      rpc: async (fn: string, params: Record<string, unknown>) => {
+        rpcCalls.push({ fn, params });
+        return { data: null, error: { code: "23505", message: "dup sku" } };
+      },
       from: (t: string) => {
-        if (t === "products") {
-          return {
-            insert: () => ({ select: () => ({ single: async () => ({ data: { id: "orphan-1" }, error: null }) }) }),
-            delete: () => ({ eq: async (_c: string, id: string) => { deletedIds.push(id); return { error: null }; } }),
-          };
-        }
-        if (t === "product_variants") {
-          return { insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { code: "23505", message: "dup sku" } }) }) }) };
-        }
-        throw new Error(`Unexpected table: ${t}`);
+        throw new Error(`Unexpected non-atomic write on table: ${t}`);
       },
     };
     const res = await invoke("POST", "/admin/products", { body: { slug: "new-prod", price: 25, initial_quantity: 5 } });
     expect(res.status).toBe(409);
-    expect(deletedIds).toEqual(["orphan-1"]);
+    expect(rpcCalls).toHaveLength(1);
+    expect(rpcCalls[0]?.fn).toBe("admin_save_product");
+    expect(rpcCalls[0]?.params.p_product_id).toBeNull();
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });
 
@@ -83,46 +80,23 @@ describe("CAT-007 API: create, bulk-flag, and duplicate error handling", () => {
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });
 
-  it("POST /admin/products/:id/duplicate cleans up orphan when variant fails and tolerates missing product_specs (42P01/PGRST205)", async () => {
-    const srcProduct = {
-      id: "src-1", slug: "src", sku: null, price: 10, is_on_sale: false, sort_order: 0, brand: null, original_price: null,
-      product_translations: [], product_images: [], product_categories: [],
-    };
-    const deletedIds: string[] = [];
+  it("POST /admin/products/:id/duplicate calls atomic admin_duplicate_product RPC cleanly", async () => {
     mocks.mockAdmin = {
+      rpc: async () => ({ data: null, error: { code: "23505", message: "dup" } }),
       from: (t: string) => {
-        if (t === "products") {
-          return {
-            select: () => ({ eq: () => ({ single: async () => ({ data: srcProduct, error: null }) }) }),
-            insert: () => ({ select: () => ({ single: async () => ({ data: { id: "dup-1" }, error: null }) }) }),
-            delete: () => ({ eq: async (_c: string, id: string) => { deletedIds.push(id); return { error: null }; } }),
-          };
-        }
-        if (t === "product_specs") return { select: () => ({ eq: () => ({ order: async () => ({ data: null, error: { code: "42P01", message: "missing" } }) }) }) };
-        if (t === "product_variants") return { insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { code: "23505", message: "dup" } }) }) }) };
-        throw new Error(`Unexpected table: ${t}`);
+        throw new Error(`Unexpected non-atomic table access: ${t}`);
       },
     };
     const failRes = await invoke("POST", "/admin/products/:id/duplicate", { params: { id: "src-1" } });
     expect(failRes.status).toBe(409);
-    expect(deletedIds).toEqual(["dup-1"]);
+    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
 
-    // Now succeed when product_specs returns PGRST205
     mocks.mockAdmin = {
-      from: (t: string) => {
-        if (t === "products") {
-          return {
-            select: () => ({ eq: () => ({ single: async () => ({ data: srcProduct, error: null }) }) }),
-            insert: () => ({ select: () => ({ single: async () => ({ data: { id: "dup-2" }, error: null }) }) }),
-          };
-        }
-        if (t === "product_specs") return { select: () => ({ eq: () => ({ order: async () => ({ data: null, error: { code: "PGRST205", message: "no table" } }) }) }) };
-        if (t === "product_variants") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: "v-2" }, error: null }) }) }) };
-        return { insert: async () => ({ error: null }) };
-      },
+      rpc: async () => ({ data: "dup-2", error: null }),
     };
     const okRes = await invoke("POST", "/admin/products/:id/duplicate", { params: { id: "src-1" } });
     expect(okRes.status).toBe(201);
     expect(okRes.body).toEqual({ id: "dup-2" });
+    expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "duplicate_product", entityId: "dup-2" }));
   });
 });

@@ -1,6 +1,6 @@
 # SHL-016: The user's role is fetched separately by the layout, a hook and individual pages
 
-Status: open
+Status: fixed
 Severity: low
 Type: design
 Area: AdminLayout, `useAdminRole`, Reservations, Counter sales, Stocktakes, Reorder, Margins, Users
@@ -33,3 +33,6 @@ delete the inline copies. Fetch the inbox count with a query that is invalidated
 ## Acceptance
 - One `users?select=role` request per admin session load (network tab).
 - `grep -rn 'select("role")' artifacts/store/src/pages/admin` returns only the provider.
+
+## Resolution
+Closed 2026-12-06 in Round C. Added `userId` and `AdminRoleContext` to `useAdminRole.ts`, provided it from `AdminLayout.tsx` (while preserving standalone fallback for isolated component tests), removed inline `users?select=role` / `auth.getUser` queries from `ReservationsPage.tsx`, `CounterSalesPage.tsx`, `CounterPage.tsx`, and `UsersPage.tsx`, and removed route-change and window-focus inbox count refetches from `AdminLayout.tsx`. Verified in `artifacts/store/src/__tests__/shl-010-016-ui.test.ts` and `grep` across `artifacts/store/src/pages/admin/*.tsx`.
