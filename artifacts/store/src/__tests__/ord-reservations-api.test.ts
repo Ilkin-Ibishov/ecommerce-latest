@@ -18,7 +18,12 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
         return {
           select: (cols: string) => {
             mocks.usersSelectSpy(cols);
-            return { eq: () => ({ single: async () => ({ data: { role: mocks.role }, error: null }) }) };
+            return {
+              eq: () => ({
+                single: async () => ({ data: { role: mocks.role }, error: null }),
+                maybeSingle: async () => ({ data: { role: mocks.role }, error: null }),
+              }),
+            };
           },
         };
       }

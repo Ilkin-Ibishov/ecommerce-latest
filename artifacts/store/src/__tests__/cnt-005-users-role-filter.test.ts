@@ -92,7 +92,7 @@ describe("CNT-005: UsersPage URL role filter and refetch on role/staff changes",
       if (url.includes("role=admin")) {
         return jsonResponse({ users: ADMIN_ONLY, total: 1 });
       }
-      return jsonResponse({ users: ALL_USERS, total: 2 });
+      return jsonResponse({ users: ALL_USERS, total: 35 });
     });
 
     const loc = memoryLocation({ path: "/admin/users?page=2", record: true });
