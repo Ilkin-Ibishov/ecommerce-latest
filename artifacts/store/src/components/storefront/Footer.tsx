@@ -4,6 +4,7 @@ import { Phone, MapPin, Mail, Instagram, Facebook, Send } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { apiUrl } from "@/lib/api";
+import { resolveNavPages } from "@/lib/nav-pages";
 
 interface FooterPage {
   id: string;
@@ -29,11 +30,22 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
-      .then((pages: FooterPage[]) => {
+      .then(async (pages: FooterPage[]) => {
         const filtered = pages
           .filter((p) => p.show_in_footer)
           .sort((a, b) => a.sort_order - b.sort_order);
-        setFooterPages(filtered);
+        const needsFallback = filtered.some((p) => !p.title?.trim());
+        let fallbackPages: FooterPage[] = [];
+        if (needsFallback) {
+          const fallbackLocale = locale === "az" ? "en" : "az";
+          try {
+            const fbRes = await fetch(apiUrl(`/pages?locale=${fallbackLocale}`));
+            if (fbRes.ok) fallbackPages = await fbRes.json();
+          } catch {
+            // ignore fallback fetch failure
+          }
+        }
+        setFooterPages(resolveNavPages(filtered, fallbackPages));
       })
       .catch(() => {
         // Silently fail — footer pages are non-critical

@@ -129,7 +129,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                    No image
+                    {t("Aria.noImage")}
                   </div>
                 )}
               </div>
