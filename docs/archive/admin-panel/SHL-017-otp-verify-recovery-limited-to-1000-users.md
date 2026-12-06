@@ -31,4 +31,4 @@ Normalise legacy phones in `public.users` so the first lookup hits.
 - Integration test: with 1001+ auth users and the target on page 2, `/auth/otp/verify` returns a session.
 
 ## Resolution
-Closed 2026-12-06 in Round C. Added `find_auth_user_id_by_phone` RPC (`20261206160100_find_auth_user_by_phone.sql`, `SECURITY DEFINER`, `service_role`-only) and paginated fallback (`listUsers({ page, perPage: 1000 })`) in `routes/auth.ts` so OTP sign-in recovery finds existing auth users past user #1000. Verified in `supabase/tests/otp_atomic_limits.test.sql` and `artifacts/store/src/__tests__/api-009-shl-017-auth.test.ts`.
+Closed 2026-12-06 in Round C. Added `find_auth_user_id_by_phone` RPC (`20261207000100_find_auth_user_by_phone.sql`, `SECURITY DEFINER`, `service_role`-only) and paginated fallback (`listUsers({ page, perPage: 1000 })`) in `routes/auth.ts` so OTP sign-in recovery finds existing auth users past user #1000. Verified in `supabase/tests/otp_atomic_limits.test.sql` and `artifacts/store/src/__tests__/api-009-shl-017-auth.test.ts`.
