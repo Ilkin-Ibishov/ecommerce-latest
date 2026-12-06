@@ -1,6 +1,6 @@
 # STK-016: Receipt scanner keeps the last unit cost and quantity, so the next scanned product is booked at the previous product's cost
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Goods receipts (ReceiptScannerBar)
@@ -28,3 +28,7 @@ a placeholder the user must confirm). Set `loading` around the picker path too.
 ## Acceptance
 - After adding a line, the quantity input shows 1 and the unit-cost input is empty.
 - Double-clicking a candidate in the picker adds one line.
+
+## Resolution
+- Updated `addMatchedVariant` in `artifacts/store/src/components/admin/ReceiptScannerBar.tsx` to reset `quantity` to `"1"` and `unitCost` to `""` after each successful add, and added a `submittingRef` + `loading` guard around both scan submit and picker selection.
+- Verified with unit tests in `artifacts/store/src/__tests__/stk-wave2c-medium.test.ts`.

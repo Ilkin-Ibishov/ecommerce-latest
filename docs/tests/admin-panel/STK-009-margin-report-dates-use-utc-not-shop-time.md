@@ -1,6 +1,6 @@
 # STK-009: Margin report day boundaries are UTC, not the shop's local day
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Margin report (MarginReportPage)
@@ -31,3 +31,8 @@ swap a reversed range in the form.
 - A counter sale posted at 01:30 local time on the 5th is included when the range is 5th–5th, and excluded for 4th–4th.
 - At 02:00 local time the default "to" date is today's local date.
 - A unit test for the date-bound helper covers a UTC+4 offset.
+
+## Resolution
+- Added `formatShopDateInput` and `buildMarginDateBounds` (defaulting to `SHOP_UTC_OFFSET_MINUTES = 240`, `Asia/Baku` UTC+4) in `artifacts/store/src/pages/admin/MarginReportPage.tsx` so default `from`/`to` dates and query bounds use shop-local midnight (`[from 00:00:00+04:00, to+1d 00:00:00+04:00)`) and normalize reversed ranges.
+- Updated `artifacts/api-server/src/routes/admin/margins.ts` to resolve date-only query strings in UTC+4 and reject invalid or reversed bounds with HTTP 400.
+- Verified with unit tests in `artifacts/store/src/__tests__/stk-wave2c-medium.test.ts`.

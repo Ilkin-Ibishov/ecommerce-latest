@@ -20,9 +20,11 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
   const [candidates, setCandidates] = useState<BarcodeScanMatch[] | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const submittingRef = useRef(false);
 
   const handleScanSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading || submittingRef.current) return;
     const cleanBarcode = barcode.trim();
     if (!cleanBarcode) return;
 
@@ -45,15 +47,30 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
   };
 
   const addMatchedVariant = async (match: BarcodeScanMatch) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setLoading(true);
     const qty = Math.max(1, parseFloat(quantity) || 1);
     const packMultiplier = match.variant.pack_quantity || 1;
     const totalQty = qty * packMultiplier;
-    const cost = isAdmin && unitCost ? parseFloat(unitCost) : undefined;
+    const trimmedCost = unitCost.trim();
+    const parsedCost = isAdmin && trimmedCost !== "" ? Number(trimmedCost) : undefined;
+    const cost =
+      parsedCost !== undefined && Number.isFinite(parsedCost) && parsedCost >= 0
+        ? parsedCost
+        : undefined;
 
-    await onAddLine(match.variant.id, totalQty, cost);
-    setBarcode("");
-    setCandidates(null);
-    inputRef.current?.focus();
+    try {
+      await onAddLine(match.variant.id, totalQty, cost);
+      setBarcode("");
+      setQuantity("1");
+      setUnitCost("");
+      setCandidates(null);
+      inputRef.current?.focus();
+    } finally {
+      submittingRef.current = false;
+      setLoading(false);
+    }
   };
 
   return (
