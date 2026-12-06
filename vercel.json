@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "(www\\.)?shopnova\\.example|.*\\.vercel\\.app" }],
+      "has": [{ "type": "host", "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app" }],
       "destination": "/landing/index.html"
     },
     { "source": "/:path*", "destination": "/index.html" }
