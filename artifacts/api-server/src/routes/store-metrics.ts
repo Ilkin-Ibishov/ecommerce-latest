@@ -52,7 +52,21 @@ router.get(
         : undefined;
 
     // Shared model: the control plane names the store in X-Store-Id; the shared secret proves the caller.
-    const expectedStoreId = headerStoreId && UUID.test(headerStoreId) ? headerStoreId : "";
+    let expectedStoreId = "";
+    if (headerStoreId && UUID.test(headerStoreId)) {
+      const { data: known, error: knownErr } = await (getAdminSupabase() as any)
+        .from("stores")
+        .select("id")
+        .eq("id", headerStoreId)
+        .maybeSingle();
+      if (knownErr) {
+        req.log.error({ err: knownErr }, "store-metrics store lookup failed");
+        res.status(500).json({ error: "Internal server error" });
+        return;
+      }
+      // An unknown store id never matches, so verifyStoreCredential answers 403.
+      if (known) expectedStoreId = headerStoreId;
+    }
     const expectedSecret = process.env.STORE_PLATFORM_SECRET ?? "";
 
     const result = verifyStoreCredential({

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
 import { resolveSupabaseEnv } from "./env";
+import { storeIdOf } from "./store-scope";
 
 const { url, anonKey, serviceKey } = resolveSupabaseEnv(process.env);
 
@@ -21,4 +22,26 @@ export function getAdminSupabase(): SupabaseClient<Database> {
   return createClient<Database>(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
+}
+
+/**
+ * Legacy resolver kept for the SEC-001 exploration test: bearer token -> user and service client when the
+ * user is an admin of the request's store, else null. The Express middlewares in middlewares/ are the
+ * real guards; do not use this in routes.
+ */
+export async function requireAdmin(req: any): Promise<{ user: any; admin: any } | null> {
+  const token = req.headers.authorization?.replace("Bearer ", "");
+  if (!token) return null;
+  const supabase = getSupabase(token);
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const admin = getAdminSupabase();
+  const { data: profile } = await (admin as any)
+    .from("users")
+    .select("role")
+    .eq("id", user.id)
+    .eq("store_id", storeIdOf(req))
+    .single();
+  if (profile?.role !== "admin") return null;
+  return { user, admin };
 }

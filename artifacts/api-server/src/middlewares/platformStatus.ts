@@ -25,7 +25,7 @@ import { evaluateGate, resolveStatus } from "../lib/store-hooks/platform-status"
 import type { OperationKind } from "../lib/store-hooks/platform-status";
 import type { PlatformStatus } from "../lib/platform/lifecycle";
 import { logger } from "../lib/logger";
-import { FIRST_STORE_ID } from "../lib/store-scope";
+import { FIRST_STORE_ID, storeIdOf } from "../lib/store-scope";
 
 // ---------------------------------------------------------------------------
 // In-memory TTL cache
@@ -178,8 +178,7 @@ export function platformStatus(
   operationKind: OperationKind,
 ) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    // No store on the request (exempt route): fail-safe to the gate for "active".
-    const status = req.store ? getCurrentStatus(req.store.id) : "active";
+    const status = getCurrentStatus(storeIdOf(req));
     const decision = evaluateGate(status, operationKind);
 
     if (decision.allowed) {
