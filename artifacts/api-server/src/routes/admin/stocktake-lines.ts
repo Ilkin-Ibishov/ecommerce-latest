@@ -54,7 +54,11 @@ router.post("/admin/stocktakes/:id/lines", requireStaffOrAdmin, async (req: Requ
     res.status(500).json({ error: stErr.message });
     return;
   }
-  if (!st || st.status !== "draft") {
+  if (!st) {
+    res.status(404).json({ error: "Stocktake not found" });
+    return;
+  }
+  if (st.status !== "draft") {
     res.status(400).json({ error: "Stocktake is not in draft status" });
     return;
   }
@@ -223,7 +227,7 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
 
   const { data: existingLine, error: lineErr } = await admin
     .from("stocktake_lines")
-    .select("id, counter_id")
+    .select("id, counter_id, variant_id")
     .eq("id", lineId)
     .eq("stocktake_id", stocktakeId)
     .maybeSingle();
@@ -254,6 +258,27 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
   if (!deleted || deleted.length === 0) {
     res.status(404).json({ error: "Line not found" });
     return;
+  }
+
+  const { data: remainingLines, error: remErr } = await admin
+    .from("stocktake_lines")
+    .select("id")
+    .eq("stocktake_id", stocktakeId)
+    .eq("variant_id", existingLine.variant_id);
+  if (remErr) {
+    res.status(500).json({ error: remErr.message });
+    return;
+  }
+  if (!remainingLines || remainingLines.length === 0) {
+    const { error: cleanErr } = await admin
+      .from("stocktake_opening_costs")
+      .delete()
+      .eq("stocktake_id", stocktakeId)
+      .eq("variant_id", existingLine.variant_id);
+    if (cleanErr) {
+      res.status(500).json({ error: cleanErr.message });
+      return;
+    }
   }
   res.json({ success: true });
 });

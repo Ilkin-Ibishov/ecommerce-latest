@@ -6,9 +6,14 @@ Branch: `fix/admin-stk-ch` (branched from `claude/magaza-admin-panel-issues-dec7
 - **STK-001** (`Status: fixed`) — Aligned `ReceiptsPage`, `ReceiptDetailPage`, `ReceiptLinesTable`, and `ReceiptCostSummary` with the bare API response shapes, flat `supplier_name`/`note`/`sku`/`product_title`/`unit_of_measure` fields, and numeric `additional_costs` (`a71580d`, `4ae9318`, `0d6ae55`).
 - **STK-002** (`Status: fixed`) — Fixed `NewReceiptModal` to read the bare `/admin/suppliers` array, read `res.id` from `POST /admin/receipts`, replace the fake receipt-number input with `reference_note`, send `note` and a single numeric `additional_costs` (`a71580d`, `4ae9318`, `0d6ae55`).
 - **STK-003** (`Status: fixed`) — Removed private `requireStaffOrAdmin` copies in `stocktakes.ts` and `stocktake-lines.ts`, used shared `middlewares/requireStaffOrAdmin.ts` (returning 500 on profile-query error), replaced `users(name)` with `users(full_name)` and `products(title)`/`categories(name)` with translation tables, and threw on line query errors in `computeStocktakeVariance` (`e5f2edb`, `0d6ae55`).
-- **STK-005** (`Status: fixed`) — Validated `POST /admin/stocktakes/:id/opening-costs` (finite `>= 0`, UUIDs, draft opening count), loaded saved `stocktake_opening_costs` in `computeStocktakeVariance`, and added opening unit-cost entry, persistence, warning count, and explicit unvalued-count confirmation to `StocktakeVariancePage` (`e5f2edb`, `09b50d1`, `0d6ae55`).
+- **STK-005** (`Status: fixed`) — Validated `POST /admin/stocktakes/:id/opening-costs` (finite `>= 0`, UUIDs, draft opening count, and every submitted `variant_id` must be counted on this stocktake), cleaned up orphaned `stocktake_opening_costs` when a variant's last count line is deleted, loaded saved `stocktake_opening_costs` in `computeStocktakeVariance`, and added opening unit-cost entry, persistence, warning count, and explicit unvalued-count confirmation to `StocktakeVariancePage` (`e5f2edb`, `09b50d1`, `0d6ae55`, plus audit follow-up commit).
 - **STK-006** (`Status: fixed`) — Added inline draft line quantity/unit-cost editing (`PATCH /admin/receipts/:id/lines/:lineId`), missing-cost highlights & Post guard, draft receipt header editing (`PATCH /admin/receipts/:id`), and `useConfirm()`-backed draft discard for receipts (`DELETE /admin/receipts/:id`) and stocktakes (`DELETE /admin/stocktakes/:id`) (`4ae9318`, `09b50d1`, `0d6ae55`).
 - **STK-007** (`Status: fixed`) — Fixed `SuppliersPage` to read the bare array from `GET /admin/suppliers`, display/search `contact_info` and `notes`, and updated `SupplierModal` to submit only schema fields (`name`, `contact_info`, `notes`, `is_active`) (`a71580d`, `7e46513`, `0d6ae55`).
+
+## Audit Follow-Up Fixes Applied
+- **MEDIUM-1 (`stocktakes.ts` + `stocktake-lines.ts`):** `POST /admin/stocktakes/:id/opening-costs` now queries `stocktake_lines` for `stocktake_id = id` and rejects (`400`) any submitted `variant_id` that is not counted in this stocktake. `DELETE /admin/stocktakes/:id/lines/:lineId` now checks whether any lines remain for `(stocktake_id, variant_id)` and deletes any orphaned `stocktake_opening_costs` row (checking `{ error }`).
+- **MEDIUM-2 (`stocktakes.ts` resolve):** `POST /admin/stocktakes/:id/resolve` now loads the stocktake first (`404` if missing, `400` if `status !== "draft"`) and verifies `chosen_line_id` (when provided) belongs to `(stocktake_id, variant_id)` (`400` if not found).
+- **Status-code cleanups:** `computeStocktakeVariance` now uses `.maybeSingle()` (with fallback for single-only test mocks) so `GET /admin/stocktakes/:id/variance` returns `404` for a missing stocktake instead of `500`. `POST /admin/stocktakes/:id/lines` now returns `404` when the stocktake does not exist and `400` when `status !== "draft"`.
 
 ## Cross-Area Tasks (STK Portions Completed; Status Files Intentionally Untouched)
 - **API-002** (STK portion completed in `e5f2edb`, `a71580d`):
@@ -27,7 +32,6 @@ Branch: `fix/admin-stk-ch` (branched from `claude/magaza-admin-panel-issues-dec7
 - **Blocked:** SQL trigger migration for STK-004 / API-003 (`supabase/migrations/` is off-limits in Wave 1).
 - **Not verified locally:**
   - `api-integration` Vitest project (`pnpm test:integration`) and Playwright E2E specs require live Supabase credentials and a running API server; not run in this bare local checkout.
-  - `pnpm test:unit` full run hit a 5000ms timeout on one unrelated test (`src/__tests__/db-redact.test.ts`, which spawns multiple child `node` processes) under Windows parallel worker load; running `db-redact.test.ts` individually passed 4/4 in 5.27s (both outputs recorded verbatim below).
   - Locale message files (`artifacts/store/src/lib/i18n/messages/*.ts`) were not modified per Wave 1 ownership rules (Wave 2 i18n round owns them); existing `t()` keys were reused and short English helper copy remains for new Wave 1 UX banners/messages until Wave 2 localizes them.
 - **Assumptions:**
   - `StocktakeVariancePage` treats `opening_unit_cost === null` as missing (unvalued) while preserving `0` as an explicitly entered value, and requires saving edited opening costs before enabling Post so unsaved edits cannot be silently lost.
@@ -36,6 +40,7 @@ Branch: `fix/admin-stk-ch` (branched from `claude/magaza-admin-panel-issues-dec7
 ## Tests Added / Changed / Deleted
 - **Added:**
   - `artifacts/store/src/__tests__/stk-api-routes-guards.test.ts` (5 tests: `API-002` 500-on-profile-error, `STK-003`/`STK-005` variance error propagation + `full_name` + `product_translations` + `opening_unit_cost`, `STK-004`/`API-003` receipt-line & stocktake-line parent scoping 404, `STK-005` opening-cost validation & `API-006` DB error surfacing)
+  - `artifacts/store/src/__tests__/stk-stocktake-audit-guards.test.ts` (4 tests: `opening-costs` uncounted variant / non-draft / non-opening rejection + counted acceptance; `DELETE` stocktake line orphaned `stocktake_opening_costs` cleanup; `resolve` missing 404 / posted 400 / foreign `chosen_line_id` 400; variance & `POST` lines 404 on missing stocktake; `requireStaffOrAdmin` 403 when profile is `null` with no DB error)
   - `artifacts/store/src/__tests__/stk-receipts-ui.contract.test.ts` (3 tests: `STK-001` ReceiptsPage bare array & ReceiptDetailPage bare object + numeric `additional_costs`, `STK-002` NewReceiptModal bare suppliers + exact payload + `res.id`, `STK-006` missing-cost Post guard + inline line cost PATCH + draft discard confirm)
   - `artifacts/store/src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts` (4 tests: `STK-007` SuppliersPage bare array & `contact_info` search, `STK-007` SupplierModal schema-only payload, `STK-005` StocktakeVariancePage opening-cost save + unvalued-count Post confirmation, `STK-006` StocktakesPage draft discard)
 - **Changed:** None
@@ -60,9 +65,9 @@ Branch: `fix/admin-stk-ch` (branched from `claude/magaza-admin-panel-issues-dec7
 > tsc --build
 
 Scope: 5 of 12 workspace projects
+scripts typecheck$ tsc -p tsconfig.json --noEmit
 artifacts/mockup-sandbox typecheck$ tsc -p tsconfig.json --noEmit
 artifacts/supabase-types typecheck$ tsc -p tsconfig.json --noEmit
-scripts typecheck$ tsc -p tsconfig.json --noEmit
 artifacts/supabase-types typecheck: Done
 scripts typecheck: Done
 artifacts/mockup-sandbox typecheck: Done
@@ -112,41 +117,19 @@ ok    orders-status-writers            0 total, 0 new
 All invariant checks passed.
 ```
 
-### `pnpm test:unit` (full run + isolated verification of timed-out unrelated test)
+### `pnpm test:unit`
 ```text
 > workspace@0.0.0 test:unit C:\Users\user\.gemini\antigravity\worktrees\11751c33-9a77-4588-a417-32900fc3ae8e\subagent-STK-Wave-1-Fix-Builder-self-f089b1c7
 > vitest --run --project store-unit --project env-validation
 
 ...
- ✓  store-unit  src/__tests__/stk-api-routes-guards.test.ts (5 tests)
- ✓  store-unit  src/__tests__/stk-receipts-ui.contract.test.ts (3 tests) 2163ms
- ✓  store-unit  src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts (4 tests) 2194ms
+ ✓  store-unit  src/__tests__/stk-stocktake-audit-guards.test.ts (4 tests) 3644ms
+ ✓  store-unit  src/__tests__/stk-api-routes-guards.test.ts (5 tests) 4583ms
+ ✓  store-unit  src/__tests__/stk-receipts-ui.contract.test.ts (3 tests) 1600ms
+ ✓  store-unit  src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts (4 tests) 1666ms
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
- FAIL   store-unit  src/__tests__/db-redact.test.ts > scripts/db/redact.mjs > hides secret values across table rows, env/json/colon pairs, tokens, and postgres URLs
-Error: Test timed out in 5000ms.
-
- Test Files  1 failed | 84 passed (85)
-      Tests  1 failed | 865 passed (866)
-   Duration  48.72s
-```
-
-Isolated rerun of `db-redact.test.ts` (untouched file):
-```text
-$ pnpm exec vitest --run --project store-unit src/__tests__/db-redact.test.ts
- ✓  store-unit  src/__tests__/db-redact.test.ts (4 tests) 5269ms
- Test Files  1 passed (1)
-      Tests  4 passed (4)
-   Duration  8.89s
-```
-
-Isolated run of new STK test files:
-```text
-$ pnpm exec vitest --run --project store-unit src/__tests__/stk-api-routes-guards.test.ts src/__tests__/stk-receipts-ui.contract.test.ts src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts
- ✓  store-unit  src/__tests__/stk-api-routes-guards.test.ts (5 tests) 2140ms
- ✓  store-unit  src/__tests__/stk-suppliers-stocktakes-ui.contract.test.ts (4 tests) 3304ms
- ✓  store-unit  src/__tests__/stk-receipts-ui.contract.test.ts (3 tests) 4053ms
- Test Files  3 passed (3)
-      Tests  12 passed (12)
-   Duration  16.91s
+ Test Files  86 passed (86)
+      Tests  870 passed (870)
+   Start at  10:32:04
+   Duration  43.04s (transform 25.57s, setup 0ms, collect 63.87s, tests 82.93s, environment 47.15s, prepare 142.74s)
 ```

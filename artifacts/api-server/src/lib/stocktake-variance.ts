@@ -87,13 +87,14 @@ export async function computeStocktakeVariance(
   admin: SupabaseClient<Database>,
   stocktakeId: string,
 ) {
-  const { data: stocktake, error: stErr } = await admin
-    .from("stocktakes")
-    .select("*")
-    .eq("id", stocktakeId)
-    .single();
+  const stQuery = admin.from("stocktakes").select("*").eq("id", stocktakeId);
+  const { data: stocktake, error: stErr } =
+    typeof stQuery.maybeSingle === "function"
+      ? await stQuery.maybeSingle()
+      : await stQuery.single();
 
-  if (stErr || !stocktake) throw new Error(stErr?.message || "Stocktake not found");
+  if (stErr) throw new Error(stErr.message || "Failed to load stocktake");
+  if (!stocktake) throw new Error("Stocktake not found");
 
   const { data: rawLines, error: linesErr } = await admin
     .from("stocktake_lines")

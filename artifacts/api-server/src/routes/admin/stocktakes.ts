@@ -362,6 +362,43 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
   }
 
   const { variant_id, resolution_type, chosen_line_id, resolved_quantity } = parsed.data;
+
+  const { data: st, error: stErr } = await admin
+    .from("stocktakes")
+    .select("status")
+    .eq("id", id)
+    .maybeSingle();
+  if (stErr) {
+    res.status(500).json({ error: stErr.message });
+    return;
+  }
+  if (!st) {
+    res.status(404).json({ error: "Stocktake not found" });
+    return;
+  }
+  if (st.status !== "draft") {
+    res.status(400).json({ error: `Cannot resolve conflicts on a ${st.status} stocktake` });
+    return;
+  }
+
+  if (chosen_line_id) {
+    const { data: chosenLine, error: chosenErr } = await admin
+      .from("stocktake_lines")
+      .select("id")
+      .eq("id", chosen_line_id)
+      .eq("stocktake_id", id)
+      .eq("variant_id", variant_id)
+      .maybeSingle();
+    if (chosenErr) {
+      res.status(500).json({ error: chosenErr.message });
+      return;
+    }
+    if (!chosenLine) {
+      res.status(400).json({ error: "Chosen line does not belong to this stocktake and variant" });
+      return;
+    }
+  }
+
   const { data: lines, error: linesErr } = await admin
     .from("stocktake_lines")
     .select("created_at, updated_at")
@@ -442,6 +479,23 @@ router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Req
 
   if (parsed.data.costs.length === 0) {
     res.json({ success: true, count: 0 });
+    return;
+  }
+
+  const { data: countedLines, error: linesErr } = await admin
+    .from("stocktake_lines")
+    .select("variant_id")
+    .eq("stocktake_id", id);
+  if (linesErr) {
+    res.status(500).json({ error: linesErr.message });
+    return;
+  }
+  const countedVariantIds = new Set((countedLines ?? []).map((l) => l.variant_id));
+  const uncounted = parsed.data.costs.filter((c) => !countedVariantIds.has(c.variant_id));
+  if (uncounted.length > 0) {
+    res.status(400).json({
+      error: `Cannot set opening cost for uncounted variant(s): ${uncounted.map((u) => u.variant_id).join(", ")}`,
+    });
     return;
   }
 
