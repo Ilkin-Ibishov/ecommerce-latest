@@ -1,6 +1,6 @@
 # STK-021: Receipt line delete has no confirmation or in-flight guard; irreversible actions use browser confirm/prompt/alert instead of ConfirmDialog
 
-Status: open
+Status: fixed
 Severity: low
 Type: ux
 Area: Receipts, suppliers, stocktakes
@@ -35,3 +35,7 @@ add/delete line and disable the controls while it is set.
 - Deleting a receipt line asks for confirmation; double-clicking add or delete sends one request.
 - No `window.confirm`, `window.prompt`, `confirm(` or `alert(` remains in the files listed.
 - Reversing requires a non-empty reason in the dialog and explains the effect using `Admin.Receipts.confirmReverse`.
+
+## Resolution
+- Commit `b600309` (with `SuppliersPage.tsx`, `StocktakeVariancePage.tsx`, and `StocktakeCountPage.tsx` already using `useConfirm()`/`<ConfirmDialog>` prior to Round D):
+  - `ReceiptDetailPage.tsx`: added `lineBusy` in-flight guard on `handleAddLine` / `handleDeleteLine`, wired `handleDeleteLine` through `useConfirm()` + `<ConfirmDialog>`, replaced `window.prompt` in `handleReverse` with a `@/components/ui/dialog` modal using `Admin.Receipts.confirmReverse`, `reasonPlaceholder`, and `reversalReasonRequired`, and added `disabled:opacity-50` to the Reverse button.

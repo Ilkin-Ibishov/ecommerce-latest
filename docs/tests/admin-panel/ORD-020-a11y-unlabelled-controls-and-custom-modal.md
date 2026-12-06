@@ -1,6 +1,6 @@
 # ORD-020: Icon-only buttons without names, unassociated labels, and a hand-rolled payment modal without dialog semantics
 
-Status: open
+Status: fixed
 Severity: low
 Type: a11y
 Area: Coupons, Reservations, Order detail
@@ -25,3 +25,10 @@ Add `aria-label` (via `t()`) to icon buttons, `aria-pressed` to the status toggl
 ## Acceptance
 - axe (or Playwright `getByRole`/`getByLabel`) finds a name for every control on /admin/coupons, /admin/reservations and /admin/orders/:id.
 - The payment modal closes on Escape and keeps focus inside while open.
+
+## Resolution
+- Commit `37d4425` (with `CreateDepositModal.tsx` and `ReservationsPage.tsx` payment `<Dialog>` already fixed prior to Round D):
+  - `CouponsPage.tsx`: added `aria-label` to form close button and `aria-pressed={c.is_active}` to the status toggle button.
+  - `ReservationsPage.tsx`: updated search input to `type="search"` with `aria-label`.
+  - `AgedReservationsList.tsx`: added `aria-label` to threshold `<select>`, refresh button, and release-reason input.
+  - `OrderDetailPage.tsx`: paired delivery fee `<label htmlFor="order-delivery-fee">` with `<input id="order-delivery-fee">`, added `aria-label` to status `<select>` and admin notes `<textarea>`, and added `aria-expanded` + `aria-controls` to the notifications disclosure button.

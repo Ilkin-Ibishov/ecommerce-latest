@@ -1,6 +1,6 @@
 # CNT-018: Unlabelled form controls, icon-only buttons and non-accessible dialogs across content/settings/users
 
-Status: open
+Status: fixed
 Severity: medium
 Type: a11y
 Area: Banners, Comments, Audit, Users, Settings, shared ConfirmDialog
@@ -43,3 +43,13 @@ add `htmlFor`/`id` (`useId()`).
 ## Acceptance
 - Opening a delete confirmation moves focus into the dialog; Tab cycles inside it; Escape closes it.
 - axe (or Playwright `getByLabel`) finds a label for every input on Settings, Users "Add staff", Audit and Banners.
+
+## Resolution
+- Commit `b214f65`:
+  - `ConfirmDialog.tsx`: rebuilt on `@/components/ui/dialog` (`Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription`).
+  - `BannersPage.tsx`: rebuilt banner modal on native `<dialog>` (`showModal()`) with `htmlFor`/`id` labels and added `aria-label` to toggle/edit/delete icon buttons.
+  - `CommentsPage.tsx`: added `aria-label` to selection checkboxes and approve/unapprove/delete buttons.
+  - `AuditPage.tsx`: paired `htmlFor`/`id` on date filter labels.
+  - `AddStaffModal.tsx`: paired `htmlFor`/`id` on full name, phone, and role fields.
+  - `SettingsPage.tsx`, `IdentityContactTab.tsx`, `DeliveryTab.tsx`: added `role="tablist"`/`role="tab"`/`aria-selected` on settings tabs and paired `htmlFor`/`id` on color, identity/contact, and delivery inputs.
+- Test: `ConfirmDialog exposes dialog semantics and closes on Escape (CNT-018)` in `artifacts/store/src/__tests__/round-d-a11y-ux.test.ts`.

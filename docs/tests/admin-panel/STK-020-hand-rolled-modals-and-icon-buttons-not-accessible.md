@@ -1,6 +1,6 @@
 # STK-020: Hand-rolled modals have no dialog semantics, Escape or focus handling; icon-only buttons and form fields have no accessible names
 
-Status: open
+Status: fixed
 Severity: medium
 Type: a11y
 Area: Receipts, suppliers, stocktakes (modals and tables)
@@ -32,3 +32,12 @@ Rebuild the four modals on the shadcn/Radix `Dialog` from `src/components/ui/` (
 ## Acceptance
 - Each modal is announced as a dialog with its title, traps focus, closes on Escape and returns focus to its opener.
 - axe (Playwright `@axe-core`) reports no "button-name" or "label" violations on receipts, suppliers, stocktakes and count pages.
+
+## Resolution
+- Commit `b600309` (with `NewReceiptModal.tsx`, `SupplierModal.tsx`, `ReceiptLinesTable.tsx`, and `StocktakeRecentLines.tsx` already fixed prior to Round D):
+  - `NewStocktakeModal.tsx`: rebuilt on `@/components/ui/dialog` and paired `htmlFor`/`id` for title and notes inputs.
+  - `StocktakeTypoModal.tsx`: rebuilt on `@/components/ui/dialog` with `aria-label="Counted quantity"`.
+  - `ReceiptScannerBar.tsx`: added `aria-label` to barcode and quantity inputs.
+  - `StocktakeCountPage.tsx`: added `aria-label` to back link, barcode input, minus/plus buttons, and counted quantity input.
+  - `ReceiptsPage.tsx`, `SuppliersPage.tsx`, `StocktakesPage.tsx`: added `aria-pressed` to status filter buttons.
+- Test: `StocktakeTypoModal exposes dialog role and labelled quantity input (STK-020)` in `artifacts/store/src/__tests__/round-d-a11y-ux.test.ts`.

@@ -1,6 +1,6 @@
 # CAT-018: Bundles page allows double submit, cannot reactivate a bundle, and has no loading, empty or error state
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Admin > Bundles
@@ -26,3 +26,9 @@ Add a `saving` flag that disables Save during the request. Show Edit and an "Act
 - Double-clicking Save creates exactly one bundle.
 - An inactive bundle can be reactivated from the page.
 - A failed `/admin/bundles` load shows an error with a retry action.
+
+## Resolution
+- Commit `ec35b00`:
+  - `artifacts/api-server/src/routes/admin/bundles.ts`: `GET /admin/bundles` now selects `product_variants ( sku, products ( product_translations ( lang_code, title ) ) )`.
+  - `artifacts/store/src/pages/admin/BundlesPage.tsx`: added `saving` in-flight guard disabling Save, `loading` and empty states, `Aktiv et` reactivation action (`PUT /admin/bundles/:id` with `is_active: true`) + Edit on inactive bundles, `useConfirm()` + `<ConfirmDialog>` instead of `confirm()`, and product-title line labels via `getTranslatedField`.
+- Test: `BundlesPage shows error+retry on failed load and reactivates inactive bundles (CAT-018)` in `artifacts/store/src/__tests__/round-d-a11y-ux.test.ts`.
