@@ -29,7 +29,8 @@ phase: a bug fix that needs one new table.
    regenerated from the local rebuilt database, after the migration, as its own commit. If the generator
    changes types this change does not explain, stop and report before going on.
    **Decided on 2026-12-02, after the stop:** a full run changes about 2,800 lines. It drops
-   `product_specs` and `otp_codes`, which the code still uses but no migration creates, and adds
+   `product_specs`, which the code still uses but no migration creates, and `otp_codes`, which no code
+   uses (it was renamed to `otp_requests` in `d401f80`), and adds
    unrelated tables and functions. That is its own task, not this fix. So this change copies **only the
    generator's own output** for this fix, unchanged, from that run: the `order_admin_notes` entry, and the
    removal of `admin_notes` from `orders`. No line is written by hand and no cast is added. The next full
