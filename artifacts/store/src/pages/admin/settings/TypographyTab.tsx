@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { SiteSettings, FontConfig } from "@/lib/settings/context";
+import type { ValidationErrors } from "./validate-settings";
 
 /**
  * Curated list of popular Google Fonts for the Typography settings tab.
@@ -47,18 +48,24 @@ function FontSelect({
   label,
   value,
   onChange,
+  error,
+  fieldId,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  error?: string;
+  fieldId?: string;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-field={fieldId}>
       <label className="block text-sm font-medium">{label}</label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
+          error ? "border-destructive" : "border-border"
+        }`}
         style={{ fontFamily: value ? `"${value}", sans-serif` : undefined }}
       >
         <option value="">Select a font...</option>
@@ -68,6 +75,7 @@ function FontSelect({
           </option>
         ))}
       </select>
+      {error && <p className="text-destructive text-xs">{error}</p>}
       {value && (
         <p
           className="text-sm text-muted-foreground mt-1"
@@ -85,9 +93,10 @@ function FontSelect({
 interface TypographyTabProps {
   settings: SiteSettings;
   onChange: (updates: Partial<SiteSettings>) => void;
+  errors?: ValidationErrors;
 }
 
-export default function TypographyTab({ settings, onChange }: TypographyTabProps) {
+export default function TypographyTab({ settings, onChange, errors = {} }: TypographyTabProps) {
   const linkRef = useRef<HTMLLinkElement | null>(null);
   const fonts: FontConfig = settings.fonts ?? { heading: "", body: "" };
 
@@ -129,11 +138,15 @@ export default function TypographyTab({ settings, onChange }: TypographyTabProps
             label="Heading Font"
             value={fonts.heading}
             onChange={(v) => updateFont("heading", v)}
+            error={errors["fonts.heading"]}
+            fieldId="fonts.heading"
           />
           <FontSelect
             label="Body Font"
             value={fonts.body}
             onChange={(v) => updateFont("body", v)}
+            error={errors["fonts.body"]}
+            fieldId="fonts.body"
           />
         </div>
 

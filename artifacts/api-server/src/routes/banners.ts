@@ -1,8 +1,24 @@
 import { Router } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { platformStatus } from "../middlewares/platformStatus";
+import { isSafeBannerUrl } from "./admin/banners";
 
 const router = Router();
+
+/**
+ * Normalizes stored `cta_url` for the storefront HeroCarousel (`/${locale}/${path}`
+ * for locale-less relative paths, while preserving explicit `/${locale}/...` paths).
+ * Rejects any unsafe URLs as defense-in-depth.
+ */
+export function formatStorefrontCtaUrl(ctaUrl: string | null | undefined): string | null {
+  if (!ctaUrl || !isSafeBannerUrl(ctaUrl)) return null;
+  const trimmed = ctaUrl.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed === "/") return "/";
+  if (/^\/(?:az|ru|en)(?:\/|$)/.test(trimmed)) return trimmed;
+  return trimmed.replace(/^\/+/, "");
+}
 
 router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
   const admin = getAdminSupabase();
@@ -12,7 +28,11 @@ router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
     .eq("active", true)
     .order("sort_order");
   if (error) return res.status(500).json({ error: error.message });
-  return res.json(data ?? []);
+  const rows = (data ?? []).map((b) => ({
+    ...b,
+    cta_url: formatStorefrontCtaUrl(b.cta_url),
+  }));
+  return res.json(rows);
 });
 
 export default router;

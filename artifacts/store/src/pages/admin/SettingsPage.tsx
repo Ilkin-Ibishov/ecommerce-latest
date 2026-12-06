@@ -6,12 +6,18 @@ import type { SiteSettings, ColorPalette } from "@/lib/settings/context";
 import TypographyTabComponent from "./settings/TypographyTab";
 import IdentityContactTab from "./settings/IdentityContactTab";
 import DeliveryTab from "./settings/DeliveryTab";
-import { validateSettings, getFirstErrorField, type ValidationErrors } from "./settings/validate-settings";
+import {
+  validateSettings,
+  getFirstErrorField,
+  getTabForErrorField,
+  type SettingsTab,
+  type ValidationErrors,
+} from "./settings/validate-settings";
 import { useI18n } from "@/lib/i18n/context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Tab = "branding" | "identity" | "typography" | "delivery";
+type Tab = SettingsTab;
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -43,17 +49,22 @@ function ColorPickerField({
   label,
   hexValue,
   onChange,
+  error,
+  fieldId,
 }: {
   label: string;
   hexValue: string;
   onChange: (hex: string) => void;
+  error?: string;
+  fieldId?: string;
 }) {
   const { t } = useI18n();
   const isValid = hexValue.length === 0 || /^[0-9a-fA-F]{6}$/.test(hexValue);
+  const hasError = Boolean(error) || !isValid;
   const previewColor = /^[0-9a-fA-F]{6}$/.test(hexValue) ? `#${hexValue}` : "#cccccc";
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" data-field={fieldId}>
       <label className="block text-sm font-medium capitalize">{label}</label>
       <div className="flex items-center gap-2">
         <div
@@ -65,18 +76,19 @@ function ColorPickerField({
           <span className="text-sm text-muted-foreground">#</span>
           <input
             type="text"
+            aria-label={label}
             value={hexValue}
             onChange={(e) => onChange(e.target.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6))}
             maxLength={6}
             placeholder="000000"
             className={`w-full px-3 py-2 rounded-lg border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring ${
-              !isValid ? "border-destructive" : "border-border"
+              hasError ? "border-destructive" : "border-border"
             } bg-background`}
           />
         </div>
       </div>
-      {!isValid && (
-        <p className="text-destructive text-xs">{t("Admin.Settings.invalidHexColor")}</p>
+      {hasError && (
+        <p className="text-destructive text-xs">{error || t("Admin.Settings.invalidHexColor")}</p>
       )}
     </div>
   );
@@ -107,15 +119,18 @@ export default function AdminSettingsPage() {
 
   useEffect(() => {
     fetch(apiUrl("/site-settings"))
-      .then((r) => r.json())
+      .then((r) => {
+        if (!r.ok) throw new Error(t("Admin.Settings.loadError"));
+        return r.json();
+      })
       .then((data: SiteSettings) => {
         setSettings(data);
         // Convert HSL colors to hex for display
         const hexes: Record<string, string> = {};
-        for (const [key, hslVal] of Object.entries(data.colors)) {
+        for (const [key, hslVal] of Object.entries(data.colors ?? {})) {
           hexes[key] = hslToHex(hslVal) || "";
         }
-        setColorHexes(hexes as Record<keyof ColorPalette, string>);
+        setColorHexes((prev) => ({ ...prev, ...hexes }));
       })
       .catch(() => setErrorMsg(t("Admin.Settings.loadError")))
       .finally(() => setLoading(false));
@@ -132,7 +147,10 @@ export default function AdminSettingsPage() {
   const handleSave = async () => {
     if (!settings) return;
 
-    // Build updated colors from hex inputs
+    setSuccessMsg("");
+    setErrorMsg("");
+
+    // Build updated colors from valid 6-digit hex inputs
     const updatedColors: Partial<ColorPalette> = {};
     for (const [key, hex] of Object.entries(colorHexes)) {
       if (/^[0-9a-fA-F]{6}$/.test(hex)) {
@@ -143,27 +161,34 @@ export default function AdminSettingsPage() {
       }
     }
 
+    const normalizedContact = settings.contact
+      ? { ...settings.contact, phone: (settings.contact.phone ?? "").replace(/\s+/g, "") }
+      : settings.contact;
+
     const payload: SiteSettings = {
       ...settings,
+      contact: normalizedContact,
       colors: { ...settings.colors, ...updatedColors },
     };
 
-    // Client-side validation
-    const validationErrors = validateSettings(payload);
+    // Client-side validation (including color hex completeness)
+    const validationErrors = validateSettings(payload, colorHexes);
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       const firstField = getFirstErrorField(validationErrors);
-      if (firstField && formRef.current) {
-        const el = formRef.current.querySelector(`[data-field="${firstField}"]`);
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setErrorMsg(firstField ? validationErrors[firstField] : t("Admin.Settings.saveFailed"));
+      if (firstField) {
+        setActiveTab(getTabForErrorField(firstField));
+        setTimeout(() => {
+          const el = formRef.current?.querySelector(`[data-field="${firstField}"]`);
+          el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        }, 0);
       }
       return;
     }
 
     setErrors({});
     setSaving(true);
-    setErrorMsg("");
-    setSuccessMsg("");
 
     try {
       const res = await adminFetch(apiUrl("/site-settings"), {
@@ -172,12 +197,33 @@ export default function AdminSettingsPage() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({ error: t("Admin.Settings.saveFailed") }));
-        setErrorMsg(err.error || t("Admin.Settings.saveFailed"));
+        const err = (await res.json().catch(() => null)) as {
+          error?: string;
+          details?: Record<string, string>;
+        } | null;
+        const details = err?.details && typeof err.details === "object" ? err.details : null;
+        if (details && Object.keys(details).length > 0) {
+          setErrors(details);
+          const detailSummary = Object.entries(details).map(([k, v]) => `${k}: ${v}`).join("; ");
+          setErrorMsg(`${err?.error || t("Admin.Settings.saveFailed")}: ${detailSummary}`);
+          const firstField = getFirstErrorField(details);
+          if (firstField) {
+            setActiveTab(getTabForErrorField(firstField));
+          }
+        } else {
+          setErrorMsg(err?.error || t("Admin.Settings.saveFailed"));
+        }
         return;
       }
       const updated = await res.json();
       setSettings(updated);
+      if (updated?.colors) {
+        const synced: Record<string, string> = {};
+        for (const [key, hslVal] of Object.entries(updated.colors)) {
+          synced[key] = hslToHex(String(hslVal)) || "";
+        }
+        setColorHexes((prev) => ({ ...prev, ...synced }));
+      }
       setSuccessMsg(t("Admin.Settings.savedSuccess"));
       setTimeout(() => setSuccessMsg(""), 3000);
     } catch {
@@ -214,7 +260,7 @@ export default function AdminSettingsPage() {
         </div>
       )}
       {errorMsg && (
-        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-2 rounded-lg text-sm">
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-2 rounded-lg text-sm">
           {errorMsg}
         </div>
       )}
@@ -238,6 +284,8 @@ export default function AdminSettingsPage() {
                   label={key}
                   hexValue={colorHexes[key]}
                   onChange={(hex) => handleColorChange(key, hex)}
+                  error={errors[`colors.${key}`]}
+                  fieldId={`colors.${key}`}
                 />
               ))}
             </div>
@@ -259,6 +307,7 @@ export default function AdminSettingsPage() {
         <TypographyTabComponent
           settings={settings}
           onChange={handleSettingsChange}
+          errors={errors}
         />
       )}
 
@@ -267,6 +316,7 @@ export default function AdminSettingsPage() {
         <DeliveryTab
           settings={settings}
           onChange={handleSettingsChange}
+          errors={errors}
         />
       )}
     </div>
