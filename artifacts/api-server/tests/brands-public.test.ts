@@ -27,9 +27,12 @@ vi.mock("../src/lib/supabase", () => ({
     from: (table: string) => {
       if (table === "brand_entries") {
         return {
+          // select().eq(store_id).eq(is_active).order(): the store scope adds the first eq
           select: () => ({
             eq: () => ({
-              order: () => Promise.resolve(mockBrandsResult),
+              eq: () => ({
+                order: () => Promise.resolve(mockBrandsResult),
+              }),
             }),
           }),
         };
@@ -38,7 +41,9 @@ vi.mock("../src/lib/supabase", () => ({
         return {
           select: () => ({
             eq: () => ({
-              single: () => Promise.resolve(mockSettingResult),
+              eq: () => ({
+                single: () => Promise.resolve(mockSettingResult),
+              }),
             }),
           }),
         };
@@ -46,8 +51,10 @@ vi.mock("../src/lib/supabase", () => ({
       return {
         select: () => ({
           eq: () => ({
-            order: () => Promise.resolve({ data: [], error: null }),
-            single: () => Promise.resolve({ data: null, error: null }),
+            eq: () => ({
+              order: () => Promise.resolve({ data: [], error: null }),
+              single: () => Promise.resolve({ data: null, error: null }),
+            }),
           }),
         }),
       };

@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
-import { STORE_SCOPED_TABLES } from "./store-scope";
+import { STORE_SCOPED_TABLES, ID_KEYED_VIEW_NAMES } from "./store-scope";
+import { storeIdOf } from "./store-scope";
 import { assertRpcAllowed } from "./store-rpc";
 
 /**
@@ -16,6 +18,7 @@ import { assertRpcAllowed } from "./store-rpc";
 export class StoreScopeError extends Error {}
 
 const scoped = new Set<string>(STORE_SCOPED_TABLES);
+const ID_KEYED_VIEWS = new Set<string>(ID_KEYED_VIEW_NAMES);
 
 function stamp(rows: unknown, storeId: string): unknown {
   const one = (row: unknown): unknown => {
@@ -32,27 +35,31 @@ function stamp(rows: unknown, storeId: string): unknown {
 export interface StoreDb {
   readonly storeId: string;
   // Same surface as the Supabase client for the verbs routes use.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  from(table: string): any;
-  rpc: SupabaseClient["rpc"];
+  // Typed like the plain client; the runtime wrapper below only adds the store scope.
+  from: SupabaseClient<Database>["from"];
+  rpc: SupabaseClient<Database>["rpc"];
   /** Escape hatch for storage and auth calls that are not table queries. */
-  readonly raw: SupabaseClient;
+  readonly raw: SupabaseClient<Database>;
 }
 
-export function createStoreDb(client: SupabaseClient, storeId: string): StoreDb {
+export function createStoreDb(client: SupabaseClient<Database>, storeId: string): StoreDb {
   if (!storeId) throw new StoreScopeError("storeDb needs a store id");
   return {
     storeId,
     raw: client,
-    rpc: ((...args: Parameters<SupabaseClient["rpc"]>) => {
+    rpc: ((...args: Parameters<SupabaseClient<Database>["rpc"]>) => {
       assertRpcAllowed(String(args[0]), storeId);
       return client.rpc(...args);
-    }) as SupabaseClient["rpc"],
-    from(table: string) {
+    }) as SupabaseClient<Database>["rpc"],
+    from: ((table: string) => {
+      if (ID_KEYED_VIEWS.has(table)) {
+        // Read-only view without store_id; the caller filters by ids taken from store-scoped rows.
+        return { select: (...a: unknown[]) => (client.from(table as never).select as (...x: unknown[]) => any)(...a) };
+      }
       if (!scoped.has(table)) {
         throw new StoreScopeError(`Table "${table}" is not store-scoped; use getAdminSupabase() explicitly`);
       }
-      const base = client.from(table);
+      const base = client.from(table as never) as unknown as ReturnType<SupabaseClient["from"]>;
       return {
         select: (...a: unknown[]) => (base.select as (...x: unknown[]) => any)(...a).eq("store_id", storeId),
         insert: (rows: unknown, opts?: object) => base.insert(stamp(rows, storeId) as never, opts as never),
@@ -65,12 +72,11 @@ export function createStoreDb(client: SupabaseClient, storeId: string): StoreDb 
         },
         delete: (opts?: object) => (base.delete as (...x: unknown[]) => any)(opts).eq("store_id", storeId),
       };
-    },
+    }) as unknown as SupabaseClient<Database>["from"],
   };
 }
 
 /** The request's store-scoped handle. Throws when storeContext has not run. */
 export function storeDb(req: { store?: { id: string } }): StoreDb {
-  if (!req.store) throw new StoreScopeError("storeContext middleware did not run");
-  return createStoreDb(getAdminSupabase(), req.store.id);
+  return createStoreDb(getAdminSupabase(), storeIdOf(req));
 }

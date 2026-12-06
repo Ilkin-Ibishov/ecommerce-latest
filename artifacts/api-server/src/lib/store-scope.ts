@@ -69,3 +69,6 @@ export function storeIdOf(req: { store?: { id: string } }): string {
   if (process.env.NODE_ENV !== "production") return FIRST_STORE_ID;
   throw new Error("storeContext middleware did not run");
 }
+
+/** Views with no store_id column. storeDb allows select only; callers filter by ids read from store-scoped rows. */
+export const ID_KEYED_VIEW_NAMES: readonly string[] = ["product_variant_public_availability"];
