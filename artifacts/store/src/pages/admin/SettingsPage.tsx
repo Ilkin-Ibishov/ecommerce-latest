@@ -8,6 +8,7 @@ import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import TypographyTabComponent from "./settings/TypographyTab";
 import IdentityContactTab from "./settings/IdentityContactTab";
 import DeliveryTab from "./settings/DeliveryTab";
+import WhatsAppSection from "./settings/WhatsAppSection";
 import {
   validateSettings,
   getFirstErrorField,
@@ -455,6 +456,9 @@ export default function AdminSettingsPage() {
           errors={errors}
         />
       )}
+
+      {/* Messaging: saved on its own, apart from the settings form */}
+      {activeTab === "identity" && <WhatsAppSection />}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </div>

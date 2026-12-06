@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { findAuthUserIdByEmail, phoneAuthEmail } from "../../lib/phone-auth";
 import { storeIdOf } from "../../lib/store-scope";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
@@ -215,15 +216,16 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
 
   let userId: string;
   const { data: createdAuth, error: createErr } = await ctx.admin.auth.admin.createUser({
-    phone: canonicalPhone,
-    phone_confirm: true,
+    email: phoneAuthEmail(digitsPhone, storeIdOf(req)),
+    email_confirm: true,
+    app_metadata: { store_id: storeIdOf(req) },
   });
 
   if (createErr) {
-    req.log.warn({ err: createErr }, "auth.admin.createUser failed; searching auth.users by phone");
-    const { data: authUserId, error: findAuthErr } = await ctx.admin.rpc(
-      "find_auth_user_by_phone",
-      { p_phone: digitsPhone },
+    req.log.warn({ err: createErr }, "auth.admin.createUser failed; searching auth.users by internal email");
+    const { id: authUserId, error: findAuthErr } = await findAuthUserIdByEmail(
+      ctx.admin,
+      phoneAuthEmail(digitsPhone, storeIdOf(req)),
     );
     if (findAuthErr || !authUserId) {
       req.log.error({ err: findAuthErr || createErr }, "Auth user creation and fallback search failed");
@@ -257,9 +259,9 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
   const { error: writeErr } = profile
     ? await ctx.admin
         .from("users")
-        .update(trimmedName ? { phone: canonicalPhone, full_name: trimmedName } : { phone: canonicalPhone })
+        .update(trimmedName ? { phone: canonicalPhone, full_name: trimmedName, email: null } : { phone: canonicalPhone, email: null })
         .eq("id", userId)
-    : await ctx.admin.from("users").insert({ id: userId, phone: canonicalPhone, full_name: trimmedName });
+    : await ctx.admin.from("users").insert({ id: userId, store_id: storeIdOf(req), phone: canonicalPhone, full_name: trimmedName, email: null });
   if (writeErr) {
     req.log.error({ err: writeErr }, "Failed to write user profile");
     res.status(500).json({ error: "profile_write_failed" });
