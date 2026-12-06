@@ -27,6 +27,9 @@ Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, g
      always follow steps 2–4 — the design-note gate is never skipped.
    - *Simple tasks* without a spec (a bug fix, a test fix, a docs update): resolve directly, skip to step 5.
    - *Multi-file / review tasks*: delegate cleanly to subagents (e.g. `auditor`, `architect`).
+     Default routine builders to `flash` (2–4 tasks/round, max 2–3 parallel), run targeted tests
+     while iterating, and reserve `pro`/auditors for SQL, money, ledger, and auth/security
+     (`docs/agent-workflow.md`, "Sub-agent model tiering & token discipline").
 2. Read the spec named in your launch prompt from `docs/tasks/`. Do not ask for it to be pasted.
 3. Write a design note to `docs/design-notes/<phase>.md`, commit it, and **stop**. Wait for review.
 4. Only after approval, implement in small commits on the phase branch.
