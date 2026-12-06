@@ -4,7 +4,7 @@
 
 Admin panel findings that are fixed, with the fix rounds' notes and plan. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-118 files. The subject column is the file's own first sentence, so a
+119 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -22,6 +22,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`API-011-plan-quotas-bypassable.md`](API-011-plan-quotas-bypassable.md) | API-011: Plan quotas are bypassed by duplicate, never enforced for admins, and fail open | Severity: medium Type: business Area: Admin API — plan quotas (super-admin platform) Files: artifacts/api-server/src/routes/admin/products.ts:54, artifacts/api- | 3 KB |
 | [`API-012-admin-platform-gate-leaks-to-all-routes.md`](API-012-admin-platform-gate-leaks-to-all-routes.md) | API-012: The admin router's platform-status gate runs for every later /api route | Severity: medium Type: defect Area: Admin API — router mounting / platform suspension Files: artifacts/api-server/src/routes/admin/index.ts:31-36, artifacts/api | 3 KB |
 | [`API-013-admin-error-handling-leaks-and-wrong-codes.md`](API-013-admin-error-handling-leaks-and-wrong-codes.md) | API-013: Admin routes return raw Postgres errors, 500 for bad input, and no 404 for missing ids | Severity: low Type: defect Area: Admin API — error handling (all routers) Files: artifacts/api-server/src/middlewares/errorHandler.ts:15-25, artifacts/api-serve | 4 KB |
+| [`API-014-openapi-spec-drift.md`](API-014-openapi-spec-drift.md) | API-014: OpenAPI spec covers half the admin API and disagrees with what it does cover | Severity: low Type: design Area: Admin API — contract (lib/api-spec/openapi.yaml, Orval codegen) Files: lib/api-spec/openapi.yaml:179-195, lib/api-spec/openapi. | 7 KB |
 | [`CAT-001-image-panel-sends-null-token.md`](CAT-001-image-panel-sends-null-token.md) | CAT-001: Product image panel always sends `Bearer null` and every image call is rejected | Severity: critical Type: bug Area: Admin > Products > Edit product > Images Files: artifacts/store/src/components/admin/ProductImagePanel.tsx:50, artifacts/stor | 3 KB |
 | [`CAT-002-inline-and-bulk-price-edit-never-saved.md`](CAT-002-inline-and-bulk-price-edit-never-saved.md) | CAT-002: Inline price edit and bulk price update are always rejected, but the UI reports success | Severity: critical Type: bug Area: Admin > Products list (PriceCell, BulkPriceModal) Files: artifacts/store/src/components/admin/PriceCell.tsx:22, artifacts/sto | 4 KB |
 | [`CAT-003-products-list-shows-stale-products-stock.md`](CAT-003-products-list-shows-stale-products-stock.md) | CAT-003: Products list stock column, stock filters and stock sort read `products.stock`, which the ledger never updates | Severity: high Type: business Area: Admin > Products list Files: artifacts/store/src/pages/admin/ProductsPage.tsx:92, artifacts/store/src/pages/admin/ProductsPa | 3 KB |
