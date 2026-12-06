@@ -30,7 +30,9 @@ export async function requireAdmin(
   if (
     authError &&
     (authError.name === "AuthRetryableFetchError" ||
-      (typeof authError.status === "number" && authError.status >= 500))
+      authError.status === undefined ||
+      authError.status === 0 ||
+      authError.status >= 500)
   ) {
     (req.log ?? logger).error({ err: authError }, "Auth service error while verifying admin token");
     res.status(500).json({ error: "Internal server error" });

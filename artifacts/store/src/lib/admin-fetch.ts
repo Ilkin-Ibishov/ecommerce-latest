@@ -25,18 +25,18 @@ let signOutInFlight = false;
 function handleUnauthorizedSession(): void {
   if (!signOutInFlight) {
     signOutInFlight = true;
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT));
+    }
     const supabase = createClient();
     supabase.auth
       .signOut()
       .catch(() => {
-        // Best-effort local cleanup; UI still resets via event below.
+        // Best-effort local cleanup; UI still resets via event above.
       })
       .finally(() => {
         signOutInFlight = false;
       });
-  }
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT));
   }
 }
 

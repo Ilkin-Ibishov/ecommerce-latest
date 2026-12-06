@@ -232,6 +232,50 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     expect(res.json).toHaveBeenCalledWith({ error: "Internal server error" });
     expect(next).not.toHaveBeenCalled();
   });
+
+  it("authError with status === 0 or status === undefined (e.g. AuthUnknownError): responds 500 instead of 401", async () => {
+    for (const err of [
+      { name: "AuthUnknownError", message: "network aborted" },
+      { name: "AuthRetryableFetchError", status: 0, message: "connection reset" },
+    ]) {
+      mockedGetSupabase.mockReturnValueOnce({
+        auth: {
+          getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: err }),
+        },
+      } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+      const req = createReq({ authorization: "Bearer valid-token" });
+      const res = createRes();
+      const next = createNext();
+
+      await requireAdmin(req, res, next);
+
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({ error: "Internal server error" });
+      expect(next).not.toHaveBeenCalled();
+    }
+  });
+
+  it("authError with explicit 401 AuthApiError: responds 401 { error: 'Invalid token' }", async () => {
+    mockedGetSupabase.mockReturnValueOnce({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: { user: null },
+          error: { name: "AuthApiError", status: 401, message: "JWT expired" },
+        }),
+      },
+    } as unknown as ReturnType<typeof supabaseLib.getSupabase>);
+
+    const req = createReq({ authorization: "Bearer expired-token" });
+    const res = createRes();
+    const next = createNext();
+
+    await requireAdmin(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({ error: "Invalid token" });
+    expect(next).not.toHaveBeenCalled();
+  });
 });
 
 describe("requireUser middleware (R3.7)", () => {
