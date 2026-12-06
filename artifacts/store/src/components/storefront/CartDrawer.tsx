@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { X, Minus, Plus, ShoppingBag, Trash2, Truck, Tag, ChevronDown, CheckCircle } from "lucide-react";
+import { X, Minus, Plus, ShoppingBag, Trash2, Truck, Tag, ChevronDown, CheckCircle, Package } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
@@ -153,7 +153,9 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                     {item.image ? (
                       <img src={item.image} alt={item.title} className="object-cover w-full h-full" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">?</div>
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                        <Package size={20} aria-hidden="true" />
+                      </div>
                     )}
                   </Link>
                   <div className="flex-1 min-w-0">
