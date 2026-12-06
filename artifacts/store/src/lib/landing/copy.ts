@@ -28,6 +28,7 @@ export interface LandingCopy {
   startTitle: string;
   startOpen: string;
   startClosed: string;
+  form: Record<string, string>;
   footer: string;
   otherLang: string;
 }
@@ -78,6 +79,14 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     startTitle: "Mağazanızı yaradın",
     startOpen: "Mağaza adını və sayt linkini seçin, telefonunuzu WhatsApp kodu ilə təsdiqləyin.",
     startClosed: "Qeydiyyat bu günlərdə açılır. Bir az sonra yenidən baxın.",
+    form: {
+      name: "Mağaza adı", slug: "Sayt linki", phone: "WhatsApp nömrəsi", code: "Təsdiq kodu",
+      sendCode: "Kodu göndər", create: "Mağazanı yarat", codeSent: "Kod WhatsApp-a göndərildi.",
+      ok: "Hazırdır! Mağaza ünvanınız rezerv olundu:", okNote: "İdarəetmə paneli tezliklə açılacaq, sizinlə əlaqə saxlayacağıq.",
+      invalid: "Ad və ya link düzgün deyil (3-30 simvol: a-z, 0-9, tire).", reserved: "Bu link ayrılıb, başqasını seçin.",
+      taken: "Bu link artıq tutulub.", phone_used: "Bu nömrə ilə artıq qeydiyyat var.", badPhone: "Nömrə +994XXXXXXXXX formatında olmalıdır.",
+      badCode: "Kod səhvdir və ya vaxtı bitib.", wait: "Çox tez-tez cəhd edilib, bir az gözləyin.", error: "Xəta oldu, bir az sonra yenidən cəhd edin.",
+    },
     footer: "Bütün hüquqlar qorunur.",
     otherLang: "Русский",
   },
@@ -126,6 +135,14 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     startTitle: "Создайте свой магазин",
     startOpen: "Выберите название и ссылку магазина, подтвердите телефон кодом из WhatsApp.",
     startClosed: "Регистрация откроется в ближайшие дни. Загляните позже.",
+    form: {
+      name: "Название магазина", slug: "Адрес сайта", phone: "Номер WhatsApp", code: "Код подтверждения",
+      sendCode: "Отправить код", create: "Создать магазин", codeSent: "Код отправлен в WhatsApp.",
+      ok: "Готово! Адрес вашего магазина зарезервирован:", okNote: "Панель управления скоро откроется, мы свяжемся с вами.",
+      invalid: "Название или адрес неверны (3-30 символов: a-z, 0-9, дефис).", reserved: "Этот адрес занят системой, выберите другой.",
+      taken: "Этот адрес уже занят.", phone_used: "С этим номером уже есть регистрация.", badPhone: "Номер в формате +994XXXXXXXXX.",
+      badCode: "Код неверен или истёк.", wait: "Слишком много попыток, подождите немного.", error: "Ошибка, попробуйте позже.",
+    },
     footer: "Все права защищены.",
     otherLang: "Azərbaycanca",
   },
