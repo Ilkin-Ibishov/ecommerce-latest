@@ -7,12 +7,60 @@
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app"
+        }
+      ],
       "destination": "/landing/",
       "permanent": false
     }
   ],
   "rewrites": [
-    { "source": "/:path*", "destination": "/index.html" }
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app"
+        }
+      ],
+      "destination": "/landing/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app"
+        }
+      ],
+      "destination": "/landing/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?<host>.*)"
+        }
+      ],
+      "destination": "https://api-production-2c05c05d.up.railway.app/api/public/seo/robots?host=:host"
+    },
+    {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "(?<host>.*)"
+        }
+      ],
+      "destination": "https://api-production-2c05c05d.up.railway.app/api/public/seo/sitemap?host=:host"
+    },
+    {
+      "source": "/:path*",
+      "destination": "/index.html"
+    }
   ]
 }
