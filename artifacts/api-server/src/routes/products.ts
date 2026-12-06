@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { sendDbError } from "../lib/db-error";
 import { platformStatus } from "../middlewares/platformStatus";
 
@@ -15,7 +15,7 @@ router.get("/products/brands", platformStatus("storefront_read"), async (req, re
     ? Math.min(BRAND_MAX_LIMIT, rawLimit)
     : BRAND_DEFAULT_LIMIT;
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data, error } = await admin
     .from("products")
     .select("brand")
@@ -54,7 +54,7 @@ router.post("/products/prices", platformStatus("storefront_read"), async (req, r
     return;
   }
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data } = await admin
     .from("products")
     .select("id, price, stock, slug, product_variants(id, price, is_default)")
@@ -90,7 +90,7 @@ router.post("/products/prices", platformStatus("storefront_read"), async (req, r
 
 // GET /api/products/:id/related — uses product_categories
 router.get("/products/:id/related", platformStatus("storefront_read"), async (req, res) => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
   // Find categories for this product via product_categories
@@ -155,7 +155,7 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
 
 // GET /api/products/:id/specs
 router.get("/products/:id/specs", platformStatus("storefront_read"), async (req, res): Promise<void> => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const { data, error } = await admin
     .from("product_specs")

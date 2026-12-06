@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { isSafeBannerUrl } from "./admin/banners";
 
@@ -21,7 +21,7 @@ export function formatStorefrontCtaUrl(ctaUrl: string | null | undefined): strin
 }
 
 router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data, error } = await admin
     .from("banners")
     .select("id, title, subtitle, image_url, cta_text, cta_url, sort_order")

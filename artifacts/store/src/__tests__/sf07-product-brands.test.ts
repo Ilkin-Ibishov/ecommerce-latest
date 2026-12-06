@@ -1,3 +1,4 @@
+import { withStoreEq } from "./helpers/store-scope-mock";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Request, Response } from "express";
 
@@ -68,7 +69,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
 
     mocks.mockAdmin = {
       from: () => ({
-        select: () => ({
+        select: () => withStoreEq({
           not: () => ({
             neq: () => ({ gt: gtSpy }),
           }),
@@ -86,7 +87,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
   it("caps returned distinct brands to requested limit", async () => {
     mocks.mockAdmin = {
       from: () => ({
-        select: () => ({
+        select: () => withStoreEq({
           not: () => ({
             neq: () => ({
               gt: () => ({
@@ -111,7 +112,7 @@ describe("SF-07: GET /api/products/brands bounded distinct brands", () => {
   it("returns 500 when Supabase query fails", async () => {
     mocks.mockAdmin = {
       from: () => ({
-        select: () => ({
+        select: () => withStoreEq({
           not: () => ({
             neq: () => ({
               gt: () => ({

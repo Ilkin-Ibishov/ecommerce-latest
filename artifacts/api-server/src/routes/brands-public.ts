@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 
 const router: IRouter = Router();
@@ -10,7 +10,7 @@ const router: IRouter = Router();
  * Also includes brand_banner_enabled setting to avoid a second fetch from storefront.
  */
 router.get("/brands", platformStatus("storefront_read"), async (req, res): Promise<void> => {
-  const supabase = getAdminSupabase();
+  const supabase = storeDb(req);
 
   const [brandsResult, settingResult] = await Promise.all([
     (supabase as any)
