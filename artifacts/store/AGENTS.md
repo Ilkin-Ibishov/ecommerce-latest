@@ -33,6 +33,5 @@ React + TypeScript + Vite, Tailwind, shadcn/ui (Radix + CVA), wouter routing, Ta
 - Not for `artifacts/api-server/**`, `supabase/migrations/**`, SQL, CI or tooling.
 
 ## Known open finding
-`legacy-scan`, 2026-11-13: four Enter-to-submit handlers lack an `event.isComposing` guard —
-`admin/ImageSearchTab.tsx:71`, `admin/PriceCell.tsx:37`, `admin/StockCell.tsx:78`,
-`storefront/profile/InlineEditor.tsx:54`. Breaks IME input only; fix when next touching those files.
+One Enter-to-submit handler still lacks an `event.isComposing` guard:
+`storefront/profile/InlineEditor.tsx:54`. It breaks IME input only. Fix it the next time you touch the file.

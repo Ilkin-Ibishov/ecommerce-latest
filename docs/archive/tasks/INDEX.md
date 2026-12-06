@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-13 files. The subject column is the file's own first sentence, so a
+19 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -12,7 +12,13 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`admin-analytics.md`](admin-analytics.md) | Admin Analytics Dashboard | The admin dashboard currently shows placeholder stats with no real data. | 2 KB |
 | [`admin-dashboard.md`](admin-dashboard.md) | Admin Dashboard — Current State (All Features Complete) | The admin panel is substantially complete. | 8 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Chore — `counter_sale_payments` | Spec, written 2026-11-13 by the architect. | 7 KB |
+| [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Delivery cost when the amount is not known at checkout | Spec, 2026-11-18. Written by the architect after the owner's decision of the same day: the delivery amount is not a fixed number, it varies by region, and the s | 17 KB |
+| [`delivery-fee.md`](delivery-fee.md) | Delivery fee: a setting the shop owns | Spec, 2026-11-15. Written by the architect after the owner's decision of the same day: a delivery fee can exist, and it must be something each shop can change or switch off. | 9 KB |
+| [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox | Spec, 2026-11-15. Written by the architect after the owner asked for a notification system in the product (recorded in `docs/archive/audits/m4-design-note-review.md`, "Owner's decision on D1"). | 10 KB |
+| [`reproducible-database.md`](reproducible-database.md) | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |
 | [`search-autocomplete.md`](search-autocomplete.md) | Search with Autocomplete & Suggestions | The current search bar submits a full page and queries Supabase with a basic `ilike` filter. | 3 KB |
+| [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning: the owner gives a person a role | Spec, 2026-11-15. Written by the architect. | 10 KB |
+| [`store-provisioning.md`](store-provisioning.md) | One command creates a new store | Spec, 2026-11-25. Written by the architect. | 13 KB |
 | [`user-profile-page.md`](user-profile-page.md) | User Profile Page Enhancements | Improve the profile page with editable user info, a saved default delivery address, and a richer order detail view. | 3 KB |
 | [`warehouse-m1-variants-ledger.md`](warehouse-m1-variants-ledger.md) | M1 — Variant Layer + Stock Movement Ledger + Roles | Work order. Intent and invariants are fixed; the implementation is yours to propose. | 10 KB |
 | [`warehouse-m2a-receiving-cost.md`](warehouse-m2a-receiving-cost.md) | M2a — Goods Receipt, Suppliers, Weighted-Average Cost, Margin Read | Work order. Intent and invariants are fixed; the implementation is yours to propose. | 13 KB |

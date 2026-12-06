@@ -4,16 +4,24 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-8 files. The subject column is the file's own first sentence, so a
+16 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
+| [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
+| [`delivery-fee.md`](delivery-fee.md) | Design note: delivery fee as a shop setting | `discount_azn`, `total_azn` and **no `subtotal_azn`**. | 16 KB |
 | [`m1-variants-ledger.md`](m1-variants-ledger.md) | M1 Design Note: Variant Layer, Stock Movement Ledger, and Staff Roles | Phase M1 replaces mutable product-level stock with an immutable, append-only stock movement ledger and introduces product variants as the sellable unit of inventory. | 23 KB |
 | [`m2a-receiving-cost.md`](m2a-receiving-cost.md) | M2a Design Note: Goods Receipt, Suppliers, Weighted-Average Cost, and Margin Read | Phase M2a introduces commercial valuation to physical inventory. | 60 KB |
 | [`m2b-stocktake.md`](m2b-stocktake.md) | M2b Design Note: Stocktake, The Opening Count, Concurrency, and Shrinkage | The snapshot is captured inside the database engine via an `AFTER INSERT` trigger (`trg_capture_stocktake_line_snapshot`) running with `SECURITY DEFINER` privileges. | 35 KB |
 | [`m2c-reservations.md`](m2c-reservations.md) | M2c Design Note: Reservations, Deposits, Availability, and Concurrency | Phase M2c completes Milestone 2 by introducing the reservations and deposits ledger. | 27 KB |
 | [`m3-counter-sale.md`](m3-counter-sale.md) | M3a Design Note: Counter Sale, Scan-or-Search, Bundles, Void | Spec: `docs/tasks/warehouse-m3-counter-sale.md`. | 26 KB |
 | [`m4-stock-signals.md`](m4-stock-signals.md) | M4 Design Note: Stock Signals (Low Stock, Reorder Suggestions, Dead Stock) | This revision directly addresses the audit findings from `docs/audits/m4-architect-audit.md` and the instructions in `prompts/m4-design-revision.md`. | 54 KB |
+| [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b design note — Notifications: the admin's inbox | Every name below was read in the file cited. | 17 KB |
+| [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
+| [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
+| [`reproducible-database-s3a.md`](reproducible-database-s3a.md) | Design note — reproducible database, slice S3a (baseline and rebuild) | Spec: `docs/tasks/reproducible-database.md` (§4 squash approved by the owner, 2026-11-29). | 17 KB |
+| [`reproducible-database-s3b.md`](reproducible-database-s3b.md) | Design note — Reproducible database S3b (a database per CI run) | Spec: `docs/tasks/reproducible-database.md` (§2 S3b, §6, §7). | 9 KB |
+| [`staff-provisioning.md`](staff-provisioning.md) | Design note: staff provisioning | One proposal beyond the spec: **the role change and its audit line are one database call**, a function `set_user_role`, instead of an update followed by the fir | 17 KB |

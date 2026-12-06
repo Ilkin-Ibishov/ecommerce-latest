@@ -2,7 +2,7 @@
 
 Cross-cutting operational knowledge: environment quirks, tooling gotchas, infrastructure state,
 and process lessons that aren't tied to one phase. Phase-specific implementation history stays in
-`docs/audits/` and `docs/design-notes/` (merged phases: `docs/archive/`); this folder is for things a new session needs regardless
+`docs/archive/`; this folder is for things a new session needs regardless
 of which phase it's working on.
 
 Add a file here when you hit something that cost real time to figure out and will cost the next
@@ -19,3 +19,5 @@ dated entry — this is a reference, not a log.
   them, and which one (if any) is safe to use for what.
 - [test-deployment.md](test-deployment.md): the free test deployment of `main` (Vercel, Railway, the
   Supabase test project), its settings by name, and how to redeploy it.
+- [agy-builder.md](agy-builder.md): how to launch the AGY builder, its quirks, the model quota and the open security
+  items.

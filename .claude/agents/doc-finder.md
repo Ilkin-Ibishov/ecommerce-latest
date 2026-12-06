@@ -1,6 +1,6 @@
 ---
 name: doc-finder
-description: Given a question, returns the 2-3 relevant paths from docs/ (including docs/archive/) and prompts/ with a short summary of each. Use instead of globbing or reading whole audit files.
+description: Given a question, returns the 2-3 relevant paths from docs/ (including docs/archive/) with a short summary of each. Use instead of globbing or reading whole audit files.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -14,9 +14,10 @@ paste.
 
 | Directory | What |
 |---|---|
-| `docs/tasks`, `docs/design-notes`, `docs/audits`, `prompts` | live: specs, proposals, reviews and launch prompts for work still open |
-| `docs/archive/{tasks,design-notes,audits,prompts,planning}` | the same for merged phases (M1–M4, the counter-sale chores, the admin improvements, the May–June storefront plans) |
-| `docs/archive/status` | superseded handoffs, newest first |
+| `docs/tasks`, `docs/design-notes`, `docs/audits`, `docs/tests/admin-panel` | live: specs, proposals, reviews and findings for work still open |
+| `docs/decisions.md` | the owner's decisions, one line each |
+| `docs/archive/{tasks,design-notes,audits,planning,admin-panel}` | the same for merged phases and fixed admin findings |
+| git tag `archive/docs-2026-12-06` | launch prompts and superseded handoffs, deleted from the tree: `git show archive/docs-2026-12-06:docs/archive/status/<file>.md` (or `prompts/`, `docs/archive/prompts/`) |
 | `docs/knowledgebase` | cross-cutting operational lessons; has its own README index |
 
 Where an `INDEX.md` exists, read it first — it is generated from the files' own headings.
