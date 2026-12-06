@@ -67,7 +67,7 @@ function SummaryCard({ label, value, color, sub }: {
 }
 
 export default function AdminInventoryPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
   const { isAdmin } = useAdminRole();
@@ -75,6 +75,7 @@ export default function AdminInventoryPage() {
   const rawSearch = useSearch();
   const { page: urlPage, q: urlQ } = parseAdminListParams(rawSearch);
   const [products, setProducts] = useState<InventoryProduct[]>([]);
+  const [categoryNameMap, setCategoryNameMap] = useState<Map<string, string>>(new Map());
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState(urlQ);
@@ -191,7 +192,29 @@ export default function AdminInventoryPage() {
         return;
       }
       const lowData = await lowRes.json();
-      setLowStockProductIds(new Set((lowData.variants ?? []).map((v: any) => v.product_id)));
+      setLowStockProductIds(
+        new Set(
+          (lowData.variants ?? [])
+            .filter((v: { product_id?: string; status?: string }) => v.status !== "out" && typeof v.product_id === "string")
+            .map((v: { product_id: string }) => v.product_id),
+        ),
+      );
+
+      const catMap = new Map<string, string>();
+      try {
+        const { data: cats } = await supabase
+          .from("categories")
+          .select("id, slug, category_translations(lang_code, title)")
+          .order("id");
+        if (Array.isArray(cats)) {
+          for (const cat of cats as Array<{ id: string; slug?: string; category_translations?: Array<Record<string, unknown>> }>) {
+            catMap.set(cat.id, getTranslatedField(cat.category_translations, locale, "title", cat.slug ?? cat.id));
+          }
+        }
+      } catch {
+        // Non-blocking fallback when category metadata is unavailable
+      }
+      setCategoryNameMap(catMap);
 
       const availMap = new Map<string, { on_hand: number; variant_count: number; reserved_quantity: number; available_quantity: number | null; deficit_quantity: number }>();
       for (const row of availRows) {
@@ -228,7 +251,7 @@ export default function AdminInventoryPage() {
           available_quantity: available,
           deficit_quantity: deficit,
           brand: p.brand ?? null,
-          title: getTranslatedField(p.product_translations, "az", "title", "Unknown"),
+          title: getTranslatedField(p.product_translations, locale, "title", "Unknown"),
           allTitles: (p.product_translations ?? []).map((tr: { title?: string }) => (tr.title ?? "").toLowerCase()).join(" "),
           image: [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
           categoryIds: (p.product_categories ?? []).map((pc: { category_id: string }) => pc.category_id),
@@ -253,22 +276,25 @@ export default function AdminInventoryPage() {
     if (!deadInfoMap.has(d.product_id)) deadInfoMap.set(d.product_id, d);
   }
 
+  // Disjoint stock classification aligned with backend low-stock threshold signals (CAT-023)
+  const isOutOfStockProduct = (p: InventoryProduct) => p.available_quantity !== null && p.available_quantity === 0;
+  const isLowStockProduct = (p: InventoryProduct) => p.available_quantity !== null && p.available_quantity > 0 && lowStockProductIds.has(p.id);
+  const isHealthyStockProduct = (p: InventoryProduct) => !isOutOfStockProduct(p) && !isLowStockProduct(p);
+
   // Derived stats
-  const outOfStock = products.filter((p) => p.available_quantity !== null && p.available_quantity === 0).length;
-  const lowStock = products.filter((p) => lowStockProductIds.has(p.id) && p.available_quantity !== null && p.available_quantity > 0).length;
-  const healthyStock = products.filter((p) => p.available_quantity === null || p.available_quantity >= 10).length;
+  const outOfStock = products.filter(isOutOfStockProduct).length;
+  const lowStock = products.filter(isLowStockProduct).length;
+  const healthyStock = products.filter(isHealthyStockProduct).length;
   const deficitCount = products.filter((p) => p.deficit_quantity > 0).length;
   const totalValue = products.reduce((sum, p) => sum + p.price * p.on_hand, 0);
 
   // Client-side filtering pipeline: stock filter → search → category
   const filteredProducts = products
     .filter((p) => {
-      if (filter === "out_of_stock") return p.available_quantity !== null && p.available_quantity === 0;
-      if (filter === "low_stock") {
-        return lowStockProductIds.has(p.id);
-      }
+      if (filter === "out_of_stock") return isOutOfStockProduct(p);
+      if (filter === "low_stock") return isLowStockProduct(p);
       if (filter === "not_selling") return deadProductIds.has(p.id);
-      if (filter === "healthy") return p.available_quantity === null || p.available_quantity >= 10;
+      if (filter === "healthy") return isHealthyStockProduct(p);
       if (filter === "deficit") return p.deficit_quantity > 0;
       return true;
     })
@@ -338,7 +364,7 @@ export default function AdminInventoryPage() {
     { key: "title", header: t("Admin.Inventory.colProduct") },
     { key: "sku", header: t("Admin.Inventory.colSku") },
     { key: "brand", header: t("Admin.Inventory.colBrand") },
-    { key: (row) => row.categoryIds.length > 0 ? row.categoryIds.join("; ") : "", header: t("Admin.Categories.title") },
+    { key: (row) => row.categoryIds.length > 0 ? row.categoryIds.map((id) => categoryNameMap.get(id) ?? id).join("; ") : "", header: t("Admin.Categories.title") },
     { key: (row) => row.price.toFixed(2), header: t("Admin.Inventory.colPrice") + " (AZN)" },
     { key: "on_hand", header: "On Hand (H)" },
     { key: "reserved_quantity", header: "Reserved (R)" },
@@ -604,9 +630,9 @@ export default function AdminInventoryPage() {
                 <tr
                   key={p.id}
                   className={`border-b border-border/50 hover:bg-muted/20 transition ${
-                    p.available_quantity !== null && p.available_quantity === 0
+                    isOutOfStockProduct(p)
                       ? "bg-red-500/5"
-                      : p.available_quantity !== null && p.available_quantity < 5
+                      : isLowStockProduct(p)
                       ? "bg-orange-500/5"
                       : ""
                   }`}

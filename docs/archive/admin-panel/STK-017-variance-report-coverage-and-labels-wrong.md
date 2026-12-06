@@ -1,6 +1,6 @@
 # STK-017: Variance report counts non-countable variants as "uncounted", and shows untranslated titles and UTC times
 
-Status: open
+Status: fixed
 Severity: low
 Type: business
 Area: Stocktake variance (lib/stocktake-variance.ts, StocktakeVariancePage)
@@ -32,3 +32,6 @@ title))` and use `getTranslatedField` on the client (or the locale-aware title s
 - A stocktake that counts every tracked variant shows 0 uncounted.
 - Product titles appear in the admin's locale.
 - The interleaved window shows local time.
+
+## Resolution
+Closed 2026-12-06 in Round C. Filtered the `product_variants` count query in `stocktake-variance.ts` to `.eq("track_stock", true)`, included `product_translations` in variance items, and updated `StocktakeVariancePage.tsx` to resolve titles via `getTranslatedField` in the active locale and display local time (`toLocaleTimeString`) for interleaved movements. Verified in `artifacts/store/src/__tests__/stk-012-017-018-022.test.ts`.

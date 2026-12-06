@@ -5,7 +5,7 @@ import type { Server } from "node:http";
 const h = vi.hoisted(() => {
   const init = () => ({
     specInsertError: null as { message: string } | null,
-    specInserts: [] as unknown[],
+    rpcCalls: [] as Array<{ name: string; args: { p_payload?: { specs?: unknown } } }>,
   });
   const state = init();
   const writeAudit = vi.fn();
@@ -15,16 +15,14 @@ const h = vi.hoisted(() => {
   };
 
   const makeBuilder = (table: string) => {
-    let isInsert = false;
     const singleResult = { data: { id: "p-1" }, error: null };
     const builder: {
       [k: string]: unknown;
       then: Promise<{ data: Array<{ id: string }> | null; error: { message: string } | null }>["then"];
     } = {
       then(onFulfilled, onRejected) {
-        const error = table === "product_specs" && isInsert ? state.specInsertError : null;
         const data = table === "products" ? [{ id: "p-1" }] : null;
-        return Promise.resolve({ data, error }).then(onFulfilled, onRejected);
+        return Promise.resolve({ data, error: null }).then(onFulfilled, onRejected);
       },
       single: async () => singleResult,
       maybeSingle: async () => singleResult,
@@ -32,11 +30,7 @@ const h = vi.hoisted(() => {
     for (const method of ["select", "update", "upsert", "delete", "eq", "neq", "in", "order", "limit"]) {
       builder[method] = () => builder;
     }
-    builder.insert = (rows: unknown) => {
-      isInsert = true;
-      if (table === "product_specs") state.specInserts.push(rows);
-      return builder;
-    };
+    builder.insert = () => builder;
     return builder;
   };
 
@@ -52,6 +46,11 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
     req.user = { id: "admin-user" };
     req.admin = {
       from: (table: string) => h.makeBuilder(table),
+      // CAT-007 / API-007: the PATCH writes product + specs atomically inside admin_save_product.
+      rpc: (name: string, args: { p_payload?: { specs?: unknown } }) => {
+        h.state.rpcCalls.push({ name, args });
+        return Promise.resolve({ data: null, error: h.state.specInsertError });
+      },
     };
     next();
   },
@@ -99,14 +98,15 @@ const patchProduct = (id: string) =>
   });
 
 describe("PATCH /admin/products/:id product_specs error handling", () => {
-  it("returns 500 and does not call writeAudit when product_specs insert fails", async () => {
+  it("returns 500 and does not call writeAudit when the atomic save (incl. specs) fails", async () => {
     h.state.specInsertError = { message: "spec write failed" };
 
     const res = await patchProduct("p-1");
 
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "spec write failed" });
-    expect(h.state.specInserts).toHaveLength(1);
+    // API-013: DB error text is not leaked to the client.
+    expect(await res.json()).toEqual({ error: "Internal server error" });
+    expect(h.state.rpcCalls).toHaveLength(1);
     expect(h.writeAudit).not.toHaveBeenCalled();
   });
 
@@ -115,8 +115,10 @@ describe("PATCH /admin/products/:id product_specs error handling", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ success: true });
-    expect(h.state.specInserts).toEqual([
-      [{ product_id: "p-1", spec_key: "Color", spec_value: "Red", sort_order: 0 }],
+    expect(h.state.rpcCalls).toHaveLength(1);
+    expect(h.state.rpcCalls[0].name).toBe("admin_save_product");
+    expect(h.state.rpcCalls[0].args.p_payload?.specs).toEqual([
+      { spec_key: "Color", spec_value: "Red", sort_order: 0 },
     ]);
     expect(h.writeAudit).toHaveBeenCalledTimes(1);
   });

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useRef } from "react";
+import { useEffect, useId, useState, useRef, type ChangeEvent } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { hexToHsl, hslToHex } from "@/lib/settings/color-utils";
@@ -112,6 +112,7 @@ export default function AdminSettingsPage() {
   const [savedSnapshot, setSavedSnapshot] = useState<SiteSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingTarget, setUploadingTarget] = useState<"logo" | "favicon" | null>(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -181,6 +182,40 @@ export default function AdminSettingsPage() {
 
   const handleSettingsChange = (updates: Partial<SiteSettings>) => {
     setSettings((prev) => prev ? { ...prev, ...updates } : prev);
+  };
+
+  const handleAssetUpload = async (target: "logo" | "favicon", e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    setSuccessMsg("");
+    setErrorMsg("");
+    setUploadingTarget(target);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await adminFetch(apiUrl(`/site-settings/upload/${target}`), {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok) {
+        const err = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMsg(err?.error ?? t("Admin.Settings.uploadFailed"));
+        return;
+      }
+      const data = (await res.json()) as { url?: string };
+      if (data?.url) {
+        const urlField = target === "logo" ? "logo_url" : "favicon_url";
+        setSettings((prev) => (prev ? { ...prev, [urlField]: data.url ?? null } : prev));
+        setSuccessMsg(t("Admin.Settings.uploadSuccess"));
+      }
+    } catch {
+      setErrorMsg(t("Admin.Settings.uploadFailed"));
+    } finally {
+      setUploadingTarget(null);
+    }
   };
 
   const handleSave = async () => {
@@ -324,6 +359,58 @@ export default function AdminSettingsPage() {
       {/* Branding Tab */}
       {activeTab === "branding" && settings && (
         <div className="space-y-6">
+          <Section title={t("Admin.Settings.brandAssets")}>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <label htmlFor="upload-logo-input" className="block text-sm font-medium">
+                  {t("Admin.Settings.logoLabel")}
+                </label>
+                <div className="h-20 w-48 rounded-lg border border-border bg-muted/30 flex items-center justify-center overflow-hidden p-2">
+                  {settings.logo_url ? (
+                    <img src={settings.logo_url} alt={t("Admin.Settings.logoLabel")} className="max-h-full max-w-full object-contain" />
+                  ) : (
+                    <span className="text-xs text-muted-foreground">{t("Admin.Settings.noAsset")}</span>
+                  )}
+                </div>
+                <input
+                  id="upload-logo-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/avif"
+                  disabled={uploadingTarget !== null}
+                  onChange={(e) => void handleAssetUpload("logo", e)}
+                  className="block w-full text-xs text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-medium file:bg-background hover:file:bg-muted"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {uploadingTarget === "logo" ? t("Admin.Settings.uploading") : t("Admin.Settings.logoHint")}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <label htmlFor="upload-favicon-input" className="block text-sm font-medium">
+                  {t("Admin.Settings.faviconLabel")}
+                </label>
+                <div className="h-20 w-20 rounded-lg border border-border bg-muted/30 flex items-center justify-center overflow-hidden p-2">
+                  {settings.favicon_url ? (
+                    <img src={settings.favicon_url} alt={t("Admin.Settings.faviconLabel")} className="h-10 w-10 object-contain" />
+                  ) : (
+                    <span className="text-xs text-muted-foreground text-center">{t("Admin.Settings.noAsset")}</span>
+                  )}
+                </div>
+                <input
+                  id="upload-favicon-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/avif"
+                  disabled={uploadingTarget !== null}
+                  onChange={(e) => void handleAssetUpload("favicon", e)}
+                  className="block w-full text-xs text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-border file:text-xs file:font-medium file:bg-background hover:file:bg-muted"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {uploadingTarget === "favicon" ? t("Admin.Settings.uploading") : t("Admin.Settings.faviconHint")}
+                </p>
+              </div>
+            </div>
+          </Section>
+
           <Section title={t("Admin.Settings.colorPalette")}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {(Object.keys(colorHexes) as Array<keyof ColorPalette>).map((key) => (

@@ -1,6 +1,6 @@
 # CNT-012: Audit log never shows what changed; actions are shown as raw codes
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Audit log (`/admin/audit`)
@@ -35,3 +35,6 @@ to the admin page for known entities (`user`, `pages`, `banner`).
 ## Acceptance
 - Expanding a `change_user_role` row shows the old and new role.
 - Action labels come from the i18n dictionaries in all three locales.
+
+## Resolution
+Closed 2026-12-06 in Round C. Added `audit-action-labels.ts` and localized labels (`Admin.Audit.actions.*`) in `en.ts`, `az.ts`, and `ru.ts` covering all emitted API and SQL audit actions (including `change_user_role` and `set_delivery_fee`), linked `entity` / `entity_id` to their admin pages, and added a native expandable `<details>` column in `AuditPage.tsx` displaying `changes` key/value pairs. Verified in `artifacts/store/src/__tests__/cnt-012-014-021.test.ts`.

@@ -178,6 +178,23 @@ router.delete("/admin/suppliers/:id", requireAdmin, async (req: Request, res: Re
   const user = req.user!;
   const id = paramId(req.params.id);
 
+  const { data: refs, error: refErr } = await admin
+    .from("goods_receipts")
+    .select("id")
+    .eq("supplier_id", id)
+    .limit(1);
+  if (refErr) {
+    sendDbError(req, res, refErr);
+    return;
+  }
+  if (refs && refs.length > 0) {
+    res.status(409).json({
+      error: "Cannot delete a supplier with goods receipts. Deactivate it instead.",
+      code: "supplier_in_use",
+    });
+    return;
+  }
+
   const { data: deleted, error } = await admin
     .from("suppliers")
     .delete()

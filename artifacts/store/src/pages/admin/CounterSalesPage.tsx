@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
-import { createClient } from "@/lib/supabase/client";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -31,6 +31,7 @@ const PAGE_SIZE = 25;
 
 export default function CounterSalesPage() {
   const { t, locale } = useI18n();
+  const { isAdmin: isOwner } = useAdminRole();
   const tRef = useRef(t);
   tRef.current = t;
   const rawSearch = useSearch();
@@ -43,7 +44,6 @@ export default function CounterSalesPage() {
   const [flagged, setFlagged] = useState<{ lines: FlaggedLine[]; sales: Sale[] }>({ lines: [], sales: [] });
   const [flaggedLoading, setFlaggedLoading] = useState(false);
   const [flaggedError, setFlaggedError] = useState<string | null>(null);
-  const [isOwner, setIsOwner] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
 
@@ -129,14 +129,6 @@ export default function CounterSalesPage() {
     }
   }, [isOwner]);
 
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return;
-      const { data } = await supabase.from("users").select("role").eq("id", user.id).single();
-      setIsOwner(data?.role === "admin");
-    }).catch(() => {});
-  }, []);
   useEffect(() => { void loadFlagged(); }, [loadFlagged]);
 
   const reloadAll = useCallback(async () => {

@@ -4,8 +4,10 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { WhatsappTestSchema } from "./schemas";
 import { normalizePhone, validateAzPhone } from "../../lib/otp";
-import { queueNotification } from "../../lib/notifications";
+import { retryExistingNotification } from "../../lib/notifications";
 import { sendWhatsAppTestMessage, isWhatsAppConfigured, getWhatsAppInstance } from "../../lib/whatsapp";
+import { sendDbError } from "../../lib/db-error";
+import { writeAudit } from "../../lib/audit";
 
 const router = Router();
 
@@ -27,23 +29,67 @@ router.post("/admin/whatsapp/test", requireAdmin, validate(WhatsappTestSchema), 
   res.json(result);
 });
 
-router.post("/admin/notifications/:id/retry", requireAdmin, async (req, res) => {
+router.post("/admin/notifications/:id/retry", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const { data: notif } = await (ctx.admin as any)
+  const { data: notif, error: fetchErr } = await (ctx.admin as any)
     .from("notifications")
-    .select("*")
+    .select("id, type, recipient, payload, status, attempts")
     .eq("id", rawId)
-    .single();
-  if (!notif) return res.status(404).json({ error: "Notification not found" });
-  // Re-queue using existing infrastructure — fire and forget
-  queueNotification({
-    userId: notif.user_id ?? undefined,
-    type: notif.type,
-    recipient: notif.recipient,
-    payload: notif.payload,
-  }).catch(() => {});
-  return res.json({ success: true });
+    .maybeSingle();
+
+  if (fetchErr) {
+    sendDbError(req, res, fetchErr);
+    return;
+  }
+  if (!notif) {
+    res.status(404).json({ error: "Notification not found" });
+    return;
+  }
+  if (notif.status !== "failed") {
+    res.status(409).json({ error: "Only failed notifications can be retried" });
+    return;
+  }
+
+  const nextAttempts = Number(notif.attempts ?? 0) + 1;
+  const { data: claimed, error: claimErr } = await (ctx.admin as any)
+    .from("notifications")
+    .update({
+      status: "pending",
+      attempts: nextAttempts,
+      last_attempt_at: new Date().toISOString(),
+      error_message: null,
+    })
+    .eq("id", rawId)
+    .eq("status", "failed")
+    .select("id, type, recipient, payload, status, attempts")
+    .maybeSingle();
+
+  if (claimErr) {
+    sendDbError(req, res, claimErr);
+    return;
+  }
+  if (!claimed) {
+    res.status(409).json({ error: "Only failed notifications can be retried" });
+    return;
+  }
+
+  const outcome = await retryExistingNotification(ctx.admin, claimed);
+  writeAudit({
+    admin: ctx.admin,
+    req,
+    actorId: ctx.user.id,
+    action: "send_notification",
+    entityType: "notification",
+    entityId: rawId,
+    details: { retry: true, ok: outcome.ok, attempts: nextAttempts },
+  });
+  res.json({
+    success: outcome.ok,
+    status: outcome.status,
+    attempts: nextAttempts,
+    ...(outcome.error ? { error: outcome.error } : {}),
+  });
 });
 
 export default router;

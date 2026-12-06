@@ -1,6 +1,6 @@
 # STK-018: Reorder page shows an endless loading skeleton to staff
 
-Status: open
+Status: fixed
 Severity: low
 Type: ux
 Area: Reorder suggestions (ReorderPage)
@@ -25,3 +25,6 @@ and do not render the Retry button.
 
 ## Acceptance
 - A staff user opening `/admin/inventory/reorder` sees an owner-only message, no skeleton, no request to the reorder endpoint.
+
+## Resolution
+Closed 2026-12-06 in Round C. Added early `!isAdmin` check and localized owner-only notice (`Admin.Reorder.ownerOnlyNotice` in `az.ts`/`ru.ts`/`en.ts`) to `ReorderPage.tsx`, preventing skeleton flicker and `/admin/inventory/signals/reorder` requests for non-admin sessions. Verified in `artifacts/store/src/__tests__/stk-012-017-018-022.test.ts`.

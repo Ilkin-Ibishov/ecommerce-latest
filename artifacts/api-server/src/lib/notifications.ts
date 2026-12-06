@@ -12,6 +12,81 @@ type NotifType =
 
 type NotifChannel = "whatsapp";
 
+async function sendNotificationByType(
+  type: NotifType,
+  recipient: string,
+  payload: Record<string, any>,
+): Promise<{ ok: boolean; error?: string }> {
+  if (type === "order_confirmed") {
+    return sendWhatsAppOrderConfirmed(
+      recipient,
+      payload.order_id,
+      payload.item_count ?? 1,
+      Number(payload.goods ?? payload.total ?? 0),
+      payload.delivery_fee === null || payload.delivery_fee === undefined ? null : Number(payload.delivery_fee),
+      Number(payload.total ?? 0),
+    );
+  }
+  if (type === "status_changed") {
+    return sendWhatsAppStatusUpdate(
+      recipient,
+      payload.order_id,
+      payload.status ?? "",
+      payload.delivery_fee,
+      payload.total !== undefined ? Number(payload.total) : undefined,
+    );
+  }
+  if (type === "delivery_fee_set") {
+    return sendWhatsAppDeliveryFeeSet(
+      recipient,
+      payload.order_id,
+      Number(payload.delivery_fee ?? 0),
+      Number(payload.total ?? 0),
+    );
+  }
+  return { ok: false, error: "unhandled type" };
+}
+
+export async function retryExistingNotification(
+  admin: any,
+  notif: {
+    id: string;
+    type: NotifType;
+    recipient: string;
+    payload: Record<string, any>;
+    attempts: number;
+  },
+): Promise<{ ok: boolean; status: "sent" | "failed"; error?: string }> {
+  let result: { ok: boolean; error?: string } = { ok: false, error: "unhandled type" };
+  try {
+    result = await sendNotificationByType(notif.type, notif.recipient || "", notif.payload ?? {});
+  } catch (err: any) {
+    result = { ok: false, error: err?.message ?? "exception" };
+  }
+
+  if (result.ok) {
+    await admin
+      .from("notifications")
+      .update({
+        status: "sent",
+        sent_at: new Date().toISOString(),
+        error_message: null,
+      })
+      .eq("id", notif.id);
+    return { ok: true, status: "sent" };
+  }
+
+  const errMsg = result.error ?? "unknown";
+  await admin
+    .from("notifications")
+    .update({
+      status: "failed",
+      error_message: errMsg,
+    })
+    .eq("id", notif.id);
+  return { ok: false, status: "failed", error: errMsg };
+}
+
 export async function queueNotification(params: {
   userId?: string;
   type: NotifType;
@@ -47,29 +122,11 @@ export async function queueNotification(params: {
 
   try {
     if (type === "order_confirmed") {
-      result = await sendWhatsAppOrderConfirmed(
-        recipient,
-        payload.order_id,
-        payload.item_count ?? 1,
-        Number(payload.goods ?? payload.total ?? 0),
-        payload.delivery_fee === null || payload.delivery_fee === undefined ? null : Number(payload.delivery_fee),
-        Number(payload.total ?? 0),
-      );
+      result = await sendNotificationByType("order_confirmed", recipient, payload);
     } else if (type === "status_changed") {
-      result = await sendWhatsAppStatusUpdate(
-        recipient,
-        payload.order_id,
-        payload.status ?? "",
-        payload.delivery_fee,
-        payload.total !== undefined ? Number(payload.total) : undefined,
-      );
+      result = await sendNotificationByType("status_changed", recipient, payload);
     } else if (type === "delivery_fee_set") {
-      result = await sendWhatsAppDeliveryFeeSet(
-        recipient,
-        payload.order_id,
-        Number(payload.delivery_fee ?? 0),
-        Number(payload.total ?? 0),
-      );
+      result = await sendNotificationByType("delivery_fee_set", recipient, payload);
     }
 
     if (notifId) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
@@ -12,6 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
+import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 
 export const VALID_LOCALES = ["az", "ru", "en"] as const;
 export const LOCALE_STORAGE_KEY = "admin-locale";
@@ -98,6 +99,7 @@ function AdminLayoutInner({
   const [location, setLocation] = useLocation();
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -149,17 +151,20 @@ function AdminLayoutInner({
           msg.includes("token");
         if (isSessionMissing) {
           setUserRole(null);
+          setUserId(null);
           setAuthStatus("unauthenticated");
           await fetchBootstrapStatus();
           return;
         }
         setUserRole(null);
+        setUserId(null);
         setAuthStatus("error");
         return;
       }
 
       if (!user) {
         setUserRole(null);
+        setUserId(null);
         setAuthStatus("unauthenticated");
         await fetchBootstrapStatus();
         return;
@@ -174,21 +179,25 @@ function AdminLayoutInner({
 
       if (roleError && roleError.code !== "PGRST116") {
         setUserRole(null);
+        setUserId(null);
         setAuthStatus("error");
         return;
       }
 
       if (data?.role === "admin" || data?.role === "staff") {
         setUserRole(data.role);
+        setUserId(user.id ?? null);
         setAuthStatus("authed");
       } else {
         setUserRole(data?.role ?? null);
+        setUserId(user.id ?? null);
         setAuthStatus("not_staff");
         await fetchBootstrapStatus();
       }
     } catch {
       if (seq !== checkSeqRef.current) return;
       setUserRole(null);
+      setUserId(null);
       setAuthStatus("error");
     }
   }, [fetchBootstrapStatus]);
@@ -212,20 +221,27 @@ function AdminLayoutInner({
     if (authed) {
       refreshInboxCount();
     }
-  }, [authed, location, refreshInboxCount]);
+  }, [authed, refreshInboxCount]);
 
   useEffect(() => {
     if (!authed) return;
-    const handleFocus = () => {
+    const handleInboxChanged = () => {
       refreshInboxCount();
     };
-    window.addEventListener("focus", handleFocus);
-    window.addEventListener("admin-inbox-changed", handleFocus);
+    window.addEventListener("admin-inbox-changed", handleInboxChanged);
     return () => {
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("admin-inbox-changed", handleFocus);
+      window.removeEventListener("admin-inbox-changed", handleInboxChanged);
     };
   }, [authed, refreshInboxCount]);
+
+  const roleContextValue = useMemo(
+    () => ({
+      role: (userRole as AdminUserRole) ?? null,
+      userId,
+      loading: authStatus === "checking",
+    }),
+    [userRole, userId, authStatus],
+  );
 
   // Close sidebar on route change (mobile navigation)
   useEffect(() => {
@@ -584,7 +600,9 @@ function AdminLayoutInner({
                 </p>
               </div>
             ) : (
-              children
+              <AdminRoleContext.Provider value={roleContextValue}>
+                {children}
+              </AdminRoleContext.Provider>
             )}
           </main>
         </div>
