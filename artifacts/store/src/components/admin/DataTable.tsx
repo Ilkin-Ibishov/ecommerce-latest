@@ -71,9 +71,7 @@ export function DataTable<Row>({
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div
         className="overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        tabIndex={0}
-        role="region"
-        aria-label={caption}
+        {...(caption ? { tabIndex: 0, role: "region", "aria-label": caption } : {})}
       >
         <table className="w-full min-w-[640px] text-sm" aria-busy={loading}>
           <thead>

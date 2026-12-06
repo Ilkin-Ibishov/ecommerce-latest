@@ -23,15 +23,15 @@ export function Pagination({ page, totalPages, buildHref, totalLabel }: Paginati
   if (totalPages <= 1) return null;
 
   const clampedPage = Math.max(1, Math.min(page, totalPages));
-  const prevPage = Math.max(1, Math.min(page - 1, totalPages));
-  const nextPage = Math.min(totalPages, Math.max(1, page + 1));
+  const prevPage = Math.max(1, clampedPage - 1);
+  const nextPage = Math.min(totalPages, clampedPage + 1);
 
   const windowSize = Math.min(totalPages, 7);
   const windowStart = totalPages <= 7 ? 1 : Math.max(1, Math.min(clampedPage - 3, totalPages - 6));
 
   return (
     <nav className="flex items-center justify-center gap-1.5 flex-wrap" aria-label="Pagination">
-      {page > 1 && (
+      {clampedPage > 1 && (
         <Link
           href={buildHref(prevPage)}
           aria-label="Previous page"

@@ -50,7 +50,8 @@ export function SearchInput({ placeholder, value, onChange, debounceMs = 300 }: 
         className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
       />
       <input
-        type="search"
+        type="text"
+        role="searchbox"
         value={internal}
         onChange={(e) => handleInputChange(e.target.value)}
         placeholder={resolvedPlaceholder}
