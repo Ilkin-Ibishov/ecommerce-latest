@@ -50,3 +50,12 @@ One sign-up per verified phone; per-IP and per-phone rate limit; reserved and pr
 - Not verified: Vercel Hobby allows a commercial landing; `has: host` rewrites on the test setup.
 - Blocked: nothing, pending the §3 decision. New table names above are proposals; the migration will be checked
   with `schema-verifier` before any SQL is written. Migrations apply only to the test project, via SQL Editor.
+
+## 6. PR 2 as built (2026-12-07)
+
+`POST /api/public/signup/otp`, `GET /api/public/signup/slug-check`, `POST /api/public/signup` (reuse the OTP lib and
+`authRateLimit`, 10 req/min per IP). A store is `provisioning`, its `slug.<PLATFORM_DOMAIN>` row is verified at once,
+and `store_signups` (migration `20261207100000`) holds phone and owner name; one sign-up per phone (unique index).
+No `users` row, no admin. The landing form (static HTML plus a small inline script, `apiBase` in
+`platform-config.json`) is shown when `signupOpen` is true. Not verified: the hosted DB lacks `store_signups` until
+the migration is applied; the integration test for `signup-rules` runs only in CI.

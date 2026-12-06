@@ -1,0 +1,118 @@
+import { Router, type IRouter } from "express";
+import { getAdminSupabase } from "../lib/supabase";
+import { validateAzPhone, checkRateLimit, createOTP, verifyOTP } from "../lib/otp";
+import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
+import { sendWhatsAppOTP } from "../lib/whatsapp";
+import { authRateLimit } from "../middlewares/rateLimits";
+import { cleanOwnerName, normalizeSlug, slugProblem } from "../lib/signup-rules";
+
+const router: IRouter = Router();
+
+// Sign-up verifies a phone before any store exists, so its codes live in the first
+// store's OTP namespace (otp_requests.store_id must reference a store) and go out
+// through the platform sender. Not a customer account: nothing here creates a user.
+
+/**
+ * Self-serve sign-up, "reserve now, admin later" (design note platform-landing-signup §3).
+ * Creates a stores row (provisioning), its subdomain and a store_signups row.
+ * It creates no users row and no admin role, so it grants no access to any data.
+ */
+
+async function slugTaken(slug: string): Promise<boolean> {
+  const { data } = await (getAdminSupabase() as any).from("stores").select("id").eq("slug", slug).maybeSingle();
+  return Boolean(data);
+}
+
+router.get("/public/signup/slug-check", authRateLimit, async (req, res): Promise<void> => {
+  const slug = normalizeSlug(req.query.slug);
+  const problem = slugProblem(slug);
+  if (problem) {
+    res.json({ available: false, reason: problem });
+    return;
+  }
+  res.json((await slugTaken(slug)) ? { available: false, reason: "taken" } : { available: true });
+});
+
+router.post("/public/signup/otp", authRateLimit, async (req, res): Promise<void> => {
+  const phone = req.body?.phone;
+  if (typeof phone !== "string" || !validateAzPhone(phone)) {
+    res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
+    return;
+  }
+  const { data: existing } = await (getAdminSupabase() as any)
+    .from("store_signups").select("id").eq("phone", phone).maybeSingle();
+  if (existing) {
+    res.status(409).json({ error: "Phone already used", reason: "phone_used" });
+    return;
+  }
+  const rate = await checkRateLimit(PLATFORM_OTP_STORE_ID, phone);
+  if (!rate.allowed) {
+    res.status(429).json({ error: "Rate limit exceeded", reason: rate.reason });
+    return;
+  }
+  await sendWhatsAppOTP(phone, await createOTP(PLATFORM_OTP_STORE_ID, phone));
+  res.json({ success: true });
+});
+
+router.post("/public/signup", authRateLimit, async (req, res): Promise<void> => {
+  const { phone, code } = req.body ?? {};
+  const slug = normalizeSlug(req.body?.slug);
+  const ownerName = cleanOwnerName(req.body?.name);
+  const domain = process.env.PLATFORM_DOMAIN?.trim().toLowerCase();
+
+  if (!domain) {
+    res.status(503).json({ error: "Sign-up is not configured" });
+    return;
+  }
+  if (typeof phone !== "string" || !validateAzPhone(phone) || typeof code !== "string" || !ownerName) {
+    res.status(400).json({ error: "Invalid input" });
+    return;
+  }
+  const problem = slugProblem(slug);
+  if (problem) {
+    res.status(400).json({ error: "Invalid slug", reason: problem });
+    return;
+  }
+
+  const otp = await verifyOTP(PLATFORM_OTP_STORE_ID, phone, code);
+  if (!otp.valid) {
+    res.status(400).json({ error: "Verification failed", reason: otp.reason });
+    return;
+  }
+
+  const admin = getAdminSupabase() as any;
+  const { data: store, error: storeErr } = await admin
+    .from("stores").insert({ slug, status: "provisioning" }).select("id").single();
+  if (storeErr || !store) {
+    if (storeErr?.code === "23505") {
+      res.status(409).json({ error: "Slug taken", reason: "taken" });
+      return;
+    }
+    req.log.error({ error: storeErr }, "signup: store insert failed");
+    res.status(500).json({ error: "Sign-up failed" });
+    return;
+  }
+
+  const hostname = `${slug}.${domain}`;
+  const { error: domErr } = await admin
+    .from("store_domains")
+    .insert({ store_id: store.id, hostname, is_primary: true, verified_at: new Date().toISOString() });
+  const { error: sigErr } = domErr
+    ? { error: null }
+    : await admin.from("store_signups").insert({ store_id: store.id, phone, owner_name: ownerName });
+
+  if (domErr || sigErr) {
+    await admin.from("stores").delete().eq("id", store.id); // cascades to the domain row
+    if (sigErr?.code === "23505") {
+      res.status(409).json({ error: "Phone already used", reason: "phone_used" });
+      return;
+    }
+    req.log.error({ error: domErr ?? sigErr }, "signup: reservation failed");
+    res.status(500).json({ error: "Sign-up failed" });
+    return;
+  }
+
+  res.status(201).json({ slug, hostname, status: "provisioning" });
+});
+
+export default router;
