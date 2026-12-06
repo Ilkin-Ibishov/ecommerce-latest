@@ -8,12 +8,11 @@ repository; nothing important is only in a chat transcript.
 
 ## Start here — first thing to do in a new session (2026-12-06)
 
-**`main` is at `c6dd308` with zero open PRs.** On `c6dd308`, `Architectural invariants` (47649031128) and
-`Schema Replay` (47649031076) passed; `Test` (47649031031) was in progress when this handoff was written — check its
-final status first. **The free test deployment of `main` (`c6dd308`) is live:** Railway API redeployed (`{"status":"ok"}`
-at `/api/healthz`) and Vercel storefront (`https://ecommerce-latest-six.vercel.app`) is Ready. How to redeploy:
-`docs/knowledgebase/test-deployment.md`. **Read `.claude/skills/session-start/SKILL.md` for your role.** No production
-project exists.
+**`main` is at `63bccd2` with zero open PRs.** All PRs merged today (#56, #57, #59, #62, #63, #64, #65, #66) passed
+full CI (`invariants`, `unit`, `schema-replay`, `integration-e2e`). **The free test deployment of `main` (`63bccd2`) is
+live:** Railway API redeployed (`{"status":"ok"}` at `/api/healthz`) and Vercel storefront
+(`https://ecommerce-latest-six.vercel.app`) is Ready. How to redeploy: `docs/knowledgebase/test-deployment.md`.
+**Read `.claude/skills/session-start/SKILL.md` for your role.** No production project exists.
 
 Nothing is running: no builder, no sub-agent, no local Supabase stack, and the Supabase CLI is logged out.
 ```bash
@@ -21,28 +20,32 @@ gh pr list --state open                                        # expect none
 gh run list -b main -L 3 --json name,conclusion,headSha        # main; expect success
 ```
 
-**Admin panel Wave 1 (Critical + High) is merged (#62) and live on the test deployment.**
-- All 5 disjoint areas (`STK`, `CAT`, `ORD`, `SHL`, `CNT`) were fixed, independently audited in clean contexts,
-  audit-fixed, verified with `pnpm db:rebuild --skip-api` (11 pgTAP files / 144 assertions), and merged in #62.
-  Fix notes: `docs/tests/admin-panel/notes/{STK,CAT,ORD,SHL,CNT}-fix-notes.md`.
-- **Remaining in `docs/tests/admin-panel/`:** Medium & Low tasks (~85), the Wave 2 i18n round (`CAT-021`, `ORD-019`,
-  `STK-019`, `CNT-017`, `SHL-015`), `SHL-002` (`adminJson<T>`), `API-014` (OpenAPI drift), plus two DB-level follow-ups
-  acknowledged in Wave 1 notes (`STK-004`/`API-003` line immutability trigger, `CAT-008` staff variant RLS policy).
-- **Sub-agent model tiering & token discipline** is now codified in `AGENTS.md` and `docs/agent-workflow.md` (`flash`
+**Admin panel fixes: 66 of 123 tasks are now `Status: fixed` (57 remain open).**
+- **Wave 1 (#62):** all 8 Critical + 29 High bugs across `STK`, `CAT`, `ORD`, `SHL`, `CNT` (independently audited).
+- **Wave 2A (#64):** `SHL-002` (`adminJson<T>` typed across 21 call sites), `STK-008` (margin report contract),
+  `API-013` (shared `sendDbError` helper), and the two remaining DB-layer security guards (`STK-004`/`API-003`
+  non-draft line immutability triggers, `CAT-008` drop direct staff `product_variants` write RLS policies — 16 pgTAP
+  files / 232 assertions).
+- **Wave 2B (#65):** 14 Medium bugs (`SHL-008/009/011/012`, `ORD-006/007/008/010/011`/`API-008`, `CNT-007/011/013/015`).
+- **Wave 2C (#66):** 15 Medium bugs (`CAT-011/013/015/016/017`, `STK-009/010/013/014/016`, `ORD-009/012/015/018`,
+  `CNT-016`).
+- **Sub-agent model tiering & token discipline** is codified in `AGENTS.md` and `docs/agent-workflow.md` (`flash`
   default for routine builders, 2–4 tasks/round, max 2–3 parallel, targeted tests while iterating, `pro`/auditors only
   for SQL/money/ledger/auth).
 
 ### Do this first
 
-1. **Structural mini-refactor before Medium/Low Wave 2:** land `SHL-002` (typed `adminJson<T>`) and `API-013` (shared
-   Postgres error → HTTP status helper) in small `flash` rounds so remaining admin fixes are smaller and safer.
-2. **Continue admin panel Wave 2** (Medium/Low + i18n) or move to **S3b** (`Schema Replay` has now passed on 5
-   consecutive PRs: #51, #56, #57, #59, #62 — S3b gate met) and **Shared Multi-Tenancy T0**
-   (`docs/tasks/shared-multi-tenancy.md`). Align any larger architectural refactor with T0 rather than doing it twice.
+1. **Apply the 2 Wave 2A DB guard migrations to `jcvsnoiacrknzejouxah`** (`pnpm exec supabase login`, dry-run first,
+   then push `20261206120000_guard_posted_document_lines.sql` and `20261206120100_harden_variant_staff_rls.sql`, then
+   `supabase logout`). Both are pure DB security guards already verified by `Schema Replay` (232 pgTAP assertions).
+2. **Continue admin panel Wave 2D** (remaining 57 Medium/Low tasks: `CNT-008/009`, `STK-012/015`,
+   `CAT-010/012/014/018/023/025`, `ORD-013`, pagination `API-001`/`SHL-001`, a11y, i18n, `API-014`) using 2–3 small
+   `flash` rounds, **or** move to **S3b** (`Schema Replay` green on 8+ consecutive PRs — gate met) and **Shared
+   Multi-Tenancy T0** (`docs/tasks/shared-multi-tenancy.md`). Align any larger architectural refactor with T0.
 3. **Follow-ups, none started:**
    - `search_products` fails on several words;
    - four `coupons.test.ts` tests always skip;
-   - cast no longer needed after #59: `cart.ts:55-60` (`DashboardPage.tsx` was replaced in #62);
+   - cast no longer needed after #59: `cart.ts:55-60`;
    - the stale demo scripts `fix-category-links.mjs` and `seed-catalog.mjs` write `__category` rows;
    - the OTP send logs only failures;
    - narrow-screen admin dashboard KPI card overflow (observed 2026-12-05).
@@ -51,14 +54,13 @@ gh run list -b main -L 3 --json name,conclusion,headSha        # main; expect su
 
 ### What happened since the last handoff
 
-- **Merged (#56, #57, #59, #62):**
-  - #56 (`fix/stock-settings-row`), #57 (`fix/order-admin-notes`), #59 (`chore/regenerate-db-types` + `product_specs`),
-    and #62 (`fix/admin-panel-wave-1`, bundling the 123 audit tasks from `claude/magaza-admin-panel-issues-dec719` plus
-    all Wave 1 Critical/High fixes across STK, CAT, ORD, SHL, CNT and the token-discipline rules).
+- **Merged (#56, #57, #59, #62, #63, #64, #65, #66):**
+  - Stack PRs #56, #57, #59; Wave 1 (#62, Critical/High + audit tasks + token-discipline rules); Wave 2A (#64,
+    `SHL-002`, `STK-008`, `API-013`, DB guards); Wave 2B (#65, 14 Medium); Wave 2C (#66, 15 Medium).
 - **Hosted test project (`jcvsnoiacrknzejouxah`):** applied `20261204090000_product_specs.sql` (#59) and the four Wave 1
-  RPC migrations (`20261205120000`–`20261205120300`, #62). Earlier #51/#56/#57 migrations were already applied. Logged
-  out after pushing.
-- **Test deployment redeployed** from `origin/main` (`c6dd308`): Railway `api` healthy (`{"status":"ok"}`), Vercel
+  RPC migrations (`20261205120000`–`20261205120300`, #62). Logged out after pushing. Pending there: the two Wave 2A
+  security guard migrations (`20261206120000`, `20261206120100`).
+- **Test deployment redeployed** from `origin/main` (`63bccd2`): Railway `api` healthy (`{"status":"ok"}`), Vercel
   `ecommerce-latest` Ready.
 
 ### Waiting on the owner
