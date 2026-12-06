@@ -3,6 +3,7 @@ import { CreateBundleBody, UpdateBundleBody } from "@workspace/api-zod";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { escapeIlike, parsePaginationQuery } from "../../lib/pagination";
 
 // Owner edits bundles (M3 spec §10). Staff read them through GET /admin/counter/bundles.
 // ponytail: line replacement is delete-then-insert in two statements, not one transaction;
@@ -52,13 +53,27 @@ const hasDuplicateVariants = (lines: Lines) =>
   new Set(lines.map((l) => l.variant_id)).size !== lines.length;
 
 router.get("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
-  const { data, error } = await req.admin!
-    .from("bundles").select("id, name, bundle_price, is_active, bundle_lines ( variant_id, quantity, product_variants ( sku ) )").order("name");
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
+  let query = req.admin!
+    .from("bundles")
+    .select("id, name, bundle_price, is_active, bundle_lines ( variant_id, quantity, product_variants ( sku ) )", { count: "exact" });
+  if (q) {
+    query = query.ilike("name", `%${escapeIlike(q)}%`);
+  }
+  const { data, count, error } = await query
+    .order("name", { ascending: true })
+    .order("id", { ascending: true })
+    .range(offset, offset + limit - 1);
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  res.json(data);
+  res.json({ items: data ?? [], total: count ?? 0 });
 });
 
 router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {

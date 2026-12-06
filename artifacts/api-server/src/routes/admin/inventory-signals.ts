@@ -5,6 +5,7 @@ import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { logger } from "../../lib/logger";
 import { sendDbError } from "../../lib/db-error";
+import { fetchAllPaged } from "../../lib/pagination";
 
 const router = Router();
 
@@ -296,9 +297,14 @@ router.get("/admin/inventory/signals/reorder", requireAdmin, async (req: Request
 // GET /admin/inventory/availability — Aggregate variant availability for inventory overview
 router.get("/admin/inventory/availability", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = getAdminSupabase();
-  const { data, error } = await admin
-    .from("product_variant_availability")
-    .select("product_id, on_hand, reserved_quantity, available_quantity, deficit_quantity");
+  const { data, error } = await fetchAllPaged<Record<string, unknown>>(async (from, to) =>
+    await admin
+      .from("product_variant_availability")
+      .select("product_id, on_hand, reserved_quantity, available_quantity, deficit_quantity")
+      .order("product_id", { ascending: true })
+      .order("variant_id", { ascending: true })
+      .range(from, to),
+  );
 
   if (error) {
     sendDbError(req, res, error);

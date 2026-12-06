@@ -4,6 +4,7 @@ import { validate } from "../../middlewares/validate";
 import { CreateBrandSchema, UpdateBrandSchema, ReorderBrandsSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { parsePaginationQuery } from "../../lib/pagination";
 
 const router = Router();
 
@@ -11,19 +12,31 @@ function escapeLikeExact(value: string): string {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
 }
 
-// GET /admin/brands — list all ordered by sort_order asc
+// GET /admin/brands — paginated list ordered by sort_order asc
 router.get("/admin/brands", requireAdmin, async (req, res): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
   const admin = req.admin!;
-  const { data, error } = await admin
+  let query = admin
     .from("brand_entries")
-    .select("*")
-    .order("sort_order", { ascending: true });
+    .select("*", { count: "exact" });
+  if (q) {
+    query = query.ilike("name", `%${escapeLikeExact(q)}%`);
+  }
+  const { data, count, error } = await query
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true })
+    .range(offset, offset + limit - 1);
 
   if (error) {
     res.status(500).json({ error: "Failed to fetch brands" });
     return;
   }
-  res.json(data ?? []);
+  res.json({ items: data ?? [], total: count ?? 0 });
 });
 
 // POST /admin/brands — create with auto sort_order, 409 on duplicate name

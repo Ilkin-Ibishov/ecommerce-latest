@@ -5,6 +5,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 import { CreateCouponSchema, UpdateCouponSchema } from "./schemas";
 
 const router = Router();
@@ -182,16 +183,29 @@ export function buildCouponPatchPayload(body: UpdateCouponInput): CouponUpdate {
 // never shadows the bare path (SEC-003: admin list now served via service role,
 // not the dropped anon public-read policy).
 router.get("/admin/coupons", requireAdmin, async (req, res): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
   const admin = req.admin!;
-  const { data, error } = await admin
+  let query = admin
     .from("coupons")
-    .select("*")
-    .order("created_at", { ascending: false });
+    .select("*", { count: "exact" });
+  if (q) {
+    const term = quotePostgrestValue(`%${escapeIlike(q)}%`);
+    query = query.or(`code.ilike.${term},description.ilike.${term}`);
+  }
+  const { data, count, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  res.json(data ?? []);
+  res.json({ items: data ?? [], total: count ?? 0 });
   return;
 });
 

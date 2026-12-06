@@ -6,6 +6,7 @@ import { writeAudit } from "../../lib/audit";
 import { setOrderStatus } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError } from "../../lib/db-error";
+import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 
 const router = Router();
 
@@ -38,13 +39,36 @@ const OrdersExportQuerySchema = z.object({
   status: z.enum(ORDER_STATUSES).optional(),
   from: z.string().trim().optional(),
   to: z.string().trim().optional(),
+  q: z.string().trim().optional(),
 });
+
+const EXPORT_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EXPORT_SHORT_HEX_RE = /^#?([0-9a-f]{8})$/i;
+
+function buildExportOrderSearchOrFilter(rawSearch: string): string {
+  const trimmed = rawSearch.trim();
+  const term = quotePostgrestValue(`%${escapeIlike(trimmed)}%`);
+  const clauses = [`customer_name.ilike.${term}`, `customer_phone.ilike.${term}`];
+  const bare = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+  if (EXPORT_UUID_RE.test(bare)) {
+    clauses.push(`id.eq.${bare.toLowerCase()}`);
+  } else {
+    const m = EXPORT_SHORT_HEX_RE.exec(trimmed);
+    if (m) {
+      const hex = m[1].toLowerCase();
+      clauses.push(
+        `and(id.gte.${hex}-0000-0000-0000-000000000000,id.lte.${hex}-ffff-ffff-ffff-ffffffffffff)`,
+      );
+    }
+  }
+  return clauses.join(",");
+}
 
 // GET /admin/orders/export — CSV download (must be before /:id routes)
 router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawQuery: Record<string, unknown> = {};
-  for (const k of ["status", "from", "to"] as const) {
+  for (const k of ["status", "from", "to", "q"] as const) {
     const v = req.query[k];
     if (typeof v === "string" && v.trim() !== "") rawQuery[k] = v.trim();
     else if (v !== undefined && v !== "") rawQuery[k] = v;
@@ -54,7 +78,7 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
     res.status(400).json({ error: "Invalid export query parameters" });
     return;
   }
-  const { status, from, to } = parsedQuery.data;
+  const { status, from, to, q } = parsedQuery.data;
 
   let fromIso: string | null = null;
   if (from) {
@@ -75,19 +99,23 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
     toIso = d.toISOString();
   }
 
-  let query = (ctx.admin as any)
-    .from("orders")
-    .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
-    .order("created_at", { ascending: false });
-  if (status) query = query.eq("status", status);
-  if (fromIso) query = query.gte("created_at", fromIso);
-  if (toIso) query = query.lte("created_at", toIso);
-  const { data, error } = await query;
+  const { data: orders, error } = await fetchAllPaged<Record<string, unknown>>(async (rangeFrom, rangeTo) => {
+    let query = (ctx.admin as any)
+      .from("orders")
+      .select("id, status, total_azn, discount_azn, delivery_fee_azn, customer_name, customer_phone, delivery_address, notes, created_at")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(rangeFrom, rangeTo);
+    if (status) query = query.eq("status", status);
+    if (fromIso) query = query.gte("created_at", fromIso);
+    if (toIso) query = query.lte("created_at", toIso);
+    if (q) query = query.or(buildExportOrderSearchOrFilter(q));
+    return await query;
+  });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
-  const orders: Array<Record<string, unknown>> = data ?? [];
   const csv = buildOrdersCsv(orders);
   const filename = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
   res.setHeader("Content-Type", "text/csv; charset=utf-8");

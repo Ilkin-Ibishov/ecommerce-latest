@@ -181,14 +181,33 @@ export async function computeStocktakeVariance(
     );
   }
 
-  // Interleaved movements check (R5)
-  const { data: recentMovements, error: movErr } =
+  // Interleaved movements check (R5): bound query to the count window so we
+  // never scan a variant's entire historical ledger.
+  const lineTimestamps = lines
+    .map((l) => Date.parse(l.created_at))
+    .filter((ms) => !Number.isNaN(ms));
+  const snapTimestamps = (snapshots ?? [])
+    .map((s) => Date.parse(s.captured_at))
+    .filter((ms) => !Number.isNaN(ms));
+  const allTimestamps = [...lineTimestamps, ...snapTimestamps];
+  const minWindowIso =
+    allTimestamps.length > 0 ? new Date(Math.min(...allTimestamps)).toISOString() : null;
+  const maxWindowIso =
+    lineTimestamps.length > 0 ? new Date(Math.max(...lineTimestamps)).toISOString() : null;
+
+  let movQuery =
     variantIds.length > 0
-      ? await admin
+      ? admin
           .from("stock_movements")
           .select("id, variant_id, created_at")
           .in("variant_id", variantIds)
-      : { data: [] as Array<{ id: string; variant_id: string; created_at: string }>, error: null };
+      : null;
+  if (movQuery && minWindowIso) movQuery = movQuery.gte("created_at", minWindowIso);
+  if (movQuery && maxWindowIso) movQuery = movQuery.lte("created_at", maxWindowIso);
+
+  const { data: recentMovements, error: movErr } = movQuery
+    ? await movQuery
+    : { data: [] as Array<{ id: string; variant_id: string; created_at: string }>, error: null };
 
   if (movErr) throw new Error(movErr.message || "Failed to fetch stock movements");
 
