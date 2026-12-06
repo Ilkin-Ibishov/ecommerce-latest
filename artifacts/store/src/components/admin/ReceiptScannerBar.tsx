@@ -85,6 +85,7 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
             value={barcode}
             onChange={(e) => { setBarcode(e.target.value); setErrorMsg(null); }}
             placeholder={t("Admin.Receipts.scanBarcode")}
+            aria-label={t("Admin.Receipts.scanBarcode")}
             className="w-full pl-9 pr-3 py-2 text-sm bg-background border border-border rounded-lg font-mono focus:outline-none focus:ring-1 focus:ring-primary"
             autoFocus
           />
@@ -99,6 +100,7 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
             title={t("Admin.Receipts.quantity")}
+            aria-label={t("Admin.Receipts.quantity")}
             className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-center focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>

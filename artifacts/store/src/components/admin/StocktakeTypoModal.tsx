@@ -1,3 +1,5 @@
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 interface StocktakeTypoModalProps {
   open: boolean;
   editQty: string;
@@ -7,18 +9,20 @@ interface StocktakeTypoModalProps {
 }
 
 export function StocktakeTypoModal({ open, editQty, onQtyChange, onCancel, onSave }: StocktakeTypoModalProps) {
-  if (!open) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-card border border-border rounded-xl p-5 max-w-xs w-full space-y-4 shadow-xl">
-        <h3 className="text-sm font-bold text-foreground">Fix Mistyped Count</h3>
-        <p className="text-xs text-muted-foreground leading-relaxed">
-          Correct a typing mistake. This preserves the original snapshot time of your observation.
-        </p>
+    <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onCancel(); }}>
+      <DialogContent className="max-w-xs">
+        <DialogHeader>
+          <DialogTitle className="text-sm font-bold">Fix Mistyped Count</DialogTitle>
+          <DialogDescription className="text-xs leading-relaxed">
+            Correct a typing mistake. This preserves the original snapshot time of your observation.
+          </DialogDescription>
+        </DialogHeader>
         <input
           type="number"
           min="0"
+          autoFocus
+          aria-label="Counted quantity"
           value={editQty}
           onChange={(e) => onQtyChange(e.target.value)}
           className="w-full p-2.5 rounded-lg border border-input bg-background font-bold text-center text-lg"
@@ -39,7 +43,7 @@ export function StocktakeTypoModal({ open, editQty, onQtyChange, onCancel, onSav
             Save Typo
           </button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

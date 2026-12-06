@@ -253,8 +253,8 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   return (
     <div className="max-w-md mx-auto space-y-4 pb-12 px-2">
       <div className="flex items-center justify-between border-b border-border pb-3 pt-1">
-        <Link href="/admin/stocktakes" className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
-          <ArrowLeft size={22} />
+        <Link href="/admin/stocktakes" aria-label="Back to stocktakes" className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
+          <ArrowLeft size={22} aria-hidden="true" />
         </Link>
         <div className="text-center flex-1">
           <h1 className="text-base font-bold text-foreground leading-tight truncate">{stocktake.title}</h1>
@@ -292,6 +292,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               ref={inputRef}
               type="text"
               autoFocus
+              aria-label="Scan barcode or type SKU"
               placeholder="Scan barcode or type SKU…"
               value={barcodeInput}
               onChange={(e) => setBarcodeInput(e.target.value)}
@@ -335,9 +336,9 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-semibold text-muted-foreground uppercase">Count:</span>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setCountedQty(String(Math.max(0, (parseFloat(countedQty) || 0) - 1)))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Minus size={16} /></button>
-                <input type="number" min="0" step="any" value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
-                <button type="button" onClick={() => setCountedQty(String((parseFloat(countedQty) || 0) + 1))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Plus size={16} /></button>
+                <button type="button" aria-label="Decrease quantity" onClick={() => setCountedQty(String(Math.max(0, (parseFloat(countedQty) || 0) - 1)))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Minus size={16} aria-hidden="true" /></button>
+                <input type="number" min="0" step="any" aria-label="Counted quantity" value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
+                <button type="button" aria-label="Increase quantity" onClick={() => setCountedQty(String((parseFloat(countedQty) || 0) + 1))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Plus size={16} aria-hidden="true" /></button>
               </div>
             </div>
 

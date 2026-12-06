@@ -7,6 +7,7 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ReceiptScannerBar } from "@/components/admin/ReceiptScannerBar";
 import { ReceiptLinesTable, type ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
 import { ReceiptCostSummary } from "@/components/admin/ReceiptCostSummary";
@@ -43,11 +44,16 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   const refFieldId = useId();
   const costFieldId = useId();
   const noteFieldId = useId();
+  const reverseReasonId = useId();
 
   const [receipt, setReceipt] = useState<ReceiptDetailResponse | null>(null);
   const [lines, setLines] = useState<ReceiptLineItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [lineBusy, setLineBusy] = useState(false);
+  const [reverseOpen, setReverseOpen] = useState(false);
+  const [reverseReason, setReverseReason] = useState("");
+  const [reverseError, setReverseError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Header editing state (STK-006)
@@ -141,7 +147,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
   };
 
   const handleAddLine = async (variantId: string, quantity: number, unitCost?: number) => {
-    if (!receiptId) return;
+    if (!receiptId || lineBusy) return;
+    setLineBusy(true);
     setErrorMsg(null);
     try {
       await adminJson<Record<string, unknown>>(apiUrl(`/admin/receipts/${receiptId}/lines`), {
@@ -151,6 +158,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
       await fetchReceipt();
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+    } finally {
+      setLineBusy(false);
     }
   };
 
@@ -167,17 +176,30 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     await fetchReceipt();
   };
 
-  const handleDeleteLine = async (lineId: string) => {
-    if (!receiptId) return;
-    setErrorMsg(null);
-    try {
-      await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}/lines/${lineId}`), {
-        method: "DELETE",
-      });
-      await fetchReceipt();
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
-    }
+  const handleDeleteLine = async (lineId: string): Promise<void> => {
+    if (!receiptId || lineBusy) return;
+    const target = lines.find((l) => l.id === lineId);
+    const label = target?.product_title || target?.sku || "";
+    confirm({
+      title: t("Admin.Common.delete"),
+      message: label ? `${t("Admin.Common.delete")} ${label}?` : `${t("Admin.Common.delete")}?`,
+      destructive: true,
+      onConfirm: async () => {
+        if (lineBusy) return;
+        setLineBusy(true);
+        setErrorMsg(null);
+        try {
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}/lines/${lineId}`), {
+            method: "DELETE",
+          });
+          await fetchReceipt();
+        } catch (err: unknown) {
+          setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+        } finally {
+          setLineBusy(false);
+        }
+      },
+    });
   };
 
   const handleDiscardDraft = () => {
@@ -221,20 +243,34 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     });
   };
 
-  const handleReverse = async () => {
+  const handleReverse = () => {
     if (!receiptId) return;
-    const reason = window.prompt(t("Admin.Receipts.reversalReason"));
-    if (!reason || !reason.trim()) return;
+    setReverseReason("");
+    setReverseError(null);
+    setReverseOpen(true);
+  };
+
+  const submitReverse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!receiptId || actionLoading) return;
+    const trimmed = reverseReason.trim();
+    if (!trimmed) {
+      setReverseError(t("Admin.Receipts.reversalReasonRequired"));
+      return;
+    }
     setActionLoading(true);
+    setReverseError(null);
     setErrorMsg(null);
     try {
       await adminJson<{ success: boolean }>(apiUrl(`/admin/receipts/${receiptId}/reverse`), {
         method: "POST",
-        body: JSON.stringify({ reason: reason.trim() }),
+        body: JSON.stringify({ reason: trimmed }),
       });
+      setReverseOpen(false);
+      setReverseReason("");
       await fetchReceipt();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+      setReverseError(err instanceof Error ? err.message : t("Admin.Common.error"));
     } finally {
       setActionLoading(false);
     }
@@ -323,7 +359,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
               type="button"
               onClick={handleReverse}
               disabled={actionLoading}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-destructive/40 text-destructive rounded-lg text-xs font-medium hover:bg-destructive/10 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-destructive/40 text-destructive rounded-lg text-xs font-medium hover:bg-destructive/10 transition disabled:opacity-50"
             >
               <RotateCcw size={14} /> {t("Admin.Receipts.reverse")}
             </button>
@@ -519,7 +555,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
 
       {isDraft && (
         <div className="bg-muted/10 border border-border rounded-xl p-4">
-          <ReceiptScannerBar isAdmin={isAdmin} onAddLine={handleAddLine} />
+          <ReceiptScannerBar isAdmin={isAdmin} disabled={lineBusy} onAddLine={handleAddLine} />
         </div>
       )}
 
@@ -540,6 +576,57 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         confirmLabel={t("Admin.Common.confirm")}
         cancelLabel={t("Admin.Common.cancel")}
       />
+
+      <Dialog open={reverseOpen} onOpenChange={(nextOpen) => { if (!nextOpen && !actionLoading) setReverseOpen(false); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Admin.Receipts.reverse")}</DialogTitle>
+            <DialogDescription>{t("Admin.Receipts.confirmReverse")}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submitReverse} className="space-y-4">
+            {reverseError && (
+              <div role="alert" className="text-xs text-destructive bg-destructive/10 p-2.5 rounded-lg">
+                {reverseError}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <label htmlFor={reverseReasonId} className="block text-xs font-medium text-foreground">
+                {t("Admin.Receipts.reversalReason")}
+              </label>
+              <textarea
+                id={reverseReasonId}
+                rows={3}
+                autoFocus
+                required
+                value={reverseReason}
+                onChange={(e) => {
+                  setReverseReason(e.target.value);
+                  if (reverseError) setReverseError(null);
+                }}
+                placeholder={t("Admin.Receipts.reasonPlaceholder")}
+                className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+              />
+            </div>
+            <DialogFooter className="gap-2 sm:gap-2">
+              <button
+                type="button"
+                disabled={actionLoading}
+                onClick={() => setReverseOpen(false)}
+                className="px-4 py-2 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted transition disabled:opacity-50"
+              >
+                {t("Admin.Common.cancel")}
+              </button>
+              <button
+                type="submit"
+                disabled={actionLoading || !reverseReason.trim()}
+                className="px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition disabled:opacity-50"
+              >
+                {actionLoading ? t("Admin.Common.saving") : t("Admin.Receipts.reverse")}
+              </button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
