@@ -183,14 +183,14 @@ export default function BundlesPage() {
       {loadError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{loadError.message}</span>
-          <button type="button" onClick={() => void load()} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium">{t("Admin.Common.retry")}</button>
+          <button type="button" onClick={() => void load()} className="px-3 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium">{t("Admin.Common.retry")}</button>
         </div>
       )}
 
       {actionError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline">Bağla</button>
+          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline py-3 -my-3 px-1">Bağla</button>
         </div>
       )}
 
@@ -212,7 +212,7 @@ export default function BundlesPage() {
                 <input type="number" min="1" step="1" value={l.quantity} aria-label="Say"
                   onChange={(e) => setDraft({ ...draft, lines: draft.lines.map((x, j) => (j === i ? { ...x, quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) } : x)) })}
                   className="w-16 rounded border border-border bg-background px-2 py-1 text-right" />
-                <button type="button" onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, j) => j !== i) })} className="text-destructive underline">{t("Admin.Common.delete")}</button>
+                <button type="button" onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, j) => j !== i) })} className="text-destructive underline py-3 -my-3 px-1">{t("Admin.Common.delete")}</button>
               </li>
             ))}
           </ul>
@@ -238,7 +238,7 @@ export default function BundlesPage() {
                 <p className="font-medium">{b.name}{b.bundle_price !== null && ` · ${Number(b.bundle_price).toFixed(2)} AZN`}</p>
                 <p className="text-sm text-muted-foreground">{b.bundle_lines.map((l) => `${bundleLineLabel(l, locale)} × ${l.quantity}`).join(", ")}</p>
               </div>
-              <button type="button" className="text-sm underline" onClick={() => {
+              <button type="button" className="text-sm underline py-3 -my-3 px-1" onClick={() => {
                 setError(null);
                 setDraft({
                   id: b.id, name: b.name, price: b.bundle_price === null ? "" : String(b.bundle_price),
@@ -246,9 +246,9 @@ export default function BundlesPage() {
                 });
               }}>Redaktə</button>
               {b.is_active ? (
-                <button type="button" disabled={busyId === b.id} className="text-sm text-destructive underline disabled:opacity-50" onClick={() => deactivate(b)}>Deaktiv et</button>
+                <button type="button" disabled={busyId === b.id} className="text-sm text-destructive underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => deactivate(b)}>Deaktiv et</button>
               ) : (
-                <button type="button" disabled={busyId === b.id} className="text-sm text-primary underline disabled:opacity-50" onClick={() => void activate(b)}>Aktiv et</button>
+                <button type="button" disabled={busyId === b.id} className="text-sm text-primary underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => void activate(b)}>Aktiv et</button>
               )}
             </li>
           ))}
