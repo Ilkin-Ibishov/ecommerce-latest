@@ -598,6 +598,7 @@ const en: MessageSchema = {
         categories: "Categories",
         saveProduct: "Save Product",
         validationError: "Please fill in slug and at least one title.",
+        invalidPrice: "Price must be greater than 0.",
         loadError: "Failed to load product data",
       },
       Comments: {

@@ -929,6 +929,7 @@ const az = {
         categories: "Kateqoriyalar",
         saveProduct: "Məhsulu yadda saxla",
         validationError: "Slug və ən azı bir başlıq daxil edin.",
+        invalidPrice: "Qiymət 0-dan böyük olmalıdır.",
         loadError: "Məhsul məlumatları yüklənə bilmədi",
       },
       Comments: {
