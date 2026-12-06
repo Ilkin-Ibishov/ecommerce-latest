@@ -55,17 +55,25 @@ export default function AdminCategoriesPage() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("categories")
-        .select("*, category_translations(*), subcategories:categories!categories_parent_id_fkey(id, slug, category_translations(*))")
-        .is("parent_id", null)
+        .select("*, category_translations(*)")
         .order("id");
       if (error) {
         setLoadError(error.message || tRef.current("Admin.Common.error"));
         return;
       }
-      // TODO(types): the self-referential aliased relation (subcategories) resolves
-      // to a generated shape that differs from the local Category interface; cast the
-      // typed result to the view model rather than reverting to `(supabase as any)`.
-      setCategories((data ?? []) as unknown as Category[]);
+      const rows = (data ?? []) as Array<Category & { parent_id?: string | null }>;
+      const byParent = new Map<string, SubCategory[]>();
+      for (const row of rows) {
+        if (row.parent_id) {
+          const list = byParent.get(row.parent_id) ?? [];
+          list.push({ id: row.id, slug: row.slug, category_translations: row.category_translations });
+          byParent.set(row.parent_id, list);
+        }
+      }
+      const roots: Category[] = rows
+        .filter((row) => !row.parent_id)
+        .map((row) => ({ ...row, subcategories: byParent.get(row.id) ?? [] }));
+      setCategories(roots);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
     } finally {
