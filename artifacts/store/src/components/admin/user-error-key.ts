@@ -10,6 +10,7 @@ const KEYS: Record<string, MessageKey> = {
   already_staff: "Admin.Users.error.already_staff",
   auth_create_failed: "Admin.Users.error.auth_create_failed",
   cannot_demote_self: "Admin.Users.error.cannot_demote_self",
+  cannot_demote_admin: "Admin.Users.error.cannot_demote_admin",
   not_found: "Admin.Users.error.not_found",
   last_admin: "Admin.Users.error.last_admin",
 };

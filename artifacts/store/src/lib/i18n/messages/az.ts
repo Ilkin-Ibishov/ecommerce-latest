@@ -994,6 +994,7 @@ const az = {
           already_staff: "Bu istifadəçi artıq işçi və ya admindir",
           auth_create_failed: "İstifadəçi hesabı yaradıla bilmədi",
           cannot_demote_self: "Öz admin rolunuzu azalda bilməzsiniz",
+          cannot_demote_admin: "Digər adminin rolunu dəyişdirə bilməzsiniz",
           not_found: "İstifadəçi tapılmadı",
           last_admin: "Sistemdə ən azı bir admin qalmalıdır",
         },

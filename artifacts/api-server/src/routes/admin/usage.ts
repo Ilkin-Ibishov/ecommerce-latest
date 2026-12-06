@@ -13,7 +13,7 @@
 import { Router, type IRouter } from "express";
 import type { Request, Response } from "express";
 import { requireAdmin } from "../../middlewares/requireAdmin";
-import { fetchQuotaLimits, countLiveUsage } from "../../lib/store-hooks/quota-io";
+import { fetchQuotaLimits, countLiveUsage, QuotaCountError } from "../../lib/store-hooks/quota-io";
 import { queryQuotaUsage, getEffectiveLimit } from "../../lib/store-hooks/quota";
 
 const router: IRouter = Router();
@@ -40,10 +40,18 @@ router.get("/admin/usage", requireAdmin, async (req: Request, res: Response): Pr
   // 2. For each tracked resource, count live usage and derive the response
   const usageEntries: Record<string, { limit: number; usage: number }> = {};
 
-  for (const resource of TRACKED_RESOURCES) {
-    const effectiveLimit = getEffectiveLimit(limits, resource);
-    const currentUsage = await countLiveUsage(resource);
-    usageEntries[resource] = queryQuotaUsage(currentUsage, effectiveLimit);
+  try {
+    for (const resource of TRACKED_RESOURCES) {
+      const effectiveLimit = getEffectiveLimit(limits, resource);
+      const currentUsage = await countLiveUsage(resource);
+      usageEntries[resource] = queryQuotaUsage(currentUsage, effectiveLimit);
+    }
+  } catch (err) {
+    if (err instanceof QuotaCountError) {
+      res.status(503).json({ error: "Quota usage unavailable" });
+      return;
+    }
+    throw err;
   }
 
   res.json({ data: usageEntries });

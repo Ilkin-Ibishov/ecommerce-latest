@@ -908,7 +908,7 @@ router.patch("/admin/products/:id/stock", requireAdmin, async (req, res): Promis
 });
 
 // Task 10 — Duplicate product
-router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Promise<void> => {
+router.post("/admin/products/:id/duplicate", requireAdmin, enforceQuota("products"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const admin = ctx.admin;

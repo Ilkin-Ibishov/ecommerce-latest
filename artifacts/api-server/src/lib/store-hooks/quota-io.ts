@@ -114,6 +114,13 @@ export async function fetchQuotaLimits(): Promise<QuotaLimits> {
 // Live usage counting — from the store's own database
 // ---------------------------------------------------------------------------
 
+export class QuotaCountError extends Error {
+  constructor(resource: string, causeMessage: string) {
+    super(`Failed to count ${resource}: ${causeMessage}`);
+    this.name = "QuotaCountError";
+  }
+}
+
 /**
  * Count current live usage of a quota-bounded resource from the store's own DB.
  *
@@ -121,7 +128,8 @@ export async function fetchQuotaLimits(): Promise<QuotaLimits> {
  *  - "products" → count of rows in products table
  *  - "admin_users" → count of users with role='admin'
  *
- * Returns 0 for unknown resources (conservative: allows enforcement to use limit=0 → block).
+ * Throws QuotaCountError on DB failure so quota checks never treat a failed
+ * count as 0 usage (API-011).
  */
 export async function countLiveUsage(resource: string): Promise<number> {
   const db = getAdminSupabase();
@@ -133,7 +141,7 @@ export async function countLiveUsage(resource: string): Promise<number> {
         .select("*", { count: "exact", head: true });
       if (error) {
         logger.warn({ err: error, resource }, "countLiveUsage: failed to count products");
-        return 0;
+        throw new QuotaCountError(resource, error.message);
       }
       return count ?? 0;
     }
@@ -145,7 +153,7 @@ export async function countLiveUsage(resource: string): Promise<number> {
         .eq("role", "admin");
       if (error) {
         logger.warn({ err: error, resource }, "countLiveUsage: failed to count admin users");
-        return 0;
+        throw new QuotaCountError(resource, error.message);
       }
       return count ?? 0;
     }

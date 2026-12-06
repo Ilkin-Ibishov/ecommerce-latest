@@ -665,6 +665,7 @@ const en: MessageSchema = {
           already_staff: "User already exists with staff or admin role",
           auth_create_failed: "Failed to create user authentication record",
           cannot_demote_self: "You cannot remove your own admin role",
+          cannot_demote_admin: "You cannot change another admin's role",
           not_found: "User not found",
           last_admin: "At least one admin must remain",
         },

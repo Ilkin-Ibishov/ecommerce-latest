@@ -57,6 +57,7 @@ describe("Staff Management Frontend Logic", () => {
         expect(u.error.already_staff).toBeDefined();
         expect(u.error.auth_create_failed).toBeDefined();
         expect(u.error.cannot_demote_self).toBeDefined();
+        expect(u.error.cannot_demote_admin).toBeDefined();
         expect(u.error.last_admin).toBeDefined();
         expect(u.error.not_found).toBeDefined();
       }

@@ -430,7 +430,7 @@ describe("Admin Users & Staff Management API", () => {
       expect(h.state.users.get(ACTOR_ID)?.role).toBe("admin");
     });
 
-    it("prevents demoting the last admin with 409 last_admin", async () => {
+    it("prevents demoting another admin with 403 cannot_demote_admin (CNT-009)", async () => {
       const otherAdminId = randomUUID();
       h.state.users.set(otherAdminId, {
         id: otherAdminId,
@@ -439,17 +439,15 @@ describe("Admin Users & Staff Management API", () => {
         role: "admin",
       });
 
-      // Remove acting admin so otherAdminId is the sole admin
-      h.state.users.delete(ACTOR_ID);
-
       const res = await fetch(`${baseUrl}/admin/users/${otherAdminId}/role`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: "staff" }),
       });
-      expect(res.status).toBe(409);
+      expect(res.status).toBe(403);
       const body = (await res.json()) as { error: string };
-      expect(body.error).toBe("last_admin");
+      expect(body.error).toBe("cannot_demote_admin");
+      expect(h.state.users.get(otherAdminId)?.role).toBe("admin");
     });
 
     it("returns 200 without rpc call when setting the same role", async () => {
