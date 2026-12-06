@@ -88,20 +88,25 @@ export default function ProductDetail({ product, images, translation, comments: 
     setMainImageIdx(idx);
   };
 
+  const hasValidPrice = typeof product.price === "number"
+    ? Number.isFinite(product.price) && product.price > 0
+    : Number.isFinite(Number(product.price)) && Number(product.price) > 0;
+
   const handleAddToCart = useCallback(() => {
+    if (!hasValidPrice) return;
     if (isInCart) {
       updateQty(product.id, qty);
-    } else {
-      addItem({
-        product_id: product.id,
-        slug: product.slug,
-        title: translation.title,
-        price: product.price,
-        image: images[0]?.url ?? null,
-      }, qty);
+      toastCartAdd(t, translation.title);
+    } else if (addItem({
+      product_id: product.id,
+      slug: product.slug,
+      title: translation.title,
+      price: Number(product.price),
+      image: images[0]?.url ?? null,
+    }, qty)) {
+      toastCartAdd(t, translation.title);
     }
-    toastCartAdd(t, translation.title);
-  }, [isInCart, updateQty, addItem, product, translation, images, qty, t]);
+  }, [hasValidPrice, isInCart, updateQty, addItem, product, translation, images, qty, t]);
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -280,7 +285,7 @@ export default function ProductDetail({ product, images, translation, comments: 
             <div ref={primaryCtaRef} className="flex-1">
               <AnimatedCartButton
                 onAdd={handleAddToCart}
-                disabled={!inStock}
+                disabled={!inStock || !hasValidPrice}
                 label={
                   !inStock
                     ? t("ProductDetail.outOfStock")

@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import type React from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -40,35 +41,42 @@ export function ReceiptLinesTable({
   const [savingLineId, setSavingLineId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const nextQty: Record<string, string> = {};
-    const nextCost: Record<string, string> = {};
-    for (const line of lines) {
-      nextQty[line.id] = String(line.quantity);
-      nextCost[line.id] = line.unit_cost != null ? String(line.unit_cost) : "";
-    }
-    setQtyDrafts(nextQty);
-    setCostDrafts(nextCost);
-  }, [lines]);
+  // Drafts hold only what the user is typing; untouched rows show server values.
+  const qtyValue = (line: ReceiptLineItem) => qtyDrafts[line.id] ?? String(line.quantity);
+  const costValue = (line: ReceiptLineItem) =>
+    costDrafts[line.id] ?? (line.unit_cost != null ? String(line.unit_cost) : "");
+  const clearDraft = (
+    set: React.Dispatch<React.SetStateAction<Record<string, string>>>,
+    id: string,
+  ) =>
+    set((prev) => {
+      if (!(id in prev)) return prev;
+      const { [id]: _removed, ...rest } = prev;
+      return rest;
+    });
 
   const commitQuantity = async (line: ReceiptLineItem) => {
     if (!onUpdateLine) return;
-    const raw = qtyDrafts[line.id] ?? "";
+    const raw = qtyValue(line);
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed <= 0) {
       setRowError("Quantity must be greater than 0");
-      setQtyDrafts((prev) => ({ ...prev, [line.id]: String(line.quantity) }));
+      clearDraft(setQtyDrafts, line.id);
       return;
     }
-    if (parsed === Number(line.quantity)) return;
+    if (parsed === Number(line.quantity)) {
+      clearDraft(setQtyDrafts, line.id);
+      return;
+    }
 
     setSavingLineId(line.id);
     setRowError(null);
     try {
       await onUpdateLine(line.id, { quantity: parsed });
+      clearDraft(setQtyDrafts, line.id);
     } catch (err: unknown) {
       setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
-      setQtyDrafts((prev) => ({ ...prev, [line.id]: String(line.quantity) }));
+      clearDraft(setQtyDrafts, line.id);
     } finally {
       setSavingLineId(null);
     }
@@ -76,29 +84,27 @@ export function ReceiptLinesTable({
 
   const commitUnitCost = async (line: ReceiptLineItem) => {
     if (!onUpdateLine || !isAdmin) return;
-    const raw = (costDrafts[line.id] ?? "").trim();
+    const raw = costValue(line).trim();
     if (raw === "") return;
     const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed < 0) {
       setRowError("Unit cost must be a non-negative number");
-      setCostDrafts((prev) => ({
-        ...prev,
-        [line.id]: line.unit_cost != null ? String(line.unit_cost) : "",
-      }));
+      clearDraft(setCostDrafts, line.id);
       return;
     }
-    if (line.unit_cost != null && parsed === Number(line.unit_cost)) return;
+    if (line.unit_cost != null && parsed === Number(line.unit_cost)) {
+      clearDraft(setCostDrafts, line.id);
+      return;
+    }
 
     setSavingLineId(line.id);
     setRowError(null);
     try {
       await onUpdateLine(line.id, { unit_cost: parsed });
+      clearDraft(setCostDrafts, line.id);
     } catch (err: unknown) {
       setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
-      setCostDrafts((prev) => ({
-        ...prev,
-        [line.id]: line.unit_cost != null ? String(line.unit_cost) : "",
-      }));
+      clearDraft(setCostDrafts, line.id);
     } finally {
       setSavingLineId(null);
     }
@@ -214,7 +220,7 @@ export function ReceiptLinesTable({
                               placeholder="0.00"
                               aria-label={`${t("Admin.Receipts.unitCost")} ${title}`}
                               aria-invalid={missingCost || undefined}
-                              value={costDrafts[line.id] ?? ""}
+                              value={costValue(line)}
                               onChange={(e) => {
                                 setCostDrafts((prev) => ({ ...prev, [line.id]: e.target.value }));
                                 if (rowError) setRowError(null);

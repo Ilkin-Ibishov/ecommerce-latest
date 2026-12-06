@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { ShoppingCart, Check, Loader2 } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface AnimatedCartButtonProps {
   onAdd: () => Promise<void> | void;
@@ -45,6 +46,7 @@ export function AnimatedCartButton({
   label = "Add to Cart",
   size = "md",
 }: AnimatedCartButtonProps) {
+  const { t } = useI18n();
   const [state, setState] = useState<ButtonState>("idle");
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reducedMotion = useRef(false);
@@ -141,7 +143,7 @@ export function AnimatedCartButton({
         <span className="sr-only">Loading</span>
       )}
       {state === "success" && (
-        <span className="sr-only">Added</span>
+        <span className="sr-only">{t("Aria.added")}</span>
       )}
     </button>
   );

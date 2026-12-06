@@ -6,6 +6,12 @@
  */
 
 import type { ColorPalette, FontConfig } from "./context";
+import {
+  DEFAULT_TEXT_COLOR,
+  hslContrastRatio,
+  MIN_CONTRAST_RENDER,
+  parseHsl,
+} from "@workspace/color-contrast";
 
 // ─── HSL Validation ──────────────────────────────────────────────────────────
 
@@ -17,21 +23,7 @@ import type { ColorPalette, FontConfig } from "./context";
  *   - Lightness: 0–100 (%)
  */
 export function isValidHsl(value: string): boolean {
-  if (!value || typeof value !== "string") return false;
-
-  // Expected format: "H S% L%" e.g. "220 70% 50%"
-  const match = value.trim().match(/^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$/);
-  if (!match) return false;
-
-  const hue = parseFloat(match[1]);
-  const saturation = parseFloat(match[2]);
-  const lightness = parseFloat(match[3]);
-
-  if (hue < 0 || hue > 360) return false;
-  if (saturation < 0 || saturation > 100) return false;
-  if (lightness < 0 || lightness > 100) return false;
-
-  return true;
+  return parseHsl(value) !== null;
 }
 
 // ─── CSS Custom Property Mapping ─────────────────────────────────────────────
@@ -58,13 +50,22 @@ const COLOR_TO_CSS_VAR: Record<keyof ColorPalette, string> = {
  */
 export function applyColors(colors: ColorPalette): void {
   const root = document.documentElement;
+  const hasValidBackground = isValidHsl(colors.background);
 
   for (const [key, cssVar] of Object.entries(COLOR_TO_CSS_VAR)) {
     const hslValue = colors[key as keyof ColorPalette];
-    if (isValidHsl(hslValue)) {
-      root.style.setProperty(cssVar, hslValue);
+    if (!isValidHsl(hslValue)) {
+      // If invalid, retain previous value — do nothing
+      continue;
     }
-    // If invalid, retain previous value — do nothing
+    if (key === "text" && hasValidBackground) {
+      const ratio = hslContrastRatio(hslValue, colors.background);
+      if (ratio !== null && ratio < MIN_CONTRAST_RENDER) {
+        root.style.setProperty(cssVar, DEFAULT_TEXT_COLOR);
+        continue;
+      }
+    }
+    root.style.setProperty(cssVar, hslValue);
   }
 }
 

@@ -13,21 +13,10 @@
  */
 import { describe, it, expect } from "vitest";
 import * as fc from "fast-check";
-
-// Replicate the validation logic from cart/context.tsx
-function isValidCartItem(item: unknown): boolean {
-  if (!item || typeof item !== "object") return false;
-  const i = item as Record<string, unknown>;
-  if (typeof i.product_id !== "string" || !i.product_id) return false;
-  if (typeof i.slug !== "string" || !i.slug) return false;
-  if (typeof i.title !== "string" || !i.title) return false;
-  if (typeof i.price !== "number" || i.price <= 0 || !isFinite(i.price)) return false;
-  if (typeof i.quantity !== "number" || i.quantity <= 0 || i.quantity > 99 || !Number.isInteger(i.quantity)) return false;
-  return true;
-}
+import { isValidCartItem, partitionCartItems } from "@/lib/cart/validation";
 
 function filterValidItems(raw: unknown[]): unknown[] {
-  return (Array.isArray(raw) ? raw : []).filter(isValidCartItem);
+  return partitionCartItems(raw).valid;
 }
 
 describe("Cart localStorage Validation", () => {

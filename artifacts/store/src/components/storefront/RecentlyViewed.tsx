@@ -42,6 +42,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
       .from("products")
       .select("id, slug, price, stock, is_on_sale, product_images(*), product_translations(*)")
       .in("id", ids.slice(0, 8))
+      .gt("price", 0)
       .then(({ data }: any) => {
         if (!data) return;
         const ordered = ids.map((id) => data.find((p: any) => p.id === id)).filter(Boolean);
@@ -129,7 +130,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-                    No image
+                    {t("Aria.noImage")}
                   </div>
                 )}
               </div>

@@ -68,19 +68,23 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
     };
   }, [primaryCtaRef]);
 
+  const hasValidPrice = Number.isFinite(Number(product.price)) && Number(product.price) > 0;
+
   const handleAdd = useCallback(() => {
-    addItem(
+    if (!hasValidPrice) return;
+    if (addItem(
       {
         product_id: product.product_id,
         slug: product.slug,
         title: product.title,
-        price: product.price,
+        price: Number(product.price),
         image: product.image,
       },
       1
-    );
-    toastCartAdd(t, product.title);
-  }, [addItem, product, t]);
+    )) {
+      toastCartAdd(t, product.title);
+    }
+  }, [addItem, hasValidPrice, product, t]);
 
   const outOfStock = product.stock === 0;
 
@@ -105,7 +109,7 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
         </div>
 
         {/* Add to cart action */}
-        {outOfStock ? (
+        {outOfStock || !hasValidPrice ? (
           <button
             type="button"
             disabled

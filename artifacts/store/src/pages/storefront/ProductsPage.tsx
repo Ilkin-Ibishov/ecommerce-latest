@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Filter, ArrowUpDown, ChevronDown, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { apiUrl } from "@/lib/api";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 import { useI18n } from "@/lib/i18n/context";
@@ -46,6 +47,25 @@ export default function ProductsPage({ locale }: { locale: string }) {
   }, [priceMinParam, priceMaxParam]);
 
   useEffect(() => {
+    let cancelled = false;
+    fetch(apiUrl("/products/brands"))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (cancelled || !json) return;
+        const list = Array.isArray(json.brands)
+          ? json.brands.filter((b: unknown): b is string => typeof b === "string" && b.trim().length > 0)
+          : [];
+        setBrands(list);
+      })
+      .catch(() => {
+        // Non-blocking: leave brand filter empty on transient failure
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const supabase = createClient();
     let cancelled = false;
     async function load() {
@@ -53,6 +73,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       let query = (supabase as any)
         .from("products")
         .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)", { count: "exact" })
+        .gt("price", 0)
         .range(offset, offset + pageSize - 1);
 
       if (sale === "true") query = query.eq("is_on_sale", true);
@@ -118,15 +139,6 @@ export default function ProductsPage({ locale }: { locale: string }) {
         .select("id, slug, category_translations(*)").is("parent_id", null);
       if (cancelled) return;
       setCategories(cats ?? []);
-
-      const { data: brandRows } = await (supabase as any)
-        .from("products")
-        .select("brand")
-        .not("brand", "is", null)
-        .neq("brand", "");
-      if (cancelled) return;
-      const uniqueBrands = [...new Set((brandRows ?? []).map((r: any) => r.brand).filter(Boolean))].sort() as string[];
-      setBrands(uniqueBrands);
 
       setLoading(false);
     }

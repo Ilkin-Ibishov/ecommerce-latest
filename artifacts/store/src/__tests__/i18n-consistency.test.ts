@@ -80,12 +80,13 @@ describe("i18n Consistency", () => {
 
   describe("free delivery threshold consistency", () => {
     // TrustBadges.freeDeliverySubtitle and ProductDetail.freeDeliveryOver now take {amount}, so
-    // their old "mentions 100" assertions cannot hold. AnnouncementBar is untouched (spec §8).
-    it("all freeDelivery references mention 100 AZN consistently", () => {
+    // their old "mentions 100" assertions cannot hold. AnnouncementBar.message now takes {amount} too
+    // (QA AD-02: the banner is built from the free-delivery threshold setting, not hard-coded).
+    it("AnnouncementBar.message takes the threshold as {amount} in every locale", () => {
       for (const locale of LOCALES) {
         const msgs = messages[locale] as Record<string, unknown>;
         const announcement = getAtPath(msgs, "AnnouncementBar.message") as string;
-        expect(announcement).toMatch(/100/);
+        expect(announcement).toContain("{amount}");
       }
     });
 

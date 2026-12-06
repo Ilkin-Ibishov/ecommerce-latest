@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { apiUrl } from "@/lib/api";
+import { resolveNavPages } from "@/lib/nav-pages";
 
 // ─── Navigation Pages Hook ───────────────────────────────────────────────────
 
@@ -30,11 +31,22 @@ function useHeaderPages(locale: string): NavPage[] {
   useEffect(() => {
     fetch(apiUrl(`/pages?locale=${locale}`))
       .then((r) => (r.ok ? r.json() : []))
-      .then((data: NavPage[]) => {
+      .then(async (data: NavPage[]) => {
         const headerPages = data
           .filter((p) => p.show_in_header)
           .sort((a, b) => a.sort_order - b.sort_order);
-        setPages(headerPages);
+        const needsFallback = headerPages.some((p) => !p.title?.trim());
+        let fallbackPages: NavPage[] = [];
+        if (needsFallback) {
+          const fallbackLocale = locale === "az" ? "en" : "az";
+          try {
+            const fbRes = await fetch(apiUrl(`/pages?locale=${fallbackLocale}`));
+            if (fbRes.ok) fallbackPages = await fbRes.json();
+          } catch {
+            // ignore fallback fetch failure
+          }
+        }
+        setPages(resolveNavPages(headerPages, fallbackPages));
       })
       .catch(() => setPages([]));
   }, [locale]);
@@ -111,10 +123,10 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
                 <img
                   src={settings.logo_url}
                   alt={storeName}
-                  className="h-10 sm:h-12 w-auto object-contain max-w-[140px] sm:max-w-none"
+                  className="h-10 sm:h-12 w-auto object-contain max-w-[45vw] sm:max-w-none"
                 />
               ) : (
-                <span className="text-lg sm:text-xl font-bold text-[hsl(var(--primary))] truncate max-w-[140px] sm:max-w-none">
+                <span className="text-lg sm:text-xl font-bold text-[hsl(var(--primary))] truncate max-w-[45vw] sm:max-w-none">
                   {storeName}
                 </span>
               )}
@@ -145,20 +157,20 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
               {/* Mobile search toggle */}
               <button onClick={() => setSearchOpen(!searchOpen)}
-                className="md:hidden p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label="Search">
+                className="md:hidden p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.search")}>
                 <Search size={20} />
               </button>
 
               {user && (
                 <Link href={`/${locale}/wishlist`}
-                  className="hidden sm:flex p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label="Wishlist">
+                  className="hidden sm:flex p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.wishlist")}>
                   <Heart size={20} />
                 </Link>
               )}
 
               {/* Cart */}
               <button onClick={() => setCartOpen(true)}
-                className="hidden md:flex relative p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label="Cart">
+                className="hidden md:flex relative p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.cart")}>
                 <ShoppingCart size={20} />
                 {itemCount > 0 && (
                   <span ref={badgeRef} className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground,0_0%_100%))] text-[10px] font-bold rounded-full flex items-center justify-center">
@@ -171,7 +183,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
               <div className="relative hidden md:block">
                 <button
                   onClick={() => user ? setUserMenuOpen((v) => !v) : setLoginOpen(true)}
-                  className="p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label="Account">
+                  className="p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.account")}>
                   <User size={20} className={user ? "text-[hsl(var(--primary))]" : ""} />
                 </button>
                 {userMenuOpen && user && (
@@ -204,7 +216,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
               {/* Hamburger — tablet */}
               <button className="hidden sm:flex md:hidden p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition"
-                onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? "Close menu" : "Open menu"}>
+                onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? t("Aria.closeMenu") : t("Aria.openMenu")}>
                 {mobileOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
             </div>

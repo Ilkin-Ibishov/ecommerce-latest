@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
+import { useSettings } from "@/lib/settings/context";
+import { useDocumentHead } from "@/lib/useDocumentHead";
 import { Loader2, RefreshCw } from "lucide-react";
 
 interface PageTranslation {
@@ -23,8 +25,16 @@ type PageState = "loading" | "success" | "not-found" | "error";
 
 export default function CmsPage({ locale, slug }: { locale: string; slug: string }) {
   const { t } = useI18n();
+  const { getStoreName } = useSettings();
+  const storeName = getStoreName(locale);
   const [state, setState] = useState<PageState>("loading");
   const [page, setPage] = useState<CmsPageData | null>(null);
+
+  useDocumentHead({
+    title: page?.translation ? `${page.translation.meta_title || page.translation.title} — ${storeName}` : storeName,
+    description: page?.translation?.meta_description ?? undefined,
+    noindex: state === "not-found",
+  });
 
   const fetchPage = useCallback(async () => {
     setState("loading");
