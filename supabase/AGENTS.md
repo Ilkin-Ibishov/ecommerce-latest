@@ -60,3 +60,8 @@ Both produced migrations that looked correct and could not run (M4, 2026-11-15).
 
 When you replace a function, start from its **latest** definition, change only what the task names,
 and keep its signature, `SECURITY DEFINER` setting and grants. Name the source file in your notes.
+
+## Hosted test project
+`.github/workflows/host-migrate.yml` applies new migrations to the hosted test project on merge to `main`, but only
+versions up to `supabase/host-migrate-cutoff.txt`. Hold a migration back (for example store RLS that needs a deployed
+frontend) by leaving the cutoff below it, then raise the cutoff in a PR. Do not paste migrations into the SQL Editor.

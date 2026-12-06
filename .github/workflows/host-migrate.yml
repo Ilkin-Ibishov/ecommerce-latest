@@ -1,0 +1,67 @@
+# Applies new supabase/migrations to the hosted test project after a merge to main.
+# Only versions <= supabase/host-migrate-cutoff.txt are applied (delete the file to apply everything).
+# Raise the cutoff in a PR when a held migration is safe to ship, e.g. after the frontend that needs it is deployed.
+# Needs repository secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD. The control plane DB is not touched.
+
+name: Host Migrate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/host-migrate-cutoff.txt"
+      - ".github/workflows/host-migrate.yml"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only list what would be applied"
+        type: boolean
+        default: false
+
+concurrency:
+  group: host-migrate
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_REF: jcvsnoiacrknzejouxah
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] && [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Add repository secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD"; exit 1; }
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Stage migrations up to the cutoff
+        run: |
+          mkdir -p "$RUNNER_TEMP/host/supabase/migrations"
+          cutoff=""
+          [ -f supabase/host-migrate-cutoff.txt ] && cutoff=$(tr -d '[:space:]' < supabase/host-migrate-cutoff.txt)
+          if [ -n "$cutoff" ] && ! [[ "$cutoff" =~ ^[0-9]{14}$ ]]; then echo "::error::Bad cutoff '$cutoff'"; exit 1; fi
+          echo "cutoff=${cutoff:-none}"
+          for f in supabase/migrations/*.sql; do
+            v=$(basename "$f" | cut -d_ -f1)
+            if [ -z "$cutoff" ] || [ "$v" -le "$cutoff" ]; then cp "$f" "$RUNNER_TEMP/host/supabase/migrations/"; else echo "held: $(basename "$f")"; fi
+          done
+
+      - name: Link and push
+        working-directory: ${{ runner.temp }}/host
+        run: |
+          supabase init --force >/dev/null
+          supabase link --project-ref "$PROJECT_REF"
+          supabase db push --dry-run
+          if [ "${{ inputs.dry_run }}" != "true" ]; then supabase db push; fi
