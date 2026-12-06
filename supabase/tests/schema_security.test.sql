@@ -44,9 +44,8 @@ select is_empty(
 );
 
 -- 3. Every view or materialized view in public with client SELECT has security_invoker enabled.
--- Exception: product_variant_public_availability (M2c: 20261104185000 / 20261105200000) is intentionally
--- a security-definer view owned by postgres exposing only variant_id, product_id, available_quantity
--- so shoppers can read availability without accessing underlying tables or sensitive deficit/reserved quantities.
+-- No exceptions: product_variant_public_availability is security_invoker and reads through
+-- private.public_variant_availability() (20261206150000).
 select is_empty(
   $$
   SELECT c.relname
@@ -56,9 +55,8 @@ select is_empty(
     AND c.relkind IN ('v', 'm')
     AND (has_any_column_privilege('anon', c.oid, 'SELECT') OR has_any_column_privilege('authenticated', c.oid, 'SELECT'))
     AND NOT (coalesce(c.reloptions, '{}') && ARRAY['security_invoker=true', 'security_invoker=on'])
-    AND c.relname != 'product_variant_public_availability'
   $$,
-  'every public view with client SELECT has security_invoker except product_variant_public_availability'
+  'every public view with client SELECT has security_invoker'
 );
 
 -- 4. No policy on public.stock_movements applies to anything but SELECT.
