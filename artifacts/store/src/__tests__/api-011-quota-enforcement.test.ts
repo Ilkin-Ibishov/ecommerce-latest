@@ -22,20 +22,10 @@ vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
 vi.mock("../../../api-server/src/lib/supabase", () => ({
   getAdminSupabase: () => ({
     from: (table: string) => ({
-      select: () => {
-        if (table === "products") {
-          return Promise.resolve({
-            count: mocks.countDbError ? null : mocks.usage.products,
-            error: mocks.countDbError,
-          });
-        }
-        return {
-          eq: async () => ({
-            count: mocks.countDbError ? null : mocks.usage.admin_users,
-            error: mocks.countDbError,
-          }),
-        };
-      },
+      select: () =>
+        table === "products"
+          ? Promise.resolve({ count: mocks.countDbError ? null : mocks.usage.products, error: mocks.countDbError })
+          : { eq: async () => ({ count: mocks.countDbError ? null : mocks.usage.admin_users, error: mocks.countDbError }) },
     }),
   }),
 }));
@@ -52,37 +42,18 @@ import productsRouter from "../../../api-server/src/routes/admin/products";
 import usersRouter from "../../../api-server/src/routes/admin/users";
 
 interface RouteLayer {
-  route?: {
-    path: string;
-    methods: Record<string, boolean>;
-    stack: Array<{ handle: (req: Request, res: Response, next: NextFunction) => unknown }>;
-  };
+  route?: { path: string; methods: Record<string, boolean>; stack: Array<{ handle: (req: Request, res: Response, next: NextFunction) => unknown }> };
 }
 
-async function invoke(
-  router: unknown,
-  method: "post" | "patch",
-  path: string,
-  opts: { params?: Record<string, string>; body?: unknown },
-) {
+async function invoke(router: unknown, method: "post" | "patch", path: string, opts: { params?: Record<string, string>; body?: unknown }) {
   const stack = (router as { stack?: RouteLayer[] }).stack ?? [];
   const layer = stack.find((l) => l.route?.path === path && l.route.methods[method]);
   if (!layer?.route) throw new Error(`${method.toUpperCase()} ${path} missing`);
   let status = 200;
   let body: unknown;
   let sent = false;
-  const req = {
-    method: method.toUpperCase(),
-    params: opts.params ?? {},
-    query: {},
-    body: opts.body ?? {},
-    headers: {},
-    log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-  } as unknown as Request;
-  const res = {
-    status(c: number) { status = c; return this; },
-    json(p: unknown) { body = p; sent = true; return this; },
-  } as unknown as Response;
+  const req = { method: method.toUpperCase(), params: opts.params ?? {}, query: {}, body: opts.body ?? {}, headers: {}, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } } as unknown as Request;
+  const res = { status(c: number) { status = c; return this; }, json(p: unknown) { body = p; sent = true; return this; } } as unknown as Response;
   for (const h of layer.route.stack) {
     if (sent) break;
     let nextCalled = false;
