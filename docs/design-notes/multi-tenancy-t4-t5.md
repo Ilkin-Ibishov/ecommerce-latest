@@ -69,6 +69,12 @@ Decisions (to avoid a rewrite):
    Runtime enforcement stays with the status gate (cached CP answer); `stores.status` only drives host resolution and SEO. No background job: sync on write.
 5. **Metrics:** `/api/store-metrics` takes the store from the HMAC-verified `X-Store-Id`, not from env or default.
 6. **Not changed:** billing, plans, notifications, audit, super-admin auth.
+**Built (PRs 4.2 and 4.3):** `lib/platform/store-credential.ts` (HMAC, env `PLATFORM_SECRET_MASTER`; unset keeps the legacy `STORE_PLATFORM_SECRET`), used by the
+status and quota senders, `store-metrics` and the CP verifier (`store-feed.ts` looks the row up by `id` or `shared_store_id`; linked rows use the derived credential,
+others the stored one). The metrics poll sends the shared id and derived credential for linked rows. `lib/platform/shared-status.ts` copies status to shared
+`stores.status` after the four lifecycle transitions (best effort, logged on failure, never touches `archived`). `notifications-proxy` still sends only the
+legacy secret and no `X-Store-Id` (unchanged, not verified to work for shared stores).
+
 PR order for this part: 4.1 CP migration 010 + `register` step; 4.2 HMAC credential in status, quota, metrics; 4.3 lifecycle to `stores.status` sync;
 4.4 per-store offboarding. The CP migration is applied to the hosted CP database by the owner through the SQL Editor, like the main chain.
 

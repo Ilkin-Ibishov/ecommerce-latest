@@ -19,6 +19,7 @@
  * 3. Use a 5-second timeout per store (AbortSignal.timeout).
  * 4. Return `{ polled, succeeded, failed }` counts.
  */
+import { deriveStoreCredential } from "../../lib/platform/store-credential";
 import { Router, type IRouter } from "express";
 import { requireServiceCredential } from "../../middlewares/requireServiceCredential";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
@@ -60,7 +61,7 @@ router.post(
     // 1. Fetch all stores from the registry
     const { data: stores, error: fetchError } = await cp
       .from("stores")
-      .select("id, metrics_endpoint_url, per_store_credential_hash");
+      .select("id, metrics_endpoint_url, per_store_credential_hash, shared_store_id");
 
     if (fetchError) {
       req.log?.error?.({ err: fetchError }, "metrics poll: failed to fetch stores");
@@ -84,8 +85,8 @@ router.post(
           {
             method: "GET",
             headers: {
-              "X-Store-Id": store.id,
-              "Authorization": `Bearer ${store.per_store_credential_hash}`,
+              "X-Store-Id": store.shared_store_id ?? store.id,
+              "Authorization": `Bearer ${(store.shared_store_id && deriveStoreCredential(store.shared_store_id)) || store.per_store_credential_hash}`,
             },
             signal: AbortSignal.timeout(5000),
           },

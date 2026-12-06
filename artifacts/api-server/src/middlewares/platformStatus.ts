@@ -26,6 +26,7 @@ import type { OperationKind } from "../lib/store-hooks/platform-status";
 import type { PlatformStatus } from "../lib/platform/lifecycle";
 import { logger } from "../lib/logger";
 import { FIRST_STORE_ID, storeIdOf } from "../lib/store-scope";
+import { storeCredentialFor } from "../lib/platform/store-credential";
 
 // ---------------------------------------------------------------------------
 // In-memory TTL cache
@@ -55,8 +56,8 @@ function getPlatformStatusUrl(): string {
 /**
  * Read the store's own credential from env (used to authenticate to the CP).
  */
-function getStoreSecret(): string {
-  return process.env.STORE_PLATFORM_SECRET ?? "";
+function getStoreSecret(storeId: string): string {
+  return storeCredentialFor(storeId);
 }
 
 /**
@@ -67,7 +68,7 @@ async function fetchStatusFromControlPlane(storeId: string): Promise<PlatformSta
   const url = getPlatformStatusUrl();
   if (!url) return "unreachable";
 
-  const secret = getStoreSecret();
+  const secret = getStoreSecret(storeId);
   if (!storeId || !secret) return "unreachable";
 
   try {
