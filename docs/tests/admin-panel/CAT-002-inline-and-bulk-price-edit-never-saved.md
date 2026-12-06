@@ -1,6 +1,6 @@
 # CAT-002: Inline price edit and bulk price update are always rejected, but the UI reports success
 
-Status: open
+Status: fixed
 Severity: critical
 Type: bug
 Area: Admin > Products list (PriceCell, BulkPriceModal)
@@ -27,3 +27,8 @@ Add a dedicated price-only endpoint, for example `PATCH /admin/products/:id/pric
 - A bulk price update over N products persists all N, or reports which ones failed.
 - A failing save shows an error and the cell reverts to the stored price.
 - An API test: a price-only update leaves sku, flags, translations, images, categories and specs unchanged.
+
+## Resolution
+- **What changed:** Added `PATCH /admin/products/:id/price` in `artifacts/api-server/src/routes/admin/products.ts` (validated with `UpdateProductPriceSchema`, updating only `products.price` and the default `product_variants.price`, returning 404 when missing); updated `PriceCell.tsx` and `BulkPriceModal.tsx` to call the `/price` endpoint, check `!res.ok`, revert/show `role="alert"` on failure, and guard Enter against IME composition in `PriceCell.tsx`. Also updated `artifacts/api-server/tests/admin-routes.test.ts`.
+- **Commit:** `d0c140d`
+- **Tests:** `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-002 API`, 3 tests) and `artifacts/store/src/__tests__/cat-price-editing.test.ts` (`CAT-002 UI`, 5 tests)

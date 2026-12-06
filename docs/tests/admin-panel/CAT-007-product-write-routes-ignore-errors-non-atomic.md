@@ -1,6 +1,6 @@
 # CAT-007: Product create, update and duplicate ignore errors on every secondary write and are not atomic
 
-Status: open
+Status: fixed
 Severity: high
 Type: defect
 Area: Admin > Products (API)
@@ -25,3 +25,8 @@ Check `error` after every statement and return 4xx/5xx on the first failure. Ret
 - An API test: PATCH with an invalid category id returns 4xx, and the product's existing category links are unchanged.
 - An API test: PATCH for a non-existent id returns 404.
 - An API test: create returns a non-2xx status if the default variant insert fails, and leaves no orphan `products` row.
+
+## Resolution
+- **What changed:** Updated `artifacts/api-server/src/routes/admin/products.ts`, `categories.ts`, and `bundles.ts` to check Supabase `{ error }` on every write, return `404` when an update/delete matches 0 rows, pre-validate FK references (`category_ids` / `variant_id`) before deleting child rows, insert opening-balance `stock_movements` last, clean up orphan `products`/`categories` rows on mid-create failure, and fix strict TypeScript types in `bulk-flag` and `duplicate`. Note: full single-transaction SQL RPC atomicity remains tracked separately under `API-007` (requires migrations out of scope for Wave 1).
+- **Commits:** `0ce8e59`, `99a767d`
+- **Tests:** `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-007 / API-006 / API-007`, 5 tests) and `artifacts/store/src/__tests__/cat-categories-bundles-api.test.ts` (5 tests)

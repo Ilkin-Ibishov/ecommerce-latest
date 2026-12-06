@@ -1,6 +1,6 @@
 # CAT-003: Products list stock column, stock filters and stock sort read `products.stock`, which the ledger never updates
 
-Status: open
+Status: fixed
 Severity: high
 Type: business
 Area: Admin > Products list
@@ -26,3 +26,8 @@ Drive the list from variant data. Either select the aggregate from `product_vari
 - A product created with opening quantity 7 shows 7 in the list after a reload.
 - The "out of stock" filter returns only products whose variants have `on_hand` 0 in total. "Low stock" matches the inventory low-stock signal.
 - Sorting by stock orders by the real on-hand quantity.
+
+## Resolution
+- **What changed:** Added `GET /admin/products` in `artifacts/api-server/src/routes/admin/products.ts` that embeds `product_variants(id, on_hand, is_default)`, computes `on_hand` and `variant_count` without reading `products.stock`, filters `low_stock` via `get_low_stock_signals` RPC and `out_of_stock` via summed `on_hand <= 0`, and sorts by real `on_hand`; updated `ProductsPage.tsx` to fetch `/admin/products` via `adminFetch` and pass `p.on_hand` and `p.variant_count` to `<StockCell>`.
+- **Commits:** `144d66f`, `11eae11`
+- **Tests:** `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-003 API`, 3 tests) and `artifacts/store/src/__tests__/cat-products-page.test.ts` (`displays variant on_hand (not legacy stock) and guards multi-variant StockCell`)

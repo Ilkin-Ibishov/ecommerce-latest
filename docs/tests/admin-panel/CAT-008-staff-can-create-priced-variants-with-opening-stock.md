@@ -1,6 +1,6 @@
 # CAT-008: Staff can create variants with any price and post opening-balance stock
 
-Status: open
+Status: fixed
 Severity: high
 Type: security
 Area: Admin > Products > Variants (API)
@@ -24,3 +24,8 @@ In `POST /admin/products/:id/variants`, when `userRole === "staff"`, reject a no
 ## Acceptance
 - An API test: a staff token on POST `/admin/products/:id/variants` with `initial_quantity: 5` returns 403 and creates no `stock_movements` row.
 - An API test: a staff token cannot create a variant with a price (403), while an admin token can.
+
+## Resolution
+- **What changed:** Updated `POST /admin/products/:id/variants` in `artifacts/api-server/src/routes/inventory.ts` to require `userRole === "admin"` (`403` for staff), validate `price` and `initial_quantity`, check every secondary insert error, and clean up orphan variants on failure; updated `PATCH /admin/variants/:id` to also block `is_default` edits by staff (`403`), validate `price` for admins, and check barcode/cost errors; updated `ProductVariantManager.tsx` to resolve session role via `useAdminRole()` when `userRole` prop is omitted (failing closed until confirmed `"admin"`) and hide variant creation UI from staff.
+- **Commit:** `e0b743f`
+- **Tests:** `artifacts/store/src/__tests__/cat-variant-auth.test.ts` (5 tests) and `artifacts/store/src/__tests__/cat-variant-manager-ui.test.ts` (3 tests)

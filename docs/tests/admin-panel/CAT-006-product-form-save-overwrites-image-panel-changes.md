@@ -1,6 +1,6 @@
 # CAT-006: Saving the product edit form overwrites the images managed by the image panel
 
-Status: open
+Status: fixed
 Severity: high
 Type: defect
 Area: Admin > Products > Edit product
@@ -25,3 +25,8 @@ In edit mode, leave `images` out of the PATCH body. Make the PATCH handler touch
 ## Acceptance
 - Add an image in the panel, change the title, press Save: the image is still there after a reload, with its original `source`.
 - An API test: a PATCH without `images` leaves `product_images` rows and ids unchanged.
+
+## Resolution
+- **What changed:** Updated `ProductFormPage.tsx` to omit `images` from the PATCH payload when editing an existing product (`!productId ? { images } : {}`), and updated `PATCH /admin/products/:id` in `artifacts/api-server/src/routes/admin/products.ts` to delete/re-insert `product_images` only when `images` is present on `req.body`.
+- **Commit:** `c9dce3e`
+- **Tests:** `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-006 API`, 1 test) and `artifacts/store/src/__tests__/cat-product-form-images.test.ts` (`CAT-006 UI`, 1 test)
