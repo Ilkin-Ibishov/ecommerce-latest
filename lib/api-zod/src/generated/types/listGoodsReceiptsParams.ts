@@ -5,8 +5,25 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ListGoodsReceiptsStatus } from './listGoodsReceiptsStatus';
+import type { PageLimitParameter } from './pageLimitParameter';
+import type { PageOffsetParameter } from './pageOffsetParameter';
+import type { SearchQueryParameter } from './searchQueryParameter';
 
 export type ListGoodsReceiptsParams = {
-status?: string;
-search?: string;
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+status?: ListGoodsReceiptsStatus;
 };

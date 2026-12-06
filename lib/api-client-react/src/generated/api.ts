@@ -41,14 +41,19 @@ import type {
   GoodsReceiptList,
   GoodsReceiptReverseInput,
   HealthStatus,
+  ListAgedReservations200,
   ListAgedReservationsParams,
-  ListBundles200Item,
-  ListCounterBundles200,
+  ListBundles200,
+  ListBundlesParams,
+  ListCounterBundles200Item,
   ListCounterFlagged200,
   ListCounterSales200,
+  ListCounterSalesParams,
   ListGoodsReceiptsParams,
+  ListReservations200,
   ListReservationsParams,
   ListStocktakesParams,
+  ListSuppliersParams,
   MarginReportResponse,
   PostCounterSale201,
   PostCounterSaleRequest,
@@ -243,20 +248,27 @@ export function useScanBarcode<TData = Awaited<ReturnType<typeof scanBarcode>>, 
 
 
 
-export const getListSuppliersUrl = () => {
+export const getListSuppliersUrl = (params?: ListSuppliersParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/admin/suppliers`
+  return stringifiedParams.length > 0 ? `/api/admin/suppliers?${stringifiedParams}` : `/api/admin/suppliers`
 }
 
 /**
  * @summary List suppliers
  */
-export const listSuppliers = async ( options?: RequestInit): Promise<SupplierList> => {
+export const listSuppliers = async (params?: ListSuppliersParams, options?: RequestInit): Promise<SupplierList> => {
 
-  return customFetch<SupplierList>(getListSuppliersUrl(),
+  return customFetch<SupplierList>(getListSuppliersUrl(params),
   {
     ...options,
     method: 'GET'
@@ -269,23 +281,23 @@ export const listSuppliers = async ( options?: RequestInit): Promise<SupplierLis
 
 
 
-export const getListSuppliersQueryKey = () => {
+export const getListSuppliersQueryKey = (params?: ListSuppliersParams,) => {
     return [
-    `/api/admin/suppliers`
+    `/api/admin/suppliers`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListSuppliersQueryOptions = <TData = Awaited<ReturnType<typeof listSuppliers>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSuppliers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListSuppliersQueryOptions = <TData = Awaited<ReturnType<typeof listSuppliers>>, TError = ErrorType<unknown>>(params?: ListSuppliersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSuppliers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListSuppliersQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListSuppliersQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSuppliers>>> = ({ signal }) => listSuppliers({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSuppliers>>> = ({ signal }) => listSuppliers(params, { signal, ...requestOptions });
 
 
 
@@ -303,11 +315,11 @@ export type ListSuppliersQueryError = ErrorType<unknown>
  */
 
 export function useListSuppliers<TData = Awaited<ReturnType<typeof listSuppliers>>, TError = ErrorType<unknown>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSuppliers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: ListSuppliersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSuppliers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListSuppliersQueryOptions(options)
+  const queryOptions = getListSuppliersQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -650,7 +662,7 @@ export const getListGoodsReceiptsQueryKey = (params?: ListGoodsReceiptsParams,) 
     }
 
 
-export const getListGoodsReceiptsQueryOptions = <TData = Awaited<ReturnType<typeof listGoodsReceipts>>, TError = ErrorType<unknown>>(params?: ListGoodsReceiptsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoodsReceipts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListGoodsReceiptsQueryOptions = <TData = Awaited<ReturnType<typeof listGoodsReceipts>>, TError = ErrorType<ErrorResponse>>(params?: ListGoodsReceiptsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoodsReceipts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -669,14 +681,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListGoodsReceiptsQueryResult = NonNullable<Awaited<ReturnType<typeof listGoodsReceipts>>>
-export type ListGoodsReceiptsQueryError = ErrorType<unknown>
+export type ListGoodsReceiptsQueryError = ErrorType<ErrorResponse>
 
 
 /**
  * @summary List goods receipts
  */
 
-export function useListGoodsReceipts<TData = Awaited<ReturnType<typeof listGoodsReceipts>>, TError = ErrorType<unknown>>(
+export function useListGoodsReceipts<TData = Awaited<ReturnType<typeof listGoodsReceipts>>, TError = ErrorType<ErrorResponse>>(
  params?: ListGoodsReceiptsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoodsReceipts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -2327,12 +2339,12 @@ export const getListReservationsUrl = (params?: ListReservationsParams,) => {
 }
 
 /**
- * Returns list of reservations with unified effective_status
+ * Returns a page of reservations with unified effective_status. `q` and `search` both filter by number, customer name or phone; `q` wins.
  * @summary List reservations
  */
-export const listReservations = async (params?: ListReservationsParams, options?: RequestInit): Promise<Reservation[]> => {
+export const listReservations = async (params?: ListReservationsParams, options?: RequestInit): Promise<ListReservations200> => {
 
-  return customFetch<Reservation[]>(getListReservationsUrl(params),
+  return customFetch<ListReservations200>(getListReservationsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -2352,7 +2364,7 @@ export const getListReservationsQueryKey = (params?: ListReservationsParams,) =>
     }
 
 
-export const getListReservationsQueryOptions = <TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<void>>(params?: ListReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListReservationsQueryOptions = <TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<ErrorResponse | void>>(params?: ListReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2371,14 +2383,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListReservationsQueryResult = NonNullable<Awaited<ReturnType<typeof listReservations>>>
-export type ListReservationsQueryError = ErrorType<void>
+export type ListReservationsQueryError = ErrorType<ErrorResponse | void>
 
 
 /**
  * @summary List reservations
  */
 
-export function useListReservations<TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<void>>(
+export function useListReservations<TData = Awaited<ReturnType<typeof listReservations>>, TError = ErrorType<ErrorResponse | void>>(
  params?: ListReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -2484,12 +2496,12 @@ export const getListAgedReservationsUrl = (params?: ListAgedReservationsParams,)
 }
 
 /**
- * Owner-only list of expired reservations and active deposits older than threshold
+ * Owner-only page of expired reservations and active deposits older than threshold
  * @summary List aged reservations
  */
-export const listAgedReservations = async (params?: ListAgedReservationsParams, options?: RequestInit): Promise<Reservation[]> => {
+export const listAgedReservations = async (params?: ListAgedReservationsParams, options?: RequestInit): Promise<ListAgedReservations200> => {
 
-  return customFetch<Reservation[]>(getListAgedReservationsUrl(params),
+  return customFetch<ListAgedReservations200>(getListAgedReservationsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -2509,7 +2521,7 @@ export const getListAgedReservationsQueryKey = (params?: ListAgedReservationsPar
     }
 
 
-export const getListAgedReservationsQueryOptions = <TData = Awaited<ReturnType<typeof listAgedReservations>>, TError = ErrorType<void>>(params?: ListAgedReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAgedReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListAgedReservationsQueryOptions = <TData = Awaited<ReturnType<typeof listAgedReservations>>, TError = ErrorType<ErrorResponse | void>>(params?: ListAgedReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAgedReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2528,14 +2540,14 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListAgedReservationsQueryResult = NonNullable<Awaited<ReturnType<typeof listAgedReservations>>>
-export type ListAgedReservationsQueryError = ErrorType<void>
+export type ListAgedReservationsQueryError = ErrorType<ErrorResponse | void>
 
 
 /**
  * @summary List aged reservations
  */
 
-export function useListAgedReservations<TData = Awaited<ReturnType<typeof listAgedReservations>>, TError = ErrorType<void>>(
+export function useListAgedReservations<TData = Awaited<ReturnType<typeof listAgedReservations>>, TError = ErrorType<ErrorResponse | void>>(
  params?: ListAgedReservationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAgedReservations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
@@ -2940,9 +2952,9 @@ export const getListCounterBundlesUrl = () => {
 /**
  * @summary Active bundles with their lines (staff)
  */
-export const listCounterBundles = async ( options?: RequestInit): Promise<ListCounterBundles200> => {
+export const listCounterBundles = async ( options?: RequestInit): Promise<ListCounterBundles200Item[]> => {
 
-  return customFetch<ListCounterBundles200>(getListCounterBundlesUrl(),
+  return customFetch<ListCounterBundles200Item[]>(getListCounterBundlesUrl(),
   {
     ...options,
     method: 'GET'
@@ -3006,20 +3018,27 @@ export function useListCounterBundles<TData = Awaited<ReturnType<typeof listCoun
 
 
 
-export const getListCounterSalesUrl = () => {
+export const getListCounterSalesUrl = (params?: ListCounterSalesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/admin/counter/sales`
+  return stringifiedParams.length > 0 ? `/api/admin/counter/sales?${stringifiedParams}` : `/api/admin/counter/sales`
 }
 
 /**
  * @summary List counter sales; flags only for the owner
  */
-export const listCounterSales = async ( options?: RequestInit): Promise<ListCounterSales200> => {
+export const listCounterSales = async (params?: ListCounterSalesParams, options?: RequestInit): Promise<ListCounterSales200> => {
 
-  return customFetch<ListCounterSales200>(getListCounterSalesUrl(),
+  return customFetch<ListCounterSales200>(getListCounterSalesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3032,23 +3051,23 @@ export const listCounterSales = async ( options?: RequestInit): Promise<ListCoun
 
 
 
-export const getListCounterSalesQueryKey = () => {
+export const getListCounterSalesQueryKey = (params?: ListCounterSalesParams,) => {
     return [
-    `/api/admin/counter/sales`
+    `/api/admin/counter/sales`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListCounterSalesQueryOptions = <TData = Awaited<ReturnType<typeof listCounterSales>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListCounterSalesQueryOptions = <TData = Awaited<ReturnType<typeof listCounterSales>>, TError = ErrorType<ErrorResponse | void>>(params?: ListCounterSalesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListCounterSalesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListCounterSalesQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterSales>>> = ({ signal }) => listCounterSales({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterSales>>> = ({ signal }) => listCounterSales(params, { signal, ...requestOptions });
 
 
 
@@ -3066,11 +3085,11 @@ export type ListCounterSalesQueryError = ErrorType<ErrorResponse | void>
  */
 
 export function useListCounterSales<TData = Awaited<ReturnType<typeof listCounterSales>>, TError = ErrorType<ErrorResponse | void>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ params?: ListCounterSalesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListCounterSalesQueryOptions(options)
+  const queryOptions = getListCounterSalesQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -3450,20 +3469,27 @@ export function useListCounterFlagged<TData = Awaited<ReturnType<typeof listCoun
 
 
 
-export const getListBundlesUrl = () => {
+export const getListBundlesUrl = (params?: ListBundlesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/admin/bundles`
+  return stringifiedParams.length > 0 ? `/api/admin/bundles?${stringifiedParams}` : `/api/admin/bundles`
 }
 
 /**
  * @summary All bundles including inactive (owner only)
  */
-export const listBundles = async ( options?: RequestInit): Promise<ListBundles200Item[]> => {
+export const listBundles = async (params?: ListBundlesParams, options?: RequestInit): Promise<ListBundles200> => {
 
-  return customFetch<ListBundles200Item[]>(getListBundlesUrl(),
+  return customFetch<ListBundles200>(getListBundlesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -3476,23 +3502,23 @@ export const listBundles = async ( options?: RequestInit): Promise<ListBundles20
 
 
 
-export const getListBundlesQueryKey = () => {
+export const getListBundlesQueryKey = (params?: ListBundlesParams,) => {
     return [
-    `/api/admin/bundles`
+    `/api/admin/bundles`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getListBundlesQueryOptions = <TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListBundlesQueryOptions = <TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<ErrorResponse | void>>(params?: ListBundlesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListBundlesQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getListBundlesQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBundles>>> = ({ signal }) => listBundles({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listBundles>>> = ({ signal }) => listBundles(params, { signal, ...requestOptions });
 
 
 
@@ -3502,19 +3528,19 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListBundlesQueryResult = NonNullable<Awaited<ReturnType<typeof listBundles>>>
-export type ListBundlesQueryError = ErrorType<void>
+export type ListBundlesQueryError = ErrorType<ErrorResponse | void>
 
 
 /**
  * @summary All bundles including inactive (owner only)
  */
 
-export function useListBundles<TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<void>>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export function useListBundles<TData = Awaited<ReturnType<typeof listBundles>>, TError = ErrorType<ErrorResponse | void>>(
+ params?: ListBundlesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listBundles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListBundlesQueryOptions(options)
+  const queryOptions = getListBundlesQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
