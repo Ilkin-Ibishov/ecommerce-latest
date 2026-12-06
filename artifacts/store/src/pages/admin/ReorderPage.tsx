@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "wouter";
-import { Building2, ArrowLeft, RefreshCw, AlertCircle } from "lucide-react";
+import { Building2, ArrowLeft, RefreshCw, AlertCircle, ShieldAlert } from "lucide-react";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
@@ -47,7 +47,13 @@ export default function ReorderPage() {
   };
 
   useEffect(() => {
-    if (!roleLoading && isAdmin) loadData();
+    if (!roleLoading) {
+      if (isAdmin) {
+        loadData();
+      } else {
+        setLoading(false);
+      }
+    }
   }, [roleLoading, isAdmin]);
 
   const groups = useMemo(() => {
@@ -73,6 +79,16 @@ export default function ReorderPage() {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
         <RefreshCw className="animate-spin text-muted-foreground" size={24} />
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-md mx-auto my-12 p-6 bg-card border border-border rounded-xl text-center space-y-3">
+        <ShieldAlert size={36} className="text-destructive mx-auto" aria-hidden="true" />
+        <h2 className="text-lg font-bold text-foreground">{t("Admin.Layout.adminAccessRequired")}</h2>
+        <p className="text-xs text-muted-foreground">{t("Admin.Reorder.ownerOnlyNotice")}</p>
       </div>
     );
   }

@@ -1,40 +1,57 @@
 import { Router } from "express";
+import { z } from "zod";
 
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
-import { validateAzPhone, checkRateLimit, createOTP, verifyOTP, normalizePhone } from "../lib/otp";
+import { validateAzPhone, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
-import { authRateLimit } from "../middlewares/rateLimits";
+import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { assertSessionSecret, deriveSessionPassword } from "../lib/session-secret";
 
 export { assertSessionSecret, deriveSessionPassword };
 
 const router = Router();
 
+const RequestOtpSchema = z.object({
+  phone: z.string().min(1),
+});
+
+const VerifyOtpSchema = z.object({
+  phone: z.string().min(1),
+  code: z.string().regex(/^\d{6}$/),
+});
+
 // ─── OTP Request ──────────────────────────────────────────────────────────────
-router.post("/auth/otp/request", authRateLimit, async (req, res) => {
-  const { phone } = req.body;
-  if (!phone || typeof phone !== "string") {
+router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, res) => {
+  const parsed = RequestOtpSchema.safeParse(req.body);
+  if (!parsed.success) {
     return res.status(400).json({ error: "Phone number is required" });
   }
+  const { phone } = parsed.data;
   if (!validateAzPhone(phone)) {
     return res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
   }
-  const rateCheck = await checkRateLimit(phone);
-  if (!rateCheck.allowed) {
-    return res.status(429).json({ error: "Rate limit exceeded", reason: rateCheck.reason });
+  const issued = await requestOTP(phone);
+  if (!issued.allowed || !issued.code) {
+    return res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
   }
-  const code = await createOTP(phone);
-  await sendWhatsAppOTP(phone, code);
+  await sendWhatsAppOTP(phone, issued.code);
   return res.json({ success: true });
 });
 
 // ─── OTP Verify ───────────────────────────────────────────────────────────────
-router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> => {
-  const { phone, code } = req.body;
-  if (!phone || !code) {
+router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
+  const rawPhone = req.body?.phone;
+  const rawCode = req.body?.code;
+  if (!rawPhone || !rawCode) {
     res.status(400).json({ error: "Phone and code are required" });
     return;
   }
+  const parsed = VerifyOtpSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Verification failed", reason: "invalid_code" });
+    return;
+  }
+  const { phone, code } = parsed.data;
 
   // 1. Verify against our custom OTP table
   const result = await verifyOTP(phone, code);
@@ -46,7 +63,7 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
   const admin = getAdminSupabase();
 
   // Canonical phone used consistently for the public.users lookup, the Auth
-  // createUser/upsert writes, and the listUsers recovery match — so a
+  // createUser/upsert writes, and the recovery match — so a
   // stored-vs-queried format difference can no longer cause a false miss.
   const normalizedPhone = normalizePhone(phone);
   // Supabase Auth stores phones WITHOUT the leading "+" (e.g. "994550000001").
@@ -72,23 +89,50 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
     });
 
     if (createErr) {
-      // User might already exist in auth but not in public.users.
-      // Null-guard the listUsers recovery: a null/undefined `data` (error-shape
-      // response or SDK edge) must yield a SPECIFIC handled error rather than an
-      // unhandled TypeError from a nested destructure → generic 500.
-      const { data: listData, error: listErr } = await admin.auth.admin.listUsers({ perPage: 1000 });
-      if (listErr || !listData?.users) {
-        req.log.error({ err: listErr }, "[OTP Verify] listUsers recovery failed");
-        res.status(500).json({ error: "Session creation failed", detail: listErr?.message });
-        return;
+      // User might already exist in auth but not in public.users (or stored under legacy phone).
+      let foundUserId: string | null = null;
+      const rpcFn = (admin as unknown as { rpc?: unknown }).rpc;
+      if (typeof rpcFn === "function") {
+        const { data: rpcId, error: rpcErr } = await (admin as any).rpc("find_auth_user_id_by_phone", {
+          p_phone: authPhone,
+        });
+        if (!rpcErr) {
+          if (typeof rpcId === "string" && rpcId) {
+            foundUserId = rpcId;
+          } else {
+            res.status(500).json({ error: createErr.message });
+            return;
+          }
+        } else {
+          req.log.warn({ err: rpcErr }, "[OTP Verify] find_auth_user_id_by_phone failed, falling back to listUsers");
+        }
       }
-      // Auth stores phones without "+": match on the digits-only canonical form.
-      const found = listData.users.find((u) => u.phone === authPhone);
-      if (!found) {
+
+      if (!foundUserId) {
+        for (let page = 1; page <= 100; page++) {
+          const { data: listData, error: listErr } = await admin.auth.admin.listUsers({
+            page,
+            perPage: 1000,
+          });
+          if (listErr || !listData?.users) {
+            req.log.error({ err: listErr }, "[OTP Verify] listUsers recovery failed");
+            res.status(500).json({ error: "Session creation failed", detail: listErr?.message });
+            return;
+          }
+          const match = listData.users.find((u) => u.phone === authPhone || u.phone === normalizedPhone);
+          if (match) {
+            foundUserId = match.id;
+            break;
+          }
+          if (listData.users.length < 1000) break;
+        }
+      }
+
+      if (!foundUserId) {
         res.status(500).json({ error: createErr.message });
         return;
       }
-      userId = found.id;
+      userId = foundUserId;
     } else {
       userId = created.user.id;
       isNew = true;

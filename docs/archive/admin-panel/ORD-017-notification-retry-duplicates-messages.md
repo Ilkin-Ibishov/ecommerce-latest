@@ -1,6 +1,6 @@
 # ORD-017: Notification "Retry" creates a new message each click and leaves the failed one retryable
 
-Status: open
+Status: fixed
 Severity: low
 Type: bug
 Area: Orders / OrderDetailPage notifications
@@ -22,3 +22,6 @@ Retry should re-queue the same row (reset `status` to `pending`, increment `atte
 
 ## Acceptance
 - Retrying a failed notification twice results in one delivery attempt and no new row.
+
+## Resolution
+Closed 2026-12-06 in Round C. Replaced duplicate-creating resend in `POST /admin/notifications/:id/retry` (`whatsapp.ts` + `retryExistingNotification` in `notifications.ts`) with a conditional atomic claim (`status = "pending", attempts = N + 1` where `status = "failed"`), `404`/`409` status guards, delivery update on the same `notifications` row, and audit logging. Verified in `artifacts/store/src/__tests__/ord-016-017-coupon-retry.test.ts`.

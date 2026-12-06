@@ -48,25 +48,20 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("CAT-006 & CAT-007 API: PATCH /admin/products/:id pre-validation, 404, image preservation", () => {
   it("preserves product_images when images key is omitted from PATCH body", async () => {
-    const touched: string[] = [];
+    const rpcPayloads: Array<Record<string, unknown>> = [];
     mocks.mockAdmin = {
+      rpc: async (_fn: string, params: Record<string, unknown>) => {
+        rpcPayloads.push(params);
+        return { data: "p-1", error: null };
+      },
       from: (table: string) => {
-        touched.push(table);
-        if (table === "product_images") throw new Error("product_images must not be touched");
-        if (table === "products") return { update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "p-1" }], error: null }) }) }) };
-        if (table === "product_variants") {
-          return {
-            select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "v-1" }, error: null }) }) }) }),
-            update: () => ({ eq: async () => ({ error: null }) }),
-          };
-        }
-        if (table === "variant_costs") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { variant_id: "v-1" }, error: null }) }) }) };
-        return { delete: () => ({ eq: async () => ({ error: null }) }), insert: async () => ({ error: null }) };
+        throw new Error(`Unexpected non-atomic write on ${table}`);
       },
     };
     const res = await invokePatch("/admin/products/:id", { id: "p-1" }, { slug: "sample", price: 55, translations: [{ lang_code: "az", title: "Updated" }] });
     expect(res.status).toBe(200);
-    expect(touched).not.toContain("product_images");
+    const payload = rpcPayloads[0]?.p_payload as Record<string, unknown>;
+    expect("images" in payload).toBe(false);
   });
 
   it("rejects duplicate image URLs with 400 before touching products or deleting product_images", async () => {
@@ -113,8 +108,8 @@ describe("CAT-006 & CAT-007 API: PATCH /admin/products/:id pre-validation, 404, 
 
   it("returns 404 when product id does not exist", async () => {
     mocks.mockAdmin = {
+      rpc: async () => ({ data: null, error: { code: "ST016", message: "Product not found" } }),
       from: (t: string) => {
-        if (t === "products") return { update: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) };
         throw new Error(`Unexpected table: ${t}`);
       },
     };

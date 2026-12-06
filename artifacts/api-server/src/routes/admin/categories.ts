@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
-import { sendDbError } from "../../lib/db-error";
+import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -77,25 +77,16 @@ router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), as
     }
   }
 
-  const { data: cat, error } = await admin
-    .from("categories")
-    .insert({ slug, icon_url: icon_url ?? null, parent_id: parent_id ?? null })
-    .select("id")
-    .single();
-  if (error || !cat) {
+  const { data: catId, error } = await callAdminRpc(admin, "admin_save_category", {
+    p_category_id: null,
+    p_slug: slug,
+    p_icon_url: icon_url ?? null,
+    p_parent_id: parent_id ?? null,
+    p_translations: translations ?? [],
+  });
+  if (error || typeof catId !== "string") {
     sendDbError(req, res, error ?? new Error("Failed to create category"));
     return;
-  }
-
-  if (translations?.length) {
-    const { error: transErr } = await admin
-      .from("category_translations")
-      .insert(translations.map((t) => ({ lang_code: t.lang_code, title: t.title, category_id: cat.id })));
-    if (transErr) {
-      await admin.from("categories").delete().eq("id", cat.id);
-      sendDbError(req, res, transErr);
-      return;
-    }
   }
   writeAudit({
     admin,
@@ -103,10 +94,10 @@ router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), as
     actorId: req.user!.id,
     action: "create_category",
     entityType: "category",
-    entityId: cat.id,
+    entityId: catId,
     details: { slug, parent_id: parent_id ?? null },
   });
-  res.status(201).json({ id: cat.id });
+  res.status(201).json({ id: catId });
 });
 
 router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
@@ -122,35 +113,21 @@ router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema
     }
   }
 
-  const { data: updated, error: updateErr } = await admin
-    .from("categories")
-    .update({ slug, icon_url: icon_url ?? null, parent_id: parent_id ?? null })
-    .eq("id", rawId)
-    .select("id");
+  const { error: saveErr } = await callAdminRpc(admin, "admin_save_category", {
+    p_category_id: rawId,
+    p_slug: slug,
+    p_icon_url: icon_url ?? null,
+    p_parent_id: parent_id ?? null,
+    p_translations: translations ?? [],
+  });
 
-  if (updateErr) {
-    sendDbError(req, res, updateErr);
-    return;
-  }
-  if (!updated || updated.length === 0) {
-    res.status(404).json({ error: "Category not found" });
-    return;
-  }
-
-  const { error: delErr } = await admin.from("category_translations").delete().eq("category_id", rawId);
-  if (delErr) {
-    sendDbError(req, res, delErr);
-    return;
-  }
-
-  if (translations?.length) {
-    const { error: insErr } = await admin
-      .from("category_translations")
-      .insert(translations.map((t) => ({ lang_code: t.lang_code, title: t.title, category_id: rawId })));
-    if (insErr) {
-      sendDbError(req, res, insErr);
+  if (saveErr) {
+    if (isStErrorCode(saveErr, "ST016")) {
+      res.status(404).json({ error: "Category not found" });
       return;
     }
+    sendDbError(req, res, saveErr);
+    return;
   }
   writeAudit({
     admin,

@@ -1,6 +1,6 @@
 # CNT-021: Page content "500 KB" limit is unreachable: the JSON body limit is 100 KB
 
-Status: open
+Status: fixed
 Severity: low
 Type: defect
 Area: Pages API
@@ -31,3 +31,6 @@ mount a route-specific `express.json({ limit: "512kb" })` for `PUT /admin/pages/
 
 ## Acceptance
 - Saving 150 KB of content either succeeds or fails with the route's own translated size message, never a bare 413.
+
+## Resolution
+Closed 2026-12-06 in Round C. Extracted `jsonBodyLimit` (`artifacts/api-server/src/middlewares/jsonBodyLimit.ts`) and mounted it in `app.ts` to allow up to 600 KB strictly for `PUT /api/admin/pages/:id/translations/:locale` while keeping the 100 KB JSON limit on all other routes so `pages.ts`'s 500 KB validation error fires cleanly. Verified in `artifacts/store/src/__tests__/cnt-012-014-021.test.ts`.

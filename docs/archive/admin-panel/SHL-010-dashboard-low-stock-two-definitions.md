@@ -1,6 +1,6 @@
 # SHL-010: Dashboard low-stock card and low-stock list use different sources and thresholds
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Dashboard stock signals
@@ -32,3 +32,6 @@ used by Inventory) and link "Manage" to `/admin/inventory?filter=low_stock`. Rem
 ## Acceptance
 - With `low_stock_threshold = 3`, the card count and the list contain the same variants.
 - No `LOW_STOCK_THRESHOLD` constant in `DashboardPage.tsx`.
+
+## Resolution
+Closed 2026-12-06 in Round C. Updated `DashboardPage.tsx` so the Low Stock Alert banner reads variant signals directly from `/admin/inventory/signals/low-stock` (matching `/admin/inventory/signals/summary`'s `low_stock_count`), drops the hardcoded `p.stock < 5` color check, links rows to `/admin/products/:id/edit`, and links Manage to `/admin/inventory?filter=low_stock`. Verified in `artifacts/store/src/__tests__/shl-010-016-ui.test.ts`.

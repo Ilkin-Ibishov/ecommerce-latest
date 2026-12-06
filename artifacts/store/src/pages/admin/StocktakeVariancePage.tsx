@@ -12,6 +12,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { getTranslatedField } from "@/lib/utils";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminJson } from "@/lib/admin-fetch";
@@ -34,6 +35,7 @@ export interface VarianceItemResponse {
   variant_id: string;
   sku: string | null;
   product_title: string;
+  product_translations?: Array<{ lang_code: string; title: string }>;
   category_name: string | null;
   scan_count: number;
   resolution_status: string;
@@ -71,12 +73,21 @@ export interface StocktakeVarianceResponse {
   };
 }
 
+export function formatLocalTime(iso: string | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso.slice(11, 16);
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 interface StocktakeVariancePageProps {
   id: string;
 }
 
 export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const titleOf = (it: VarianceItemResponse) =>
+    getTranslatedField(it.product_translations, locale, "title", it.product_title);
   const [, setLocation] = useLocation();
   const { confirm, dialogProps } = useConfirm();
 
@@ -151,7 +162,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       const parsed = Number(raw);
       if (!Number.isFinite(parsed) || parsed < 0) {
         setErrorMsg(
-          `Opening cost for ${item.product_title} (${item.sku || item.variant_id.slice(0, 8)}) must be a non-negative number`,
+          `Opening cost for ${titleOf(item)} (${item.sku || item.variant_id.slice(0, 8)}) must be a non-negative number`,
         );
         return;
       }
@@ -487,13 +498,13 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
                     className={missingCost ? "bg-amber-500/5 hover:bg-amber-500/10" : "hover:bg-muted/20"}
                   >
                     <td className="px-4 py-3">
-                      <div className="font-semibold text-foreground">{it.product_title}</div>
+                      <div className="font-semibold text-foreground">{titleOf(it)}</div>
                       <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
                         <span>{it.sku || "No SKU"}</span>
                         {it.has_interleaved_movements && (
                           <span className="text-[10px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded font-sans">
-                            ⚠️ Trade during count ({it.interleaved_window?.start?.slice(11, 16)}–
-                            {it.interleaved_window?.end?.slice(11, 16)})
+                            ⚠️ Trade during count ({formatLocalTime(it.interleaved_window?.start)}–
+                            {formatLocalTime(it.interleaved_window?.end)})
                           </span>
                         )}
                       </div>
@@ -523,7 +534,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
                             min="0"
                             step="0.01"
                             placeholder="0.00"
-                            aria-label={`${t("Admin.Receipts.unitCost")} ${it.product_title}`}
+                            aria-label={`${t("Admin.Receipts.unitCost")} ${titleOf(it)}`}
                             aria-invalid={missingCost || undefined}
                             value={costInputs[it.variant_id] ?? ""}
                             onChange={(e) => {

@@ -37,10 +37,14 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("API-006 / API-007 (CAT): categories error checks and pre-validation", () => {
   it("PATCH /admin/categories/:id returns 404 when category is not found", async () => {
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
     mocks.mockAdmin = {
+      rpc: async (fn: string, params: Record<string, unknown>) => {
+        rpcCalls.push({ fn, params });
+        return { data: null, error: { code: "ST016", message: "Category not found" } };
+      },
       from: (table: string) => {
-        if (table === "categories") return { update: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) };
-        throw new Error(`Unexpected table: ${table}`);
+        throw new Error(`Unexpected direct table mutation: ${table}`);
       },
     };
     const res = await invoke("PATCH", "/admin/categories/:id", {
@@ -48,6 +52,7 @@ describe("API-006 / API-007 (CAT): categories error checks and pre-validation", 
       body: { slug: "phones", translations: [{ lang_code: "az", title: "Telefon" }] },
     });
     expect(res.status).toBe(404);
+    expect(rpcCalls[0]?.fn).toBe("admin_save_category");
   });
 
   it("PATCH /admin/categories/:id rejects invalid or duplicate lang_code with 400 before deleting translations", async () => {
@@ -78,25 +83,22 @@ describe("API-006 / API-007 (CAT): categories error checks and pre-validation", 
     expect(deleted).toEqual([]);
   });
 
-  it("POST /admin/categories cleans up orphan category when translations insert fails", async () => {
-    const deletedIds: string[] = [];
+  it("POST /admin/categories delegates to atomic admin_save_category and surfaces rollback error without writing", async () => {
+    const rpcCalls: string[] = [];
     mocks.mockAdmin = {
+      rpc: async (fn: string) => {
+        rpcCalls.push(fn);
+        return { data: null, error: { code: "23505", message: "dup lang_code" } };
+      },
       from: (table: string) => {
-        if (table === "categories") {
-          return {
-            insert: () => ({ select: () => ({ single: async () => ({ data: { id: "orphan-cat-1" }, error: null }) }) }),
-            delete: () => ({ eq: async (_c: string, id: string) => { deletedIds.push(id); return { error: null }; } }),
-          };
-        }
-        if (table === "category_translations") return { insert: async () => ({ error: { code: "23505", message: "dup lang_code" } }) };
-        throw new Error(`Unexpected table: ${table}`);
+        throw new Error(`Unexpected non-atomic table access: ${table}`);
       },
     };
     const res = await invoke("POST", "/admin/categories", {
       body: { slug: "phones", translations: [{ lang_code: "az", title: "Telefon" }] },
     });
     expect(res.status).toBe(409);
-    expect(deletedIds).toEqual(["orphan-cat-1"]);
+    expect(rpcCalls).toEqual(["admin_save_category"]);
   });
 
   it("DELETE /admin/categories/:id returns 409 on FK restriction and 404 when missing", async () => {

@@ -89,18 +89,11 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
 
   it("writes audit entries for create, update, and delete", async () => {
     mocks.mockAdmin = {
+      rpc: vi.fn(async () => ({ data: CAT_ID, error: null })),
       from: (table: string) => {
         if (table === "categories") {
           return {
-            insert: () => ({ select: () => ({ single: async () => ({ data: { id: CAT_ID }, error: null }) }) }),
-            update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: CAT_ID }], error: null }) }) }),
             delete: () => ({ eq: () => ({ select: async () => ({ data: [{ id: CAT_ID }], error: null }) }) }),
-          };
-        }
-        if (table === "category_translations") {
-          return {
-            insert: async () => ({ error: null }),
-            delete: () => ({ eq: async () => ({ error: null }) }),
           };
         }
         throw new Error(`Unexpected table: ${table}`);

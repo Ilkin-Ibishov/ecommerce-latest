@@ -97,6 +97,34 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
   return { status: 500, body: { error: "Internal server error" }, isInternal: true };
 }
 
+export function extractDbErrorCode(err: unknown): string | undefined {
+  const { code, message } = extractCode(err);
+  if (code) return code;
+  if (message) return /\b(ST0\d{2})\b/.exec(message)?.[1];
+  return undefined;
+}
+
+export function isStErrorCode(err: unknown, targetCode: string): boolean {
+  const { code, message } = extractCode(err);
+  return code === targetCode || Boolean(message && message.includes(targetCode));
+}
+
+export async function callAdminRpc(
+  admin: { rpc: (...args: never[]) => unknown },
+  fn: string,
+  params: Record<string, unknown>,
+): Promise<{ data: unknown; error: unknown }> {
+  const result: unknown = await Reflect.apply(admin.rpc, admin, [fn, params]);
+  if (typeof result !== "object" || result === null) {
+    return { data: null, error: new Error(`Unexpected RPC response from ${fn}`) };
+  }
+  const rec = result as { data?: unknown; error?: unknown };
+  return {
+    data: rec.data ?? null,
+    error: rec.error ?? null,
+  };
+}
+
 export function sendDbError(
   req: Request,
   res: Response,

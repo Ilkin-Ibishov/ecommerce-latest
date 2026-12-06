@@ -1,6 +1,6 @@
 # CAT-027: Product brand is free text, unrelated to the Brands list the admin manages
 
-Status: open
+Status: fixed
 Severity: low
 Type: design
 Area: Admin > Product form, Brands
@@ -23,3 +23,6 @@ Smallest step without a schema change: in the product form, offer the active `br
 
 ## Acceptance
 - The product form's brand field suggests existing brand names.
+
+## Resolution
+Closed 2026-12-06 in Round C. Updated `ProductFormPage.tsx` to fetch active brands from `GET /admin/brands` and bind the brand input to an HTML `<datalist>` of active brand names while keeping legacy/custom values editable. Verified in `artifacts/store/src/__tests__/cat-014-023-027-ui.test.ts`.

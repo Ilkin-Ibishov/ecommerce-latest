@@ -538,6 +538,14 @@ checks.push(
             ) {
               continue;
             }
+            // T2 RLS helpers: policies call them as the signed-in caller, like is_admin(). Exempt only the
+            // exact public signature and body (multi-tenancy-t2 design note §3).
+            const norm = body.toLowerCase().trim().replace(/\s+/g, ' ');
+            if (/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.is_store_admin\s*\(\s*p_store_id\s+uuid\s*\)/i.test(e.fn[0]) &&
+              norm === "select exists ( select 1 from public.users u where u.id = auth.uid() and u.role = 'admin' and u.store_id = p_store_id )") continue;
+            if (/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.current_store_id\s*\(\s*\)/i.test(e.fn[0]) &&
+              norm.startsWith("select case r.role when 'store_api' then public.jwt_store_id()") &&
+              norm.includes("(select u.store_id from public.users u where u.id = auth.uid())")) continue;
             // private.public_variant_availability() backs the security_invoker view
             // product_variant_public_availability. Anon must execute it; it returns only
             // variant_id, product_id and available_quantity. Exempt that exact name and schema.

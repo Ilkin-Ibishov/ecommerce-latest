@@ -1,4 +1,4 @@
-import { COPY, type LandingLocale } from "./copy.ts";
+import { COPY, type LandingLocale, type LandingCopy } from "./copy.ts";
 
 export interface PlatformPlan {
   id: string;
@@ -14,6 +14,7 @@ export interface PlatformConfig {
   domain: string;
   signupPath: string;
   signupOpen: boolean;
+  apiBase: string;
   trialDays: number;
   currency: string;
   plans: PlatformPlan[];
@@ -40,7 +41,7 @@ a{color:inherit}.w{max-width:1080px;margin:0 auto;padding:0 20px}
 .badge{display:inline-block;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);margin-bottom:16px}
 h1{font-size:clamp(30px,8vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing:-.03em;font-weight:800}
 .hero p{font-size:17px;color:#c7d2fe;margin:0 0 28px;max-width:46ch}
-.ph{display:flex;justify-content:center;align-items:flex-start;padding:8px 0 0}
+.su{max-width:420px;margin:20px auto 0;text-align:left;display:grid;gap:12px}.su label{display:grid;gap:4px;font-size:14px;font-weight:600}.su input{font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid #c7d2fe;width:100%;box-sizing:border-box}.sl{display:flex;align-items:center;gap:6px}.sl em{font-style:normal;font-weight:500;font-size:13px;white-space:nowrap;opacity:.85}.su .er{color:#fecaca}.su .ok{font-weight:700}.su p{margin:0}.su button{min-height:48px;border:0;cursor:pointer}.ph{display:flex;justify-content:center;align-items:flex-start;padding:8px 0 0}
 .fr{width:min(188px,46vw);background:#0b1020;border-radius:26px;padding:7px;box-shadow:0 30px 60px -20px rgba(0,0,0,.65),0 0 0 2px #334155}
 .fr img{display:block;width:100%;height:auto;border-radius:20px;background:#fff}
 .fr.a{transform:rotate(-4deg);z-index:2}.fr.b{margin-left:-6%;margin-top:28px;transform:rotate(4deg)}
@@ -71,6 +72,35 @@ const ICONS = [
   svg('<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>'),
 ];
 const LOGO = svg('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3z" fill="currentColor" stroke="none"/>');
+
+
+const SIGNUP_JS = `(function(){var F=document.getElementById("su"),C=JSON.parse(F.dataset.cfg),M=C.m,B=document.getElementById("sb"),S=document.getElementById("sm"),W=document.getElementById("cw"),sent=false,busy=false;
+var N=F.elements.name,L=F.elements.slug,P=F.elements.phone,K=F.elements.code;
+N.addEventListener("input",function(){if(!L.dataset.t){L.value=N.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)}});
+L.addEventListener("input",function(){L.dataset.t=1;L.value=L.value.toLowerCase().replace(/[^a-z0-9-]/g,"")});
+function say(t,bad){S.textContent=t;S.className=bad?"er":""}
+function post(u,b){return fetch(C.api+u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{s:r.status,j:j}})})}
+function fail(r){var j=r.j||{};if(r.s===429)return say(M.wait,1);if(j.reason&&M[j.reason])return say(M[j.reason],1);if(j.reason==="invalid_code"||j.reason==="not_found_or_expired"||j.reason==="max_attempts")return say(M.badCode,1);say(M.error,1)}
+F.addEventListener("submit",function(e){e.preventDefault();if(busy)return;var slug=L.value,phone=P.value.replace(/\\s/g,"");
+if(!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)||N.value.trim().length<2)return say(M.invalid,1);
+if(!/^\\+994\\d{9}$/.test(phone))return say(M.badPhone,1);
+busy=true;B.disabled=true;say("");
+var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim()}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json()}).then(function(j){if(!j.available){return{s:409,j:{reason:j.reason}}}return post("/public/signup/otp",{phone:phone})});
+p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;K.focus();B.textContent=M.create;say(M.codeSent)}else{F.innerHTML="";var d=document.createElement("p");d.className="ok";d.textContent=M.ok+" "+slug+"."+C.domain;var n=document.createElement("p");n.textContent=M.okNote;F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false})})})();`;
+
+
+function signupForm(c: LandingCopy, cfg: PlatformConfig): string {
+  const f = c.form;
+  const data = esc(JSON.stringify({ api: cfg.apiBase, domain: cfg.domain, m: f }));
+  return `<form id="su" class="su" data-cfg="${data}" novalidate>
+<label>${esc(f.name)}<input name="name" autocomplete="organization" maxlength="80" required></label>
+<label>${esc(f.slug)}<span class="sl"><input name="slug" autocapitalize="none" autocomplete="off" maxlength="30" required><em>.${esc(cfg.domain)}</em></span></label>
+<label>${esc(f.phone)}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" value="+994" required></label>
+<label id="cw" hidden>${esc(f.code)}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<p id="sm" role="status" aria-live="polite"></p>
+<button class="btn wh" type="submit" id="sb">${esc(f.sendCode)}</button></form>
+<script>${SIGNUP_JS}</script>`;
+}
 
 export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): string {
   const c = COPY[locale];
@@ -107,7 +137,7 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <section class="alt"><div class="w"><h2>${esc(c.stepsTitle)}</h2><div class="g st">${c.steps.map((s) => `<div class="c"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join("")}</div></div></section>
 <section id="pricing"><div class="w"><h2>${esc(c.pricingTitle)}</h2><span class="trial">${esc(c.trial(cfg.trialDays))}</span><div class="g">${plans}</div></div></section>
 <section class="alt"><div class="w"><h2>${esc(c.faqTitle)}</h2>${c.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></section>
-<section id="start"><div class="w"><div class="cta"><h2>${esc(c.closing)}</h2><p>${esc(cfg.signupOpen ? c.startOpen : c.startClosed)}</p>${btn("wh")}</div></div></section></main>
+<section id="start"><div class="w"><div class="cta"><h2>${esc(c.closing)}</h2><p>${esc(cfg.signupOpen ? c.startOpen : c.startClosed)}</p>${cfg.signupOpen ? signupForm(c, cfg) : btn("wh")}</div></div></section></main>
 <footer><div class="w">© ${esc(cfg.brand)}. ${esc(c.footer)}</div></footer></body></html>`;
 }
 

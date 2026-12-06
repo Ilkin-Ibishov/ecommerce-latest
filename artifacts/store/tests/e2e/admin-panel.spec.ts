@@ -98,7 +98,7 @@ test.describe("Admin Panel", () => {
 
     test("displays summary cards", async ({ page }) => {
       await expect(summary(page).getByText("Out of Stock")).toBeVisible();
-      await expect(summary(page).getByText("Low Stock")).toBeVisible();
+      await expect(summary(page).getByText("Low Stock", { exact: true })).toBeVisible();
       await expect(summary(page).getByText("Healthy Stock")).toBeVisible();
     });
 
