@@ -22,6 +22,15 @@ export function hostFromRequest(req: Pick<Request, "headers">): string | null {
   return HOSTNAME.test(host) ? host : null;
 }
 
+export function isFirstStoreHost(host: string): boolean {
+  if (process.env.NODE_ENV !== "production" && (host === "localhost" || host === "127.0.0.1")) return true;
+  return (process.env.LEGACY_FIRST_STORE_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(host);
+}
+
 /**
  * Resolves the store for the request from store_domains and sets req.store.
  * Outside production, a request with no host header uses FIRST_STORE_ID so single-store tests keep working.
@@ -33,6 +42,14 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
     return;
   }
   const host = hostFromRequest(req);
+
+  // Hosts that belong to the first store without a store_domains row: localhost outside production (dev, E2E),
+  // and the hostnames listed in LEGACY_FIRST_STORE_HOSTS (the pre-multi-tenancy site, e.g. the *.vercel.app URL).
+  if (host && isFirstStoreHost(host)) {
+    req.store = { id: FIRST_STORE_ID, slug: "", status: "active" };
+    next();
+    return;
+  }
 
   if (!host) {
     if (process.env.NODE_ENV !== "production") {

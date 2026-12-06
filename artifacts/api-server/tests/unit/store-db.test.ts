@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { createStoreDb, StoreScopeError } from "../../src/lib/store-db";
 import { STORE_SCOPED_TABLES, FIRST_STORE_ID } from "../../src/lib/store-scope";
 import { rpcAllowedForStore } from "../../src/lib/store-rpc";
-import { hostFromRequest } from "../../src/middlewares/storeContext";
+import { hostFromRequest, isFirstStoreHost } from "../../src/middlewares/storeContext";
 
 const A = "aaaaaaaa-0000-4000-8000-000000000001";
 const B = "bbbbbbbb-0000-4000-8000-000000000002";
@@ -91,5 +91,21 @@ describe("hostFromRequest", () => {
     expect(hostFromRequest({ headers: { origin: "https://shop.example.az" } } as any)).toBe("shop.example.az");
     expect(hostFromRequest({ headers: { "x-store-host": "bad host!" } } as any)).toBeNull();
     expect(hostFromRequest({ headers: {} } as any)).toBeNull();
+  });
+});
+
+describe("isFirstStoreHost", () => {
+  it("maps localhost outside production and listed legacy hosts only", () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.LEGACY_FIRST_STORE_HOSTS = "old.vercel.app, other.app";
+    process.env.NODE_ENV = "test";
+    expect(isFirstStoreHost("localhost")).toBe(true);
+    expect(isFirstStoreHost("old.vercel.app")).toBe(true);
+    expect(isFirstStoreHost("evil.example")).toBe(false);
+    process.env.NODE_ENV = "production";
+    expect(isFirstStoreHost("localhost")).toBe(false);
+    expect(isFirstStoreHost("other.app")).toBe(true);
+    process.env.NODE_ENV = prevEnv;
+    delete process.env.LEGACY_FIRST_STORE_HOSTS;
   });
 });

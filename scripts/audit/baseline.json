@@ -1,9 +1,10 @@
 {
-  "generated": "2026-12-06T21:30:11.130Z",
+  "generated": "2026-12-06T21:45:24.985Z",
   "known": [
     "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/notifications.ts|const admin = getAdminSupabase();",
+    "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
@@ -42,6 +43,8 @@
     "admin-client-allow-list|artifacts/api-server/src/routes/profile.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/profile.ts|const admin = getAdminSupabase(); // service role bypasses RLS + trigger",
     "admin-client-allow-list|artifacts/api-server/src/routes/search.ts|const admin = getAdminSupabase();",
+    "admin-client-allow-list|artifacts/api-server/src/routes/seo.ts|const admin = getAdminSupabase() as any;",
+    "admin-client-allow-list|artifacts/api-server/src/routes/seo.ts|const admin = getAdminSupabase() as any;",
     "admin-client-allow-list|artifacts/api-server/src/routes/site-settings.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/site-settings.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/site-settings.ts|const supabase = getAdminSupabase();",
