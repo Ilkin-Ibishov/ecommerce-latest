@@ -5,5 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ListCounterSales200ItemsItem } from './listCounterSales200ItemsItem';
 
-export type ListCounterSales200 = { [key: string]: unknown };
+export type ListCounterSales200 = {
+  items: ListCounterSales200ItemsItem[];
+  total: number;
+};

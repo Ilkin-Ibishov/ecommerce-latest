@@ -7,4 +7,7 @@
  */
 import type { Supplier } from './supplier';
 
-export type SupplierList = Supplier[];
+export interface SupplierList {
+  items: Supplier[];
+  total: number;
+}

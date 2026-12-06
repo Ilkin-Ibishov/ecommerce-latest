@@ -25,6 +25,7 @@ import { evaluateGate, resolveStatus } from "../lib/store-hooks/platform-status"
 import type { OperationKind } from "../lib/store-hooks/platform-status";
 import type { PlatformStatus } from "../lib/platform/lifecycle";
 import { logger } from "../lib/logger";
+import { FIRST_STORE_ID, storeIdOf } from "../lib/store-scope";
 
 // ---------------------------------------------------------------------------
 // In-memory TTL cache
@@ -37,11 +38,11 @@ interface CacheEntry {
   fetchedAt: number; // Date.now() timestamp
 }
 
-/** Singleton cache — one per process since a Store instance is single-process. */
-let statusCache: CacheEntry | null = null;
+/** Cache per store id: one process serves many stores. */
+const statusCaches = new Map<string, CacheEntry>();
 
 /** Whether a background refresh is currently in-flight (prevents concurrent fetches). */
-let refreshInFlight = false;
+const refreshInFlight = new Set<string>();
 
 /**
  * Read the PLATFORM_STATUS_URL from env. This is the full URL to the
@@ -54,22 +55,19 @@ function getPlatformStatusUrl(): string {
 /**
  * Read the store's own credential from env (used to authenticate to the CP).
  */
-function getStoreCredentials(): { storeId: string; secret: string } {
-  return {
-    storeId: process.env.STORE_ID ?? "",
-    secret: process.env.STORE_PLATFORM_SECRET ?? "",
-  };
+function getStoreSecret(): string {
+  return process.env.STORE_PLATFORM_SECRET ?? "";
 }
 
 /**
  * Fetch the store's platform_status from the Control_Plane.
  * Returns the status string on success, or 'unreachable' on any failure.
  */
-async function fetchStatusFromControlPlane(): Promise<PlatformStatus | "unreachable"> {
+async function fetchStatusFromControlPlane(storeId: string): Promise<PlatformStatus | "unreachable"> {
   const url = getPlatformStatusUrl();
   if (!url) return "unreachable";
 
-  const { storeId, secret } = getStoreCredentials();
+  const secret = getStoreSecret();
   if (!storeId || !secret) return "unreachable";
 
   try {
@@ -115,21 +113,21 @@ async function fetchStatusFromControlPlane(): Promise<PlatformStatus | "unreacha
  * Attempt a background refresh of the cache. Non-blocking — fires and forgets.
  * Prevents concurrent refresh requests.
  */
-function triggerBackgroundRefresh(): void {
-  if (refreshInFlight) return;
-  refreshInFlight = true;
+function triggerBackgroundRefresh(storeId: string): void {
+  if (refreshInFlight.has(storeId)) return;
+  refreshInFlight.add(storeId);
 
-  fetchStatusFromControlPlane()
+  fetchStatusFromControlPlane(storeId)
     .then((result) => {
       if (result !== "unreachable") {
-        statusCache = { status: result, fetchedAt: Date.now() };
+        statusCaches.set(storeId, { status: result, fetchedAt: Date.now() });
       }
     })
     .catch(() => {
       // Swallow — non-critical background operation
     })
     .finally(() => {
-      refreshInFlight = false;
+      refreshInFlight.delete(storeId);
     });
 }
 
@@ -137,8 +135,9 @@ function triggerBackgroundRefresh(): void {
  * Resolve the current platform status using the cache + fetch logic.
  * This is the synchronous fast-path: reads from cache, triggers async refresh if stale.
  */
-function getCurrentStatus(): PlatformStatus {
+function getCurrentStatus(storeId: string): PlatformStatus {
   const now = Date.now();
+  const statusCache = statusCaches.get(storeId) ?? null;
   const cacheExpired = statusCache
     ? now - statusCache.fetchedAt > CACHE_TTL_MS
     : true;
@@ -149,7 +148,7 @@ function getCurrentStatus(): PlatformStatus {
   }
 
   // Cache is stale or missing — trigger a background refresh
-  triggerBackgroundRefresh();
+  triggerBackgroundRefresh(storeId);
 
   // Use the resolveStatus logic for the synchronous return:
   // We don't have a fresh fetch result here (it's async/background),
@@ -178,8 +177,8 @@ function getCurrentStatus(): PlatformStatus {
 export function platformStatus(
   operationKind: OperationKind,
 ) {
-  return async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const status = getCurrentStatus();
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const status = getCurrentStatus(storeIdOf(req));
     const decision = evaluateGate(status, operationKind);
 
     if (decision.allowed) {
@@ -195,13 +194,14 @@ export function platformStatus(
  * Force a synchronous cache refresh (useful in tests or startup).
  * Returns the resolved status after attempting the fetch.
  */
-export async function refreshPlatformStatusCache(): Promise<PlatformStatus> {
-  const result = await fetchStatusFromControlPlane();
+export async function refreshPlatformStatusCache(storeId: string = FIRST_STORE_ID): Promise<PlatformStatus> {
+  const result = await fetchStatusFromControlPlane(storeId);
 
   if (result !== "unreachable") {
-    statusCache = { status: result, fetchedAt: Date.now() };
+    statusCaches.set(storeId, { status: result, fetchedAt: Date.now() });
     return result;
   }
+  const statusCache = statusCaches.get(storeId) ?? null;
 
   // Apply fail-safe resolution
   return resolveStatus({
@@ -215,6 +215,6 @@ export async function refreshPlatformStatusCache(): Promise<PlatformStatus> {
  * Reset the cache (useful in tests).
  */
 export function resetPlatformStatusCache(): void {
-  statusCache = null;
-  refreshInFlight = false;
+  statusCaches.clear();
+  refreshInFlight.clear();
 }

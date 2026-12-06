@@ -13,9 +13,12 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
   getAdminSupabase: () => ({
     from: () => ({
       select: () => ({
+        // Chainable: the store scope adds a second .eq("store_id", ...) to the query.
         eq: () => {
           const result = { data: state.profile };
-          return { single: async () => result, maybeSingle: async () => result };
+          const q: Record<string, unknown> = { single: async () => result, maybeSingle: async () => result };
+          q.eq = () => q;
+          return q;
         },
       }),
     }),
@@ -28,7 +31,7 @@ async function run() {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
   };
-  const req = { headers: { authorization: "Bearer t" } };
+  const req = { headers: { authorization: "Bearer t" }, store: { id: "s1", slug: "s", status: "active" } };
   const next = vi.fn();
   await requireStaffOrAdmin(req as unknown as Request, res as unknown as Response, next as unknown as NextFunction);
   return { res, next };

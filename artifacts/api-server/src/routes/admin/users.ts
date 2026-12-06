@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { storeIdOf } from "../../lib/store-scope";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
@@ -152,7 +153,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
     }
 
     if (targetRole === "admin") {
-      const quota = await checkQuota("admin_users");
+      const quota = await checkQuota(storeIdOf(req), "admin_users");
       if (!quota.allowed) {
         res.status(quota.httpStatus).json({ error: quota.error });
         return;
@@ -205,7 +206,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
   }
 
   if (targetRole === "admin") {
-    const quota = await checkQuota("admin_users");
+    const quota = await checkQuota(storeIdOf(req), "admin_users");
     if (!quota.allowed) {
       res.status(quota.httpStatus).json({ error: quota.error });
       return;
@@ -342,7 +343,7 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
   }
 
   if (newRole === "admin") {
-    const quota = await checkQuota("admin_users");
+    const quota = await checkQuota(storeIdOf(req), "admin_users");
     if (!quota.allowed) {
       res.status(quota.httpStatus).json({ error: quota.error });
       return;

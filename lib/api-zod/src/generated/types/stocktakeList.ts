@@ -9,4 +9,5 @@ import type { Stocktake } from './stocktake';
 
 export interface StocktakeList {
   stocktakes: Stocktake[];
+  total: number;
 }

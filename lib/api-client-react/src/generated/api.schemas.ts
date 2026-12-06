@@ -83,6 +83,8 @@ export interface SuccessResponse {
 
 export interface ErrorResponse {
   error: string;
+  /** Stable machine code (for example insufficient_stock), present on mapped database errors */
+  code?: string;
 }
 
 export interface VariantOption {
@@ -135,7 +137,10 @@ export interface SupplierInput {
   is_active?: boolean;
 }
 
-export type SupplierList = Supplier[];
+export interface SupplierList {
+  items: Supplier[];
+  total: number;
+}
 
 export interface GoodsReceiptLine {
   id: string;
@@ -202,7 +207,10 @@ export interface GoodsReceiptReverseInput {
   reason?: string;
 }
 
-export type GoodsReceiptList = GoodsReceipt[];
+export interface GoodsReceiptList {
+  items: GoodsReceipt[];
+  total: number;
+}
 
 export interface MarginReportVariantRow {
   variant_id: string;
@@ -274,6 +282,7 @@ export interface Stocktake {
 
 export interface StocktakeList {
   stocktakes: Stocktake[];
+  total: number;
 }
 
 export interface StocktakeLine {
@@ -474,10 +483,70 @@ export interface UpdateReservationPriceRequest {
   agreed_price: number;
 }
 
-export type ListGoodsReceiptsParams = {
-status?: string;
-search?: string;
+/**
+ * Page size, 1 to 200
+ */
+export type PageLimitParameter = number;
+
+export type PageOffsetParameter = number;
+
+/**
+ * Case-insensitive search text (trimmed)
+ */
+export type SearchQueryParameter = string;
+
+export type ListSuppliersParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+active?: ListSuppliersActive;
 };
+
+export type ListSuppliersActive = typeof ListSuppliersActive[keyof typeof ListSuppliersActive];
+
+
+export const ListSuppliersActive = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export type ListGoodsReceiptsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+status?: ListGoodsReceiptsStatus;
+};
+
+export type ListGoodsReceiptsStatus = typeof ListGoodsReceiptsStatus[keyof typeof ListGoodsReceiptsStatus];
+
+
+export const ListGoodsReceiptsStatus = {
+  draft: 'draft',
+  posted: 'posted',
+  reversed: 'reversed',
+} as const;
 
 export type GetMarginReportParams = {
 startDate: string;
@@ -486,6 +555,20 @@ categoryId?: string;
 };
 
 export type ListStocktakesParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
 status?: ListStocktakesStatus;
 };
 
@@ -499,13 +582,47 @@ export const ListStocktakesStatus = {
 } as const;
 
 export type ListReservationsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
 status?: string;
 search?: string;
 variant_id?: string;
 };
 
+export type ListReservations200 = {
+  items: Reservation[];
+  total: number;
+};
+
 export type ListAgedReservationsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
 days?: number;
+};
+
+export type ListAgedReservations200 = {
+  items: Reservation[];
+  total: number;
 };
 
 export type CounterLookupParams = {
@@ -518,9 +635,40 @@ q: string;
 
 export type CounterLookup200 = { [key: string]: unknown };
 
-export type ListCounterBundles200 = { [key: string]: unknown };
+export type ListCounterBundles200Item = { [key: string]: unknown };
 
-export type ListCounterSales200 = { [key: string]: unknown };
+export type ListCounterSalesParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+status?: string;
+/**
+ * Lower bound on posting_date
+ */
+from?: string;
+/**
+ * Upper bound on posting_date
+ */
+to?: string;
+};
+
+export type ListCounterSales200ItemsItem = { [key: string]: unknown };
+
+export type ListCounterSales200 = {
+  items: ListCounterSales200ItemsItem[];
+  total: number;
+};
 
 export type PostCounterSale201 = { [key: string]: unknown };
 
@@ -532,7 +680,29 @@ export type PostPendingCounterSale200 = { [key: string]: unknown };
 
 export type ListCounterFlagged200 = { [key: string]: unknown };
 
-export type ListBundles200Item = { [key: string]: unknown };
+export type ListBundlesParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListBundles200ItemsItem = { [key: string]: unknown };
+
+export type ListBundles200 = {
+  items: ListBundles200ItemsItem[];
+  total: number;
+};
 
 export type CreateBundle201 = { [key: string]: unknown };
 

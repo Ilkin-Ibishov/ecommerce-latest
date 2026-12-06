@@ -72,6 +72,14 @@ vi.mock("../src/lib/supabase", () => ({
       return Promise.resolve({ data: null, error: { message: `unexpected rpc ${fn}` } });
     },
     from: (table: string) => {
+      if (table === "stores") {
+        // Only THIS store exists; any other id is unknown to the platform.
+        const b = makeBuilder({ data: null, error: null });
+        let id = "";
+        b.eq = (_c: string, v: string) => { id = v; return b; };
+        b.maybeSingle = async () => ({ data: id === THIS_STORE_ID ? { id } : null, error: null });
+        return b;
+      }
       if (table === "products") return makeBuilder(mockProductsResult);
       if (table === "users") return makeBuilder(mockUsersResult);
       return makeBuilder({ data: [], count: 0, error: null });
@@ -87,7 +95,8 @@ import express from "express";
 // Test fixtures
 // ---------------------------------------------------------------------------
 
-const THIS_STORE_ID = "11111111-1111-1111-1111-111111111111";
+// The first store: RPCs without p_store_id serve only this store until the DB thread adds it.
+const THIS_STORE_ID = "00000000-0000-4000-8000-000000000001";
 const THIS_STORE_SECRET = "this-store-super-secret-value";
 const FOREIGN_STORE_ID = "22222222-2222-2222-2222-222222222222";
 

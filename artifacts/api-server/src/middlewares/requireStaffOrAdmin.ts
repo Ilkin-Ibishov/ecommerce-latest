@@ -1,6 +1,8 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
+import { createStoreDb } from "../lib/store-db";
+import { storeIdOf } from "../lib/store-scope";
 
 // Staff or owner session. Attaches req.user, req.admin (service-role client) and req.userRole.
 export async function requireStaffOrAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -15,7 +17,8 @@ export async function requireStaffOrAdmin(req: Request, res: Response, next: Nex
     return;
   }
   const admin = getAdminSupabase();
-  const { data: profile, error: profileErr } = await admin
+  const db = createStoreDb(admin, storeIdOf(req));
+  const { data: profile, error: profileErr } = await db
     .from("users")
     .select("role")
     .eq("id", user.id)
@@ -32,6 +35,7 @@ export async function requireStaffOrAdmin(req: Request, res: Response, next: Nex
   }
   req.user = { id: user.id };
   req.admin = admin;
+  req.db = db;
   req.userRole = role;
   next();
 }
