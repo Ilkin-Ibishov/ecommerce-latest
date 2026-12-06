@@ -4,6 +4,7 @@ import { getAdminSupabase } from "../../lib/supabase";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { logger } from "../../lib/logger";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -183,9 +184,9 @@ router.get("/admin/inventory/signals/summary", requireStaffOrAdmin, async (req: 
       : Promise.resolve({ data: [] as unknown, error: null }),
   ]);
 
-  if (lowRes.error) { res.status(500).json({ error: lowRes.error.message }); return; }
-  if (deadRes.error) { res.status(500).json({ error: deadRes.error.message }); return; }
-  if (reorderRes.error) { res.status(500).json({ error: reorderRes.error.message }); return; }
+  if (lowRes.error) { sendDbError(req, res, lowRes.error); return; }
+  if (deadRes.error) { sendDbError(req, res, deadRes.error); return; }
+  if (reorderRes.error) { sendDbError(req, res, reorderRes.error); return; }
 
   const lowRows = parseSignals(req, res, z.array(lowStockRowSchema), lowRes.data, "low stock signals");
   if (!lowRows) return;
@@ -215,7 +216,7 @@ router.get("/admin/inventory/signals/low-stock", requireStaffOrAdmin, async (req
 
   const { data, error } = await getSignalsClient(admin).rpc("get_low_stock_signals", { p_search: search, p_status: status });
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -245,7 +246,7 @@ router.get("/admin/inventory/signals/dead-stock", requireStaffOrAdmin, async (re
   const query = getSignalsClient(admin).rpc("get_dead_stock_signals", { p_days: days });
   const { data, error } = await (variantIds ? query.in("variant_id", variantIds) : query);
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -282,7 +283,7 @@ router.get("/admin/inventory/signals/reorder", requireAdmin, async (req: Request
     p_min_sales: minSales,
   });
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -300,7 +301,7 @@ router.get("/admin/inventory/availability", requireStaffOrAdmin, async (req: Req
     .select("product_id, on_hand, reserved_quantity, available_quantity, deficit_quantity");
 
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 

@@ -9,6 +9,7 @@ import { validate } from "../../middlewares/validate";
 import { CreateProductSchema, UpdateProductSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { setProductStockSafe } from "../../lib/rpc";
+import { mapDbError, sendDbError } from "../../lib/db-error";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -45,7 +46,7 @@ router.post("/admin/upload", requireAdmin, upload.single("file"), async (req: an
     contentType: detected.mime, upsert: false,
   });
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   const { data: { publicUrl } } = admin.storage.from(BUCKET).getPublicUrl(fileName);
@@ -67,7 +68,7 @@ async function fetchLowStockProductIds(
   }
   const errVal = "error" in result ? result.error : null;
   if (typeof errVal === "object" && errVal !== null && "message" in errVal && typeof errVal.message === "string") {
-    return { ids: [], error: errVal.message };
+    return { ids: [], error: mapDbError(errVal).body.error };
   }
   const dataVal = "data" in result ? result.data : null;
   if (!Array.isArray(dataVal)) {
@@ -194,7 +195,7 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
 
     const { data, count, error } = await query;
     if (error) {
-      res.status(500).json({ error: error.message });
+      sendDbError(req, res, error);
       return;
     }
     const items = (data ?? []).map(mapAdminProductRow);
@@ -205,7 +206,7 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
   query = query.order("sort_order", { ascending: true }).order("id", { ascending: true });
   const { data, error } = await query;
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -235,13 +236,6 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
 
 const uuidSchema = z.string().uuid();
 
-function dbErrorStatus(error: { code?: string } | null | undefined): number {
-  if (!error?.code) return 500;
-  if (error.code === "23505" || error.code === "23503") return 409;
-  if (error.code === "22P02" || error.code === "23502" || error.code === "23514") return 400;
-  return 500;
-}
-
 async function validateCategoryIds(
   admin: NonNullable<Express.Request["admin"]>,
   categoryIds: unknown,
@@ -258,7 +252,7 @@ async function validateCategoryIds(
     .from("categories")
     .select("id")
     .in("id", uniqueIds);
-  if (error) return error.message;
+  if (error) return mapDbError(error).body.error;
   const found = new Set((existing ?? []).map((c) => c.id));
   const missing = uniqueIds.filter((id) => !found.has(id));
   if (missing.length > 0) {
@@ -311,7 +305,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     })
     .select("id").single();
   if (error || !product) {
-    res.status(error ? dbErrorStatus(error) : 500).json({ error: error?.message ?? "Failed to create product" });
+    sendDbError(req, res, error ?? new Error("Failed to create product"));
     return;
   }
 
@@ -337,7 +331,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
 
   if (variantErr || !variant) {
     await cleanupOrphanProduct();
-    res.status(variantErr ? dbErrorStatus(variantErr) : 500).json({ error: variantErr?.message ?? "Failed to create default variant" });
+    sendDbError(req, res, variantErr ?? new Error("Failed to create default variant"));
     return;
   }
 
@@ -347,7 +341,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
   });
   if (costErr) {
     await cleanupOrphanProduct();
-    res.status(dbErrorStatus(costErr)).json({ error: costErr.message });
+    sendDbError(req, res, costErr);
     return;
   }
 
@@ -362,7 +356,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     );
     if (transErr) {
       await cleanupOrphanProduct();
-      res.status(dbErrorStatus(transErr)).json({ error: transErr.message });
+      sendDbError(req, res, transErr);
       return;
     }
   }
@@ -377,7 +371,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     );
     if (imgErr) {
       await cleanupOrphanProduct();
-      res.status(dbErrorStatus(imgErr)).json({ error: imgErr.message });
+      sendDbError(req, res, imgErr);
       return;
     }
   }
@@ -387,7 +381,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     );
     if (catErr) {
       await cleanupOrphanProduct();
-      res.status(dbErrorStatus(catErr)).json({ error: catErr.message });
+      sendDbError(req, res, catErr);
       return;
     }
   }
@@ -402,7 +396,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     );
     if (specErr) {
       await cleanupOrphanProduct();
-      res.status(dbErrorStatus(specErr)).json({ error: specErr.message });
+      sendDbError(req, res, specErr);
       return;
     }
   }
@@ -420,7 +414,7 @@ router.post("/admin/products", requireAdmin, enforceQuota("products"), validate(
     });
     if (moveErr) {
       await cleanupOrphanProduct();
-      res.status(dbErrorStatus(moveErr)).json({ error: moveErr.message });
+      sendDbError(req, res, moveErr);
       return;
     }
   }
@@ -455,7 +449,7 @@ router.patch("/admin/products/bulk-flag", requireAdmin, validate(BulkFlagProduct
     .select("id");
 
   if (error) {
-    res.status(dbErrorStatus(error)).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -500,7 +494,7 @@ router.delete("/admin/products/bulk", requireAdmin, validate(BulkDeleteProductsS
       const msg =
         error.code === "23503"
           ? "Cannot delete product because it has stock or sales history"
-          : error.message;
+          : mapDbError(error).body.error;
       failed.push({ id, error: msg, code: error.code });
     } else if (!data || data.length === 0) {
       failed.push({ id, error: "Product not found", code: "NOT_FOUND" });
@@ -580,7 +574,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   }).eq("id", rawId).select("id");
 
   if (updateErr) {
-    res.status(dbErrorStatus(updateErr)).json({ error: updateErr.message });
+    sendDbError(req, res, updateErr);
     return;
   }
   if (!updatedProducts || updatedProducts.length === 0) {
@@ -597,7 +591,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
     .maybeSingle();
 
   if (defaultVarErr) {
-    res.status(dbErrorStatus(defaultVarErr)).json({ error: defaultVarErr.message });
+    sendDbError(req, res, defaultVarErr);
     return;
   }
 
@@ -608,7 +602,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
       if (sku !== undefined) varUpdate.sku = sku ?? null;
       const { error: varUpdateErr } = await admin.from("product_variants").update(varUpdate).eq("id", defaultVar.id);
       if (varUpdateErr) {
-        res.status(dbErrorStatus(varUpdateErr)).json({ error: varUpdateErr.message });
+        sendDbError(req, res, varUpdateErr);
         return;
       }
     }
@@ -622,7 +616,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
         { onConflict: "variant_id" }
       );
       if (costUpsertErr) {
-        res.status(dbErrorStatus(costUpsertErr)).json({ error: costUpsertErr.message });
+        sendDbError(req, res, costUpsertErr);
         return;
       }
     } else {
@@ -634,7 +628,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
         .maybeSingle();
 
       if (existingCostErr) {
-        res.status(dbErrorStatus(existingCostErr)).json({ error: existingCostErr.message });
+        sendDbError(req, res, existingCostErr);
         return;
       }
 
@@ -644,7 +638,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
           cost_price: 0,
         });
         if (costInsErr) {
-          res.status(dbErrorStatus(costInsErr)).json({ error: costInsErr.message });
+          sendDbError(req, res, costInsErr);
           return;
         }
       }
@@ -653,7 +647,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
 
   const { error: delTransErr } = await admin.from("product_translations").delete().eq("product_id", rawId);
   if (delTransErr) {
-    res.status(dbErrorStatus(delTransErr)).json({ error: delTransErr.message });
+    sendDbError(req, res, delTransErr);
     return;
   }
   if (translations?.length) {
@@ -666,7 +660,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
       })),
     );
     if (insTransErr) {
-      res.status(dbErrorStatus(insTransErr)).json({ error: insTransErr.message });
+      sendDbError(req, res, insTransErr);
       return;
     }
   }
@@ -674,7 +668,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
   if (Object.prototype.hasOwnProperty.call(req.body, "images") && images !== undefined) {
     const { error: delImgErr } = await admin.from("product_images").delete().eq("product_id", rawId);
     if (delImgErr) {
-      res.status(dbErrorStatus(delImgErr)).json({ error: delImgErr.message });
+      sendDbError(req, res, delImgErr);
       return;
     }
     if (images?.length) {
@@ -687,7 +681,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
         })),
       );
       if (insImgErr) {
-        res.status(dbErrorStatus(insImgErr)).json({ error: insImgErr.message });
+        sendDbError(req, res, insImgErr);
         return;
       }
     }
@@ -695,7 +689,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
 
   const { error: delCatErr } = await admin.from("product_categories").delete().eq("product_id", rawId);
   if (delCatErr) {
-    res.status(dbErrorStatus(delCatErr)).json({ error: delCatErr.message });
+    sendDbError(req, res, delCatErr);
     return;
   }
   if (category_ids?.length) {
@@ -703,14 +697,14 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
       category_ids.map((cat_id: string) => ({ product_id: rawId, category_id: cat_id })),
     );
     if (insCatErr) {
-      res.status(dbErrorStatus(insCatErr)).json({ error: insCatErr.message });
+      sendDbError(req, res, insCatErr);
       return;
     }
   }
 
   const { error: delSpecErr } = await admin.from("product_specs").delete().eq("product_id", rawId);
   if (delSpecErr) {
-    res.status(dbErrorStatus(delSpecErr)).json({ error: delSpecErr.message });
+    sendDbError(req, res, delSpecErr);
     return;
   }
   if (specs?.length) {
@@ -723,7 +717,12 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
       })),
     );
     if (insSpecErr) {
-      res.status(dbErrorStatus(insSpecErr)).json({ error: insSpecErr.message });
+      const msg = insSpecErr.message ?? "";
+      if (insSpecErr.code || /_key|violates|column\s/i.test(msg)) {
+        sendDbError(req, res, insSpecErr);
+        return;
+      }
+      res.status(500).json({ error: msg });
       return;
     }
   }
@@ -742,12 +741,9 @@ router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<voi
     .select("id");
 
   if (error) {
-    if (error.code === "23503") {
-      res.status(409).json({ error: "Cannot delete product because it has stock or sales history" });
-      return;
-    }
-    const status = error.code === "22P02" ? 400 : 500;
-    res.status(status).json({ error: error.message });
+    sendDbError(req, res, error, {
+      fkMessage: "Cannot delete product because it has stock or sales history",
+    });
     return;
   }
 
@@ -777,7 +773,7 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
     .select("id");
 
   if (varErr) {
-    res.status(dbErrorStatus(varErr)).json({ error: varErr.message });
+    sendDbError(req, res, varErr);
     return;
   }
 
@@ -793,7 +789,7 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
     .select("id");
 
   if (prodErr) {
-    res.status(dbErrorStatus(prodErr)).json({ error: prodErr.message });
+    sendDbError(req, res, prodErr);
     return;
   }
 
@@ -832,8 +828,7 @@ router.patch("/admin/products/:id/stock", requireAdmin, async (req, res): Promis
     .eq("product_id", rawId);
 
   if (varErr) {
-    const status = varErr.code === "22P02" ? 400 : 500;
-    res.status(status).json({ error: varErr.message });
+    sendDbError(req, res, varErr);
     return;
   }
   if (!variants || variants.length === 0) {
@@ -858,9 +853,11 @@ router.patch("/admin/products/:id/stock", requireAdmin, async (req, res): Promis
 
   if (rpcErr) {
     const rpcError = rpcErr as { message?: string; code?: string };
-    const message = rpcError.message || "Failed to set product stock";
-    const status = rpcError.code === "ST002" ? 404 : 400;
-    res.status(status).json({ error: message });
+    if (rpcError.code === "ST002") {
+      res.status(404).json({ error: "not_found" });
+      return;
+    }
+    sendDbError(req, res, rpcErr);
     return;
   }
 
@@ -889,7 +886,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     admin.from("product_specs").select("spec_key, spec_value, sort_order").eq("product_id", rawId).order("sort_order"),
   ]);
   if (productRes.error && productRes.error.code !== "PGRST116") {
-    res.status(dbErrorStatus(productRes.error)).json({ error: productRes.error.message });
+    sendDbError(req, res, productRes.error);
     return;
   }
   if (!productRes.data) {
@@ -899,7 +896,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
   const specsMissingTable =
     specsRes.error?.code === "42P01" || specsRes.error?.code === "PGRST205";
   if (specsRes.error && !specsMissingTable) {
-    res.status(dbErrorStatus(specsRes.error)).json({ error: specsRes.error.message });
+    sendDbError(req, res, specsRes.error);
     return;
   }
   const specsToCopy = specsRes.error ? [] : (specsRes.data ?? []);
@@ -913,7 +910,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     sort_order: src.sort_order, brand: src.brand, original_price: src.original_price,
   }).select("id").single();
   if (error || !newProduct) {
-    res.status(error ? dbErrorStatus(error) : 500).json({ error: error?.message ?? "Failed to duplicate product" });
+    sendDbError(req, res, error ?? new Error("Failed to duplicate product"));
     return;
   }
 
@@ -937,7 +934,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
 
   if (dupVarErr || !dupVariant) {
     await cleanupDuplicate();
-    res.status(dupVarErr ? dbErrorStatus(dupVarErr) : 500).json({ error: dupVarErr?.message ?? "Failed to create variant for duplicate" });
+    sendDbError(req, res, dupVarErr ?? new Error("Failed to create variant for duplicate"));
     return;
   }
 
@@ -947,7 +944,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
   });
   if (dupCostErr) {
     await cleanupDuplicate();
-    res.status(dbErrorStatus(dupCostErr)).json({ error: dupCostErr.message });
+    sendDbError(req, res, dupCostErr);
     return;
   }
 
@@ -957,7 +954,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     );
     if (transErr) {
       await cleanupDuplicate();
-      res.status(dbErrorStatus(transErr)).json({ error: transErr.message });
+      sendDbError(req, res, transErr);
       return;
     }
   }
@@ -967,7 +964,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     );
     if (imgErr) {
       await cleanupDuplicate();
-      res.status(dbErrorStatus(imgErr)).json({ error: imgErr.message });
+      sendDbError(req, res, imgErr);
       return;
     }
   }
@@ -977,7 +974,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     );
     if (catErr) {
       await cleanupDuplicate();
-      res.status(dbErrorStatus(catErr)).json({ error: catErr.message });
+      sendDbError(req, res, catErr);
       return;
     }
   }
@@ -987,7 +984,7 @@ router.post("/admin/products/:id/duplicate", requireAdmin, async (req, res): Pro
     );
     if (specErr) {
       await cleanupDuplicate();
-      res.status(dbErrorStatus(specErr)).json({ error: specErr.message });
+      sendDbError(req, res, specErr);
       return;
     }
   }

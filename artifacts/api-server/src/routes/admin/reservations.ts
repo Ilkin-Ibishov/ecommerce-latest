@@ -6,8 +6,8 @@ import {
   fulfilReservation,
   recordReservationPayment,
   updateReservationPrice,
-  type RpcErrorLike,
 } from "../../lib/rpc";
+import { sendDbError } from "../../lib/db-error";
 import {
   CreateReservationBody,
   FulfilReservationBody,
@@ -60,24 +60,6 @@ function mapReservationRow(r: RawReservationRow) {
   };
 }
 
-function mapReservationRpcError(res: Response, err: RpcErrorLike): void {
-  const code = err.code ?? "";
-  const msg = err.message ?? "Reservation operation failed";
-  if (code === "ST016") {
-    res.status(404).json({ error: msg, code });
-    return;
-  }
-  if (code === "ST001" || code === "ST014" || code === "ST017" || code === "ST019" || code === "23505") {
-    res.status(409).json({ error: msg, code });
-    return;
-  }
-  if (code === "ST002" || code === "ST015" || code === "ST018" || code === "ST030" || code === "22P02") {
-    res.status(400).json({ error: msg, code });
-    return;
-  }
-  res.status(500).json({ error: msg, code: code || undefined });
-}
-
 // ─── 1. List Reservations (Staff & Admin) ───────────────────────────────────
 router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
@@ -107,7 +89,7 @@ router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res:
 
   const { data: reservations, error } = await query;
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -164,7 +146,7 @@ router.get(
       .order("created_at", { ascending: true });
 
     if (error) {
-      res.status(500).json({ error: error.message });
+      sendDbError(req, res, error);
       return;
     }
 
@@ -226,7 +208,7 @@ router.post("/admin/reservations", requireStaffOrAdmin, async (req: Request, res
   });
 
   if (rpcErr || !created) {
-    mapReservationRpcError(res, rpcErr ?? { message: "Failed to create reservation" });
+    sendDbError(req, res, rpcErr ?? new Error("Failed to create reservation"));
     return;
   }
 
@@ -273,7 +255,7 @@ router.post(
 
     const { data: updated, error: rpcErr } = await recordReservationPayment(admin, id, amount, user.id);
     if (rpcErr || !updated) {
-      mapReservationRpcError(res, rpcErr ?? { message: "Failed to record payment" });
+      sendDbError(req, res, rpcErr ?? new Error("Failed to record payment"));
       return;
     }
 
@@ -319,7 +301,7 @@ router.post(
 
     const { data, error } = await fulfilReservation(admin, id, user.id, finalPayment);
     if (error || !data) {
-      mapReservationRpcError(res, (error as RpcErrorLike) ?? { message: "Fulfilment failed" });
+      sendDbError(req, res, error ?? new Error("Fulfilment failed"));
       return;
     }
 
@@ -374,7 +356,7 @@ router.post(
       .maybeSingle();
 
     if (updateErr) {
-      mapReservationRpcError(res, updateErr);
+      sendDbError(req, res, updateErr);
       return;
     }
 
@@ -385,7 +367,7 @@ router.post(
         .eq("id", id)
         .maybeSingle();
       if (existingErr) {
-        mapReservationRpcError(res, existingErr);
+        sendDbError(req, res, existingErr);
         return;
       }
       if (!existing) {
@@ -430,7 +412,7 @@ router.patch(
 
     const { data: updated, error: rpcErr } = await updateReservationPrice(admin, id, agreed_price, user.id);
     if (rpcErr || !updated) {
-      mapReservationRpcError(res, rpcErr ?? { message: "Failed to update reservation price" });
+      sendDbError(req, res, rpcErr ?? new Error("Failed to update reservation price"));
       return;
     }
 

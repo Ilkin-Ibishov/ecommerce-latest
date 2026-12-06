@@ -4,6 +4,7 @@ import type { Database } from "@workspace/supabase-types";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
 import { CreateCouponSchema, UpdateCouponSchema } from "./schemas";
 
 const router = Router();
@@ -37,12 +38,6 @@ export function buildCouponPatchPayload(body: UpdateCouponInput): CouponUpdate {
   return updates;
 }
 
-function couponWriteErrorStatus(code?: string): number {
-  if (code === "23505" || code === "23503") return 409;
-  if (code === "22P02" || code === "23514" || code === "23502") return 400;
-  return 500;
-}
-
 // Literal GET registered before any `/admin/coupons/:id` param route so `:id`
 // never shadows the bare path (SEC-003: admin list now served via service role,
 // not the dropped anon public-read policy).
@@ -53,7 +48,7 @@ router.get("/admin/coupons", requireAdmin, async (req, res): Promise<void> => {
     .select("*")
     .order("created_at", { ascending: false });
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   res.json(data ?? []);
@@ -89,8 +84,7 @@ router.post(
       .single();
 
     if (error || !data) {
-      const status = error ? couponWriteErrorStatus(error.code) : 500;
-      res.status(status).json({ error: error?.message ?? "Failed to create coupon" });
+      sendDbError(req, res, error ?? new Error("Failed to create coupon"));
       return;
     }
 
@@ -133,7 +127,7 @@ router.patch(
       .maybeSingle();
 
     if (error) {
-      res.status(couponWriteErrorStatus(error.code)).json({ error: error.message });
+      sendDbError(req, res, error);
       return;
     }
     if (!data) {
@@ -169,7 +163,7 @@ router.delete("/admin/coupons/:id", requireAdmin, async (req, res): Promise<void
     .maybeSingle();
 
   if (error) {
-    res.status(couponWriteErrorStatus(error.code)).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!data) {

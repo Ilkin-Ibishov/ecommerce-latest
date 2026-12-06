@@ -1,0 +1,114 @@
+import type { Request, Response } from "express";
+
+export interface DbErrorOptions {
+  fkMessage?: string;
+  logMessage?: string;
+}
+
+export interface MappedDbError {
+  status: number;
+  body: { error: string; code?: string };
+  isInternal: boolean;
+}
+
+const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
+  ST001: { status: 409, error: "insufficient_stock" },
+  ST002: { status: 400, error: "variant_not_found" },
+  ST003: { status: 409, error: "invalid_status" },
+  ST004: { status: 400, error: "empty_lines" },
+  ST005: { status: 400, error: "missing_cost" },
+  ST006: { status: 409, error: "invalid_status" },
+  ST007: { status: 400, error: "actor_required" },
+  ST008: { status: 409, error: "insufficient_stock" },
+  ST009: { status: 409, error: "unresolved_conflicts" },
+  ST010: { status: 400, error: "invalid_posting_date" },
+  ST011: { status: 409, error: "stale_resolution" },
+  ST012: { status: 409, error: "missing_snapshot" },
+  ST013: { status: 409, error: "invalid_resolution" },
+  ST014: { status: 409, error: "insufficient_available_stock" },
+  ST015: { status: 400, error: "payment_shortfall" },
+  ST016: { status: 404, error: "not_found" },
+  ST017: { status: 409, error: "reservation_not_active" },
+  ST018: { status: 400, error: "invalid_input" },
+  ST019: { status: 409, error: "price_balance_conflict" },
+  ST020: { status: 409, error: "idempotency_conflict" },
+  ST022: { status: 409, error: "already_voided" },
+  ST023: { status: 400, error: "line_total_mismatch" },
+  ST024: { status: 400, error: "empty_lines" },
+  ST025: { status: 409, error: "invalid_status" },
+  ST026: { status: 400, error: "void_reason_required" },
+  ST027: { status: 409, error: "payment_total_mismatch" },
+  ST030: { status: 400, error: "non_tracked_variant" },
+  ST031: { status: 409, error: "immutable_stock_record" },
+  ST032: { status: 409, error: "immutable_stock_record" },
+  ST033: { status: 409, error: "immutable_stock_record" },
+  ST034: { status: 409, error: "immutable_stock_record" },
+  ST040: { status: 409, error: "last_admin" },
+  ST041: { status: 404, error: "not_found" },
+  ST042: { status: 409, error: "isolation_conflict" },
+  ST050: { status: 404, error: "not_found" },
+  ST051: { status: 409, error: "fee_closed" },
+  ST052: { status: 409, error: "invalid_status_transition" },
+  ST053: { status: 409, error: "delivery_fee_required" },
+  ST054: { status: 400, error: "actor_required" },
+};
+
+function extractCode(err: unknown): { code?: string; message?: string } {
+  if (!err || typeof err !== "object") return {};
+  const rec = err as { code?: unknown; message?: unknown };
+  return {
+    code: typeof rec.code === "string" ? rec.code : undefined,
+    message: typeof rec.message === "string" ? rec.message : undefined,
+  };
+}
+
+export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
+  const { code, message } = extractCode(err);
+
+  if (code === "PGRST116") {
+    return { status: 404, body: { error: "not_found" }, isInternal: false };
+  }
+  if (code === "23505") {
+    return { status: 409, body: { error: "conflict" }, isInternal: false };
+  }
+  if (code === "23503") {
+    return { status: 409, body: { error: opts?.fkMessage ?? "conflict" }, isInternal: false };
+  }
+  if (code === "22P02" || code === "23514" || code === "23502") {
+    return { status: 400, body: { error: "invalid_input" }, isInternal: false };
+  }
+
+  const stCode =
+    code && ST_ERROR_MAP[code]
+      ? code
+      : message
+        ? /\b(ST0\d{2})\b/.exec(message)?.[1]
+        : undefined;
+
+  if (stCode && ST_ERROR_MAP[stCode]) {
+    const entry = ST_ERROR_MAP[stCode];
+    return {
+      status: entry.status,
+      body: { error: entry.error, code: stCode },
+      isInternal: false,
+    };
+  }
+
+  return { status: 500, body: { error: "Internal server error" }, isInternal: true };
+}
+
+export function sendDbError(
+  req: Request,
+  res: Response,
+  err: unknown,
+  opts?: DbErrorOptions,
+): void {
+  const mapped = mapDbError(err, opts);
+  if (mapped.isInternal) {
+    (req as { log?: { error?: (obj: unknown, msg: string) => void } } | undefined)?.log?.error?.(
+      { err },
+      opts?.logMessage ?? "Database operation failed",
+    );
+  }
+  res.status(mapped.status).json(mapped.body);
+}

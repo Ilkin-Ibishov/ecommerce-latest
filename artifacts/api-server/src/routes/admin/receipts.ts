@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -116,7 +117,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
   if (status) query = query.eq("status", status);
   const { data: rawReceipts, error } = await query;
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -131,7 +132,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
       .select("receipt_id, additional_costs")
       .in("receipt_id", ids);
     if (addlErr) {
-      res.status(500).json({ error: addlErr.message });
+      sendDbError(req, res, addlErr);
       return;
     }
     (addlCosts ?? []).forEach((c) =>
@@ -145,7 +146,7 @@ router.get("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Res
         .select("line_id, unit_cost")
         .in("line_id", allLineIds);
       if (lineCostErr) {
-        res.status(500).json({ error: lineCostErr.message });
+        sendDbError(req, res, lineCostErr);
         return;
       }
       (lineCosts ?? []).forEach((lc) => costsMap.set(lc.line_id, Number(lc.unit_cost ?? 0)));
@@ -214,7 +215,7 @@ router.post("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Re
     .single();
 
   if (error || !receipt) {
-    res.status(400).json({ error: error?.message ?? "Failed to create goods receipt" });
+    sendDbError(req, res, error ?? new Error("Failed to create goods receipt"));
     return;
   }
 
@@ -224,7 +225,12 @@ router.post("/admin/receipts", requireStaffOrAdmin, async (req: Request, res: Re
       .insert({ receipt_id: receipt.id, additional_costs });
     if (costErr) {
       await admin.from("goods_receipts").delete().eq("id", receipt.id);
-      res.status(400).json({ error: costErr.message });
+      if (costErr.code) {
+        sendDbError(req, res, costErr);
+        return;
+      }
+      req.log?.error?.({ err: costErr }, "Failed to insert goods receipt costs");
+      res.status(400).json({ error: "invalid_input" });
       return;
     }
   }
@@ -267,7 +273,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
     .maybeSingle();
 
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   const receipt = rawReceipt as unknown as RawReceiptDetailRow | null;
@@ -286,7 +292,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
       .eq("receipt_id", id)
       .maybeSingle();
     if (acErr) {
-      res.status(500).json({ error: acErr.message });
+      sendDbError(req, res, acErr);
       return;
     }
     if (ac?.additional_costs != null) addlCosts = Number(ac.additional_costs);
@@ -298,7 +304,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
         .select("line_id, unit_cost")
         .in("line_id", lineIds);
       if (lcErr) {
-        res.status(500).json({ error: lcErr.message });
+        sendDbError(req, res, lcErr);
         return;
       }
       (lcs ?? []).forEach((lc) => lineCostsMap.set(lc.line_id, Number(lc.unit_cost)));
@@ -376,7 +382,7 @@ router.patch("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, re
     .eq("id", id)
     .maybeSingle();
   if (curErr) {
-    res.status(500).json({ error: curErr.message });
+    sendDbError(req, res, curErr);
     return;
   }
   if (!cur) {
@@ -408,7 +414,7 @@ router.patch("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, re
     .select()
     .maybeSingle();
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!updated) {
@@ -422,7 +428,7 @@ router.patch("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, re
       .from("goods_receipt_costs")
       .upsert({ receipt_id: id, additional_costs: costValue }, { onConflict: "receipt_id" });
     if (costErr) {
-      res.status(400).json({ error: costErr.message });
+      sendDbError(req, res, costErr);
       return;
     }
   }
@@ -454,7 +460,7 @@ router.delete("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, r
     .eq("id", id)
     .maybeSingle();
   if (curErr) {
-    res.status(500).json({ error: curErr.message });
+    sendDbError(req, res, curErr);
     return;
   }
   if (!cur) {
@@ -473,7 +479,7 @@ router.delete("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, r
     .eq("status", "draft")
     .select("id");
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!deleted || deleted.length === 0) {
@@ -506,7 +512,7 @@ router.post("/admin/receipts/:id/post", requireAdmin, async (req: Request, res: 
   });
 
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -540,7 +546,7 @@ router.post("/admin/receipts/:id/reverse", requireAdmin, async (req: Request, re
   });
 
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 

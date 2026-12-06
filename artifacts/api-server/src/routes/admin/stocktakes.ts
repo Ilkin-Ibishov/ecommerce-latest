@@ -4,6 +4,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { computeStocktakeVariance } from "../../lib/stocktake-variance";
+import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -102,7 +103,7 @@ router.get("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: R
 
   const { data: stocktakes, error } = await query;
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -145,7 +146,7 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
 
   const { data: st, error } = await admin.from("stocktakes").insert(payload).select().single();
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   res.status(201).json(st);
@@ -162,7 +163,7 @@ router.get("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, re
     .eq("id", id)
     .maybeSingle();
   if (stErr) {
-    res.status(500).json({ error: stErr.message });
+    sendDbError(req, res, stErr);
     return;
   }
   if (!stocktake) {
@@ -179,7 +180,7 @@ router.get("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, re
     .order("created_at", { ascending: false });
 
   if (linesErr) {
-    res.status(500).json({ error: linesErr.message });
+    sendDbError(req, res, linesErr);
     return;
   }
 
@@ -194,7 +195,7 @@ router.get("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, re
       : { data: [], error: null };
 
   if (varErr) {
-    res.status(500).json({ error: varErr.message });
+    sendDbError(req, res, varErr);
     return;
   }
 
@@ -239,7 +240,7 @@ router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, 
     .eq("id", id)
     .maybeSingle();
   if (stErr) {
-    res.status(500).json({ error: stErr.message });
+    sendDbError(req, res, stErr);
     return;
   }
   if (!st) {
@@ -275,7 +276,7 @@ router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, 
     .select()
     .maybeSingle();
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!updated) {
@@ -297,7 +298,7 @@ router.delete("/admin/stocktakes/:id", requireAdmin, async (req: Request, res: R
     .eq("id", id)
     .maybeSingle();
   if (curErr) {
-    res.status(500).json({ error: curErr.message });
+    sendDbError(req, res, curErr);
     return;
   }
   if (!cur) {
@@ -305,7 +306,7 @@ router.delete("/admin/stocktakes/:id", requireAdmin, async (req: Request, res: R
     return;
   }
   if (cur.status !== "draft") {
-    res.status(400).json({ error: "Only draft stocktakes can be discarded" });
+    res.status(409).json({ error: "Only draft stocktakes can be discarded" });
     return;
   }
 
@@ -316,11 +317,11 @@ router.delete("/admin/stocktakes/:id", requireAdmin, async (req: Request, res: R
     .eq("status", "draft")
     .select("id");
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   if (!deleted || deleted.length === 0) {
-    res.status(404).json({ error: "Draft stocktake not found" });
+    res.status(409).json({ error: "Only draft stocktakes can be discarded" });
     return;
   }
 
@@ -344,9 +345,12 @@ router.get("/admin/stocktakes/:id/variance", requireAdmin, async (req: Request, 
     const report = await computeStocktakeVariance(admin, id);
     res.json(report);
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Failed to compute stocktake variance";
-    const status = /not found/i.test(message) ? 404 : 500;
-    res.status(status).json({ error: message });
+    const message = err instanceof Error ? err.message : "";
+    if (/not found/i.test(message)) {
+      res.status(404).json({ error: "Stocktake not found" });
+      return;
+    }
+    sendDbError(req, res, err, { logMessage: "Failed to compute stocktake variance" });
   }
 });
 
@@ -369,7 +373,7 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
     .eq("id", id)
     .maybeSingle();
   if (stErr) {
-    res.status(500).json({ error: stErr.message });
+    sendDbError(req, res, stErr);
     return;
   }
   if (!st) {
@@ -390,7 +394,7 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
       .eq("variant_id", variant_id)
       .maybeSingle();
     if (chosenErr) {
-      res.status(500).json({ error: chosenErr.message });
+      sendDbError(req, res, chosenErr);
       return;
     }
     if (!chosenLine) {
@@ -406,7 +410,7 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
     .eq("variant_id", variant_id);
 
   if (linesErr) {
-    res.status(400).json({ error: linesErr.message });
+    sendDbError(req, res, linesErr);
     return;
   }
 
@@ -437,7 +441,7 @@ router.post("/admin/stocktakes/:id/resolve", requireAdmin, async (req: Request, 
     resolved_at: new Date().toISOString(),
   });
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   res.json({ success: true });
@@ -461,7 +465,7 @@ router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Req
     .eq("id", id)
     .maybeSingle();
   if (stErr) {
-    res.status(500).json({ error: stErr.message });
+    sendDbError(req, res, stErr);
     return;
   }
   if (!st) {
@@ -487,7 +491,7 @@ router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Req
     .select("variant_id")
     .eq("stocktake_id", id);
   if (linesErr) {
-    res.status(500).json({ error: linesErr.message });
+    sendDbError(req, res, linesErr);
     return;
   }
   const countedVariantIds = new Set((countedLines ?? []).map((l) => l.variant_id));
@@ -509,7 +513,7 @@ router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Req
     onConflict: "stocktake_id,variant_id",
   });
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   res.json({ success: true, count: rows.length });
@@ -527,7 +531,7 @@ router.post("/admin/stocktakes/:id/post", requireAdmin, async (req: Request, res
     p_actor_id: user.id,
   });
   if (error) {
-    res.status(400).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
 
