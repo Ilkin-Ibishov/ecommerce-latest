@@ -16,7 +16,7 @@ import { z } from "zod";
 
 const ProductTranslation = z
   .object({
-    lang_code: z.string(),
+    lang_code: z.enum(["az", "ru", "en"]),
     title: z.string().optional(),
     description: z.string().nullable().optional(),
   })
@@ -51,7 +51,13 @@ export const CreateProductSchema = z.object({
   is_deal_of_day: z.boolean().optional(),
   brand: z.string().nullable().optional(),
   original_price: z.number().min(0).max(9999999).nullable().optional(),
-  translations: z.array(ProductTranslation).optional(),
+  translations: z
+    .array(ProductTranslation)
+    .refine(
+      (arr) => new Set(arr.map((t) => t.lang_code)).size === arr.length,
+      "Duplicate lang_code in translations",
+    )
+    .optional(),
   images: z.array(ProductImage).optional(),
   category_ids: z.array(z.string()).optional(),
   specs: z.array(ProductSpec).optional(),

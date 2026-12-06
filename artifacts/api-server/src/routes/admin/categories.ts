@@ -6,7 +6,7 @@ import { validate } from "../../middlewares/validate";
 const router = Router();
 
 const CategoryTranslationSchema = z.object({
-  lang_code: z.string().min(1),
+  lang_code: z.enum(["az", "ru", "en"]),
   title: z.string().min(1),
 });
 
@@ -14,7 +14,13 @@ const CategoryWriteSchema = z.object({
   slug: z.string().min(1),
   icon_url: z.string().nullable().optional(),
   parent_id: z.string().uuid().nullable().optional(),
-  translations: z.array(CategoryTranslationSchema).optional(),
+  translations: z
+    .array(CategoryTranslationSchema)
+    .refine(
+      (arr) => new Set(arr.map((t) => t.lang_code)).size === arr.length,
+      "Duplicate lang_code in translations",
+    )
+    .optional(),
 });
 
 function dbErrorStatus(error: { code?: string } | null | undefined): number {

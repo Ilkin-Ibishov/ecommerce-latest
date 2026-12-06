@@ -38,6 +38,8 @@ async function replaceLines(req: Request, id: string, lines: Lines): Promise<str
 }
 
 const wholeUnits = (lines: Lines) => lines.every((l) => Number.isInteger(l.quantity));
+const hasDuplicateVariants = (lines: Lines) =>
+  new Set(lines.map((l) => l.variant_id)).size !== lines.length;
 
 router.get("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!
@@ -51,7 +53,7 @@ router.get("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request
 
 router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const parsed = CreateBundleBody.safeParse(req.body);
-  if (!parsed.success || !wholeUnits(parsed.data.lines)) {
+  if (!parsed.success || !wholeUnits(parsed.data.lines) || hasDuplicateVariants(parsed.data.lines)) {
     res.status(400).json({ error: "Invalid bundle" });
     return;
   }
@@ -79,7 +81,7 @@ router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Reques
 
 router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const parsed = UpdateBundleBody.safeParse(req.body);
-  if (!parsed.success || !wholeUnits(parsed.data.lines)) {
+  if (!parsed.success || !wholeUnits(parsed.data.lines) || hasDuplicateVariants(parsed.data.lines)) {
     res.status(400).json({ error: "Invalid bundle" });
     return;
   }
