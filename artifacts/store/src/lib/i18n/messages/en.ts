@@ -750,6 +750,9 @@ const en: MessageSchema = {
         exportCsv: "Export CSV",
         emptyState: "No orders found.",
         emptySearchState: "No orders found for \"{query}\"",
+        fromDate: "From date",
+        toDate: "To date",
+        exportFailed: "Failed to export orders.",
       },
       Categories: {
         title: "Categories",

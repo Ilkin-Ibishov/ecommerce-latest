@@ -598,6 +598,9 @@ const az = {
         exportCsv: "CSV ixrac et",
         emptyState: "Sifariş tapılmadı.",
         emptySearchState: "\"{query}\" üçün sifariş tapılmadı",
+        fromDate: "Başlanğıc tarix",
+        toDate: "Son tarix",
+        exportFailed: "Sifarişləri ixrac etmək alınmadı.",
       },
       Categories: {
         title: "Kateqoriyalar",

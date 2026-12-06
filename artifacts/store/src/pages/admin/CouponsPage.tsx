@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
+import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
+import { useSearch } from "wouter";
 
 interface Coupon {
   id: string; code: string; description: string | null;
@@ -44,12 +50,11 @@ export function validateCouponForm(form: typeof EMPTY): string | null {
   return null;
 }
 
+const PAGE_SIZE = 25;
+
 export default function AdminCouponsPage() {
   const { t } = useI18n();
-  const tRef = useRef(t);
-  tRef.current = t;
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [loading, setLoading] = useState(true);
+  const rawSearch = useSearch();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [form, setForm] = useState<typeof EMPTY>(EMPTY);
@@ -58,13 +63,43 @@ export default function AdminCouponsPage() {
   const [error, setError] = useState<string | null>(null);
   const { confirm, dialogProps } = useConfirm();
 
-  useEffect(() => {
-    adminFetch(apiUrl("/admin/coupons"))
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data) => setCoupons(data ?? []))
-      .catch(() => setError(tRef.current("Admin.Common.networkError")))
-      .finally(() => setLoading(false));
-  }, []);
+  const fetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      const res = await adminFetch(`${apiUrl("/admin/coupons")}?${ps.toString()}`, {
+        signal: args.signal,
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        return { rows: data as Coupon[], count: data.length };
+      }
+      return {
+        rows: (data?.items ?? []) as Coupon[],
+        count: typeof data?.total === "number" ? data.total : 0,
+      };
+    },
+    [],
+  );
+
+  const {
+    rows: coupons,
+    loading,
+    error: listError,
+    refetch,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<Coupon>({
+    fetcher,
+    basePath: "/admin/coupons",
+    pageSize: PAGE_SIZE,
+  });
 
   const openNew = () => { setEditing(null); setForm(EMPTY); setError(null); setShowForm(true); };
   const openEdit = (c: Coupon) => {
@@ -92,7 +127,7 @@ export default function AdminCouponsPage() {
           setError(j.error ?? t("Admin.Common.networkError"));
           return;
         }
-        setCoupons((prev) => prev.map((c) => c.id === editing.id ? { ...c, ...form, expires_at: body.expires_at } : c));
+        refetch();
       } else {
         const res = await adminFetch(apiUrl("/admin/coupons"), { method: "POST", body: JSON.stringify(body) });
         if (!res.ok) {
@@ -105,7 +140,7 @@ export default function AdminCouponsPage() {
           setError(t("Admin.Common.error"));
           return;
         }
-        setCoupons((prev) => [{ id: data.id!, used_count: 0, ...form, expires_at: body.expires_at }, ...prev]);
+        refetch();
       }
       setShowForm(false);
     } catch {
@@ -125,7 +160,7 @@ export default function AdminCouponsPage() {
         setError(j.error ?? t("Admin.Common.networkError"));
         return;
       }
-      setCoupons((prev) => prev.filter((c) => c.id !== id));
+      refetch();
     } catch {
       setError(t("Admin.Common.networkError"));
     } finally {
@@ -156,11 +191,66 @@ export default function AdminCouponsPage() {
         setError(j.error ?? t("Admin.Common.networkError"));
         return;
       }
-      setCoupons((prev) => prev.map((x) => x.id === c.id ? { ...x, is_active: !x.is_active } : x));
+      refetch();
     } catch {
       setError(t("Admin.Common.networkError"));
     }
   };
+
+  const columns: Column<Coupon>[] = [
+    {
+      key: "code",
+      header: t("Admin.Coupons.columnCode"),
+      className: "font-mono font-medium",
+      cell: (c) => c.code,
+    },
+    {
+      key: "discount",
+      header: t("Admin.Coupons.columnDiscount"),
+      cell: (c) => (
+        <>
+          {c.discount_type === "percentage" ? `${c.discount_value}%` : `${c.discount_value} AZN`}
+          {c.description && <span className="text-xs text-muted-foreground ml-2">{c.description}</span>}
+        </>
+      ),
+    },
+    {
+      key: "used",
+      header: t("Admin.Coupons.columnUsed"),
+      align: "right",
+      cell: (c) => `${c.used_count} / ${c.max_uses ?? t("Admin.Coupons.unlimited")}`,
+    },
+    {
+      key: "expires",
+      header: t("Admin.Coupons.columnExpires"),
+      className: "text-muted-foreground text-xs",
+      cell: (c) => (c.expires_at ? new Date(c.expires_at).toLocaleDateString() : t("Admin.Coupons.expiresNever")),
+    },
+    {
+      key: "status",
+      header: t("Admin.Coupons.columnStatus"),
+      cell: (c) => (
+        <button
+          type="button"
+          onClick={() => toggleActive(c)}
+          className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"}`}
+        >
+          {c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
+        </button>
+      ),
+    },
+    {
+      key: "actions",
+      header: t("Admin.Coupons.columnActions"),
+      align: "right",
+      cell: (c) => (
+        <div className="flex items-center justify-end gap-1">
+          <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
+          <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition disabled:opacity-50"><Trash2 size={13} /></button>
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -170,9 +260,12 @@ export default function AdminCouponsPage() {
           {error}
         </div>
       )}
-      <button type="button" onClick={openNew} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
-        <Plus size={16} /> {t("Admin.Coupons.newCoupon")}
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" onClick={openNew} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+          <Plus size={16} /> {t("Admin.Coupons.newCoupon")}
+        </button>
+        <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+      </div>
 
       {showForm && (
         <form
@@ -218,49 +311,20 @@ export default function AdminCouponsPage() {
         </form>
       )}
 
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-muted-foreground">
-              <th className="text-left px-4 py-3 font-medium">{t("Admin.Coupons.columnCode")}</th>
-              <th className="text-left px-4 py-3 font-medium">{t("Admin.Coupons.columnDiscount")}</th>
-              <th className="text-right px-4 py-3 font-medium">{t("Admin.Coupons.columnUsed")}</th>
-              <th className="text-left px-4 py-3 font-medium">{t("Admin.Coupons.columnExpires")}</th>
-              <th className="text-left px-4 py-3 font-medium">{t("Admin.Coupons.columnStatus")}</th>
-              <th className="text-right px-4 py-3 font-medium">{t("Admin.Coupons.columnActions")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{t("Admin.Common.loading")}</td></tr>
-            ) : coupons.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{t("Admin.Coupons.emptyState")}</td></tr>
-            ) : coupons.map((c) => (
-              <tr key={c.id} className="border-b border-border/50 hover:bg-muted/20">
-                <td className="px-4 py-3 font-mono font-medium">{c.code}</td>
-                <td className="px-4 py-3">
-                  {c.discount_type === "percentage" ? `${c.discount_value}%` : `${c.discount_value} AZN`}
-                  {c.description && <span className="text-xs text-muted-foreground ml-2">{c.description}</span>}
-                </td>
-                <td className="px-4 py-3 text-right">{c.used_count} / {c.max_uses ?? t("Admin.Coupons.unlimited")}</td>
-                <td className="px-4 py-3 text-muted-foreground text-xs">{c.expires_at ? new Date(c.expires_at).toLocaleDateString() : t("Admin.Coupons.expiresNever")}</td>
-                <td className="px-4 py-3">
-                  <button type="button" onClick={() => toggleActive(c)}
-                    className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"}`}>
-                    {c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
-                  </button>
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center justify-end gap-1">
-                    <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
-                    <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition disabled:opacity-50"><Trash2 size={13} /></button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable<Coupon>
+        columns={columns}
+        rows={coupons}
+        loading={loading}
+        error={listError}
+        onRetry={refetch}
+        getRowKey={(c) => c.id}
+        empty={<TableEmptyState colSpan={6} message={t("Admin.Coupons.emptyState")} />}
+      />
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => buildAdminListHref("/admin/coupons", rawSearch, { page: p })}
+      />
       <ConfirmDialog {...dialogProps} confirmLabel={t("Admin.Common.delete")} cancelLabel={t("Admin.Common.cancel")} />
     </div>
   );
