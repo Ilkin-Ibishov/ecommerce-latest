@@ -218,7 +218,7 @@ describe("lib/queries data layer", () => {
       const { client, calls } = makeClient({ data: [], count: 0 });
       await getOrders(client, { search: "  john  " });
       expect(find(calls, "or")?.args).toEqual([
-        "customer_name.ilike.%john%,customer_phone.ilike.%john%",
+        'customer_name.ilike."%john%",customer_phone.ilike."%john%"',
       ]);
     });
 

@@ -83,6 +83,8 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   const [data, setData] = useState<StocktakeVarianceResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [posting, setPosting] = useState(false);
+  const [varianceSearch, setVarianceSearch] = useState("");
+  const [onlyDiscrepancies, setOnlyDiscrepancies] = useState(false);
   const [savingCosts, setSavingCosts] = useState(false);
   const [costInputs, setCostInputs] = useState<Record<string, string>>({});
   const [costSavedMsg, setCostSavedMsg] = useState<string | null>(null);
@@ -418,10 +420,29 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         onSubmit={handleSaveOpeningCosts}
         className="bg-card border border-border rounded-xl overflow-hidden shadow-sm"
       >
-        <div className="px-5 py-3.5 border-b border-border bg-muted/30 flex items-center justify-between gap-2">
+        <div className="px-5 py-3.5 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-sm">
             {t("Admin.Stocktakes.discrepancies")} (Sorted by Value)
           </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="search"
+              value={varianceSearch}
+              onChange={(e) => setVarianceSearch(e.target.value)}
+              placeholder={t("Admin.Common.search")}
+              aria-label={t("Admin.Common.search")}
+              className="px-2.5 py-1 rounded-lg border border-border bg-background text-xs w-44 focus:outline-none focus:ring-1 focus:ring-ring"
+            />
+            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={onlyDiscrepancies}
+                onChange={(e) => setOnlyDiscrepancies(e.target.checked)}
+                className="w-3.5 h-3.5"
+              />
+              <span>Only discrepancies</span>
+            </label>
+          </div>
           {isOpeningDraft && items.length > 0 && (
             <button
               type="submit"
@@ -446,7 +467,19 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {items.map((it) => {
+              {items
+                .filter((it) => {
+                  if (onlyDiscrepancies && it.variance_quantity === 0) return false;
+                  if (varianceSearch.trim()) {
+                    const q = varianceSearch.trim().toLowerCase();
+                    return (
+                      it.product_title.toLowerCase().includes(q) ||
+                      (it.sku?.toLowerCase().includes(q) ?? false)
+                    );
+                  }
+                  return true;
+                })
+                .map((it) => {
                 const missingCost = isOpeningDraft && it.opening_unit_cost == null;
                 return (
                   <tr

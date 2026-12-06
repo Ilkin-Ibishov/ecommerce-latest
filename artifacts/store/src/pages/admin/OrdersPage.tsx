@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { Link, useSearch } from "wouter";
+import { useCallback, useState } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { Download } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
@@ -43,8 +43,24 @@ const PAGE_SIZE = 30;
  * filters, CSV export, columns, and URL query params (page/q/status) are
  * preserved exactly.
  */
-function OrdersListView({ status }: { status: string }) {
+function toStartOfDayIso(dateStr: string): string | undefined {
+  if (!dateStr) return undefined;
+  return new Date(`${dateStr}T00:00:00.000+04:00`).toISOString();
+}
+
+function toEndOfDayIso(dateStr: string): string | undefined {
+  if (!dateStr) return undefined;
+  return new Date(`${dateStr}T23:59:59.999+04:00`).toISOString();
+}
+
+function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate: string; toDate: string }) {
   const { t } = useI18n();
+  const [, navigate] = useLocation();
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const fromIso = toStartOfDayIso(fromDate);
+  const toIso = toEndOfDayIso(toDate);
 
   const fetcher = useCallback(
     (args: { offset: number; limit: number; search: string; signal: AbortSignal }) =>
@@ -53,23 +69,28 @@ function OrdersListView({ status }: { status: string }) {
         limit: args.limit,
         search: args.search,
         status,
+        from: fromIso,
+        to: toIso,
       }),
-    [status],
+    [status, fromIso, toIso],
   );
 
-  const { rows, count, loading, page, totalPages, search, searchInput, setSearchInput } = useAdminList<OrderRow>({
+  const { rows, count, loading, error, refetch, page, totalPages, search, searchInput, setSearchInput } = useAdminList<OrderRow>({
     fetcher,
     basePath: "/admin/orders",
     pageSize: PAGE_SIZE,
+    deps: [status, fromDate, toDate],
   });
 
-  // Preserves the prior URL-state behavior, including the `status` param:
-  // page omitted when 1, status/q omitted when empty.
-  const buildHref = (p: number, s?: string, q?: string) => {
+  // Preserves the prior URL-state behavior, including `status`, `from`, `to` params:
+  // page omitted when 1, status/q/from/to omitted when empty.
+  const buildHref = (p: number, s?: string, q?: string, f = fromDate, td = toDate) => {
     const ps = new URLSearchParams();
     if (p > 1) ps.set("page", String(p));
     if (s) ps.set("status", s);
     if (q) ps.set("q", q);
+    if (f) ps.set("from", f);
+    if (td) ps.set("to", td);
     const qs = ps.toString();
     return `/admin/orders${qs ? `?${qs}` : ""}`;
   };
@@ -149,28 +170,51 @@ function OrdersListView({ status }: { status: string }) {
               : t("Admin.Orders.totalCount").replace("{count}", String(count))}
           </span>
           <button
+            type="button"
+            disabled={exporting}
             onClick={async () => {
-              const ps = new URLSearchParams();
-              if (status) ps.set("status", status);
-              const res = await adminFetch(`${apiUrl("/admin/orders/export")}?${ps.toString()}`);
-              if (!res.ok) return;
-              const blob = await res.blob();
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
-              a.click();
-              URL.revokeObjectURL(url);
+              if (exporting) return;
+              setExporting(true);
+              setExportError(null);
+              try {
+                const ps = new URLSearchParams();
+                if (status) ps.set("status", status);
+                if (search) ps.set("q", search);
+                if (fromIso) ps.set("from", fromIso);
+                if (toIso) ps.set("to", toIso);
+                const res = await adminFetch(`${apiUrl("/admin/orders/export")}?${ps.toString()}`);
+                if (!res.ok) {
+                  setExportError(t("Admin.Orders.exportFailed"));
+                  return;
+                }
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch {
+                setExportError(t("Admin.Orders.exportFailed"));
+              } finally {
+                setExporting(false);
+              }
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:bg-muted transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:bg-muted transition disabled:opacity-50"
           >
             <Download size={13} /> {t("Admin.Orders.exportCsv")}
           </button>
         </div>
       </div>
 
-      {/* Search + status filters */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      {exportError && (
+        <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+          {exportError}
+        </div>
+      )}
+
+      {/* Search + date range + status filters */}
+      <div className="flex flex-col sm:flex-row gap-3 flex-wrap items-start sm:items-center">
         {/* Search input — debounce owned by useAdminList (350 ms); SearchInput
             forwards keystrokes immediately so the committed-search timing is
             preserved (R6.4). */}
@@ -180,6 +224,23 @@ function OrdersListView({ status }: { status: string }) {
           placeholder={t("Admin.Orders.searchPlaceholder")}
           debounceMs={0}
         />
+
+        <div className="flex items-center gap-2">
+          <input
+            type="date"
+            aria-label={t("Admin.Orders.fromDate")}
+            value={fromDate}
+            onChange={(e) => navigate(buildHref(1, status, search, e.target.value, toDate), { replace: true })}
+            className="px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs"
+          />
+          <input
+            type="date"
+            aria-label={t("Admin.Orders.toDate")}
+            value={toDate}
+            onChange={(e) => navigate(buildHref(1, status, search, fromDate, e.target.value), { replace: true })}
+            className="px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs"
+          />
+        </div>
 
         {/* Status tabs */}
         <div className="flex gap-2 flex-wrap">
@@ -205,6 +266,8 @@ function OrdersListView({ status }: { status: string }) {
         columns={columns}
         rows={rows}
         loading={loading}
+        error={error}
+        onRetry={refetch}
         getRowKey={(o) => String(o.id)}
         empty={
           <TableEmptyState
@@ -223,7 +286,10 @@ function OrdersListView({ status }: { status: string }) {
 
 export default function AdminOrdersPage() {
   const search = useSearch();
-  const status = new URLSearchParams(search).get("status") ?? "";
+  const params = new URLSearchParams(search);
+  const status = params.get("status") ?? "";
+  const fromDate = params.get("from") ?? "";
+  const toDate = params.get("to") ?? "";
   // Remount on status change so the status-bound fetcher refetches.
-  return <OrdersListView key={status} status={status} />;
+  return <OrdersListView key={status} status={status} fromDate={fromDate} toDate={toDate} />;
 }

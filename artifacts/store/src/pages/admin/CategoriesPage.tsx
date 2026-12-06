@@ -1,9 +1,13 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { getTranslatedField } from "@/lib/utils";
 
@@ -35,13 +39,11 @@ function getTitle(translations: { lang_code: string; title: string }[], lang = "
   return getTranslatedField(translations, lang, "title", "Untitled");
 }
 
+const PAGE_SIZE = 25;
+
 export default function AdminCategoriesPage() {
   const { t } = useI18n();
-  const tRef = useRef(t);
-  tRef.current = t;
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const rawSearch = useSearch();
   const [actionError, setActionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -50,18 +52,15 @@ export default function AdminCategoriesPage() {
   const [saving, setSaving] = useState(false);
   const [confirmState, setConfirmState] = useState<{ open: boolean; title: string; message: string; onConfirm: () => void }>({ open: false, title: "", message: "", onConfirm: () => {} });
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
+  const fetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("categories")
         .select("*, category_translations(*), product_categories(count)")
-        .order("id");
+        .order("slug");
       if (error) {
-        setLoadError(error.message || tRef.current("Admin.Common.error"));
-        return;
+        throw new Error(error.message || "Failed to load categories");
       }
       const rows = (data ?? []) as Array<
         Omit<Category, "productCount"> & {
@@ -78,22 +77,54 @@ export default function AdminCategoriesPage() {
           byParent.set(row.parent_id, list);
         }
       }
+      for (const list of byParent.values()) {
+        list.sort((a, b) => getTitle(a.category_translations).localeCompare(getTitle(b.category_translations)));
+      }
       const roots: Category[] = rows
         .filter((row) => !row.parent_id)
         .map((row) => ({
           ...row,
           productCount: row.product_categories?.[0]?.count ?? 0,
           subcategories: byParent.get(row.id) ?? [],
-        }));
-      setCategories(roots);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+        }))
+        .sort((a, b) => getTitle(a.category_translations).localeCompare(getTitle(b.category_translations)));
 
-  useEffect(() => { void load(); }, [load]);
+      const q = args.search.trim().toLowerCase();
+      const filtered = q
+        ? roots.filter(
+            (cat) =>
+              getTitle(cat.category_translations).toLowerCase().includes(q) ||
+              cat.slug.toLowerCase().includes(q) ||
+              (cat.subcategories ?? []).some(
+                (sub) =>
+                  getTitle(sub.category_translations).toLowerCase().includes(q) ||
+                  sub.slug.toLowerCase().includes(q),
+              ),
+          )
+        : roots;
+
+      return {
+        rows: filtered.slice(args.offset, args.offset + args.limit),
+        count: filtered.length,
+      };
+    },
+    [],
+  );
+
+  const {
+    rows: categories,
+    loading,
+    error: loadError,
+    refetch: load,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<Category>({
+    fetcher,
+    basePath: "/admin/categories",
+    pageSize: PAGE_SIZE,
+  });
 
   const openNew = () => {
     setEditing(null);
@@ -187,20 +218,23 @@ export default function AdminCategoriesPage() {
     ? getTitle(categories.find((c) => c.id === form.parent_id)?.category_translations ?? [])
     : null;
 
-  if (loading) return <div className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</div>;
+  if (loading && categories.length === 0) return <div className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</div>;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t("Admin.Categories.title")}</h1>
-        <button onClick={openNew} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
-          <Plus size={16} /> {t("Admin.Categories.newCategory")}
-        </button>
+        <div className="flex items-center gap-3">
+          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+          <button onClick={openNew} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+            <Plus size={16} /> {t("Admin.Categories.newCategory")}
+          </button>
+        </div>
       </div>
 
       {loadError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
-          <span>{loadError}</span>
+          <span>{loadError.message}</span>
           <button type="button" onClick={() => void load()} className="px-3 py-1 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
             {t("Admin.Common.retry")}
           </button>
@@ -354,6 +388,12 @@ export default function AdminCategoriesPage() {
         </div>
       </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => buildAdminListHref("/admin/categories", rawSearch, { page: p })}
+      />
 
       <ConfirmDialog
         open={confirmState.open}

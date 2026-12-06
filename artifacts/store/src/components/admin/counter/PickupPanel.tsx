@@ -23,7 +23,12 @@ export function PickupPanel() {
   const search = async () => {
     setMessage(null);
     const res = await adminFetch(apiUrl(`/admin/reservations?status=active&search=${encodeURIComponent(query.trim())}`));
-    setFound(res.ok ? await res.json() : []);
+    if (!res.ok) {
+      setFound([]);
+      return;
+    }
+    const body = await res.json().catch(() => null);
+    setFound(Array.isArray(body) ? body : (body?.items ?? []));
   };
 
   const fulfil = async (r: Reservation) => {

@@ -129,13 +129,21 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
         return {
           select(cols: string) {
             h.state.selectArg = cols;
-            return {
+            // Chain mirrors the route: .order(created_at desc).order(id desc).range(...)
+            const chain = {
               order(col: string, opts: unknown) {
-                h.state.orderCol = col;
-                h.state.orderOpts = opts;
-                return Promise.resolve({ data: h.rows, error: null });
+                // The first (primary) sort key is the one under test; later keys are tie-breakers.
+                if (h.state.orderCol === null) {
+                  h.state.orderCol = col;
+                  h.state.orderOpts = opts;
+                }
+                return chain;
+              },
+              range() {
+                return Promise.resolve({ data: h.rows, count: h.rows.length, error: null });
               },
             };
+            return chain;
           },
         };
       },
@@ -191,10 +199,10 @@ describe("SEC-003 GET /admin/coupons request shaping (Property 3)", () => {
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    // Design returns the raw array (`res.json(data ?? [])`).
-    expect(Array.isArray(body)).toBe(true);
-    expect(body).toHaveLength(h.rows.length);
-    expect(body.map((c: { code: string }) => c.code)).toEqual(["WELCOME10", "FLAT20"]);
+    // Round B (ORD-014): the list is paginated and returned as { items, total }.
+    expect(body.total).toBe(h.rows.length);
+    expect(body.items).toHaveLength(h.rows.length);
+    expect(body.items.map((c: { code: string }) => c.code)).toEqual(["WELCOME10", "FLAT20"]);
 
     // The list is read from the service-role client, from the coupons table,
     // ordered by created_at descending.

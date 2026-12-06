@@ -1,6 +1,6 @@
 # CAT-009: Products category filter and name sort run client-side on one page of results
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Admin > Products list
@@ -24,3 +24,8 @@ Filter by category in the query: use an inner embed (`product_categories!inner(c
 ## Acceptance
 - With a category selected, every page except the last has 25 rows, and the count equals the number of products in that category.
 - Sorting by name ascending, page 2's first title is alphabetically after page 1's last title.
+
+## Resolution
+- `ProductsPage.tsx` was previously migrated to `GET /admin/products` (server-side filtering and sorting).
+- Updated `artifacts/api-server/src/routes/admin/products.ts` to push `cat` into SQL (`product_categories!inner(category_id)`) when post-processing is not needed, and to use `fetchAllPaged` when `out_of_stock`/`stock`/`name` post-processing is required so results past 1000 rows are never truncated.
+- Tests: `artifacts/store/src/__tests__/cat-products-list-api.test.ts`, `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`.

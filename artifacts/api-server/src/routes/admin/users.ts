@@ -4,6 +4,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { checkQuota } from "../../middlewares/enforceQuota";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
+import { fetchAllPaged } from "../../lib/pagination";
 
 const router = Router();
 
@@ -71,11 +72,15 @@ router.get("/admin/users", requireAdmin, async (req: Request, res: Response): Pr
   const userIds = userList.map((u) => u.id);
   const orderCounts: Record<string, number> = {};
   if (userIds.length > 0) {
-    const { data: orders } = await ctx.admin
-      .from("orders")
-      .select("user_id")
-      .in("user_id", userIds);
-    (orders ?? []).forEach((o) => {
+    const { data: orders } = await fetchAllPaged<{ user_id: string | null }>(async (from, to) =>
+      await ctx.admin
+        .from("orders")
+        .select("user_id")
+        .in("user_id", userIds)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+    orders.forEach((o) => {
       if (o.user_id) {
         orderCounts[o.user_id] = (orderCounts[o.user_id] ?? 0) + 1;
       }

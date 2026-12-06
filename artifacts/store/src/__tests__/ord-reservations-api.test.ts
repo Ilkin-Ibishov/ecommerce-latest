@@ -28,7 +28,15 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
         };
       }
       if (table === "reservations_view") {
-        return { select: () => ({ order: async () => ({ data: [], error: null }) }) };
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          eq: () => chain,
+          or: () => chain,
+          order: () => chain,
+          range: () => chain,
+          then: (resolve: (v: unknown) => void) => resolve({ data: [], count: 0, error: null }),
+        };
+        return chain;
       }
       if (table === "reservations") {
         return {

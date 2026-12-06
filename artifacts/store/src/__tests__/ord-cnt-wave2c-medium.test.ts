@@ -17,7 +17,7 @@ vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy, adminJson
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
 vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
-vi.mock("wouter", () => ({ Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children), useLocation: () => ["/admin/pages/new/edit", mocks.navigateSpy] }));
+vi.mock("wouter", () => ({ Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children), useLocation: () => ["/admin/pages/new/edit", mocks.navigateSpy], useSearch: () => "" }));
 vi.mock("@tiptap/react", () => ({ useEditor: () => mocks.fakeEditor, EditorContent: () => React.createElement("div") }));
 vi.mock("@/components/admin/page-editor/EditorToolbar", () => ({ EditorToolbar: () => React.createElement("div") }));
 vi.mock("@/lib/supabase/client", () => ({
