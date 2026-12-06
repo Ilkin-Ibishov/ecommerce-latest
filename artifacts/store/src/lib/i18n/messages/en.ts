@@ -14,6 +14,10 @@ const en: MessageSchema = {
         featured: "Featured Products",
         onSale: "On Sale",
         dealOfDay: "Deal of the Day",
+        dealEndsIn: "Ends in:",
+        hoursShort: "hrs",
+        minutesShort: "min",
+        secondsShort: "sec",
         viewAll: "View All",
       },
       empty: {

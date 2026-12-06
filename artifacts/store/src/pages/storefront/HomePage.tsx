@@ -269,13 +269,13 @@ export default function HomePage({ locale }: { locale: string }) {
               <span className="text-orange-500">🔥</span>{t("HomePage.sections.dealOfDay")}
             </h2>
             <div className="flex items-center gap-2 text-orange-600">
-              <span className="text-xs font-medium opacity-80">Bitməsinə:</span>
+              <span className="text-xs font-medium opacity-80">{t("HomePage.sections.dealEndsIn")}</span>
               <div className="flex items-center gap-1.5">
-                <CountdownUnit value={countdown.h} label="saat" />
+                <CountdownUnit value={countdown.h} label={t("HomePage.sections.hoursShort")} />
                 <span className="font-bold text-xl mb-3">:</span>
-                <CountdownUnit value={countdown.m} label="dəq" />
+                <CountdownUnit value={countdown.m} label={t("HomePage.sections.minutesShort")} />
                 <span className="font-bold text-xl mb-3">:</span>
-                <CountdownUnit value={countdown.s} label="san" />
+                <CountdownUnit value={countdown.s} label={t("HomePage.sections.secondsShort")} />
               </div>
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function HomePage({ locale }: { locale: string }) {
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  Ayda <span className="font-semibold text-foreground">{(dealOfDay.price / 12).toFixed(2)} AZN</span> — 12 aya
+                  {t("ProductCard.installment", { amount: (dealOfDay.price / 12).toFixed(2), months: 12 })}
                 </p>
               </div>
             </div>

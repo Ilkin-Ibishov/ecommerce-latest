@@ -14,6 +14,10 @@ const ru: MessageSchema = {
         featured: "Рекомендуемые продукты",
         onSale: "Скидки",
         dealOfDay: "Сделка дня",
+        dealEndsIn: "До конца:",
+        hoursShort: "час",
+        minutesShort: "мин",
+        secondsShort: "сек",
         viewAll: "Смотреть все",
       },
       empty: {

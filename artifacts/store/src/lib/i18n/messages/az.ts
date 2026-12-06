@@ -10,6 +10,10 @@ const az = {
         featured: "Seçilmiş məhsullar",
         onSale: "Endirimlər",
         dealOfDay: "Günün təklifi",
+        dealEndsIn: "Bitməsinə:",
+        hoursShort: "saat",
+        minutesShort: "dəq",
+        secondsShort: "san",
         viewAll: "Hamısına bax",
       },
       empty: {
