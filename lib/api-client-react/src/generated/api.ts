@@ -108,6 +108,7 @@ import type {
   ProductImageList,
   ProductVariantList,
   ProductWriteRequest,
+  PutWhatsappCredentialsRequest,
   RecordReservationPaymentRequest,
   ReleaseReservationRequest,
   ReorderBrandsRequest,
@@ -155,6 +156,8 @@ import type {
   VariantMovementList,
   VoidCounterSale200,
   VoidCounterSaleRequest,
+  WhatsappCredentialsState,
+  WhatsappCredentialsTestResult,
   WhatsappStatus,
   WhatsappTestResult
 } from './api.schemas';
@@ -6432,6 +6435,296 @@ export const useUpdateUserRole = <TError = ErrorType<ErrorResponse | Unauthorize
         TContext
       > => {
       return useMutation(getUpdateUserRoleMutationOptions(options));
+    }
+
+export const getGetAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * @summary Masked state of the store's own WhatsApp (UltraMsg) credentials
+ */
+export const getAdminWhatsappSettings = async ( options?: RequestInit): Promise<WhatsappCredentialsState> => {
+
+  return customFetch<WhatsappCredentialsState>(getGetAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminWhatsappSettingsQueryKey = () => {
+    return [
+    `/api/admin/settings/whatsapp`
+    ] as const;
+    }
+
+
+export const getGetAdminWhatsappSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminWhatsappSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminWhatsappSettings>>> = ({ signal }) => getAdminWhatsappSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminWhatsappSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminWhatsappSettings>>>
+export type GetAdminWhatsappSettingsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+/**
+ * @summary Masked state of the store's own WhatsApp (UltraMsg) credentials
+ */
+
+export function useGetAdminWhatsappSettings<TData = Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminWhatsappSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminWhatsappSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getPutAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * The credentials are verified against UltraMsg first (422 when invalid). 503 when the server has no messaging encryption key.
+ * @summary Verify and save the store's WhatsApp credentials
+ */
+export const putAdminWhatsappSettings = async (putWhatsappCredentialsRequest: PutWhatsappCredentialsRequest, options?: RequestInit): Promise<WhatsappCredentialsState> => {
+
+  return customFetch<WhatsappCredentialsState>(getPutAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      putWhatsappCredentialsRequest,)
+  }
+);}
+
+
+
+
+export const getPutAdminWhatsappSettingsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, TError,{data: BodyType<PutWhatsappCredentialsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, TError,{data: BodyType<PutWhatsappCredentialsRequest>}, TContext> => {
+
+const mutationKey = ['putAdminWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, {data: BodyType<PutWhatsappCredentialsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  putAdminWhatsappSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutAdminWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof putAdminWhatsappSettings>>>
+    export type PutAdminWhatsappSettingsMutationBody = BodyType<PutWhatsappCredentialsRequest>
+    export type PutAdminWhatsappSettingsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>
+
+    /**
+ * @summary Verify and save the store's WhatsApp credentials
+ */
+export const usePutAdminWhatsappSettings = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putAdminWhatsappSettings>>, TError,{data: BodyType<PutWhatsappCredentialsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof putAdminWhatsappSettings>>,
+        TError,
+        {data: BodyType<PutWhatsappCredentialsRequest>},
+        TContext
+      > => {
+      return useMutation(getPutAdminWhatsappSettingsMutationOptions(options));
+    }
+
+export const getDeleteAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * @summary Remove the store's WhatsApp credentials
+ */
+export const deleteAdminWhatsappSettings = async ( options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteAdminWhatsappSettingsMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, TError,void, TContext> => {
+
+const mutationKey = ['deleteAdminWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, void> = () => {
+
+
+          return  deleteAdminWhatsappSettings(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>>
+
+    export type DeleteAdminWhatsappSettingsMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+    /**
+ * @summary Remove the store's WhatsApp credentials
+ */
+export const useDeleteAdminWhatsappSettings = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminWhatsappSettings>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminWhatsappSettingsMutationOptions(options));
+    }
+
+export const getTestAdminWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp/test`
+}
+
+/**
+ * No request body. 400 `no_verified_phone` when the admin has no phone on their profile.
+ * @summary Send a test message to the caller's own verified phone
+ */
+export const testAdminWhatsappSettings = async ( options?: RequestInit): Promise<WhatsappCredentialsTestResult> => {
+
+  return customFetch<WhatsappCredentialsTestResult>(getTestAdminWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getTestAdminWhatsappSettingsMutationOptions = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, TError,void, TContext> => {
+
+const mutationKey = ['testAdminWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, void> = () => {
+
+
+          return  testAdminWhatsappSettings(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TestAdminWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof testAdminWhatsappSettings>>>
+
+    export type TestAdminWhatsappSettingsMutationError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>
+
+    /**
+ * @summary Send a test message to the caller's own verified phone
+ */
+export const useTestAdminWhatsappSettings = <TError = ErrorType<ErrorResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof testAdminWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof testAdminWhatsappSettings>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getTestAdminWhatsappSettingsMutationOptions(options));
     }
 
 export const getGetAdminSettingsUrl = () => {

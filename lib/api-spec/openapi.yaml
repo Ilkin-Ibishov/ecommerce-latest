@@ -2812,6 +2812,102 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /admin/settings/whatsapp:
+    get:
+      operationId: getAdminWhatsappSettings
+      tags: ["settings"]
+      summary: Masked state of the store's own WhatsApp (UltraMsg) credentials
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappCredentialsState"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      operationId: putAdminWhatsappSettings
+      tags: ["settings"]
+      summary: Verify and save the store's WhatsApp credentials
+      description: "The credentials are verified against UltraMsg first (422 when invalid). 503 when the server has no messaging encryption key."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PutWhatsappCredentialsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappCredentialsState"
+        "400":
+          description: Invalid input (`invalid_input`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: UltraMsg rejected the credentials (`whatsapp_credentials_invalid`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Messaging encryption key is not configured (`messaging_key_not_configured`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAdminWhatsappSettings
+      tags: ["settings"]
+      summary: Remove the store's WhatsApp credentials
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /admin/settings/whatsapp/test:
+    post:
+      operationId: testAdminWhatsappSettings
+      tags: ["settings"]
+      summary: Send a test message to the caller's own verified phone
+      description: "No request body. 400 `no_verified_phone` when the admin has no phone on their profile."
+      responses:
+        "200":
+          description: Send result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappCredentialsTestResult"
+        "400":
+          description: The admin has no verified phone (`no_verified_phone`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /admin/settings:
     get:
       operationId: getAdminSettings
@@ -4993,6 +5089,31 @@ components:
           type: number
       required:
         - agreed_price
+    WhatsappCredentialsState:
+      type: object
+      required: [configured, platform_fallback]
+      properties:
+        configured: { type: boolean }
+        platform_fallback: { type: boolean, description: "True when the server has a platform-wide UltraMsg fallback." }
+        instance_id: { type: string }
+        token_last4: { type: string }
+        sender_phone: { type: string, nullable: true }
+        status: { type: string }
+        last_checked_at: { type: string, nullable: true }
+        updated_at: { type: string }
+    PutWhatsappCredentialsRequest:
+      type: object
+      required: [instance_id, token]
+      properties:
+        instance_id: { type: string, pattern: "^[A-Za-z0-9_-]{3,64}$" }
+        token: { type: string, minLength: 8, maxLength: 128 }
+        sender_phone: { type: string, pattern: '^\+?\d{8,15}$' }
+    WhatsappCredentialsTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        error: { type: string }
     AdminRecord:
       type: object
       additionalProperties: true

@@ -2071,6 +2071,68 @@ export const UpdateUserRoleResponse = zod.object({
 
 
 /**
+ * @summary Masked state of the store's own WhatsApp (UltraMsg) credentials
+ */
+export const GetAdminWhatsappSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "platform_fallback": zod.boolean().describe('True when the server has a platform-wide UltraMsg fallback.'),
+  "instance_id": zod.string().optional(),
+  "token_last4": zod.string().optional(),
+  "sender_phone": zod.string().nullish(),
+  "status": zod.string().optional(),
+  "last_checked_at": zod.string().nullish(),
+  "updated_at": zod.string().optional()
+})
+
+
+/**
+ * The credentials are verified against UltraMsg first (422 when invalid). 503 when the server has no messaging encryption key.
+ * @summary Verify and save the store's WhatsApp credentials
+ */
+export const putAdminWhatsappSettingsBodyInstanceIdRegExp = new RegExp('^[A-Za-z0-9_-]{3,64}$');
+export const putAdminWhatsappSettingsBodyTokenMin = 8;
+export const putAdminWhatsappSettingsBodyTokenMax = 128;
+
+export const putAdminWhatsappSettingsBodySenderPhoneRegExp = new RegExp('^\\+?\\d{8,15}$');
+
+
+export const PutAdminWhatsappSettingsBody = zod.object({
+  "instance_id": zod.string().regex(putAdminWhatsappSettingsBodyInstanceIdRegExp),
+  "token": zod.string().min(putAdminWhatsappSettingsBodyTokenMin).max(putAdminWhatsappSettingsBodyTokenMax),
+  "sender_phone": zod.string().regex(putAdminWhatsappSettingsBodySenderPhoneRegExp).optional()
+})
+
+export const PutAdminWhatsappSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "platform_fallback": zod.boolean().describe('True when the server has a platform-wide UltraMsg fallback.'),
+  "instance_id": zod.string().optional(),
+  "token_last4": zod.string().optional(),
+  "sender_phone": zod.string().nullish(),
+  "status": zod.string().optional(),
+  "last_checked_at": zod.string().nullish(),
+  "updated_at": zod.string().optional()
+})
+
+
+/**
+ * @summary Remove the store's WhatsApp credentials
+ */
+export const DeleteAdminWhatsappSettingsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * No request body. 400 `no_verified_phone` when the admin has no phone on their profile.
+ * @summary Send a test message to the caller's own verified phone
+ */
+export const TestAdminWhatsappSettingsResponse = zod.object({
+  "ok": zod.boolean(),
+  "error": zod.string().optional()
+})
+
+
+/**
  * @summary Get store settings as a key/value map
  */
 export const GetAdminSettingsResponse = zod.record(zod.string(), zod.string()).describe('Setting key to string value')

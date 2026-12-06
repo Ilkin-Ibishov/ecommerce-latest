@@ -483,6 +483,35 @@ export interface UpdateReservationPriceRequest {
   agreed_price: number;
 }
 
+export interface WhatsappCredentialsState {
+  configured: boolean;
+  /** True when the server has a platform-wide UltraMsg fallback. */
+  platform_fallback: boolean;
+  instance_id?: string;
+  token_last4?: string;
+  sender_phone?: string | null;
+  status?: string;
+  last_checked_at?: string | null;
+  updated_at?: string;
+}
+
+export interface PutWhatsappCredentialsRequest {
+  /** @pattern ^[A-Za-z0-9_-]{3,64}$ */
+  instance_id: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  token: string;
+  /** @pattern ^\+?\d{8,15}$ */
+  sender_phone?: string;
+}
+
+export interface WhatsappCredentialsTestResult {
+  ok: boolean;
+  error?: string;
+}
+
 /**
  * A database row returned as-is (select *). Columns are not enumerated here.
  */
