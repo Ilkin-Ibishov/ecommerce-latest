@@ -1,6 +1,6 @@
 # CNT-013: Banner CTA URL is not validated; the suggested "/products" format leads to the homepage
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Banners
@@ -41,3 +41,10 @@ placeholder text in all three dictionaries.
 - A banner saved with `/products` links to `/{locale}/products` on the storefront.
 - The API rejects `//evil.example` and `javascript:alert(1)` with 400.
 - An `https://` CTA opens the external URL.
+
+## Resolution
+- **Commit:** `880170b`
+- **Changes:**
+  - Added `isSafeBannerUrl` validation in both `artifacts/api-server/src/routes/admin/banners.ts` (`POST`/`PATCH` returning 400 on invalid `cta_url` or `image_url`) and `artifacts/store/src/pages/admin/BannersPage.tsx` (blocking save with inline modal error and previewing locale-resolved path). Rejects `javascript:`, `data:`, `vbscript:`, protocol-relative `//...`, and non-http(s) schemes while allowing safe relative paths (`/...`) and `http(s)://` URLs.
+  - Added `formatStorefrontCtaUrl` in `artifacts/api-server/src/routes/banners.ts` (`GET /banners`) to strip leading `/` from non-locale-prefixed relative paths (e.g. `/products` → `products`) and reject unsafe URLs, ensuring `HeroCarousel` resolves `/${locale}/products` instead of misrouting to the homepage (without modifying `HeroCarousel.tsx` or `messages/*.ts`, which are outside Wave 2B CNT scope).
+- **Tests:** `artifacts/store/src/__tests__/cnt-wave2b-medium.test.ts` (CNT-013 scheme/protocol-relative rejection on API & UI and storefront `/products` normalization).

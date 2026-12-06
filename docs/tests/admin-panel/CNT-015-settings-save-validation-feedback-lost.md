@@ -1,6 +1,6 @@
 # CNT-015: Settings save drops validation feedback: silent no-op, discarded colours, hidden server errors
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Settings (`/admin/settings`)
@@ -45,3 +45,11 @@ validation.
 - With a phone error and the Delivery tab active, Save switches to Identity and shows the error.
 - Clearing a colour field and saving shows an error, not "Saved".
 - A server 400 shows which field failed.
+
+## Resolution
+- **Commit:** `880170b`
+- **Changes:**
+  - Updated `artifacts/store/src/pages/admin/settings/validate-settings.ts` to allow spaces in `contact.phone` (stripping spaces before regex/length checks and normalizing on save), validate all 6 palette hex values (rejecting empty or partial hexes), validate `delivery_fee_azn >= 0` and `free_delivery_threshold_azn > 0`, and export `getTabForErrorField`.
+  - Updated `artifacts/store/src/pages/admin/SettingsPage.tsx` so client validation errors switch to the owning tab, display a visible `role="alert"` error banner + inline field error, and never silently skip invalid/cleared colours or report "Saved". Also parsed server 400 `details` into field errors, tab selection, and top-level error message.
+  - Updated `artifacts/store/src/pages/admin/settings/DeliveryTab.tsx` (`min="0.01"` on threshold input and field error rendering) and `TypographyTab.tsx` (`fonts.*` error rendering).
+- **Tests:** `artifacts/store/src/__tests__/cnt-wave2b-medium.test.ts` (CNT-015 spaced phone acceptance, cross-tab switch on phone error, cleared color rejection, and server 400 `details` surfacing).
