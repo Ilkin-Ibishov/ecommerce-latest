@@ -4,21 +4,11 @@ import { CheckCircle2, Printer, PlusCircle } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { ReceiptBody, type ReceiptSaleData } from "@/components/admin/counter/ReceiptBody";
 
-interface ReceiptLine {
-  line_no: number; quantity: number; charged_unit_price: number; net_line_total: number;
-  product_variants: { sku: string | null; products: { product_translations: { lang_code: string; title: string }[] } | null } | null;
+interface ReceiptSale extends ReceiptSaleData {
+  id: string;
 }
-interface ReceiptSale {
-  id: string; sale_number: number; sold_at: string; payment_method: string; status: string;
-  bundle_discount: number; owner_discount: number; total_amount: number;
-  cashier?: { full_name: string | null } | null; lines: ReceiptLine[];
-}
-
-const lineTitle = (l: ReceiptLine, locale: string, fallback: string) => {
-  const translations = l.product_variants?.products?.product_translations ?? [];
-  return translations.find((x) => x.lang_code === locale)?.title ?? translations[0]?.title ?? l.product_variants?.sku ?? fallback;
-};
 
 export function ReceiptModal({
   saleId,
@@ -74,7 +64,6 @@ export function ReceiptModal({
   if (!saleId) return null;
 
   const isCurrentSale = sale && sale.id === saleId;
-  const discount = isCurrentSale ? Number(sale.bundle_discount) + Number(sale.owner_discount) : 0;
 
   return (
     <Dialog open={!!saleId} onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -124,53 +113,35 @@ export function ReceiptModal({
             </style>
 
             {/* Visual Receipt Paper View */}
-            <div
+            <ReceiptBody
               id="inpage-receipt"
               className="mx-auto max-w-[80mm] rounded-lg border border-border bg-muted/20 p-4 font-mono text-[12px] text-foreground print:bg-white print:text-black"
-            >
-              <p className="text-center text-sm font-bold">{shop.name || t("Admin.Counter.receiptDefaultTitle")}</p>
-              {shop.phone && <p className="text-center text-[11px] text-muted-foreground print:text-black">{shop.phone}</p>}
-              <p className="mt-2 font-semibold">{t("Admin.Counter.saleNumberPrefix")} #{sale.sale_number}{sale.status === "voided" && t("Admin.Counter.voidedReceiptSuffix")}</p>
-              <p className="text-[11px] text-muted-foreground print:text-black">{new Date(sale.sold_at).toLocaleString(locale)}</p>
-              {sale.cashier?.full_name && <p className="text-[11px]">{t("Admin.Counter.cashierLabel")} {sale.cashier.full_name.split(" ")[0]}</p>}
-              <hr className="my-2 border-dashed border-border print:border-black" />
-              {sale.lines.map((l) => (
-                <div key={l.line_no} className="mb-1.5">
-                  <p className="truncate font-sans font-medium">{lineTitle(l, locale, t("Admin.Counter.productFallback"))}</p>
-                  <p className="flex justify-between tabular-nums">
-                    <span>{l.quantity} × {Number(l.charged_unit_price).toFixed(2)}</span>
-                    <span className="font-semibold">{Number(l.net_line_total).toFixed(2)} AZN</span>
-                  </p>
-                </div>
-              ))}
-              <hr className="my-2 border-dashed border-border print:border-black" />
-              {discount > 0 && (
-                <p className="flex justify-between tabular-nums">
-                  <span>{t("Admin.Counter.discountLabel")}</span>
-                  <span>−{discount.toFixed(2)} AZN</span>
-                </p>
-              )}
-              <p className="flex justify-between text-sm font-bold tabular-nums">
-                <span>{t("Admin.Counter.totalUpper")}</span>
-                <span>{Number(sale.total_amount).toFixed(2)} AZN</span>
-              </p>
-              <p className="mt-1">{t("Admin.Counter.paymentMethodReceiptLabel")} {sale.payment_method === "cash" ? t("Admin.Counter.paymentCash") : sale.payment_method === "card" ? t("Admin.Counter.paymentCard") : sale.payment_method === "other" ? t("Admin.Counter.paymentOther") : sale.payment_method}</p>
-              {sale.payment_method === "cash" && tendered != null && (
-                <div className="mt-1 space-y-0.5 border-t border-dotted border-border pt-1 tabular-nums print:border-black">
-                  <p className="flex justify-between">
-                    <span>{t("Admin.Counter.tenderedLabel")}</span>
-                    <span>{tendered.toFixed(2)} AZN</span>
-                  </p>
-                  {change != null && (
-                    <p className="flex justify-between font-bold">
-                      <span>{t("Admin.Counter.changeLabel")}</span>
-                      <span>{change.toFixed(2)} AZN</span>
-                    </p>
-                  )}
-                </div>
-              )}
-              <p className="mt-3 text-center text-[11px] text-muted-foreground print:text-black">{t("Admin.Counter.thankYou")}</p>
-            </div>
+              sale={sale}
+              shop={shop}
+              locale={locale}
+              tendered={tendered}
+              change={change}
+              labels={{
+                defaultTitle: t("Admin.Counter.receiptDefaultTitle"),
+                salePrefix: t("Admin.Counter.saleNumberPrefix"),
+                voidedSuffix: t("Admin.Counter.voidedReceiptSuffix"),
+                cashierLabel: t("Admin.Counter.cashierLabel"),
+                productFallback: t("Admin.Counter.productFallback"),
+                discountLabel: t("Admin.Counter.discountLabel"),
+                totalLabel: t("Admin.Counter.totalUpper"),
+                paymentMethodLabel: t("Admin.Counter.paymentMethodReceiptLabel"),
+                paymentMethods: {
+                  cash: t("Admin.Counter.paymentCash"),
+                  card: t("Admin.Counter.paymentCard"),
+                  other: t("Admin.Counter.paymentOther"),
+                },
+                tenderedLabel: t("Admin.Counter.tenderedLabel"),
+                changeLabel: t("Admin.Counter.changeLabel"),
+                thankYou: t("Admin.Counter.thankYou"),
+                currencyCode: "AZN",
+                showLineCurrency: true,
+              }}
+            />
 
             {/* Action Buttons */}
             <div className="flex gap-2 pt-2">

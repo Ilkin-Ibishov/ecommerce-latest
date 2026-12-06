@@ -1,12 +1,37 @@
 import { useEffect, useId, useState, useRef } from "react";
 import { Plus, Pencil, Trash2, Upload, X, ImageIcon, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import imageCompression from "browser-image-compression";
+
+/**
+ * Validates banner URLs (`cta_url` / `image_url`): allows empty strings, safe
+ * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects
+ * protocol-relative (`//...`) and dangerous schemes (`javascript:`, `data:`, `vbscript:`).
+ */
+export function isSafeBannerUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  if (/[\r\n\0]/.test(trimmed)) return false;
+
+  const compact = trimmed.replace(/[\u0000-\u0020]+/g, "").toLowerCase();
+  if (compact.startsWith("//") || compact.startsWith("/\\")) return false;
+
+  if (trimmed.startsWith("/")) return true;
+
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+
+  try {
+    const parsed = new URL(trimmed);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 interface Banner {
   id: string;
@@ -51,23 +76,33 @@ function BannerTextField({ label, value, onChange, placeholder, name }: BannerTe
 }
 
 export default function BannersPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<{ open: boolean; editing: Banner | null }>({ open: false, editing: null });
   const [form, setForm] = useState<Omit<Banner, "id">>(empty);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const { confirm, dialogProps } = useConfirm();
 
   const load = async () => {
-    const supabase = createClient();
-    const { data } = await (supabase as any).from("banners").select("*").order("sort_order");
-    setBanners(data ?? []);
-    setLoading(false);
+    try {
+      const supabase = createClient();
+      const { data, error: loadErr } = await (supabase as any).from("banners").select("*").order("sort_order");
+      if (loadErr) {
+        setPageError(loadErr.message || t("Admin.Common.error"));
+        return;
+      }
+      setBanners(data ?? []);
+    } catch (e: unknown) {
+      setPageError(e instanceof Error ? e.message : t("Admin.Common.error"));
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { load(); }, []);
@@ -106,18 +141,32 @@ export default function BannersPage() {
 
   const handleSave = async () => {
     if (!form.title.trim()) { setError(t("Admin.Banners.titleRequired")); return; }
+    if (!isSafeBannerUrl(form.cta_url)) {
+      setError(`${t("Admin.Banners.labelCtaUrl")}: /products, https://...`);
+      return;
+    }
+    if (!isSafeBannerUrl(form.image_url)) {
+      setError(`${t("Admin.Banners.labelImage")}: /..., https://...`);
+      return;
+    }
     setSaving(true); setError("");
+    const payload = {
+      ...form,
+      cta_url: form.cta_url.trim(),
+      image_url: form.image_url.trim(),
+    };
     try {
       if (modal.editing) {
         await adminJson<{ success: boolean }>(apiUrl(`/admin/banners/${modal.editing.id}`), {
-          method: "PATCH", body: JSON.stringify(form),
+          method: "PATCH", body: JSON.stringify(payload),
         });
       } else {
         await adminJson<{ id: string }>(apiUrl("/admin/banners"), {
-          method: "POST", body: JSON.stringify(form),
+          method: "POST", body: JSON.stringify(payload),
         });
       }
       closeModal();
+      setPageError("");
       await load();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t("Admin.Common.error"));
@@ -133,19 +182,29 @@ export default function BannersPage() {
       destructive: true,
       onConfirm: async () => {
         setDeleting(id);
+        setPageError("");
         try {
-          await adminFetch(apiUrl(`/admin/banners/${id}`), { method: "DELETE" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/banners/${id}`), { method: "DELETE" });
           await load();
-        } finally { setDeleting(null); }
+        } catch (e: unknown) {
+          setPageError(e instanceof Error ? e.message : t("Admin.Common.error"));
+        } finally {
+          setDeleting(null);
+        }
       },
     });
   };
 
   const toggleActive = async (b: Banner) => {
-    await adminJson<{ success: boolean }>(apiUrl(`/admin/banners/${b.id}`), {
-      method: "PATCH", body: JSON.stringify({ ...b, active: !b.active }),
-    });
-    await load();
+    setPageError("");
+    try {
+      await adminJson<{ success: boolean }>(apiUrl(`/admin/banners/${b.id}`), {
+        method: "PATCH", body: JSON.stringify({ ...b, active: !b.active }),
+      });
+      await load();
+    } catch (e: unknown) {
+      setPageError(e instanceof Error ? e.message : t("Admin.Common.error"));
+    }
   };
 
   return (
@@ -158,6 +217,13 @@ export default function BannersPage() {
         </button>
       </div>
       <p className="text-sm text-muted-foreground">{t("Admin.Banners.description")}</p>
+
+      {pageError && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between">
+          <span>{pageError}</span>
+          <button type="button" onClick={() => setPageError("")} className="text-xs underline ml-2">✕</button>
+        </div>
+      )}
 
       {loading ? (
         <div className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</div>
@@ -216,7 +282,7 @@ export default function BannersPage() {
               <button onClick={closeModal} className="p-2 rounded-lg hover:bg-accent transition"><X size={18} /></button>
             </div>
             <div className="p-6 space-y-4">
-              {error && <div className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
+              {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
 
               {/* Image */}
               <div>
@@ -249,7 +315,14 @@ export default function BannersPage() {
               <BannerTextField name="subtitle" label={t("Admin.Banners.labelSubtitle")} value={form.subtitle} onChange={(v) => setForm((f) => ({ ...f, subtitle: v }))} placeholder={t("Admin.Banners.placeholderSubtitle")} />
               <div className="grid grid-cols-2 gap-4">
                 <BannerTextField name="cta_text" label={t("Admin.Banners.labelCtaText")} value={form.cta_text} onChange={(v) => setForm((f) => ({ ...f, cta_text: v }))} placeholder={t("Admin.Banners.placeholderCtaText")} />
-                <BannerTextField name="cta_url" label={t("Admin.Banners.labelCtaUrl")} value={form.cta_url} onChange={(v) => setForm((f) => ({ ...f, cta_url: v }))} placeholder={t("Admin.Banners.placeholderCtaUrl")} />
+                <div>
+                  <BannerTextField name="cta_url" label={t("Admin.Banners.labelCtaUrl")} value={form.cta_url} onChange={(v) => setForm((f) => ({ ...f, cta_url: v }))} placeholder={t("Admin.Banners.placeholderCtaUrl")} />
+                  {form.cta_url.trim().startsWith("/") && isSafeBannerUrl(form.cta_url) && !/^\/(?:az|ru|en)(?:\/|$)/.test(form.cta_url.trim()) && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      → /{locale}{form.cta_url.trim() === "/" ? "" : form.cta_url.trim()}
+                    </p>
+                  )}
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-4 items-end">
                 <div>

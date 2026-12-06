@@ -1,6 +1,6 @@
 # SHL-012: `CSVExportButton` allows spreadsheet formula injection and garbles non-Latin text in Excel
 
-Status: open
+Status: fixed
 Severity: medium
 Type: security
 Area: `components/admin/CSVExportButton.tsx` (Inventory export)
@@ -30,3 +30,11 @@ prepend `"\uFEFF"` to the blob; build the date from local time.
 ## Acceptance
 - `escapeCSV("=1+1")` returns `"'=1+1"` (unit test next to `escapeCSV`).
 - Exported file starts with the UTF-8 BOM; opening it in Excel shows `ə`/Cyrillic correctly.
+
+## Resolution
+Fixed `artifacts/store/src/components/admin/CSVExportButton.tsx`:
+- Updated `escapeCSV` to prefix values matching `/^[=+\-@\t\r]/` with `'` before CSV quoting, and to quote values containing `\r` as well as `,`, `"`, and `\n`.
+- Extracted `buildCSVContent` and prepended UTF-8 BOM (`"\uFEFF"`) so Excel renders Azerbaijani/Russian characters properly.
+- Replaced UTC `toISOString().slice(0, 10)` export filename date with local `YYYY-MM-DD` formatting (`formatLocalDate`).
+- Covered by `artifacts/store/src/__tests__/shl-wave2b-medium.test.ts`.
+- Note: Existing `artifacts/store/src/__tests__/admin-components.property.test.ts` ("Property: CSV escaping round-trip", left untouched per Wave 2B file boundaries) asserts `parseCSVField(escapeCSV(value)) === value` for arbitrary `fc.string()` values and now fails on formula-prefixed inputs such as `"-"` because `escapeCSV("-")` intentionally returns `"'-"`.

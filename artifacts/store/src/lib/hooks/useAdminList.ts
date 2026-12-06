@@ -107,7 +107,8 @@ export function buildAdminListHref(
   }
 
   if (next.page !== undefined) {
-    if (next.page > 1) params.set("page", String(next.page));
+    const normalizedPage = Number.isFinite(next.page) ? Math.floor(next.page) : 1;
+    if (normalizedPage > 1) params.set("page", String(normalizedPage));
     else params.delete("page");
   }
 

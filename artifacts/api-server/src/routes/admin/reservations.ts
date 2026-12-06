@@ -123,8 +123,18 @@ router.get(
   async (req: Request, res: Response): Promise<void> => {
     const admin = req.admin!;
     const rawDays = req.query.days ?? req.query.threshold_days;
-    const parsedDays = rawDays ? parseInt(String(rawDays), 10) : 7;
-    const days = Number.isFinite(parsedDays) && parsedDays > 0 ? parsedDays : 7;
+    let days = 7;
+    if (rawDays !== undefined && rawDays !== "") {
+      if (Array.isArray(rawDays) || typeof rawDays !== "string" || !/^[1-9]\d*$/.test(rawDays.trim())) {
+        res.status(400).json({ error: "days must be a positive integer" });
+        return;
+      }
+      days = Number.parseInt(rawDays.trim(), 10);
+      if (!Number.isSafeInteger(days) || days <= 0) {
+        res.status(400).json({ error: "days must be a positive integer" });
+        return;
+      }
+    }
     const thresholdDate = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
 
     const { data: reservations, error } = await admin

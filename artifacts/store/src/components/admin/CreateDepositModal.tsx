@@ -41,8 +41,11 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   const requestSeqRef = useRef(0);
+  const priceTouchedRef = useRef(false);
 
   const resetForm = () => {
+    requestSeqRef.current += 1;
+    priceTouchedRef.current = false;
     setSearchQuery("");
     setResults([]);
     setLookupError(null);
@@ -54,14 +57,13 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
     setPaidAmount("");
     setNotes("");
     setExpiresAt("");
+    setSaving(false);
     setError(null);
     setSearching(false);
   };
 
   useEffect(() => {
-    if (!open) {
-      resetForm();
-    }
+    resetForm();
   }, [open]);
 
   useEffect(() => {
@@ -107,7 +109,9 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
 
   const handleSelectVariant = (item: LookupVariantItem) => {
     setSelectedVariant(item);
-    setAgreedPrice(String(item.price));
+    if (!priceTouchedRef.current) {
+      setAgreedPrice(String(item.price));
+    }
     setResults([]);
     setSearchQuery("");
     setLookupError(null);
@@ -207,7 +211,11 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setSelectedVariant(null)}
+                  onClick={() => {
+                    setSelectedVariant(null);
+                    priceTouchedRef.current = false;
+                    setAgreedPrice("");
+                  }}
                   className="px-2 py-1 rounded border border-border hover:bg-muted text-muted-foreground shrink-0"
                 >
                   Change
@@ -338,7 +346,10 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
                 step="0.01"
                 min="0"
                 value={agreedPrice}
-                onChange={(e) => setAgreedPrice(e.target.value)}
+                onChange={(e) => {
+                  priceTouchedRef.current = true;
+                  setAgreedPrice(e.target.value);
+                }}
                 className="w-full px-2.5 py-1.5 rounded border border-border bg-background"
                 required
               />

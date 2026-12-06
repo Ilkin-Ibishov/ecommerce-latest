@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useLocation } from "wouter";
+import { useCallback } from "react";
+import { useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
@@ -14,6 +14,110 @@ const ACTION_COLORS: Record<string, string> = {
   update_order_status: "text-yellow-400",
 };
 
+/**
+ * Curated list of known audit action codes emitted by the API.
+ * Used to populate the action filter dropdown without scanning `audit_log`.
+ */
+export const KNOWN_AUDIT_ACTIONS: readonly string[] = [
+  "adjust_stock",
+  "adjust_stock_movement",
+  "auth_denied",
+  "bulk_delete_products",
+  "bulk_flag_products",
+  "cancel_restock",
+  "create_banner",
+  "create_brand",
+  "create_bundle",
+  "create_coupon",
+  "create_goods_receipt",
+  "create_page",
+  "create_product",
+  "create_reservation",
+  "create_supplier",
+  "create_variant",
+  "deactivate_bundle",
+  "delete_banner",
+  "delete_brand",
+  "delete_comment",
+  "delete_coupon",
+  "delete_goods_receipt",
+  "delete_page",
+  "delete_product",
+  "delete_stocktake",
+  "delete_supplier",
+  "duplicate_product",
+  "fulfil_reservation",
+  "moderate_comment",
+  "payment_recorded",
+  "post_goods_receipt",
+  "post_pending_counter_sale",
+  "post_stocktake",
+  "record_reservation_payment",
+  "release_reservation",
+  "reorder_brands",
+  "reverse_goods_receipt",
+  "send_notification",
+  "update_banner",
+  "update_brand",
+  "update_bundle",
+  "update_coupon",
+  "update_goods_receipt",
+  "update_notification_preferences",
+  "update_order_notes",
+  "update_order_status",
+  "update_page",
+  "update_product",
+  "update_product_price",
+  "update_reservation_price",
+  "update_settings",
+  "update_supplier",
+  "update_variant",
+  "upsert_page_translation",
+  "void_counter_sale",
+];
+
+/** Convert a YYYY-MM-DD date input to the local start-of-day (00:00:00.000) ISO timestamp. */
+export function toLocalStartOfDayIso(dateStr: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0).toISOString();
+}
+
+/** Convert a YYYY-MM-DD date input to the local end-of-day (23:59:59.999) ISO timestamp. */
+export function toLocalEndOfDayIso(dateStr: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59, 59, 999).toISOString();
+}
+
+export function parseAuditFilters(rawSearch: string): {
+  action: string;
+  from: string;
+  to: string;
+} {
+  const params = new URLSearchParams(rawSearch);
+  return {
+    action: params.get("action") ?? "",
+    from: params.get("from") ?? "",
+    to: params.get("to") ?? "",
+  };
+}
+
+export function buildAuditHref(opts: {
+  page?: number;
+  action?: string;
+  from?: string;
+  to?: string;
+}): string {
+  const params = new URLSearchParams();
+  if (opts.page && opts.page > 1) params.set("page", String(opts.page));
+  if (opts.action) params.set("action", opts.action);
+  if (opts.from) params.set("from", opts.from);
+  if (opts.to) params.set("to", opts.to);
+  const qs = params.toString();
+  return `/admin/audit${qs ? `?${qs}` : ""}`;
+}
+
 const PAGE_SIZE = 50;
 
 interface AuditLogRow {
@@ -25,37 +129,12 @@ interface AuditLogRow {
   users: { full_name: string | null } | null;
 }
 
-// Columns are built inside the component so they can access `t()`.
-// See `AuditListView` below.
-
-/**
- * Audit-log list view. Keyed by the active filter combination (outer component)
- * so a filter change remounts and refetches (the bound filters are not
- * `useAdminList` inputs, mirroring the OrdersPage status-tab pattern). The hook
- * owns URL-driven pagination; this page has no search, so no `<SearchInput>` is
- * rendered and the committed search stays empty. The action/date filters,
- * columns, and `?page=` URL behavior are preserved.
- */
-function AuditListView({
-  actionFilter,
-  dateFrom,
-  dateTo,
-  actionTypes,
-  onActionFilterChange,
-  onDateFromChange,
-  onDateToChange,
-}: {
-  actionFilter: string;
-  dateFrom: string;
-  dateTo: string;
-  actionTypes: string[];
-  onActionFilterChange: (value: string) => void;
-  onDateFromChange: (value: string) => void;
-  onDateToChange: (value: string) => void;
-}) {
+export default function AdminAuditPage() {
   const { t } = useI18n();
+  const rawSearch = useSearch();
+  const [, setLocation] = useLocation();
+  const { action: actionFilter, from: dateFrom, to: dateTo } = parseAuditFilters(rawSearch);
 
-  // Columns built here so they have access to `t()`.
   const columns: Column<AuditLogRow>[] = [
     {
       key: "time",
@@ -94,8 +173,6 @@ function AuditListView({
     },
   ];
 
-  // Fetcher runs the page's existing Supabase query unchanged: same
-  // select/count, order, optional eq/gte/lte filters, and range window.
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const supabase = createClient();
@@ -107,23 +184,40 @@ function AuditListView({
         query = query.eq("action", actionFilter);
       }
       if (dateFrom) {
-        query = query.gte("created_at", dateFrom);
+        const startIso = toLocalStartOfDayIso(dateFrom);
+        if (startIso) query = query.gte("created_at", startIso);
       }
       if (dateTo) {
-        query = query.lte("created_at", dateTo + "T23:59:59");
+        const endIso = toLocalEndOfDayIso(dateTo);
+        if (endIso) query = query.lte("created_at", endIso);
       }
 
-      const { data, count } = await query.range(args.offset, args.offset + args.limit - 1);
+      const { data, count, error } = await query.range(args.offset, args.offset + args.limit - 1);
+      if (error) {
+        throw new Error(error.message || "Failed to load audit log");
+      }
       return { rows: (data ?? []) as unknown as AuditLogRow[], count: count ?? 0 };
     },
     [actionFilter, dateFrom, dateTo],
   );
 
-  const { rows: logs, count, loading, page, totalPages } = useAdminList<AuditLogRow>({
+  const { rows: logs, count, loading, error, page, totalPages, refetch } = useAdminList<AuditLogRow>({
     fetcher,
     basePath: "/admin/audit",
     pageSize: PAGE_SIZE,
+    deps: [actionFilter, dateFrom, dateTo],
   });
+
+  const updateFilters = (next: { action?: string; from?: string; to?: string }) => {
+    setLocation(
+      buildAuditHref({
+        page: 1,
+        action: next.action ?? actionFilter,
+        from: next.from ?? dateFrom,
+        to: next.to ?? dateTo,
+      }),
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -135,12 +229,13 @@ function AuditListView({
       {/* Filter toolbar */}
       <div className="flex flex-wrap items-center gap-3">
         <select
+          aria-label={t("Admin.Audit.columnAction")}
           value={actionFilter}
-          onChange={(e) => onActionFilterChange(e.target.value)}
+          onChange={(e) => updateFilters({ action: e.target.value })}
           className="px-3 py-1.5 rounded-lg border border-border bg-card text-sm"
         >
           <option value="">{t("Admin.Audit.filterAllActions")}</option>
-          {actionTypes.map((action) => (
+          {KNOWN_AUDIT_ACTIONS.map((action) => (
             <option key={action} value={action}>{action}</option>
           ))}
         </select>
@@ -148,9 +243,10 @@ function AuditListView({
         <div className="flex items-center gap-2">
           <label className="text-xs text-muted-foreground">{t("Admin.Audit.filterFrom")}</label>
           <input
+            aria-label={t("Admin.Audit.filterFrom")}
             type="date"
             value={dateFrom}
-            onChange={(e) => onDateFromChange(e.target.value)}
+            onChange={(e) => updateFilters({ from: e.target.value })}
             className="px-3 py-1.5 rounded-lg border border-border bg-card text-sm"
           />
         </div>
@@ -158,73 +254,42 @@ function AuditListView({
         <div className="flex items-center gap-2">
           <label className="text-xs text-muted-foreground">{t("Admin.Audit.filterTo")}</label>
           <input
+            aria-label={t("Admin.Audit.filterTo")}
             type="date"
             value={dateTo}
-            onChange={(e) => onDateToChange(e.target.value)}
+            onChange={(e) => updateFilters({ to: e.target.value })}
             className="px-3 py-1.5 rounded-lg border border-border bg-card text-sm"
           />
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between">
+          <span>{error.message || t("Admin.Common.error")}</span>
+          <button type="button" onClick={refetch} className="text-xs underline ml-2">
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
+      )}
 
       <DataTable<AuditLogRow>
         columns={columns}
         rows={logs}
         loading={loading}
         getRowKey={(log) => String(log.id)}
-        empty={<TableEmptyState colSpan={4} message={t("Admin.Audit.emptyState")} />}
+        empty={
+          <TableEmptyState
+            colSpan={4}
+            message={error ? (error.message || t("Admin.Common.error")) : t("Admin.Audit.emptyState")}
+          />
+        }
       />
 
-      <Pagination page={page} totalPages={totalPages} buildHref={(p) => `/admin/audit?page=${p}`} />
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => buildAuditHref({ page: p, action: actionFilter, from: dateFrom, to: dateTo })}
+      />
     </div>
-  );
-}
-
-export default function AdminAuditPage() {
-  const [, setLocation] = useLocation();
-
-  // Filter state lives in the outer component so it survives the inner view's
-  // remount (which is keyed by the filter combination to force a refetch).
-  const [actionFilter, setActionFilter] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-
-  // Distinct action types for the dropdown, fetched once on mount.
-  const [actionTypes, setActionTypes] = useState<string[]>([]);
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.from("audit_log")
-      .select("action")
-      .then(({ data }) => {
-        const distinct = [...new Set((data ?? []).map((r) => r.action))].sort() as string[];
-        setActionTypes(distinct);
-      });
-  }, []);
-
-  // Filter changes reset to page 1 (preserving the prior URL behavior) and, via
-  // the key change below, remount the list view so it refetches.
-  const handleActionFilterChange = (value: string) => {
-    setActionFilter(value);
-    setLocation("/admin/audit?page=1");
-  };
-  const handleDateFromChange = (value: string) => {
-    setDateFrom(value);
-    setLocation("/admin/audit?page=1");
-  };
-  const handleDateToChange = (value: string) => {
-    setDateTo(value);
-    setLocation("/admin/audit?page=1");
-  };
-
-  return (
-    <AuditListView
-      key={`${actionFilter}|${dateFrom}|${dateTo}`}
-      actionFilter={actionFilter}
-      dateFrom={dateFrom}
-      dateTo={dateTo}
-      actionTypes={actionTypes}
-      onActionFilterChange={handleActionFilterChange}
-      onDateFromChange={handleDateFromChange}
-      onDateToChange={handleDateToChange}
-    />
   );
 }

@@ -1,6 +1,6 @@
 # CNT-007: Banner, comment and store-setting writes report success when the database write failed
 
-Status: open
+Status: fixed
 Severity: medium
 Type: defect
 Area: Banners, Comments, Pages, Users, store_settings API
@@ -46,3 +46,13 @@ throws on non-OK) or check `res.ok` in the listed handlers, and show the error. 
 ## Acceptance
 - A forced DB error on each listed route yields a non-2xx response and no audit row.
 - Each listed UI action shows an error and leaves the list unchanged when the API fails.
+
+## Resolution
+- **Commit:** `880170b`
+- **Changes:**
+  - Verified `artifacts/api-server/src/routes/admin/banners.ts`, `comments.ts`, and `settings.ts` already guard Supabase writes with `sendDbError` and `.select("id")` 404 checks before calling `writeAudit` (from API-013).
+  - Updated `artifacts/store/src/pages/admin/BannersPage.tsx` to use `adminJson` on delete, wrap `handleDelete` and `toggleActive` in `try/catch`, surface `load` errors, and display a visible `role="alert"` error banner without mutating/reloading on failure.
+  - Updated `artifacts/store/src/pages/admin/CommentsPage.tsx` to replace unguarded `adminFetch` calls with `adminJson` in `approve`, `remove`, and `handleBulkApprove`, update state only for succeeded IDs, handle load errors, and display a visible `role="alert"` error banner.
+  - Updated `artifacts/store/src/pages/admin/SettingsPage.tsx` to verify `res.ok` on initial load and clear prior success banners on failed saves while displaying `role="alert"` error feedback.
+  - Note: `PagesPage.tsx` and `UsersPage.tsx` were outside Wave 2B CNT file boundaries and left untouched.
+- **Tests:** `artifacts/store/src/__tests__/cnt-wave2b-medium.test.ts` (CNT-007 API 404/500/no-audit + CommentsPage/BannersPage failed-write UI tests).

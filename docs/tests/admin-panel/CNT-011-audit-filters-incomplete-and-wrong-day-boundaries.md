@@ -1,6 +1,6 @@
 # CNT-011: Audit log filters: action list built from the whole table, UTC day boundaries, errors swallowed
 
-Status: open
+Status: fixed
 Severity: medium
 Type: bug
 Area: Audit log (`/admin/audit`)
@@ -46,3 +46,12 @@ upper bound. Throw on `error` in the fetcher. Keep `action/from/to` in the query
 - The action dropdown loads without fetching every audit row.
 - An event at 01:00 local time on day D appears for the filter From=D, To=D.
 - A failed audit query shows an error, not the empty state.
+
+## Resolution
+- **Commit:** `880170b`
+- **Changes:**
+  - Replaced the unbounded `supabase.from("audit_log").select("action")` scan in `artifacts/store/src/pages/admin/AuditPage.tsx` with the static curated `KNOWN_AUDIT_ACTIONS` list.
+  - Added `toLocalStartOfDayIso` (`00:00:00.000` local) and `toLocalEndOfDayIso` (`23:59:59.999` local) and used them for `gte`/`lte` bounds on `created_at`.
+  - Synced `action`, `from`, and `to` filters with URL query parameters via `parseAuditFilters` and `buildAuditHref` so pagination and reloads preserve filters.
+  - Threw on Supabase query `error` inside `fetcher` and rendered a visible `role="alert"` banner with Retry in `AdminAuditPage` instead of swallowing failures as an empty list.
+- **Tests:** `artifacts/store/src/__tests__/cnt-wave2b-medium.test.ts` (CNT-011 curated action list, single-query fetch, local day ISO boundaries, and error alert rendering).

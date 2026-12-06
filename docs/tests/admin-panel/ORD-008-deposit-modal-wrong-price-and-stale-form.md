@@ -1,6 +1,6 @@
 # ORD-008: Deposit modal keeps the first variant's price after another item is picked and keeps the previous customer's data
 
-Status: open
+Status: fixed
 Severity: medium
 Type: business
 Area: Reservations / CreateDepositModal
@@ -26,3 +26,7 @@ Set `agreedPrice` from the chosen variant whenever the variant changes unless th
 ## Acceptance
 - Choosing a different item updates the agreed price to that item's price.
 - Reopening the modal after a create shows empty customer fields.
+
+## Resolution
+- `artifacts/store/src/components/admin/CreateDepositModal.tsx`: Replaced `<select>` with `/admin/counter/lookup` search, tracked `priceTouchedRef` so switching variants updates `agreedPrice` cleanly (and resets `agreedPrice`/`priceTouchedRef` when clicking Change), and called `resetForm()` on both open/close and successful submission (also invalidating in-flight lookup requests).
+- Verified with unit tests in `artifacts/store/src/__tests__/ord-deposit-modal.test.ts` and `ord-wave2b-medium.test.ts`.

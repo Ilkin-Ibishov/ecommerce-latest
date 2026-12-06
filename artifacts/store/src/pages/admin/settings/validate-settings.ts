@@ -1,4 +1,4 @@
-import type { SiteSettings } from "@/lib/settings/context";
+import type { ColorPalette, SiteSettings } from "@/lib/settings/context";
 
 /**
  * Validation rules for the admin settings form.
@@ -8,6 +8,9 @@ import type { SiteSettings } from "@/lib/settings/context";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[0-9+]*$/;
+const HEX6_REGEX = /^[0-9a-fA-F]{6}$/;
+
+export type SettingsTab = "branding" | "identity" | "typography" | "delivery";
 
 export interface SettingsFieldLimits {
   storeNameMax: number;
@@ -31,8 +34,20 @@ export const FIELD_LIMITS: SettingsFieldLimits = {
 
 export type ValidationErrors = Record<string, string>;
 
-export function validateSettings(settings: SiteSettings): ValidationErrors {
+export function validateSettings(
+  settings: SiteSettings,
+  colorHexes?: Partial<Record<keyof ColorPalette, string>>,
+): ValidationErrors {
   const errors: ValidationErrors = {};
+
+  // ─── Color palette validation (6-digit hex required for every key) ───────
+  if (colorHexes) {
+    for (const [key, hex] of Object.entries(colorHexes)) {
+      if (typeof hex !== "string" || !HEX6_REGEX.test(hex)) {
+        errors[`colors.${key}`] = "Enter a valid 6-digit hex color";
+      }
+    }
+  }
 
   // ─── Store Name validation (max length) ─────────────────────────────────
   const storeName = settings.store_name ?? {};
@@ -46,11 +61,12 @@ export function validateSettings(settings: SiteSettings): ValidationErrors {
   // ─── Contact validation ─────────────────────────────────────────────────
   const contact = settings.contact ?? { phone: "", email: "", address: "", social_links: {} };
 
-  // Phone: digits and + only
-  if (contact.phone && !PHONE_REGEX.test(contact.phone)) {
+  // Phone: digits, + and spaces (spaces stripped for validation)
+  const normalizedPhone = (contact.phone ?? "").replace(/\s+/g, "");
+  if (normalizedPhone && !PHONE_REGEX.test(normalizedPhone)) {
     errors.phone = "Phone must contain only digits and +";
   }
-  if (contact.phone && contact.phone.length > FIELD_LIMITS.phoneMax) {
+  if (normalizedPhone && normalizedPhone.length > FIELD_LIMITS.phoneMax) {
     errors.phone = `Phone must be ${FIELD_LIMITS.phoneMax} characters or less`;
   }
 
@@ -97,7 +113,32 @@ export function validateSettings(settings: SiteSettings): ValidationErrors {
     }
   }
 
+  // ─── Delivery settings validation ───────────────────────────────────────
+  const fee = settings.delivery_fee_azn;
+  if (fee !== null && fee !== undefined) {
+    if (typeof fee !== "number" || !Number.isFinite(fee) || fee < 0 || !/^\d+(\.\d{1,2})?$/.test(String(fee))) {
+      errors.delivery_fee_azn = "Delivery fee must be 0 or greater with at most 2 decimals";
+    }
+  }
+
+  const threshold = settings.free_delivery_threshold_azn;
+  if (threshold !== null && threshold !== undefined) {
+    if (typeof threshold !== "number" || !Number.isFinite(threshold) || threshold <= 0 || !/^\d+(\.\d{1,2})?$/.test(String(threshold))) {
+      errors.free_delivery_threshold_azn = "Free delivery threshold must be greater than 0 with at most 2 decimals";
+    }
+  }
+
   return errors;
+}
+
+/**
+ * Maps a validation error key to the settings tab that renders that field.
+ */
+export function getTabForErrorField(field: string): SettingsTab {
+  if (field === "colors" || field.startsWith("colors.")) return "branding";
+  if (field === "fonts" || field.startsWith("fonts.")) return "typography";
+  if (field === "delivery_fee_azn" || field === "free_delivery_threshold_azn") return "delivery";
+  return "identity";
 }
 
 /**

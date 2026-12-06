@@ -3,6 +3,8 @@ import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useConfirm } from "@/lib/hooks/useConfirm";
 
 interface Coupon {
   id: string; code: string; description: string | null;
@@ -18,17 +20,21 @@ const EMPTY = { code: "", description: "", discount_type: "percentage" as "perce
 export default function AdminCouponsPage() {
   const { t } = useI18n();
   const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Coupon | null>(null);
   const [form, setForm] = useState<typeof EMPTY>(EMPTY);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, dialogProps } = useConfirm();
 
   useEffect(() => {
     adminFetch(apiUrl("/admin/coupons"))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((data) => setCoupons(data ?? []))
-      .catch(() => setError(t("Admin.Common.networkError")));
+      .catch(() => setError(t("Admin.Common.networkError")))
+      .finally(() => setLoading(false));
   }, [t]);
 
   const openNew = () => { setEditing(null); setForm(EMPTY); setError(null); setShowForm(true); };
@@ -61,7 +67,11 @@ export default function AdminCouponsPage() {
           return;
         }
         const data: { id?: string } = await res.json();
-        if (data.id) setCoupons((prev) => [{ id: data.id!, used_count: 0, ...form, expires_at: body.expires_at }, ...prev]);
+        if (!data.id) {
+          setError(t("Admin.Common.error"));
+          return;
+        }
+        setCoupons((prev) => [{ id: data.id!, used_count: 0, ...form, expires_at: body.expires_at }, ...prev]);
       }
       setShowForm(false);
     } catch {
@@ -71,8 +81,9 @@ export default function AdminCouponsPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const performDelete = async (id: string) => {
     setError(null);
+    setDeletingId(id);
     try {
       const res = await adminFetch(apiUrl(`/admin/coupons/${id}`), { method: "DELETE" });
       if (!res.ok) {
@@ -83,7 +94,20 @@ export default function AdminCouponsPage() {
       setCoupons((prev) => prev.filter((c) => c.id !== id));
     } catch {
       setError(t("Admin.Common.networkError"));
+    } finally {
+      setDeletingId(null);
     }
+  };
+
+  const handleDelete = (c: Coupon) => {
+    confirm({
+      title: t("Admin.Common.delete"),
+      message: `${t("Admin.Common.delete")} ${c.code}?`,
+      destructive: true,
+      onConfirm: () => {
+        void performDelete(c.id);
+      },
+    });
   };
 
   const toggleActive = async (c: Coupon) => {
@@ -172,7 +196,9 @@ export default function AdminCouponsPage() {
             </tr>
           </thead>
           <tbody>
-            {coupons.length === 0 ? (
+            {loading ? (
+              <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{t("Admin.Common.loading")}</td></tr>
+            ) : coupons.length === 0 ? (
               <tr><td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">{t("Admin.Coupons.emptyState")}</td></tr>
             ) : coupons.map((c) => (
               <tr key={c.id} className="border-b border-border/50 hover:bg-muted/20">
@@ -191,8 +217,8 @@ export default function AdminCouponsPage() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center justify-end gap-1">
-                    <button type="button" onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
-                    <button type="button" onClick={() => handleDelete(c.id)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"><Trash2 size={13} /></button>
+                    <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
+                    <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition disabled:opacity-50"><Trash2 size={13} /></button>
                   </div>
                 </td>
               </tr>
@@ -200,6 +226,7 @@ export default function AdminCouponsPage() {
           </tbody>
         </table>
       </div>
+      <ConfirmDialog {...dialogProps} confirmLabel={t("Admin.Common.delete")} cancelLabel={t("Admin.Common.cancel")} />
     </div>
   );
 }

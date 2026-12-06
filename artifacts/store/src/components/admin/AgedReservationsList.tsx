@@ -30,8 +30,15 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
 
   const fetchAged = () => {
     setLoading(true);
-    adminFetch(apiUrl(`/admin/reservations/aged?threshold_days=${daysThreshold}`))
-      .then((r) => r.ok ? r.json() : [])
+    setError(null);
+    adminFetch(apiUrl(`/admin/reservations/aged?days=${daysThreshold}`))
+      .then(async (r) => {
+        if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          throw new Error(j.error || `Failed to load aged reservations (${r.status})`);
+        }
+        return r.json();
+      })
       .then((data) => { setItems(data); setLoading(false); })
       .catch((err) => { setError(err.message); setLoading(false); });
   };

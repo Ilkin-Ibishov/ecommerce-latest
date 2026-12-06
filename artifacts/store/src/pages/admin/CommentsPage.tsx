@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle, XCircle, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
+import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { getTranslatedField } from "@/lib/utils";
@@ -11,6 +11,7 @@ export default function AdminCommentsPage() {
   const { t } = useI18n();
   const [comments, setComments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [selectedComments, setSelectedComments] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
@@ -19,42 +20,86 @@ export default function AdminCommentsPage() {
     supabase.from("comments")
       .select("*, users(full_name, phone), products(slug, product_translations(lang_code, title))")
       .order("created_at", { ascending: false })
-      .then(({ data }) => { setComments(data ?? []); setLoading(false); });
+      .then(
+        ({ data, error: loadErr }) => {
+          if (loadErr) {
+            setError(loadErr.message || t("Admin.Common.error"));
+          } else {
+            setComments(data ?? []);
+          }
+          setLoading(false);
+        },
+        (err: unknown) => {
+          setError(err instanceof Error ? err.message : t("Admin.Common.error"));
+          setLoading(false);
+        },
+      );
   }, []);
 
   const approve = async (id: string, approved: boolean) => {
-    await adminFetch(apiUrl(`/admin/comments/${id}`), { method: "PATCH", body: JSON.stringify({ approved }) });
-    setComments((prev) => prev.map((c) => c.id === id ? { ...c, approved } : c));
-    // Remove from selection if it was selected and just got approved
-    if (approved) {
+    setError("");
+    try {
+      await adminJson(apiUrl(`/admin/comments/${id}`), {
+        method: "PATCH",
+        body: JSON.stringify({ approved }),
+      });
+      setComments((prev) => prev.map((c) => c.id === id ? { ...c, approved } : c));
+      if (approved) {
+        setSelectedComments((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : t("Admin.Common.error"));
+    }
+  };
+
+  const remove = async (id: string) => {
+    setError("");
+    try {
+      await adminJson(apiUrl(`/admin/comments/${id}`), { method: "DELETE" });
+      setComments((prev) => prev.filter((c) => c.id !== id));
       setSelectedComments((prev) => {
         const next = new Set(prev);
         next.delete(id);
         return next;
       });
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : t("Admin.Common.error"));
     }
-  };
-
-  const remove = async (id: string) => {
-    await adminFetch(apiUrl(`/admin/comments/${id}`), { method: "DELETE" });
-    setComments((prev) => prev.filter((c) => c.id !== id));
-    setSelectedComments((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
   };
 
   const handleBulkApprove = async () => {
+    setError("");
     const ids = [...selectedComments];
+    const succeeded = new Set<string>();
+    let firstError = "";
     for (const id of ids) {
-      await adminFetch(apiUrl(`/admin/comments/${id}`), {
-        method: "PATCH",
-        body: JSON.stringify({ approved: true }),
+      try {
+        await adminJson(apiUrl(`/admin/comments/${id}`), {
+          method: "PATCH",
+          body: JSON.stringify({ approved: true }),
+        });
+        succeeded.add(id);
+      } catch (e: unknown) {
+        if (!firstError) {
+          firstError = e instanceof Error ? e.message : t("Admin.Common.error");
+        }
+      }
+    }
+    if (succeeded.size > 0) {
+      setComments((prev) => prev.map((c) => succeeded.has(c.id) ? { ...c, approved: true } : c));
+      setSelectedComments((prev) => {
+        const next = new Set(prev);
+        for (const id of succeeded) next.delete(id);
+        return next;
       });
     }
-    setComments((prev) => prev.map((c) => selectedComments.has(c.id) ? { ...c, approved: true } : c));
-    setSelectedComments(new Set());
+    if (firstError) {
+      setError(firstError);
+    }
   };
 
   const toggleSelect = (id: string) => {
@@ -85,6 +130,12 @@ export default function AdminCommentsPage() {
           </button>
         )}
       </div>
+      {error && (
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError("")} className="text-xs underline ml-2">✕</button>
+        </div>
+      )}
       <Section
         title={`${t("Admin.Comments.tabPending")} (${pending.length})`}
         comments={pending}

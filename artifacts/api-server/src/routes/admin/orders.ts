@@ -9,6 +9,31 @@ import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
+const CSV_FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+
+export function csvCell(value: unknown): string {
+  const raw = value === null || value === undefined ? "" : String(value);
+  const safe = CSV_FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export function buildOrdersCsv(orders: Array<Record<string, unknown>>): string {
+  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date"];
+  const rows = orders.map((o) => [
+    String(o.id ?? "").slice(0, 8).toUpperCase(),
+    o.status ?? "",
+    o.customer_name ?? "",
+    o.customer_phone ?? "",
+    o.delivery_address ?? "",
+    o.notes ?? "",
+    Number(o.total_azn).toFixed(2),
+    Number(o.discount_azn ?? 0).toFixed(2),
+    o.delivery_fee_azn == null ? "" : Number(o.delivery_fee_azn).toFixed(2),
+    new Date(String(o.created_at)).toLocaleString("az-AZ"),
+  ]);
+  return [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
+}
+
 // GET /admin/orders/export — CSV download (must be before /:id routes)
 router.get("/admin/orders/export", requireAdmin, async (req, res) => {
   const ctx = { admin: req.admin!, user: req.user! };
@@ -25,21 +50,8 @@ router.get("/admin/orders/export", requireAdmin, async (req, res) => {
     sendDbError(req, res, error);
     return;
   }
-  const orders: any[] = data ?? [];
-  const headers = ["Order ID", "Status", "Customer Name", "Phone", "Address", "Notes", "Total (AZN)", "Discount (AZN)", "Delivery (AZN)", "Date"];
-  const rows = orders.map((o: any) => [
-    o.id.slice(0, 8).toUpperCase(),
-    o.status,
-    `"${(o.customer_name ?? "").replace(/"/g, '""')}"`,
-    o.customer_phone ?? "",
-    `"${(o.delivery_address ?? "").replace(/"/g, '""')}"`,
-    `"${(o.notes ?? "").replace(/"/g, '""')}"`,
-    Number(o.total_azn).toFixed(2),
-    Number(o.discount_azn ?? 0).toFixed(2),
-    o.delivery_fee_azn == null ? "" : Number(o.delivery_fee_azn).toFixed(2),
-    new Date(o.created_at).toLocaleString("az-AZ"),
-  ]);
-  const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+  const orders: Array<Record<string, unknown>> = data ?? [];
+  const csv = buildOrdersCsv(orders);
   const filename = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);

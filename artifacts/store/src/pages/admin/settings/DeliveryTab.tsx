@@ -1,12 +1,14 @@
 import type { SiteSettings } from "@/lib/settings/context";
 import { useI18n } from "@/lib/i18n/context";
+import type { ValidationErrors } from "./validate-settings";
 
 interface DeliveryTabProps {
   settings: SiteSettings;
   onChange: (updates: Partial<SiteSettings>) => void;
+  errors?: ValidationErrors;
 }
 
-export default function DeliveryTab({ settings, onChange }: DeliveryTabProps) {
+export default function DeliveryTab({ settings, onChange, errors = {} }: DeliveryTabProps) {
   const { t } = useI18n();
 
   const handleFeeChange = (val: string) => {
@@ -52,7 +54,7 @@ export default function DeliveryTab({ settings, onChange }: DeliveryTabProps) {
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-1">
+        <div className="space-y-1" data-field="delivery_fee_azn">
           <label className="block text-sm font-medium">
             {t("Admin.Settings.deliveryFeeLabel")}
           </label>
@@ -63,23 +65,33 @@ export default function DeliveryTab({ settings, onChange }: DeliveryTabProps) {
             value={fee === null ? "" : fee}
             onChange={(e) => handleFeeChange(e.target.value)}
             placeholder={t("Admin.Settings.deliveryFeePlaceholder")}
-            className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
+              errors.delivery_fee_azn ? "border-destructive" : "border-border"
+            }`}
           />
+          {errors.delivery_fee_azn && (
+            <p className="text-destructive text-xs">{errors.delivery_fee_azn}</p>
+          )}
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1" data-field="free_delivery_threshold_azn">
           <label className="block text-sm font-medium">
             {t("Admin.Settings.freeDeliveryThresholdLabel")}
           </label>
           <input
             type="number"
             step="0.01"
-            min="0"
+            min="0.01"
             value={threshold === null ? "" : threshold}
             onChange={(e) => handleThresholdChange(e.target.value)}
             placeholder={t("Admin.Settings.thresholdPlaceholder")}
-            className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
+              errors.free_delivery_threshold_azn ? "border-destructive" : "border-border"
+            }`}
           />
+          {errors.free_delivery_threshold_azn && (
+            <p className="text-destructive text-xs">{errors.free_delivery_threshold_azn}</p>
+          )}
         </div>
       </div>
 
