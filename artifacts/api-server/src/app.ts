@@ -6,6 +6,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { isAllowedOrigin } from "./lib/origin";
+import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 
@@ -26,9 +27,13 @@ app.use(
         ? (origin, callback) => {
             if (isAllowedOrigin(origin, allowedOrigins, process.env.PLATFORM_DOMAIN)) {
               callback(null, true);
-            } else {
-              callback(new Error("Not allowed by CORS"));
+              return;
             }
+            // Custom domains: a verified store_domains hostname is an allowed origin.
+            isVerifiedStoreOrigin(origin as string).then(
+              (ok) => (ok ? callback(null, true) : callback(new Error("Not allowed by CORS"))),
+              () => callback(new Error("Not allowed by CORS")),
+            );
           }
         : true,
     credentials: true,
