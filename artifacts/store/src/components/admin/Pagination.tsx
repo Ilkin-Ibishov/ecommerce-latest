@@ -30,11 +30,11 @@ export function Pagination({ page, totalPages, buildHref, totalLabel }: Paginati
   const windowStart = totalPages <= 7 ? 1 : Math.max(1, Math.min(clampedPage - 3, totalPages - 6));
 
   return (
-    <nav className="flex items-center justify-center gap-1.5 flex-wrap" aria-label="Pagination">
+    <nav className="flex items-center justify-center gap-1.5 flex-wrap" aria-label={t("Admin.Common.paginationAria")}>
       {clampedPage > 1 && (
         <Link
           href={buildHref(prevPage)}
-          aria-label="Previous page"
+          aria-label={t("Admin.Common.prevPageAria")}
           className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-sm text-muted-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {t("Admin.Common.prev")}
@@ -47,7 +47,7 @@ export function Pagination({ page, totalPages, buildHref, totalLabel }: Paginati
           <Link
             key={p}
             href={buildHref(p)}
-            aria-label={`Page ${p}`}
+            aria-label={t("Admin.Common.pageNAria").replace("{page}", String(p))}
             aria-current={isCurrent ? "page" : undefined}
             className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
               isCurrent ? "bg-primary text-primary-foreground" : "border border-border hover:bg-muted text-muted-foreground"
@@ -60,7 +60,7 @@ export function Pagination({ page, totalPages, buildHref, totalLabel }: Paginati
       {clampedPage < totalPages && (
         <Link
           href={buildHref(nextPage)}
-          aria-label="Next page"
+          aria-label={t("Admin.Common.nextPageAria")}
           className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-sm text-muted-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           {t("Admin.Common.next")}

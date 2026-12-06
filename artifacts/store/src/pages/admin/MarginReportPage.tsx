@@ -5,6 +5,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
+import { getTranslatedField } from "@/lib/utils";
 import { MarginKpis, type MarginKpiData } from "@/components/admin/MarginKpis";
 import { MarginContributorsTable, type MarginContributor } from "@/components/admin/MarginContributorsTable";
 
@@ -136,7 +137,7 @@ export function buildMarginDateBounds(
 }
 
 export default function MarginReportPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const tRef = useRef(t);
   tRef.current = t;
   const { isAdmin, loading: roleLoading } = useAdminRole();
@@ -159,10 +160,10 @@ export default function MarginReportPage() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.from("categories").select("id, slug").then(({ data }) => {
-      setCategories((data ?? []).map((c) => ({ id: c.id, name: c.slug })));
+    supabase.from("categories").select("id, slug, category_translations(lang_code, title)").then(({ data }) => {
+      setCategories((data ?? []).map((c) => ({ id: c.id, name: getTranslatedField(c.category_translations, locale, "title", c.slug) })));
     });
-  }, []);
+  }, [locale]);
 
   const runFetch = useCallback(
     async (targetFrom: string, targetTo: string, targetCategoryId: string) => {
@@ -355,7 +356,7 @@ export default function MarginReportPage() {
                       const pos = cat.gross_margin >= 0;
                       return (
                         <tr key={cat.category_id ?? cat.category_name} className="hover:bg-muted/20 transition">
-                          <td className="px-3 py-2 font-sans font-medium text-foreground">{cat.category_name}</td>
+                          <td className="px-3 py-2 font-sans font-medium text-foreground">{cat.category_id === null ? t("Admin.Margins.uncategorized") : cat.category_name}</td>
                           <td className="px-3 py-2 text-right text-foreground">{cat.units_sold}</td>
                           <td className="px-3 py-2 text-right text-foreground">{Number(cat.revenue).toFixed(2)} ₼</td>
                           <td className="px-3 py-2 text-right text-muted-foreground">{Number(cat.cogs).toFixed(2)} ₼</td>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { AlertTriangle } from "lucide-react";
 import { getProxyUrl } from "@/lib/image-proxy";
+import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { useI18n } from "@/lib/i18n/context";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -50,7 +51,8 @@ const STATUS_COLORS: Record<string, string> = {
 
 // ─── Main Page ────────────────────────────────────────────────
 export default function DashboardPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const statusLabel = (s: string) => (ORDER_STATUS_KEYS[s] ? t(ORDER_STATUS_KEYS[s]) : s.replace(/_/g, " "));
   const tRef = useRef(t);
   tRef.current = t;
   const [loading, setLoading] = useState(true);
@@ -173,7 +175,7 @@ export default function DashboardPage() {
             </button>
           ))}
           <span className="text-xs text-muted-foreground ml-1 hidden sm:inline">
-            {dateRange.label}
+            {t(dateRange.labelKey)}
           </span>
         </div>
       </div>
@@ -317,7 +319,7 @@ export default function DashboardPage() {
       {/* ── Revenue Chart + Donut ── */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6">
         <div className="bg-card border border-border rounded-xl p-5">
-          <h2 className="font-semibold mb-4">{t("Admin.Dashboard.revenueChart")} — {dateRange.label}</h2>
+          <h2 className="font-semibold mb-4">{t("Admin.Dashboard.revenueChart")} — {t(dateRange.labelKey)}</h2>
           {loading ? <Skeleton className="h-52 w-full" /> : (
             <ResponsiveContainer width="100%" height={210}>
               <LineChart data={dailyRevenue} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
@@ -341,8 +343,8 @@ export default function DashboardPage() {
                 <Pie data={statusBreakdown} cx="50%" cy="45%" innerRadius={55} outerRadius={80} paddingAngle={2} dataKey="value">
                   {statusBreakdown.map((entry, i) => <Cell key={i} fill={entry.color} />)}
                 </Pie>
-                <Tooltip formatter={(value: any, name: any) => [value, String(name).replace(/_/g, " ")]} contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-                <Legend formatter={(value) => <span className="text-xs text-muted-foreground capitalize">{String(value).replace(/_/g, " ")}</span>} />
+                <Tooltip formatter={(value: any, name: any) => [value, statusLabel(String(name))]} contentStyle={{ background: "hsl(var(--popover))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
+                <Legend formatter={(value) => <span className="text-xs text-muted-foreground capitalize">{statusLabel(String(value))}</span>} />
               </PieChart>
             </ResponsiveContainer>
           )}
@@ -352,7 +354,7 @@ export default function DashboardPage() {
       {/* ── Revenue by Category ── */}
       {!loading && revenueByCategory.length > 0 && (
         <div className="bg-card border border-border rounded-xl p-5">
-          <h2 className="font-semibold mb-4">{t("Admin.Dashboard.revenueByCategory")} — {dateRange.label}</h2>
+          <h2 className="font-semibold mb-4">{t("Admin.Dashboard.revenueByCategory")} — {t(dateRange.labelKey)}</h2>
           <ResponsiveContainer width="100%" height={Math.max(160, revenueByCategory.length * 38)}>
             <BarChart
               data={revenueByCategory}
@@ -376,7 +378,7 @@ export default function DashboardPage() {
                 width={130}
               />
               <Tooltip
-                formatter={(v: any) => [`${Number(v).toFixed(2)} AZN`, "Revenue"]}
+                formatter={(v: any) => [`${Number(v).toFixed(2)} AZN`, t("Admin.Dashboard.revenue")]}
                 contentStyle={{
                   background: "hsl(var(--popover))",
                   border: "1px solid hsl(var(--border))",
@@ -403,7 +405,7 @@ export default function DashboardPage() {
       {/* ── Top Products ── */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-border">
-          <h2 className="font-semibold">{t("Admin.Dashboard.topProducts")} — {dateRange.label}</h2>
+          <h2 className="font-semibold">{t("Admin.Dashboard.topProducts")} — {t(dateRange.labelKey)}</h2>
           <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Dashboard.topProductsSub")}</p>
         </div>
         {loading ? (
@@ -499,11 +501,11 @@ export default function DashboardPage() {
                   </td>
                   <td className="px-6 py-3">
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[order.status] ?? "bg-muted text-muted-foreground"}`}>
-                      {String(order.status).replace(/_/g, " ")}
+                      {statusLabel(String(order.status))}
                     </span>
                   </td>
                   <td className="px-6 py-3 text-right font-medium">{Number(order.total_azn).toFixed(2)} AZN</td>
-                  <td className="px-6 py-3 text-right text-muted-foreground text-xs">{new Date(order.created_at).toLocaleDateString()}</td>
+                  <td className="px-6 py-3 text-right text-muted-foreground text-xs">{new Date(order.created_at).toLocaleDateString(locale)}</td>
                 </tr>
               ))}
             </tbody>

@@ -3,6 +3,7 @@ import { Loader2, RefreshCw } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ImageCandidateGrid } from "./ImageCandidateGrid";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface ImageBarcodeTabProps {
   productId: string;
@@ -37,6 +38,7 @@ export function ImageBarcodeTab({
   remainingSlots,
   onImagesSelected,
 }: ImageBarcodeTabProps) {
+  const { t } = useI18n();
   const [barcode, setBarcode] = useState("");
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState<string[]>([]);
@@ -115,13 +117,13 @@ export function ImageBarcodeTab({
               setBarcode(e.target.value);
               if (errorType === "invalid_format") setErrorType(null);
             }}
-            placeholder="Enter EAN/UPC barcode..."
+            placeholder={t("Admin.ProductImages.barcodePlaceholder")}
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
             disabled={loading}
           />
           {showFormatError && (
             <p className="text-destructive text-xs mt-1">
-              Please enter a valid EAN-8, EAN-13, UPC-A, or UPC-E barcode
+              {t("Admin.ProductImages.barcodeInvalid")}
             </p>
           )}
         </div>
@@ -133,7 +135,7 @@ export function ImageBarcodeTab({
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            "Lookup"
+            t("Admin.ProductImages.lookup")
           )}
         </button>
       </form>
@@ -141,26 +143,26 @@ export function ImageBarcodeTab({
       {/* Error states */}
       {errorType === "rate_limit" && (
         <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-          Barcode lookup limit reached. Please try again tomorrow
+          {t("Admin.ProductImages.rateLimit")}
         </div>
       )}
 
       {errorType === "no_results" && (
         <div className="rounded-md border border-border bg-muted p-3 text-sm text-muted-foreground">
-          No images found for this barcode
+          {t("Admin.ProductImages.barcodeNone")}
         </div>
       )}
 
       {errorType === "server_error" && (
         <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800 flex items-center justify-between">
-          <span>Barcode lookup is temporarily unavailable</span>
+          <span>{t("Admin.ProductImages.barcodeUnavailable")}</span>
           <button
             type="button"
             onClick={handleRetry}
             className="flex items-center gap-1 text-xs font-medium text-red-700 hover:text-red-900"
           >
             <RefreshCw className="w-3.5 h-3.5" />
-            Retry
+            {t("Admin.Common.retry")}
           </button>
         </div>
       )}
@@ -182,7 +184,7 @@ export function ImageBarcodeTab({
               onClick={handleAddSelected}
               className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
             >
-              Add selected ({selectedUrls.length})
+              {t("Admin.ProductImages.addSelected").replace("{count}", String(selectedUrls.length))}
             </button>
           )}
         </div>

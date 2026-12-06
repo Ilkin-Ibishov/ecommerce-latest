@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import type { SiteSettings, FontConfig } from "@/lib/settings/context";
 import type { ValidationErrors } from "./validate-settings";
 
@@ -57,6 +58,7 @@ function FontSelect({
   error?: string;
   fieldId?: string;
 }) {
+  const { t } = useI18n();
   return (
     <div className="space-y-2" data-field={fieldId}>
       <label className="block text-sm font-medium">{label}</label>
@@ -68,7 +70,7 @@ function FontSelect({
         }`}
         style={{ fontFamily: value ? `"${value}", sans-serif` : undefined }}
       >
-        <option value="">Select a font...</option>
+        <option value="">{t("Admin.Settings.selectFont")}</option>
         {GOOGLE_FONTS.map((font) => (
           <option key={font} value={font} style={{ fontFamily: `"${font}", sans-serif` }}>
             {font}
@@ -97,6 +99,7 @@ interface TypographyTabProps {
 }
 
 export default function TypographyTab({ settings, onChange, errors = {} }: TypographyTabProps) {
+  const { t } = useI18n();
   const linkRef = useRef<HTMLLinkElement | null>(null);
   const fonts: FontConfig = settings.fonts ?? { heading: "", body: "" };
 
@@ -127,22 +130,22 @@ export default function TypographyTab({ settings, onChange, errors = {} }: Typog
     <div className="space-y-6">
       <div className="bg-card border border-border rounded-xl p-5 space-y-6">
         <div>
-          <h3 className="font-semibold text-base border-b border-border pb-2">Typography</h3>
+          <h3 className="font-semibold text-base border-b border-border pb-2">{t("Admin.Settings.typography")}</h3>
           <p className="text-xs text-muted-foreground mt-2">
-            Select fonts for headings and body text. Fonts are loaded from Google Fonts.
+            {t("Admin.Settings.typographyHint")}
           </p>
         </div>
 
         <div className="grid gap-6 sm:grid-cols-2">
           <FontSelect
-            label="Heading Font"
+            label={t("Admin.Settings.headingFont")}
             value={fonts.heading}
             onChange={(v) => updateFont("heading", v)}
             error={errors["fonts.heading"]}
             fieldId="fonts.heading"
           />
           <FontSelect
-            label="Body Font"
+            label={t("Admin.Settings.bodyFont")}
             value={fonts.body}
             onChange={(v) => updateFont("body", v)}
             error={errors["fonts.body"]}
@@ -154,14 +157,14 @@ export default function TypographyTab({ settings, onChange, errors = {} }: Typog
         {(fonts.heading || fonts.body) && (
           <div className="border border-border rounded-lg p-4 bg-background space-y-3">
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              Preview
+              {t("Admin.Settings.preview")}
             </p>
             {fonts.heading && (
               <h3
                 className="text-xl font-bold"
                 style={{ fontFamily: `"${fonts.heading}", serif` }}
               >
-                Heading in {fonts.heading}
+                {t("Admin.Settings.headingPreview").replace("{font}", fonts.heading)}
               </h3>
             )}
             {fonts.body && (
@@ -169,8 +172,7 @@ export default function TypographyTab({ settings, onChange, errors = {} }: Typog
                 className="text-sm leading-relaxed"
                 style={{ fontFamily: `"${fonts.body}", sans-serif` }}
               >
-                Body text in {fonts.body}. This is how your storefront content will appear
-                to customers browsing your products and pages.
+                {t("Admin.Settings.bodyPreview").replace("{font}", fonts.body)}
               </p>
             )}
           </div>

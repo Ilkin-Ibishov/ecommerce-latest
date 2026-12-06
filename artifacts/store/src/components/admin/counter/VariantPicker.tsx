@@ -1,5 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { optionLabel, type LookupItem } from "./types";
+import { useI18n } from "@/lib/i18n/context";
 
 // Several matches: the shared colour barcode is the ordinary case (M3 spec §7). Option values
 // first, nothing pre-selected, nothing remembered; variants with nothing available are shown.
@@ -8,11 +9,12 @@ export function VariantPicker({ items, onPick, onClose }: {
   onPick: (item: LookupItem) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Hansı variant?</DialogTitle>
+          <DialogTitle>{t("Admin.Counter.pickerTitle")}</DialogTitle>
         </DialogHeader>
         <ul className="space-y-2">
           {items.map((item) => (
@@ -32,7 +34,7 @@ export function VariantPicker({ items, onPick, onClose }: {
                 <div className="text-right">
                   <p className="font-medium">{item.price.toFixed(2)} AZN</p>
                   <p className={`text-xs ${item.available === null || item.available > 0 ? "text-muted-foreground" : "text-destructive"}`}>
-                    {item.available === null ? "—" : `${item.available} mövcud`}
+                    {item.available === null ? "—" : t("Admin.Counter.pickerAvailable").replace("{count}", String(item.available))}
                   </p>
                 </div>
               </button>

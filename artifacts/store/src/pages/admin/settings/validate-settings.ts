@@ -37,6 +37,8 @@ export type ValidationErrors = Record<string, string>;
 
 export interface ValidateSettingsOptions {
   formatLowContrast?: (ratio: number) => string;
+  /** Translates a message key. Without it the error values are the keys themselves. */
+  t?: (key: string) => string;
 }
 
 export function validateSettings(
@@ -45,12 +47,18 @@ export function validateSettings(
   options?: ValidateSettingsOptions,
 ): ValidationErrors {
   const errors: ValidationErrors = {};
+  // Messages are locale keys ("Admin.Settings.v_*"); {name} placeholders are filled from params.
+  const msg = (key: string, params: Record<string, string | number> = {}): string =>
+    Object.entries(params).reduce(
+      (text, [name, value]) => text.replace(`{${name}}`, String(value)),
+      options?.t ? options.t(key) : key,
+    );
 
   // ─── Color palette validation (6-digit hex required for every key) ───────
   if (colorHexes) {
     for (const [key, hex] of Object.entries(colorHexes)) {
       if (typeof hex !== "string" || !HEX6_REGEX.test(hex)) {
-        errors[`colors.${key}`] = "Enter a valid 6-digit hex color";
+        errors[`colors.${key}`] = msg("Admin.Settings.invalidHexColor");
       }
     }
   }
@@ -64,7 +72,7 @@ export function validateSettings(
       if (ratio !== null && ratio < MIN_CONTRAST_SAVE) {
         errors["colors.text"] = options?.formatLowContrast
           ? options.formatLowContrast(ratio)
-          : `Text and background contrast must be at least ${MIN_CONTRAST_SAVE}:1 (currently ${ratio.toFixed(2)}:1)`;
+          : msg("Admin.Settings.lowTextContrast", { ratio: ratio.toFixed(2) });
       }
     }
   }
@@ -74,7 +82,7 @@ export function validateSettings(
   for (const locale of ["az", "ru", "en"] as const) {
     const val = storeName[locale] ?? "";
     if (val.length > FIELD_LIMITS.storeNameMax) {
-      errors[`store_name_${locale}`] = `Store name (${locale.toUpperCase()}) must be ${FIELD_LIMITS.storeNameMax} characters or less`;
+      errors[`store_name_${locale}`] = msg("Admin.Settings.v_storeName", { lang: locale.toUpperCase(), max: FIELD_LIMITS.storeNameMax });
     }
   }
 
@@ -84,23 +92,23 @@ export function validateSettings(
   // Phone: digits, + and spaces (spaces stripped for validation)
   const normalizedPhone = (contact.phone ?? "").replace(/\s+/g, "");
   if (normalizedPhone && !PHONE_REGEX.test(normalizedPhone)) {
-    errors.phone = "Phone must contain only digits and +";
+    errors.phone = msg("Admin.Settings.v_phoneChars");
   }
   if (normalizedPhone && normalizedPhone.length > FIELD_LIMITS.phoneMax) {
-    errors.phone = `Phone must be ${FIELD_LIMITS.phoneMax} characters or less`;
+    errors.phone = msg("Admin.Settings.v_phoneMax", { max: FIELD_LIMITS.phoneMax });
   }
 
   // Email: standard format
   if (contact.email && !EMAIL_REGEX.test(contact.email)) {
-    errors.email = "Please enter a valid email address";
+    errors.email = msg("Admin.Settings.v_emailInvalid");
   }
   if (contact.email && contact.email.length > FIELD_LIMITS.emailMax) {
-    errors.email = `Email must be ${FIELD_LIMITS.emailMax} characters or less`;
+    errors.email = msg("Admin.Settings.v_emailMax", { max: FIELD_LIMITS.emailMax });
   }
 
   // Address: max length
   if (contact.address && contact.address.length > FIELD_LIMITS.addressMax) {
-    errors.address = `Address must be ${FIELD_LIMITS.addressMax} characters or less`;
+    errors.address = msg("Admin.Settings.v_addressMax", { max: FIELD_LIMITS.addressMax });
   }
 
   // Social links: must start with https:// if not empty
@@ -108,10 +116,10 @@ export function validateSettings(
   for (const platform of ["instagram", "facebook", "telegram"] as const) {
     const url = socialLinks[platform] ?? "";
     if (url && !url.startsWith("https://")) {
-      errors[`social_${platform}`] = `${platform.charAt(0).toUpperCase() + platform.slice(1)} URL must start with https://`;
+      errors[`social_${platform}`] = msg("Admin.Settings.v_socialHttps", { platform: platform.charAt(0).toUpperCase() + platform.slice(1) });
     }
     if (url.length > FIELD_LIMITS.socialLinkMax) {
-      errors[`social_${platform}`] = `${platform.charAt(0).toUpperCase() + platform.slice(1)} URL must be ${FIELD_LIMITS.socialLinkMax} characters or less`;
+      errors[`social_${platform}`] = msg("Admin.Settings.v_socialMax", { platform: platform.charAt(0).toUpperCase() + platform.slice(1), max: FIELD_LIMITS.socialLinkMax });
     }
   }
 
@@ -120,7 +128,7 @@ export function validateSettings(
   for (const locale of ["az", "ru", "en"] as const) {
     const val = workingHours[locale] ?? "";
     if (val.length > FIELD_LIMITS.workingHoursMax) {
-      errors[`working_hours_${locale}`] = `Working hours (${locale.toUpperCase()}) must be ${FIELD_LIMITS.workingHoursMax} characters or less`;
+      errors[`working_hours_${locale}`] = msg("Admin.Settings.v_hoursMax", { lang: locale.toUpperCase(), max: FIELD_LIMITS.workingHoursMax });
     }
   }
 
@@ -129,7 +137,7 @@ export function validateSettings(
   for (const locale of ["az", "ru", "en"] as const) {
     const val = footerText[locale] ?? "";
     if (val.length > FIELD_LIMITS.footerTextMax) {
-      errors[`footer_text_${locale}`] = `Footer text (${locale.toUpperCase()}) must be ${FIELD_LIMITS.footerTextMax} characters or less`;
+      errors[`footer_text_${locale}`] = msg("Admin.Settings.v_footerMax", { lang: locale.toUpperCase(), max: FIELD_LIMITS.footerTextMax });
     }
   }
 
@@ -137,14 +145,14 @@ export function validateSettings(
   const fee = settings.delivery_fee_azn;
   if (fee !== null && fee !== undefined) {
     if (typeof fee !== "number" || !Number.isFinite(fee) || fee < 0 || !/^\d+(\.\d{1,2})?$/.test(String(fee))) {
-      errors.delivery_fee_azn = "Delivery fee must be 0 or greater with at most 2 decimals";
+      errors.delivery_fee_azn = msg("Admin.Settings.v_feeInvalid");
     }
   }
 
   const threshold = settings.free_delivery_threshold_azn;
   if (threshold !== null && threshold !== undefined) {
     if (typeof threshold !== "number" || !Number.isFinite(threshold) || threshold <= 0 || !/^\d+(\.\d{1,2})?$/.test(String(threshold))) {
-      errors.free_delivery_threshold_azn = "Free delivery threshold must be greater than 0 with at most 2 decimals";
+      errors.free_delivery_threshold_azn = msg("Admin.Settings.v_thresholdInvalid");
     }
   }
 

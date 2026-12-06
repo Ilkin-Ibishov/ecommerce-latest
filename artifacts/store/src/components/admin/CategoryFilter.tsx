@@ -9,7 +9,7 @@ interface CategoryFilterProps {
 }
 
 export function CategoryFilter({ value, onFilter }: CategoryFilterProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [categories, setCategories] = useState<{ id: string; title: string }[]>([]);
 
   useEffect(() => {
@@ -23,12 +23,12 @@ export function CategoryFilter({ value, onFilter }: CategoryFilterProps) {
           (data ?? [])
             .map((c) => ({
               id: c.id,
-              title: getTranslatedField(c.category_translations, "az", "title", c.id),
+              title: getTranslatedField(c.category_translations, locale, "title", c.id),
             }))
             .sort((a, b) => a.title.localeCompare(b.title)),
         );
       });
-  }, []);
+  }, [locale]);
 
   return (
     <select

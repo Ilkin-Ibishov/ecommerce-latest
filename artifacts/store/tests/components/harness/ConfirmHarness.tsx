@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { I18nProvider } from "@/lib/i18n/context";
 
 /**
  * Playwright Component Testing serializes function props across the Node↔browser
@@ -25,7 +26,9 @@ export function ConfirmHarness({
   const { confirm, dialogProps } = useConfirm();
   const [runCount, setRunCount] = useState(0);
 
+  // ConfirmDialog's default Confirm/Cancel labels come from the dictionary; the admin UI defaults to English.
   return (
+    <I18nProvider locale="en">
     <div>
       <button
         type="button"
@@ -44,5 +47,6 @@ export function ConfirmHarness({
       <span data-testid="run-count">{runCount}</span>
       <ConfirmDialog {...dialogProps} />
     </div>
+    </I18nProvider>
   );
 }

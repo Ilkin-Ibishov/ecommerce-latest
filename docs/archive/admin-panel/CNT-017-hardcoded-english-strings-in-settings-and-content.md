@@ -1,6 +1,6 @@
 # CNT-017: Settings, page editor and shared admin controls show hardcoded English (and AZ-only titles)
 
-Status: open
+Status: fixed
 Severity: medium
 Type: i18n
 Area: Settings, Pages, Page editor, Comments, shared admin components
@@ -45,3 +45,8 @@ sentences. Resolve content titles with the admin's `locale` from `useI18n()`.
 ## Acceptance
 - With the admin locale set to `az`, the Settings Identity tab, the validation messages and the editor prompts are in Azerbaijani.
 - The `i18n-consistency` test passes with the new keys.
+
+## Resolution
+Settings tabs, validation messages (`validateSettings` returns keys, optional `t`), colour labels, typography, page editor toolbar prompts, PagesPage, CommentsPage, ConfirmDialog defaults, LocaleSwitcher and Pagination aria-labels use `Admin.*` keys.
+
+Commit `7dd400e`. Test: `i18n-round-e-admin-strings.test.ts` (offline Vitest).

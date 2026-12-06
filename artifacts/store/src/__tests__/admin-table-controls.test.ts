@@ -122,10 +122,10 @@ describe("SHL-001 & SHL-004: DataTable, Pagination, SortableHeader, and SearchIn
     );
 
     expect(screen.getByText(/70 total/)).toBeTruthy();
-    expect((screen.getByLabelText("Previous page") as HTMLAnchorElement).getAttribute("href")).toBe(
+    expect((screen.getByLabelText("Admin.Common.prevPageAria") as HTMLAnchorElement).getAttribute("href")).toBe(
       "/admin/orders?page=2",
     );
-    expect(screen.queryByLabelText("Next page")).toBeNull();
+    expect(screen.queryByLabelText("Admin.Common.nextPageAria")).toBeNull();
 
     rerender(
       h(
@@ -139,8 +139,8 @@ describe("SHL-001 & SHL-004: DataTable, Pagination, SortableHeader, and SearchIn
       ),
     );
 
-    expect(screen.queryByLabelText("Previous page")).toBeNull();
-    expect((screen.getByLabelText("Next page") as HTMLAnchorElement).getAttribute("href")).toBe(
+    expect(screen.queryByLabelText("Admin.Common.prevPageAria")).toBeNull();
+    expect((screen.getByLabelText("Admin.Common.nextPageAria") as HTMLAnchorElement).getAttribute("href")).toBe(
       "/admin/orders?page=2",
     );
   });

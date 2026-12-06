@@ -1,4 +1,12 @@
 import { AlertTriangle, Check, Layers, User } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
+
+const LOCATION_KEYS: Record<string, string> = {
+  shelf_a: "Admin.Stocktakes.loc_shelf_a",
+  shelf_b: "Admin.Stocktakes.loc_shelf_b",
+  store_room: "Admin.Stocktakes.loc_store_room",
+  front: "Admin.Stocktakes.loc_front",
+};
 
 interface StocktakeResolutionCardProps {
   item: any;
@@ -6,6 +14,7 @@ interface StocktakeResolutionCardProps {
 }
 
 export function StocktakeResolutionCard({ item, onResolve }: StocktakeResolutionCardProps) {
+  const { t } = useI18n();
   const isSuspicious = item.resolution_status === "unresolved_conflict";
 
   return (
@@ -22,11 +31,11 @@ export function StocktakeResolutionCard({ item, onResolve }: StocktakeResolution
             <span className="text-xs font-mono text-muted-foreground">{item.sku}</span>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {item.scan_count} counters scanned this variant:{" "}
+            {t("Admin.Stocktakes.scannedBy").replace("{count}", String(item.scan_count))}{" "}
             {item.contributing_lines.map((l: any, i: number) => (
               <span key={l.id} className="font-medium">
                 {i > 0 ? " + " : ""}
-                {l.counter_name || "Staff"} ({l.counted_quantity} at {l.location_note || "unspecified"})
+                {l.counter_name || t("Admin.Stocktakes.staff")} ({t("Admin.Stocktakes.countedAt").replace("{qty}", String(l.counted_quantity)).replace("{loc}", l.location_note ? (LOCATION_KEYS[l.location_note] ? t(LOCATION_KEYS[l.location_note]) : l.location_note) : t("Admin.Stocktakes.unspecified"))})
               </span>
             ))}
           </p>
@@ -46,7 +55,7 @@ export function StocktakeResolutionCard({ item, onResolve }: StocktakeResolution
             }`}
           >
             <Layers size={13} />
-            Sum Locations ({item.contributing_lines.reduce((a: number, b: any) => a + b.counted_quantity, 0)})
+            {t("Admin.Stocktakes.sumLocations").replace("{qty}", String(item.contributing_lines.reduce((a: number, b: any) => a + b.counted_quantity, 0)))}
           </button>
 
           {item.contributing_lines.map((l: any) => (
@@ -57,7 +66,7 @@ export function StocktakeResolutionCard({ item, onResolve }: StocktakeResolution
               className="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-input bg-background hover:bg-muted flex items-center gap-1"
             >
               <User size={12} />
-              Use {l.counter_name || "Scan"} ({l.counted_quantity})
+              {t("Admin.Stocktakes.useCounter").replace("{name}", l.counter_name || t("Admin.Stocktakes.scanFallback")).replace("{qty}", String(l.counted_quantity))}
             </button>
           ))}
         </div>
