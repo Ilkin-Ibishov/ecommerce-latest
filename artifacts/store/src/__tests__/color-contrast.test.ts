@@ -86,7 +86,7 @@ describe("MB-01/AD-06: @workspace/color-contrast & site-settings contrast valida
   it("AdminSettingsPage shows localized inline error and blocks save when contrast < 4.5:1", async () => {
     render(React.createElement(AdminSettingsPage));
 
-    const textInput = await screen.findByLabelText("text");
+    const textInput = await screen.findByLabelText("Admin.Settings.color_text");
     fireEvent.change(textInput, { target: { value: "eeeeee" } });
     fireEvent.click(screen.getByRole("button", { name: "Admin.Settings.saveChanges" }));
 

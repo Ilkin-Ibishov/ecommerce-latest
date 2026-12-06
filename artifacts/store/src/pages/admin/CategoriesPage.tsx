@@ -35,14 +35,15 @@ const EMPTY_FORM = {
   translations: LANGS.map((lang_code) => ({ lang_code, title: "" })),
 };
 
-function getTitle(translations: { lang_code: string; title: string }[], lang = "az"): string {
-  return getTranslatedField(translations, lang, "title", "Untitled");
+function getTitle(translations: { lang_code: string; title: string }[], lang: string, untitled: string): string {
+  return getTranslatedField(translations, lang, "title", untitled);
 }
 
 const PAGE_SIZE = 25;
 
 export default function AdminCategoriesPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const untitled = t("Admin.Products.untitled");
   const rawSearch = useSearch();
   const [actionError, setActionError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -78,7 +79,7 @@ export default function AdminCategoriesPage() {
         }
       }
       for (const list of byParent.values()) {
-        list.sort((a, b) => getTitle(a.category_translations).localeCompare(getTitle(b.category_translations)));
+        list.sort((a, b) => getTitle(a.category_translations, locale, untitled).localeCompare(getTitle(b.category_translations, locale, untitled)));
       }
       const roots: Category[] = rows
         .filter((row) => !row.parent_id)
@@ -87,17 +88,17 @@ export default function AdminCategoriesPage() {
           productCount: row.product_categories?.[0]?.count ?? 0,
           subcategories: byParent.get(row.id) ?? [],
         }))
-        .sort((a, b) => getTitle(a.category_translations).localeCompare(getTitle(b.category_translations)));
+        .sort((a, b) => getTitle(a.category_translations, locale, untitled).localeCompare(getTitle(b.category_translations, locale, untitled)));
 
       const q = args.search.trim().toLowerCase();
       const filtered = q
         ? roots.filter(
             (cat) =>
-              getTitle(cat.category_translations).toLowerCase().includes(q) ||
+              getTitle(cat.category_translations, locale, untitled).toLowerCase().includes(q) ||
               cat.slug.toLowerCase().includes(q) ||
               (cat.subcategories ?? []).some(
                 (sub) =>
-                  getTitle(sub.category_translations).toLowerCase().includes(q) ||
+                  getTitle(sub.category_translations, locale, untitled).toLowerCase().includes(q) ||
                   sub.slug.toLowerCase().includes(q),
               ),
           )
@@ -108,7 +109,7 @@ export default function AdminCategoriesPage() {
         count: filtered.length,
       };
     },
-    [],
+    [locale, untitled],
   );
 
   const {
@@ -215,7 +216,7 @@ export default function AdminCategoriesPage() {
   };
 
   const parentName = form.parent_id
-    ? getTitle(categories.find((c) => c.id === form.parent_id)?.category_translations ?? [])
+    ? getTitle(categories.find((c) => c.id === form.parent_id)?.category_translations ?? [], locale, untitled)
     : null;
 
   if (loading && categories.length === 0) return <div className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</div>;
@@ -315,7 +316,7 @@ export default function AdminCategoriesPage() {
                 <tr><td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">{t("Admin.Categories.emptyState")}</td></tr>
               ) : categories.map((cat) => {
                 const subs = cat.subcategories ?? [];
-                const title = getTitle(cat.category_translations);
+                const title = getTitle(cat.category_translations, locale, untitled);
                 return (
                   <Fragment key={cat.id}>
                     {/* Root category row */}
@@ -360,7 +361,7 @@ export default function AdminCategoriesPage() {
 
                     {/* Subcategory rows */}
                     {subs.map((sub) => {
-                      const subTitle = getTitle(sub.category_translations);
+                      const subTitle = getTitle(sub.category_translations, locale, untitled);
                       return (
                         <tr key={sub.id} className="border-b border-border/30 hover:bg-muted/10 transition">
                           <td className="px-4 py-2 pl-10 text-muted-foreground text-sm">

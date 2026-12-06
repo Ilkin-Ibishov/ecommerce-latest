@@ -4,6 +4,13 @@ import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { PriceCell } from "@/components/admin/PriceCell";
 
+vi.mock("@/lib/i18n/context", async () => {
+  // The admin UI runs in English by default: render the real English dictionary.
+  const { getT } = await import("@/lib/i18n/messages");
+  const value = { t: getT("en"), locale: "en" };
+  return { useI18n: () => value };
+});
+
 const mocks = vi.hoisted(() => ({ adminFetchSpy: vi.fn() }));
 vi.mock("@/lib/admin-fetch", () => ({ adminFetch: mocks.adminFetchSpy }));
 

@@ -15,6 +15,7 @@ vi.mock("wouter", () => ({
 
 vi.mock("@/lib/i18n/context", () => ({
   useI18n: () => ({ t: (k: string) => `translated:${k}`, locale: "en" }),
+  I18nProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 function jsonResponse(body: unknown, status = 200): Response {

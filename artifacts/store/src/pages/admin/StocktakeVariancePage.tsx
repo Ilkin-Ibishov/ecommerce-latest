@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import {
   ArrowLeft,
@@ -86,6 +86,8 @@ interface StocktakeVariancePageProps {
 
 export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps) {
   const { t, locale } = useI18n();
+  const tRef = useRef(t); // keeps fetchVariance stable across provider re-renders
+  tRef.current = t;
   const titleOf = (it: VarianceItemResponse) =>
     getTranslatedField(it.product_translations, locale, "title", it.product_title);
   const [, setLocation] = useLocation();
@@ -118,7 +120,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         setCostInputs(nextInputs);
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load variance report");
+      setErrorMsg(err instanceof Error ? err.message : tRef.current("Admin.Stocktakes.varianceLoadFailed"));
     } finally {
       setLoading(false);
     }
@@ -147,7 +149,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       });
       await fetchVariance();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to resolve conflict");
+      setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.resolveFailed"));
     }
   };
 
@@ -162,7 +164,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       const parsed = Number(raw);
       if (!Number.isFinite(parsed) || parsed < 0) {
         setErrorMsg(
-          `Opening cost for ${titleOf(item)} (${item.sku || item.variant_id.slice(0, 8)}) must be a non-negative number`,
+          t("Admin.Stocktakes.openingCostInvalid").replace("{name}", titleOf(item)).replace("{sku}", item.sku || item.variant_id.slice(0, 8)),
         );
         return;
       }
@@ -178,9 +180,9 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         body: JSON.stringify({ costs }),
       });
       await fetchVariance();
-      setCostSavedMsg(`Saved opening costs for ${costs.length} item(s).`);
+      setCostSavedMsg(t("Admin.Stocktakes.openingCostsSaved").replace("{count}", String(costs.length)));
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to save opening costs");
+      setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.saveCostsFailed"));
     } finally {
       setSavingCosts(false);
     }
@@ -190,7 +192,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
     if (!data) return;
     confirm({
       title: t("Admin.Common.delete"),
-      message: `Discard draft stocktake ${data.stocktake.stocktake_number} (${data.stocktake.title})? This cannot be undone.`,
+      message: t("Admin.Stocktakes.discardMessage").replace("{number}", data.stocktake.stocktake_number).replace("{title}", data.stocktake.title),
       destructive: true,
       onConfirm: async () => {
         setPosting(true);
@@ -199,7 +201,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
           await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${id}`), { method: "DELETE" });
           setLocation("/admin/stocktakes");
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : "Failed to discard stocktake");
+          setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.discardFailed"));
         } finally {
           setPosting(false);
         }
@@ -208,10 +210,10 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   };
 
   if (loading) {
-    return <div className="p-12 text-center text-muted-foreground">Loading variance review…</div>;
+    return <div className="p-12 text-center text-muted-foreground">{t("Admin.Stocktakes.loadingVariance")}</div>;
   }
   if (!data) {
-    return <div className="p-12 text-center text-destructive">{errorMsg || "Stocktake not found"}</div>;
+    return <div className="p-12 text-center text-destructive">{errorMsg || t("Admin.Stocktakes.notFound")}</div>;
   }
 
   const { stocktake, items, summary } = data;
@@ -231,11 +233,10 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
     : false;
 
   const handlePost = () => {
-    const baseMessage =
-      "Are you sure you want to post this stocktake? This will write immutable ledger movements and permanently update on-hand inventory.";
+    const baseMessage = t("Admin.Stocktakes.postConfirm");
     const message =
       isOpeningDraft && missingOpeningCostCount > 0
-        ? `${missingOpeningCostCount} counted item(s) have no opening cost and will be posted as unvalued (0 ₼). ${baseMessage}`
+        ? `${t("Admin.Stocktakes.postConfirmUnvalued").replace("{count}", String(missingOpeningCostCount))} ${baseMessage}`
         : baseMessage;
 
     confirm({
@@ -249,7 +250,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
           await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${id}/post`), { method: "POST" });
           setLocation("/admin/stocktakes");
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : "Failed to post stocktake");
+          setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.postFailed"));
         } finally {
           setPosting(false);
         }
@@ -310,7 +311,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 disabled:opacity-50 shadow-md"
             >
               <CheckCircle2 size={18} />
-              {posting ? "Posting…" : t("Admin.Stocktakes.postStocktake")}
+              {posting ? t("Admin.Stocktakes.posting") : t("Admin.Stocktakes.postStocktake")}
             </button>
           </div>
         )}
@@ -342,13 +343,12 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
           <div className="space-y-0.5">
             {missingOpeningCostCount > 0 && (
               <p>
-                <strong>{missingOpeningCostCount}</strong> counted item(s) have no saved opening
-                unit cost and will post as unvalued (0 ₼).
+                {t("Admin.Stocktakes.missingCostNotice").replace("{count}", String(missingOpeningCostCount))}
               </p>
             )}
             {hasUnsavedOpeningCosts && (
               <p className="text-xs">
-                Save your opening cost changes before posting the stocktake.
+                {t("Admin.Stocktakes.saveCostsFirst")}
               </p>
             )}
           </div>
@@ -388,10 +388,10 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
             <span>{t("Admin.Stocktakes.coverage")}</span>
           </div>
           <div className="text-2xl font-bold text-foreground font-mono">
-            {summary.total_items_counted} counted
+            {t("Admin.Stocktakes.countedKpi").replace("{count}", String(summary.total_items_counted))}
           </div>
           <p className="text-[11px] text-muted-foreground">
-            {summary.uncounted_variants_count} uncounted SKUs
+            {t("Admin.Stocktakes.uncountedKpi").replace("{count}", String(summary.uncounted_variants_count))}
           </p>
         </div>
 
@@ -416,7 +416,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         <div className="space-y-3 bg-muted/20 p-5 rounded-2xl border border-border">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
             <Layers size={18} className="text-primary" />
-            Multi-Counter Duplicate Scans ({conflicts.length})
+            {t("Admin.Stocktakes.multiCounter").replace("{count}", String(conflicts.length))}
           </h2>
           <div className="space-y-3">
             {conflicts.map((c) => (
@@ -433,7 +433,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       >
         <div className="px-5 py-3.5 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-2">
           <span className="font-semibold text-sm">
-            {t("Admin.Stocktakes.discrepancies")} (Sorted by Value)
+            {t("Admin.Stocktakes.discrepancies")} ({t("Admin.Stocktakes.sortedByValue")})
           </span>
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -451,7 +451,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
                 onChange={(e) => setOnlyDiscrepancies(e.target.checked)}
                 className="w-3.5 h-3.5"
               />
-              <span>Only discrepancies</span>
+              <span>{t("Admin.Stocktakes.onlyDiscrepancies")}</span>
             </label>
           </div>
           {isOpeningDraft && items.length > 0 && (
@@ -469,12 +469,12 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground border-b border-border uppercase">
               <tr>
-                <th className="px-4 py-3">Product / SKU</th>
-                <th className="px-4 py-3">Counted</th>
-                <th className="px-4 py-3">Snapshot</th>
-                <th className="px-4 py-3">Variance</th>
+                <th className="px-4 py-3">{t("Admin.Stocktakes.colProduct")}</th>
+                <th className="px-4 py-3">{t("Admin.Stocktakes.colCounted")}</th>
+                <th className="px-4 py-3">{t("Admin.Stocktakes.colSnapshot")}</th>
+                <th className="px-4 py-3">{t("Admin.Stocktakes.colVariance")}</th>
                 <th className="px-4 py-3">{t("Admin.Receipts.unitCost")}</th>
-                <th className="px-4 py-3 text-right">Value (₼)</th>
+                <th className="px-4 py-3 text-right">{t("Admin.Stocktakes.colValue")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -500,11 +500,10 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
                     <td className="px-4 py-3">
                       <div className="font-semibold text-foreground">{titleOf(it)}</div>
                       <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
-                        <span>{it.sku || "No SKU"}</span>
+                        <span>{it.sku || t("Admin.Stocktakes.noSku")}</span>
                         {it.has_interleaved_movements && (
                           <span className="text-[10px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded font-sans">
-                            ⚠️ Trade during count ({formatLocalTime(it.interleaved_window?.start)}–
-                            {formatLocalTime(it.interleaved_window?.end)})
+                            ⚠️ {t("Admin.Stocktakes.tradeDuringCount").replace("{from}", formatLocalTime(it.interleaved_window?.start)).replace("{to}", formatLocalTime(it.interleaved_window?.end))}
                           </span>
                         )}
                       </div>
@@ -551,7 +550,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
                           <span className="text-xs">₼</span>
                         </div>
                       ) : it.is_unvalued ? (
-                        <span className="text-amber-500 text-xs">Unvalued (0 ₼)</span>
+                        <span className="text-amber-500 text-xs">{t("Admin.Stocktakes.unvalued")}</span>
                       ) : (
                         `${it.unit_cost.toFixed(2)} ₼`
                       )}

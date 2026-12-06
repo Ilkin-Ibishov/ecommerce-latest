@@ -1,6 +1,6 @@
 # STK-019: Stocktake counting, variance review and several receipt/supplier/margin strings are hardcoded English
 
-Status: open
+Status: fixed
 Severity: medium
 Type: i18n
 Area: Stocktakes, receipts, suppliers, margin report
@@ -38,3 +38,11 @@ translated category names via `category_translations` and `getTranslatedField`.
 - Switching the admin to `az` or `ru` leaves no English text on the stocktake list, count, variance and receipt pages.
 - `i18n-consistency` test passes with the new keys.
 - The margin category filter shows translated category names.
+
+## Resolution
+Stocktake count/variance/list pages, recent lines, typo modal, resolution card, new-stocktake modal, receipts, scanner bar, supplier modal and margin report use `Admin.Stocktakes/Receipts/Suppliers/Margins` keys. Location presets are stored as codes (`shelf_a`, `shelf_b`, `store_room`, `front`) and shown via `Admin.Stocktakes.loc_*`; legacy free text displays as is. Margin category filter uses `category_translations` with the admin locale.
+
+Commit `7dd400e`. Test: `i18n-round-e-admin-strings.test.ts` (offline Vitest).
+
+## Not fixed
+API-side literals are out of scope for this UI task: the az title lookup in `artifacts/api-server/src/routes/admin/receipts.ts` and the "Uncategorized" string in `margins.ts`.

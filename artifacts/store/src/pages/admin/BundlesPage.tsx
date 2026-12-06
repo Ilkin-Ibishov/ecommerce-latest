@@ -131,8 +131,8 @@ export default function BundlesPage() {
 
   const deactivate = (b: Bundle) => {
     confirm({
-      title: "Deaktiv et",
-      message: `"${b.name}" deaktiv edilsin?`,
+      title: t("Admin.Bundles.deactivate"),
+      message: t("Admin.Bundles.deactivateConfirm").replace("{name}", b.name),
       destructive: true,
       onConfirm: async () => {
         setActionError(null);
@@ -141,7 +141,7 @@ export default function BundlesPage() {
           await adminJson(apiUrl(`/admin/bundles/${b.id}`), { method: "DELETE" });
           await load();
         } catch (e) {
-          setActionError(e instanceof Error ? e.message : "Deaktivasiya uğursuz oldu");
+          setActionError(e instanceof Error ? e.message : t("Admin.Bundles.deactivateFailed"));
         } finally {
           setBusyId(null);
         }
@@ -164,7 +164,7 @@ export default function BundlesPage() {
       });
       await load();
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Aktivasiya uğursuz oldu");
+      setActionError(e instanceof Error ? e.message : t("Admin.Bundles.activateFailed"));
     } finally {
       setBusyId(null);
     }
@@ -173,10 +173,10 @@ export default function BundlesPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Dəstlər</h1>
+        <h1 className="text-2xl font-bold">{t("Admin.Bundles.title")}</h1>
         <div className="flex items-center gap-3">
           <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
-          <button type="button" onClick={() => { setError(null); setDraft({ ...empty }); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">Yeni dəst</button>
+          <button type="button" onClick={() => { setError(null); setDraft({ ...empty }); }} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">{t("Admin.Bundles.new")}</button>
         </div>
       </div>
 
@@ -190,17 +190,17 @@ export default function BundlesPage() {
       {actionError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline py-3 -my-3 px-1">Bağla</button>
+          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline py-3 -my-3 px-1">{t("Admin.Bundles.close")}</button>
         </div>
       )}
 
       {draft && (
         <section className="space-y-3 rounded-xl border border-border p-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">Ad
+            <label className="text-sm">{t("Admin.Bundles.name")}
               <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5" />
             </label>
-            <label className="text-sm">Dəst qiyməti (boş = endirimsiz)
+            <label className="text-sm">{t("Admin.Bundles.price")}
               <input type="number" min="0" step="0.01" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} className="mt-1 w-full rounded border border-border bg-background px-2 py-1.5" />
             </label>
           </div>
@@ -209,7 +209,7 @@ export default function BundlesPage() {
             {draft.lines.map((l, i) => (
               <li key={l.variant_id} className="flex items-center gap-2">
                 <span className="flex-1">{l.label}</span>
-                <input type="number" min="1" step="1" value={l.quantity} aria-label="Say"
+                <input type="number" min="1" step="1" value={l.quantity} aria-label={t("Admin.Bundles.quantity")}
                   onChange={(e) => setDraft({ ...draft, lines: draft.lines.map((x, j) => (j === i ? { ...x, quantity: Math.max(1, Math.floor(Number(e.target.value) || 1)) } : x)) })}
                   className="w-16 rounded border border-border bg-background px-2 py-1 text-right" />
                 <button type="button" onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, j) => j !== i) })} className="text-destructive underline py-3 -my-3 px-1">{t("Admin.Common.delete")}</button>
@@ -219,9 +219,9 @@ export default function BundlesPage() {
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex gap-2">
             <button type="button" onClick={() => void save()} disabled={saving || !draft.name.trim() || draft.lines.length === 0} className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50">
-              {saving ? t("Admin.Common.saving") : "Yadda saxla"}
+              {saving ? t("Admin.Common.saving") : t("Admin.Bundles.save")}
             </button>
-            <button type="button" onClick={() => setDraft(null)} disabled={saving} className="rounded-lg bg-muted px-3 py-2 text-sm disabled:opacity-50">Ləğv</button>
+            <button type="button" onClick={() => setDraft(null)} disabled={saving} className="rounded-lg bg-muted px-3 py-2 text-sm disabled:opacity-50">{t("Admin.Bundles.cancel")}</button>
           </div>
         </section>
       )}
@@ -244,11 +244,11 @@ export default function BundlesPage() {
                   id: b.id, name: b.name, price: b.bundle_price === null ? "" : String(b.bundle_price),
                   lines: b.bundle_lines.map((l) => ({ variant_id: l.variant_id, label: bundleLineLabel(l, locale, l.variant_id), quantity: l.quantity })),
                 });
-              }}>Redaktə</button>
+              }}>{t("Admin.Bundles.edit")}</button>
               {b.is_active ? (
-                <button type="button" disabled={busyId === b.id} className="text-sm text-destructive underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => deactivate(b)}>Deaktiv et</button>
+                <button type="button" disabled={busyId === b.id} className="text-sm text-destructive underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => deactivate(b)}>{t("Admin.Bundles.deactivate")}</button>
               ) : (
-                <button type="button" disabled={busyId === b.id} className="text-sm text-primary underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => void activate(b)}>Aktiv et</button>
+                <button type="button" disabled={busyId === b.id} className="text-sm text-primary underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => void activate(b)}>{t("Admin.Bundles.activate")}</button>
               )}
             </li>
           ))}

@@ -8,6 +8,7 @@ import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import TypographyTabComponent from "./settings/TypographyTab";
 import IdentityContactTab from "./settings/IdentityContactTab";
 import DeliveryTab from "./settings/DeliveryTab";
+import WhatsAppSection from "./settings/WhatsAppSection";
 import {
   validateSettings,
   getFirstErrorField,
@@ -76,7 +77,7 @@ function ColorPickerField({
         <div
           className="w-10 h-10 rounded-lg border border-border flex-shrink-0"
           style={{ backgroundColor: previewColor }}
-          aria-label={`${label} color preview`}
+          aria-label={t("Admin.Settings.colorPreview").replace("{color}", label)}
         />
         <div className="flex items-center gap-1 flex-1">
           <span className="text-sm text-muted-foreground">#</span>
@@ -248,6 +249,7 @@ export default function AdminSettingsPage() {
     // Client-side validation (including color hex completeness and contrast)
     const validationErrors = validateSettings(payload, colorHexes, {
       formatLowContrast: (ratio) => t("Admin.Settings.lowTextContrast").replace("{ratio}", ratio.toFixed(2)),
+      t,
     });
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -416,7 +418,7 @@ export default function AdminSettingsPage() {
               {(Object.keys(colorHexes) as Array<keyof ColorPalette>).map((key) => (
                 <ColorPickerField
                   key={key}
-                  label={key}
+                  label={t(`Admin.Settings.color_${key}`)}
                   hexValue={colorHexes[key]}
                   onChange={(hex) => handleColorChange(key, hex)}
                   error={errors[`colors.${key}`]}
@@ -454,6 +456,9 @@ export default function AdminSettingsPage() {
           errors={errors}
         />
       )}
+
+      {/* Messaging: saved on its own, apart from the settings form */}
+      {activeTab === "identity" && <WhatsAppSection />}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </div>

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
 import { validateAzPhone, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
+import { phoneAuthEmail } from "../lib/phone-auth";
 import { resolveRequestStore } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
@@ -83,7 +84,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
   const authPhone = normalizedPhone.replace(/^\+/, "");
   // Auth users carry no phone (it is unique per project, so one number could not
   // exist in two stores). Their internal address includes the store id instead.
-  const tempEmail = `${authPhone}.${storeId}@phoneauth.internal`;
+  const tempEmail = phoneAuthEmail(authPhone, storeId);
 
   // 2. Find or create the Supabase Auth user
   let userId: string;
@@ -164,6 +165,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
       id: userId,
       store_id: storeId,
       phone: normalizedPhone,
+      email: null, // the internal Auth address is not a contact address
     }, { onConflict: "id" });
   }
 
