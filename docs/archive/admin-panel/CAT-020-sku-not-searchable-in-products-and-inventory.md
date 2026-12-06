@@ -1,6 +1,6 @@
 # CAT-020: SKU (and non-Azerbaijani titles) cannot be searched on Products or Inventory
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Admin > Products list, Inventory
@@ -23,3 +23,8 @@ Products: add `.or(...)` with `sku.ilike` alongside `search_text`, or include `s
 ## Acceptance
 - Searching an exact SKU on Products and on Inventory returns that product.
 - Searching `50%` matches the literal text, not "50 followed by anything".
+
+## Resolution
+- Updated `GET /admin/products` in `artifacts/api-server/src/routes/admin/products.ts` to escape `%`, `_`, `\` via `escapeIlike` + `quotePostgrestValue` and match `search_text`, `products.sku`, `product_variants.sku`, and `product_translations.title` across all locales.
+- Updated `artifacts/store/src/pages/admin/InventoryPage.tsx` to include `p.sku` and `p.allTitles` (all locales) in the search filter.
+- Tests: `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`.

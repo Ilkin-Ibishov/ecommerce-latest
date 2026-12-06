@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 
 interface Sale {
@@ -23,16 +27,23 @@ interface FlaggedLine {
   counter_sales: { sale_number: number; posting_date: string; status: string } | null;
 }
 
+const PAGE_SIZE = 25;
+
 export default function CounterSalesPage() {
   const { t, locale } = useI18n();
   const { isAdmin: isOwner } = useAdminRole();
   const tRef = useRef(t);
   tRef.current = t;
+  const rawSearch = useSearch();
+  const [, navigate] = useLocation();
+  const searchParams = new URLSearchParams(rawSearch);
+  const fromDate = searchParams.get("from") ?? "";
+  const toDate = searchParams.get("to") ?? "";
+
   const [tab, setTab] = useState<"all" | "flagged">("all");
-  const [sales, setSales] = useState<Sale[]>([]);
   const [flagged, setFlagged] = useState<{ lines: FlaggedLine[]; sales: Sale[] }>({ lines: [], sales: [] });
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [flaggedLoading, setFlaggedLoading] = useState(false);
+  const [flaggedError, setFlaggedError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
 
@@ -52,38 +63,78 @@ export default function CounterSalesPage() {
     }
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const salesRes = await adminFetch(apiUrl("/admin/counter/sales"));
+  const salesFetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      if (fromDate) ps.set("from", fromDate);
+      if (toDate) ps.set("to", toDate);
+      const salesRes = await adminFetch(`${apiUrl("/admin/counter/sales")}?${ps.toString()}`, {
+        signal: args.signal,
+      });
       if (!salesRes.ok) {
         const j: { error?: string } = await salesRes.json().catch(() => ({}));
         throw new Error(j.error ?? tRef.current("Admin.Common.error"));
       }
-      const salesData = (await salesRes.json()) as Sale[];
-      setSales(Array.isArray(salesData) ? salesData : []);
-
-      if (isOwner) {
-        const flaggedRes = await adminFetch(apiUrl("/admin/counter/flagged"));
-        if (!flaggedRes.ok) {
-          const j: { error?: string } = await flaggedRes.json().catch(() => ({}));
-          throw new Error(j.error ?? tRef.current("Admin.Common.error"));
-        }
-        const flaggedData = (await flaggedRes.json()) as { lines?: FlaggedLine[]; sales?: Sale[] };
-        setFlagged({
-          lines: Array.isArray(flaggedData.lines) ? flaggedData.lines : [],
-          sales: Array.isArray(flaggedData.sales) ? flaggedData.sales : [],
-        });
+      const salesData = await salesRes.json();
+      if (Array.isArray(salesData)) {
+        return { rows: salesData as Sale[], count: salesData.length };
       }
+      return {
+        rows: (salesData?.items ?? []) as Sale[],
+        count: typeof salesData?.total === "number" ? salesData.total : 0,
+      };
+    },
+    [fromDate, toDate],
+  );
+
+  const {
+    rows: sales,
+    loading: salesLoading,
+    error: salesError,
+    refetch: refetchSales,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<Sale>({
+    fetcher: salesFetcher,
+    basePath: "/admin/counter/sales",
+    pageSize: PAGE_SIZE,
+    deps: [fromDate, toDate],
+  });
+
+  const loadFlagged = useCallback(async () => {
+    if (!isOwner) return;
+    setFlaggedLoading(true);
+    setFlaggedError(null);
+    try {
+      const flaggedRes = await adminFetch(apiUrl("/admin/counter/flagged"));
+      if (!flaggedRes.ok) {
+        const j: { error?: string } = await flaggedRes.json().catch(() => ({}));
+        throw new Error(j.error ?? tRef.current("Admin.Common.error"));
+      }
+      const flaggedData = (await flaggedRes.json()) as { lines?: FlaggedLine[]; sales?: Sale[] };
+      setFlagged({
+        lines: Array.isArray(flaggedData.lines) ? flaggedData.lines : [],
+        sales: Array.isArray(flaggedData.sales) ? flaggedData.sales : [],
+      });
     } catch (e) {
-      setLoadError(e instanceof Error && e.message ? e.message : tRef.current("Admin.Common.networkError"));
+      setFlaggedError(e instanceof Error && e.message ? e.message : tRef.current("Admin.Common.networkError"));
     } finally {
-      setLoading(false);
+      setFlaggedLoading(false);
     }
   }, [isOwner]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void loadFlagged(); }, [loadFlagged]);
+
+  const reloadAll = useCallback(async () => {
+    refetchSales();
+    await loadFlagged();
+  }, [refetchSales, loadFlagged]);
 
   useEffect(() => {
     const dialog = voidDialogRef.current;
@@ -111,7 +162,7 @@ export default function CounterSalesPage() {
     setMessage(null);
     try {
       await adminJson<Sale>(apiUrl(path), { method: "POST", body: JSON.stringify(body ?? {}) });
-      await load();
+      await reloadAll();
       return true;
     } catch (e) {
       const msg = e instanceof Error && e.message ? e.message : t("Admin.Common.error");
@@ -152,42 +203,95 @@ export default function CounterSalesPage() {
     }
   };
 
-  const row = (s: Sale) => (
-    <tr key={s.id} className="border-b border-border hover:bg-muted/40 transition-colors">
-      <td className="px-3 py-2.5"><Link href={`/admin/counter/receipt/${s.id}`} className="font-medium underline">#{s.sale_number}</Link></td>
-      <td className="px-3 py-2.5 text-muted-foreground">{new Date(s.posting_date).toLocaleString(locale)}</td>
-      <td className="px-3 py-2.5">{s.cashier?.full_name ?? "—"}</td>
-      <td className="px-4 py-2.5 text-right font-medium tabular-nums">{Number(s.total_amount).toFixed(2)} AZN</td>
-      <td className="px-4 py-2.5">{getStatusText(s.status)}{s.total_mismatch && ` · ${t("Admin.Counter.amountMismatch")}`}</td>
-      {isOwner && (
-        <td className="px-3 py-2.5 space-x-2 text-right">
-          {s.status === "needs_owner" && (
-            <button
-              type="button"
-              disabled={pendingId !== null}
-              onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)}
-              className="text-primary underline disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {t("Admin.Counter.postPendingStock")}
-            </button>
-          )}
-          {s.status !== "voided" && (
-            <button
-              type="button"
-              disabled={pendingId !== null}
-              onClick={() => openVoidDialog(s)}
-              className="text-destructive underline disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {t("Admin.Counter.voidSale")}
-            </button>
-          )}
-        </td>
-      )}
-    </tr>
-  );
+  const columns: Column<Sale>[] = [
+    {
+      key: "sale_number",
+      header: "№",
+      cell: (s) => (
+        <Link href={`/admin/counter/receipt/${s.id}`} className="font-medium underline">
+          #{s.sale_number}
+        </Link>
+      ),
+    },
+    {
+      key: "posting_date",
+      header: t("Admin.Counter.colDate"),
+      className: "text-muted-foreground",
+      cell: (s) => new Date(s.posting_date).toLocaleString(locale),
+    },
+    {
+      key: "cashier",
+      header: t("Admin.Counter.colCashier"),
+      cell: (s) => s.cashier?.full_name ?? "—",
+    },
+    {
+      key: "total_amount",
+      header: t("Admin.Counter.colAmount"),
+      align: "right",
+      className: "font-medium tabular-nums",
+      cell: (s) => `${Number(s.total_amount).toFixed(2)} AZN`,
+    },
+    {
+      key: "status",
+      header: t("Admin.Counter.colStatus"),
+      cell: (s) => (
+        <>
+          {getStatusText(s.status)}
+          {s.total_mismatch && ` · ${t("Admin.Counter.amountMismatch")}`}
+        </>
+      ),
+    },
+    ...(isOwner
+      ? [
+          {
+            key: "actions",
+            header: t("Admin.Counter.colActions"),
+            align: "right" as const,
+            className: "space-x-2",
+            cell: (s: Sale) => (
+              <>
+                {s.status === "needs_owner" && (
+                  <button
+                    type="button"
+                    disabled={pendingId !== null}
+                    onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)}
+                    className="text-primary underline disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {t("Admin.Counter.postPendingStock")}
+                  </button>
+                )}
+                {s.status !== "voided" && (
+                  <button
+                    type="button"
+                    disabled={pendingId !== null}
+                    onClick={() => openVoidDialog(s)}
+                    className="text-destructive underline disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {t("Admin.Counter.voidSale")}
+                  </button>
+                )}
+              </>
+            ),
+          },
+        ]
+      : []),
+  ];
 
   const visibleRows = tab === "all" ? sales : flagged.sales;
-  const colSpan = isOwner ? 6 : 5;
+  const activeLoading = tab === "all" ? salesLoading : flaggedLoading;
+  const activeError = tab === "all" ? salesError : flaggedError;
+  const colSpan = columns.length;
+
+  const updateDateFilter = (nextFrom: string, nextTo: string) => {
+    const ps = new URLSearchParams(rawSearch);
+    ps.delete("page");
+    if (nextFrom) ps.set("from", nextFrom);
+    else ps.delete("from");
+    if (nextTo) ps.set("to", nextTo);
+    else ps.delete("to");
+    const qs = ps.toString();
+    navigate(`/admin/counter/sales${qs ? `?${qs}` : ""}`, { replace: true });
+  };
 
   return (
     <div className="space-y-4">
@@ -205,57 +309,44 @@ export default function CounterSalesPage() {
           ))}
         </div>
       )}
-      {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
-      {loadError && visibleRows.length > 0 && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-destructive/10 px-4 py-2.5 text-sm text-destructive">
-          <span>{loadError}</span>
-          <button type="button" onClick={() => void load()} className="rounded border border-border bg-background px-3 py-1 text-xs font-medium text-foreground hover:bg-muted transition">
-            {t("Admin.Common.retry")}
-          </button>
+      {tab === "all" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} placeholder="№" />
+          <div className="flex items-center gap-2">
+            <input
+              type="date"
+              aria-label={t("Admin.Orders.fromDate")}
+              value={fromDate}
+              onChange={(e) => updateDateFilter(e.target.value, toDate)}
+              className="px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs"
+            />
+            <input
+              type="date"
+              aria-label={t("Admin.Orders.toDate")}
+              value={toDate}
+              onChange={(e) => updateDateFilter(fromDate, e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs"
+            />
+          </div>
         </div>
       )}
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-sm" aria-busy={loading}>
-          <thead className="border-b border-border bg-muted/30 text-left text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2.5 font-medium">№</th>
-              <th className="px-3 py-2.5 font-medium">{t("Admin.Counter.colDate")}</th>
-              <th className="px-3 py-2.5 font-medium">{t("Admin.Counter.colCashier")}</th>
-              <th className="px-4 py-2.5 text-right font-medium">{t("Admin.Counter.colAmount")}</th>
-              <th className="px-4 py-2.5 font-medium">{t("Admin.Counter.colStatus")}</th>
-              {isOwner && <th className="px-3 py-2.5 text-right font-medium">{t("Admin.Counter.colActions")}</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {loadError && visibleRows.length === 0 ? (
-              <tr>
-                <td colSpan={colSpan} className="px-4 py-10 text-center">
-                  <div role="alert" className="inline-flex flex-col items-center gap-2 text-sm text-destructive">
-                    <p>{loadError}</p>
-                    <button
-                      type="button"
-                      onClick={() => void load()}
-                      className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition"
-                    >
-                      {t("Admin.Common.retry")}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ) : loading && visibleRows.length === 0 ? (
-              <tr>
-                <td colSpan={colSpan} className="px-4 py-12 text-center text-muted-foreground">
-                  {t("Admin.Common.loading")}
-                </td>
-              </tr>
-            ) : visibleRows.length === 0 ? (
-              <TableEmptyState colSpan={colSpan} message={t("Admin.Common.noResults")} />
-            ) : (
-              visibleRows.map(row)
-            )}
-          </tbody>
-        </table>
-      </div>
+      {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
+      <DataTable<Sale>
+        columns={columns}
+        rows={visibleRows}
+        loading={activeLoading}
+        error={activeError}
+        onRetry={() => void reloadAll()}
+        getRowKey={(s) => s.id}
+        empty={<TableEmptyState colSpan={colSpan} message={t("Admin.Common.noResults")} />}
+      />
+      {tab === "all" && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          buildHref={(p) => buildAdminListHref("/admin/counter/sales", rawSearch, { page: p })}
+        />
+      )}
       {tab === "flagged" && flagged.lines.length > 0 && (
         <section>
           <h2 className="mb-2 font-semibold">{t("Admin.Counter.flaggedLinesTitle")}</h2>

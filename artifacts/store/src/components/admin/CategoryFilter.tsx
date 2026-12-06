@@ -17,13 +17,15 @@ export function CategoryFilter({ value, onFilter }: CategoryFilterProps) {
     supabase
       .from("categories")
       .select("id, category_translations(lang_code, title)")
-      .order("id")
+      .order("slug")
       .then(({ data }) => {
         setCategories(
-          (data ?? []).map((c) => ({
-            id: c.id,
-            title: getTranslatedField(c.category_translations, "az", "title", c.id),
-          })),
+          (data ?? [])
+            .map((c) => ({
+              id: c.id,
+              title: getTranslatedField(c.category_translations, "az", "title", c.id),
+            }))
+            .sort((a, b) => a.title.localeCompare(b.title)),
         );
       });
   }, []);

@@ -8,6 +8,7 @@ import {
   updateReservationPrice,
 } from "../../lib/rpc";
 import { sendDbError } from "../../lib/db-error";
+import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 import {
   CreateReservationBody,
   FulfilReservationBody,
@@ -62,12 +63,20 @@ function mapReservationRow(r: RawReservationRow) {
 
 // ─── 1. List Reservations (Staff & Admin) ───────────────────────────────────
 router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
   const admin = req.admin!;
   const { status, search, variant_id } = req.query;
+  const searchTerm = q || (typeof search === "string" ? search.trim() : "");
 
   let query = admin
     .from("reservations_view")
-    .select(`
+    .select(
+      `
       *,
       product_variants:variant_id (
         id,
@@ -80,38 +89,34 @@ router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res:
           )
         )
       )
-    `)
-    .order("created_at", { ascending: false });
+    `,
+      { count: "exact" },
+    );
 
   if (typeof variant_id === "string" && variant_id) {
     query = query.eq("variant_id", variant_id);
   }
+  if (typeof status === "string" && status) {
+    query = query.eq("effective_status", status);
+  }
+  if (searchTerm) {
+    const term = quotePostgrestValue(`%${escapeIlike(searchTerm)}%`);
+    query = query.or(
+      `reservation_number.ilike.${term},customer_name.ilike.${term},customer_phone.ilike.${term}`,
+    );
+  }
 
-  const { data: reservations, error } = await query;
+  const { data: reservations, count, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) {
     sendDbError(req, res, error);
     return;
   }
 
-  let results = ((reservations ?? []) as unknown as RawReservationRow[]).map(mapReservationRow);
-
-  if (typeof status === "string" && status) {
-    results = results.filter((r) => r.effective_status === status);
-  }
-
-  if (typeof search === "string" && search.trim()) {
-    const s = search.trim().toLowerCase();
-    results = results.filter(
-      (r) =>
-        String(r.reservation_number ?? "").toLowerCase().includes(s) ||
-        String(r.customer_name ?? "").toLowerCase().includes(s) ||
-        String(r.customer_phone ?? "").toLowerCase().includes(s) ||
-        String(r.product_title ?? "").toLowerCase().includes(s) ||
-        String(r.variant_sku ?? "").toLowerCase().includes(s),
-    );
-  }
-
-  res.json(results);
+  const items = ((reservations ?? []) as unknown as RawReservationRow[]).map(mapReservationRow);
+  res.json({ items, total: count ?? 0 });
   return;
 });
 
@@ -121,6 +126,12 @@ router.get(
   requireStaffOrAdmin,
   ownerOnly,
   async (req: Request, res: Response): Promise<void> => {
+    const parsed = parsePaginationQuery(req.query);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const { limit, offset } = parsed.data;
     const admin = req.admin!;
     const rawDays = req.query.days ?? req.query.threshold_days;
     let days = 7;
@@ -137,9 +148,10 @@ router.get(
     }
     const thresholdDate = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
 
-    const { data: reservations, error } = await admin
+    const { data: reservations, count, error } = await admin
       .from("reservations_view")
-      .select(`
+      .select(
+        `
         *,
         product_variants:variant_id (
           id,
@@ -152,26 +164,21 @@ router.get(
             )
           )
         )
-      `)
-      .order("created_at", { ascending: true });
+      `,
+        { count: "exact" },
+      )
+      .or(`effective_status.eq.expired,and(effective_status.eq.active,created_at.lte.${quotePostgrestValue(thresholdDate)})`)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(offset, offset + limit - 1);
 
     if (error) {
       sendDbError(req, res, error);
       return;
     }
 
-    const allMapped = ((reservations ?? []) as unknown as RawReservationRow[]).map(mapReservationRow);
-
-    const aged = allMapped.filter((r) => {
-      if (r.effective_status === "expired") return true;
-      const createdAt = typeof r.created_at === "string" ? r.created_at : "";
-      if (r.effective_status === "active" && (!r.expires_at || createdAt <= thresholdDate)) {
-        return createdAt <= thresholdDate;
-      }
-      return false;
-    });
-
-    res.json(aged);
+    const items = ((reservations ?? []) as unknown as RawReservationRow[]).map(mapReservationRow);
+    res.json({ items, total: count ?? 0 });
     return;
   },
 );

@@ -1,6 +1,10 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
+import { useSearch } from "wouter";
 import { Plus, Edit2, Trash2, Building2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useConfirm } from "@/lib/hooks/useConfirm";
@@ -8,36 +12,58 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SupplierModal, type SupplierItem } from "@/components/admin/SupplierModal";
 
+const PAGE_SIZE = 25;
+
 export default function SuppliersPage() {
   const { t } = useI18n();
   const { isAdmin } = useAdminRole();
+  const rawSearch = useSearch();
   const { confirm, dialogProps } = useConfirm();
-  const [suppliers, setSuppliers] = useState<SupplierItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<SupplierItem | null>(null);
 
-  const fetchSuppliers = useCallback(async () => {
-    try {
-      setLoading(true);
-      setLoadError(null);
-      const data = await adminJson<SupplierItem[]>(apiUrl("/admin/suppliers"));
-      setSuppliers(Array.isArray(data) ? data : []);
-    } catch (err: unknown) {
-      setSuppliers([]);
-      setLoadError(err instanceof Error ? err.message : "Failed to load suppliers");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const fetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (statusFilter === "active") ps.set("active", "true");
+      else if (statusFilter === "inactive") ps.set("active", "false");
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      const data = await adminJson<SupplierItem[] | { items?: SupplierItem[]; total?: number }>(
+        `${apiUrl("/admin/suppliers")}?${ps.toString()}`,
+        { signal: args.signal },
+      );
+      if (Array.isArray(data)) {
+        return { rows: data, count: data.length };
+      }
+      return {
+        rows: Array.isArray(data?.items) ? data.items : [],
+        count: typeof data?.total === "number" ? data.total : 0,
+      };
+    },
+    [statusFilter],
+  );
 
-  useEffect(() => {
-    fetchSuppliers();
-  }, [fetchSuppliers]);
+  const {
+    rows: filtered,
+    loading,
+    error: listError,
+    refetch: fetchSuppliers,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<SupplierItem>({
+    fetcher,
+    basePath: "/admin/suppliers",
+    pageSize: PAGE_SIZE,
+    deps: [statusFilter],
+  });
+  const loadError = listError?.message ?? null;
 
   const handleDelete = (supplier: SupplierItem) => {
     confirm({
@@ -55,19 +81,6 @@ export default function SuppliersPage() {
       },
     });
   };
-
-  const filtered = suppliers.filter((s) => {
-    if (statusFilter === "active" && !s.is_active) return false;
-    if (statusFilter === "inactive" && s.is_active) return false;
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchName = s.name.toLowerCase().includes(q);
-      const matchContact = s.contact_info?.toLowerCase().includes(q) ?? false;
-      const matchNotes = s.notes?.toLowerCase().includes(q) ?? false;
-      return matchName || matchContact || matchNotes;
-    }
-    return true;
-  });
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -99,14 +112,11 @@ export default function SuppliersPage() {
       )}
 
       <search className="flex flex-col sm:flex-row gap-3">
-        <input
-          type="search"
-          name="supplier_search"
-          aria-label={t("Admin.Suppliers.searchPlaceholder")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+        <SearchInput
+          value={searchInput}
+          onChange={setSearchInput}
           placeholder={t("Admin.Suppliers.searchPlaceholder")}
-          className="px-3 py-2 text-sm bg-background border border-border rounded-lg max-w-xs focus:outline-none focus:ring-1 focus:ring-primary"
+          debounceMs={0}
         />
         <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20">
           {(["all", "active", "inactive"] as const).map((key) => (
@@ -218,6 +228,12 @@ export default function SuppliersPage() {
           </div>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => buildAdminListHref("/admin/suppliers", rawSearch, { page: p })}
+      />
 
       <SupplierModal
         open={modalOpen}

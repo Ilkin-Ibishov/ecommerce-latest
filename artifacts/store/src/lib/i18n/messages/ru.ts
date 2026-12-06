@@ -629,6 +629,9 @@ const ru: MessageSchema = {
         exportCsv: "Экспорт CSV",
         emptyState: "Заказы не найдены.",
         emptySearchState: "Заказы не найдены для \"{query}\"",
+        fromDate: "С даты",
+        toDate: "По дату",
+        exportFailed: "Не удалось экспортировать заказы.",
       },
       Categories: {
         title: "Категории",

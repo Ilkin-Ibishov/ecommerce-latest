@@ -34,6 +34,7 @@ vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, lo
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
   useLocation: () => ["/admin/suppliers", vi.fn()],
+  useSearch: () => "",
 }));
 
 import suppliersRouter from "../../../api-server/src/routes/admin/suppliers";

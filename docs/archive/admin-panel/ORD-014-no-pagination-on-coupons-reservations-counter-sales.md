@@ -1,6 +1,6 @@
 # ORD-014: Coupons, reservations and counter sales have no pagination; reservations fetch the whole table, counter sales hide everything past 200
 
-Status: open
+Status: fixed
 Severity: medium
 Type: performance
 Area: Coupons, Reservations, Counter sales
@@ -26,3 +26,8 @@ Give each list endpoint `limit`/`offset` (or `page`) and `q`, push status/search
 - Each endpoint returns `{ rows, count }` honouring `limit`/`offset`.
 - Sale #1 is reachable from /admin/counter/sales via pagination after 300 sales.
 - Reservation search hits the API, not a client-side filter.
+
+## Resolution
+- Updated `GET /admin/coupons`, `GET /admin/reservations`, `GET /admin/reservations/aged`, and `GET /admin/counter/sales` to use `parsePaginationQuery` (`limit`/`offset`/`q`), SQL filtering, `.range()`, `{ count: "exact" }`, and deterministic ordering, returning `{ items, total }`.
+- Migrated `CouponsPage.tsx`, `ReservationsPage.tsx`, and `CounterSalesPage.tsx` to `useAdminList` (page size 25) + `<DataTable>` + `<Pagination>` + `<SearchInput debounceMs={0} />` (plus `from`/`to` date filters on `CounterSalesPage`).
+- Tests: `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`, `artifacts/store/src/__tests__/ord-cnt-wave2c-medium.test.ts`.

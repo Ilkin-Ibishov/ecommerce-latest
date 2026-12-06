@@ -114,8 +114,15 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.from("categories").select("id, slug, category_translations(lang_code, title)").order("id")
-      .then(({ data }: any) => setAllCategories(data ?? []));
+    supabase.from("categories").select("id, slug, category_translations(lang_code, title)").order("slug")
+      .then(({ data }: any) => {
+        const sorted = [...(data ?? [])].sort((a, b) => {
+          const ta = a.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? a.slug ?? "";
+          const tb = b.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? b.slug ?? "";
+          return String(ta).localeCompare(String(tb));
+        });
+        setAllCategories(sorted);
+      });
 
     if (productId) {
       (async () => {

@@ -1,6 +1,6 @@
 # SHL-001: Admin list pages: pagination, search, filter, sort and state matrix
 
-Status: open
+Status: fixed
 Severity: high
 Type: defect
 Area: all admin list pages (`artifacts/store/src/pages/admin/*`)
@@ -72,3 +72,8 @@ name server-side or drop the name sort. Render `error` from the hook in `DataTab
 - Shared primitives updated in commit `a8803c4` (`useAdminList`, `DataTable`, `Pagination`, `SearchInput`, `SortableHeader`) to support `deps`, `refetch()`, out-of-range page clamping, `totalLabel`, `error`/`onRetry` rendering instead of empty state, initial loading state, and `aria-sort`.
 - Kept `Status: open` because per-page adoption (Products, Brands, Inventory, Categories, Comments, Coupons, Banners, Bundles, Receipts, Stocktakes, Suppliers, Reservations, Counter sales, Reorder, Margins, Audit, Users, Orders) happens in the `CAT`, `ORD`, `STK`, and `CNT` area rounds per `FIX-PLAN.md`.
 - Tests: `artifacts/store/src/__tests__/use-admin-list.test.ts`.
+
+## Resolution
+- Adopted `useAdminList`, `<Pagination>`, `<SearchInput>`, and error/retry rendering across the remaining growing admin list pages in Round B (`OrdersPage`, `CouponsPage`, `ReservationsPage`, `CounterSalesPage`, `BrandsPage`, `CategoriesPage`, `BundlesPage`, `InventoryPage`, `ReceiptsPage`, `SuppliersPage`, `StocktakesPage`, `CommentsPage`, `ReorderPage`, `StocktakeVariancePage`, `StocktakeRecentLines`, `VariantMovementHistoryModal`), backed by server-side `limit`/`offset`/`q` + `{ count: "exact" }` endpoints.
+- Small/bounded tables (`Dashboard`, `Banners`, `Pages`, `Notifications`, `Margins`) are documented as bounded; `Users`, `Audit`, and `Products` already paginate server-side.
+- Tests: `artifacts/store/src/__tests__/use-admin-list.test.ts`, `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`.

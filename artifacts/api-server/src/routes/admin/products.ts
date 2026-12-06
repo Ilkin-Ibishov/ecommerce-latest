@@ -10,6 +10,7 @@ import { CreateProductSchema, UpdateProductSchema, UpdateProductStockSchema } fr
 import { writeAudit } from "../../lib/audit";
 import { setProductStockSafe } from "../../lib/rpc";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
+import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -198,18 +199,49 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
   }
 
   const needsVariantPostProcessing =
-    Boolean(cat) || flag === "out_of_stock" || sort === "stock" || sort === "name";
+    flag === "out_of_stock" || sort === "stock" || sort === "name";
 
-  let query = admin.from("products").select(PRODUCT_LIST_SELECT, { count: "exact" });
+  const selectCols =
+    cat && !needsVariantPostProcessing
+      ? "id, slug, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default)"
+      : PRODUCT_LIST_SELECT;
 
-  if (q) query = query.ilike("search_text", `%${q}%`);
-  if (flag === "featured") query = query.eq("is_featured", true);
-  else if (flag === "sale") query = query.eq("is_on_sale", true);
-  else if (flag === "deal") query = query.eq("is_deal_of_day", true);
-  if (lowStockProductIds) query = query.in("id", lowStockProductIds);
+  let searchOrFilter: string | null = null;
+  if (q) {
+    const escapedPattern = `%${escapeIlike(q)}%`;
+    const quoted = quotePostgrestValue(escapedPattern);
+    const [variantHits, translationHits] = await Promise.all([
+      admin.from("product_variants").select("product_id").ilike("sku", escapedPattern).limit(200),
+      admin.from("product_translations").select("product_id").ilike("title", escapedPattern).limit(200),
+    ]);
+    const extraIds = new Set<string>();
+    for (const r of variantHits.data ?? []) {
+      if (r.product_id) extraIds.add(r.product_id);
+    }
+    for (const r of translationHits.data ?? []) {
+      if (r.product_id) extraIds.add(r.product_id);
+    }
+    const clauses = [`search_text.ilike.${quoted}`, `sku.ilike.${quoted}`];
+    if (extraIds.size > 0) {
+      clauses.push(`id.in.(${[...extraIds].join(",")})`);
+    }
+    searchOrFilter = clauses.join(",");
+  }
+
+  const applyBaseFilters = (baseQuery: any) => {
+    let next = baseQuery;
+    if (searchOrFilter) next = next.or(searchOrFilter);
+    if (flag === "featured") next = next.eq("is_featured", true);
+    else if (flag === "sale") next = next.eq("is_on_sale", true);
+    else if (flag === "deal") next = next.eq("is_deal_of_day", true);
+    if (lowStockProductIds) next = next.in("id", lowStockProductIds);
+    return next;
+  };
 
   if (!needsVariantPostProcessing) {
     const dbSortCol = sort === "price" ? "price" : "sort_order";
+    let query = applyBaseFilters(admin.from("products").select(selectCols, { count: "exact" }));
+    if (cat) query = query.eq("product_categories.category_id", cat);
     query = query
       .order(dbSortCol, { ascending: dir === "asc" })
       .order("id", { ascending: true })
@@ -220,19 +252,24 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
       sendDbError(req, res, error);
       return;
     }
-    const items = (data ?? []).map(mapAdminProductRow);
+    const items = ((data ?? []) as unknown as RawAdminProductRow[]).map(mapAdminProductRow);
     res.json({ products: items, total: count ?? items.length, page, pageSize });
     return;
   }
 
-  query = query.order("sort_order", { ascending: true }).order("id", { ascending: true });
-  const { data, error } = await query;
+  const { data, error } = await fetchAllPaged<RawAdminProductRow>(async (from, to) => {
+    let query = applyBaseFilters(admin.from("products").select(selectCols));
+    return await query
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+  });
   if (error) {
     sendDbError(req, res, error);
     return;
   }
 
-  let items = (data ?? []).map(mapAdminProductRow);
+  let items = data.map(mapAdminProductRow);
 
   if (cat) {
     items = items.filter((p) => p.product_categories.some((pc) => pc.category_id === cat));

@@ -1,6 +1,6 @@
 # ORD-013: Orders list search breaks on commas/parentheses, errors render as "no orders", no date filter, export ignores search and fails silently
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Orders / OrdersPage
@@ -25,3 +25,9 @@ In `getOrders` throw on `error` and quote the term for PostgREST (`"%…%"` with
 - Searching `Əliyev, Bakı` returns results or an empty state, not a filter error.
 - A failed list fetch shows an error message.
 - Export with an active search/date filter contains only matching orders.
+
+## Resolution
+- Updated `artifacts/store/src/lib/queries/orders.ts` (`getOrders`, `buildOrderSearchOrFilter`) to escape `%`/`_`/`\`, quote PostgREST `.or(...)` terms, match `#ABCD1234` 8-char hex ID prefixes and full UUIDs, apply `from`/`to` date bounds, and throw on Supabase `error`.
+- Updated `OrdersPage.tsx` to pass `error={error} onRetry={refetch}` to `<DataTable>`, add URL-synced `from`/`to` date inputs, pass `q`/`from`/`to` to `/admin/orders/export`, disable the export button while exporting, and show `Admin.Orders.exportFailed` on failure.
+- Updated `GET /admin/orders/export` in `artifacts/api-server/src/routes/admin/orders.ts` to accept `q` and page via `fetchAllPaged`.
+- Tests: `artifacts/store/src/__tests__/round-b-pagination-search.test.ts`, `artifacts/store/src/__tests__/queries.test.ts`.

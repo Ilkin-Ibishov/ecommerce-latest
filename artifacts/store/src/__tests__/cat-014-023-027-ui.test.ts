@@ -20,6 +20,7 @@ vi.mock("wouter", () => ({
   Link: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     React.createElement("a", { href, className }, children),
   useLocation: () => ["/admin/inventory", mocks.navigateSpy],
+  useSearch: () => "",
 }));
 vi.mock("@/lib/admin-fetch", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin-fetch")>()),

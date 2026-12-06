@@ -1,8 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
-import { Link, useLocation } from "wouter";
+import { useState, useCallback } from "react";
+import { Link, useLocation, useSearch } from "wouter";
 import { Plus, Truck, FileText } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
+import { Pagination } from "@/components/admin/Pagination";
+import { SearchInput } from "@/components/admin/SearchInput";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
@@ -22,38 +25,56 @@ export interface ReceiptListItem {
   created_at: string;
 }
 
+const PAGE_SIZE = 25;
+
 export default function ReceiptsPage() {
   const { t } = useI18n();
   const [, setLocation] = useLocation();
+  const rawSearch = useSearch();
   const { isAdmin } = useAdminRole();
 
-  const [receipts, setReceipts] = useState<ReceiptListItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "reversed">("all");
   const [modalOpen, setModalOpen] = useState(false);
 
-  const fetchReceipts = useCallback(async () => {
-    try {
-      setLoading(true);
-      setErrorMsg(null);
-      const url =
-        statusFilter === "all"
-          ? apiUrl("/admin/receipts")
-          : apiUrl(`/admin/receipts?status=${statusFilter}`);
-      const data = await adminJson<ReceiptListItem[]>(url);
-      setReceipts(Array.isArray(data) ? data : []);
-    } catch (err: unknown) {
-      setReceipts([]);
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load receipts");
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
+  const fetcher = useCallback(
+    async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
+      const ps = new URLSearchParams({
+        limit: String(args.limit),
+        offset: String(args.offset),
+      });
+      if (statusFilter !== "all") ps.set("status", statusFilter);
+      if (args.search.trim()) ps.set("q", args.search.trim());
+      const data = await adminJson<ReceiptListItem[] | { items?: ReceiptListItem[]; total?: number }>(
+        `${apiUrl("/admin/receipts")}?${ps.toString()}`,
+        { signal: args.signal },
+      );
+      if (Array.isArray(data)) {
+        return { rows: data, count: data.length };
+      }
+      return {
+        rows: Array.isArray(data?.items) ? data.items : [],
+        count: typeof data?.total === "number" ? data.total : 0,
+      };
+    },
+    [statusFilter],
+  );
 
-  useEffect(() => {
-    fetchReceipts();
-  }, [fetchReceipts]);
+  const {
+    rows: receipts,
+    loading,
+    error: listError,
+    refetch: fetchReceipts,
+    page,
+    totalPages,
+    searchInput,
+    setSearchInput,
+  } = useAdminList<ReceiptListItem>({
+    fetcher,
+    basePath: "/admin/receipts",
+    pageSize: PAGE_SIZE,
+    deps: [statusFilter],
+  });
+  const errorMsg = listError?.message ?? null;
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -75,21 +96,24 @@ export default function ReceiptsPage() {
         </button>
       </div>
 
-      <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20 w-fit">
-        {(["all", "draft", "posted", "reversed"] as const).map((s) => (
-          <button
-            type="button"
-            key={s}
-            onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1 text-xs rounded-md font-medium transition ${
-              statusFilter === s
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {s === "all" ? t("Admin.Receipts.statusAll") : t(`Admin.Receipts.${s}`)}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20 w-fit">
+          {(["all", "draft", "posted", "reversed"] as const).map((s) => (
+            <button
+              type="button"
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`px-3 py-1 text-xs rounded-md font-medium transition ${
+                statusFilter === s
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {s === "all" ? t("Admin.Receipts.statusAll") : t(`Admin.Receipts.${s}`)}
+            </button>
+          ))}
+        </div>
+        <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
       </div>
 
       {loading ? (
@@ -180,6 +204,12 @@ export default function ReceiptsPage() {
           </div>
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={(p) => buildAdminListHref("/admin/receipts", rawSearch, { page: p })}
+      />
 
       <NewReceiptModal
         open={modalOpen}

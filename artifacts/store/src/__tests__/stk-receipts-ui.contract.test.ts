@@ -21,6 +21,7 @@ vi.mock("wouter", () => ({
     React.createElement("a", { href }, children),
   useLocation: () => ["/admin/receipts", mocks.setLocation],
   useRoute: () => [true, { id: "rcpt-1" }],
+  useSearch: () => "",
 }));
 
 beforeEach(() => {

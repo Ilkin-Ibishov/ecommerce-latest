@@ -5,6 +5,7 @@ import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { computeStocktakeVariance } from "../../lib/stocktake-variance";
 import { sendDbError } from "../../lib/db-error";
+import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
 
 const router = Router();
 
@@ -92,27 +93,48 @@ function pickProductTitle(v: RawVariantTitleRow | undefined): string | null {
 
 // ─── 1. List Stocktakes ───────────────────────────────────────────────────────
 router.get("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = parsePaginationQuery(req.query);
+  if (!parsed.ok) {
+    res.status(400).json({ error: parsed.error });
+    return;
+  }
+  const { limit, offset, q } = parsed.data;
   const admin = req.admin!;
   const statusParsed = z.enum(["draft", "posted", "cancelled"]).safeParse(req.query.status);
   const status = statusParsed.success ? statusParsed.data : undefined;
   let query = admin
     .from("stocktakes")
-    .select("*, stocktake_lines(id)")
-    .order("created_at", { ascending: false });
+    .select("*, stocktake_lines(count)", { count: "exact" });
   if (status) query = query.eq("status", status);
+  if (q) {
+    const term = quotePostgrestValue(`%${escapeIlike(q)}%`);
+    query = query.or(`stocktake_number.ilike.${term},title.ilike.${term}`);
+  }
 
-  const { data: stocktakes, error } = await query;
+  const { data: stocktakes, count, error } = await query
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(offset, offset + limit - 1);
   if (error) {
     sendDbError(req, res, error);
     return;
   }
 
-  const rows = (stocktakes ?? []) as unknown as RawStocktakeListRow[];
-  const formatted = rows.map(({ stocktake_lines, ...rest }) => ({
-    ...rest,
-    total_lines: stocktake_lines?.length ?? 0,
-  }));
-  res.json({ stocktakes: formatted });
+  const rows = (stocktakes ?? []) as unknown as Array<
+    Omit<RawStocktakeListRow, "stocktake_lines"> & {
+      stocktake_lines?: Array<{ id?: string; count?: number }> | null;
+    }
+  >;
+  const formatted = rows.map(({ stocktake_lines, ...rest }) => {
+    const first = stocktake_lines?.[0];
+    const totalLines =
+      first && typeof first.count === "number" ? first.count : (stocktake_lines?.length ?? 0);
+    return {
+      ...rest,
+      total_lines: totalLines,
+    };
+  });
+  res.json({ stocktakes: formatted, total: count ?? formatted.length });
 });
 
 // ─── 2. Create Draft Stocktake ────────────────────────────────────────────────
