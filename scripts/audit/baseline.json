@@ -1,24 +1,12 @@
 {
-  "generated": "2026-12-06T22:32:56.438Z",
+  "generated": "2026-12-06T22:52:06.916Z",
   "known": [
-    "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/lib/asset-uploader.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/notifications.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/lib/otp.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/inventory-signals.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/inventory-signals.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/inventory-signals.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/inventory-signals.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/inventory-signals.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/inventory-signals.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/margins.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/admin/products.ts|const admin = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/auth.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/inventory.ts|const admin = getAdminSupabase();",
-    "admin-client-allow-list|artifacts/api-server/src/routes/product-images.ts|const supabase = getAdminSupabase();",
     "admin-client-allow-list|artifacts/api-server/src/routes/seo.ts|const admin = getAdminSupabase() as any;",
     "admin-client-allow-list|artifacts/api-server/src/routes/seo.ts|const admin = getAdminSupabase() as any;"
   ]

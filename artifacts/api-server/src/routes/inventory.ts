@@ -1,5 +1,6 @@
 import { Router, Request, Response } from "express";
-import { getAdminSupabase, getSupabase } from "../lib/supabase";
+import { getSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { parsePaginationQuery } from "../lib/pagination";
@@ -21,7 +22,7 @@ async function requireStaffOrAdmin(req: Request, res: Response, next: () => void
     return;
   }
 
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const { data: profile } = await (admin as any)
     .from("users")
     .select("role")

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from "express";
-import { getAdminSupabase } from "../../lib/supabase";
+import { storeDb } from "../../lib/store-db";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { sendDbError } from "../../lib/db-error";
 
@@ -23,7 +23,7 @@ function resolveMarginBound(raw: string, isEndBound: boolean): string | null {
 
 // GET /admin/reports/margins and /admin/margins (Owner-Only)
 router.get(["/admin/reports/margins", "/admin/margins"], requireAdmin, async (req: Request, res: Response) => {
-  const admin = getAdminSupabase();
+  const admin = storeDb(req);
   const rawStartDate = typeof req.query.startDate === "string" ? req.query.startDate : (typeof req.query.from === "string" ? req.query.from : null);
   const rawEndDate = typeof req.query.endDate === "string" ? req.query.endDate : (typeof req.query.to === "string" ? req.query.to : null);
   const categoryId = typeof req.query.categoryId === "string" && req.query.categoryId.trim() 

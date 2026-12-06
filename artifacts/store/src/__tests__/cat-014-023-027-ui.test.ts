@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { scopeStoreFilter } from "./helpers/store-scope-mock";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 
@@ -59,8 +60,12 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
   getAdminSupabase: () => ({
     from: (table: string) => {
-      if (table === "users") return { select: () => ({ eq: () => ({ single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) }) }) };
-      return (mocks.mockAdmin as { from: (t: string) => unknown }).from(table);
+      if (table === "users") {
+        const q: Record<string, unknown> = { single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) };
+        q.eq = () => q; // chainable: the store scope adds .eq("store_id", ...)
+        return { select: () => ({ eq: () => q }) };
+      }
+      return scopeStoreFilter((mocks.mockAdmin as { from: (t: string) => unknown }).from(table));
     },
   }),
 }));

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { scopeStoreFilter } from "./helpers/store-scope-mock";
 import inventoryRouter from "../../../api-server/src/routes/inventory";
 
 const mocks = vi.hoisted(() => ({
@@ -12,8 +13,13 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: mocks.userId } } }) } }),
   getAdminSupabase: () => ({
     from: (table: string) => {
-      if (table === "users") return { select: () => ({ eq: () => ({ single: async () => ({ data: { role: mocks.role }, error: null }) }) }) };
-      return (mocks.mockAdmin as { from: (t: string) => unknown }).from(table);
+      if (table === "users") {
+        // chainable: the store scope adds .eq("store_id", ...)
+        const q: Record<string, unknown> = { single: async () => ({ data: { role: mocks.role }, error: null }) };
+        q.eq = () => q;
+        return { select: () => ({ eq: () => q }) };
+      }
+      return scopeStoreFilter((mocks.mockAdmin as { from: (t: string) => unknown }).from(table));
     },
   }),
 }));

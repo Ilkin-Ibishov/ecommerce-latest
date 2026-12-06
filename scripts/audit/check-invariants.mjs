@@ -1071,6 +1071,7 @@ checks.push(
         'artifacts/api-server/src/middlewares/requireStaffOrAdmin.ts',
         'artifacts/api-server/src/middlewares/requireUser.ts',
         'artifacts/api-server/src/routes/store-by-host.ts',
+        'artifacts/api-server/src/lib/asset-uploader.ts', // storage only, no table queries; paths start with the store id
         'artifacts/api-server/src/lib/request-store.ts', // store_domains host lookup (sign-in store)
         'artifacts/api-server/src/lib/store-origins.ts', // store_domains lookup for CORS
         'artifacts/api-server/src/lib/messaging-credentials.ts', // server-only table: store_api has no grants on messaging_credentials

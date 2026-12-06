@@ -185,7 +185,8 @@ describe("CNT-001: site-settings logo & favicon upload auth and size limits", ()
 
     expect(res.status).toBe(200);
     const body = (await res.json()) as { url: string; path: string };
-    expect(body.path).toMatch(/^logos\/.*\.png$/);
+    // objects live under <store_id>/
+    expect(body.path).toMatch(/^[0-9a-f-]{36}\/logos\/.*\.png$/);
     expect(h.storageUploadSpy).toHaveBeenCalledTimes(1);
     expect(h.dbUpdateSpy).toHaveBeenCalledTimes(1);
   });
