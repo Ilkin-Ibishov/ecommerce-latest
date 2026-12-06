@@ -1,32 +1,44 @@
 import { FIRST_STORE_ID } from "./store-scope";
 
 /**
- * RPC registry (design note t3-api-store-scoping.md §2.3). None of these functions takes a store
- * argument yet (the DB thread adds p_store_id). Until a function is flipped to `true` here, only the
- * first store may call it; any other store gets 501 instead of reading or writing the first store's data.
+ * RPC registry (design note t3-api-store-scoping.md §2.3). `true`: the function is safe for any store
+ * because the request's service-role client sends `x-store-id` (getAdminSupabase) and the database
+ * scopes writes to that store. `false`: the function reads or writes all stores under the service role, so
+ * only the first store may call it; any other store gets an error instead of the first store's data.
  */
 const STORE_AWARE: Record<string, boolean> = {
-  decrement_order_stock: false,
-  decrement_stock_safe: false,
+  decrement_order_stock: true,
+  decrement_stock_safe: true,
+  increment_stock: true,
+  set_product_stock_safe: true,
+  set_order_delivery_fee: true,
+  set_user_role: true,
+  fulfil_reservation: true,
+  post_counter_sale: true,
+  post_pending_counter_sale: true,
+  post_goods_receipt: true,
+  post_stocktake: true,
+  reverse_goods_receipt: true,
+  void_counter_sale: true,
+  create_reservation: true,
+  record_reservation_payment: true,
+  update_reservation_price: true,
+  release_reservation: true,
+  set_order_status: true,
+  admin_duplicate_product: true,
+  admin_reorder_brands: true,
+  admin_save_bundle: true,
+  admin_save_category: true,
+  admin_save_product: true,
+  // Report and lookup functions still read all stores under the service role (DB thread ships filtered versions).
   find_auth_user_by_phone: false,
-  fulfil_reservation: false,
   get_dashboard_summary: false,
   get_dead_stock_signals: false,
   get_low_stock_signals: false,
   get_margin_report: false,
   get_reorder_suggestions: false,
   get_store_metrics_orders: false,
-  increment_stock: false,
-  post_counter_sale: false,
-  post_goods_receipt: false,
-  post_pending_counter_sale: false,
-  post_stocktake: false,
-  reverse_goods_receipt: false,
   search_products: false,
-  set_order_delivery_fee: false,
-  set_product_stock_safe: false,
-  set_user_role: false,
-  void_counter_sale: false,
 };
 
 export class RpcNotStoreAwareError extends Error {

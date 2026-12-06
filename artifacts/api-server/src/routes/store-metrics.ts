@@ -107,7 +107,7 @@ router.get(
     // --- Compute aggregates from the Store's own DB via SQL RPC (SHL-005, SHL-006) ---
     // Aggregates order_count (all orders) and revenue_total (excluding cancelled and
     // refused_at_delivery) inside Postgres so PostgREST's 1000-row cap never truncates totals.
-    const db = createStoreDb(getAdminSupabase(), expectedStoreId);
+    const db = createStoreDb(getAdminSupabase(expectedStoreId), expectedStoreId);
     if (!rpcAllowedForStore("get_store_metrics_orders", expectedStoreId)) {
       res.status(501).json({ error: "Store metrics not available for this store yet" });
       return;

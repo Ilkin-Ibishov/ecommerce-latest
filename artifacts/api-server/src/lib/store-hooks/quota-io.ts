@@ -131,7 +131,7 @@ export class QuotaCountError extends Error {
  * count as 0 usage (API-011).
  */
 export async function countLiveUsage(resource: string, storeId: string): Promise<number> {
-  const db = createStoreDb(getAdminSupabase(), storeId);
+  const db = createStoreDb(getAdminSupabase(storeId), storeId);
 
   switch (resource) {
     case "products": {

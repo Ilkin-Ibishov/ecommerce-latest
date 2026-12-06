@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
-import { STORE_SCOPED_TABLES, ID_KEYED_VIEW_NAMES } from "./store-scope";
+import { STORE_SCOPED_TABLES, STORE_SCOPED_VIEW_NAMES, ID_KEYED_VIEW_NAMES } from "./store-scope";
 import { storeIdOf } from "./store-scope";
 import { assertRpcAllowed } from "./store-rpc";
 
@@ -17,7 +17,7 @@ import { assertRpcAllowed } from "./store-rpc";
  */
 export class StoreScopeError extends Error {}
 
-const scoped = new Set<string>(STORE_SCOPED_TABLES);
+const scoped = new Set<string>([...STORE_SCOPED_TABLES, ...STORE_SCOPED_VIEW_NAMES]);
 const ID_KEYED_VIEWS = new Set<string>(ID_KEYED_VIEW_NAMES);
 
 function stamp(rows: unknown, storeId: string): unknown {
@@ -81,5 +81,6 @@ export function createStoreDb(client: SupabaseClient<Database>, storeId: string)
 
 /** The request's store-scoped handle. Throws when storeContext has not run. */
 export function storeDb(req: { store?: { id: string } }): StoreDb {
-  return createStoreDb(getAdminSupabase(), storeIdOf(req));
+  const id = storeIdOf(req);
+  return createStoreDb(getAdminSupabase(id), id);
 }

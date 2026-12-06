@@ -29,7 +29,7 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
         return { select: () => ({ eq: () => q }) };
       }
       if (table === "coupons") {
-        return { delete: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => mocks.couponDeleteResult }) }) }) };
+        return { delete: () => ({ eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => mocks.couponDeleteResult }) }) }) }) };
       }
       if (table === "reservations_view") {
         // Mirrors the route's PostgREST chain: .or(threshold filter).order().order().range()
@@ -40,6 +40,7 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
             rows = mocks.agedRows.filter((r) => r.effective_status === "expired" || (lte !== undefined && String(r.created_at) <= lte));
             return chain;
           },
+          eq: () => chain, // store_id filter
           order: () => chain,
           range: async () => ({ data: rows, count: rows.length, error: null }),
         };

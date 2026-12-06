@@ -45,8 +45,9 @@ export async function requireAdmin(
     return;
   }
 
-  const admin = getAdminSupabase();
-  const db = createStoreDb(admin, storeIdOf(req));
+  const storeId = storeIdOf(req);
+  const admin = getAdminSupabase(storeId);
+  const db = createStoreDb(admin, storeId);
   // A user of another store has no row here, so it is rejected with 403 below.
   const { data: profile, error: profileError } = await db
     .from("users")
@@ -69,7 +70,7 @@ export async function requireAdmin(
   // store never reaches this point (403).
   req.storeId = storeIdOf(req);
   req.user = { ...user, id: user.id };
-  req.admin = admin;
+  req.admin = db;
   req.db = db;
   next();
 }

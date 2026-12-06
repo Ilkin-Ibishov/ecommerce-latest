@@ -17,7 +17,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: { id: string; [k: string]: unknown };
-      admin?: SupabaseClient<Database>; // service-role client, attached by requireAdmin
+      admin?: StoreDb; // store-scoped service-role handle (same object as req.db), attached by requireAdmin / requireStaffOrAdmin
       storeId?: string; // attached by requireAdmin: the admin's own store
       userRole?: "admin" | "staff"; // attached by requireStaffOrAdmin
       store?: { id: string; slug: string; status: string }; // attached by storeContext

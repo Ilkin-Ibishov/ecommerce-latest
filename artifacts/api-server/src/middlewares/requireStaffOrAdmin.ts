@@ -16,8 +16,9 @@ export async function requireStaffOrAdmin(req: Request, res: Response, next: Nex
     res.status(401).json({ error: "Invalid token" });
     return;
   }
-  const admin = getAdminSupabase();
-  const db = createStoreDb(admin, storeIdOf(req));
+  const storeId = storeIdOf(req);
+  const admin = getAdminSupabase(storeId);
+  const db = createStoreDb(admin, storeId);
   const { data: profile, error: profileErr } = await db
     .from("users")
     .select("role")
@@ -34,7 +35,7 @@ export async function requireStaffOrAdmin(req: Request, res: Response, next: Nex
     return;
   }
   req.user = { id: user.id };
-  req.admin = admin;
+  req.admin = db;
   req.db = db;
   req.userRole = role;
   next();
