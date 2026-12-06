@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useState } from "react";
+import { Fragment, useCallback, useId, useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
@@ -257,7 +257,7 @@ export default function AdminCategoriesPage() {
             <h3 className="font-semibold">
               {editing ? t("Admin.Common.edit") : parentName ? t("Admin.Categories.newSubcategory") : t("Admin.Categories.newCategory")}
             </h3>
-            <button onClick={() => { setShowForm(false); setFormError(null); }} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
+            <button type="button" onClick={() => { setShowForm(false); setFormError(null); }} aria-label={t("Admin.Common.cancel")} className="text-muted-foreground hover:text-foreground"><X size={16} aria-hidden="true" /></button>
           </div>
 
           {formError && (
@@ -335,20 +335,24 @@ export default function AdminCategoriesPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <button
+                            type="button"
                             onClick={() => openAddSub(cat)}
                             title={t("Admin.Categories.addSubcategory")}
+                            aria-label={`${t("Admin.Categories.addSubcategory")} ${title}`}
                             className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition"
                           >
-                            <Plus size={13} />
+                            <Plus size={13} aria-hidden="true" />
                           </button>
-                          <button onClick={() => openEdit(cat)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
-                            <Pencil size={13} />
+                          <button type="button" onClick={() => openEdit(cat)} aria-label={`${t("Admin.Common.edit")} ${title}`} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
+                            <Pencil size={13} aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(cat.id, title, subs.length, cat.productCount)}
+                            aria-label={`${t("Admin.Common.delete")} ${title}`}
                             className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={13} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -366,14 +370,16 @@ export default function AdminCategoriesPage() {
                           <td className="px-4 py-2 text-muted-foreground font-mono text-xs">{sub.slug}</td>
                           <td className="px-4 py-2">
                             <div className="flex items-center justify-end gap-1">
-                              <button onClick={() => openEdit(sub, cat.id)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
-                                <Pencil size={13} />
+                              <button type="button" onClick={() => openEdit(sub, cat.id)} aria-label={`${t("Admin.Common.edit")} ${subTitle}`} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
+                                <Pencil size={13} aria-hidden="true" />
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleDelete(sub.id, subTitle, 0, sub.productCount)}
+                                aria-label={`${t("Admin.Common.delete")} ${subTitle}`}
                                 className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"
                               >
-                                <Trash2 size={13} />
+                                <Trash2 size={13} aria-hidden="true" />
                               </button>
                             </div>
                           </td>
@@ -412,10 +418,12 @@ export default function AdminCategoriesPage() {
 function F({ label, value, onChange, placeholder }: {
   label: string; value: string; onChange: (v: string) => void; placeholder?: string;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-xs text-muted-foreground mb-1">{label}</label>
+      <label htmlFor={id} className="block text-xs text-muted-foreground mb-1">{label}</label>
       <input
+        id={id}
         type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
         className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
       />

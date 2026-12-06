@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { X, History, ArrowUpRight, ArrowDownRight, Clock } from "lucide-react";
+import { History, ArrowUpRight, ArrowDownRight, Clock } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface MovementRecord {
   id: string;
@@ -69,21 +70,17 @@ export function VariantMovementHistoryModal({
   }, [variantId]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-card border border-border rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-border">
+    <Dialog open onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}>
+      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0">
+        <DialogHeader className="p-5 border-b border-border">
           <div className="flex items-center gap-2">
-            <History className="text-primary" size={20} />
+            <History className="text-primary" size={20} aria-hidden="true" />
             <div>
-              <h2 className="font-semibold text-lg">Stock Movement Ledger</h2>
+              <DialogTitle className="font-semibold text-lg">Stock Movement Ledger</DialogTitle>
               <p className="text-xs text-muted-foreground">{variantLabel}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition">
-            <X size={18} />
-          </button>
-        </div>
+        </DialogHeader>
 
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-5">
@@ -146,7 +143,7 @@ export function VariantMovementHistoryModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

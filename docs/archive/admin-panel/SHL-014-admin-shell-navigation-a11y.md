@@ -1,6 +1,6 @@
 # SHL-014: Admin shell: hidden mobile menu stays in the tab order; nav has no current-page or landmark labels
 
-Status: open
+Status: fixed
 Severity: medium
 Type: a11y
 Area: `pages/admin/AdminLayout.tsx` (shell, sidebar, mobile top bar)
@@ -37,3 +37,6 @@ a skip link to `<main>`.
 - At 375 px width with the menu closed, Tab from the top bar goes straight into page content.
 - The active nav link exposes `aria-current="page"`.
 - Escape closes the open drawer and focus returns to the menu button.
+
+## Resolution
+- Commit `8cd43b8`: `AdminLayout.tsx` now renders `<aside>` once, sets `inert` on the closed mobile drawer (`isMobile && !sidebarOpen`) and on the main content wrapper while open (`isMobile && sidebarOpen`), moves focus to the close button on open and returns it to the menu button on close, closes on `Escape`, adds `aria-expanded` / `aria-controls` on the menu button, `aria-label` on `<nav>`, `aria-current="page"` on active links, a skip-to-content link (`#admin-main`), and translated `Admin.Layout.openMenu` / `closeMenu` / `skipToContent` keys in `en.ts`, `az.ts`, `ru.ts`.

@@ -1,6 +1,6 @@
 # CAT-022: Catalog pages have unnamed icon buttons, unassociated labels, and modals without dialog semantics
 
-Status: open
+Status: fixed
 Severity: medium
 Type: a11y
 Area: Admin > Products, Product form, Categories, Brands, Bulk price, Variants, Product images
@@ -26,3 +26,13 @@ Add `aria-label={t(...)}` to every icon-only control. Pair labels and inputs (wr
 - An axe scan of `/admin/products`, `/admin/products/:id/edit`, `/admin/categories` and `/admin/brands` reports no "button-name", "link-name" or "label" violations.
 - Each modal opens with focus inside, traps Tab, and closes on Escape.
 - Images can be reordered with the keyboard alone.
+
+## Resolution
+- Commit `ec35b00` (with `BulkPriceModal.tsx` and `ProductVariantManager.tsx` already fixed prior to Round D):
+  - `ProductsPage.tsx`: added `aria-label` to select-all/row checkboxes and duplicate/edit/delete row controls.
+  - `BulkBar.tsx`: added `type="button"` and `aria-label` to clear button.
+  - `CategoriesPage.tsx`: associated `F` labels via `useId()` (`htmlFor`/`id`) and added `aria-label` to close/add-sub/edit/delete icon buttons.
+  - `ProductFormPage.tsx`: associated description `<textarea>` label via `htmlFor`/`id` and added `aria-label` to spec inputs and remove spec/image buttons.
+  - `BrandsPage.tsx` & `VariantMovementHistoryModal.tsx`: rebuilt modals on `@/components/ui/dialog`.
+  - `ImageGrid.tsx`: added keyboard move-left/move-right reorder buttons and made reorder/delete controls visible on `group-focus-within` / `focus-visible`.
+- Test: `ImageGrid supports keyboard move-right reordering (CAT-022)` in `artifacts/store/src/__tests__/round-d-a11y-ux.test.ts`.

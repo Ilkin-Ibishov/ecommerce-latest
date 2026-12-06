@@ -383,10 +383,11 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
         {/* Set delivery fee */}
         <div className="flex gap-3 items-center flex-wrap pb-3 border-b border-border">
-          <label className="text-xs font-medium text-muted-foreground min-w-[120px]">
+          <label htmlFor="order-delivery-fee" className="text-xs font-medium text-muted-foreground min-w-[120px]">
             {t("Admin.OrderDetail.fieldDelivery")}
           </label>
           <input
+            id="order-delivery-fee"
             type="number"
             step="0.01"
             min="0"
@@ -396,6 +397,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
             className="px-3 py-2 rounded-lg border border-border bg-background text-sm w-32 focus:outline-none focus:ring-2 focus:ring-ring"
           />
           <button
+            type="button"
             onClick={handleSaveFee}
             disabled={feeSaving || deliveryFeeInput.trim() === ""}
             className="px-4 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition disabled:opacity-50"
@@ -407,6 +409,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         {/* Status update */}
         <div className="flex gap-3 flex-wrap">
           <select
+            aria-label={t("Admin.OrderDetail.sectionUpdateStatus")}
             value={newStatus}
             onChange={(e) => setNewStatus(e.target.value)}
             disabled={isTerminalStatus || saving}
@@ -432,6 +435,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       <div className="bg-card border border-border rounded-xl p-5 space-y-3 no-print">
         <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionAdminNotes")} <span className="text-xs font-normal text-muted-foreground">{t("Admin.OrderDetail.adminNotesSubtitle")}</span></h2>
         <textarea
+          aria-label={t("Admin.OrderDetail.sectionAdminNotes")}
           value={adminNotes}
           onChange={(e) => setAdminNotes(e.target.value)}
           rows={3}
@@ -450,6 +454,9 @@ export default function OrderDetailPage({ id }: { id: string }) {
       {/* WhatsApp Notifications Log — hidden on print */}
       <div className="bg-card border border-border rounded-xl overflow-hidden no-print">
         <button
+          type="button"
+          aria-expanded={notifsOpen}
+          aria-controls="order-notifications-panel"
           onClick={() => setNotifsOpen((v) => !v)}
           className="w-full flex items-center justify-between px-5 py-4 text-sm font-semibold hover:bg-muted/30 transition"
         >
@@ -461,11 +468,11 @@ export default function OrderDetailPage({ id }: { id: string }) {
               </span>
             )}
           </span>
-          <span className="text-muted-foreground">{notifsOpen ? "▲" : "▼"}</span>
+          <span aria-hidden="true" className="text-muted-foreground">{notifsOpen ? "▲" : "▼"}</span>
         </button>
 
         {notifsOpen && (
-          <div className="border-t border-border px-5 py-4 space-y-3">
+          <div id="order-notifications-panel" className="border-t border-border px-5 py-4 space-y-3">
             {notifications.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t("Admin.OrderDetail.noNotifications")}</p>
             ) : (

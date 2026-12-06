@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
 import { useAdminList } from "@/lib/hooks/useAdminList";
@@ -92,6 +92,8 @@ export default function AdminAuditPage() {
   const rawSearch = useSearch();
   const [, setLocation] = useLocation();
   const { action: actionFilter, from: dateFrom, to: dateTo } = parseAuditFilters(rawSearch);
+  const fromDateId = useId();
+  const toDateId = useId();
 
   const formatActionLabel = (action: string) => {
     const key = ACTION_LABEL_KEYS[action];
@@ -241,8 +243,9 @@ export default function AdminAuditPage() {
         </select>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-muted-foreground">{t("Admin.Audit.filterFrom")}</label>
+          <label htmlFor={fromDateId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterFrom")}</label>
           <input
+            id={fromDateId}
             aria-label={t("Admin.Audit.filterFrom")}
             type="date"
             value={dateFrom}
@@ -252,8 +255,9 @@ export default function AdminAuditPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="text-xs text-muted-foreground">{t("Admin.Audit.filterTo")}</label>
+          <label htmlFor={toDateId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterTo")}</label>
           <input
+            id={toDateId}
             aria-label={t("Admin.Audit.filterTo")}
             type="date"
             value={dateTo}

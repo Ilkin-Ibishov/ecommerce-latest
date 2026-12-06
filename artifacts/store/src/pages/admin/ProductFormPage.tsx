@@ -8,6 +8,8 @@ import imageCompression from "browser-image-compression";
 import { ProductImagePanel } from "@/components/admin/ProductImagePanel";
 import { ProductVariantManager } from "@/components/admin/ProductVariantManager";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import { useI18n } from "@/lib/i18n/context";
 
 const LANGS = ["az", "ru", "en"];
@@ -90,6 +92,50 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [loadingProduct, setLoadingProduct] = useState(!!productId);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [initialSnapshot, setInitialSnapshot] = useState<string | null>(() =>
+    productId
+      ? null
+      : JSON.stringify({
+          sku: "",
+          slug: "",
+          priceInput: "",
+          originalPriceInput: "",
+          brand: "",
+          stock: 0,
+          sortOrder: 0,
+          isFeatured: false,
+          isOnSale: false,
+          isDeal: false,
+          translations: defaultTranslations,
+          images: [],
+          categoryIds: [],
+          specs: [],
+        }),
+  );
+
+  const currentSnapshot = JSON.stringify({
+    sku,
+    slug,
+    priceInput,
+    originalPriceInput,
+    brand,
+    stock,
+    sortOrder,
+    isFeatured,
+    isOnSale,
+    isDeal,
+    translations,
+    images,
+    categoryIds,
+    specs,
+  });
+  const dirty =
+    !loadingProduct &&
+    !loadError &&
+    !saving &&
+    initialSnapshot !== null &&
+    currentSnapshot !== initialSnapshot;
+  const { dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty);
 
   useEffect(() => {
     let active = true;
@@ -141,34 +187,67 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           return;
         }
         const data = productRes.data;
+        const loadedTranslations = data
+          ? LANGS.map((lang) => ({
+              lang_code: lang,
+              title: data.product_translations?.find((t: any) => t.lang_code === lang)?.title ?? "",
+              description: data.product_translations?.find((t: any) => t.lang_code === lang)?.description ?? "",
+            }))
+          : defaultTranslations;
+        const loadedImages = data
+          ? (data.product_images ?? []).sort((a: any, b: any) => a.sort_order - b.sort_order).map((img: any) => ({ url: img.url, alt_text: img.alt_text ?? "" }))
+          : [];
+        const loadedCategoryIds = data ? (data.product_categories ?? []).map((pc: any) => pc.category_id) : [];
+        const loadedSpecs = specsRes.data?.length
+          ? specsRes.data.map((s: any) => ({ key: s.spec_key, value: s.spec_value }))
+          : [];
         if (data) {
-          setSku(data.sku ?? "");
-          setSlug(data.slug ?? "");
-          setPriceInput(data.price != null ? String(data.price) : "");
           const variants = Array.isArray(data.product_variants) ? data.product_variants : [];
           const totalOnHand = variants.reduce(
             (sum: number, v: { on_hand?: number | string | null }) => sum + Number(v.on_hand ?? 0),
             0,
           );
-          setStock(totalOnHand);
-          setSortOrder(data.sort_order ?? 0); setIsFeatured(data.is_featured);
-          setIsOnSale(data.is_on_sale); setIsDeal(data.is_deal_of_day);
-          setBrand(data.brand ?? "");
-          setOriginalPriceInput(
+          const loadedSku = data.sku ?? "";
+          const loadedSlug = data.slug ?? "";
+          const loadedPrice = data.price != null ? String(data.price) : "";
+          const loadedOrig =
             data.original_price != null && Number(data.original_price) > 0
               ? String(data.original_price)
-              : "",
+              : "";
+          const loadedSortOrder = data.sort_order ?? 0;
+          const loadedBrand = data.brand ?? "";
+          setSku(loadedSku);
+          setSlug(loadedSlug);
+          setPriceInput(loadedPrice);
+          setStock(totalOnHand);
+          setSortOrder(loadedSortOrder); setIsFeatured(data.is_featured);
+          setIsOnSale(data.is_on_sale); setIsDeal(data.is_deal_of_day);
+          setBrand(loadedBrand);
+          setOriginalPriceInput(loadedOrig);
+          setTranslations(loadedTranslations);
+          setImages(loadedImages);
+          setCategoryIds(loadedCategoryIds);
+          if (loadedSpecs.length) setSpecs(loadedSpecs);
+          setInitialSnapshot(
+            JSON.stringify({
+              sku: loadedSku,
+              slug: loadedSlug,
+              priceInput: loadedPrice,
+              originalPriceInput: loadedOrig,
+              brand: loadedBrand,
+              stock: totalOnHand,
+              sortOrder: loadedSortOrder,
+              isFeatured: data.is_featured,
+              isOnSale: data.is_on_sale,
+              isDeal: data.is_deal_of_day,
+              translations: loadedTranslations,
+              images: loadedImages,
+              categoryIds: loadedCategoryIds,
+              specs: loadedSpecs,
+            }),
           );
-          setTranslations(LANGS.map((lang) => ({
-            lang_code: lang,
-            title: data.product_translations?.find((t: any) => t.lang_code === lang)?.title ?? "",
-            description: data.product_translations?.find((t: any) => t.lang_code === lang)?.description ?? "",
-          })));
-          setImages((data.product_images ?? []).sort((a: any, b: any) => a.sort_order - b.sort_order).map((img: any) => ({ url: img.url, alt_text: img.alt_text ?? "" })));
-          setCategoryIds((data.product_categories ?? []).map((pc: any) => pc.category_id));
-        }
-        if (specsRes.data?.length) {
-          setSpecs(specsRes.data.map((s: any) => ({ key: s.spec_key, value: s.spec_value })));
+        } else if (loadedSpecs.length) {
+          setSpecs(loadedSpecs);
         }
         setLoadingProduct(false);
       })();
@@ -396,8 +475,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         </div>
         <F id={`${formIdPrefix}-title`} label={t("Admin.ProductForm.labelTitle")} value={currentT.title} onChange={(v) => { setTranslationField(activeLang, "title", v); setFieldErrors((fe) => ({ ...fe, title: undefined })); }} placeholder={t("Admin.ProductForm.placeholderTitle").replace("{lang}", activeLang)} error={fieldErrors.title} />
         <div>
-          <label className="block text-sm font-medium mb-1">{t("Admin.ProductForm.labelDescription")}</label>
-          <textarea value={currentT.description} onChange={(e) => setTranslationField(activeLang, "description", e.target.value)}
+          <label htmlFor={`${formIdPrefix}-desc`} className="block text-sm font-medium mb-1">{t("Admin.ProductForm.labelDescription")}</label>
+          <textarea id={`${formIdPrefix}-desc`} value={currentT.description} onChange={(e) => setTranslationField(activeLang, "description", e.target.value)}
             rows={4} placeholder={t("Admin.ProductForm.placeholderDescription").replace("{lang}", activeLang)}
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
         </div>
@@ -421,15 +500,17 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
                 <GripVertical size={16} className="text-muted-foreground/40 shrink-0" />
                 <input
                   type="text" value={spec.key} placeholder={t("Admin.ProductForm.placeholderSpecKey")}
+                  aria-label={t("Admin.ProductForm.placeholderSpecKey")}
                   onChange={(e) => setSpecField(i, "key", e.target.value)}
                   className="flex-1 px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
                 <input
                   type="text" value={spec.value} placeholder={t("Admin.ProductForm.placeholderSpecValue")}
+                  aria-label={t("Admin.ProductForm.placeholderSpecValue")}
                   onChange={(e) => setSpecField(i, "value", e.target.value)}
                   className="flex-1 px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
-                <button onClick={() => removeSpec(i)}
+                <button type="button" onClick={() => removeSpec(i)} aria-label={t("Admin.Common.delete")}
                   className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition shrink-0">
-                  <Trash2 size={14} />
+                  <Trash2 size={14} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -455,9 +536,10 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
             {images.map((img, i) => (
               <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted">
                 <img src={img.url} alt="" className="object-cover w-full h-full" />
-                <button onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
+                <button type="button" onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
+                  aria-label={t("Admin.Common.delete")}
                   className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs">
-                  <X size={10} />
+                  <X size={10} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -500,6 +582,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           {t("Admin.Common.cancel")}
         </Link>
       </div>
+      <ConfirmDialog {...unsavedDialogProps} />
     </div>
   );
 }

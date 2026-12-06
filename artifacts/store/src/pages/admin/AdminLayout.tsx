@@ -103,6 +103,16 @@ function AdminLayoutInner({
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(max-width: 767px)").matches
+      : false
+  );
+  const sidebarRef = useRef<HTMLElement>(null);
+  const mainContainerRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const wasSidebarOpenRef = useRef(false);
   const [inboxCount, setInboxCount] = useState<number>(0);
   const storeName = import.meta.env.VITE_STORE_NAME ?? "Store";
   const authed = authStatus === "authed";
@@ -237,6 +247,49 @@ function AdminLayoutInner({
   useEffect(() => {
     setSidebarOpen(false);
   }, [location]);
+
+  // Track mobile breakpoint so the closed drawer is inert on mobile only
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mql.matches);
+    update();
+    mql.addEventListener("change", update);
+    return () => mql.removeEventListener("change", update);
+  }, []);
+
+  // Keep closed mobile drawer out of tab order & AT tree; trap focus inside when open
+  useEffect(() => {
+    if (sidebarRef.current) {
+      sidebarRef.current.inert = isMobile && !sidebarOpen;
+    }
+    if (mainContainerRef.current) {
+      mainContainerRef.current.inert = isMobile && sidebarOpen;
+    }
+  }, [isMobile, sidebarOpen]);
+
+  // Move focus into the drawer on open and return it to the menu button on close
+  useEffect(() => {
+    if (sidebarOpen) {
+      wasSidebarOpenRef.current = true;
+      closeButtonRef.current?.focus();
+    } else if (wasSidebarOpenRef.current) {
+      wasSidebarOpenRef.current = false;
+      menuButtonRef.current?.focus();
+    }
+  }, [sidebarOpen]);
+
+  // Close mobile drawer on Escape
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSidebarOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen]);
 
   // A staff user opening /admin is sent to /admin/counter
   useEffect(() => {
@@ -406,10 +459,16 @@ function AdminLayoutInner({
   );
 
   const Sidebar = (
-    <aside className={`
-      fixed top-0 left-0 h-full z-40 w-56 bg-card border-r border-border
+    <aside
+      ref={sidebarRef}
+      id="admin-sidebar"
+      role={isMobile && sidebarOpen ? "dialog" : undefined}
+      aria-modal={isMobile && sidebarOpen ? true : undefined}
+      aria-label={isMobile && sidebarOpen ? t("Admin.Layout.adminPanel") : undefined}
+      className={`
+      fixed top-0 left-0 h-full z-40 w-56 bg-card border-r border-border shrink-0
       flex flex-col transition-transform duration-200 ease-in-out
-      md:translate-x-0 md:sticky md:top-0
+      md:translate-x-0 md:sticky md:top-0 md:h-screen
       ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
     `}>
       <div className="px-5 py-5 border-b border-border flex items-center justify-between shrink-0">
@@ -419,14 +478,16 @@ function AdminLayoutInner({
         </div>
         {/* Close button — mobile only */}
         <button
+          ref={closeButtonRef}
+          type="button"
           onClick={() => setSidebarOpen(false)}
           className="md:hidden p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition"
-          aria-label="Close menu"
+          aria-label={t("Admin.Layout.closeMenu")}
         >
-          <X size={18} />
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav aria-label={t("Admin.Layout.adminPanel")} className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {navItems.filter((item) => !item.adminOnly || userRole === "admin").map(({ href, labelKey, icon: Icon }) => {
           const active = href === "/admin" ? location === "/admin" : location.startsWith(href);
           const isNotifications = href === "/admin/notifications";
@@ -434,12 +495,13 @@ function AdminLayoutInner({
             <Link
               key={href}
               href={href}
+              aria-current={active ? "page" : undefined}
               className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
                 active ? "bg-primary/20 text-primary font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               }`}
             >
               <span className="flex items-center gap-3">
-                <Icon size={16} />
+                <Icon size={16} aria-hidden="true" />
                 {t(labelKey)}
               </span>
               {isNotifications && inboxCount > 0 && (
@@ -466,7 +528,7 @@ function AdminLayoutInner({
           onClick={() => void handleSignOut()}
           className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition w-full"
         >
-          <LogOut size={16} />
+          <LogOut size={16} aria-hidden="true" />
           {t("Admin.Layout.signOut")}
         </button>
       </div>
@@ -475,6 +537,12 @@ function AdminLayoutInner({
 
   return (
     <div className="admin-theme min-h-screen bg-background text-foreground">
+      <a
+        href="#admin-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:text-sm focus:font-medium"
+      >
+        {t("Admin.Layout.skipToContent")}
+      </a>
       {/* Mobile overlay — darkens content behind open sidebar */}
       {sidebarOpen && (
         <div
@@ -485,25 +553,23 @@ function AdminLayoutInner({
       )}
 
       <div className="flex min-h-screen">
-        {/* Desktop: sidebar in normal flow; Mobile: sidebar fixed, overlay */}
-        <div className="hidden md:flex md:w-56 md:shrink-0">
-          {Sidebar}
-        </div>
-        {/* Mobile sidebar — always rendered but translated off-screen */}
-        <div className="md:hidden">
-          {Sidebar}
-        </div>
+        {/* Single sidebar: sticky on desktop, fixed drawer on mobile */}
+        {Sidebar}
 
         {/* Main content */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <div ref={mainContainerRef} className="flex-1 flex flex-col min-w-0">
           {/* Mobile top bar */}
           <header className="md:hidden sticky top-0 z-20 flex items-center gap-3 px-4 py-3 bg-card border-b border-border shrink-0">
             <button
+              ref={menuButtonRef}
+              type="button"
               onClick={() => setSidebarOpen(true)}
               className="p-2 rounded-lg hover:bg-muted text-muted-foreground transition"
-              aria-label="Open menu"
+              aria-label={t("Admin.Layout.openMenu")}
+              aria-expanded={sidebarOpen}
+              aria-controls="admin-sidebar"
             >
-              <Menu size={20} />
+              <Menu size={20} aria-hidden="true" />
             </button>
             <span className="font-bold text-primary">{storeName}</span>
             <span className="text-xs text-muted-foreground">{t("Admin.Layout.mobileAdmin")}</span>
@@ -512,7 +578,7 @@ function AdminLayoutInner({
               className="relative ml-auto p-2 rounded-lg hover:bg-muted text-muted-foreground transition"
               aria-label={t("Admin.Nav.notifications")}
             >
-              <Bell size={20} />
+              <Bell size={20} aria-hidden="true" />
               {inboxCount > 0 && (
                 <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
                   {inboxCount}
@@ -521,7 +587,7 @@ function AdminLayoutInner({
             </Link>
           </header>
 
-          <main className="flex-1 p-4 md:p-6 overflow-y-auto">
+          <main id="admin-main" tabIndex={-1} className="flex-1 p-4 md:p-6 overflow-y-auto focus:outline-none">
             {userRole === "staff" && (location === "/admin" || location === "/admin/") ? null :
              userRole === "staff" && !isStaffAllowedAdminPath(location) ? (
               <div className="flex flex-col items-center justify-center p-12 text-center min-h-[350px]">

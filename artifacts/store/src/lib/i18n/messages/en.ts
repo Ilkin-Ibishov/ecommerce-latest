@@ -535,6 +535,9 @@ const en: MessageSchema = {
         mobileAdmin: "Admin",
         notAvailable: "This section is for administrators only",
         notAvailableDescription: "You do not have permission to access this page.",
+        openMenu: "Open menu",
+        closeMenu: "Close menu",
+        skipToContent: "Skip to content",
       },
       Common: {
         confirm: "Confirm",
@@ -555,6 +558,9 @@ const en: MessageSchema = {
         selected: "{count} selected",
         noResults: "No results found",
         allCategories: "All categories",
+        unsavedChangesTitle: "Unsaved changes",
+        unsavedChangesMessage: "You have unsaved changes. Leave without saving?",
+        discard: "Discard",
       },
       Products: {
         title: "Products",

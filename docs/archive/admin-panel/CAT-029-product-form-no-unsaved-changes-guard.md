@@ -1,6 +1,6 @@
 # CAT-029: Product form has no unsaved-changes guard
 
-Status: open
+Status: fixed
 Severity: low
 Type: ux
 Area: Admin > Products > New / Edit product
@@ -21,3 +21,7 @@ Track a `dirty` flag (form state differs from the loaded snapshot). While dirty,
 ## Acceptance
 - Editing a title and clicking Cancel asks for confirmation. Closing the tab shows the browser's leave-page prompt.
 - After a successful save, navigation happens without a prompt.
+
+## Resolution
+- Commit `ec35b00` (using `useUnsavedChanges` from `b214f65`): `ProductFormPage.tsx` snapshots loaded/initial state, computes `dirty`, registers `beforeunload`, and guards in-app `/admin` navigation via `useUnsavedChanges(dirty)` + `<ConfirmDialog>`. Saving skips the guard (`!saving`).
+- Test: `useUnsavedChanges registers beforeunload and confirms discard only when dirty (CNT-019, CAT-029)` in `artifacts/store/src/__tests__/round-d-a11y-ux.test.ts`.

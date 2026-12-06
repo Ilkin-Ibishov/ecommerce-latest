@@ -335,7 +335,7 @@ export default function AdminProductsPage() {
             <thead>
               <tr className="border-b border-border text-muted-foreground">
                 <th className="px-4 py-3 w-8">
-                  <input type="checkbox" checked={allSelected} onChange={toggleAll} className="w-4 h-4 cursor-pointer" />
+                  <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("Admin.Common.selected").replace("{count}", String(products.length))} className="w-4 h-4 cursor-pointer" />
                 </th>
                 {/* Task 5.2: SortableHeader for Product (name) */}
                 <SortableHeader label={t("Admin.Products.colProduct")} sortKey="name" currentSort={sortField} currentDir={sortDir} onSort={handleSort} className="text-left" />
@@ -368,7 +368,7 @@ export default function AdminProductsPage() {
                 return (
                   <tr key={p.id} className={`border-b border-border/50 hover:bg-muted/20 transition ${selected.has(p.id) ? "bg-primary/5" : ""}`}>
                     <td className="px-4 py-3">
-                      <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} className="w-4 h-4 cursor-pointer" />
+                      <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} aria-label={title} className="w-4 h-4 cursor-pointer" />
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
@@ -405,17 +405,19 @@ export default function AdminProductsPage() {
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button onClick={() => handleDuplicate(p.id)} title={t("Admin.Products.duplicate")}
+                        <button type="button" onClick={() => handleDuplicate(p.id)} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")}
                           className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
-                          <Copy size={13} />
+                          <Copy size={13} aria-hidden="true" />
                         </button>
                         <Link href={`/admin/products/${p.id}/edit`}
+                          aria-label={`${t("Admin.Common.edit")} ${title}`}
                           className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
-                          <Pencil size={14} />
+                          <Pencil size={14} aria-hidden="true" />
                         </Link>
-                        <button onClick={() => handleDelete(p.id)}
+                        <button type="button" onClick={() => handleDelete(p.id)}
+                          aria-label={`${t("Admin.Common.delete")} ${title}`}
                           className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition">
-                          <Trash2 size={14} />
+                          <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </div>
                     </td>

@@ -32,7 +32,7 @@ export function BulkBar({ count, onFlag, onDelete, onBulkPrice, onClear }: {
         <Btn label={t("Admin.BulkBar.bulkPrice")} onClick={onBulkPrice} icon={<DollarSign size={12} />} />
         <Btn label={t("Admin.Common.delete")} onClick={onDelete} destructive />
       </div>
-      <button onClick={onClear} className="ml-auto text-muted-foreground hover:text-foreground"><X size={14} /></button>
+      <button type="button" onClick={onClear} aria-label={t("Admin.Counter.clearSearch")} className="ml-auto text-muted-foreground hover:text-foreground"><X size={14} aria-hidden="true" /></button>
     </div>
   );
 }
