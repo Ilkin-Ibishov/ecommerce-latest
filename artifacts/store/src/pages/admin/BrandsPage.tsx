@@ -9,6 +9,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface BrandEntry {
   id: string;
@@ -481,94 +482,87 @@ export default function BrandsPage() {
       <Pagination page={page} totalPages={totalPages} buildHref={buildHref} />
 
       {/* Edit/Add Modal */}
-      {editModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-background border border-border rounded-2xl w-full max-w-md shadow-2xl">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-              <h2 className="font-bold text-lg">
-                {editModal.brand ? t("Admin.Brands.edit") : t("Admin.Brands.addBrand")}
-              </h2>
-              <button
-                onClick={() => setEditModal({ open: false, brand: null })}
-                className="p-2 rounded-lg hover:bg-accent transition"
-                aria-label={t("Admin.Brands.cancel")}
-              >
-                ✕
-              </button>
-            </div>
-            <div className="p-6 space-y-4">
-              {formError && (
-                <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-xs px-3 py-2 rounded-lg">
-                  {formError}
-                </div>
+      <Dialog open={editModal.open} onOpenChange={(nextOpen) => { if (!nextOpen) setEditModal({ open: false, brand: null }); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editModal.brand ? t("Admin.Brands.edit") : t("Admin.Brands.addBrand")}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            {formError && (
+              <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-xs px-3 py-2 rounded-lg">
+                {formError}
+              </div>
+            )}
+            <div>
+              <label htmlFor={brandNameId} className="block text-sm font-medium mb-1">
+                {t("Admin.Brands.brandName")}
+              </label>
+              <input
+                id={brandNameId}
+                type="text"
+                value={editForm.name}
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? brandNameErrorId : undefined}
+                onChange={(e) => {
+                  setEditForm((f) => ({ ...f, name: e.target.value }));
+                  setFieldErrors((errs) => ({ ...errs, name: undefined }));
+                  setFormError(null);
+                }}
+                className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
+                  fieldErrors.name ? "border-destructive" : "border-border"
+                }`}
+                placeholder={t("Admin.Brands.brandName")}
+              />
+              {fieldErrors.name && (
+                <p id={brandNameErrorId} className="text-destructive text-xs mt-1">{fieldErrors.name}</p>
               )}
-              <div>
-                <label htmlFor={brandNameId} className="block text-sm font-medium mb-1">
-                  {t("Admin.Brands.brandName")}
-                </label>
-                <input
-                  id={brandNameId}
-                  type="text"
-                  value={editForm.name}
-                  aria-invalid={Boolean(fieldErrors.name)}
-                  aria-describedby={fieldErrors.name ? brandNameErrorId : undefined}
-                  onChange={(e) => {
-                    setEditForm((f) => ({ ...f, name: e.target.value }));
-                    setFieldErrors((errs) => ({ ...errs, name: undefined }));
-                    setFormError(null);
-                  }}
-                  className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
-                    fieldErrors.name ? "border-destructive" : "border-border"
-                  }`}
-                  placeholder={t("Admin.Brands.brandName")}
-                />
-                {fieldErrors.name && (
-                  <p id={brandNameErrorId} className="text-destructive text-xs mt-1">{fieldErrors.name}</p>
-                )}
-              </div>
-              <div>
-                <label htmlFor={brandLogoId} className="block text-sm font-medium mb-1">
-                  {t("Admin.Brands.logoUrl")}
-                </label>
-                <input
-                  id={brandLogoId}
-                  type="text"
-                  value={editForm.logo_url}
-                  aria-invalid={Boolean(fieldErrors.logo_url)}
-                  aria-describedby={fieldErrors.logo_url ? brandLogoErrorId : undefined}
-                  onChange={(e) => {
-                    setEditForm((f) => ({ ...f, logo_url: e.target.value }));
-                    setFieldErrors((errs) => ({ ...errs, logo_url: undefined }));
-                    setFormError(null);
-                  }}
-                  className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
-                    fieldErrors.logo_url ? "border-destructive" : "border-border"
-                  }`}
-                  placeholder={t("Admin.Brands.logoUrl")}
-                />
-                {fieldErrors.logo_url && (
-                  <p id={brandLogoErrorId} className="text-destructive text-xs mt-1">{fieldErrors.logo_url}</p>
-                )}
-              </div>
             </div>
-            <div className="flex gap-3 px-6 pb-6">
-              <button
-                onClick={handleEditSave}
-                disabled={editSaving}
-                className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50"
-              >
-                {editSaving ? t("Admin.Brands.save") + "..." : t("Admin.Brands.save")}
-              </button>
-              <button
-                onClick={() => setEditModal({ open: false, brand: null })}
-                className="px-5 py-2.5 bg-muted/50 text-muted-foreground rounded-lg hover:bg-muted transition text-sm"
-              >
-                {t("Admin.Brands.cancel")}
-              </button>
+            <div>
+              <label htmlFor={brandLogoId} className="block text-sm font-medium mb-1">
+                {t("Admin.Brands.logoUrl")}
+              </label>
+              <input
+                id={brandLogoId}
+                type="text"
+                value={editForm.logo_url}
+                aria-invalid={Boolean(fieldErrors.logo_url)}
+                aria-describedby={fieldErrors.logo_url ? brandLogoErrorId : undefined}
+                onChange={(e) => {
+                  setEditForm((f) => ({ ...f, logo_url: e.target.value }));
+                  setFieldErrors((errs) => ({ ...errs, logo_url: undefined }));
+                  setFormError(null);
+                }}
+                className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
+                  fieldErrors.logo_url ? "border-destructive" : "border-border"
+                }`}
+                placeholder={t("Admin.Brands.logoUrl")}
+              />
+              {fieldErrors.logo_url && (
+                <p id={brandLogoErrorId} className="text-destructive text-xs mt-1">{fieldErrors.logo_url}</p>
+              )}
             </div>
           </div>
-        </div>
-      )}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={handleEditSave}
+              disabled={editSaving}
+              className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50"
+            >
+              {editSaving ? t("Admin.Brands.save") + "..." : t("Admin.Brands.save")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditModal({ open: false, brand: null })}
+              className="px-5 py-2.5 bg-muted/50 text-muted-foreground rounded-lg hover:bg-muted transition text-sm"
+            >
+              {t("Admin.Brands.cancel")}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Confirm Dialog */}
       <ConfirmDialog

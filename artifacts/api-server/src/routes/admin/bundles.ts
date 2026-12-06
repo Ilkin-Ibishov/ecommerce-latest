@@ -53,7 +53,9 @@ const hasDuplicateVariants = (lines: Lines) =>
 
 router.get("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!
-    .from("bundles").select("id, name, bundle_price, is_active, bundle_lines ( variant_id, quantity, product_variants ( sku ) )").order("name");
+    .from("bundles")
+    .select("id, name, bundle_price, is_active, bundle_lines ( variant_id, quantity, product_variants ( sku, products ( product_translations ( lang_code, title ) ) ) )")
+    .order("name");
   if (error) {
     sendDbError(req, res, error);
     return;
