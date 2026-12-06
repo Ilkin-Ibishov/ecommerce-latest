@@ -3,6 +3,7 @@ import { Upload, X, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface ImageUploadTabProps {
   productId: string;
@@ -29,6 +30,7 @@ export function ImageUploadTab({
   remainingSlots,
   onImageAdded,
 }: ImageUploadTabProps) {
+  const { t } = useI18n();
   const [dragOver, setDragOver] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -52,10 +54,10 @@ export function ImageUploadTab({
 
   function validateFile(file: File): string | null {
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      return "Accepted formats: JPEG, PNG, WebP, AVIF";
+      return t("Admin.ProductImages.formats");
     }
     if (file.size > MAX_FILE_SIZE) {
-      return "Image file must be under 5 MB";
+      return t("Admin.ProductImages.tooLarge");
     }
     return null;
   }
@@ -137,11 +139,11 @@ export function ImageUploadTab({
 
       if (!response.ok) {
         if (response.status === 413) {
-          setError("Image file must be under 5 MB");
+          setError(t("Admin.ProductImages.tooLarge"));
         } else if (response.status === 415) {
-          setError("Accepted formats: JPEG, PNG, WebP, AVIF");
+          setError(t("Admin.ProductImages.formats"));
         } else {
-          setError("Upload failed. Please try again");
+          setError(t("Admin.ProductImages.uploadFailed"));
         }
         return;
       }
@@ -150,7 +152,7 @@ export function ImageUploadTab({
       clearSelection();
       onImageAdded();
     } catch {
-      setError("Upload failed. Please try again");
+      setError(t("Admin.ProductImages.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -183,11 +185,11 @@ export function ImageUploadTab({
         <div className="text-center">
           <p className="text-sm font-medium text-foreground">
             {disabled
-              ? "Maximum images reached"
-              : "Drag & drop an image here, or click to select"}
+              ? t("Admin.ProductImages.maxReachedShort")
+              : t("Admin.ProductImages.dragDrop")}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            JPEG, PNG, WebP, or AVIF — max 5 MB
+            {t("Admin.ProductImages.uploadHint")}
           </p>
         </div>
 
@@ -206,7 +208,7 @@ export function ImageUploadTab({
         <div className="flex items-start gap-4 rounded-md border border-border p-3">
           <img
             src={previewUrl}
-            alt="Upload preview"
+            alt={t("Admin.ProductImages.uploadPreview")}
             className="h-24 w-24 rounded-md object-cover"
           />
           <div className="flex flex-1 flex-col gap-2">
@@ -224,7 +226,7 @@ export function ImageUploadTab({
                 onClick={clearSelection}
                 disabled={uploading}
                 className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
-                aria-label="Remove file"
+                aria-label={t("Admin.ProductImages.removeFile")}
               >
                 <X className="h-4 w-4" />
               </button>

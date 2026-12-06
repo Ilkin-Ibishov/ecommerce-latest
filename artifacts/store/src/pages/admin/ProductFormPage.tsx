@@ -11,6 +11,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import { useI18n } from "@/lib/i18n/context";
+import { getTranslatedField } from "@/lib/utils";
 
 const LANGS = ["az", "ru", "en"];
 const LANG_LABELS: Record<string, string> = { az: "Azərbaycan", ru: "Русский", en: "English" };
@@ -558,7 +559,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           <h2 className="font-semibold">{t("Admin.ProductForm.categories")}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {allCategories.map((cat) => {
-              const title = cat.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? cat.slug;
+              const title = getTranslatedField(cat.category_translations, locale, "title", cat.slug);
               const checked = categoryIds.includes(cat.id);
               return (
                 <label key={cat.id} className="flex items-center gap-2 text-sm cursor-pointer">

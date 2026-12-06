@@ -251,7 +251,7 @@ export default function AdminInventoryPage() {
           available_quantity: available,
           deficit_quantity: deficit,
           brand: p.brand ?? null,
-          title: getTranslatedField(p.product_translations, locale, "title", "Unknown"),
+          title: getTranslatedField(p.product_translations, locale, "title", t("Admin.Inventory.unknownProduct")),
           allTitles: (p.product_translations ?? []).map((tr: { title?: string }) => (tr.title ?? "").toLowerCase()).join(" "),
           image: [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
           categoryIds: (p.product_categories ?? []).map((pc: { category_id: string }) => pc.category_id),
@@ -356,7 +356,7 @@ export default function AdminInventoryPage() {
     { key: "low_stock", label: t("Admin.Inventory.filterLowStock") },
     { key: "not_selling", label: t("Admin.Inventory.filterNotSelling") },
     { key: "healthy", label: t("Admin.Inventory.filterHealthy") },
-    ...(deficitCount > 0 ? [{ key: "deficit" as Filter, label: `Deficit (${deficitCount})` }] : []),
+    ...(deficitCount > 0 ? [{ key: "deficit" as Filter, label: t("Admin.Inventory.deficitFilter").replace("{count}", String(deficitCount)) }] : []),
   ];
 
   // CSV columns configuration
@@ -366,10 +366,10 @@ export default function AdminInventoryPage() {
     { key: "brand", header: t("Admin.Inventory.colBrand") },
     { key: (row) => row.categoryIds.length > 0 ? row.categoryIds.map((id) => categoryNameMap.get(id) ?? id).join("; ") : "", header: t("Admin.Categories.title") },
     { key: (row) => row.price.toFixed(2), header: t("Admin.Inventory.colPrice") + " (AZN)" },
-    { key: "on_hand", header: "On Hand (H)" },
-    { key: "reserved_quantity", header: "Reserved (R)" },
-    { key: "available_quantity", header: "Available (A)" },
-    { key: "deficit_quantity", header: "Deficit" },
+    { key: "on_hand", header: t("Admin.Inventory.colOnHand") },
+    { key: "reserved_quantity", header: t("Admin.Inventory.colReserved") },
+    { key: "available_quantity", header: t("Admin.Inventory.colAvailable") },
+    { key: "deficit_quantity", header: t("Admin.Inventory.colDeficit") },
     { key: (row) => (row.price * row.on_hand).toFixed(2), header: t("Admin.Inventory.colValue") + " (AZN)" },
   ];
 
@@ -397,20 +397,20 @@ export default function AdminInventoryPage() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
           >
             <BookmarkCheck size={15} className="text-primary" />
-            Deposits &amp; Holds
+            {t("Admin.Inventory.depositsHolds")}
           </Link>
           <button
             onClick={() => setCreateDepositOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition shadow-sm"
           >
-            <Plus size={14} /> New Deposit (&lt; 1 min)
+            <Plus size={14} /> {t("Admin.Inventory.newDeposit")}
           </button>
           <Link
             href="/admin/stocktakes"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
           >
             <ClipboardCheck size={15} className="text-primary" />
-            Physical Stocktake
+            {t("Admin.Inventory.physicalStocktake")}
           </Link>
           {!loading && !loadError && isAdmin && (
             <p className="text-sm text-muted-foreground ml-2">
@@ -464,10 +464,10 @@ export default function AdminInventoryPage() {
             sub={t("Admin.Inventory.tenPlusUnits")}
           />
           <SummaryCard
-            label="Promises Exceed Stock"
+            label={t("Admin.Inventory.promisesExceed")}
             value={deficitCount}
             color={deficitCount > 0 ? "text-destructive" : "text-muted-foreground"}
-            sub={deficitCount > 0 ? "Count < reservations" : "No deficit"}
+            sub={deficitCount > 0 ? t("Admin.Inventory.countBelowReservations") : t("Admin.Inventory.noDeficit")}
           />
         </div>
       )}
@@ -573,7 +573,7 @@ export default function AdminInventoryPage() {
                   className="text-right"
                 />
                 <SortableHeader
-                  label="On Hand (H)"
+                  label={t("Admin.Inventory.colOnHand")}
                   sortKey="stock"
                   currentSort={sortKey}
                   currentDir={sortDir}
@@ -581,7 +581,7 @@ export default function AdminInventoryPage() {
                   className="text-right"
                 />
                 <SortableHeader
-                  label="Reserved (R)"
+                  label={t("Admin.Inventory.colReserved")}
                   sortKey="reserved"
                   currentSort={sortKey}
                   currentDir={sortDir}
@@ -589,7 +589,7 @@ export default function AdminInventoryPage() {
                   className="text-right"
                 />
                 <SortableHeader
-                  label="Available (A)"
+                  label={t("Admin.Inventory.colAvailable")}
                   sortKey="available"
                   currentSort={sortKey}
                   currentDir={sortDir}
@@ -687,9 +687,9 @@ export default function AdminInventoryPage() {
                       {p.deficit_quantity > 0 && (
                         <span
                           className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-destructive/15 text-destructive"
-                          title={`Warning: Promised reservations exceed physical stock by ${p.deficit_quantity} unit(s)`}
+                          title={t("Admin.Inventory.deficitWarning").replace("{count}", String(p.deficit_quantity))}
                         >
-                          <AlertTriangle size={10} /> Deficit {p.deficit_quantity}
+                          <AlertTriangle size={10} /> {t("Admin.Inventory.deficitBadge").replace("{count}", String(p.deficit_quantity))}
                         </span>
                       )}
                     </div>

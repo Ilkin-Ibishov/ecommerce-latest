@@ -194,7 +194,7 @@ export default function ReceiptsPage() {
                           onClick={(e) => e.stopPropagation()}
                           className="text-xs text-primary hover:underline inline-flex items-center gap-1"
                         >
-                          <FileText size={13} /> View
+                          <FileText size={13} /> {t("Admin.Receipts.view")}
                         </Link>
                       </td>
                     </tr>

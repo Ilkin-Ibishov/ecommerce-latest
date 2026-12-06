@@ -4,6 +4,7 @@ import { ArrowLeft, Barcode, Check, MapPin, Plus, Minus, AlertCircle } from "luc
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { useI18n } from "@/lib/i18n/context";
 import { createClient } from "@/lib/supabase/client";
 import { StocktakeRecentLines } from "@/components/admin/StocktakeRecentLines";
 import { StocktakeTypoModal } from "@/components/admin/StocktakeTypoModal";
@@ -12,6 +13,8 @@ import { scanBarcode } from "@/lib/barcode-scan";
 import type { BarcodeScanMatch } from "@workspace/api-client-react";
 
 /** What is being counted: from a scan match, or from a line being recounted. */
+const LOCATIONS = ["shelf_a", "shelf_b", "store_room", "front"] as const; // neutral values stored as location_note
+
 type CountTarget = { variant_id: string; sku: string; product_title: string };
 
 interface StocktakeHeader {
@@ -40,6 +43,9 @@ interface StocktakeCountPageProps {
 }
 
 export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
+  const { t } = useI18n();
+  const tRef = useRef(t); // keeps callbacks stable across provider re-renders
+  tRef.current = t;
   const { isAdmin } = useAdminRole();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [stocktake, setStocktake] = useState<StocktakeHeader | null>(null);
@@ -55,7 +61,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const [recountingLine, setRecountingLine] = useState<StocktakeCountLine | null>(null);
   const [candidates, setCandidates] = useState<{ code: string; matches: BarcodeScanMatch[] } | null>(null);
   const [countedQty, setCountedQty] = useState("1");
-  const [currentLocation, setCurrentLocation] = useState("Shelf A");
+  const [currentLocation, setCurrentLocation] = useState<string>("shelf_a");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Typo edit modal state (R1)
@@ -96,7 +102,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
       setLines(data.lines ?? []);
     } catch (err: unknown) {
       setStocktake(null);
-      setLoadError(err instanceof Error ? err.message : "Failed to load stocktake");
+      setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Stocktakes.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -121,10 +127,10 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         setCandidates({ code, matches });
         setBarcodeInput("");
       } else {
-        setErrorMsg(`Item "${code}" not found in catalog`);
+        setErrorMsg(t("Admin.Stocktakes.itemNotFound").replace("{code}", code));
       }
     } catch {
-      setErrorMsg(`Barcode "${code}" not recognized`);
+      setErrorMsg(t("Admin.Stocktakes.barcodeUnknown").replace("{code}", code));
     } finally {
       setSearching(false);
     }
@@ -141,7 +147,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
     if (!activeVariant || savingRef.current) return;
     const qty = parseFloat(countedQty);
     if (isNaN(qty) || qty < 0) {
-      setErrorMsg("Please enter a valid count quantity");
+      setErrorMsg(t("Admin.Stocktakes.invalidCount"));
       return;
     }
 
@@ -176,11 +182,11 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
           );
           setLines((prev) => prev.filter((l) => l.id !== pendingRecount.id));
         } catch (delErr: unknown) {
-          setErrorMsg(delErr instanceof Error ? delErr.message : "Failed to remove previous count line");
+          setErrorMsg(delErr instanceof Error ? delErr.message : t("Admin.Stocktakes.removeFailed"));
         }
       }
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to save count line");
+      setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.saveLineFailed"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -204,7 +210,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
       setLines((prev) => prev.map((l) => (l.id === editingLine.id ? { ...l, counted_quantity: updated.counted_quantity } : l)));
       setEditingLine(null);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to update typo");
+      setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.typoFailed"));
     }
   };
 
@@ -224,26 +230,26 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const visibleLines =
     !isAdmin && currentUserId ? lines.filter((l) => l.counter_id === currentUserId) : lines;
 
-  if (loading) return <div className="p-8 text-center text-muted-foreground">Loading counter…</div>;
+  if (loading) return <div className="p-8 text-center text-muted-foreground">{t("Admin.Stocktakes.loadingCounter")}</div>;
 
   if (loadError || !stocktake) {
     return (
       <div className="max-w-md mx-auto space-y-4 py-8 px-2">
         <Link href="/admin/stocktakes" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground">
-          <ArrowLeft size={14} /> Back to stocktakes
+          <ArrowLeft size={14} /> {t("Admin.Stocktakes.backToList")}
         </Link>
         <div
           role="alert"
           aria-live="polite"
           className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap"
         >
-          <span className="text-sm font-medium">{loadError || "Stocktake not found"}</span>
+          <span className="text-sm font-medium">{loadError || t("Admin.Stocktakes.notFound")}</span>
           <button
             type="button"
             onClick={() => void fetchStocktake()}
             className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
           >
-            Retry
+            {t("Admin.Common.retry")}
           </button>
         </div>
       </div>
@@ -253,23 +259,23 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   return (
     <div className="max-w-md mx-auto space-y-4 pb-12 px-2">
       <div className="flex items-center justify-between border-b border-border pb-3 pt-1">
-        <Link href="/admin/stocktakes" aria-label="Back to stocktakes" className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
+        <Link href="/admin/stocktakes" aria-label={t("Admin.Stocktakes.backToList")} className="p-2 -ml-2 text-muted-foreground hover:text-foreground">
           <ArrowLeft size={22} aria-hidden="true" />
         </Link>
         <div className="text-center flex-1">
           <h1 className="text-base font-bold text-foreground leading-tight truncate">{stocktake.title}</h1>
           <p className="text-xs text-muted-foreground font-mono">{stocktake.stocktake_number}</p>
         </div>
-        <div className="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs">{visibleLines.length} scans</div>
+        <div className="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs">{t("Admin.Stocktakes.scansCount").replace("{count}", String(visibleLines.length))}</div>
       </div>
 
       <div className="bg-card border border-border rounded-xl p-3 flex items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <MapPin size={16} className="text-primary" />
-          <span>Location:</span>
+          <span>{t("Admin.Stocktakes.location")}</span>
         </div>
         <div className="flex gap-1.5 overflow-x-auto">
-          {["Shelf A", "Shelf B", "Store Room", "Front"].map((loc) => (
+          {LOCATIONS.map((loc) => (
             <button
               key={loc}
               type="button"
@@ -278,7 +284,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
                 currentLocation === loc ? "bg-primary text-primary-foreground font-semibold" : "bg-muted text-muted-foreground hover:bg-muted/80"
               }`}
             >
-              {loc}
+              {t(`Admin.Stocktakes.loc_${loc}`)}
             </button>
           ))}
         </div>
@@ -292,15 +298,15 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               ref={inputRef}
               type="text"
               autoFocus
-              aria-label="Scan barcode or type SKU"
-              placeholder="Scan barcode or type SKU…"
+              aria-label={t("Admin.Stocktakes.scanAria")}
+              placeholder={t("Admin.Stocktakes.scanPlaceholder")}
               value={barcodeInput}
               onChange={(e) => setBarcodeInput(e.target.value)}
               className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-input bg-background font-mono focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <button type="submit" disabled={searching} className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90">
-            {searching ? "…" : "Find"}
+            {searching ? "…" : t("Admin.Stocktakes.find")}
           </button>
         </form>
 
@@ -311,10 +317,10 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
             <div className="bg-muted/40 p-3 rounded-lg flex items-start justify-between gap-2">
               <div>
                 <div className="text-sm font-bold text-foreground">{activeVariant.product_title}</div>
-                <div className="text-xs font-mono text-muted-foreground">SKU: {activeVariant.sku}</div>
+                <div className="text-xs font-mono text-muted-foreground">{t("Admin.Stocktakes.skuLabel").replace("{sku}", activeVariant.sku)}</div>
                 {recountingLine && (
                   <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
-                    Recounting (previous: {recountingLine.counted_quantity})
+                    {t("Admin.Stocktakes.recounting").replace("{qty}", String(recountingLine.counted_quantity))}
                   </div>
                 )}
               </div>
@@ -328,17 +334,17 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
                   }}
                   className="text-xs text-muted-foreground hover:text-foreground underline"
                 >
-                  Cancel
+                  {t("Admin.Common.cancel")}
                 </button>
               )}
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold text-muted-foreground uppercase">Count:</span>
+              <span className="text-xs font-semibold text-muted-foreground uppercase">{t("Admin.Stocktakes.countLabel")}</span>
               <div className="flex items-center gap-2">
-                <button type="button" aria-label="Decrease quantity" onClick={() => setCountedQty(String(Math.max(0, (parseFloat(countedQty) || 0) - 1)))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Minus size={16} aria-hidden="true" /></button>
-                <input type="number" min="0" step="any" aria-label="Counted quantity" value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
-                <button type="button" aria-label="Increase quantity" onClick={() => setCountedQty(String((parseFloat(countedQty) || 0) + 1))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Plus size={16} aria-hidden="true" /></button>
+                <button type="button" aria-label={t("Admin.Stocktakes.decreaseQty")} onClick={() => setCountedQty(String(Math.max(0, (parseFloat(countedQty) || 0) - 1)))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Minus size={16} aria-hidden="true" /></button>
+                <input type="number" min="0" step="any" aria-label={t("Admin.Stocktakes.countedQuantity")} value={countedQty} onChange={(e) => setCountedQty(e.target.value)} className="w-20 py-2 text-center text-lg font-bold rounded-lg border border-input bg-background" />
+                <button type="button" aria-label={t("Admin.Stocktakes.increaseQty")} onClick={() => setCountedQty(String((parseFloat(countedQty) || 0) + 1))} className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center font-bold active:scale-95"><Plus size={16} aria-hidden="true" /></button>
               </div>
             </div>
 
@@ -348,14 +354,14 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               onClick={handleSaveCount}
               className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-bold text-base hover:opacity-90 disabled:opacity-50 shadow-md flex items-center justify-center gap-2 active:scale-98"
             >
-              <Check size={18} /> {saving ? "Saving…" : `Save Count (${countedQty})`}
+              <Check size={18} /> {saving ? t("Admin.Common.saving") : t("Admin.Stocktakes.saveCount").replace("{qty}", countedQty)}
             </button>
           </div>
         )}
       </div>
 
       <div className="space-y-2 pt-2">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">Your Recent Counts</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground px-1">{t("Admin.Stocktakes.recentCounts")}</h2>
         <StocktakeRecentLines
           lines={visibleLines}
           currentUserId={currentUserId}

@@ -1,5 +1,14 @@
 import { useState } from "react";
 import { Edit2, RotateCcw } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
+
+// Count page stores a neutral location code; older lines may hold free text.
+const LOCATION_KEYS: Record<string, string> = {
+  shelf_a: "Admin.Stocktakes.loc_shelf_a",
+  shelf_b: "Admin.Stocktakes.loc_shelf_b",
+  store_room: "Admin.Stocktakes.loc_store_room",
+  front: "Admin.Stocktakes.loc_front",
+};
 
 export interface StocktakeRecentLineItem {
   id: string;
@@ -25,10 +34,11 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
   onFixTypo,
   onRecount,
 }: StocktakeRecentLinesProps<T>) {
+  const { t } = useI18n();
   const [visibleCount, setVisibleCount] = useState(15);
 
   if (lines.length === 0) {
-    return <div className="text-center py-8 text-xs text-muted-foreground">No items counted yet.</div>;
+    return <div className="text-center py-8 text-xs text-muted-foreground">{t("Admin.Stocktakes.noItemsCounted")}</div>;
   }
 
   const visibleLines = lines.slice(0, visibleCount);
@@ -43,7 +53,7 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
               <div className="text-sm font-semibold text-foreground truncate">{l.product_title || l.sku}</div>
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span className="font-mono">{l.sku}</span>
-                {l.location_note && <span className="bg-muted px-1.5 py-0.5 rounded text-[10px]">{l.location_note}</span>}
+                {l.location_note && <span className="bg-muted px-1.5 py-0.5 rounded text-[10px]">{l.location_note in LOCATION_KEYS ? t(LOCATION_KEYS[l.location_note]) : l.location_note}</span>}
               </div>
             </div>
             <div className="text-right flex items-center gap-3">
@@ -53,8 +63,8 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
                   <button
                     type="button"
                     onClick={() => onFixTypo(l)}
-                    title="Fix Typo (keeps observation snapshot)"
-                    aria-label={`Fix Typo ${l.product_title || l.sku || l.id}`}
+                    title={t("Admin.Stocktakes.fixTypoTitle")}
+                    aria-label={`${t("Admin.Stocktakes.fixTypo")} ${l.product_title || l.sku || l.id}`}
                     className="p-1.5 rounded-lg border border-input bg-background text-muted-foreground hover:text-foreground"
                   >
                     <Edit2 size={14} />
@@ -62,8 +72,8 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
                   <button
                     type="button"
                     onClick={() => onRecount(l)}
-                    title="Recount Shelf (captures fresh snapshot)"
-                    aria-label={`Recount ${l.product_title || l.sku || l.id}`}
+                    title={t("Admin.Stocktakes.recountTitle")}
+                    aria-label={`${t("Admin.Stocktakes.recount")} ${l.product_title || l.sku || l.id}`}
                     className="p-1.5 rounded-lg border border-input bg-background text-muted-foreground hover:text-amber-500"
                   >
                     <RotateCcw size={14} />
@@ -81,7 +91,7 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
             onClick={() => setVisibleCount((c) => c + 15)}
             className="px-4 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:bg-muted transition"
           >
-            Show more ({visibleCount} / {lines.length})
+            {t("Admin.Stocktakes.showMore").replace("{shown}", String(visibleCount)).replace("{total}", String(lines.length))}
           </button>
         </div>
       )}

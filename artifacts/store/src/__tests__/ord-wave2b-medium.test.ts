@@ -127,15 +127,15 @@ describe("Wave 2B Medium ORD fixes", () => {
   it("ORD-008: CreateDepositModal resets customer fields on reopen and updates price across variants", async () => {
     mocks.adminFetchSpy.mockResolvedValue(jsonRes({ items: [{ variant_id: "v1", sku: "S1", title: "Item 1", price: 42, available: 2 }] }));
     const { rerender } = render(React.createElement(CreateDepositModal, { open: true, onClose: vi.fn(), onCreated: vi.fn() }));
-    fireEvent.change(screen.getByLabelText("Customer Name"), { target: { value: "Orkhan" } });
-    fireEvent.change(screen.getByLabelText("Item / Variant"), { target: { value: "S1" } });
+    fireEvent.change(screen.getByLabelText("Admin.Reservations.customerName"), { target: { value: "Orkhan" } });
+    fireEvent.change(screen.getByLabelText("Admin.Reservations.itemVariant"), { target: { value: "S1" } });
     fireEvent.click(await screen.findByText(/Item 1/));
-    expect((screen.getByLabelText("Agreed Price (AZN)") as HTMLInputElement).value).toBe("42");
+    expect((screen.getByLabelText("Admin.Reservations.agreedPrice") as HTMLInputElement).value).toBe("42");
 
     rerender(React.createElement(CreateDepositModal, { open: false, onClose: vi.fn(), onCreated: vi.fn() }));
     rerender(React.createElement(CreateDepositModal, { open: true, onClose: vi.fn(), onCreated: vi.fn() }));
-    expect((screen.getByLabelText("Customer Name") as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText("Agreed Price (AZN)") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Admin.Reservations.customerName") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Admin.Reservations.agreedPrice") as HTMLInputElement).value).toBe("");
   });
 
   it("ORD-010: ReceiptBody prints gross line amounts so lines - discount === total", () => {

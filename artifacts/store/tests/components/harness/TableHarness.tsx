@@ -2,6 +2,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { Pagination } from "@/components/admin/Pagination";
 import { Router } from "wouter";
+import { I18nProvider } from "@/lib/i18n/context";
 
 /**
  * Playwright Component Testing serializes function props across the Node↔browser
@@ -46,8 +47,10 @@ export function PaginationHarness({
 }) {
   // Pagination uses wouter <Link>, so it must be mounted inside a <Router>.
   return (
-    <Router>
-      <Pagination page={page} totalPages={totalPages} buildHref={(p) => `${hrefBase}${p}`} />
-    </Router>
+    <I18nProvider locale="en">
+      <Router>
+        <Pagination page={page} totalPages={totalPages} buildHref={(p) => `${hrefBase}${p}`} />
+      </Router>
+    </I18nProvider>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import {
   Dialog,
   DialogContent,
@@ -24,14 +25,15 @@ export function ConfirmDialog({
   open,
   title,
   message,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   confirmDisabled = false,
   onConfirm,
   onCancel,
   children,
 }: ConfirmDialogProps) {
+  const { t } = useI18n();
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => { if (!nextOpen) onCancel(); }}>
       <DialogContent className="max-w-sm">
@@ -47,7 +49,7 @@ export function ConfirmDialog({
             onClick={onCancel}
             className="px-4 py-2 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted transition"
           >
-            {cancelLabel}
+            {cancelLabel ?? t("Admin.Common.cancel")}
           </button>
           <button
             type="button"
@@ -59,7 +61,7 @@ export function ConfirmDialog({
                 : "bg-primary text-primary-foreground hover:bg-primary/90"
             }`}
           >
-            {confirmLabel}
+            {confirmLabel ?? t("Admin.Common.confirm")}
           </button>
         </div>
       </DialogContent>

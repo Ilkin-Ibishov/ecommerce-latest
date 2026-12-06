@@ -14,17 +14,8 @@ import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
 import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 
-export const VALID_LOCALES = ["az", "ru", "en"] as const;
-export const LOCALE_STORAGE_KEY = "admin-locale";
-export const DEFAULT_LOCALE = "en";
-
-export function getStoredLocale(): string {
-  try {
-    const stored = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (stored && (VALID_LOCALES as readonly string[]).includes(stored)) return stored;
-  } catch { /* localStorage unavailable (private browsing) */ }
-  return DEFAULT_LOCALE;
-}
+import { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale } from "@/lib/admin-locale";
+export { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale };
 
 export function isStaffAllowedAdminPath(path: string): boolean {
   if (path === "/admin/inventory/reorder" || path.startsWith("/admin/inventory/reorder/")) {
@@ -114,7 +105,7 @@ function AdminLayoutInner({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasSidebarOpenRef = useRef(false);
   const [inboxCount, setInboxCount] = useState<number>(0);
-  const storeName = import.meta.env.VITE_STORE_NAME ?? "Store";
+  const storeName = import.meta.env.VITE_STORE_NAME ?? t("Admin.Layout.defaultStoreName");
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
 

@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
+import { useI18n } from "@/lib/i18n/context";
 
 interface PriceCellProps {
   productId: string;
@@ -9,6 +10,7 @@ interface PriceCellProps {
 }
 
 export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(initialPrice));
   const [saving, setSaving] = useState(false);
@@ -22,7 +24,7 @@ export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) 
     if (!trimmed || !Number.isFinite(newPrice) || newPrice <= 0 || newPrice > 9999999) {
       setValue(String(initialPrice));
       setEditing(false);
-      setError("Enter a valid price greater than 0 and up to 9,999,999.");
+      setError(t("Admin.StockCell.priceInvalid"));
       return;
     }
     if (newPrice === initialPrice) {
@@ -40,14 +42,14 @@ export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) 
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? `Failed to update price (${res.status})`);
+        throw new Error(data.error ?? `${t("Admin.StockCell.priceFailed")} (${res.status})`);
       }
       setEditing(false);
       onSaved(productId, newPrice);
     } catch (err) {
       setValue(String(initialPrice));
       setEditing(false);
-      setError(err instanceof Error ? err.message : "Failed to update price");
+      setError(err instanceof Error ? err.message : t("Admin.StockCell.priceFailed"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -93,7 +95,7 @@ export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) 
           setError(null);
           setEditing(true);
         }}
-        title="Click to edit price"
+        title={t("Admin.StockCell.priceTitle")}
         className="font-medium hover:underline cursor-text text-right w-full block"
       >
         {saving ? "…" : `${initialPrice.toFixed(2)}`}

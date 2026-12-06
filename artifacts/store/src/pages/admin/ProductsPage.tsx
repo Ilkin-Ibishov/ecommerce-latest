@@ -22,7 +22,7 @@ type FlagFilter = "" | "featured" | "sale" | "deal" | "low_stock" | "out_of_stoc
 
 // ── Main page ──────────────────────────────────────────────────────────────
 export default function AdminProductsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const search = useSearch();
   const [, navigate] = useLocation();
   const params = new URLSearchParams(search);
@@ -364,7 +364,7 @@ export default function AdminProductsPage() {
               ) : products.map((p: any) => {
                 const sortedImgs = [...(p.product_images ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order);
                 const img = sortedImgs[0]?.url ?? null;
-                const title = getTranslatedField(p.product_translations, "az", "title", t("Admin.Products.untitled"));
+                const title = getTranslatedField(p.product_translations, locale, "title", t("Admin.Products.untitled"));
                 return (
                   <tr key={p.id} className={`border-b border-border/50 hover:bg-muted/20 transition ${selected.has(p.id) ? "bg-primary/5" : ""}`}>
                     <td className="px-4 py-3">
@@ -440,7 +440,7 @@ export default function AdminProductsPage() {
           id: p.id,
           price: Number(p.price),
           original_price: p.original_price != null ? Number(p.original_price) : null,
-          title: getTranslatedField(p.product_translations, "az", "title", p.slug),
+          title: getTranslatedField(p.product_translations, locale, "title", p.slug),
         }))}
         onComplete={load}
       />

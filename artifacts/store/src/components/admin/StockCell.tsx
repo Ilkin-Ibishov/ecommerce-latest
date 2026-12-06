@@ -3,14 +3,15 @@ import { Link } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { Check, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 const REASONS = [
-  { value: "manual_adjustment", label: "Manual Adjustment" },
-  { value: "stocktake_correction", label: "Stocktake Correction" },
-  { value: "damage_write_off", label: "Damage / Write-off" },
-  { value: "goods_receipt", label: "Goods Receipt" },
-  { value: "customer_return", label: "Customer Return" },
-  { value: "return_to_supplier", label: "Return to Supplier" },
+  { value: "manual_adjustment", labelKey: "Admin.StockReasons.manual_adjustment" },
+  { value: "stocktake_correction", labelKey: "Admin.StockReasons.stocktake_correction" },
+  { value: "damage_write_off", labelKey: "Admin.StockReasons.damage_write_off" },
+  { value: "goods_receipt", labelKey: "Admin.StockReasons.goods_receipt" },
+  { value: "customer_return", labelKey: "Admin.StockReasons.customer_return" },
+  { value: "return_to_supplier", labelKey: "Admin.StockReasons.return_to_supplier" },
 ];
 
 export function StockCell({ productId, initialStock, variantCount, readOnly = false, onSaved }: {
@@ -20,6 +21,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   readOnly?: boolean;
   onSaved: (id: string, stock: number) => void;
 }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(initialStock));
   const [reason, setReason] = useState("manual_adjustment");
@@ -45,7 +47,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
     return (
       <Link
         href={`/admin/products/${productId}/edit`}
-        title={`Total across ${variantCount} variants. Open product to adjust stock per variant.`}
+        title={t("Admin.StockCell.total").replace("{count}", String(variantCount))}
         className={`font-medium hover:underline text-right w-full inline-flex items-center justify-end gap-1 ${
           initialStock === 0 ? "text-red-400" : initialStock < 5 ? "text-orange-400" : ""
         }`}
@@ -59,7 +61,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   const save = async () => {
     const newStock = parseInt(value, 10);
     if (isNaN(newStock) || newStock < 0) {
-      setError("Invalid number");
+      setError(t("Admin.StockCell.invalidNumber"));
       return;
     }
     if (newStock === initialStock) {
@@ -76,7 +78,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
-        throw new Error(json.error || "Failed to update stock");
+        throw new Error(json.error || t("Admin.StockCell.updateFailed"));
       }
       const data = await res.json().catch(() => ({}));
       const actualStock = typeof data.stock === "number" ? data.stock : newStock;
@@ -85,7 +87,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       onSaved(productId, actualStock);
     } catch (err: any) {
       setSaving(false);
-      setError(err.message || "Save failed");
+      setError(err.message || t("Admin.StockCell.saveFailed"));
     }
   };
 
@@ -99,7 +101,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
     return (
       <div className="flex flex-col gap-1 items-end py-1">
         <span className="text-[10px] text-muted-foreground whitespace-nowrap font-sans">
-          Modifies physical on-hand (H) only — not reservations
+          {t("Admin.StockCell.note")}
         </span>
         <div className="flex items-center gap-1">
           <input
@@ -116,14 +118,14 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
               if (e.key === "Escape") cancel();
             }}
             className="w-16 px-2 py-0.5 rounded border border-primary bg-background text-sm text-right focus:outline-none"
-            title="Physical on-hand quantity"
+            title={t("Admin.StockCell.qtyTitle")}
             autoFocus
           />
           <button
             onClick={save}
             disabled={saving}
             className="p-1 rounded text-primary hover:bg-primary/10 transition disabled:opacity-50"
-            title="Save physical on-hand adjustment"
+            title={t("Admin.StockCell.saveTitle")}
           >
             <Check size={14} />
           </button>
@@ -131,7 +133,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
             onClick={cancel}
             disabled={saving}
             className="p-1 rounded text-muted-foreground hover:bg-muted transition"
-            title="Cancel"
+            title={t("Admin.Common.cancel")}
           >
             <X size={14} />
           </button>
@@ -143,7 +145,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         >
           {REASONS.map((r) => (
             <option key={r.value} value={r.value}>
-              {r.label}
+              {t(r.labelKey)}
             </option>
           ))}
         </select>
@@ -159,7 +161,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         setReason(initialStock > 0 ? "stocktake_correction" : "manual_adjustment");
         setEditing(true);
       }}
-      title="Click to edit physical on-hand (H) with reason. Does not alter reservations."
+      title={t("Admin.StockCell.editTitle")}
       className={`font-medium hover:underline cursor-text text-right w-full block ${
         initialStock === 0 ? "text-red-400" : initialStock < 5 ? "text-orange-400" : ""
       }`}
