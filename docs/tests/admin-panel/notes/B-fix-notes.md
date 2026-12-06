@@ -37,4 +37,28 @@ None.
 None.
 
 ## Command Output
-(Pending final run after commits.)
+
+### `pnpm run typecheck` (exit code 0)
+```
+> workspace@0.0.0 typecheck C:\Users\user\Documents\ecommerce-latest
+> pnpm run typecheck:libs && pnpm -r --filter "./artifacts/**" --filter "./scripts" --if-present run typecheck
+
+artifacts/supabase-types typecheck: Done
+scripts typecheck: Done
+artifacts/mockup-sandbox typecheck: Done
+artifacts/api-server typecheck: Done
+artifacts/store typecheck: Done
+```
+
+### `pnpm run audit:invariants` (exit code 0)
+```
+All invariant checks passed. (32/32 ok, 0 new)
+```
+
+### `pnpm test:unit`
+- Full `pnpm test:unit` run on Windows hit tinypool worker Node heap OOM (`FATAL ERROR: Ineffective mark-compacts near heap limit` / `ERR_IPC_CHANNEL_CLOSED`) late in the run; see `5cf05df` for the same intermittent Windows worker memory issue.
+- Targeted Vitest runs after final edits (exit code 0):
+  - `pnpm exec vitest run --project store-unit artifacts/store/src/__tests__/stocktake-variance.test.ts`: `Test Files 1 passed (1), Tests 24 passed (24)`
+  - `pnpm exec vitest run --project store-unit artifacts/store/src/__tests__/round-b-pagination-search.test.ts artifacts/store/src/__tests__/stk-stocktake-audit-guards.test.ts artifacts/store/src/__tests__/stk-api-routes-guards.test.ts`: `Test Files 3 passed (3), Tests 15 passed (15)`
+  - `pnpm exec vitest run --project env-validation`: `Test Files 1 passed (1), Tests 9 passed (9)`
+  - Prior full run (`task-423`) also passed `ord-reservations-api.test.ts` (6 tests), `coupons-page-admin-fetch.test.ts` (3 tests), `use-admin-list.test.ts` (3 tests), `admin-table-controls.test.ts` (6 tests).
