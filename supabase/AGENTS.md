@@ -10,7 +10,7 @@ production project — local or branch database only.
 
 ## Non-negotiable
 - One concern per migration file. Do not bundle a table creation with an unrelated backfill.
-- Follow the existing timestamped filename convention in `supabase/migrations/`.
+- Use the timestamped filename convention of `supabase/migrations/`.
 - Every new table: `alter table ... enable row level security` plus explicit policies.
   Copy the tenant-scoping shape used by the tables around it — never weaker.
 - No `IF EXISTS` or `IF NOT EXISTS` in a migration's DDL, and no check of `pg_*` or
@@ -24,7 +24,7 @@ production project — local or branch database only.
 - Migrations must be forward-only. Never edit a migration that is already committed to `main`;
   write a new one.
 - A migration must apply cleanly to an empty database **and** to a database holding existing rows.
-  Say in the design note which you tested.
+  State which in the design note.
 
 ## Append-only tables
 Some tables in this schema are append-only ledgers. For those:
@@ -62,6 +62,4 @@ When you replace a function, start from its **latest** definition, change only w
 and keep its signature, `SECURITY DEFINER` setting and grants. Name the source file in your notes.
 
 ## Hosted test project
-`.github/workflows/host-migrate.yml` applies new migrations to the hosted test project on merge to `main`, but only
-versions up to `supabase/host-migrate-cutoff.txt`. Hold a migration back (for example store RLS that needs a deployed
-frontend) by leaving the cutoff below it, then raise the cutoff in a PR. Do not paste migrations into the SQL Editor.
+`host-migrate.yml` applies merged migrations up to `host-migrate-cutoff.txt`. Hold one back by keeping the cutoff below it
