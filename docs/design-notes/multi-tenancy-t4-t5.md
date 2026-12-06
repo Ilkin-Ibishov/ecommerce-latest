@@ -44,7 +44,7 @@ Input: store `provisioning` + `store_domains` + `store_signups(phone, owner_name
 domain itself; it fails with a pointer to `/api/platform/store-domains` until a verified primary exists. `POST /api/platform/store-activation/:id` (super admin)
 runs `lib/platform/provision.ts`; without `MULTI_TENANT_ACTIVATION=1` only `seed` and `domain` run. The `owner` step creates the Auth user with an email unique
 per store, upserts `users` with the store id and promotes through `set_user_role`; if `handle_new_user` put the row in the default store it stops with
-"identity not ready" (gap 2.3). `smoke` is a data-level check, not HTTP. The `role-written-only-by-users-route` invariant now lists this file as a third
+"identity not ready" (gap 2.3). `smoke` is a data-level check, not HTTP. Added: a `register` step (CP row with `shared_store_id`, needs `PLATFORM_DOMAIN` and `PUBLIC_API_URL`; owner email is derived as `<slug>@stores.<platform domain>` because sign-up collects none). The `role-written-only-by-users-route` invariant now lists this file as a third
 `set_user_role` caller, same reason as bootstrap (first admin of a store).
 
 ## 4. Control plane off one-instance-per-store (read from code 2026-12-06)

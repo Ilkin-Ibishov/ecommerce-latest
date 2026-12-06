@@ -1,4 +1,5 @@
 import { getAdminSupabase } from "../supabase";
+import { getControlPlaneSupabase } from "../control-plane-supabase";
 import { DEFAULT_PAYMENT_METHODS, ownerAuthEmail, type ProvisionStep, type StepImpl } from "./provision";
 
 const db = () => getAdminSupabase() as any;
@@ -78,6 +79,29 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
         must((await db().rpc("set_user_role", { p_actor: id, p_user: id, p_role: "admin" })).error, "set_user_role");
       },
     },
+    // Control-plane registry row linked by shared_store_id (design note §4). Name and email are derived: sign-up has no email.
+    register: {
+      isDone: async () => {
+        const { data } = await (getControlPlaneSupabase() as any).from("stores").select("id").eq("shared_store_id", storeId).maybeSingle();
+        return Boolean(data);
+      },
+      run: async () => {
+        const s = await loadSignup();
+        const { data: store } = await db().from("stores").select("slug").eq("id", storeId).single();
+        const { data: dom } = await db().from("store_domains").select("hostname").eq("store_id", storeId).eq("is_primary", true).single();
+        const platform = process.env.PLATFORM_DOMAIN?.trim().toLowerCase();
+        if (!platform) throw new Error("PLATFORM_DOMAIN is not set");
+        const api = process.env.PUBLIC_API_URL?.replace(/\/$/, "");
+        if (!api) throw new Error("PUBLIC_API_URL is not set");
+        must((await (getControlPlaneSupabase() as any).from("stores").insert({
+          name: store.slug, name_normalized: store.slug.toLowerCase(), owner_name: s.owner_name,
+          owner_email: `${store.slug}@stores.${platform}`,
+          instance_url: `https://${dom.hostname}`, metrics_endpoint_url: `${api}/api/store-metrics`,
+          per_store_credential_hash: "shared", shared_store_id: storeId,
+          platform_status: "onboarding", subscription_status: "trialing",
+        })).error, "control plane stores");
+      },
+    },
     // Data-level smoke test: everything the store needs exists and belongs to this store.
     smoke: {
       isDone: async () => false,
@@ -86,6 +110,7 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
           ["site_settings", exists("site_settings", { store_id: storeId })],
           ["payment_methods", exists("payment_methods", { store_id: storeId })],
           ["admin user", exists("users", { store_id: storeId, role: "admin" })],
+          ["control plane row", (getControlPlaneSupabase() as any).from("stores").select("id").eq("shared_store_id", storeId).maybeSingle().then((r: any) => Boolean(r.data))],
           ["verified domain", exists("store_domains", { store_id: storeId, is_primary: true }).then(Boolean)],
         ];
         for (const [name, p] of checks) if (!(await p)) throw new Error(`smoke failed: ${name} missing`);
