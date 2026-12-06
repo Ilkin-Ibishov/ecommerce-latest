@@ -32,14 +32,15 @@ export default function StocktakesPage() {
 
   const [stocktakes, setStocktakes] = useState<StocktakeItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "posted" | "cancelled">("all");
   const [modalOpen, setModalOpen] = useState(false);
 
   const fetchStocktakes = useCallback(async () => {
     try {
       setLoading(true);
-      setErrorMsg(null);
+      setLoadError(null);
       const url =
         statusFilter === "all"
           ? apiUrl("/admin/stocktakes")
@@ -48,7 +49,7 @@ export default function StocktakesPage() {
       setStocktakes(Array.isArray(data?.stocktakes) ? data.stocktakes : []);
     } catch (err: unknown) {
       setStocktakes([]);
-      setErrorMsg(err instanceof Error ? err.message : "Failed to load stocktakes");
+      setLoadError(err instanceof Error ? err.message : "Failed to load stocktakes");
     } finally {
       setLoading(false);
     }
@@ -65,11 +66,11 @@ export default function StocktakesPage() {
       destructive: true,
       onConfirm: async () => {
         try {
-          setErrorMsg(null);
+          setActionError(null);
           await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${st.id}`), { method: "DELETE" });
           await fetchStocktakes();
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : t("Admin.Common.error"));
+          setActionError(err instanceof Error ? err.message : t("Admin.Common.error"));
         }
       },
     });
@@ -95,9 +96,9 @@ export default function StocktakesPage() {
         </button>
       </div>
 
-      {errorMsg && (
+      {actionError && (
         <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
-          {errorMsg}
+          {actionError}
         </div>
       )}
 
@@ -120,6 +121,24 @@ export default function StocktakesPage() {
 
       {loading ? (
         <div className="p-12 text-center text-muted-foreground">{t("Admin.Common.loading")}</div>
+      ) : loadError ? (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
+            <p className="text-xs opacity-90">{loadError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchStocktakes()}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
       ) : stocktakes.length === 0 ? (
         <div className="p-12 text-center bg-card border border-border rounded-xl">
           <ClipboardCheck size={36} className="mx-auto text-muted-foreground/50 mb-3" />

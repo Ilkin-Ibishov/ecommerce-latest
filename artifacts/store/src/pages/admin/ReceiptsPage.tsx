@@ -75,12 +75,6 @@ export default function ReceiptsPage() {
         </button>
       </div>
 
-      {errorMsg && (
-        <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
-          {errorMsg}
-        </div>
-      )}
-
       <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20 w-fit">
         {(["all", "draft", "posted", "reversed"] as const).map((s) => (
           <button
@@ -100,6 +94,24 @@ export default function ReceiptsPage() {
 
       {loading ? (
         <div className="text-center py-12 text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>
+      ) : errorMsg ? (
+        <div
+          role="alert"
+          aria-live="polite"
+          className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+        >
+          <div className="space-y-0.5">
+            <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
+            <p className="text-xs opacity-90">{errorMsg}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void fetchReceipts()}
+            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+          >
+            {t("Admin.Common.retry")}
+          </button>
+        </div>
       ) : receipts.length === 0 ? (
         <div className="text-center py-12 border border-dashed border-border rounded-xl text-sm text-muted-foreground">
           {t("Admin.Receipts.empty")}

@@ -248,9 +248,38 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
     );
   }
   if (!receipt) {
+    if (errorMsg) {
+      return (
+        <div className="max-w-3xl mx-auto space-y-4">
+          <Link
+            href="/admin/receipts"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft size={14} /> {t("Admin.Receipts.backToList")}
+          </Link>
+          <div
+            role="alert"
+            aria-live="polite"
+            className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+          >
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
+              <p className="text-xs opacity-90">{errorMsg}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void fetchReceipt()}
+              className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+            >
+              {t("Admin.Common.retry")}
+            </button>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="text-center py-12 text-sm text-muted-foreground">
-        {errorMsg || t("Admin.Receipts.empty")}
+        {t("Admin.Receipts.empty")}
       </div>
     );
   }

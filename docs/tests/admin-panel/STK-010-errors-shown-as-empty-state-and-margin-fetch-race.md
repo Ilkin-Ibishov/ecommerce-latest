@@ -1,6 +1,6 @@
 # STK-010: Load failures are shown as "nothing found", and the margin report can display data for the wrong filter
 
-Status: open
+Status: fixed
 Severity: medium
 Type: ux
 Area: Receipts, suppliers, stocktakes, margin report, stocktake count
@@ -31,3 +31,8 @@ which already has one). In `MarginReportPage`, fetch only on Apply (or debounce)
 ## Acceptance
 - With the API returning 500, each listed page shows an error message and a retry action, not the empty state.
 - Changing the margin date twice quickly never leaves the KPIs of the first range on screen.
+
+## Resolution
+- Added `AbortController` + monotonic `requestSeqRef` guard in `artifacts/store/src/pages/admin/MarginReportPage.tsx` and switched filter execution to initial load + Apply submit so stale responses never overwrite newer ones.
+- Updated `ReceiptsPage.tsx`, `ReceiptDetailPage.tsx`, `SuppliersPage.tsx`, `StocktakesPage.tsx`, `ReorderPage.tsx`, and `StocktakeCountPage.tsx` to render `role="alert"` error panels with Retry actions instead of empty states or silent redirects.
+- Verified with unit tests in `artifacts/store/src/__tests__/stk-wave2c-medium.test.ts`.
