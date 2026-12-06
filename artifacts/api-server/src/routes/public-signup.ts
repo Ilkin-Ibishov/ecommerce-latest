@@ -1,11 +1,16 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { validateAzPhone, checkRateLimit, createOTP, verifyOTP } from "../lib/otp";
+import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
 import { authRateLimit } from "../middlewares/rateLimits";
 import { cleanOwnerName, normalizeSlug, slugProblem } from "../lib/signup-rules";
 
 const router: IRouter = Router();
+
+// Sign-up verifies a phone before any store exists, so its codes live in the first
+// store's OTP namespace (otp_requests.store_id must reference a store) and go out
+// through the platform sender. Not a customer account: nothing here creates a user.
 
 /**
  * Self-serve sign-up, "reserve now, admin later" (design note platform-landing-signup §3).
@@ -40,12 +45,12 @@ router.post("/public/signup/otp", authRateLimit, async (req, res): Promise<void>
     res.status(409).json({ error: "Phone already used", reason: "phone_used" });
     return;
   }
-  const rate = await checkRateLimit(phone);
+  const rate = await checkRateLimit(PLATFORM_OTP_STORE_ID, phone);
   if (!rate.allowed) {
     res.status(429).json({ error: "Rate limit exceeded", reason: rate.reason });
     return;
   }
-  await sendWhatsAppOTP(phone, await createOTP(phone));
+  await sendWhatsAppOTP(phone, await createOTP(PLATFORM_OTP_STORE_ID, phone));
   res.json({ success: true });
 });
 
@@ -69,7 +74,7 @@ router.post("/public/signup", authRateLimit, async (req, res): Promise<void> => 
     return;
   }
 
-  const otp = await verifyOTP(phone, code);
+  const otp = await verifyOTP(PLATFORM_OTP_STORE_ID, phone, code);
   if (!otp.valid) {
     res.status(400).json({ error: "Verification failed", reason: otp.reason });
     return;

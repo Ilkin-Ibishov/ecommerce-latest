@@ -29,7 +29,7 @@ export function getAdminSupabase(): SupabaseClient<Database> {
  * user is an admin of the request's store, else null. The Express middlewares in middlewares/ are the
  * real guards; do not use this in routes.
  */
-export async function requireAdmin(req: any): Promise<{ user: any; admin: any } | null> {
+export async function requireAdmin(req: any): Promise<{ user: any; admin: any; storeId: string } | null> {
   const token = req.headers.authorization?.replace("Bearer ", "");
   if (!token) return null;
   const supabase = getSupabase(token);
@@ -38,10 +38,10 @@ export async function requireAdmin(req: any): Promise<{ user: any; admin: any } 
   const admin = getAdminSupabase();
   const { data: profile } = await (admin as any)
     .from("users")
-    .select("role")
+    .select("role, store_id")
     .eq("id", user.id)
     .eq("store_id", storeIdOf(req))
     .single();
   if (profile?.role !== "admin") return null;
-  return { user, admin };
+  return { user, admin, storeId: profile.store_id as string };
 }

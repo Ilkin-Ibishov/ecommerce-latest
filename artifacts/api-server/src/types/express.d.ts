@@ -18,6 +18,7 @@ declare global {
     interface Request {
       user?: { id: string; [k: string]: unknown };
       admin?: SupabaseClient<Database>; // service-role client, attached by requireAdmin
+      storeId?: string; // attached by requireAdmin: the admin's own store
       userRole?: "admin" | "staff"; // attached by requireStaffOrAdmin
       store?: { id: string; slug: string; status: string }; // attached by storeContext
       db?: StoreDb; // store-scoped handle, attached by requireAdmin / requireStaffOrAdmin

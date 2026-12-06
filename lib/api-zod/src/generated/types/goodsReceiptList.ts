@@ -7,4 +7,7 @@
  */
 import type { GoodsReceipt } from './goodsReceipt';
 
-export type GoodsReceiptList = GoodsReceipt[];
+export interface GoodsReceiptList {
+  items: GoodsReceipt[];
+  total: number;
+}

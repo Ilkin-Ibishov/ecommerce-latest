@@ -428,6 +428,7 @@ column | store_domains.id | uuid not null default gen_random_uuid()
 column | store_domains.is_primary | boolean not null default false
 column | store_domains.store_id | uuid not null
 column | store_domains.verified_at | timestamp with time zone
+column | store_domains.verify_token | text
 column | store_settings.description | text
 column | store_settings.key | text not null
 column | store_settings.store_id | uuid not null default '00000000-0000-4000-8000-000000000001'::uuid
@@ -1291,7 +1292,7 @@ BEGIN
 END;
 $function$
 
-function | consume_otp_attempt(p_phone text, p_code_hash text) | CREATE OR REPLACE FUNCTION public.consume_otp_attempt(p_phone text, p_code_hash text)
+function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | CREATE OR REPLACE FUNCTION public.consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -1300,16 +1301,17 @@ AS $function$
 DECLARE
   v_row public.otp_requests%ROWTYPE;
 BEGIN
-  IF p_phone IS NULL OR btrim(p_phone) = '' OR p_code_hash IS NULL OR btrim(p_code_hash) = '' THEN
+  IF p_store_id IS NULL OR p_phone IS NULL OR btrim(p_phone) = '' OR p_code_hash IS NULL OR btrim(p_code_hash) = '' THEN
     RETURN jsonb_build_object('valid', false, 'reason', 'not_found_or_expired');
   END IF;
 
-  PERFORM pg_advisory_xact_lock(hashtext('otp:' || p_phone));
+  PERFORM pg_advisory_xact_lock(hashtext('otp:' || p_store_id::text || ':' || p_phone));
 
   SELECT *
   INTO v_row
   FROM public.otp_requests AS r
-  WHERE r.phone = p_phone
+  WHERE r.store_id = p_store_id
+    AND r.phone = p_phone
     AND r.expires_at > now()
   ORDER BY r.created_at DESC, r.id DESC
   LIMIT 1
@@ -1616,6 +1618,15 @@ function | find_auth_user_by_phone(p_phone text) | CREATE OR REPLACE FUNCTION pu
  SET search_path TO ''
 AS $function$
   SELECT id FROM auth.users WHERE phone = p_phone LIMIT 1;
+$function$
+
+function | find_auth_user_id_by_email(p_email text) | CREATE OR REPLACE FUNCTION public.find_auth_user_id_by_email(p_email text)
+ RETURNS uuid
+ LANGUAGE sql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT u.id FROM auth.users AS u WHERE lower(u.email) = lower(btrim(p_email)) LIMIT 1;
 $function$
 
 function | find_auth_user_id_by_phone(p_phone text) | CREATE OR REPLACE FUNCTION public.find_auth_user_id_by_phone(p_phone text)
@@ -2361,16 +2372,28 @@ function | handle_new_user() | CREATE OR REPLACE FUNCTION public.handle_new_user
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
+declare
+  v_store uuid;
 begin
-  insert into public.users (id, phone, email, full_name, role)
-  values (
-    new.id,
-    new.phone,
-    new.email,
-    coalesce(new.raw_user_meta_data->>'full_name', null),
-    'customer'
-  )
-  on conflict (id) do nothing;
+  begin
+    v_store := nullif(new.raw_app_meta_data->>'store_id', '')::uuid;
+  exception when invalid_text_representation then
+    raise exception 'invalid store_id in app metadata';
+  end;
+
+  if v_store is not null and not exists (select 1 from public.stores where id = v_store) then
+    raise exception 'unknown store_id in app metadata';
+  end if;
+
+  if v_store is null then
+    insert into public.users (id, phone, email, full_name, role)
+    values (new.id, new.phone, new.email, new.raw_user_meta_data->>'full_name', 'customer')
+    on conflict (id) do nothing;
+  else
+    insert into public.users (id, store_id, phone, email, full_name, role)
+    values (new.id, v_store, new.phone, new.email, new.raw_user_meta_data->>'full_name', 'customer')
+    on conflict (id) do nothing;
+  end if;
   return new;
 end;
 $function$
@@ -3315,7 +3338,7 @@ BEGIN
 END;
 $function$
 
-function | request_otp_code(p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | CREATE OR REPLACE FUNCTION public.request_otp_code(p_phone text, p_code_hash text, p_ttl_minutes integer DEFAULT 10, p_cooldown_seconds integer DEFAULT 60, p_max_per_hour integer DEFAULT 5)
+function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | CREATE OR REPLACE FUNCTION public.request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer DEFAULT 10, p_cooldown_seconds integer DEFAULT 60, p_max_per_hour integer DEFAULT 5)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -3325,16 +3348,17 @@ DECLARE
   v_recent_count integer;
   v_latest_created timestamptz;
 BEGIN
-  IF p_phone IS NULL OR btrim(p_phone) = '' OR p_code_hash IS NULL OR btrim(p_code_hash) = '' THEN
-    RAISE EXCEPTION 'Phone and code_hash are required' USING ERRCODE = '22023';
+  IF p_store_id IS NULL OR p_phone IS NULL OR btrim(p_phone) = '' OR p_code_hash IS NULL OR btrim(p_code_hash) = '' THEN
+    RAISE EXCEPTION 'Store, phone and code_hash are required' USING ERRCODE = '22023';
   END IF;
 
-  PERFORM pg_advisory_xact_lock(hashtext('otp:' || p_phone));
+  PERFORM pg_advisory_xact_lock(hashtext('otp:' || p_store_id::text || ':' || p_phone));
 
   SELECT COUNT(*)::integer, MAX(r.created_at)
   INTO v_recent_count, v_latest_created
   FROM public.otp_requests AS r
-  WHERE r.phone = p_phone
+  WHERE r.store_id = p_store_id
+    AND r.phone = p_phone
     AND r.created_at >= now() - interval '1 hour';
 
   IF v_recent_count >= p_max_per_hour THEN
@@ -3345,8 +3369,8 @@ BEGIN
     RETURN jsonb_build_object('allowed', false, 'reason', 'cooldown');
   END IF;
 
-  INSERT INTO public.otp_requests (phone, code_hash, expires_at, attempts)
-  VALUES (p_phone, p_code_hash, now() + make_interval(mins => p_ttl_minutes), 0);
+  INSERT INTO public.otp_requests (store_id, phone, code_hash, expires_at, attempts)
+  VALUES (p_store_id, p_phone, p_code_hash, now() + make_interval(mins => p_ttl_minutes), 0);
 
   RETURN jsonb_build_object('allowed', true);
 END;
@@ -4387,7 +4411,7 @@ grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | consume_otp_attempt(p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -4396,6 +4420,7 @@ grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_
 grant function | enforce_role_immutability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | ensure_an_admin_remains() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | find_auth_user_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | find_auth_user_id_by_email(p_email text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | find_auth_user_id_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | fn_update_search_text() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric) | postgres:EXECUTE, service_role:EXECUTE
@@ -4422,7 +4447,7 @@ grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_
 grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | request_otp_code(p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
+grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE
@@ -4574,6 +4599,7 @@ index | orders.orders_user_idx | CREATE INDEX orders_user_idx ON public.orders U
 index | otp_requests.otp_requests_expires_idx | CREATE INDEX otp_requests_expires_idx ON public.otp_requests USING btree (expires_at)
 index | otp_requests.otp_requests_phone_idx | CREATE INDEX otp_requests_phone_idx ON public.otp_requests USING btree (phone)
 index | otp_requests.otp_requests_pkey | CREATE UNIQUE INDEX otp_requests_pkey ON public.otp_requests USING btree (id)
+index | otp_requests.otp_requests_store_phone_idx | CREATE INDEX otp_requests_store_phone_idx ON public.otp_requests USING btree (store_id, phone, created_at DESC)
 index | page_translations.page_translations_page_id_locale_key | CREATE UNIQUE INDEX page_translations_page_id_locale_key ON public.page_translations USING btree (page_id, locale)
 index | page_translations.page_translations_pkey | CREATE UNIQUE INDEX page_translations_pkey ON public.page_translations USING btree (id)
 index | pages.pages_pkey | CREATE UNIQUE INDEX pages_pkey ON public.pages USING btree (id)
@@ -4645,6 +4671,7 @@ index | stocktakes.stocktakes_store_id_id_key | CREATE UNIQUE INDEX stocktakes_s
 index | stocktakes.stocktakes_store_stocktake_number_key | CREATE UNIQUE INDEX stocktakes_store_stocktake_number_key ON public.stocktakes USING btree (store_id, stocktake_number)
 index | store_counters.store_counters_pkey | CREATE UNIQUE INDEX store_counters_pkey ON public.store_counters USING btree (store_id, counter_key)
 index | store_domains.idx_store_domains_hostname_lower | CREATE UNIQUE INDEX idx_store_domains_hostname_lower ON public.store_domains USING btree (lower(hostname))
+index | store_domains.idx_store_domains_one_primary | CREATE UNIQUE INDEX idx_store_domains_one_primary ON public.store_domains USING btree (store_id) WHERE is_primary
 index | store_domains.store_domains_pkey | CREATE UNIQUE INDEX store_domains_pkey ON public.store_domains USING btree (id)
 index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (store_id, key)
 index | store_signups.idx_store_signups_phone | CREATE UNIQUE INDEX idx_store_signups_phone ON public.store_signups USING btree (phone)

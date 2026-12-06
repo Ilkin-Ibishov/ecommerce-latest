@@ -50,7 +50,7 @@ export async function requireAdmin(
   // A user of another store has no row here, so it is rejected with 403 below.
   const { data: profile, error: profileError } = await db
     .from("users")
-    .select("role")
+    .select("role, store_id")
     .eq("id", user.id)
     .single();
 
@@ -65,6 +65,9 @@ export async function requireAdmin(
     return;
   }
 
+  // storeContext resolved the host to req.store; the lookup above is scoped to it, so an admin of another
+  // store never reaches this point (403).
+  req.storeId = storeIdOf(req);
   req.user = { ...user, id: user.id };
   req.admin = admin;
   req.db = db;
