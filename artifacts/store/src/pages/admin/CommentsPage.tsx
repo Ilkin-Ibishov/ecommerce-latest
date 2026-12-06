@@ -12,10 +12,14 @@ export default function AdminCommentsPage() {
   const [comments, setComments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selectedComments, setSelectedComments] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadComments = () => {
+    setLoading(true);
+    setLoadFailed(false);
+    setError("");
     const supabase = createClient();
     supabase.from("comments")
       .select("*, users(full_name, phone), products(slug, product_translations(lang_code, title))")
@@ -24,6 +28,7 @@ export default function AdminCommentsPage() {
         ({ data, error: loadErr }) => {
           if (loadErr) {
             setError(loadErr.message || t("Admin.Common.error"));
+            setLoadFailed(true);
           } else {
             setComments(data ?? []);
           }
@@ -31,9 +36,14 @@ export default function AdminCommentsPage() {
         },
         (err: unknown) => {
           setError(err instanceof Error ? err.message : t("Admin.Common.error"));
+          setLoadFailed(true);
           setLoading(false);
         },
       );
+  };
+
+  useEffect(() => {
+    loadComments();
   }, []);
 
   const approve = async (id: string, approved: boolean) => {
@@ -131,38 +141,49 @@ export default function AdminCommentsPage() {
         )}
       </div>
       {error && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between">
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">
           <span>{error}</span>
-          <button type="button" onClick={() => setError("")} className="text-xs underline ml-2">✕</button>
+          <div className="flex items-center gap-3 shrink-0">
+            {loadFailed && (
+              <button type="button" onClick={loadComments} className="text-xs underline">
+                {t("Admin.Common.retry")}
+              </button>
+            )}
+            <button type="button" onClick={() => setError("")} className="text-xs underline">✕</button>
+          </div>
         </div>
       )}
-      <Section
-        title={`${t("Admin.Comments.tabPending")} (${pending.length})`}
-        comments={pending}
-        onApprove={approve}
-        onDelete={(id) => setDeleteTarget(id)}
-        selectedComments={selectedComments}
-        onToggleSelect={toggleSelect}
-        showCheckboxes
-        emptyMessage={t("Admin.Comments.emptyPending")}
-        approveTitle={t("Admin.Comments.approve")}
-        unapproveTitle={t("Admin.Comments.unapprove")}
-        deleteTitle={t("Admin.Comments.delete")}
-        anonymousLabel={t("Admin.Comments.anonymous")}
-        unknownProductLabel={t("Admin.Comments.unknownProduct")}
-      />
-      <Section
-        title={`${t("Admin.Comments.tabApproved")} (${approved.length})`}
-        comments={approved}
-        onApprove={approve}
-        onDelete={(id) => setDeleteTarget(id)}
-        emptyMessage={t("Admin.Comments.emptyApproved")}
-        approveTitle={t("Admin.Comments.approve")}
-        unapproveTitle={t("Admin.Comments.unapprove")}
-        deleteTitle={t("Admin.Comments.delete")}
-        anonymousLabel={t("Admin.Comments.anonymous")}
-        unknownProductLabel={t("Admin.Comments.unknownProduct")}
-      />
+      {(!loadFailed || comments.length > 0) && (
+        <>
+          <Section
+            title={`${t("Admin.Comments.tabPending")} (${pending.length})`}
+            comments={pending}
+            onApprove={approve}
+            onDelete={(id) => setDeleteTarget(id)}
+            selectedComments={selectedComments}
+            onToggleSelect={toggleSelect}
+            showCheckboxes
+            emptyMessage={t("Admin.Comments.emptyPending")}
+            approveTitle={t("Admin.Comments.approve")}
+            unapproveTitle={t("Admin.Comments.unapprove")}
+            deleteTitle={t("Admin.Comments.delete")}
+            anonymousLabel={t("Admin.Comments.anonymous")}
+            unknownProductLabel={t("Admin.Comments.unknownProduct")}
+          />
+          <Section
+            title={`${t("Admin.Comments.tabApproved")} (${approved.length})`}
+            comments={approved}
+            onApprove={approve}
+            onDelete={(id) => setDeleteTarget(id)}
+            emptyMessage={t("Admin.Comments.emptyApproved")}
+            approveTitle={t("Admin.Comments.approve")}
+            unapproveTitle={t("Admin.Comments.unapprove")}
+            deleteTitle={t("Admin.Comments.delete")}
+            anonymousLabel={t("Admin.Comments.anonymous")}
+            unknownProductLabel={t("Admin.Comments.unknownProduct")}
+          />
+        </>
+      )}
 
       <ConfirmDialog
         open={deleteTarget !== null}

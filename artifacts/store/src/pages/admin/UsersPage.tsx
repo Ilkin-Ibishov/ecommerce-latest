@@ -69,7 +69,7 @@ function UsersListView({
     [roleFilter],
   );
 
-  const { rows: users, count, loading, page, totalPages, search, searchInput, setSearchInput } =
+  const { rows: users, count, loading, error, page, totalPages, search, searchInput, setSearchInput, refetch } =
     useAdminList<AdminUser>({ fetcher, basePath: "/admin/users", pageSize: 30 });
 
   useEffect(() => {
@@ -144,6 +144,8 @@ function UsersListView({
         columns={columns}
         rows={users}
         loading={loading}
+        error={error}
+        onRetry={refetch}
         getRowKey={(u) => u.id}
         empty={
           <TableEmptyState

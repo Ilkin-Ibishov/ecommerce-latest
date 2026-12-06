@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, ImageIcon, ArrowUp, ArrowDown } from "lucide-react";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -318,10 +318,16 @@ export default function BrandsPage() {
   const [editForm, setEditForm] = useState({ name: "", logo_url: "" });
   const [editSaving, setEditSaving] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; logo_url?: string }>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const brandNameId = useId();
+  const brandNameErrorId = useId();
+  const brandLogoId = useId();
+  const brandLogoErrorId = useId();
 
   const handleEdit = (brand: BrandEntry) => {
     setEditForm({ name: brand.name, logo_url: brand.logo_url });
     setFieldErrors({});
+    setFormError(null);
     setEditModal({ open: true, brand });
   };
 
@@ -329,7 +335,7 @@ export default function BrandsPage() {
     const errors: { name?: string; logo_url?: string } = {};
     const trimmedName = editForm.name.trim();
     if (!trimmedName || trimmedName.length < 1 || trimmedName.length > 100) {
-      errors.name = t("Admin.Brands.nameExists");
+      errors.name = t("Admin.Brands.nameRequired");
     }
     const trimmedUrl = editForm.logo_url.trim();
     if (!trimmedUrl || (!trimmedUrl.startsWith("data:image/svg+xml") && !trimmedUrl.startsWith("https://"))) {
@@ -343,6 +349,7 @@ export default function BrandsPage() {
     if (!validateForm()) return;
     setEditSaving(true);
     setFieldErrors({});
+    setFormError(null);
     try {
       let res: Response;
       if (editModal.brand) {
@@ -361,23 +368,23 @@ export default function BrandsPage() {
         if (res.status === 409) {
           setFieldErrors({ name: t("Admin.Brands.nameExists") });
         } else if (res.status === 400) {
-          const msg = data.error || "";
+          const msg = typeof data.error === "string" ? data.error : "";
           if (msg.toLowerCase().includes("logo") || msg.toLowerCase().includes("url")) {
             setFieldErrors({ logo_url: t("Admin.Brands.invalidUrl") });
           } else if (msg.toLowerCase().includes("name")) {
-            setFieldErrors({ name: data.error });
+            setFieldErrors({ name: msg });
           } else {
-            setFieldErrors({ name: data.error || t("Admin.Brands.invalidUrl") });
+            setFormError(msg || t("Admin.Brands.saveFailed"));
           }
         } else {
-          setFieldErrors({ name: data.error || `Request failed (${res.status})` });
+          setFormError(t("Admin.Brands.saveFailed"));
         }
         return;
       }
       setEditModal({ open: false, brand: null });
       refresh();
     } catch {
-      setFieldErrors({ name: t("Admin.Brands.invalidUrl") });
+      setFormError(t("Admin.Brands.saveFailed"));
     } finally {
       setEditSaving(false);
     }
@@ -392,6 +399,7 @@ export default function BrandsPage() {
           onClick={() => {
             setEditForm({ name: "", logo_url: "" });
             setFieldErrors({});
+            setFormError(null);
             setEditModal({ open: true, brand: null });
           }}
           className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
@@ -489,16 +497,25 @@ export default function BrandsPage() {
               </button>
             </div>
             <div className="p-6 space-y-4">
+              {formError && (
+                <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-xs px-3 py-2 rounded-lg">
+                  {formError}
+                </div>
+              )}
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label htmlFor={brandNameId} className="block text-sm font-medium mb-1">
                   {t("Admin.Brands.brandName")}
                 </label>
                 <input
+                  id={brandNameId}
                   type="text"
                   value={editForm.name}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={fieldErrors.name ? brandNameErrorId : undefined}
                   onChange={(e) => {
                     setEditForm((f) => ({ ...f, name: e.target.value }));
                     setFieldErrors((errs) => ({ ...errs, name: undefined }));
+                    setFormError(null);
                   }}
                   className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
                     fieldErrors.name ? "border-destructive" : "border-border"
@@ -506,19 +523,23 @@ export default function BrandsPage() {
                   placeholder={t("Admin.Brands.brandName")}
                 />
                 {fieldErrors.name && (
-                  <p className="text-destructive text-xs mt-1">{fieldErrors.name}</p>
+                  <p id={brandNameErrorId} className="text-destructive text-xs mt-1">{fieldErrors.name}</p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label htmlFor={brandLogoId} className="block text-sm font-medium mb-1">
                   {t("Admin.Brands.logoUrl")}
                 </label>
                 <input
+                  id={brandLogoId}
                   type="text"
                   value={editForm.logo_url}
+                  aria-invalid={Boolean(fieldErrors.logo_url)}
+                  aria-describedby={fieldErrors.logo_url ? brandLogoErrorId : undefined}
                   onChange={(e) => {
                     setEditForm((f) => ({ ...f, logo_url: e.target.value }));
                     setFieldErrors((errs) => ({ ...errs, logo_url: undefined }));
+                    setFormError(null);
                   }}
                   className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
                     fieldErrors.logo_url ? "border-destructive" : "border-border"
@@ -526,7 +547,7 @@ export default function BrandsPage() {
                   placeholder={t("Admin.Brands.logoUrl")}
                 />
                 {fieldErrors.logo_url && (
-                  <p className="text-destructive text-xs mt-1">{fieldErrors.logo_url}</p>
+                  <p id={brandLogoErrorId} className="text-destructive text-xs mt-1">{fieldErrors.logo_url}</p>
                 )}
               </div>
             </div>
