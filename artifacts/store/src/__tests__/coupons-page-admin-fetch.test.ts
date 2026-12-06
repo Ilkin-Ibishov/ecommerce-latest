@@ -134,7 +134,7 @@ describe("SEC-003 CouponsPage reads the list via adminFetch (Property 3 / Proper
       expect(mocks.adminFetchSpy).toHaveBeenCalledTimes(1);
     });
     const [calledUrl] = mocks.adminFetchSpy.mock.calls[0] as [string, ...unknown[]];
-    expect(String(calledUrl)).toMatch(/\/admin\/coupons$/);
+    expect(String(calledUrl)).toMatch(/\/admin\/coupons(\?|$)/);
 
     // Preservation [3.9]: the rows still render, exactly as today.
     expect(await screen.findByText("WELCOME10")).toBeTruthy();

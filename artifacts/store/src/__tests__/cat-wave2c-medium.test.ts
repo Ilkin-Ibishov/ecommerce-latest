@@ -19,7 +19,10 @@ vi.mock("@/lib/admin-fetch", async (importOriginal) => ({ ...(await importOrigin
 vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
 vi.mock("@/lib/hooks/useAdminRole", () => ({ useAdminRole: () => mocks.roleState }));
-vi.mock("@/lib/hooks/useAdminList", () => ({ useAdminList: () => mocks.listResult }));
+vi.mock("@/lib/hooks/useAdminList", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/hooks/useAdminList")>()),
+  useAdminList: () => mocks.listResult,
+}));
 vi.mock("@/components/admin/ProductImagePanel", () => ({ ProductImagePanel: () => null }));
 vi.mock("@/components/admin/ProductVariantManager", () => ({ ProductVariantManager: () => null }));
 vi.mock("@/components/admin/CreateDepositModal", () => ({ CreateDepositModal: () => null }));
