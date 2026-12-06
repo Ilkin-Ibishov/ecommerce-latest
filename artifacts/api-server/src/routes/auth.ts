@@ -2,6 +2,7 @@ import { Router } from "express";
 
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
 import { validateAzPhone, checkRateLimit, createOTP, verifyOTP, normalizePhone } from "../lib/otp";
+import { resolveRequestStore } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
 import { authRateLimit } from "../middlewares/rateLimits";
 import { assertSessionSecret, deriveSessionPassword } from "../lib/session-secret";
@@ -19,11 +20,13 @@ router.post("/auth/otp/request", authRateLimit, async (req, res) => {
   if (!validateAzPhone(phone)) {
     return res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
   }
-  const rateCheck = await checkRateLimit(phone);
+  const store = await resolveRequestStore(req);
+  if (!store) return res.status(404).json({ error: "store_not_found" });
+  const rateCheck = await checkRateLimit(store.storeId, phone);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: "Rate limit exceeded", reason: rateCheck.reason });
   }
-  const code = await createOTP(phone);
+  const code = await createOTP(store.storeId, phone);
   await sendWhatsAppOTP(phone, code);
   return res.json({ success: true });
 });
@@ -36,8 +39,15 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
     return;
   }
 
-  // 1. Verify against our custom OTP table
-  const result = await verifyOTP(phone, code);
+  const store = await resolveRequestStore(req);
+  if (!store) {
+    res.status(404).json({ error: "store_not_found" });
+    return;
+  }
+  const storeId = store.storeId;
+
+  // 1. Verify against our custom OTP table (keyed by store + phone)
+  const result = await verifyOTP(storeId, phone, code);
   if (!result.valid) {
     res.status(400).json({ error: "Verification failed", reason: result.reason });
     return;
@@ -51,6 +61,9 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
   const normalizedPhone = normalizePhone(phone);
   // Supabase Auth stores phones WITHOUT the leading "+" (e.g. "994550000001").
   const authPhone = normalizedPhone.replace(/^\+/, "");
+  // Auth users carry no phone (it is unique per project, so one number could not
+  // exist in two stores). Their internal address includes the store id instead.
+  const tempEmail = `${authPhone}.${storeId}@phoneauth.internal`;
 
   // 2. Find or create the Supabase Auth user
   let userId: string;
@@ -59,6 +72,7 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
   const { data: existingRow } = await (admin as any)
     .from("users")
     .select("id")
+    .eq("store_id", storeId)
     .eq("phone", normalizedPhone)
     .maybeSingle();
 
@@ -67,8 +81,10 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
   } else {
     // Create the user in Supabase Auth with phone confirmed
     const { data: created, error: createErr } = await admin.auth.admin.createUser({
-      phone: normalizedPhone,
-      phone_confirm: true,
+      email: tempEmail,
+      email_confirm: true,
+      // Only the server writes app_metadata; handle_new_user reads the store here.
+      app_metadata: { store_id: storeId },
     });
 
     if (createErr) {
@@ -82,8 +98,7 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
         res.status(500).json({ error: "Session creation failed", detail: listErr?.message });
         return;
       }
-      // Auth stores phones without "+": match on the digits-only canonical form.
-      const found = listData.users.find((u) => u.phone === authPhone);
+      const found = listData.users.find((u) => u.email === tempEmail);
       if (!found) {
         res.status(500).json({ error: createErr.message });
         return;
@@ -99,6 +114,7 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
     // (which the lookup above misses) must keep its staff/admin role.
     await (admin as any).from("users").upsert({
       id: userId,
+      store_id: storeId,
       phone: normalizedPhone,
     }, { onConflict: "id" });
   }
@@ -110,7 +126,6 @@ router.post("/auth/otp/verify", authRateLimit, async (req, res): Promise<void> =
   //    signInWithPassword to get a real access/refresh token pair.
   //    The "email" uses a non-routable .internal domain and never conflicts with
   //    real addresses. The password is stable per user, derived from the userId.
-  const tempEmail = `${authPhone}@phoneauth.internal`;
   // SEC-010: Derive session password from HMAC instead of predictable UUID
   const tempPass = deriveSessionPassword(userId);
 

@@ -4,6 +4,8 @@ import { getAdminSupabase } from "./supabase";
 const OTP_TTL_MINUTES = 10;
 const COOLDOWN_SECONDS = 60;
 const MAX_REQUESTS_PER_HOUR = 5;
+// Across all stores: stops one number being flooded through many stores.
+const MAX_REQUESTS_PER_HOUR_ALL_STORES = 10;
 const MAX_VERIFY_ATTEMPTS = 5;
 
 const IS_DEV = process.env.NODE_ENV !== "production";
@@ -17,7 +19,7 @@ const TEST_CODE = "999999";
 
 // In-memory OTP store used in dev/test mode so tests don't need the
 // otp_requests DB table (which requires a Supabase SQL Editor migration).
-// Format: phone -> { code (plaintext, for test retrieval), codeHash, expiresAt, attempts }
+// Format: `${storeId}:${phone}` -> { code (plaintext, for test retrieval), codeHash, expiresAt, attempts }
 const devOtpStore = new Map<string, { code: string; codeHash: string; expiresAt: number; attempts: number }>();
 
 export function validateAzPhone(phone: string): boolean {
@@ -47,13 +49,15 @@ export function normalizePhone(phone: string): string {
   return `+994${digits}`;
 }
 
+const devKey = (storeId: string, phone: string) => `${storeId}:${phone}`;
+
 function hashCode(code: string): string {
   return createHash("sha256").update(code).digest("hex");
 }
 
 // Dev-only: inject a known OTP code for a phone number (used by test suite)
-export function devInjectOTP(phone: string, code: string): void {
-  devOtpStore.set(phone, {
+export function devInjectOTP(storeId: string, phone: string, code: string): void {
+  devOtpStore.set(devKey(storeId, phone), {
     code,
     codeHash: hashCode(code),
     expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000,
@@ -62,13 +66,13 @@ export function devInjectOTP(phone: string, code: string): void {
 }
 
 // Dev-only: retrieve the last generated OTP code for a phone number (plaintext)
-export function devGetLastOTP(phone: string): string | null {
-  const entry = devOtpStore.get(phone);
+export function devGetLastOTP(storeId: string, phone: string): string | null {
+  const entry = devOtpStore.get(devKey(storeId, phone));
   if (!entry || Date.now() > entry.expiresAt) return null;
   return entry.code;
 }
 
-export async function checkRateLimit(phone: string): Promise<{ allowed: boolean; reason?: string }> {
+export async function checkRateLimit(storeId: string, phone: string): Promise<{ allowed: boolean; reason?: string }> {
   // Test bypass: always allow the hardcoded test phones
   if (TEST_PHONES.has(phone)) return { allowed: true };
 
@@ -81,25 +85,27 @@ export async function checkRateLimit(phone: string): Promise<{ allowed: boolean;
 
   const { data: recent } = await (admin as any)
     .from("otp_requests")
-    .select("created_at")
+    .select("created_at, store_id")
     .eq("phone", phone)
     .gte("created_at", oneHourAgo.toISOString())
     .order("created_at", { ascending: false });
 
   if (!recent) return { allowed: true };
-  if (recent.length >= MAX_REQUESTS_PER_HOUR) return { allowed: false, reason: "rate_limit_hour" };
-  if (recent.length > 0) {
-    const lastRequest = new Date(recent[0].created_at);
+  if (recent.length >= MAX_REQUESTS_PER_HOUR_ALL_STORES) return { allowed: false, reason: "rate_limit_hour" };
+  const own = recent.filter((r: { store_id: string }) => r.store_id === storeId);
+  if (own.length >= MAX_REQUESTS_PER_HOUR) return { allowed: false, reason: "rate_limit_hour" };
+  if (own.length > 0) {
+    const lastRequest = new Date(own[0].created_at);
     if (lastRequest > oneMinuteAgo) return { allowed: false, reason: "cooldown" };
   }
   return { allowed: true };
 }
 
-export async function createOTP(phone: string): Promise<string> {
+export async function createOTP(storeId: string, phone: string): Promise<string> {
   if (IS_DEV) {
     const code = String(randomInt(100000, 999999));
-    devOtpStore.set(phone, { code, codeHash: hashCode(code), expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000, attempts: 0 });
-    console.log(`[DEV OTP] Phone: ${phone} → Code: ${code}`);
+    devOtpStore.set(devKey(storeId, phone), { code, codeHash: hashCode(code), expiresAt: Date.now() + OTP_TTL_MINUTES * 60 * 1000, attempts: 0 });
+    console.log(`[DEV OTP] Store: ${storeId} Phone: ${phone} → Code: ${code}`);
     return code;
   }
 
@@ -108,6 +114,7 @@ export async function createOTP(phone: string): Promise<string> {
 
   const admin = getAdminSupabase();
   await (admin as any).from("otp_requests").insert({
+    store_id: storeId,
     phone,
     code_hash: hashCode(code),
     expires_at: expiresAt,
@@ -116,7 +123,7 @@ export async function createOTP(phone: string): Promise<string> {
   return code;
 }
 
-export async function verifyOTP(phone: string, code: string): Promise<{ valid: boolean; reason?: string }> {
+export async function verifyOTP(storeId: string, phone: string, code: string): Promise<{ valid: boolean; reason?: string }> {
   // ─── TEST BYPASS: hardcoded code 999999 for designated test phones ───────
   // Remove after E2E testing is complete
   if (TEST_PHONES.has(phone) && code === TEST_CODE) {
@@ -126,19 +133,20 @@ export async function verifyOTP(phone: string, code: string): Promise<{ valid: b
 
   // Dev mode: check in-memory store first
   if (IS_DEV) {
-    const entry = devOtpStore.get(phone);
+    const key = devKey(storeId, phone);
+    const entry = devOtpStore.get(key);
     if (!entry) return { valid: false, reason: "not_found_or_expired" };
     if (Date.now() > entry.expiresAt) {
-      devOtpStore.delete(phone);
+      devOtpStore.delete(key);
       return { valid: false, reason: "not_found_or_expired" };
     }
     if (entry.attempts >= MAX_VERIFY_ATTEMPTS) {
-      devOtpStore.delete(phone);
+      devOtpStore.delete(key);
       return { valid: false, reason: "max_attempts" };
     }
     entry.attempts += 1;
     if (hashCode(code) !== entry.codeHash) return { valid: false, reason: "invalid_code" };
-    devOtpStore.delete(phone);
+    devOtpStore.delete(key);
     return { valid: true };
   }
 
@@ -147,6 +155,7 @@ export async function verifyOTP(phone: string, code: string): Promise<{ valid: b
   const { data: otpRows } = await (admin as any)
     .from("otp_requests")
     .select("id, code_hash, expires_at, attempts")
+    .eq("store_id", storeId)
     .eq("phone", phone)
     .gt("expires_at", now)
     .order("created_at", { ascending: false })

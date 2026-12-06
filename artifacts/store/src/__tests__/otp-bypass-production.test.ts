@@ -24,7 +24,7 @@ afterEach(() => {
 describe("OTP test bypass", () => {
   it("is rejected in production", async () => {
     const { verifyOTP } = await loadOtp("production");
-    expect(await verifyOTP("+994550000001", "999999")).toEqual({
+    expect(await verifyOTP("00000000-0000-4000-8000-000000000001", "+994550000001", "999999")).toEqual({
       valid: false,
       reason: "not_found_or_expired",
     });
@@ -32,6 +32,6 @@ describe("OTP test bypass", () => {
 
   it("still works outside production", async () => {
     const { verifyOTP } = await loadOtp("development");
-    expect(await verifyOTP("+994550000001", "999999")).toEqual({ valid: true });
+    expect(await verifyOTP("00000000-0000-4000-8000-000000000001", "+994550000001", "999999")).toEqual({ valid: true });
   });
 });
