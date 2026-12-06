@@ -72,7 +72,7 @@ const SEEDED_ACTIVE_CODES = ["WELCOME10", "FLAT20", "TEST_10PCT", "TEST_5AZN"];
 const admin: SupabaseClient<Database> = createClient<Database>(
   SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  { auth: { autoRefreshToken: false, persistSession: false } },
+  { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { autoRefreshToken: false, persistSession: false } },
 );
 
 /** A plain anonymous client (no JWT) — RLS evaluates it as the `anon` role. */

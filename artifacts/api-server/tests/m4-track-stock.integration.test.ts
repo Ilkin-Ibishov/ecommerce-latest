@@ -8,6 +8,7 @@ import { generatePhone } from "./helpers/isolation.js";
 
 /** Phase M4 Track Stock integration suite: movements, guards, views, and sales functions. */
 const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } },
   auth: { persistSession: false },
 });
 

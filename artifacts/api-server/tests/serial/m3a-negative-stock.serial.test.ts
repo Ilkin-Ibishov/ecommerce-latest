@@ -9,7 +9,7 @@ import { createStockedVariant } from "../helpers/stocked-variant.js";
  * Runs in CI `integration-e2e` after parallel api-integration finishes.
  */
 const url = process.env.SUPABASE_URL!;
-const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
 
 let actor: string;
 let settingsId: string;
