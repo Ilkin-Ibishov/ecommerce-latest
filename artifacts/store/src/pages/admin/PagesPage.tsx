@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { Plus, Pencil, Trash2, FileText } from "lucide-react";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
@@ -118,7 +118,7 @@ export default function PagesPage() {
       destructive: true,
       onConfirm: async () => {
         try {
-          await adminFetch(apiUrl(`/admin/pages/${page.id}`), { method: "DELETE" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/pages/${page.id}`), { method: "DELETE" });
           toast({ title: t("Admin.Common.delete"), description: `"${getTitle(page.page_translations)}" ${t("Admin.Pages.deleted")}` });
           await load();
         } catch (err: any) {

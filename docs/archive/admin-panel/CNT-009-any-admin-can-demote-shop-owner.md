@@ -1,6 +1,6 @@
 # CNT-009: Any admin can demote every other admin, including the shop owner
 
-Status: open
+Status: fixed
 Severity: medium
 Type: security
 Area: Users / roles
@@ -36,3 +36,6 @@ new column, which no file defines today, so it must be designed first.
 ## Acceptance
 - An admin calling `PATCH /admin/users/<other-admin-id>/role` with `customer` gets a 403 with a translated error.
 - `admin-staff-management` tests cover the new rule.
+
+## Resolution
+Fixed 2026-12-06 in Round A (`0cc53bd`). Design decision: chose the smallest option — forbidding changing another `admin`'s role via the API rather than adding a new `is_owner` schema column. `PATCH /admin/users/:id/role` in `artifacts/api-server/src/routes/admin/users.ts` now returns `403 { error: "cannot_demote_admin" }` when `targetUser.role === "admin" && newRole !== "admin"`. Added `cannot_demote_admin` to `user-error-key.ts` and `az.ts`/`en.ts`/`ru.ts`, and disabled the role `<select>` for other admins in `UserRoleControl.tsx`. Covered by `artifacts/store/src/__tests__/admin-staff-management.test.ts`, `artifacts/store/src/__tests__/cnt-009-api-006-users-route.test.ts`, and `artifacts/api-server/tests/admin-users.test.ts`.

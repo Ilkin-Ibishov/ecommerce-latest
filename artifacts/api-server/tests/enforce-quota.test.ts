@@ -9,7 +9,8 @@ import type { Request, Response, NextFunction } from 'express';
  */
 
 // Mock the quota-io module for middleware isolation testing
-vi.mock('../src/lib/store-hooks/quota-io', () => ({
+vi.mock('../src/lib/store-hooks/quota-io', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/lib/store-hooks/quota-io')>()),
   fetchQuotaLimits: vi.fn(),
   countLiveUsage: vi.fn(),
   resetQuotaLimitsCache: vi.fn(),

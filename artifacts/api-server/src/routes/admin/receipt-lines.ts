@@ -1,21 +1,22 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
 const addReceiptLineSchema = z.object({
   variant_id: z.string().uuid(),
-  quantity: z.number().finite().positive(),
-  unit_cost: z.number().finite().min(0).nullable().optional(),
-  sort_order: z.number().int().optional(),
+  quantity: z.number().finite().positive().max(999999),
+  unit_cost: z.number().finite().min(0).max(9999999).nullable().optional(),
+  sort_order: z.number().int().min(-99999).max(99999).optional(),
 });
 
 const updateReceiptLineSchema = z.object({
-  quantity: z.number().finite().positive().optional(),
-  unit_cost: z.number().finite().min(0).optional(),
-  sort_order: z.number().int().optional(),
+  quantity: z.number().finite().positive().max(999999).optional(),
+  unit_cost: z.number().finite().min(0).max(9999999).optional(),
+  sort_order: z.number().int().min(-99999).max(99999).optional(),
 });
 
 function paramId(raw: string | string[] | undefined): string {
@@ -83,6 +84,23 @@ router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Reques
       sendDbError(req, res, costErr);
       return;
     }
+  }
+
+  if (req.user?.id) {
+    writeAudit({
+      admin,
+      req,
+      actorId: req.user.id,
+      action: "add_goods_receipt_line",
+      entityType: "goods_receipt_line",
+      entityId: line.id,
+      details: {
+        receipt_id: receiptId,
+        variant_id,
+        quantity,
+        ...(userRole === "admin" && typeof unit_cost === "number" ? { unit_cost } : {}),
+      },
+    });
   }
 
   res.status(201).json({
@@ -175,6 +193,22 @@ router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (re
     }
   }
 
+  if (req.user?.id) {
+    writeAudit({
+      admin,
+      req,
+      actorId: req.user.id,
+      action: "update_goods_receipt_line",
+      entityType: "goods_receipt_line",
+      entityId: lineId,
+      details: {
+        receipt_id: receiptId,
+        ...lineUpdates,
+        ...(userRole === "admin" && unit_cost !== undefined ? { unit_cost } : {}),
+      },
+    });
+  }
+
   res.json({ success: true });
 });
 
@@ -215,6 +249,17 @@ router.delete("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (r
   if (!deleted || deleted.length === 0) {
     res.status(404).json({ error: "Receipt line not found" });
     return;
+  }
+  if (req.user?.id) {
+    writeAudit({
+      admin,
+      req,
+      actorId: req.user.id,
+      action: "delete_goods_receipt_line",
+      entityType: "goods_receipt_line",
+      entityId: lineId,
+      details: { receipt_id: receiptId },
+    });
   }
   res.json({ success: true });
 });

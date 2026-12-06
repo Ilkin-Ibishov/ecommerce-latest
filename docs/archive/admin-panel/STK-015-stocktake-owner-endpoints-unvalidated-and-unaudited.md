@@ -1,6 +1,6 @@
 # STK-015: Stocktake resolve / opening-cost / discard endpoints do not check the stocktake's state or their input, and stock-affecting edits are not audited
 
-Status: open
+Status: fixed
 Severity: medium
 Type: defect
 Area: Stocktakes and receipt lines (API)
@@ -34,3 +34,6 @@ In `/resolve`: require `status === 'draft'`; for `override`, load the line by `c
 - An override naming a line of another variant returns 400.
 - Deleting a posted stocktake returns an error.
 - Each stocktake and receipt-line mutation produces an audit row with actor and details.
+
+## Resolution
+Fixed 2026-12-06 in Round A (`6975df3`). Draft-status checks, opening-costs validation, and delete status checks were already added in prior STK fixes; in Round A, updated `POST /admin/stocktakes/:id/resolve` (`stocktakes.ts`) to compute `resolved_quantity` server-side from the chosen `stocktake_lines.counted_quantity` (for `override`, requiring `chosen_line_id`) or the sum of `stocktake_lines.counted_quantity` (for `sum`), ignoring client-supplied `resolved_quantity`, and added `writeAudit` calls across `stocktakes.ts` (create, update, resolve, opening-costs), `stocktake-lines.ts` (add, update, delete), and `receipt-lines.ts` (add, update, delete). Covered by `artifacts/store/src/__tests__/stk-015-resolve-and-audit.test.ts` and `stk-stocktake-audit-guards.test.ts`.

@@ -7,6 +7,10 @@ import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
+function escapeLikeExact(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
 // GET /admin/brands — list all ordered by sort_order asc
 router.get("/admin/brands", requireAdmin, async (req, res): Promise<void> => {
   const admin = req.admin!;
@@ -36,7 +40,7 @@ router.post("/admin/brands", requireAdmin, validate(CreateBrandSchema), async (r
   const { data: existing } = await admin
     .from("brand_entries")
     .select("id")
-    .ilike("name", body.name)
+    .ilike("name", escapeLikeExact(body.name))
     .limit(1);
 
   if (existing && existing.length > 0) {
@@ -175,7 +179,7 @@ router.patch("/admin/brands/:id", requireAdmin, validate(UpdateBrandSchema), asy
     const { data: conflict } = await admin
       .from("brand_entries")
       .select("id")
-      .ilike("name", body.name)
+      .ilike("name", escapeLikeExact(body.name))
       .neq("id", raw)
       .limit(1);
 

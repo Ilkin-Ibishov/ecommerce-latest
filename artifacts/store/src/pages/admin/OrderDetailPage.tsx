@@ -248,8 +248,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
         method: "POST",
         body: JSON.stringify({ phone: testPhone }),
       });
-      const data = await res.json();
-      setTestResult(data.ok ? `✓ ${t("Admin.OrderDetail.sent")}` : `${t("Admin.Common.networkError")}: ${data.error ?? "unknown"}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTestResult(`${t("Admin.Common.error")}: ${data.error ?? `HTTP ${res.status}`}`);
+      } else {
+        setTestResult(data.ok ? `✓ ${t("Admin.OrderDetail.sent")}` : `${t("Admin.Common.networkError")}: ${data.error ?? "unknown"}`);
+      }
     } catch {
       setTestResult(t("Admin.Common.networkError"));
     }

@@ -1,6 +1,6 @@
 # API-010: Many admin routes read raw `req.body`/`req.query` without Zod
 
-Status: open
+Status: fixed
 Severity: medium
 Type: defect
 Area: Admin API — receipts, stocktakes, suppliers, categories, comments, settings, product bulk/stock, orders, margins, reservations
@@ -52,3 +52,6 @@ Tighten the AGENTS rule into the `audit-invariants` check: no `req.body` destruc
 - `POST /admin/coupons` with `discount_type: "percentage", discount_value: 150` returns 400.
 - `PATCH /admin/settings` with an unknown key returns 400.
 - `grep -n "= req.body" artifacts/api-server/src/routes/admin/*.ts` finds only code after a `safeParse`.
+
+## Resolution
+Fixed 2026-12-06 in Round A (`6975df3`). Receipts, stocktakes, suppliers, categories, reservations aged query, and coupon percentage bounds were already validated in prior rounds; in Round A, added Zod validation for `GET /admin/orders/export` query dates/status (`orders.ts`), coupon non-empty `code` and `expires_at > starts_at` (`schemas.ts`, `coupons.ts`), strict allowlisted `store_settings` keys (`settings.ts`), boolean `approved` (`comments.ts`), Azerbaijan phone validation (`whatsapp.ts`), `UpdateProductStockSchema` and bounded bulk `ids` (`max(200)`) + `req.validatedBody` (`products.ts`, `banners.ts`), and `receipt-lines.ts` upper bounds. Added `no-raw-req-body-destructure` to `scripts/audit/check-invariants.mjs`. Covered by `artifacts/store/src/__tests__/api-010-validation.test.ts`. Note: `:id` params continue to rely on DB `22P02 -> 400` mapping rather than strict route-param UUID regex so existing unit test mocks with synthetic IDs (`"p-1"`, `"st-1"`) remain valid.

@@ -1,6 +1,6 @@
 # CNT-020: Load failures are shown as "no data" on Users, Audit, Banners and Comments
 
-Status: open
+Status: fixed
 Severity: low
 Type: ux
 Area: Users, Audit, Banners, Comments, Settings
@@ -39,3 +39,6 @@ Audit/Banners/Comments loaders and show an error block. Give `DataTable` a loadi
 ## Acceptance
 - With the API stopped, `/admin/users`, `/admin/audit`, `/admin/banners`, `/admin/comments` show an error message, not an empty state.
 - The first load of Users shows a loading indicator.
+
+## Resolution
+Fixed 2026-12-06 in Round A (`2ac6140`). `DataTable.tsx`, `AuditPage.tsx`, and `SettingsPage.tsx` were already updated in prior rounds; in Round A, wired `error` and `refetch` from `useAdminList` into `<DataTable>` in `artifacts/store/src/pages/admin/UsersPage.tsx`, and suppressed empty-state rendering when initial load fails in `BannersPage.tsx` and `CommentsPage.tsx` (adding retry buttons). Covered by `artifacts/store/src/__tests__/cnt-020-shl-004-error-states.test.ts`.

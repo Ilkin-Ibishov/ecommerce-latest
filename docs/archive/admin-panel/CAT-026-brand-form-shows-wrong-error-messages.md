@@ -1,6 +1,6 @@
 # CAT-026: Brand form shows "Brand name already exists" for an empty name and "Invalid logo URL" for network errors
 
-Status: open
+Status: fixed
 Severity: low
 Type: ux
 Area: Admin > Brands > Add / Edit brand
@@ -26,3 +26,6 @@ Add a "name required" key and use it for empty names. Show a generic translated 
 - An empty name shows "name is required".
 - Offline save shows a generic error, not "Invalid logo URL".
 - Creating `A_B` when `AxB` exists succeeds.
+
+## Resolution
+Fixed 2026-12-06 in Round A (`2ac6140`). Added `Admin.Brands.nameRequired` and `Admin.Brands.saveFailed` across `az.ts`/`en.ts`/`ru.ts`, updated `BrandsPage.tsx` to use `nameRequired` for empty names, render `saveFailed` in a `role="alert"` modal banner for network/unknown errors (with `<label htmlFor>`, `aria-invalid`, and `aria-describedby`), and added `escapeLikeExact` (`\\`, `%`, `_`) to `.ilike("name", ...)` in `artifacts/api-server/src/routes/admin/brands-management.ts`. Covered by `artifacts/store/src/__tests__/cat-026-brands-error-and-wildcard.test.ts`.

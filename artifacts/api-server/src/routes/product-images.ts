@@ -22,8 +22,30 @@ const BARCODE_SERVICE_KEY = "barcode-lookup";
 /** Multer configured for in-memory storage, 5 MB limit */
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-});
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+}).single("file");
+
+function uploadProductImageMiddleware(
+  req: import("express").Request,
+  res: import("express").Response,
+  next: import("express").NextFunction,
+): void {
+  upload(req, res, (err: unknown) => {
+    if (!err) {
+      next();
+      return;
+    }
+    if (err instanceof multer.MulterError) {
+      if (err.code === "LIMIT_FILE_SIZE") {
+        res.status(413).json({ error: "File exceeds the maximum allowed size of 5 MB" });
+        return;
+      }
+      res.status(400).json({ error: err.message });
+      return;
+    }
+    next(err);
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -317,8 +339,8 @@ router.post("/admin/products/:id/images/barcode", requireAdmin, async (req, res)
  */
 router.post(
   "/admin/products/:id/images/upload",
-  upload.single("file"),
   requireAdmin,
+  uploadProductImageMiddleware,
   async (req, res): Promise<void> => {
     const ctx = { admin: req.admin!, user: req.user! };
 

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { checkQuota } from "../../middlewares/enforceQuota";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
 
@@ -145,6 +146,14 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
       return;
     }
 
+    if (targetRole === "admin") {
+      const quota = await checkQuota("admin_users");
+      if (!quota.allowed) {
+        res.status(quota.httpStatus).json({ error: quota.error });
+        return;
+      }
+    }
+
     const trimmedName = full_name?.trim();
     if (trimmedName) {
       const { error: updateErr } = await ctx.admin
@@ -156,10 +165,14 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
         return;
       }
     } else if (existingUser.phone !== canonicalPhone) {
-      await ctx.admin
+      const { error: phoneUpdateErr } = await ctx.admin
         .from("users")
         .update({ phone: canonicalPhone })
         .eq("id", existingUser.id);
+      if (phoneUpdateErr) {
+        sendDbError(req, res, phoneUpdateErr, { logMessage: "Failed to normalize existing user phone" });
+        return;
+      }
     }
 
     const { error: rpcErr } = await ctx.admin.rpc("set_user_role", {
@@ -184,6 +197,14 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
       promoted: true,
     });
     return;
+  }
+
+  if (targetRole === "admin") {
+    const quota = await checkQuota("admin_users");
+    if (!quota.allowed) {
+      res.status(quota.httpStatus).json({ error: quota.error });
+      return;
+    }
   }
 
   let userId: string;
@@ -308,6 +329,19 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
   if (targetUser.role === newRole) {
     res.status(200).json({ success: true, old_role: targetUser.role, new_role: newRole });
     return;
+  }
+
+  if (targetUser.role === "admin" && newRole !== "admin") {
+    res.status(403).json({ error: "cannot_demote_admin" });
+    return;
+  }
+
+  if (newRole === "admin") {
+    const quota = await checkQuota("admin_users");
+    if (!quota.allowed) {
+      res.status(quota.httpStatus).json({ error: quota.error });
+      return;
+    }
   }
 
   const { data: oldRole, error: rpcErr } = await ctx.admin.rpc("set_user_role", {

@@ -57,13 +57,20 @@ export function UserRoleControl({
 }: UserRoleControlProps) {
   const { t } = useI18n();
   const isSelf = callerId === userId;
+  const isOtherAdmin = !isSelf && role === "admin";
 
   return (
     <div className="flex items-center justify-end gap-1.5">
       <select
         value={role}
-        disabled={saving || isSelf}
-        title={isSelf ? t("Admin.Users.cannotDemoteSelf") : undefined}
+        disabled={saving || isSelf || isOtherAdmin}
+        title={
+          isSelf
+            ? t("Admin.Users.cannotDemoteSelf")
+            : isOtherAdmin
+              ? t("Admin.Users.error.cannot_demote_admin")
+              : undefined
+        }
         onChange={(e) => onChangeRole(e.target.value as "admin" | "staff" | "customer")}
         className="px-2.5 py-1 rounded-lg text-xs font-medium border border-border bg-card text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={t("Admin.Users.changeRole")}

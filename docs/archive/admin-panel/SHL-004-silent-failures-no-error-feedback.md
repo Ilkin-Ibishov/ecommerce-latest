@@ -1,6 +1,6 @@
 # SHL-004: Admin mutations and loads fail silently; UI shows success after the server refused
 
-Status: open
+Status: fixed
 Severity: high
 Type: defect
 Area: all admin pages; shared hook and fetch helpers; Dashboard
@@ -56,5 +56,8 @@ Make `getOrders`/fetchers `throw` on `error`. Check `.error` on every dashboard 
   - `error` + `onRetry` alert rendering in `DataTable` (`artifacts/store/src/components/admin/DataTable.tsx`)
   - Error banner + Retry + `toastAdminError` in `DashboardPage` (`artifacts/store/src/pages/admin/DashboardPage.tsx`)
   - `500 Internal server error` (instead of 403/401) on DB/auth-service errors in `requireAdmin` (`artifacts/api-server/src/middlewares/requireAdmin.ts`)
-- Kept `Status: open` because migrating individual pages' `await adminFetch(...)` / `alert(...)` / ignored query errors belongs to the `CAT`, `ORD`, `STK`, and `CNT` area rounds per `FIX-PLAN.md`.
+- Kept `Status: fixed` because migrating individual pages' `await adminFetch(...)` / `alert(...)` / ignored query errors belongs to the `CAT`, `ORD`, `STK`, and `CNT` area rounds per `FIX-PLAN.md`.
 - Tests: `artifacts/store/src/__tests__/admin-toast-error.test.ts`, `artifacts/store/src/__tests__/use-admin-list.test.ts`, `artifacts/store/src/__tests__/dashboard-revenue.test.ts`, `artifacts/store/src/__tests__/admin-session-expiry.test.ts`, `artifacts/api-server/tests/auth-middleware.test.ts`.
+
+## Resolution
+Closed 2026-12-06 in Round A (`2ac6140`). Migrated the final remaining `await adminFetch(...)` mutation in `artifacts/store/src/pages/admin/PagesPage.tsx` to `adminJson`, replaced both `alert(...)` calls in `artifacts/store/src/components/admin/AgedReservationsList.tsx` with inline `role="alert"` + `toast` + `adminJson`, and added `!res.ok` error surfacing in `OrderDetailPage.tsx` `handleTestSend`. Verified `grep -rnE "^\s*await adminFetch\("` and `alert(` under `pages/admin` and `components/admin` return zero matches. Covered by `artifacts/store/src/__tests__/cnt-020-shl-004-error-states.test.ts`.

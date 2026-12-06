@@ -11,6 +11,7 @@ interface SubCategory {
   id: string;
   slug: string;
   category_translations: { lang_code: string; title: string }[];
+  productCount: number;
 }
 
 interface Category {
@@ -18,6 +19,7 @@ interface Category {
   slug: string;
   icon_url: string | null;
   category_translations: { lang_code: string; title: string }[];
+  productCount: number;
   subcategories?: SubCategory[];
 }
 
@@ -55,24 +57,34 @@ export default function AdminCategoriesPage() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("categories")
-        .select("*, category_translations(*)")
+        .select("*, category_translations(*), product_categories(count)")
         .order("id");
       if (error) {
         setLoadError(error.message || tRef.current("Admin.Common.error"));
         return;
       }
-      const rows = (data ?? []) as Array<Category & { parent_id?: string | null }>;
+      const rows = (data ?? []) as Array<
+        Omit<Category, "productCount"> & {
+          parent_id?: string | null;
+          product_categories?: Array<{ count?: number }>;
+        }
+      >;
       const byParent = new Map<string, SubCategory[]>();
       for (const row of rows) {
+        const productCount = row.product_categories?.[0]?.count ?? 0;
         if (row.parent_id) {
           const list = byParent.get(row.parent_id) ?? [];
-          list.push({ id: row.id, slug: row.slug, category_translations: row.category_translations });
+          list.push({ id: row.id, slug: row.slug, category_translations: row.category_translations, productCount });
           byParent.set(row.parent_id, list);
         }
       }
       const roots: Category[] = rows
         .filter((row) => !row.parent_id)
-        .map((row) => ({ ...row, subcategories: byParent.get(row.id) ?? [] }));
+        .map((row) => ({
+          ...row,
+          productCount: row.product_categories?.[0]?.count ?? 0,
+          subcategories: byParent.get(row.id) ?? [],
+        }));
       setCategories(roots);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
@@ -147,10 +159,13 @@ export default function AdminCategoriesPage() {
     }
   };
 
-  const handleDelete = async (id: string, catName: string, subCount = 0) => {
-    const msg = subCount > 0
-      ? t("Admin.Categories.deleteConfirmWithSubs").replace("{name}", catName).replace("{count}", String(subCount))
-      : t("Admin.Categories.deleteConfirm").replace("{name}", catName);
+  const handleDelete = async (id: string, catName: string, subCount = 0, productCount = 0) => {
+    const msg = (subCount > 0
+      ? t("Admin.Categories.deleteConfirmWithSubs").replace("{count}", String(subCount))
+      : t("Admin.Categories.deleteConfirm")
+    )
+      .replace("{name}", catName)
+      .replace("{products}", String(productCount));
     setConfirmState({
       open: true,
       title: t("Admin.Categories.deleteCategory"),
@@ -296,7 +311,7 @@ export default function AdminCategoriesPage() {
                             <Pencil size={13} />
                           </button>
                           <button
-                            onClick={() => handleDelete(cat.id, title, subs.length)}
+                            onClick={() => handleDelete(cat.id, title, subs.length, cat.productCount)}
                             className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"
                           >
                             <Trash2 size={13} />
@@ -321,7 +336,7 @@ export default function AdminCategoriesPage() {
                                 <Pencil size={13} />
                               </button>
                               <button
-                                onClick={() => handleDelete(sub.id, subTitle)}
+                                onClick={() => handleDelete(sub.id, subTitle, 0, sub.productCount)}
                                 className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"
                               >
                                 <Trash2 size={13} />

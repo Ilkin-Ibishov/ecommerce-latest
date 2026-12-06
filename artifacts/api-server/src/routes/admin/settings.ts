@@ -1,5 +1,8 @@
 import { Router } from "express";
+import type { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { validate } from "../../middlewares/validate";
+import { UpdateStoreSettingsSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
@@ -18,22 +21,15 @@ router.get("/admin/settings", requireAdmin, async (req, res): Promise<void> => {
   res.json(settings);
 });
 
-router.patch("/admin/settings", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/settings", requireAdmin, validate(UpdateStoreSettingsSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const updates = req.body as Record<string, string>;
-  if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
-    res.status(400).json({ error: "Body must be a key-value object" });
-    return;
-  }
-  // Per-key validation
-  if ("brand_banner_enabled" in updates && updates.brand_banner_enabled !== "true" && updates.brand_banner_enabled !== "false") {
-    res.status(400).json({ error: 'Value must be "true" or "false"' });
-    return;
-  }
+  const updates = req.validatedBody as z.infer<typeof UpdateStoreSettingsSchema>;
 
-  const rows = Object.entries(updates).map(([key, value]) => ({
-    key, value: String(value), updated_at: new Date().toISOString(),
-  }));
+  const rows = Object.entries(updates)
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    .map(([key, value]) => ({
+      key, value, updated_at: new Date().toISOString(),
+    }));
   const { error } = await (ctx.admin as any).from("store_settings").upsert(rows, { onConflict: "store_id,key" });
   if (error) {
     sendDbError(req, res, error);

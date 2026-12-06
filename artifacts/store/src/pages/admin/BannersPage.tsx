@@ -97,6 +97,7 @@ export default function BannersPage() {
         setPageError(loadErr.message || t("Admin.Common.error"));
         return;
       }
+      setPageError("");
       setBanners(data ?? []);
     } catch (e: unknown) {
       setPageError(e instanceof Error ? e.message : t("Admin.Common.error"));
@@ -219,15 +220,20 @@ export default function BannersPage() {
       <p className="text-sm text-muted-foreground">{t("Admin.Banners.description")}</p>
 
       {pageError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between">
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">
           <span>{pageError}</span>
-          <button type="button" onClick={() => setPageError("")} className="text-xs underline ml-2">✕</button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button type="button" onClick={() => void load()} className="text-xs underline">
+              {t("Admin.Common.retry")}
+            </button>
+            <button type="button" onClick={() => setPageError("")} className="text-xs underline">✕</button>
+          </div>
         </div>
       )}
 
       {loading ? (
         <div className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</div>
-      ) : banners.length === 0 ? (
+      ) : pageError && banners.length === 0 ? null : banners.length === 0 ? (
         <div className="text-center py-16 border-2 border-dashed border-border rounded-xl text-muted-foreground">
           <ImageIcon size={40} className="mx-auto mb-3 opacity-30" />
           <p>{t("Admin.Banners.emptyState")}</p>

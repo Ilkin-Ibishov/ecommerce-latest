@@ -75,7 +75,7 @@ describe("CNT-007: failed writes report errors, not success", () => {
     };
     expect((await invoke(adminBannersRouter, "patch", "/admin/banners/:id", { params: { id: "b1" }, body: { title: "Sale" } })).status).toBe(404);
     expect((await invoke(adminCommentsRouter, "delete", "/admin/comments/:id", { params: { id: "c1" } })).status).toBe(500);
-    expect((await invoke(adminSettingsRouter, "patch", "/admin/settings", { body: { k: "v" } })).status).toBe(500);
+    expect((await invoke(adminSettingsRouter, "patch", "/admin/settings", { body: { brand_banner_enabled: "true" } })).status).toBe(500);
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });
 

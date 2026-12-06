@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
+import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { toast } from "@/hooks/use-toast";
 import { AlertTriangle, Clock, RefreshCw } from "lucide-react";
 
 interface AgedReservation {
@@ -49,24 +50,25 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
 
   const handleRelease = async (id: string) => {
     if (!releaseReason.trim()) {
-      alert("Release reason is required (e.g. 'Customer forfeited deposit' or 'Cash refunded').");
+      const msg = "Release reason is required (e.g. 'Customer forfeited deposit' or 'Cash refunded').";
+      setError(msg);
+      toast({ title: "Error", description: msg, variant: "destructive" });
       return;
     }
     setActionLoading(true);
+    setError(null);
     try {
-      const res = await adminFetch(apiUrl(`/admin/reservations/${id}/release`), {
+      await adminJson<{ success?: boolean }>(apiUrl(`/admin/reservations/${id}/release`), {
         method: "POST",
         body: JSON.stringify({ release_reason: releaseReason.trim() }),
       });
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j.error || "Failed to release reservation");
-      }
       setReleaseId(null);
       setReleaseReason("");
       fetchAged();
-    } catch (e: any) {
-      alert(e.message);
+    } catch (e: unknown) {
+      const msg = e instanceof Error && e.message ? e.message : "Failed to release reservation";
+      setError(msg);
+      toast({ title: "Error", description: msg, variant: "destructive" });
     } finally {
       setActionLoading(false);
     }
@@ -98,7 +100,7 @@ export function AgedReservationsList({ isOwner }: { isOwner: boolean }) {
         </div>
       </div>
 
-      {error && <div className="p-3 text-xs rounded bg-destructive/10 text-destructive">{error}</div>}
+      {error && <div role="alert" className="p-3 text-xs rounded bg-destructive/10 text-destructive">{error}</div>}
 
       <div className="border border-border rounded-xl bg-card overflow-hidden">
         <table className="w-full text-xs">

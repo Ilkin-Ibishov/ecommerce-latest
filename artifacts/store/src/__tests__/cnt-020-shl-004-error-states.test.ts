@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import React from "react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+
+const mocks = vi.hoisted(() => ({
+  adminFetchSpy: vi.fn(),
+  adminJsonSpy: vi.fn(),
+  supabaseFromSpy: vi.fn(),
+  toastSpy: vi.fn(),
+  confirmOpts: null as null | { onConfirm: () => Promise<void> },
+}));
+
+vi.mock("wouter", () => ({
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => React.createElement("a", { href }, children),
+  useLocation: () => ["/admin/users", vi.fn()],
+  useSearch: () => "",
+}));
+vi.mock("@/lib/admin-fetch", () => ({
+  adminFetch: mocks.adminFetchSpy,
+  adminJson: mocks.adminJsonSpy,
+}));
+vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
+vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
+vi.mock("@/lib/hooks/useConfirm", () => ({
+  useConfirm: () => ({
+    confirm: (opts: { onConfirm: () => Promise<void> }) => {
+      mocks.confirmOpts = opts;
+    },
+    dialogProps: { open: false, title: "", message: "", onConfirm: vi.fn(), onCancel: vi.fn() },
+  }),
+}));
+vi.mock("@/lib/supabase/client", () => ({
+  createClient: () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "admin-1" } } }) },
+    from: mocks.supabaseFromSpy,
+  }),
+}));
+
+import AdminUsersPage from "@/pages/admin/UsersPage";
+import BannersPage from "@/pages/admin/BannersPage";
+import CommentsPage from "@/pages/admin/CommentsPage";
+import PagesPage from "@/pages/admin/PagesPage";
+import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.confirmOpts = null;
+});
+afterEach(() => cleanup());
+
+describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure feedback", () => {
+  it("CNT-020: UsersPage shows loading indicator first, then error alert (not empty state) when API fails", async () => {
+    let rejectFetch!: (err: unknown) => void;
+    mocks.adminFetchSpy.mockImplementationOnce(
+      () => new Promise((_, rej) => { rejectFetch = rej; }),
+    );
+    render(React.createElement(AdminUsersPage));
+    expect(await screen.findByText("Admin.Common.loading")).toBeTruthy();
+
+    rejectFetch(new Error("API unavailable"));
+    expect((await screen.findByRole("alert")).textContent).toContain("API unavailable");
+    expect(screen.queryByText("Admin.Users.emptyState")).toBeNull();
+  });
+
+  it("CNT-020: BannersPage and CommentsPage show error alert without empty state when load fails", async () => {
+    mocks.supabaseFromSpy.mockReturnValue({
+      select: () => ({ order: async () => ({ data: null, error: { message: "Banners failed" } }) }),
+    });
+    render(React.createElement(BannersPage));
+    expect((await screen.findByRole("alert")).textContent).toContain("Banners failed");
+    expect(screen.queryByText("Admin.Banners.emptyState")).toBeNull();
+    cleanup();
+
+    mocks.supabaseFromSpy.mockReturnValue({
+      select: () => ({ order: async () => ({ data: null, error: { message: "Comments failed" } }) }),
+    });
+    render(React.createElement(CommentsPage));
+    expect((await screen.findByRole("alert")).textContent).toContain("Comments failed");
+    expect(screen.queryByText("Admin.Comments.emptyPending")).toBeNull();
+  });
+
+  it("SHL-004: PagesPage delete routes through adminJson and reports error instead of deleted toast", async () => {
+    mocks.adminJsonSpy
+      .mockResolvedValueOnce([
+        { id: "p1", slug: "about", is_system: false, published: true, show_in_header: false, show_in_footer: false, sort_order: 0, created_at: "", updated_at: "", page_translations: [{ id: "t1", locale: "az", title: "About" }] },
+      ])
+      .mockRejectedValueOnce(new Error("Delete refused"));
+
+    render(React.createElement(PagesPage));
+    await screen.findByText("About");
+    fireEvent.click(screen.getByTitle("Admin.Common.delete"));
+    await mocks.confirmOpts!.onConfirm();
+
+    expect(mocks.toastSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: "destructive", description: "Delete refused" }),
+    );
+  });
+
+  it("SHL-004: AgedReservationsList shows inline role=alert + toast instead of window.alert", async () => {
+    const alertSpy = vi.fn();
+    vi.stubGlobal("alert", alertSpy);
+    mocks.adminFetchSpy.mockResolvedValueOnce(
+      new Response(JSON.stringify([
+        { id: "r1", reservation_number: "RES-1", customer_name: "Ali", customer_phone: "+994501112233", agreed_price: 50, paid_amount: 10, quantity: 1, status: "active", effective_status: "active", created_at: "2026-01-01T00:00:00Z" },
+      ]), { status: 200 }),
+    );
+    mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Cannot release"));
+
+    render(React.createElement(AgedReservationsList, { isOwner: true }));
+    await screen.findByText("RES-1");
+    fireEvent.click(screen.getByRole("button", { name: "Release Hold" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect((await screen.findByRole("alert")).textContent).toContain("Release reason is required");
+
+    fireEvent.change(screen.getByPlaceholderText("Reason (refund/forfeit)"), { target: { value: "Forfeited" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("Cannot release"));
+    expect(alertSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});

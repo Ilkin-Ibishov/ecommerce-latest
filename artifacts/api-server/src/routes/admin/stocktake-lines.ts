@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
@@ -107,6 +108,16 @@ router.post("/admin/stocktakes/:id/lines", requireStaffOrAdmin, async (req: Requ
     return;
   }
 
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "add_stocktake_line",
+    entityType: "stocktake_line",
+    entityId: line.id,
+    details: { stocktake_id: stocktakeId, variant_id, counted_quantity },
+  });
+
   // Return blind-count response: NO snapshot_on_hand or expected_quantity
   res.status(201).json({
     ...line,
@@ -197,6 +208,15 @@ router.patch("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async (
     res.status(404).json({ error: "Line not found" });
     return;
   }
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "update_stocktake_line",
+    entityType: "stocktake_line",
+    entityId: lineId,
+    details: { stocktake_id: stocktakeId, counted_quantity, location_note: updatePayload.location_note },
+  });
   res.json(updated);
 });
 
@@ -281,6 +301,15 @@ router.delete("/admin/stocktakes/:id/lines/:lineId", requireStaffOrAdmin, async 
       return;
     }
   }
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "delete_stocktake_line",
+    entityType: "stocktake_line",
+    entityId: lineId,
+    details: { stocktake_id: stocktakeId, variant_id: existingLine.variant_id },
+  });
   res.json({ success: true });
 });
 
