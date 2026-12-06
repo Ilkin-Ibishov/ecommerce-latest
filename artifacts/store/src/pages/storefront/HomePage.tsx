@@ -269,13 +269,13 @@ export default function HomePage({ locale }: { locale: string }) {
               <span className="text-orange-500">🔥</span>{t("HomePage.sections.dealOfDay")}
             </h2>
             <div className="flex items-center gap-2 text-orange-600">
-              <span className="text-xs font-medium opacity-80">{t("HomePage.sections.dealEndsIn")}</span>
+              <span className="text-xs font-medium opacity-80">{t("DealOfDay.dealEndsIn")}</span>
               <div className="flex items-center gap-1.5">
-                <CountdownUnit value={countdown.h} label={t("HomePage.sections.hoursShort")} />
+                <CountdownUnit value={countdown.h} label={t("DealOfDay.hoursShort")} />
                 <span className="font-bold text-xl mb-3">:</span>
-                <CountdownUnit value={countdown.m} label={t("HomePage.sections.minutesShort")} />
+                <CountdownUnit value={countdown.m} label={t("DealOfDay.minutesShort")} />
                 <span className="font-bold text-xl mb-3">:</span>
-                <CountdownUnit value={countdown.s} label={t("HomePage.sections.secondsShort")} />
+                <CountdownUnit value={countdown.s} label={t("DealOfDay.secondsShort")} />
               </div>
             </div>
           </div>

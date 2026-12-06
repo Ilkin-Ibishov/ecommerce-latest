@@ -14,10 +14,6 @@ const ru: MessageSchema = {
         featured: "Рекомендуемые продукты",
         onSale: "Скидки",
         dealOfDay: "Сделка дня",
-        dealEndsIn: "До конца:",
-        hoursShort: "час",
-        minutesShort: "мин",
-        secondsShort: "сек",
         viewAll: "Смотреть все",
       },
       empty: {
@@ -146,6 +142,12 @@ const ru: MessageSchema = {
       search: "Поиск",
       cart: "Корзина",
       account: "Аккаунт",
+    },
+    DealOfDay: {
+      dealEndsIn: "До конца:",
+      hoursShort: "час",
+      minutesShort: "мин",
+      secondsShort: "сек",
     },
     Aria: {
       noImage: "Нет изображения",

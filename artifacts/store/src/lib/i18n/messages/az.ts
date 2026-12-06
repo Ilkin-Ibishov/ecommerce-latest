@@ -10,10 +10,6 @@ const az = {
         featured: "Seçilmiş məhsullar",
         onSale: "Endirimlər",
         dealOfDay: "Günün təklifi",
-        dealEndsIn: "Bitməsinə:",
-        hoursShort: "saat",
-        minutesShort: "dəq",
-        secondsShort: "san",
         viewAll: "Hamısına bax",
       },
       empty: {
@@ -142,6 +138,12 @@ const az = {
       search: "Axtar",
       cart: "Səbət",
       account: "Hesab",
+    },
+    DealOfDay: {
+      dealEndsIn: "Bitməsinə:",
+      hoursShort: "saat",
+      minutesShort: "dəq",
+      secondsShort: "san",
     },
     Aria: {
       noImage: "Şəkil yoxdur",
