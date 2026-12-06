@@ -132,9 +132,7 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
     return;
   }
 
-  const stocktakeNumber = `ST-${Date.now().toString().slice(-6)}`;
   const payload = {
-    stocktake_number: stocktakeNumber,
     title,
     notes: notes ? notes.trim() || null : null,
     status: "draft" as const,

@@ -1,4 +1,5 @@
 import rateLimit from "express-rate-limit";
+import { normalizePhone } from "../lib/otp";
 
 /**
  * Test-only bypass for the auth rate limiter.
@@ -21,6 +22,25 @@ export const authRateLimit = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many authentication attempts, please try again later" },
   skip: () => authRateLimitDisabled,
+});
+
+// API-009: Per-phone rate limit next to per-IP limiter so rotating IPs cannot brute-force one phone
+export const authPhoneRateLimit = rateLimit({
+  windowMs: 60_000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const raw =
+      req.body && typeof req.body === "object" && typeof req.body.phone === "string"
+        ? req.body.phone
+        : "";
+    return `phone:${normalizePhone(raw)}`;
+  },
+  message: { error: "Too many authentication attempts, please try again later" },
+  skip: (req) =>
+    authRateLimitDisabled ||
+    !(req.body && typeof req.body === "object" && typeof req.body.phone === "string" && req.body.phone.trim()),
 });
 
 // SEC-004: Rate limit for order creation (10 req/min per IP)

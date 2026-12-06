@@ -6,6 +6,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { errorHandler } from "./middlewares/errorHandler";
+import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 
 const app: Express = express();
 
@@ -69,8 +70,8 @@ app.use(
   }),
 );
 
-// SEC-012: Explicit JSON body size limit
-app.use(express.json({ limit: "100kb" }));
+// SEC-012 / CNT-021: Explicit JSON body size limit
+app.use(jsonBodyLimit);
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);

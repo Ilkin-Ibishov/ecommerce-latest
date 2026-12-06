@@ -2,12 +2,9 @@ import { Router, type Request, type Response } from "express";
 import { CreateBundleBody, UpdateBundleBody } from "@workspace/api-zod";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
-import { sendDbError } from "../../lib/db-error";
+import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 
 // Owner edits bundles (M3 spec §10). Staff read them through GET /admin/counter/bundles.
-// ponytail: line replacement is delete-then-insert in two statements, not one transaction;
-// a failure in between leaves the bundle without lines until it is saved again. Move it into
-// a definer function if that ever happens in practice.
 const router = Router();
 
 type Lines = { variant_id: string; quantity: number }[];
@@ -27,16 +24,6 @@ async function validateLineVariants(req: Request, lines: Lines): Promise<LineChe
     return { validationError: `Unknown variant_id(s): ${missing.join(", ")}` };
   }
   return null;
-}
-
-async function replaceLines(req: Request, id: string, lines: Lines): Promise<LineCheckResult> {
-  const admin = req.admin!;
-  const validationErr = await validateLineVariants(req, lines);
-  if (validationErr) return validationErr;
-  const del = await admin.from("bundle_lines").delete().eq("bundle_id", id);
-  if (del.error) return { dbError: del.error };
-  const ins = await admin.from("bundle_lines").insert(lines.map((l) => ({ bundle_id: id, ...l })));
-  return ins.error ? { dbError: ins.error } : null;
 }
 
 function sendLineErr(req: Request, res: Response, err: NonNullable<LineCheckResult>): void {
@@ -73,20 +60,20 @@ router.post("/admin/bundles", requireStaffOrAdmin, ownerOnly, async (req: Reques
     sendLineErr(req, res, variantErr);
     return;
   }
-  const { data, error } = await req.admin!.from("bundles")
-    .insert({ ...fields, created_by: req.user!.id }).select("id").single();
-  if (error || !data) {
+  const { data: bundleId, error } = await callAdminRpc(req.admin!, "admin_save_bundle", {
+    p_bundle_id: null,
+    p_name: fields.name,
+    p_bundle_price: fields.bundle_price ?? null,
+    p_is_active: fields.is_active ?? true,
+    p_actor_id: req.user!.id,
+    p_lines: lines,
+  });
+  if (error || typeof bundleId !== "string") {
     sendDbError(req, res, error ?? new Error("Insert failed"));
     return;
   }
-  const lineErr = await replaceLines(req, data.id, lines);
-  if (lineErr) {
-    await req.admin!.from("bundles").delete().eq("id", data.id);
-    sendLineErr(req, res, lineErr);
-    return;
-  }
-  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "create_bundle", entityType: "bundle", entityId: data.id, details: parsed.data });
-  res.status(201).json({ id: data.id });
+  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "create_bundle", entityType: "bundle", entityId: bundleId, details: parsed.data });
+  res.status(201).json({ id: bundleId });
 });
 
 router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
@@ -102,19 +89,20 @@ router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Req
     sendLineErr(req, res, variantErr);
     return;
   }
-  const { data, error } = await req.admin!.from("bundles")
-    .update({ ...fields, updated_at: new Date().toISOString() }).eq("id", id).select("id");
+  const { error } = await callAdminRpc(req.admin!, "admin_save_bundle", {
+    p_bundle_id: id,
+    p_name: fields.name,
+    p_bundle_price: fields.bundle_price ?? null,
+    p_is_active: fields.is_active ?? true,
+    p_actor_id: req.user!.id,
+    p_lines: lines,
+  });
   if (error) {
+    if (isStErrorCode(error, "ST016")) {
+      res.status(404).json({ error: "Bundle not found" });
+      return;
+    }
     sendDbError(req, res, error);
-    return;
-  }
-  if (!data?.length) {
-    res.status(404).json({ error: "Bundle not found" });
-    return;
-  }
-  const lineErr = await replaceLines(req, id, lines);
-  if (lineErr) {
-    sendLineErr(req, res, lineErr);
     return;
   }
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "update_bundle", entityType: "bundle", entityId: id, details: parsed.data });

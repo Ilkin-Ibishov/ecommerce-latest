@@ -3,7 +3,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { CreateBrandSchema, UpdateBrandSchema, ReorderBrandsSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
-import { sendDbError } from "../../lib/db-error";
+import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
@@ -122,17 +122,16 @@ router.patch("/admin/brands/reorder", requireAdmin, validate(ReorderBrandsSchema
     return;
   }
 
-  // Assign sort_order based on array index (0-based)
-  for (let i = 0; i < body.ids.length; i++) {
-    const { error: updateError } = await admin
-      .from("brand_entries")
-      .update({ sort_order: i })
-      .eq("id", body.ids[i]);
-
-    if (updateError) {
-      res.status(500).json({ error: "Failed to update sort order" });
+  const { error: reorderError } = await callAdminRpc(admin, "admin_reorder_brands", {
+    p_ids: body.ids,
+  });
+  if (reorderError) {
+    if (isStErrorCode(reorderError, "ST018")) {
+      res.status(400).json({ error: "Request must include all brand IDs" });
       return;
     }
+    res.status(500).json({ error: "Failed to update sort order" });
+    return;
   }
 
   writeAudit({
