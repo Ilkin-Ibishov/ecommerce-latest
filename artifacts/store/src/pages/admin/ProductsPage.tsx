@@ -130,13 +130,20 @@ export default function AdminProductsPage() {
         method: "PATCH",
         body: JSON.stringify({ ids, field, value }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
         setActionError(data.error ?? `Failed to update products (${res.status})`);
         return;
       }
-      setProducts((prev) => prev.map((p) => selected.has(p.id) ? { ...p, [field]: value } : p));
-      setSelected(new Set());
+      const confirmedIds = new Set<string>(
+        Array.isArray(data.updatedIds) ? data.updatedIds : ids,
+      );
+      setProducts((prev) => prev.map((p) => confirmedIds.has(p.id) ? { ...p, [field]: value } : p));
+      setSelected((prev) => {
+        const next = new Set(prev);
+        for (const id of confirmedIds) next.delete(id);
+        return next;
+      });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
     }

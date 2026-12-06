@@ -17,8 +17,15 @@ export function PriceCell({ productId, initialPrice, onSaved }: PriceCellProps) 
 
   const save = async () => {
     if (savingRef.current) return;
-    const newPrice = parseFloat(value);
-    if (isNaN(newPrice) || newPrice < 0 || newPrice === initialPrice) {
+    const trimmed = value.trim();
+    const newPrice = Number(trimmed);
+    if (!trimmed || !Number.isFinite(newPrice) || newPrice < 0 || newPrice > 9999999) {
+      setValue(String(initialPrice));
+      setEditing(false);
+      setError("Enter a valid price between 0 and 9,999,999.");
+      return;
+    }
+    if (newPrice === initialPrice) {
       setValue(String(initialPrice));
       setEditing(false);
       return;
