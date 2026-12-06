@@ -78,6 +78,7 @@ function ColorPickerField({
             type="text"
             aria-label={label}
             aria-invalid={hasError ? "true" : "false"}
+            aria-describedby={hasError && fieldId ? `${fieldId}-err` : undefined}
             value={hexValue}
             onChange={(e) => onChange(e.target.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6))}
             maxLength={6}
@@ -89,7 +90,7 @@ function ColorPickerField({
         </div>
       </div>
       {hasError && (
-        <p role="alert" className="text-destructive text-xs">{error || t("Admin.Settings.invalidHexColor")}</p>
+        <p id={fieldId ? `${fieldId}-err` : undefined} className="text-destructive text-xs">{error || t("Admin.Settings.invalidHexColor")}</p>
       )}
     </div>
   );
