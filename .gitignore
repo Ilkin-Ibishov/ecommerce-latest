@@ -80,3 +80,4 @@ supabase/control-plane/supabase/.temp/
 
 # Vercel CLI project link and pulled env files
 .vercel
+artifacts/store/public/landing/

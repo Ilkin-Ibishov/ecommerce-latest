@@ -1,0 +1,16 @@
+// Writes the static landing pages into public/landing before `vite build`. Run: node scripts/build-landing.ts
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { renderLanding, renderSitemap, type PlatformConfig } from "../src/lib/landing/render-landing.ts";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const cfg = JSON.parse(readFileSync(join(root, "landing/platform-config.json"), "utf8")) as PlatformConfig;
+const out = join(root, "public/landing");
+for (const [locale, dir] of [["az", out], ["ru", join(out, "ru")]] as const) {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "index.html"), renderLanding(locale, cfg));
+}
+cpSync(join(root, "landing/img"), join(out, "img"), { recursive: true });
+writeFileSync(join(out, "sitemap.xml"), renderSitemap(cfg));
+console.log("landing built:", out);

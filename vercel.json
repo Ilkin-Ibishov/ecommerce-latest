@@ -4,6 +4,11 @@
   "installCommand": "pnpm install --ignore-scripts",
   "framework": "vite",
   "rewrites": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "(www\\.)?ilk-electronics\\.xyz|.*\\.vercel\\.app" }],
+      "destination": "/landing/index.html"
+    },
     { "source": "/:path*", "destination": "/index.html" }
   ]
 }
