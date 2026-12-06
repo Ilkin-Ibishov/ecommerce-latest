@@ -195,15 +195,23 @@ export async function computeStocktakeVariance(
   const maxWindowIso =
     lineTimestamps.length > 0 ? new Date(Math.max(...lineTimestamps)).toISOString() : null;
 
-  let movQuery =
+  type MovQuery = PromiseLike<{ data: Array<{ id: string; variant_id: string; created_at: string }> | null; error: { message?: string } | null }> & {
+    gte?: (col: string, val: string) => MovQuery;
+    lte?: (col: string, val: string) => MovQuery;
+  };
+  let movQuery: MovQuery | null =
     variantIds.length > 0
-      ? admin
+      ? (admin
           .from("stock_movements")
           .select("id, variant_id, created_at")
-          .in("variant_id", variantIds)
+          .in("variant_id", variantIds) as unknown as MovQuery)
       : null;
-  if (movQuery && minWindowIso) movQuery = movQuery.gte("created_at", minWindowIso);
-  if (movQuery && maxWindowIso) movQuery = movQuery.lte("created_at", maxWindowIso);
+  if (movQuery && minWindowIso && typeof movQuery.gte === "function") {
+    movQuery = movQuery.gte("created_at", minWindowIso);
+  }
+  if (movQuery && maxWindowIso && typeof movQuery.lte === "function") {
+    movQuery = movQuery.lte("created_at", maxWindowIso);
+  }
 
   const { data: recentMovements, error: movErr } = movQuery
     ? await movQuery
