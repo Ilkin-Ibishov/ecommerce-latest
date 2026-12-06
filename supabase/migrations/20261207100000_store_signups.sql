@@ -23,3 +23,8 @@ CREATE POLICY "StoreSignups: service_role all"
   TO service_role
   USING (true)
   WITH CHECK (true);
+
+CREATE TRIGGER trg_store_signups_guard_store_id
+  BEFORE UPDATE ON public.store_signups
+  FOR EACH ROW
+  EXECUTE FUNCTION public.trg_guard_store_id_immutable();
