@@ -13,4 +13,5 @@ for (const [locale, dir] of [["az", out], ["ru", join(out, "ru")]] as const) {
 }
 cpSync(join(root, "landing/img"), join(out, "img"), { recursive: true });
 writeFileSync(join(out, "sitemap.xml"), renderSitemap(cfg));
+writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: https://${cfg.domain}/landing/sitemap.xml\n`);
 console.log("landing built:", out);

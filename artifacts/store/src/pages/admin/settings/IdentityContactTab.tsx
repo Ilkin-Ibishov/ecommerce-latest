@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useI18n } from "@/lib/i18n/context";
 import type { SiteSettings, ContactInfo } from "@/lib/settings/context";
 import type { ValidationErrors } from "./validate-settings";
 
@@ -80,6 +81,7 @@ function TextAreaField({ label, value, onChange, placeholder, maxLength, rows = 
 }
 
 export default function IdentityContactTab({ settings, onChange, errors = {} }: IdentityContactTabProps) {
+  const { t } = useI18n();
   const storeName = settings.store_name ?? { az: "", ru: "", en: "" };
   const contact = settings.contact ?? { phone: "", email: "", address: "", social_links: {} };
   const workingHours = settings.working_hours ?? { az: "", ru: "", en: "" };
@@ -141,6 +143,11 @@ export default function IdentityContactTab({ settings, onChange, errors = {} }: 
           error={errors.store_name_en}
           fieldId="store_name_en"
         />
+        {(!storeName.ru?.trim() || !storeName.en?.trim()) && (
+          <p className="text-xs text-muted-foreground" role="note">
+            {t("Admin.Settings.storeNameFallbackHint")}
+          </p>
+        )}
       </SectionCard>
 
       {/* Contact Information */}
