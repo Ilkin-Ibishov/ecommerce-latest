@@ -1,6 +1,6 @@
 # SHL-002: Untyped `adminJson` (`Promise<any>`) lets API contract drift ship: Suppliers, Receipts and Margins render empty
 
-Status: open
+Status: fixed
 Severity: high
 Type: bug
 Area: shared fetch layer (`lib/admin-fetch.ts`); root cause of STK-001, STK-007, STK-008
@@ -45,3 +45,9 @@ response types next to the route schemas, so a future drift fails `pnpm run type
 - `/admin/margins` shows non-null KPIs for a range containing sales.
 - `adminJson` no longer returns `any`; a unit test feeds each handler's real response shape to the
   page's parser.
+
+## Resolution
+- Typed `adminJson<T = unknown>(input: RequestInfo | URL, init?: RequestInit): Promise<T>` (and `adminFetch`) in `artifacts/store/src/lib/admin-fetch.ts` with no `any`.
+- Updated all `adminJson` call sites across `artifacts/store/src/` to pass explicit `<ResponseType>` generics matching the backend route responses.
+- Updated `MarginReportPage.tsx`, `MarginKpis.tsx`, and `MarginContributorsTable.tsx` to consume the real `/admin/margins` response shape and surface load errors with retry instead of falling back to the empty state.
+- Added offline unit test `artifacts/store/src/__tests__/shl-002-admin-json-margins.test.ts` verifying typed `adminJson<T>` and `MarginReportPage` parsing.

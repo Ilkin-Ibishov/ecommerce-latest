@@ -40,24 +40,24 @@ function handleUnauthorizedSession(): void {
   }
 }
 
-export async function adminFetch(url: string, options: RequestInit = {}): Promise<Response> {
+export async function adminFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const supabase = createClient();
   const {
     data: { session },
   } = await supabase.auth.getSession();
 
-  const headers = new Headers(options.headers);
+  const headers = new Headers(init.headers);
   if (session?.access_token) {
     headers.set("Authorization", `Bearer ${session.access_token}`);
   } else {
     headers.delete("Authorization");
   }
-  if (!(options.body instanceof FormData) && !headers.has("Content-Type")) {
+  if (!(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(url, {
-    ...options,
+  const res = await fetch(input, {
+    ...init,
     headers,
   });
 
@@ -68,11 +68,12 @@ export async function adminFetch(url: string, options: RequestInit = {}): Promis
   return res;
 }
 
-export async function adminJson(url: string, options: RequestInit = {}): Promise<any> {
-  const res = await adminFetch(url, options);
+export async function adminJson<T = unknown>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
+  const res = await adminFetch(input, init);
 
   if (res.status === 204) {
-    return undefined;
+    const empty: unknown = undefined;
+    return empty as T;
   }
 
   const rawText = await res.text();
@@ -106,5 +107,5 @@ export async function adminJson(url: string, options: RequestInit = {}): Promise
     throw new AdminApiError(`Invalid server response (${res.status})`, res.status);
   }
 
-  return data;
+  return data as T;
 }

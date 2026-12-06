@@ -92,7 +92,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
     try {
       setLoading(true);
       setErrorMsg(null);
-      const res: StocktakeVarianceResponse = await adminJson(
+      const res = await adminJson<StocktakeVarianceResponse>(
         apiUrl(`/admin/stocktakes/${id}/variance`),
       );
       setData(res);
@@ -123,7 +123,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   ) => {
     try {
       setErrorMsg(null);
-      await adminJson(apiUrl(`/admin/stocktakes/${id}/resolve`), {
+      await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${id}/resolve`), {
         method: "POST",
         body: JSON.stringify({
           variant_id: variantId,
@@ -160,7 +160,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
     setErrorMsg(null);
     setCostSavedMsg(null);
     try {
-      await adminJson(apiUrl(`/admin/stocktakes/${id}/opening-costs`), {
+      await adminJson<{ success: boolean; count: number }>(apiUrl(`/admin/stocktakes/${id}/opening-costs`), {
         method: "POST",
         body: JSON.stringify({ costs }),
       });
@@ -183,7 +183,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         setPosting(true);
         setErrorMsg(null);
         try {
-          await adminJson(apiUrl(`/admin/stocktakes/${id}`), { method: "DELETE" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${id}`), { method: "DELETE" });
           setLocation("/admin/stocktakes");
         } catch (err: unknown) {
           setErrorMsg(err instanceof Error ? err.message : "Failed to discard stocktake");
@@ -233,7 +233,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         setPosting(true);
         setErrorMsg(null);
         try {
-          await adminJson(apiUrl(`/admin/stocktakes/${id}/post`), { method: "POST" });
+          await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${id}/post`), { method: "POST" });
           setLocation("/admin/stocktakes");
         } catch (err: unknown) {
           setErrorMsg(err instanceof Error ? err.message : "Failed to post stocktake");

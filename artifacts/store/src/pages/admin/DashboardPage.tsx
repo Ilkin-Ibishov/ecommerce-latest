@@ -84,10 +84,10 @@ export default function DashboardPage() {
 
     const loadSummary = async () => {
       try {
-        const data = (await adminJson(
+        const data = await adminJson<DashboardSummaryResponse>(
           `${apiUrl("/admin/dashboard/summary")}?${params.toString()}`,
           { signal: controller.signal },
-        )) as DashboardSummaryResponse;
+        );
         if (controller.signal.aborted) return;
 
         setKpis(data.kpis);

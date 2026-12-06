@@ -62,7 +62,7 @@ export default function BrandsPage() {
     const newValue = !bannerEnabled;
     setTogglingBanner(true);
     try {
-      await adminJson(apiUrl("/admin/settings"), {
+      await adminJson<{ success: boolean }>(apiUrl("/admin/settings"), {
         method: "PATCH",
         body: JSON.stringify({ brand_banner_enabled: newValue ? "true" : "false" }),
       });
@@ -158,7 +158,7 @@ export default function BrandsPage() {
     if (!reorderIds || !orderChanged) return;
     setSavingOrder(true);
     try {
-      await adminJson(apiUrl("/admin/brands/reorder"), {
+      await adminJson<{ success: boolean }>(apiUrl("/admin/brands/reorder"), {
         method: "PATCH",
         body: JSON.stringify({ ids: reorderIds }),
       });
@@ -173,7 +173,7 @@ export default function BrandsPage() {
   // Toggle is_active for a brand
   const toggleActive = async (brand: BrandEntry) => {
     try {
-      await adminJson(apiUrl(`/admin/brands/${brand.id}`), {
+      await adminJson<{ success: boolean }>(apiUrl(`/admin/brands/${brand.id}`), {
         method: "PATCH",
         body: JSON.stringify({ is_active: !brand.is_active }),
       });

@@ -37,7 +37,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
         is_opening_count: isAdmin ? isOpeningCount : false,
       };
 
-      const res = await adminJson(apiUrl("/admin/stocktakes"), {
+      const res = await adminJson<{ id: string }>(apiUrl("/admin/stocktakes"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),

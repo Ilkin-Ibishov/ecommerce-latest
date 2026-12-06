@@ -12,14 +12,35 @@ import type { BarcodeScanMatch } from "@workspace/api-client-react";
 /** What is being counted: from a scan match, or from a line being recounted. */
 type CountTarget = { variant_id: string; sku: string; product_title: string };
 
+interface StocktakeHeader {
+  id: string;
+  stocktake_number: string;
+  title: string;
+  status: "draft" | "posted" | "cancelled";
+}
+
+interface StocktakeCountLine {
+  id: string;
+  stocktake_id: string;
+  variant_id: string;
+  counter_id: string;
+  counted_quantity: number;
+  location_note: string | null;
+  sku: string | null;
+  product_title: string | null;
+  counter_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 interface StocktakeCountPageProps {
   id: string;
 }
 
 export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const [, setLocation] = useLocation();
-  const [stocktake, setStocktake] = useState<any>(null);
-  const [lines, setLines] = useState<any[]>([]);
+  const [stocktake, setStocktake] = useState<StocktakeHeader | null>(null);
+  const [lines, setLines] = useState<StocktakeCountLine[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Scanner state
@@ -32,7 +53,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Typo edit modal state (R1)
-  const [editingLine, setEditingLine] = useState<any | null>(null);
+  const [editingLine, setEditingLine] = useState<StocktakeCountLine | null>(null);
   const [editQty, setEditQty] = useState("");
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -40,7 +61,9 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   const fetchStocktake = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await adminJson(apiUrl(`/admin/stocktakes/${id}`));
+      const data = await adminJson<{ stocktake: StocktakeHeader; lines: StocktakeCountLine[] }>(
+        apiUrl(`/admin/stocktakes/${id}`),
+      );
       setStocktake(data.stocktake);
       setLines(data.lines ?? []);
     } catch {
@@ -92,7 +115,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
     }
 
     try {
-      const newLine = await adminJson(apiUrl(`/admin/stocktakes/${id}/lines`), {
+      const newLine = await adminJson<StocktakeCountLine>(apiUrl(`/admin/stocktakes/${id}/lines`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -118,11 +141,14 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
     const qty = parseFloat(editQty);
     if (isNaN(qty) || qty < 0) return;
     try {
-      const updated = await adminJson(apiUrl(`/admin/stocktakes/${id}/lines/${editingLine.id}`), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ counted_quantity: qty }),
-      });
+      const updated = await adminJson<{ counted_quantity: number }>(
+        apiUrl(`/admin/stocktakes/${id}/lines/${editingLine.id}`),
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ counted_quantity: qty }),
+        },
+      );
       setLines((prev) => prev.map((l) => (l.id === editingLine.id ? { ...l, counted_quantity: updated.counted_quantity } : l)));
       setEditingLine(null);
     } catch (err: any) {
@@ -131,15 +157,15 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
   };
 
   // R1: Recount Shelf (deletes old line, prompts fresh observation)
-  const handleRecount = async (line: any) => {
+  const handleRecount = async (line: StocktakeCountLine) => {
     if (!confirm(`Recount shelf for ${line.product_title || line.sku}? Captures fresh observation snapshot.`)) return;
     try {
-      await adminJson(apiUrl(`/admin/stocktakes/${id}/lines/${line.id}`), { method: "DELETE" });
+      await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${id}/lines/${line.id}`), { method: "DELETE" });
       setLines((prev) => prev.filter((l) => l.id !== line.id));
       setActiveVariant({
         variant_id: line.variant_id,
-        sku: line.sku,
-        product_title: line.product_title,
+        sku: line.sku ?? "",
+        product_title: line.product_title ?? "",
       });
       setCountedQty("1");
       if (line.location_note) setCurrentLocation(line.location_note);

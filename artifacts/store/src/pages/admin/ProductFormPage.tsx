@@ -103,7 +103,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       const webpFile = new File([compressed], file.name.replace(/\.[^.]+$/, ".webp"), { type: "image/webp" });
       const fd = new FormData();
       fd.append("file", webpFile);
-      const data = await adminJson(apiUrl("/admin/upload"), { method: "POST", body: fd });
+      const data = await adminJson<{ url: string }>(apiUrl("/admin/upload"), { method: "POST", body: fd });
       setImages((prev) => [...prev, { url: data.url, alt_text: "" }]);
     } catch (e: any) { setError(e.message); }
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
@@ -135,7 +135,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     try {
       const url = productId ? apiUrl(`/admin/products/${productId}`) : apiUrl("/admin/products");
       const method = productId ? "PATCH" : "POST";
-      await adminJson(url, { method, body: JSON.stringify(body) });
+      await adminJson<{ id?: string; success?: boolean }>(url, { method, body: JSON.stringify(body) });
       navigate("/admin/products");
     } catch (e: any) { setError(e.message); setSaving(false); }
   };

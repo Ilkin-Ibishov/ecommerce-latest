@@ -41,7 +41,7 @@ export default function PagesPage() {
 
   const load = async () => {
     try {
-      const data = await adminJson(apiUrl("/admin/pages"));
+      const data = await adminJson<PageItem[]>(apiUrl("/admin/pages"));
       setPages(data ?? []);
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -65,7 +65,7 @@ export default function PagesPage() {
       prev.map((p) => (p.id === page.id ? { ...p, published: newValue } : p))
     );
     try {
-      await adminJson(apiUrl(`/admin/pages/${page.id}`), {
+      await adminJson<PageItem>(apiUrl(`/admin/pages/${page.id}`), {
         method: "PATCH",
         body: JSON.stringify({ published: newValue }),
       });
@@ -98,7 +98,7 @@ export default function PagesPage() {
     const timer = setTimeout(async () => {
       sortTimers.current.delete(page.id);
       try {
-        await adminJson(apiUrl(`/admin/pages/${page.id}`), {
+        await adminJson<PageItem>(apiUrl(`/admin/pages/${page.id}`), {
           method: "PATCH",
           body: JSON.stringify({ sort_order: numValue }),
         });
