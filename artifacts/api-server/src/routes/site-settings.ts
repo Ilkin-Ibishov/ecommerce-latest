@@ -13,6 +13,7 @@ import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { validateAndUpload, AssetValidationError, type AssetCategory } from "../lib/asset-uploader";
 import { platformStatus } from "../middlewares/platformStatus";
+import { hslContrastRatio, MIN_CONTRAST_SAVE, parseHsl } from "@workspace/color-contrast";
 
 const router: IRouter = Router();
 
@@ -42,13 +43,7 @@ const VALID_FIELDS = [
  * H must be 0-360, S must be 0-100, L must be 0-100
  */
 export function isValidHsl(value: unknown): boolean {
-  if (typeof value !== "string") return false;
-  const match = value.match(/^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%$/);
-  if (!match) return false;
-  const h = parseFloat(match[1]);
-  const s = parseFloat(match[2]);
-  const l = parseFloat(match[3]);
-  return h >= 0 && h <= 360 && s >= 0 && s <= 100 && l >= 0 && l <= 100;
+  return parseHsl(value) !== null;
 }
 
 /**
@@ -91,6 +86,16 @@ export function validateColors(colors: unknown): Record<string, string> | null {
     if (!isValidHsl(obj[key])) {
       errors[`colors.${key}`] = `Invalid HSL format. Expected "H S% L%" (e.g., "220 70% 50%")`;
     }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return errors;
+  }
+
+  // Require >= 4.5:1 WCAG AA contrast between text and background
+  const contrast = hslContrastRatio(obj.text, obj.background);
+  if (contrast === null || contrast < MIN_CONTRAST_SAVE) {
+    errors["colors.text"] = `Text and background contrast must be at least ${MIN_CONTRAST_SAVE}:1 (currently ${contrast !== null ? contrast.toFixed(2) : "0.00"}:1)`;
   }
 
   return Object.keys(errors).length > 0 ? errors : null;

@@ -138,6 +138,25 @@ describe("applyColors", () => {
 
     expect(mockStyle.setProperty).not.toHaveBeenCalled();
   });
+
+  it("falls back --foreground to default 220 20% 10% when contrast against background is below 3:1", () => {
+    applyColors({
+      ...validPalette,
+      background: "0 0% 100%",
+      text: "0 0% 80%", // ~1.49:1 contrast
+    });
+    expect(styleProps.get("--background")).toBe("0 0% 100%");
+    expect(styleProps.get("--foreground")).toBe("220 20% 10%");
+  });
+
+  it("keeps stored text color when contrast against background is at least 3:1", () => {
+    applyColors({
+      ...validPalette,
+      background: "0 0% 100%",
+      text: "0 0% 50%", // ~3.95:1 contrast (>= 3:1)
+    });
+    expect(styleProps.get("--foreground")).toBe("0 0% 50%");
+  });
 });
 
 // ─── applyFonts Tests ────────────────────────────────────────────────────────

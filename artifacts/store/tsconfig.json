@@ -19,6 +19,9 @@
       "path": "../../lib/api-client-react"
     },
     {
+      "path": "../../lib/color-contrast"
+    },
+    {
       "path": "../../lib/counter-pricing"
     },
     {

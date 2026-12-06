@@ -720,6 +720,7 @@ const az = {
         tabTypography: "Tipografiya",
         colorPalette: "Rəng Palitrası",
         invalidHexColor: "Düzgün 6 rəqəmli hex rəng daxil edin",
+        lowTextContrast: "Mətn rəngi ilə fon arasındakı kontrast ən azı 4.5:1 olmalıdır (hazırda {ratio}:1)",
         tabDelivery: "Çatdırılma",
         deliverySettings: "Çatdırılma parametrləri",
         deliveryFeeLabel: "Çatdırılma haqqı (AZN)",

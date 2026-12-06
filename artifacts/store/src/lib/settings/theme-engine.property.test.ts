@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import * as fc from "fast-check";
 import { isValidHsl, applyColors } from "./theme-engine";
+import { hslContrastRatio } from "@workspace/color-contrast";
 import type { ColorPalette } from "./context";
 
 // ─── DOM Mock ────────────────────────────────────────────────────────────────
@@ -89,9 +90,13 @@ const invalidHslString = fc.oneof(
   hslWithInvalidLightness
 );
 
-/** Generates a valid ColorPalette */
+/** Generates a valid ColorPalette whose text vs background contrast is >= 3:1 */
 const validColorPalette: fc.Arbitrary<ColorPalette> = fc
   .tuple(validHslString, validHslString, validHslString, validHslString, validHslString, validHslString)
+  .filter(([, , , background, text]) => {
+    const ratio = hslContrastRatio(text, background);
+    return ratio !== null && ratio >= 3;
+  })
   .map(([primary, secondary, accent, background, text, muted]) => ({
     primary,
     secondary,
@@ -168,6 +173,25 @@ describe("Feature: white-label-customization, Property 7: Theme engine validates
 
           // The previously set value should still be in the map (retained)
           expect(styleProps.get(cssVarNames[targetKey])).toBe(previousValue);
+        }
+      ),
+      { numRuns: 100 }
+    );
+  });
+
+  it("falls back --foreground to default text color when contrast against background is below 3:1", () => {
+    fc.assert(
+      fc.property(
+        validColorPalette,
+        validHslString,
+        validHslString,
+        (base, background, text) => {
+          const ratio = hslContrastRatio(text, background);
+          fc.pre(ratio !== null && ratio < 3);
+
+          styleProps.clear();
+          applyColors({ ...base, background, text });
+          expect(styleProps.get("--foreground")).toBe("220 20% 10%");
         }
       ),
       { numRuns: 100 }

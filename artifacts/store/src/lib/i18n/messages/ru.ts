@@ -724,6 +724,7 @@ const ru: MessageSchema = {
         tabTypography: "Типографика",
         colorPalette: "Цветовая палитра",
         invalidHexColor: "Введите корректный 6-значный hex цвет",
+        lowTextContrast: "Контраст между цветом текста и фоном должен быть не менее 4.5:1 (сейчас {ratio}:1)",
         tabDelivery: "Доставка",
         deliverySettings: "Настройки доставки",
         deliveryFeeLabel: "Стоимость доставки (AZN)",
