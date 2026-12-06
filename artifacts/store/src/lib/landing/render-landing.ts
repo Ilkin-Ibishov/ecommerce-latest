@@ -83,7 +83,7 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`,
     )
     .join("\n");
-  const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter.jpg" width="469" height="1015" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard.jpg" width="469" height="1015" alt="${esc(c.mock.shop)}"></div></div><p class="note">${esc(c.mock.note)}</p></div>`;
+  const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.shop)}"></div></div><p class="note">${esc(c.mock.note)}</p></div>`;
   return `<!DOCTYPE html>
 <html lang="${c.htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="description" content="${esc(c.description)}"><meta name="theme-color" content="#1e1b4b">

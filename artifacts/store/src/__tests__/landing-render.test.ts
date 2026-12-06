@@ -28,3 +28,14 @@ describe("landing render", () => {
     expect(xml).toContain(`https://${config.domain}/landing/ru/`);
   });
 });
+
+describe("landing mockups follow the page language", () => {
+  it.each(["az", "ru"] as const)("uses %s screenshots that exist on disk", async (l) => {
+    const { existsSync } = await import("node:fs");
+    const html = renderLanding(l, config);
+    for (const name of ["counter", "dashboard"]) {
+      expect(html).toContain(`/landing/img/${name}-${l}.jpg`);
+      expect(existsSync(new URL(`../../landing/img/${name}-${l}.jpg`, import.meta.url))).toBe(true);
+    }
+  });
+});
