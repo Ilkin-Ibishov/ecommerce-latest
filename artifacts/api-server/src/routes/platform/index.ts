@@ -22,6 +22,7 @@ import lifecycleRouter from "./lifecycle";
 import storesRouter from "./stores";
 import storeDomainsRouter from "./store-domains";
 import storeActivationRouter from "./store-activation";
+import storeExportRouter from "./store-export";
 
 const router: IRouter = Router();
 
@@ -67,5 +68,6 @@ router.use(lifecycleRouter);
 router.use(storesRouter);
 router.use(storeDomainsRouter);
 router.use(storeActivationRouter);
+router.use(storeExportRouter);
 
 export default router;

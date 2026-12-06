@@ -57,7 +57,8 @@ What the code does today. Control plane (CP) is its own DB (`supabase/control-pl
   `routes/store-metrics.ts` serves it (reads settings per request; still tied to one store).
 - **Lifecycle** (`routes/platform/lifecycle.ts`, 590 lines): register, suspend, activate, disable write only CP `stores`; nothing writes shared `stores.status`.
 - **Billing** (`lib/billing/*`), plans, notifications, audit key on CP store id only: they work unchanged for many stores.
-- **Offboarding/export** (`lib/platform/offboarding.ts`, 358 lines) assumes the store's data is a whole instance. Not verified in detail; needs per-`store_id` export and delete (gap 5.6).
+- **Offboarding** (`lib/platform/offboarding.ts`) is a retention state machine over control-plane records only (it never reads store data), so it needs no change. The gap
+  is tenant data: there is no per-store export or delete (spec §9, gap 5.6).
 Decisions (to avoid a rewrite):
 1. **Keep CP ids; add `shared_store_id uuid unique`** to CP `stores` (new CP migration 010). No FK rewrite for the first store's existing CP row. The header
    `X-Store-Id` carries the shared id; the CP resolves it.
@@ -74,6 +75,11 @@ status and quota senders, `store-metrics` and the CP verifier (`store-feed.ts` l
 others the stored one). The metrics poll sends the shared id and derived credential for linked rows. `lib/platform/shared-status.ts` copies status to shared
 `stores.status` after the four lifecycle transitions (best effort, logged on failure, never touches `archived`). `notifications-proxy` still sends only the
 legacy secret and no `X-Store-Id` (unchanged, not verified to work for shared stores).
+
+**Built (4.4):** `GET /api/platform/store-export/:id` (super admin) streams every tenant table for one store as JSON lines, ordered by primary key; the table list
+is generated from the schema snapshot and a test fails when it drifts; `messaging_credentials` is excluded. **Not built, on purpose:** per-store hard delete. 53 tenant
+tables reference `stores` without cascade, and ledger tables forbid deletes by trigger, so a purge needs a reviewed SQL function and an owner retention decision. Until then
+an offboarded store is set to `archived` and its data stays; delete is a manual, reviewed SQL job.
 
 PR order for this part: 4.1 CP migration 010 + `register` step; 4.2 HMAC credential in status, quota, metrics; 4.3 lifecycle to `stores.status` sync;
 4.4 per-store offboarding. The CP migration is applied to the hosted CP database by the owner through the SQL Editor, like the main chain.
