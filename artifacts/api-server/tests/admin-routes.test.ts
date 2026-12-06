@@ -98,6 +98,11 @@ const EXPECTED_ROUTES = [
   "GET /admin/whatsapp/status",
   "POST /admin/whatsapp/test",
   "POST /admin/notifications/:id/retry",
+  // whatsapp-settings.ts
+  "GET /admin/settings/whatsapp",
+  "PUT /admin/settings/whatsapp",
+  "DELETE /admin/settings/whatsapp",
+  "POST /admin/settings/whatsapp/test",
   // users.ts
   "GET /admin/users",
   "POST /admin/users",

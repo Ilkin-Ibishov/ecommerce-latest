@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
+import { withStoreEq } from "./helpers/store-scope-mock";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { createRequire } from "node:module";
@@ -16,7 +17,7 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
       if (table !== "users") return {};
       return {
         select: () => ({
-          eq: () => ({
+          eq: () => withStoreEq({
             limit: async () => ({ data: h.existingAdmins, error: null }),
           }),
         }),

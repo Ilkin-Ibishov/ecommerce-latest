@@ -1,23 +1,11 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
-import { resolveRequestStore } from "../lib/request-store";
 import { logger } from "../lib/logger";
-
-type UsersLookup = {
-  from(t: "users"): {
-    select(cols: string): {
-      eq(col: string, v: string): {
-        single(): Promise<{
-          data: { role: string | null; store_id: string } | null;
-          error: { code?: string } | null;
-        }>;
-      };
-    };
-  };
-};
+import { createStoreDb } from "../lib/store-db";
+import { storeIdOf } from "../lib/store-scope";
 
 /**
- * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"`.
+ * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"` for the request's store.
  * - Missing or invalid/expired token → 401 (aligns with requireStaffOrAdmin; SHL-007)
  * - Transient auth or profile DB query failure → 500 (never masked as 401/403; SHL-007, SHL-004)
  * - Valid token for a non-admin user (including missing profile row PGRST116) → 403 Forbidden
@@ -58,8 +46,9 @@ export async function requireAdmin(
   }
 
   const admin = getAdminSupabase();
-  // `users.store_id` is not in the generated types yet (regenerated after the T2 migrations).
-  const { data: profile, error: profileError } = await (admin as unknown as UsersLookup)
+  const db = createStoreDb(admin, storeIdOf(req));
+  // A user of another store has no row here, so it is rejected with 403 below.
+  const { data: profile, error: profileError } = await db
     .from("users")
     .select("role, store_id")
     .eq("id", user.id)
@@ -76,17 +65,11 @@ export async function requireAdmin(
     return;
   }
 
-  // The session is bound to the admin's own store. A request from another
-  // store's host (when the host is known) is refused.
-  const checkHost = process.env.NODE_ENV === "production" || Boolean(req.headers["x-store-id"]);
-  const host = checkHost ? await resolveRequestStore(req) : null;
-  if (host && host.storeId !== profile.store_id) {
-    res.status(403).json({ error: "Forbidden" });
-    return;
-  }
-
-  req.storeId = profile.store_id as string;
+  // storeContext resolved the host to req.store; the lookup above is scoped to it, so an admin of another
+  // store never reaches this point (403).
+  req.storeId = storeIdOf(req);
   req.user = { ...user, id: user.id };
   req.admin = admin;
+  req.db = db;
   next();
 }

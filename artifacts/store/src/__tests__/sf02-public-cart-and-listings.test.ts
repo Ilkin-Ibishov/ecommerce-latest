@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { withStoreEq } from "./helpers/store-scope-mock";
 import React from "react";
 import { render, act, waitFor, screen, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -132,7 +133,7 @@ describe("SF-02: Public cart validation, reload notice, and price<=0 filtering",
       from: (table: string) => {
         if (table === "products") {
           return {
-            select: () => ({
+            select: () => withStoreEq({
               in: async () => ({
                 data: [
                   { id: "p-zero", price: 0, stock: 5, slug: "z", product_variants: [{ id: "v0", price: 0, is_default: true }] },
@@ -142,7 +143,7 @@ describe("SF-02: Public cart validation, reload notice, and price<=0 filtering",
             }),
           };
         }
-        return { select: () => ({ in: async () => ({ data: [] }) }) };
+        return { select: () => withStoreEq({ in: async () => ({ data: [] }) }) };
       },
     };
 

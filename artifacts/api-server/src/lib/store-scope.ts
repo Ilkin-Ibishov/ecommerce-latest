@@ -1,0 +1,74 @@
+// Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql).
+// storeDb() refuses any table not listed here. tests/unit/store-scope-list.test.ts keeps this list
+// equal to the migration, so a new store_id table cannot be forgotten.
+export const STORE_SCOPED_TABLES: readonly string[] = [
+  "admin_inbox_seen",
+  "audit_log",
+  "banners",
+  "brand_entries",
+  "bundle_lines",
+  "bundles",
+  "cart_items",
+  "categories",
+  "category_translations",
+  "comments",
+  "counter_sale_lines",
+  "counter_sale_payments",
+  "counter_sales",
+  "coupon_usages",
+  "coupons",
+  "goods_receipt_costs",
+  "goods_receipt_line_costs",
+  "goods_receipt_lines",
+  "goods_receipts",
+  "notifications",
+  "order_admin_notes",
+  "order_items",
+  "order_status_history",
+  "orders",
+  "otp_requests",
+  "page_translations",
+  "pages",
+  "payment_methods",
+  "product_categories",
+  "product_images",
+  "product_option_types",
+  "product_option_values",
+  "product_specs",
+  "product_translations",
+  "product_variants",
+  "products",
+  "reservations",
+  "site_settings",
+  "size_guides",
+  "stock_movement_costs",
+  "stock_movements",
+  "stocktake_line_snapshots",
+  "stocktake_lines",
+  "stocktake_opening_costs",
+  "stocktake_resolutions",
+  "stocktakes",
+  "store_settings",
+  "suppliers",
+  "users",
+  "variant_barcodes",
+  "variant_costs",
+  "variant_option_values",
+  "wishlists",
+];
+
+/** The first store (T1 backfill id). Non-production fallback and the only store RPCs without p_store_id may serve. */
+export const FIRST_STORE_ID = "00000000-0000-4000-8000-000000000001";
+
+/**
+ * The request's store id. storeContext always sets it in production. Outside production a request that
+ * bypassed the middleware (unit tests calling a handler directly) falls back to the first store.
+ */
+export function storeIdOf(req: { store?: { id: string } }): string {
+  if (req.store) return req.store.id;
+  if (process.env.NODE_ENV !== "production") return FIRST_STORE_ID;
+  throw new Error("storeContext middleware did not run");
+}
+
+/** Views with no store_id column. storeDb allows select only; callers filter by ids read from store-scoped rows. */
+export const ID_KEYED_VIEW_NAMES: readonly string[] = ["product_variant_public_availability"];

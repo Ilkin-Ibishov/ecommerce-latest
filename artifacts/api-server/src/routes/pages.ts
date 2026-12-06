@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import sanitizeHtml from "sanitize-html";
 import type { Database, Json } from "@workspace/supabase-types";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { platformStatus } from "../middlewares/platformStatus";
@@ -33,7 +33,7 @@ const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  * Accepts optional ?locale=xx query param to return titles in the requested locale.
  */
 router.get("/pages", platformStatus("storefront_read"), async (req, res): Promise<void> => {
-  const supabase = getAdminSupabase();
+  const supabase = storeDb(req);
   const locale = (req.query.locale as string) ?? "az";
   const resolvedLocale: Locale = SUPPORTED_LOCALES.includes(locale as Locale)
     ? (locale as Locale)
@@ -79,7 +79,7 @@ router.get("/pages", platformStatus("storefront_read"), async (req, res): Promis
  * Only returns published pages.
  */
 router.get("/pages/:slug", platformStatus("storefront_read"), async (req, res): Promise<void> => {
-  const supabase = getAdminSupabase();
+  const supabase = storeDb(req);
   const raw = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
   const slug = raw;
   const locale = (req.query.locale as string) ?? "az";

@@ -69,6 +69,7 @@ values ('00000000-0000-4000-8000-0000000000b1', 'Material', 'Cotton', 1);
 
 set local role anon;
 reset request.jwt.claims;
+set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
 
 select is(
   (select count(*) from public.product_specs

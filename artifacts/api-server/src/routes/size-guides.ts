@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { getAdminSupabase } from "../lib/supabase";
+import { storeDb } from "../lib/store-db";
 
 const router: IRouter = Router();
 
@@ -38,7 +38,7 @@ function localizeHeaders(headers: string[], locale: Locale): string[] {
  * Returns SizeGuideResponse shape or 404 if no size guide exists for the category.
  */
 router.get("/size-guides/:categoryId", async (req, res): Promise<void> => {
-  const supabase = getAdminSupabase();
+  const supabase = storeDb(req);
   const raw = Array.isArray(req.params.categoryId) ? req.params.categoryId[0] : req.params.categoryId;
   const categoryId = raw;
 

@@ -12,7 +12,12 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
   getAdminSupabase: () => ({
     from: (table: string) => {
-      if (table === "users") return { select: () => ({ eq: () => ({ single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) }) }) };
+      if (table === "users") {
+        // chainable: the store scope adds .eq("store_id", ...)
+        const q: Record<string, unknown> = { single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) };
+        q.eq = () => q;
+        return { select: () => q };
+      }
       return (mocks.mockAdmin as { from: (t: string) => unknown }).from(table);
     },
     rpc: (fn: string, params: Record<string, unknown>) =>
