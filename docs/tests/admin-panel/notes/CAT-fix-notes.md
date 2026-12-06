@@ -6,27 +6,27 @@ Branch: `fix/admin-cat-ch` (base `claude/magaza-admin-panel-issues-dec719`)
 
 | ID | Summary | Commit(s) | Verification tests |
 |---|---|---|---|
-| CAT-001 | Replace `localStorage.getItem("admin_token")` (`Bearer null`) with `adminFetch` across image panel components; surface `!res.ok` errors and keep grid from falling back to empty; guard IME Enter in `ImageSearchTab`. | `19d1947` | `artifacts/store/src/__tests__/cat-image-panel-auth.test.ts` (7 tests) |
-| CAT-002 | Add `PATCH /admin/products/:id/price` (updates only `products.price` and default variant price); update `PriceCell` and `BulkPriceModal` to call `/price`, check `!res.ok`, revert/report failures, and guard IME Enter. | `d0c140d` | `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-002 API`, 3 tests), `artifacts/store/src/__tests__/cat-price-editing.test.ts` (`CAT-002 UI`, 5 tests) |
-| CAT-003 | Add `GET /admin/products` reading `product_variants(id, on_hand, is_default)`, aggregating `on_hand` and `variant_count`, filtering `low_stock` via `get_low_stock_signals` and `out_of_stock` via summed `on_hand`, and sorting by real `on_hand`; wire `ProductsPage.tsx` to it. | `144d66f`, `11eae11` | `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-003 API`, 3 tests), `artifacts/store/src/__tests__/cat-products-page.test.ts` (1 test) |
-| CAT-004 | Reject `PATCH /admin/products/:id/stock` with `409` on multi-variant products (`404` if 0 variants); update `StockCell.tsx` to render a link to the variant manager when `variantCount > 1` and guard IME Enter; pass `variantCount` from `InventoryPage` and `ProductsPage`. | `144d66f` | `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-004 API`, 2 tests), `artifacts/store/src/__tests__/cat-stock-cell-guard.test.ts` (`CAT-004 UI`, 2 tests) |
-| CAT-005 | Check Supabase errors on `DELETE /admin/products/:id` and `DELETE /admin/products/bulk`, return `409` on FK conflict (`23503`), `404` on missing row, report per-id `deleted`/`failed` (`207` on mixed bulk delete), write audit rows only for actual deletes, and update `ProductsPage` to show errors and keep failed rows. | `d7b2786`, `11eae11` | `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-005 API`, 4 tests), `artifacts/store/src/__tests__/cat-products-page.test.ts` (2 tests) |
-| CAT-006 | Omit `images` from `ProductFormPage` PATCH payload in edit mode; preserve `product_images` in `PATCH /admin/products/:id` when `images` is absent from `req.body`. | `c9dce3e` | `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-006 API`, 1 test), `artifacts/store/src/__tests__/cat-product-form-images.test.ts` (`CAT-006 UI`, 1 test) |
-| CAT-007 | Check Supabase `{ error }` on all secondary writes across `products.ts`, `categories.ts`, and `bundles.ts`; return `404` on 0-row updates/deletes; pre-validate `category_ids` and bundle `variant_id`s before deleting child rows; insert opening `stock_movements` last and clean up orphan products/categories on mid-create failure; fix strict TS types in `bulk-flag` and `duplicate`. | `0ce8e59`, `99a767d` | `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-007 / API-006 / API-007`, 5 tests), `artifacts/store/src/__tests__/cat-categories-bundles-api.test.ts` (5 tests) |
-| CAT-008 | Require `userRole === "admin"` on `POST /admin/products/:id/variants` (`403` for staff, blocking priced variant creation and `opening_balance` stock movements), validate `price`/`initial_quantity`, check secondary insert errors with orphan cleanup; block staff `is_default` (and `price`) edits on `PATCH /admin/variants/:id`; resolve session role via `useAdminRole()` in `ProductVariantManager.tsx` (failing closed until confirmed `"admin"`) and hide variant creation UI from staff. | `e0b743f` | `artifacts/store/src/__tests__/cat-variant-auth.test.ts` (5 tests), `artifacts/store/src/__tests__/cat-variant-manager-ui.test.ts` (3 tests) |
+| CAT-001 | Replace `localStorage.getItem("admin_token")` (`Bearer null`) with `adminFetch` across image panel components; surface `!res.ok` errors and keep grid from falling back to empty; guard IME Enter in `ImageSearchTab`; check `sort_order` re-indexing errors on `DELETE /admin/products/:id/images/:imageId`. | `19d1947`, `766431d` | `cat-image-panel-auth.test.ts` (7 tests), `cat-image-delete-api.test.ts` (1 test) |
+| CAT-002 | Add `PATCH /admin/products/:id/price` (updates default `product_variants.price` with `.select("id")` first so `404` aborts before `products.price` is touched); update `PriceCell` and `BulkPriceModal` to call `/price`, check `!res.ok`, reject negative/non-finite prices and `<= 0%` or `>= 100%` discounts visibly (`role="alert"`), snapshot targets on open and keep failed items for retry without calling `onComplete()` until success (refreshing on close after partial success), and guard IME Enter. | `d0c140d`, `766431d`, `f11df33` | `cat-products-price-stock-api.test.ts` (3 price tests), `cat-price-editing.test.ts` (4 tests), `cat-bulk-price-modal.test.ts` (4 tests) |
+| CAT-003 | Add `GET /admin/products` reading `product_variants(id, on_hand, is_default)`, aggregating `on_hand` and `variant_count`, filtering `low_stock` via `get_low_stock_signals` and `out_of_stock` via summed `on_hand`, and sorting by real `on_hand`; wire `ProductsPage.tsx` to it. | `144d66f`, `11eae11`, `766431d` | `cat-products-list-api.test.ts` (3 tests), `cat-products-page.test.ts` (1 stock display test) |
+| CAT-004 | Reject `PATCH /admin/products/:id/stock` with `409` on multi-variant products (`404` if 0 variants); update `StockCell.tsx` to render a link to the variant manager when `variantCount > 1` and guard IME Enter; pass `variantCount` from `InventoryPage` and `ProductsPage`. | `144d66f` | `cat-products-price-stock-api.test.ts` (2 stock tests), `cat-stock-cell-guard.test.ts` (2 tests) |
+| CAT-005 | Check Supabase errors on `DELETE /admin/products/:id` and `DELETE /admin/products/bulk`, return `409` on FK conflict (`23503`), `404` on missing row, report per-id `deleted`/`failed` (`207` on mixed bulk delete), write audit rows only for actual deletes, and update `ProductsPage` to show errors and keep failed rows. | `d7b2786`, `11eae11` | `cat-products-delete-api.test.ts` (4 tests), `cat-products-page.test.ts` (2 delete tests) |
+| CAT-006 | Omit `images` from `ProductFormPage` PATCH payload in edit mode; preserve `product_images` in `PATCH /admin/products/:id` when `images` is absent from `req.body`. | `c9dce3e` | `cat-products-write-api.test.ts` (1 image preservation test), `cat-product-form-images.test.ts` (1 test) |
+| CAT-007 | Check Supabase `{ error }` on all secondary writes across `products.ts`, `categories.ts`, `bundles.ts`, and `product-images.ts`; return `404` on 0-row updates/deletes/bulk-flag (skipping audit); restrict `lang_code` to `az|ru|en` and reject duplicate `lang_code`s, duplicate image `url`s, duplicate bundle `variant_id`s, and unknown FK references before deleting child rows; treat missing `product_specs` (`42P01`/`PGRST205`) as `[]` in duplicate; insert opening `stock_movements` last and clean up orphan rows on mid-create failure; remove all `as unknown as` double-casts in `products.ts`. | `0ce8e59`, `99a767d`, `3efe5d2`, `766431d` | `cat-products-write-api.test.ts` (5 tests), `cat-products-create-dup-api.test.ts` (3 tests), `cat-categories-api.test.ts` (4 tests), `cat-bundles-api.test.ts` (3 tests), `cat-image-delete-api.test.ts` (1 test), `cat-products-page.test.ts` (bulk-flag 404 test) |
+| CAT-008 | Require `userRole === "admin"` on `POST /admin/products/:id/variants` (`403` for staff, blocking priced variant creation and `opening_balance` stock movements), validate `price`/`initial_quantity`, check secondary insert errors with orphan cleanup; block staff `is_default` (and `price`) edits on `PATCH /admin/variants/:id` and verify variant existence (`404` if missing) even when `updates` is empty; resolve session role via `useAdminRole()` in `ProductVariantManager.tsx` (failing closed until confirmed `"admin"`) and hide variant creation UI from staff. Express API + UI layer is fixed; the pre-existing PostgREST `"Variants: staff insert/update"` RLS policy hardening requires a SQL migration (tracked for the migration pass). | `e0b743f`, `766431d` | `cat-variant-auth.test.ts` (3 tests), `cat-variant-patch-auth.test.ts` (3 tests), `cat-variant-manager-ui.test.ts` (3 tests) |
 
 ## Tasks left open
 
-- **API-006**: CAT routers (`products.ts`, `categories.ts`, `bundles.ts`, `inventory.ts`) now check Supabase `{ error }` and return 4xx/5xx instead of false `success: true`, and write audit logs only after success. Left `Status: open` because `API-006` also covers non-CAT routers (`banners`, `comments`, `coupons`, `settings`, `orders`, `users`, `receipts`, `receipt-lines`).
-- **API-007**: CAT writes now pre-validate FKs and clean up orphan parent rows on create failures, but true single-transaction SQL `SECURITY DEFINER` RPCs (`admin_save_product`, `admin_save_category`, `replace_bundle_lines`, `reorder_brands`) require database migrations (explicitly out of scope for this no-migration round) and `brands-management.ts` reorder is not yet migrated. Left `Status: open`.
+- **API-006**: CAT routers (`products.ts`, `categories.ts`, `bundles.ts`, `inventory.ts`, `product-images.ts`) now check Supabase `{ error }` and return 4xx/5xx instead of false `success: true`, and write audit logs only after success. Left `Status: open` because `API-006` also covers non-CAT routers (`banners`, `comments`, `coupons`, `settings`, `orders`, `users`, `receipts`, `receipt-lines`).
+- **API-007**: CAT writes now pre-validate translations, duplicate image URLs, duplicate bundle variants, and FKs before deleting child rows and clean up orphan parent rows on create failures, but true single-transaction SQL `SECURITY DEFINER` RPCs (`admin_save_product`, `admin_save_category`, `replace_bundle_lines`, `reorder_brands`) require database migrations (out of scope for this no-migration round) and `brands-management.ts` reorder is not yet migrated. Left `Status: open`.
 - **CAT-009..CAT-029**: Not part of this Wave 1 critical/high finishing round (CAT-001..CAT-008); left `Status: open`.
 
 ## Blocked / Assumptions / Not verified
 
-- **Blocked:** None for the CAT-001..CAT-008 code and offline unit tests.
+- **Blocked:** None for the CAT-001..CAT-008 Express API, UI, and offline unit tests.
 - **Assumptions:**
-  - `artifacts/supabase-types/src/database.types.ts:1169` marks `products.Insert.sku` as non-null `string` even though `supabase/migrations/20261130061537_remote_schema.sql:530` defines `"sku" text` nullable. Because regenerating `database.types.ts` belongs to draft PR #59, `duplicate` in `artifacts/api-server/src/routes/admin/products.ts` uses `(src.sku ? \`\${src.sku}-COPY\` : null) as unknown as string` instead of editing `database.types.ts`.
-  - In `inventory.ts` (`POST /admin/products/:id/variants`), `ProductVariantManager` creation is restricted to admins (`userRole !== "admin"` -> `403`), matching CAT-008's approved option ("or require the admin role for variant creation entirely") and UI gating.
+  - `artifacts/supabase-types/src/database.types.ts:1152,1169` types `products.Row.sku` and `products.Insert.sku` as `string` while `supabase/migrations/20261130061537_remote_schema.sql:530` defines `"sku" text` nullable. Using the inferred `productRes.data` directly (`const dupSku = src.sku ? \`\${src.sku}-COPY\` : src.sku`) preserves runtime `null` without `as unknown as` casts while leaving `database.types.ts` untouched for PR #59.
+  - Hardening the pre-existing PostgREST `"Variants: staff insert/update"` RLS policy on `product_variants` (which currently allows staff direct PostgREST writes) requires a SQL migration and is tracked for the migration pass.
 - **Not verified:**
   - `pnpm test:integration` (`api-integration` project, including `artifacts/api-server/tests/admin-routes.test.ts`) could not run locally because `tests/setup.ts` requires `SUPABASE_URL` and Supabase credentials in `.env` / `.env.test` and a live/local Supabase instance.
   - Real Postgres triggers/FK constraints (`23503`, `23505`, `get_low_stock_signals`, `set_product_stock_safe`, `trg_apply_stock_movement`) were verified against offline Vitest mocks rather than a live Postgres database.
@@ -34,19 +34,28 @@ Branch: `fix/admin-cat-ch` (base `claude/magaza-admin-panel-issues-dec719`)
 
 ## Tests added / changed / deleted
 
-- **Added:**
-  - `artifacts/store/src/__tests__/cat-image-panel-auth.test.ts` (7 tests)
-  - `artifacts/store/src/__tests__/cat-price-editing.test.ts` (5 tests)
-  - `artifacts/store/src/__tests__/cat-products-api.test.ts` (18 tests)
-  - `artifacts/store/src/__tests__/cat-stock-cell-guard.test.ts` (2 tests)
-  - `artifacts/store/src/__tests__/cat-product-form-images.test.ts` (1 test)
-  - `artifacts/store/src/__tests__/cat-categories-bundles-api.test.ts` (5 tests)
-  - `artifacts/store/src/__tests__/cat-variant-auth.test.ts` (5 tests)
-  - `artifacts/store/src/__tests__/cat-variant-manager-ui.test.ts` (3 tests)
-  - `artifacts/store/src/__tests__/cat-products-page.test.ts` (3 tests)
+All CAT test files are <= 200 lines (max 141 lines; `cat-products-api.test.ts` and `cat-categories-bundles-api.test.ts` were split into focused files with all existing test cases preserved and new adversarial audit coverage added):
+- **Added / Split (`artifacts/store/src/__tests__/`):**
+  - `cat-image-panel-auth.test.ts` (7 tests, 117 lines)
+  - `cat-image-delete-api.test.ts` (1 test, 66 lines)
+  - `cat-price-editing.test.ts` (4 tests, 77 lines)
+  - `cat-bulk-price-modal.test.ts` (4 tests, 141 lines)
+  - `cat-products-price-stock-api.test.ts` (5 tests, 141 lines)
+  - `cat-products-list-api.test.ts` (3 tests, 127 lines)
+  - `cat-products-delete-api.test.ts` (4 tests, 115 lines)
+  - `cat-products-write-api.test.ts` (5 tests, 125 lines)
+  - `cat-products-create-dup-api.test.ts` (3 tests, 128 lines)
+  - `cat-products-page.test.ts` (4 tests, 92 lines)
+  - `cat-stock-cell-guard.test.ts` (2 tests, 81 lines)
+  - `cat-product-form-images.test.ts` (1 test, 116 lines)
+  - `cat-categories-api.test.ts` (4 tests, 115 lines)
+  - `cat-bundles-api.test.ts` (3 tests, 96 lines)
+  - `cat-variant-auth.test.ts` (3 tests, 105 lines)
+  - `cat-variant-patch-auth.test.ts` (3 tests, 92 lines)
+  - `cat-variant-manager-ui.test.ts` (3 tests, 96 lines)
 - **Changed:**
   - `artifacts/api-server/tests/admin-routes.test.ts` (added `PATCH /admin/products/:id/price` and `GET /admin/products` route parity entries)
-- **Deleted / Weakened:** None
+- **Deleted / Weakened:** None (umbrella files `cat-products-api.test.ts` and `cat-categories-bundles-api.test.ts` were split verbatim + expanded into the focused files above; no test cases were removed or weakened).
 
 ## Migrations added
 
@@ -90,28 +99,30 @@ Run with `-- --maxWorkers=2` to avoid parallel load timeout in `db-redact.test.t
 
  RUN  v3.2.6 C:/Users/user/.gemini/antigravity/worktrees/11751c33-9a77-4588-a417-32900fc3ae8e/subagent-CAT-Wave-1-Finisher-self-b40a77aa
 
- ✓  store-unit  src/__tests__/header-search-stale-suggestions.test.ts (1 test) 720ms
- ✓  store-unit  src/__tests__/cat-products-page.test.ts (3 tests) 1342ms
- ✓  store-unit  src/__tests__/cat-price-editing.test.ts (5 tests) 1152ms
- ✓  store-unit  src/__tests__/cat-image-panel-auth.test.ts (7 tests) 887ms
- ✓  store-unit  src/__tests__/cat-variant-manager-ui.test.ts (3 tests) 457ms
- ✓  store-unit  src/__tests__/cat-stock-cell-guard.test.ts (2 tests) 387ms
- ✓  store-unit  src/__tests__/cat-product-form-images.test.ts (1 test) 484ms
+ ✓  store-unit  src/__tests__/db-redact.test.ts (4 tests) 2791ms
+ ✓  store-unit  src/__tests__/cat-products-write-api.test.ts (5 tests) 44ms
+ ✓  store-unit  src/__tests__/cat-products-price-stock-api.test.ts (5 tests) 24ms
+ ✓  store-unit  src/__tests__/cat-products-delete-api.test.ts (4 tests) 24ms
+ ✓  store-unit  src/__tests__/cat-products-list-api.test.ts (3 tests) 17ms
+ ✓  store-unit  src/__tests__/cat-products-create-dup-api.test.ts (3 tests) 23ms
+ ✓  store-unit  src/__tests__/cat-bundles-api.test.ts (3 tests) 23ms
+ ✓  env-validation  tests/env-validation.test.ts (9 tests) 38ms
+ ✓  store-unit  src/__tests__/cat-bulk-price-modal.test.ts (4 tests) 1443ms
+ ✓  store-unit  src/__tests__/cat-products-page.test.ts (4 tests) 2264ms
+ ✓  store-unit  src/__tests__/cat-image-panel-auth.test.ts (7 tests) 1001ms
+ ✓  store-unit  src/__tests__/cat-price-editing.test.ts (4 tests) 756ms
+ ✓  store-unit  src/__tests__/cat-product-form-images.test.ts (1 test) 509ms
+ ✓  store-unit  src/__tests__/cat-variant-manager-ui.test.ts (3 tests) 660ms
+ ✓  store-unit  src/__tests__/cat-stock-cell-guard.test.ts (2 tests) 543ms
  ...
- ✓  store-unit  src/__tests__/db-redact.test.ts (4 tests) 4541ms
- ✓  store-unit  src/__tests__/cat-products-api.test.ts (18 tests) 77ms
- ✓  env-validation  tests/env-validation.test.ts (9 tests) 35ms
- ✓  store-unit  src/__tests__/cat-categories-bundles-api.test.ts (5 tests) 22ms
 
- Test Files  91 passed (91)
-      Tests  903 passed (903)
-   Start at  10:33:08
-   Duration  107.00s (transform 4.74s, setup 0ms, collect 33.68s, tests 37.26s, environment 60.82s, prepare 35.37s)
+ Test Files  99 passed (99)
+      Tests  913 passed (913)
+   Start at  10:53:01
+   Duration  145.03s (transform 6.00s, setup 0ms, collect 49.48s, tests 36.94s, environment 78.97s, prepare 52.05s)
 
 UNIT_EXIT:0
 ```
-
-(Also verified separately: `artifacts/store/src/__tests__/cat-variant-auth.test.ts` (5 tests) and `artifacts/store/src/__tests__/cat-variant-manager-ui.test.ts` (3 tests) passed; included in the 91 files / 903 tests above.)
 
 ### `pnpm run audit:invariants`
 

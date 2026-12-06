@@ -31,4 +31,4 @@ Do not offer an absolute product-level stock edit on aggregated rows. Either exp
 ## Resolution
 - **What changed:** Updated `PATCH /admin/products/:id/stock` in `artifacts/api-server/src/routes/admin/products.ts` to check `product_variants` count and return `409` when `variants.length > 1` (and `404` when `0`) before calling `setProductStockSafe`; updated `StockCell.tsx` to accept `variantCount` and render a link to `/admin/products/:id/edit` instead of an inline editor when `variantCount > 1` (plus `isComposing` Enter guard); passed `variantCount` from `InventoryPage.tsx` and `ProductsPage.tsx`.
 - **Commit:** `144d66f`
-- **Tests:** `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-004 API`, 2 tests) and `artifacts/store/src/__tests__/cat-stock-cell-guard.test.ts` (`CAT-004 UI`, 2 tests)
+- **Tests:** `artifacts/store/src/__tests__/cat-products-price-stock-api.test.ts` (`CAT-004 API`, 2 tests) and `artifacts/store/src/__tests__/cat-stock-cell-guard.test.ts` (`CAT-004 UI`, 2 tests)

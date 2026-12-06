@@ -31,4 +31,4 @@ In both delete handlers, check `error` and return 409 with a readable message wh
 ## Resolution
 - **What changed:** Updated `DELETE /admin/products/:id` and `DELETE /admin/products/bulk` in `artifacts/api-server/src/routes/admin/products.ts` to check Supabase errors, return `409` on FK conflict (`23503`), `404` on missing row, report per-id `deleted`/`failed` results (`207` on mixed bulk delete, `409`/`404`/`400` when none deleted), and write audit logs only for deleted rows; updated `ProductsPage.tsx` to check `!res.ok`, remove only deleted IDs, and display `role="alert"` errors.
 - **Commits:** `d7b2786`, `11eae11`
-- **Tests:** `artifacts/store/src/__tests__/cat-products-api.test.ts` (`CAT-005 API`, 4 tests) and `artifacts/store/src/__tests__/cat-products-page.test.ts` (single 409 delete & mixed 207 bulk delete tests)
+- **Tests:** `artifacts/store/src/__tests__/cat-products-delete-api.test.ts` (`CAT-005 API`, 4 tests) and `artifacts/store/src/__tests__/cat-products-page.test.ts` (single 409 delete & mixed 207 bulk delete tests)

@@ -30,5 +30,5 @@ Replace every hand-built `fetch(..., { headers: { Authorization: ... admin_token
 
 ## Resolution
 - **What changed:** Replaced all `fetch(..., { headers: { Authorization: Bearer ${localStorage.getItem("admin_token")} } })` calls in `ProductImagePanel.tsx`, `ImageGrid.tsx`, `ImagePasteTab.tsx`, `ImageUploadTab.tsx`, and `ImageBarcodeTab.tsx` with `adminFetch` from `@/lib/admin-fetch`; checked `!res.ok` and surfaced `role="alert"` errors instead of falling back to an empty grid; added `event.isComposing` Enter guard in `ImageSearchTab.tsx`.
-- **Commit:** `19d1947`
-- **Tests:** `artifacts/store/src/__tests__/cat-image-panel-auth.test.ts` (7 tests)
+- **Commits:** `19d1947`, `766431d`
+- **Tests:** `artifacts/store/src/__tests__/cat-image-panel-auth.test.ts` (7 tests) and `artifacts/store/src/__tests__/cat-image-delete-api.test.ts` (1 test)
