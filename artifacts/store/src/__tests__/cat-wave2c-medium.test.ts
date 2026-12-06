@@ -91,7 +91,8 @@ describe("Wave 2C Medium CAT fixes", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Brands failed");
     cleanup();
 
-    mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Bundles load error"));
+    // BundlesPage now loads through useAdminList (round B pagination), so its load error comes from the list hook.
+    mocks.listResult.error = new Error("Bundles load error");
     render(React.createElement(BundlesPage));
     expect((await screen.findByRole("alert")).textContent).toContain("Bundles load error");
     cleanup();

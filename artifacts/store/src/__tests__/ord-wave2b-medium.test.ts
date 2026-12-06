@@ -30,7 +30,18 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
         return { delete: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => mocks.couponDeleteResult }) }) }) };
       }
       if (table === "reservations_view") {
-        return { select: () => ({ order: async () => ({ data: mocks.agedRows, error: null }) }) };
+        // Mirrors the route's PostgREST chain: .or(threshold filter).order().order().range()
+        let rows = mocks.agedRows;
+        const chain = {
+          or: (filter: string) => {
+            const lte = /created_at\.lte\.\"?([^\",)]+)/.exec(filter)?.[1];
+            rows = mocks.agedRows.filter((r) => r.effective_status === "expired" || (lte !== undefined && String(r.created_at) <= lte));
+            return chain;
+          },
+          order: () => chain,
+          range: async () => ({ data: rows, count: rows.length, error: null }),
+        };
+        return { select: () => chain };
       }
       return {};
     },
@@ -110,7 +121,7 @@ describe("Wave 2B Medium ORD fixes", () => {
     ];
     const ok = await invokeRouter(reservationsRouter, "GET", "/admin/reservations/aged", { days: "60" });
     expect(ok.status).toBe(200);
-    expect((ok.body as Array<{ id: string }>).map((r) => r.id)).toEqual(["old"]);
+    expect((ok.body as { items: Array<{ id: string }> }).items.map((r) => r.id)).toEqual(["old"]);
   });
 
   it("ORD-008: CreateDepositModal resets customer fields on reopen and updates price across variants", async () => {
