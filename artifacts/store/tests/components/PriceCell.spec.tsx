@@ -18,7 +18,7 @@ test("clicking enters edit mode with a number input", async ({ mount, page }) =>
   const component = await mount(
     <PriceCell productId="p1" initialPrice={49.99} onSaved={() => {}} />
   );
-  await component.click();
+  await component.getByRole("button").click();
   const input = page.locator("input[type=number]");
   await expect(input).toBeVisible();
   await expect(input).toHaveValue("49.99");
@@ -29,7 +29,7 @@ test("pressing Escape cancels edit and reverts without saving", async ({ mount, 
   const component = await mount(
     <PriceCell productId="p1" initialPrice={49.99} onSaved={() => { saved = true; }} />
   );
-  await component.click();
+  await component.getByRole("button").click();
   const input = page.locator("input[type=number]");
   await input.fill("99.99");
   await input.press("Escape");
@@ -42,7 +42,7 @@ test("entering an unchanged price exits without calling onSaved", async ({ mount
   const component = await mount(
     <PriceCell productId="p1" initialPrice={49.99} onSaved={() => { saved = true; }} />
   );
-  await component.click();
+  await component.getByRole("button").click();
   const input = page.locator("input[type=number]");
   await input.blur();
   await expect(page.getByText("49.99")).toBeVisible();
