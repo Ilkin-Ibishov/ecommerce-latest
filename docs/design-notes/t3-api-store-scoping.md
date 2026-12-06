@@ -67,6 +67,14 @@ DEFAULT. I list it as a hand-off item and add a test that every insert helper se
   route with store A host + store B ids and expect 404/empty/403, and spoofed `X-Store-Host` with a store A token expects 403.
   Never claimed as passed locally.
 
+### 2.7 Alignment with the DB contract (PR 89, `multi-tenancy-t2.md`)
+DB side adds role `store_api` and `current_store_id()`, `is_store_admin(store_id)`, `jwt_store_id()`, `header_store_id()`.
+Contract: a `store_api` token carries a `store_id` claim; anonymous reads take the store from an `x-store-id` header; signed-in
+users always use `users.store_id`. `storeContext` resolves the host to `req.store.id`, then every Supabase client built from the
+request (`getSupabase(token)` and later `storeDb`) sends `x-store-id: <req.store.id>`. The `storeDb` filter stays as the first
+layer; RLS is the second. Not verified: I have not read PR 89 itself, only the relayed summary; I will check the exact header
+name and claim before coding PR T3-1.
+
 ## 3. PR plan (small, by route group, merged with a merge commit after CI is green)
 
 | PR | Contents |
