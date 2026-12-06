@@ -47,6 +47,17 @@ store_api, store A against store B). 2.4/2.5 (Auth email, OTP key) are API-side 
 1 helpers + role · 2 catalog RLS · 3 orders RLS · 4 inventory RLS · 5 content/settings/users/audit RLS ·
 6 RPCs · 7 views + storage · 8 `handle_new_user` · 9 isolation matrix · 10 drop DEFAULTs and `is_admin()`.
 
+## 7. RLS approach (PR 2), a change from §4
+Rewriting about 100 policies by hand is large and easy to get wrong. Instead each of the 53 tenant tables gets one
+**RESTRICTIVE** policy `store_isolation` (anon, authenticated: `store_id = current_store_id()` for USING and WITH CHECK).
+Postgres ANDs it with the existing permissive policies, which keep saying who may act. `is_admin()` therefore becomes
+store-bound without touching those policies; they are tidied or dropped in the last PR. `store_api` gets one permissive
+`store_api_scope` policy and DML grants. `counter_sale_payments` is a ledger: read-only policy and SELECT-only grant (invariant).
+`store_counters`, `store_domains`, `store_signups` stay service-only. The migration is long because it is one generated,
+repetitive statement block per table; splitting it would only scatter the same three lines.
+**Rollout dependency:** anonymous browser reads need the `x-store-id` header. The storefront Supabase client must send it
+(PR 3) before this migration is applied to the hosted DB, or the live test shop shows no data.
+
 ## Blocked / Assumptions / Not verified
 - Blocked: none.
 - Assumptions: `users.role = 'admin'` is the only admin level the policies need (matches `is_admin()`); the API mints
