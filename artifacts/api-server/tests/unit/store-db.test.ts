@@ -76,8 +76,8 @@ describe("createStoreDb", () => {
 
   it("limits store-unaware RPCs to the first store", () => {
     const { client } = fakeClient();
-    expect(() => createStoreDb(client, A).rpc("get_margin_report", {})).toThrow();
-    expect(() => createStoreDb(client, FIRST_STORE_ID).rpc("get_margin_report", {})).not.toThrow();
+    expect(() => createStoreDb(client, A).rpc("find_auth_user_by_phone", {})).toThrow();
+    expect(() => createStoreDb(client, FIRST_STORE_ID).rpc("find_auth_user_by_phone", {})).not.toThrow();
     expect(rpcAllowedForStore("no_such_function", FIRST_STORE_ID)).toBe(false);
   });
 });
