@@ -37,7 +37,10 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, 
   if (!issued.allowed || !issued.code) {
     return res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
   }
-  await sendWhatsAppOTP(phone, issued.code);
+  const sent = await sendWhatsAppOTP(store.storeId, phone, issued.code);
+  if (!sent.ok && sent.error === "messaging_unavailable") {
+    return res.status(503).json({ error: "messaging_unavailable" });
+  }
   return res.json({ success: true });
 });
 
