@@ -118,10 +118,10 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
           <div>
             <p className="font-semibold mb-3 text-sm text-foreground">{t("Footer.store")}</p>
             <ul className="space-y-2 text-sm">
-              <li><Link href={`/${locale}/products`} className="hover:text-primary transition">{t("Footer.allProducts")}</Link></li>
-              <li><Link href={`/${locale}/categories`} className="hover:text-primary transition">{t("Footer.categories")}</Link></li>
-              <li><Link href={`/${locale}/products?sale=true`} className="hover:text-primary transition">{t("Footer.discountedProducts")}</Link></li>
-              <li><Link href={`/${locale}/products?deal=true`} className="hover:text-primary transition">{t("Footer.dealOfDay")}</Link></li>
+              <li><Link href={`/${locale}/products`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.allProducts")}</Link></li>
+              <li><Link href={`/${locale}/categories`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.categories")}</Link></li>
+              <li><Link href={`/${locale}/products?sale=true`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.discountedProducts")}</Link></li>
+              <li><Link href={`/${locale}/products?deal=true`} className="inline-block py-1.5 hover:text-primary transition">{t("Footer.dealOfDay")}</Link></li>
             </ul>
           </div>
 
@@ -131,7 +131,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
             <ul className="space-y-2 text-sm">
               {footerPages.filter((page) => page.title).map((page) => (
                 <li key={page.id}>
-                  <Link href={`/${locale}/page/${page.slug}`} className="hover:text-primary transition" aria-label={page.title || page.slug}>
+                  <Link href={`/${locale}/page/${page.slug}`} className="inline-block py-1.5 hover:text-primary transition" aria-label={page.title || page.slug}>
                     {page.title || page.slug}
                   </Link>
                 </li>

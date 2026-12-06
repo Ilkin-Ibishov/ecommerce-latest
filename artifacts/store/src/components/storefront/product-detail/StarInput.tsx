@@ -11,7 +11,7 @@ export function StarInput({ value, onChange }: { value: number; onChange: (v: nu
           type="button"
           onClick={() => onChange(s)}
           onMouseEnter={() => setHovered(s)}
-          className="p-0.5 focus:outline-none"
+          className="p-2.5 -m-1.5 sm:p-0.5 sm:m-0 focus:outline-none"
           aria-label={`${s} ulduz`}
         >
           <Star
