@@ -40,3 +40,18 @@ generated `@workspace/api-zod` schemas. Remove `search` from the receipts spec o
 ## Acceptance
 - A test or invariant check fails when a `router.<method>("/admin/...")` has no matching operation in `openapi.yaml`.
 - Every admin route that reads a body or query parses it with the generated schema of its operation.
+
+## Progress
+
+Round F (2026-12-07) fixed the drift on the operations the spec already documents; the 48 missing operations are not added.
+- List responses: `listSuppliers`, `listGoodsReceipts`, `listReservations`, `listAgedReservations`, `listBundles`, `listCounterSales` now document the `{items,total}` envelope the routes return (`SupplierList`, `GoodsReceiptList` changed from arrays; `StocktakeList` gained `total`); `listCounterBundles` is an array.
+- Shared `PageLimit` (1..200, default 50), `PageOffset`, `SearchQuery` (`q`) parameters added to those lists, plus `active` (suppliers) and `status`/`from`/`to` (counter sales).
+- `listGoodsReceipts`: `search` removed (the route reads `q`, via `parsePaginationQuery`); `status` enum `draft|posted|reversed` as the route validates it.
+- `ErrorResponse` gained optional `code` (what `sendDbError` returns for mapped errors).
+- The `search` query on `/admin/stocktakes` is now implemented as `q`; the `status` enum matches the route's Zod enum.
+
+## Not fixed
+
+- The 48+ undocumented admin operations (products, orders, users, settings, coupons, banners, brands, categories, comments, whatsapp, inbox, inventory signals, usage, upload) are still absent from `openapi.yaml`, so the route-vs-spec invariant check (acceptance 1) was not added: it would fail on every one of them. Round F's re-count over the current routes found about 149 route operations not in the spec, of which roughly 50 are `/admin/*` (the rest are storefront, platform and signup routes).
+- Routes still do not parse with the generated `@workspace/api-zod` schemas (acceptance 2); the store still calls the undocumented routes with hand-typed fetches. No generated hook of the documented list operations is used by `artifacts/store`, so the corrected types affect no caller.
+- `/admin/margins` and the `from`/`to`/`category_id` aliases stay: `MarginReportPage.tsx:185` still calls `/admin/margins`.
