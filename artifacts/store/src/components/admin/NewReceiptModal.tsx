@@ -47,10 +47,11 @@ export function NewReceiptModal({ open, isAdmin, onClose, onCreated }: NewReceip
   useEffect(() => {
     if (!open) return;
     let activeRequest = true;
-    adminJson<SupplierItem[]>(apiUrl("/admin/suppliers"))
+    adminJson<SupplierItem[] | { items?: SupplierItem[] }>(apiUrl("/admin/suppliers?limit=200&active=true"))
       .then((res) => {
         if (!activeRequest) return;
-        const active = (Array.isArray(res) ? res : []).filter((s) => s.is_active);
+        const list = Array.isArray(res) ? res : (res?.items ?? []);
+        const active = list.filter((s) => s.is_active);
         setSuppliers(active);
         setSupplierId((prev) => prev || (active[0]?.id ?? ""));
       })
