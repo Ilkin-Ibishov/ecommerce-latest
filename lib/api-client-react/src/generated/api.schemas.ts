@@ -645,6 +645,258 @@ export interface ModerateCommentRequest {
   approved: boolean;
 }
 
+export interface UpdateOrderNotesRequest {
+  notes: string;
+}
+
+export interface UploadResult {
+  url: string;
+}
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  pending: 'pending',
+  phone_verified: 'phone_verified',
+  courier_assigned: 'courier_assigned',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  refused_at_delivery: 'refused_at_delivery',
+  cancelled: 'cancelled',
+} as const;
+
+export type AdminProductListItemProductImagesItem = {
+  url: string;
+  sort_order: number;
+};
+
+export type AdminProductListItemProductTranslationsItem = {
+  lang_code: string;
+  title: string;
+};
+
+export type AdminProductListItemProductCategoriesItem = {
+  category_id: string;
+};
+
+export interface AdminProductListItem {
+  id: string;
+  slug: string;
+  sku: string | null;
+  price: number;
+  original_price: number | null;
+  /** Sum of variant on_hand */
+  on_hand: number;
+  variant_count: number;
+  is_featured: boolean;
+  is_on_sale: boolean;
+  is_deal_of_day: boolean;
+  brand: string | null;
+  sort_order: number;
+  product_images: AdminProductListItemProductImagesItem[];
+  product_translations: AdminProductListItemProductTranslationsItem[];
+  product_categories: AdminProductListItemProductCategoriesItem[];
+}
+
+export interface AdminProductList {
+  products: AdminProductListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type ProductWriteRequestTranslationsItemLangCode = typeof ProductWriteRequestTranslationsItemLangCode[keyof typeof ProductWriteRequestTranslationsItemLangCode];
+
+
+export const ProductWriteRequestTranslationsItemLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export type ProductWriteRequestTranslationsItem = {
+  lang_code: ProductWriteRequestTranslationsItemLangCode;
+  title?: string;
+  description?: string | null;
+  [key: string]: unknown;
+ };
+
+export type ProductWriteRequestImagesItem = {
+  url: string;
+  alt_text?: string | null;
+  [key: string]: unknown;
+ };
+
+export type ProductWriteRequestSpecsItem = {
+  spec_key: string;
+  spec_value: string;
+  sort_order?: number;
+  [key: string]: unknown;
+ };
+
+export interface ProductWriteRequest {
+  sku?: string | null;
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock?: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  initial_quantity?: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  cost_price?: number;
+  unit_of_measure?: string;
+  track_stock?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  low_stock_threshold?: number | null;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
+  sort_order?: number;
+  is_featured?: boolean;
+  is_on_sale?: boolean;
+  is_deal_of_day?: boolean;
+  brand?: string | null;
+  /**
+     * Must be greater than price; required when is_on_sale is true
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  translations?: ProductWriteRequestTranslationsItem[];
+  images?: ProductWriteRequestImagesItem[];
+  category_ids?: string[];
+  specs?: ProductWriteRequestSpecsItem[];
+}
+
+export type BulkFlagProductsRequestField = typeof BulkFlagProductsRequestField[keyof typeof BulkFlagProductsRequestField];
+
+
+export const BulkFlagProductsRequestField = {
+  is_featured: 'is_featured',
+  is_on_sale: 'is_on_sale',
+  is_deal_of_day: 'is_deal_of_day',
+} as const;
+
+export interface BulkFlagProductsRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+  field: BulkFlagProductsRequestField;
+  value: boolean;
+}
+
+export interface BulkFlagProductsResult {
+  success: boolean;
+  count: number;
+  updatedIds: string[];
+}
+
+export interface BulkDeleteProductsRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+}
+
+export type BulkDeleteProductsResultFailedItem = {
+  id: string;
+  error: string;
+  /** Database error code, or NOT_FOUND */
+  code?: string;
+};
+
+/**
+ * success is absent on the 4xx failure responses
+ */
+export interface BulkDeleteProductsResult {
+  success?: boolean;
+  /** Present when at least one product could not be deleted */
+  error?: string;
+  count: number;
+  deleted: string[];
+  failed: BulkDeleteProductsResultFailedItem[];
+}
+
+export interface UpdateProductPriceRequest {
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * Must be greater than price
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  is_on_sale?: boolean;
+}
+
+/**
+ * Echoes the fields that were written
+ */
+export interface UpdateProductPriceResult {
+  success: boolean;
+  price: number;
+  original_price?: number | null;
+  is_on_sale?: boolean;
+}
+
+export interface UpdateProductStockRequest {
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock: number;
+  /** @maxLength 100 */
+  reason?: string;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface UpdateProductStockResult {
+  success: boolean;
+  /** Resulting on-hand quantity */
+  stock: number;
+}
+
+export interface UpdateOrderStatusRequest {
+  status?: OrderStatus;
+  /**
+     * Decimal string with up to two places
+     * @pattern ^d{1,8}(.d{1,2})?$
+     */
+  delivery_fee_azn?: string;
+}
+
+export interface UpdateOrderStatusResult {
+  success: boolean;
+  delivery_fee: number | null;
+  total: number | null;
+}
+
 /**
  * Missing or invalid bearer token
  */
@@ -919,5 +1171,73 @@ offset?: PageOffsetParameter;
  * Case-insensitive search text (trimmed)
  */
 q?: SearchQueryParameter;
+};
+
+export type ListAdminProductsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+pageSize?: number;
+/**
+ * Matches title, sku, search text
+ */
+q?: string;
+flag?: ListAdminProductsFlag;
+/**
+ * Category id
+ */
+cat?: string;
+sort?: ListAdminProductsSort;
+dir?: ListAdminProductsDir;
+};
+
+export type ListAdminProductsFlag = typeof ListAdminProductsFlag[keyof typeof ListAdminProductsFlag];
+
+
+export const ListAdminProductsFlag = {
+  featured: 'featured',
+  sale: 'sale',
+  deal: 'deal',
+  low_stock: 'low_stock',
+  out_of_stock: 'out_of_stock',
+} as const;
+
+export type ListAdminProductsSort = typeof ListAdminProductsSort[keyof typeof ListAdminProductsSort];
+
+
+export const ListAdminProductsSort = {
+  sort_order: 'sort_order',
+  price: 'price',
+  stock: 'stock',
+  name: 'name',
+} as const;
+
+export type ListAdminProductsDir = typeof ListAdminProductsDir[keyof typeof ListAdminProductsDir];
+
+
+export const ListAdminProductsDir = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type ExportOrdersCsvParams = {
+status?: OrderStatus;
+/**
+ * Date or date-time
+ */
+from?: string;
+/**
+ * Date or date-time
+ */
+to?: string;
+/**
+ * Matches customer name, phone, or order id (full or first 8 hex)
+ */
+q?: string;
 };
 

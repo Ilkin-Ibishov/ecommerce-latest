@@ -1609,3 +1609,389 @@ export const DeleteCouponResponse = zod.object({
 })
 
 
+/**
+ * Type is detected from the file bytes; accepted JPEG, PNG, WebP, AVIF; at most 10 MB. Request body is multipart/form-data with one part named file; it is not modelled as a requestBody because the generated Zod and client types for a binary part do not compile in the shared libs (no DOM File/Blob types).
+ * @summary Upload an image to the product-images bucket
+ */
+export const UploadProductImageResponse = zod.object({
+  "url": zod.string()
+})
+
+
+/**
+ * Uses page/pageSize, not limit/offset. pageSize is capped at 100. sort=stock or name and flag=out_of_stock are applied in memory after loading all rows.
+ * @summary List products (page based)
+ */
+export const listAdminProductsQueryPageDefault = 1;
+
+export const listAdminProductsQueryPageSizeDefault = 25;
+export const listAdminProductsQueryPageSizeMax = 100;
+
+export const listAdminProductsQuerySortDefault = `sort_order`;
+export const listAdminProductsQueryDirDefault = `asc`;
+
+export const ListAdminProductsQueryParams = zod.object({
+  "page": zod.coerce.number().min(1).default(listAdminProductsQueryPageDefault),
+  "pageSize": zod.coerce.number().min(1).max(listAdminProductsQueryPageSizeMax).default(listAdminProductsQueryPageSizeDefault),
+  "q": zod.coerce.string().optional().describe('Matches title, sku, search text'),
+  "flag": zod.enum(['featured', 'sale', 'deal', 'low_stock', 'out_of_stock']).optional(),
+  "cat": zod.coerce.string().optional().describe('Category id'),
+  "sort": zod.enum(['sort_order', 'price', 'stock', 'name']).default(listAdminProductsQuerySortDefault),
+  "dir": zod.enum(['asc', 'desc']).default(listAdminProductsQueryDirDefault)
+})
+
+export const ListAdminProductsResponse = zod.object({
+  "products": zod.array(zod.object({
+  "id": zod.string(),
+  "slug": zod.string(),
+  "sku": zod.string().nullable(),
+  "price": zod.number(),
+  "original_price": zod.number().nullable(),
+  "on_hand": zod.number().describe('Sum of variant on_hand'),
+  "variant_count": zod.number(),
+  "is_featured": zod.boolean(),
+  "is_on_sale": zod.boolean(),
+  "is_deal_of_day": zod.boolean(),
+  "brand": zod.string().nullable(),
+  "sort_order": zod.number(),
+  "product_images": zod.array(zod.object({
+  "url": zod.string(),
+  "sort_order": zod.number()
+})),
+  "product_translations": zod.array(zod.object({
+  "lang_code": zod.string(),
+  "title": zod.string()
+})),
+  "product_categories": zod.array(zod.object({
+  "category_id": zod.string()
+}))
+})),
+  "total": zod.number(),
+  "page": zod.number(),
+  "pageSize": zod.number()
+})
+
+
+/**
+ * Counts against the plan quota for products (403 when exhausted).
+ * @summary Create a product
+ */
+export const createProductBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const createProductBodyPriceExclusiveMin = 0;
+export const createProductBodyPriceMax = 9999999;
+
+export const createProductBodyStockMin = 0;
+export const createProductBodyStockMax = 999999;
+
+export const createProductBodyInitialQuantityMin = 0;
+export const createProductBodyInitialQuantityMax = 999999;
+
+export const createProductBodyCostPriceMin = 0;
+export const createProductBodyCostPriceMax = 9999999;
+
+export const createProductBodyLowStockThresholdMin = 0;
+export const createProductBodyLowStockThresholdMax = 999999;
+
+export const createProductBodySortOrderMin = -99999;
+export const createProductBodySortOrderMax = 99999;
+
+export const createProductBodyOriginalPriceExclusiveMin = 0;
+export const createProductBodyOriginalPriceMax = 9999999;
+
+
+
+export const CreateProductBody = zod.object({
+  "sku": zod.string().nullish(),
+  "slug": zod.string().regex(createProductBodySlugRegExp),
+  "price": zod.number().gt(createProductBodyPriceExclusiveMin).max(createProductBodyPriceMax),
+  "stock": zod.number().min(createProductBodyStockMin).max(createProductBodyStockMax).optional(),
+  "initial_quantity": zod.number().min(createProductBodyInitialQuantityMin).max(createProductBodyInitialQuantityMax).optional(),
+  "cost_price": zod.number().min(createProductBodyCostPriceMin).max(createProductBodyCostPriceMax).optional(),
+  "unit_of_measure": zod.string().optional(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(createProductBodyLowStockThresholdMin).max(createProductBodyLowStockThresholdMax).nullish(),
+  "sort_order": zod.number().min(createProductBodySortOrderMin).max(createProductBodySortOrderMax).optional(),
+  "is_featured": zod.boolean().optional(),
+  "is_on_sale": zod.boolean().optional(),
+  "is_deal_of_day": zod.boolean().optional(),
+  "brand": zod.string().nullish(),
+  "original_price": zod.number().gt(createProductBodyOriginalPriceExclusiveMin).max(createProductBodyOriginalPriceMax).nullish().describe('Must be greater than price; required when is_on_sale is true'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().optional(),
+  "description": zod.string().nullish()
+})).optional(),
+  "images": zod.array(zod.object({
+  "url": zod.string(),
+  "alt_text": zod.string().nullish()
+})).optional(),
+  "category_ids": zod.array(zod.string()).optional(),
+  "specs": zod.array(zod.object({
+  "spec_key": zod.string(),
+  "spec_value": zod.string(),
+  "sort_order": zod.number().optional()
+})).optional()
+})
+
+
+/**
+ * @summary Set one flag on many products
+ */
+
+export const bulkFlagProductsBodyIdsMax = 200;
+
+
+
+export const BulkFlagProductsBody = zod.object({
+  "ids": zod.array(zod.string().min(1)).min(1).max(bulkFlagProductsBodyIdsMax),
+  "field": zod.enum(['is_featured', 'is_on_sale', 'is_deal_of_day']),
+  "value": zod.boolean()
+})
+
+export const BulkFlagProductsResponse = zod.object({
+  "success": zod.boolean(),
+  "count": zod.number(),
+  "updatedIds": zod.array(zod.string())
+})
+
+
+/**
+ * Deletes one by one. 207 when some failed; when none were deleted the status is 409 (a foreign-key conflict), 404 (all not found) or 400.
+ * @summary Delete many products
+ */
+
+export const bulkDeleteProductsBodyIdsMax = 200;
+
+
+
+export const BulkDeleteProductsBody = zod.object({
+  "ids": zod.array(zod.string().min(1)).min(1).max(bulkDeleteProductsBodyIdsMax)
+})
+
+export const BulkDeleteProductsResponse = zod.object({
+  "success": zod.boolean().optional(),
+  "error": zod.string().optional().describe('Present when at least one product could not be deleted'),
+  "count": zod.number(),
+  "deleted": zod.array(zod.string()),
+  "failed": zod.array(zod.object({
+  "id": zod.string(),
+  "error": zod.string(),
+  "code": zod.string().optional().describe('Database error code, or NOT_FOUND')
+}))
+}).describe('success is absent on the 4xx failure responses')
+
+
+/**
+ * Same payload as create.
+ * @summary Replace a product
+ */
+export const UpdateProductParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateProductBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const updateProductBodyPriceExclusiveMin = 0;
+export const updateProductBodyPriceMax = 9999999;
+
+export const updateProductBodyStockMin = 0;
+export const updateProductBodyStockMax = 999999;
+
+export const updateProductBodyInitialQuantityMin = 0;
+export const updateProductBodyInitialQuantityMax = 999999;
+
+export const updateProductBodyCostPriceMin = 0;
+export const updateProductBodyCostPriceMax = 9999999;
+
+export const updateProductBodyLowStockThresholdMin = 0;
+export const updateProductBodyLowStockThresholdMax = 999999;
+
+export const updateProductBodySortOrderMin = -99999;
+export const updateProductBodySortOrderMax = 99999;
+
+export const updateProductBodyOriginalPriceExclusiveMin = 0;
+export const updateProductBodyOriginalPriceMax = 9999999;
+
+
+
+export const UpdateProductBody = zod.object({
+  "sku": zod.string().nullish(),
+  "slug": zod.string().regex(updateProductBodySlugRegExp),
+  "price": zod.number().gt(updateProductBodyPriceExclusiveMin).max(updateProductBodyPriceMax),
+  "stock": zod.number().min(updateProductBodyStockMin).max(updateProductBodyStockMax).optional(),
+  "initial_quantity": zod.number().min(updateProductBodyInitialQuantityMin).max(updateProductBodyInitialQuantityMax).optional(),
+  "cost_price": zod.number().min(updateProductBodyCostPriceMin).max(updateProductBodyCostPriceMax).optional(),
+  "unit_of_measure": zod.string().optional(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(updateProductBodyLowStockThresholdMin).max(updateProductBodyLowStockThresholdMax).nullish(),
+  "sort_order": zod.number().min(updateProductBodySortOrderMin).max(updateProductBodySortOrderMax).optional(),
+  "is_featured": zod.boolean().optional(),
+  "is_on_sale": zod.boolean().optional(),
+  "is_deal_of_day": zod.boolean().optional(),
+  "brand": zod.string().nullish(),
+  "original_price": zod.number().gt(updateProductBodyOriginalPriceExclusiveMin).max(updateProductBodyOriginalPriceMax).nullish().describe('Must be greater than price; required when is_on_sale is true'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().optional(),
+  "description": zod.string().nullish()
+})).optional(),
+  "images": zod.array(zod.object({
+  "url": zod.string(),
+  "alt_text": zod.string().nullish()
+})).optional(),
+  "category_ids": zod.array(zod.string()).optional(),
+  "specs": zod.array(zod.object({
+  "spec_key": zod.string(),
+  "spec_value": zod.string(),
+  "sort_order": zod.number().optional()
+})).optional()
+})
+
+export const UpdateProductResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * 409 when the product has stock or sales history.
+ * @summary Delete a product
+ */
+export const DeleteProductParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteProductResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Writes the default variant price and the product price.
+ * @summary Change a product price
+ */
+export const UpdateProductPriceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateProductPriceBodyPriceExclusiveMin = 0;
+export const updateProductPriceBodyPriceMax = 9999999;
+
+export const updateProductPriceBodyOriginalPriceExclusiveMin = 0;
+export const updateProductPriceBodyOriginalPriceMax = 9999999;
+
+
+
+export const UpdateProductPriceBody = zod.object({
+  "price": zod.number().gt(updateProductPriceBodyPriceExclusiveMin).max(updateProductPriceBodyPriceMax),
+  "original_price": zod.number().gt(updateProductPriceBodyOriginalPriceExclusiveMin).max(updateProductPriceBodyOriginalPriceMax).nullish().describe('Must be greater than price'),
+  "is_on_sale": zod.boolean().optional()
+})
+
+export const UpdateProductPriceResponse = zod.object({
+  "success": zod.boolean(),
+  "price": zod.number(),
+  "original_price": zod.number().nullish(),
+  "is_on_sale": zod.boolean().optional()
+}).describe('Echoes the fields that were written')
+
+
+/**
+ * 409 when the product has more than one variant (adjust per variant instead).
+ * @summary Set the stock of a single-variant product
+ */
+export const SetProductStockParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setProductStockBodyStockMin = 0;
+export const setProductStockBodyStockMax = 999999;
+
+export const setProductStockBodyReasonMax = 100;
+
+export const setProductStockBodyNoteMax = 500;
+
+
+
+export const SetProductStockBody = zod.object({
+  "stock": zod.number().min(setProductStockBodyStockMin).max(setProductStockBodyStockMax),
+  "reason": zod.string().max(setProductStockBodyReasonMax).optional(),
+  "note": zod.string().max(setProductStockBodyNoteMax).nullish()
+})
+
+export const SetProductStockResponse = zod.object({
+  "success": zod.boolean(),
+  "stock": zod.number().describe('Resulting on-hand quantity')
+})
+
+
+/**
+ * Counts against the plan quota for products.
+ * @summary Duplicate a product
+ */
+export const DuplicateProductParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * UTF-8 CSV with a BOM, newest first.
+ * @summary Export orders as CSV
+ */
+export const ExportOrdersCsvQueryParams = zod.object({
+  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "from": zod.coerce.string().optional().describe('Date or date-time'),
+  "to": zod.coerce.string().optional().describe('Date or date-time'),
+  "q": zod.coerce.string().optional().describe('Matches customer name, phone, or order id (full or first 8 hex)')
+})
+
+
+/**
+ * At least one of status or delivery_fee_azn is required.
+ * @summary Change order status and/or delivery fee
+ */
+export const UpdateOrderStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^d{1,8}(.d{1,2})?$');
+
+
+export const UpdateOrderStatusBody = zod.object({
+  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with up to two places')
+})
+
+export const UpdateOrderStatusResponse = zod.object({
+  "success": zod.boolean(),
+  "delivery_fee": zod.number().nullable(),
+  "total": zod.number().nullable()
+})
+
+
+/**
+ * @summary Set admin notes on an order
+ */
+export const UpdateOrderNotesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateOrderNotesBody = zod.object({
+  "notes": zod.string()
+})
+
+export const UpdateOrderNotesResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Returns an empty array when the lookup fails.
+ * @summary List notifications queued for an order
+ */
+export const ListOrderNotificationsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListOrderNotificationsResponseItem = zod.record(zod.string(), zod.unknown()).describe('A database row returned as-is (select \*). Columns are not enumerated here.')
+export const ListOrderNotificationsResponse = zod.array(ListOrderNotificationsResponseItem)
+
+

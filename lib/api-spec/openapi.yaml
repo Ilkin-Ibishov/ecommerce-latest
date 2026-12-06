@@ -32,6 +32,12 @@ tags:
     description: Comment moderation (admin)
   - name: coupons
     description: Coupons (admin)
+  - name: products
+    description: Product catalog (admin)
+  - name: uploads
+    description: Image upload (admin)
+  - name: orders
+    description: Order administration
 paths:
   /healthz:
     get:
@@ -2067,6 +2073,586 @@ paths:
         "500":
           $ref: "#/components/responses/ServerError"
 
+  /admin/upload:
+    post:
+      operationId: uploadProductImage
+      tags: ["uploads"]
+      summary: Upload an image to the product-images bucket
+      description: "Type is detected from the file bytes; accepted JPEG, PNG, WebP, AVIF; at most 10 MB. Request body is multipart/form-data with one part named file; it is not modelled as a requestBody because the generated Zod and client types for a binary part do not compile in the shared libs (no DOM File/Blob types)."
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+        "400":
+          description: No file provided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "415":
+          description: File type not supported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products:
+    get:
+      operationId: listAdminProducts
+      tags: ["products"]
+      summary: "List products (page based)"
+      description: "Uses page/pageSize, not limit/offset. pageSize is capped at 100. sort=stock or name and flag=out_of_stock are applied in memory after loading all rows."
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: q
+          in: query
+          required: false
+          description: "Matches title, sku, search text"
+          schema:
+            type: string
+        - name: flag
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["featured","sale","deal","low_stock","out_of_stock"]
+        - name: cat
+          in: query
+          required: false
+          description: Category id
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["sort_order","price","stock","name"]
+            default: sort_order
+        - name: dir
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ["asc","desc"]
+            default: asc
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    post:
+      operationId: createProduct
+      tags: ["products"]
+      summary: Create a product
+      description: "Counts against the plan quota for products (403 when exhausted)."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductWriteRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedId"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "Slug or SKU already in use (code products_slug_key or products_sku_key)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/bulk-flag:
+    patch:
+      operationId: bulkFlagProducts
+      tags: ["products"]
+      summary: Set one flag on many products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkFlagProductsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkFlagProductsResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: No matching products found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/bulk:
+    delete:
+      operationId: bulkDeleteProducts
+      tags: ["products"]
+      summary: Delete many products
+      description: "Deletes one by one. 207 when some failed; when none were deleted the status is 409 (a foreign-key conflict), 404 (all not found) or 400."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkDeleteProductsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteProductsResult"
+        "207":
+          description: Partially deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteProductsResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}:
+    patch:
+      operationId: updateProduct
+      tags: ["products"]
+      summary: Replace a product
+      description: Same payload as create.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductWriteRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+    delete:
+      operationId: deleteProduct
+      tags: ["products"]
+      summary: Delete a product
+      description: "409 when the product has stock or sales history."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/price:
+    patch:
+      operationId: updateProductPrice
+      tags: ["products"]
+      summary: Change a product price
+      description: Writes the default variant price and the product price.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductPriceRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateProductPriceResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/stock:
+    patch:
+      operationId: setProductStock
+      tags: ["products"]
+      summary: Set the stock of a single-variant product
+      description: "409 when the product has more than one variant (adjust per variant instead)."
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductStockRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateProductStockResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/products/{id}/duplicate:
+    post:
+      operationId: duplicateProduct
+      tags: ["products"]
+      summary: Duplicate a product
+      description: Counts against the plan quota for products.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedId"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/orders/export:
+    get:
+      operationId: exportOrdersCsv
+      tags: ["orders"]
+      summary: Export orders as CSV
+      description: "UTF-8 CSV with a BOM, newest first."
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
+        - name: from
+          in: query
+          required: false
+          description: Date or date-time
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          description: Date or date-time
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: "Matches customer name, phone, or order id (full or first 8 hex)"
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            text/csv:
+              schema:
+                type: string
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: ["orders"]
+      summary: Change order status and/or delivery fee
+      description: At least one of status or delivery_fee_azn is required.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderStatusRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdateOrderStatusResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: "invalid_status_transition, fee_closed or delivery_fee_required"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/orders/{id}/notes:
+    patch:
+      operationId: updateOrderNotes
+      tags: ["orders"]
+      summary: Set admin notes on an order
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderNotesRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
+  /admin/orders/{id}/notifications:
+    get:
+      operationId: listOrderNotifications
+      tags: ["orders"]
+      summary: List notifications queued for an order
+      description: Returns an empty array when the lookup fails.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminRecord"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/ServerError"
+
 components:
   parameters:
     IdPath:
@@ -3284,3 +3870,333 @@ components:
         approved:
           type: boolean
       required: ["approved"]
+    UpdateOrderNotesRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+      required: ["notes"]
+    UploadResult:
+      type: object
+      properties:
+        url:
+          type: string
+      required: ["url"]
+    OrderStatus:
+      type: string
+      enum: ["pending","phone_verified","courier_assigned","shipped","delivered","refused_at_delivery","cancelled"]
+    AdminProductListItem:
+      type: object
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        price:
+          type: number
+        original_price:
+          type: number
+          nullable: true
+        on_hand:
+          type: number
+          description: Sum of variant on_hand
+        variant_count:
+          type: integer
+        is_featured:
+          type: boolean
+        is_on_sale:
+          type: boolean
+        is_deal_of_day:
+          type: boolean
+        brand:
+          type: string
+          nullable: true
+        sort_order:
+          type: number
+        product_images:
+          type: array
+          items:
+            type: object
+            properties:
+              url:
+                type: string
+              sort_order:
+                type: number
+            required: ["url","sort_order"]
+        product_translations:
+          type: array
+          items:
+            type: object
+            properties:
+              lang_code:
+                type: string
+              title:
+                type: string
+            required: ["lang_code","title"]
+        product_categories:
+          type: array
+          items:
+            type: object
+            properties:
+              category_id:
+                type: string
+            required: ["category_id"]
+      required: ["id","slug","sku","price","original_price","on_hand","variant_count","is_featured","is_on_sale","is_deal_of_day","brand","sort_order","product_images","product_translations","product_categories"]
+    AdminProductList:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProductListItem"
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required: ["products","total","page","pageSize"]
+    ProductWriteRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          nullable: true
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+        stock:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        initial_quantity:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        cost_price:
+          type: number
+          minimum: 0
+          maximum: 9999999
+        unit_of_measure:
+          type: string
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: integer
+          minimum: 0
+          maximum: 999999
+          nullable: true
+        sort_order:
+          type: integer
+          minimum: -99999
+          maximum: 99999
+        is_featured:
+          type: boolean
+        is_on_sale:
+          type: boolean
+        is_deal_of_day:
+          type: boolean
+        brand:
+          type: string
+          nullable: true
+        original_price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+          description: "Must be greater than price; required when is_on_sale is true"
+          nullable: true
+        translations:
+          type: array
+          items:
+            type: object
+            properties:
+              lang_code:
+                type: string
+                enum: ["az","ru","en"]
+              title:
+                type: string
+              description:
+                type: string
+                nullable: true
+            required: ["lang_code"]
+            additionalProperties: true
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              url:
+                type: string
+              alt_text:
+                type: string
+                nullable: true
+            required: ["url"]
+            additionalProperties: true
+        category_ids:
+          type: array
+          items:
+            type: string
+        specs:
+          type: array
+          items:
+            type: object
+            properties:
+              spec_key:
+                type: string
+              spec_value:
+                type: string
+              sort_order:
+                type: number
+            required: ["spec_key","spec_value"]
+            additionalProperties: true
+      required: ["slug","price"]
+    BulkFlagProductsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+          maxItems: 200
+        field:
+          type: string
+          enum: ["is_featured","is_on_sale","is_deal_of_day"]
+        value:
+          type: boolean
+      required: ["ids","field","value"]
+    BulkFlagProductsResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        updatedIds:
+          type: array
+          items:
+            type: string
+      required: ["success","count","updatedIds"]
+    BulkDeleteProductsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+          maxItems: 200
+      required: ["ids"]
+    BulkDeleteProductsResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+          description: Present when at least one product could not be deleted
+        count:
+          type: integer
+        deleted:
+          type: array
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              error:
+                type: string
+              code:
+                type: string
+                description: "Database error code, or NOT_FOUND"
+            required: ["id","error"]
+      required: ["count","deleted","failed"]
+      description: success is absent on the 4xx failure responses
+    UpdateProductPriceRequest:
+      type: object
+      properties:
+        price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+        original_price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+          description: Must be greater than price
+          nullable: true
+        is_on_sale:
+          type: boolean
+      required: ["price"]
+    UpdateProductPriceResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        price:
+          type: number
+        original_price:
+          type: number
+          nullable: true
+        is_on_sale:
+          type: boolean
+      required: ["success","price"]
+      description: Echoes the fields that were written
+    UpdateProductStockRequest:
+      type: object
+      properties:
+        stock:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        reason:
+          type: string
+          maxLength: 100
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: ["stock"]
+    UpdateProductStockResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        stock:
+          type: number
+          description: Resulting on-hand quantity
+      required: ["success","stock"]
+    UpdateOrderStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        delivery_fee_azn:
+          type: string
+          pattern: "^d{1,8}(.d{1,2})?$"
+          description: Decimal string with up to two places
+    UpdateOrderStatusResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        delivery_fee:
+          type: number
+          nullable: true
+        total:
+          type: number
+          nullable: true
+      required: ["success","delivery_fee","total"]
