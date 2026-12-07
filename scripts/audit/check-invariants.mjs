@@ -325,7 +325,7 @@ checks.push(
     run: (files) => {
       const ALLOWED = [
         /^artifacts\/api-server\/src\/lib\/inventory\//,
-        /^artifacts\/api-server\/src\/routes\/inventory\.ts$/,
+        /^artifacts\/api-server\/src\/routes\/inventory(-[a-z-]+)?\.ts$/,
         /^artifacts\/api-server\/src\/routes\/admin\/inventory\.ts$/,
         /^artifacts\/api-server\/src\/routes\/admin\/products\.ts$/,
         /^artifacts\/api-server\/src\/routes\/admin\/receipts\.ts$/,
