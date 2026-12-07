@@ -57,6 +57,11 @@ beforeAll(async () => {
   const cu = await db.auth.admin.createUser({ phone: phone.replace("+", ""), phone_confirm: true, app_metadata: { store_id: storeB } });
   expect(cu.error).toBeNull();
   orderUser = { userId: cu.data.user!.id, phone };
+  const row = await db.from("users").select("id, store_id").eq("id", orderUser.userId).maybeSingle();
+  if (row.data?.store_id !== storeB) {
+    const fix = await db.from("users").upsert({ id: orderUser.userId, store_id: storeB, phone, role: "customer" });
+    expect(fix.error, `users row store_id=${row.data?.store_id}, error=${JSON.stringify(row.error)}`).toBeNull();
+  }
   const o = await db
     .from("orders")
     .insert({
