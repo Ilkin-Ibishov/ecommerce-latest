@@ -86,7 +86,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     startClosed: "Qeydiyyat bu günlərdə açılır. Bir az sonra yenidən baxın.",
     form: {
       name: "Mağaza adı", slug: "Sayt linki", phone: "WhatsApp nömrəsi", code: "Təsdiq kodu",
-      sendCode: "Kodu göndər", create: "Mağazanı yarat", codeSent: "Kod WhatsApp-a göndərildi.",
+      sendCode: "Kodu göndər", create: "Mağazanı yarat", codeSent: "Kod WhatsApp-a göndərildi.", resend: "Kodu yenidən göndər",
       ok: "Hazırdır! Mağaza ünvanınız rezerv olundu:", okNote: "İdarəetmə paneli tezliklə açılacaq, sizinlə əlaqə saxlayacağıq.",
       okActive: "Mağazanız hazırdır!", okActiveNote: "Panelə WhatsApp-a gələn kodla daxil olun:",
       invalid: "Ad və ya link düzgün deyil (3-30 simvol: a-z, 0-9, tire).", reserved: "Bu link ayrılıb, başqasını seçin.",
@@ -146,7 +146,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     startClosed: "Регистрация откроется в ближайшие дни. Загляните позже.",
     form: {
       name: "Название магазина", slug: "Адрес сайта", phone: "Номер WhatsApp", code: "Код подтверждения",
-      sendCode: "Отправить код", create: "Создать магазин", codeSent: "Код отправлен в WhatsApp.",
+      sendCode: "Отправить код", create: "Создать магазин", codeSent: "Код отправлен в WhatsApp.", resend: "Отправить код ещё раз",
       ok: "Готово! Адрес вашего магазина зарезервирован:", okNote: "Панель управления скоро откроется, мы свяжемся с вами.",
       okActive: "Ваш магазин готов!", okActiveNote: "Войдите в панель по коду из WhatsApp:",
       invalid: "Название или адрес неверны (3-30 символов: a-z, 0-9, дефис).", reserved: "Этот адрес занят системой, выберите другой.",
