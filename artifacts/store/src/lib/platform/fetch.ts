@@ -3,7 +3,7 @@
  * Attaches the super admin's access token from the control-plane session.
  */
 import { getControlPlaneClient } from "./client";
-import { apiUrl } from "../api";
+import { apiFetch } from "../api-client";
 
 /**
  * Fetch a platform API endpoint with the super admin's auth token.
@@ -25,5 +25,5 @@ export async function platformFetch(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  return fetch(apiUrl(path), { ...init, headers });
+  return apiFetch(path, { ...init, headers });
 }

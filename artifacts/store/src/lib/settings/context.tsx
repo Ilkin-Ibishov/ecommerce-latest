@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import {
   createContext,
   useContext,
@@ -8,7 +9,6 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation } from "wouter";
-import { apiUrl } from "@/lib/api";
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -178,7 +178,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-    fetch(apiUrl("/site-settings"), { signal: controller.signal })
+    apiFetch("/site-settings", { signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -238,7 +238,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const refreshSettings = useCallback(async () => {
     try {
-      const res = await fetch(apiUrl("/site-settings"), { cache: "no-store" });
+      const res = await apiFetch("/site-settings", { cache: "no-store" });
       if (!res.ok) return;
       const serverSettings: SiteSettings = await res.json();
       setSettings(serverSettings);

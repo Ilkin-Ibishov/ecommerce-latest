@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
@@ -21,7 +22,7 @@ export function useAdminSession() {
 
   const fetchBootstrapStatus = useCallback(async () => {
     try {
-      const res = await fetch(apiUrl("/bootstrap/status"));
+      const res = await apiFetch("/bootstrap/status");
       if (res.ok) {
         const json = await res.json();
         setBootstrapAvailable(json?.available === true);

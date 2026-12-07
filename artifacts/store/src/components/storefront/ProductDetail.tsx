@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Minus, Plus, MessageSquare, Send, Star, ZoomIn, Ruler } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -5,7 +6,6 @@ import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { createClient } from "@/lib/supabase/client";
-import { apiUrl } from "@/lib/api";
 import { getTranslatedField } from "@/lib/utils";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { WishlistButton } from "./WishlistButton";
@@ -64,7 +64,7 @@ export default function ProductDetail({ product, images, translation, comments: 
   // Pre-fetch size guide data to conditionally render the link (Requirement 7.7)
   const { data: sizeGuide } = useQuery({
     queryKey: ["size-guide-check", categoryId, locale],
-    queryFn: () => fetch(apiUrl(`/size-guides/${categoryId}?locale=${locale}`)).then(r => r.ok ? r.json() : null).catch(() => null),
+    queryFn: () => apiFetch(`/size-guides/${categoryId}?locale=${locale}`).then(r => r.ok ? r.json() : null).catch(() => null),
     enabled: !!categoryId,
   });
 
@@ -116,7 +116,7 @@ export default function ProductDetail({ product, images, translation, comments: 
     setCommentStatus("idle");
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(apiUrl(`/products/${product.id}/comments`), {
+      const res = await apiFetch(`/products/${product.id}/comments`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

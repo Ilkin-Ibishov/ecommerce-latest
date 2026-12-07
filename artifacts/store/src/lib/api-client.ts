@@ -1,0 +1,106 @@
+import { createClient } from "@/lib/supabase/client";
+import { apiUrl } from "@/lib/api";
+import { getStoreId } from "@/lib/store-context";
+
+/**
+ * The one HTTP client for the API server. Every request gets the `x-store-id` header; `auth` picks
+ * how the bearer token is attached:
+ *  - "none":  public endpoint, no token.
+ *  - "user":  the signed-in shopper's token (as the old `userFetch`: a missing token sends `Bearer undefined`).
+ *  - "admin": the staff session token, never `Bearer undefined`; a 401 signs the session out.
+ * A `path` starting with "/" goes through `apiUrl()`. Anything else is used as given.
+ */
+export type ApiAuth = "none" | "user" | "admin";
+export type ApiInit = RequestInit & { auth?: ApiAuth };
+
+/** Window event dispatched when an admin API call receives HTTP 401 Unauthorized. */
+export const ADMIN_UNAUTHORIZED_EVENT = "admin-session-unauthorized";
+
+/** Structured HTTP error thrown by {@link apiJson} on non-2xx responses. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+  readonly body?: unknown;
+
+  constructor(message: string, status: number, opts?: { code?: string; body?: unknown }) {
+    super(message);
+    this.name = "AdminApiError";
+    this.status = status;
+    this.code = opts?.code;
+    this.body = opts?.body;
+  }
+}
+
+let signOutInFlight = false;
+
+function handleUnauthorizedSession(): void {
+  if (signOutInFlight) return;
+  signOutInFlight = true;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT));
+  }
+  createClient()
+    .auth.signOut()
+    .catch(() => {
+      // Best-effort local cleanup; UI still resets via event above.
+    })
+    .finally(() => {
+      signOutInFlight = false;
+    });
+}
+
+export async function apiFetch(input: RequestInfo | URL, init: ApiInit = {}): Promise<Response> {
+  const { auth = "none", ...rest } = init;
+  const headers = new Headers(rest.headers);
+  headers.set("x-store-id", getStoreId());
+
+  if (auth !== "none") {
+    const {
+      data: { session },
+    } = await createClient().auth.getSession();
+    if (session?.access_token) {
+      headers.set("Authorization", `Bearer ${session.access_token}`);
+    } else if (auth === "admin") {
+      headers.delete("Authorization");
+    } else {
+      headers.set("Authorization", `Bearer ${session?.access_token}`);
+    }
+  }
+  if (auth === "admin" && !(rest.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const url = typeof input === "string" && input.startsWith("/") ? apiUrl(input) : input;
+  const res = await fetch(url, { ...rest, headers });
+  if (res.status === 401 && auth === "admin") handleUnauthorizedSession();
+  return res;
+}
+
+/** Parses the JSON body; throws {@link ApiError} for non-2xx or an unreadable body. */
+export async function apiJson<T = unknown>(input: RequestInfo | URL, init?: ApiInit): Promise<T> {
+  const res = await apiFetch(input, init);
+  if (res.status === 204) return undefined as T;
+
+  const rawText = await res.text();
+  let data: unknown = undefined;
+  let parsedOk = true;
+  if (rawText.trim().length > 0) {
+    try {
+      data = JSON.parse(rawText);
+    } catch {
+      parsedOk = false;
+    }
+  }
+
+  if (!res.ok) {
+    const obj = parsedOk && typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
+    const message =
+      (typeof obj?.error === "string" && obj.error) ||
+      (typeof obj?.message === "string" && obj.message) ||
+      `Request failed (${res.status})`;
+    const code = typeof obj?.code === "string" ? obj.code : undefined;
+    throw new ApiError(message, res.status, { code, body: data });
+  }
+  if (!parsedOk) throw new ApiError(`Invalid server response (${res.status})`, res.status);
+  return data as T;
+}

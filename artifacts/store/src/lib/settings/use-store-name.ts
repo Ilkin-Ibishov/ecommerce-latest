@@ -1,5 +1,5 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
-import { apiUrl } from "@/lib/api";
 import { readCachedSettings } from "./context";
 
 type NameMap = Record<string, string> | string | null | undefined;
@@ -21,7 +21,7 @@ export function useStoreName(locale: string): string {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(apiUrl("/site-settings"), { signal: controller.signal })
+    apiFetch("/site-settings", { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((s) => {
         if (s?.store_name) setName(s.store_name);

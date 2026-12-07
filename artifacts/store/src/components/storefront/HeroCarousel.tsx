@@ -1,7 +1,7 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
 
 interface Banner {
@@ -28,7 +28,7 @@ export default function HeroCarousel({ locale }: HeroCarouselProps) {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    fetch(apiUrl("/banners"))
+    apiFetch("/banners")
       .then((r) => r.ok ? r.json() : Promise.reject())
       .then((data) => { if (Array.isArray(data) && data.length > 0) setBanners(data); })
       .catch(() => {});

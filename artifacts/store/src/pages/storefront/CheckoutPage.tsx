@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Trash2, Tag, CheckCircle, ShoppingBag } from "lucide-react";
@@ -6,7 +7,6 @@ import { useSettings } from "@/lib/settings/context";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { createClient } from "@/lib/supabase/client";
 import { LoginModal } from "@/components/auth/LoginModal";
-import { apiUrl } from "@/lib/api";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
 import { toastCouponApplied } from "@/hooks/use-toast";
@@ -70,7 +70,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   useEffect(() => {
     if (items.length === 0 || priceRefreshed) return;
     const productIds = items.map((i) => i.product_id);
-    fetch(apiUrl("/products/prices"), {
+    apiFetch("/products/prices", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ product_ids: productIds }),
@@ -153,7 +153,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     if (!codeToApply) return;
     setCouponError(""); setCouponLoading(true);
     try {
-      const res = await fetch(apiUrl("/coupons/validate"), {
+      const res = await apiFetch("/coupons/validate", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: codeToApply, subtotal }),
       });
@@ -192,7 +192,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) { setShowLogin(true); setLoading(false); return; }
 
-      const res = await fetch(apiUrl("/orders"), {
+      const res = await apiFetch("/orders", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

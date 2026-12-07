@@ -1,8 +1,8 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Filter, ArrowUpDown, ChevronDown, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { apiUrl } from "@/lib/api";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 import { useI18n } from "@/lib/i18n/context";
@@ -48,7 +48,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(apiUrl("/products/brands"))
+    apiFetch("/products/brands")
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (cancelled || !json) return;

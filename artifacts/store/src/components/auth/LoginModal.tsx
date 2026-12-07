@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { X, Phone, ArrowRight, RotateCcw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -53,7 +54,7 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
     }
     setLoading(true);
     try {
-      const res = await fetch(apiUrl("/auth/otp/request"), {
+      const res = await apiFetch("/auth/otp/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: formatted }),
@@ -80,7 +81,7 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
     if (otp.length !== 6) { setError("Please enter the 6-digit code."); return; }
     setLoading(true);
     try {
-      const res = await fetch(apiUrl("/auth/otp/verify"), {
+      const res = await apiFetch("/auth/otp/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phone: formatPhone(phone), code: otp }),
@@ -101,7 +102,7 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
         });
         // Merge guest cart into user cart
         if (sessionId) {
-          fetch(apiUrl("/cart/merge"), {
+          apiFetch("/cart/merge", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

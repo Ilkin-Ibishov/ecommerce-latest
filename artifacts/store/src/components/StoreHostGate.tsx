@@ -1,12 +1,12 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, type ReactNode } from "react";
-import { apiUrl } from "@/lib/api";
 import { classifyHost } from "@/lib/host-store";
 import { setStoreId } from "@/lib/store-context";
 
 type State = "loading" | "active" | "not-found" | "coming-soon" | "error";
 
 async function resolve(hostname: string): Promise<State> {
-  const res = await fetch(apiUrl(`/public/store-by-host?host=${encodeURIComponent(hostname)}`));
+  const res = await apiFetch(`/public/store-by-host?host=${encodeURIComponent(hostname)}`);
   if (res.status === 404) return "not-found";
   if (!res.ok) return "error";
   const body = (await res.json()) as { id?: string; status?: string };

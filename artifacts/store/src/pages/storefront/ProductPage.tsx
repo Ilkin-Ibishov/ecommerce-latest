@@ -1,6 +1,6 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { apiUrl } from "@/lib/api";
 import ProductDetail from "@/components/storefront/ProductDetail";
 import { trackView } from "@/components/storefront/RecentlyViewed";
 import { useI18n } from "@/lib/i18n/context";
@@ -57,8 +57,8 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
           .eq("approved", true)
           .order("created_at", { ascending: false })
           .limit(10),
-        fetch(apiUrl(`/products/${data.id}/specs`)).then((r) => r.ok ? r.json() : []).catch(() => []),
-        fetch(apiUrl(`/products/${data.id}/related`)).then((r) => r.ok ? r.json() : []).catch(() => []),
+        apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
+        apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : []).catch(() => []),
         (supabase as any).from("product_variant_public_availability").select("available_quantity").eq("product_id", data.id),
       ]);
 

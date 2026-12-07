@@ -1,9 +1,9 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { Search } from "lucide-react";
 import SearchSuggestions from "./SearchSuggestions";
 import { useI18n } from "@/lib/i18n/context";
-import { apiUrl } from "@/lib/api";
 
 export function SearchBar({ locale, onClose, inline, autoFocus, dark }: {
   locale: string;
@@ -30,7 +30,7 @@ export function SearchBar({ locale, onClose, inline, autoFocus, dark }: {
     }
     const requestId = ++requestRef.current;
     setLoading(true);
-    fetch(apiUrl(`/search/suggest?q=${encodeURIComponent(q)}&locale=${locale}`))
+    apiFetch(`/search/suggest?q=${encodeURIComponent(q)}&locale=${locale}`)
       .then((r) => r.json())
       .then((data) => {
         if (requestId !== requestRef.current) return;
