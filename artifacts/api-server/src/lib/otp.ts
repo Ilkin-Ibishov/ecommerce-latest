@@ -21,6 +21,16 @@ const TEST_PHONES = new Set<string>(
 );
 const TEST_CODE = "999999";
 
+// Local login shortcut: phones listed in DEV_LOGIN_PHONES (comma separated, e.g. the owner's own
+// admin number in artifacts/api-server/.env) also accept TEST_CODE. Kept apart from TEST_PHONES so
+// the staff-assignment guards (isBypassPhone) do not treat a real admin as a test account.
+// Empty outside development, so it cannot match in production.
+const DEV_LOGIN_PHONES = new Set<string>(
+  IS_DEV
+    ? (process.env.DEV_LOGIN_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean).map(normalizePhone)
+    : [],
+);
+
 // In-memory OTP store used in dev/test mode so tests don't need the
 // otp_requests DB table (which requires a Supabase SQL Editor migration).
 // Format: `${storeId}:${phone}` -> { code (plaintext, for test retrieval), codeHash, expiresAt, attempts }
@@ -190,7 +200,7 @@ export async function createOTP(storeId: string, phone: string): Promise<string>
 export async function verifyOTP(storeId: string, phone: string, code: string): Promise<{ valid: boolean; reason?: string }> {
   // ─── TEST BYPASS: hardcoded code 999999 for designated test phones ───────
   // Remove after E2E testing is complete
-  if (TEST_PHONES.has(phone) && code === TEST_CODE) {
+  if ((TEST_PHONES.has(phone) || DEV_LOGIN_PHONES.has(normalizePhone(phone))) && code === TEST_CODE) {
     return { valid: true };
   }
   // ─── END TEST BYPASS ─────────────────────────────────────────────────────
