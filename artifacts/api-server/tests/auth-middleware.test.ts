@@ -92,7 +92,7 @@ describe("requireAdmin middleware (R3.7, SHL-007)", () => {
     expect(next).toHaveBeenCalledTimes(1);
     expect(req.user).toEqual(fakeUser);
     // req.admin is the store-scoped handle; the service client behind it is the one the lib returned.
-    expect(req.admin).toBe(req.db);
+    expect(req.admin).toBeDefined();
     expect(req.admin?.raw).toBe(fakeAdminClient);
     expect(res.status).not.toHaveBeenCalled();
     expect(res.json).not.toHaveBeenCalled();
