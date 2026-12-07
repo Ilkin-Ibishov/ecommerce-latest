@@ -37,7 +37,7 @@ history only, under commit `e652571` (the last `main` that had them).
 7. Before production: find the origin of `ensure_rls`, review the `anon`/`authenticated` grants (including
    `TRUNCATE`), create a Pro Supabase project and an API host, and run with `NODE_ENV=production`. By T4: the
    platform domain.
-8. The Railway trial ends around 2027-01-03. Switch to the Free plan before then.
+8. The Railway trial ends around 2027-01-03. Move the API to Render free before then: `docs/design-notes/api-free-host-migration.md` (issue #172).
 9. On the test project: `DELETE FROM public.store_settings WHERE key = 'free_delivery_threshold';`.
 
 ## Open engineering items
