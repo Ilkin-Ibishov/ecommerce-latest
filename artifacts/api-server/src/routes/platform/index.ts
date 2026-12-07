@@ -18,6 +18,7 @@ import plansRouter from "./plans";
 import billingRouter from "./billing";
 import impersonationRouter from "./impersonation";
 import offboardingRouter from "./offboarding";
+import offboardingPurgeDueRouter from "./offboarding-purge-due";
 import lifecycleRouter from "./lifecycle";
 import storesRouter from "./stores";
 import storeDomainsRouter from "./store-domains";
@@ -59,6 +60,7 @@ router.use(billingRouter);
 router.use(impersonationRouter);
 
 // Offboarding routes (/platform/stores/:id/offboard, export, restore, purge — before lifecycle :id routes)
+router.use(offboardingPurgeDueRouter);
 router.use(offboardingRouter);
 
 // Lifecycle routes (has /:id param routes — registered AFTER literals)
