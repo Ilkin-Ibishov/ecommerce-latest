@@ -4,9 +4,9 @@ import { router, requireStaffOrAdmin } from "./inventory-shared";
 
 // ─── 4. Stock Adjustment via Movement Ledger ──────────────────
 router.post("/admin/stock/adjust", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const user = (req as any).user;
-  const userRole = (req as any).userRole;
+  const admin = req.admin!;
+  const user = req.user!;
+  const userRole = req.userRole;
   let { variant_id, quantity_delta, reason, note, unit_cost, barcode, pack_count, posting_date, transaction_id, correlation_id } = req.body;
 
   // A3 / G2: Resolve barcode and pack quantity if barcode is provided (e.g. 1 scan of pack 12 -> 12)

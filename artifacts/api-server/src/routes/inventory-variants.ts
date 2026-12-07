@@ -12,8 +12,8 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
   }
   const { limit, offset } = parsed.data;
 
-  const admin = (req as any).admin;
-  const userRole = (req as any).userRole;
+  const admin = req.admin!;
+  const userRole = req.userRole;
   const variantId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
   const selectCols = userRole === "admin" ? `id, variant_id, quantity_delta, reason, reference_type, reference_id,
@@ -51,8 +51,8 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
 
 // ─── 3. Variant Management for Product ────────────────────────
 router.get("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
-  const userRole = (req as any).userRole;
+  const admin = req.admin!;
+  const userRole = req.userRole;
   const productId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
   const selectCols = userRole === "admin"

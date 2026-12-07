@@ -3,7 +3,7 @@ import { router, requireStaffOrAdmin } from "./inventory-shared";
 
 // ─── 1. Barcode Scan Lookup (F2 Auth & F3 Multi-Variant List) ─
 router.get("/inventory/scan/:barcode", requireStaffOrAdmin, async (req: Request, res: Response) => {
-  const admin = (req as any).admin;
+  const admin = req.admin!;
   const barcode = Array.isArray(req.params.barcode) ? req.params.barcode[0] : req.params.barcode;
 
   // Query variant_barcodes table (F3 / identification scenario matrix)
