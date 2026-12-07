@@ -1,4 +1,5 @@
 import { getAdminSupabase } from "./supabase";
+import { logger } from "./logger";
 import { DEFAULT_STORE_ID } from "./request-store";
 import {
   sendWhatsAppDeliveryFeeSet,
@@ -134,7 +135,8 @@ export async function queueNotification(params: {
       .select("id")
       .single();
     notifId = data?.id ?? null;
-  } catch {
+  } catch (err) {
+    logger.warn({ err }, "Could not record notification row, sending anyway");
   }
 
   let result: { ok: boolean; error?: string } = { ok: false, error: "unhandled type" };

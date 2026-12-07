@@ -25,6 +25,10 @@ const TEST_CODE = "999999";
 // admin number in artifacts/api-server/.env) also accept TEST_CODE. Kept apart from TEST_PHONES so
 // the staff-assignment guards (isBypassPhone) do not treat a real admin as a test account.
 // Empty outside development, so it cannot match in production.
+if (!IS_DEV && (process.env.DEV_LOGIN_PHONES ?? "").trim()) {
+  // A hard-coded code must never be an auth bypass in production: refuse to boot instead.
+  throw new Error("DEV_LOGIN_PHONES must not be set when NODE_ENV=production");
+}
 const DEV_LOGIN_PHONES = new Set<string>(
   IS_DEV
     ? (process.env.DEV_LOGIN_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean).map(normalizePhone)

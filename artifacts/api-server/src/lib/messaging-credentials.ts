@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { getAdminSupabase } from "./supabase";
+import { logger } from "./logger";
 
 /**
  * Per-store WhatsApp (UltraMsg) credentials. Design note per-store-auth-whatsapp.md §D.
@@ -60,8 +61,9 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
         source: "store",
       };
     }
-  } catch {
-    // A broken row or key must not stop messages: fall through to the platform sender.
+  } catch (err) {
+    // A broken row or key must not stop messages: log it and fall through to the platform sender.
+    logger.warn({ err }, "Per-store messaging credentials unusable, using platform sender");
   }
   const instanceId = process.env.ULTRAMSG_INSTANCE ?? "";
   const token = process.env.ULTRAMSG_TOKEN ?? "";

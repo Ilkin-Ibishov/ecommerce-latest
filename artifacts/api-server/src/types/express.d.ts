@@ -17,11 +17,10 @@ declare global {
   namespace Express {
     interface Request {
       user?: { id: string; [k: string]: unknown };
-      admin?: StoreDb; // store-scoped service-role handle (same object as req.db), attached by requireAdmin / requireStaffOrAdmin
+      admin?: StoreDb; // store-scoped service-role handle attached by requireAdmin / requireStaffOrAdmin
       storeId?: string; // attached by requireAdmin: the admin's own store
       userRole?: "admin" | "staff"; // attached by requireStaffOrAdmin
       store?: { id: string; slug: string; status: string }; // attached by storeContext
-      db?: StoreDb; // store-scoped handle, attached by requireAdmin / requireStaffOrAdmin
       authUser?: { id: string }; // attached by requireUser
       validatedBody?: unknown; // attached by validate()
       superAdmin?: { userId: string; sessionId: string }; // attached by requireSuperAdmin

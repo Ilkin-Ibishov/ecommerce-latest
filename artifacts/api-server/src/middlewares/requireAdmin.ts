@@ -71,6 +71,5 @@ export async function requireAdmin(
   req.storeId = storeIdOf(req);
   req.user = { ...user, id: user.id };
   req.admin = db;
-  req.db = db;
   next();
 }
