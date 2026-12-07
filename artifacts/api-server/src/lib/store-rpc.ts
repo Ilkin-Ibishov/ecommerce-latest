@@ -9,6 +9,7 @@ import { FIRST_STORE_ID } from "./store-scope";
 const STORE_AWARE: Record<string, boolean> = {
   decrement_order_stock: true,
   decrement_stock_safe: true,
+  place_order: true,
   increment_stock: true,
   set_product_stock_safe: true,
   set_order_delivery_fee: true,
