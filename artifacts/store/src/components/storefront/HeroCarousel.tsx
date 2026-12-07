@@ -49,13 +49,13 @@ export default function HeroCarousel({ locale }: HeroCarouselProps) {
 
   if (banners.length === 0) {
     return (
-      <section className="relative rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-primary-foreground p-7 sm:p-10 md:p-16 text-center overflow-hidden">
-        <div className="relative z-10">
-          <h1 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 sm:mb-4">{t("HomePage.hero.title")}</h1>
-          <p className="text-base sm:text-lg md:text-xl opacity-90 mb-6 sm:mb-8">{t("HomePage.hero.subtitle")}</p>
+      <section className="relative rounded-3xl bg-gradient-to-br from-primary via-primary to-primary/60 text-primary-foreground px-6 py-12 sm:p-16 md:p-24 text-center overflow-hidden shadow-lg">
+        <div className="hero-rise relative z-10 max-w-3xl mx-auto">
+          <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold tracking-tight text-balance mb-4 sm:mb-5">{t("HomePage.hero.title")}</h1>
+          <p className="text-base sm:text-lg md:text-xl opacity-90 text-pretty mb-7 sm:mb-9">{t("HomePage.hero.subtitle")}</p>
           <Link
             href={`/${locale}/products`}
-            className="inline-block bg-white text-primary font-semibold px-7 sm:px-8 py-2.5 sm:py-3 rounded-full hover:bg-white/90 hover:-translate-y-0.5 hover:shadow-lg transition-all duration-200 text-sm sm:text-base"
+            className="inline-block bg-background text-foreground font-semibold px-8 sm:px-10 py-3 sm:py-3.5 rounded-full hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 transition-all duration-200 text-sm sm:text-base"
           >
             {t("HomePage.hero.cta")}
           </Link>

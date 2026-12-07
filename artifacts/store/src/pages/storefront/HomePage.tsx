@@ -5,7 +5,8 @@ import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
 import ProductCard from "@/components/storefront/ProductCard";
-import BouncingLoader from "@/components/ui/BouncingLoader";
+import HomeSkeleton from "@/components/storefront/HomeSkeleton";
+import Reveal from "@/components/ui/Reveal";
 import TrustBadges from "@/components/storefront/TrustBadges";
 import HeroCarousel from "@/components/storefront/HeroCarousel";
 
@@ -46,6 +47,7 @@ function ProductGrid({ title, products, locale, showSaleBadge }: {
   title: string; products: any[]; locale: string; showSaleBadge?: boolean;
 }) {
   return (
+    <Reveal>
     <section>
       <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{title}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
@@ -72,6 +74,7 @@ function ProductGrid({ title, products, locale, showSaleBadge }: {
         })}
       </div>
     </section>
+    </Reveal>
   );
 }
 
@@ -191,11 +194,7 @@ export default function HomePage({ locale }: { locale: string }) {
     load();
   }, [configured]);
 
-  if (loading) return (
-    <div className="container mx-auto px-4">
-      <BouncingLoader className="min-h-[60vh]" />
-    </div>
-  );
+  if (loading) return <HomeSkeleton />;
 
   return (
     <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8 space-y-8 sm:space-y-12">
@@ -204,7 +203,7 @@ export default function HomePage({ locale }: { locale: string }) {
       <HeroCarousel locale={locale} />
 
       {/* Trust badges */}
-      <TrustBadges />
+      <Reveal><TrustBadges /></Reveal>
 
       {!configured && <SetupBanner />}
 
@@ -238,6 +237,7 @@ export default function HomePage({ locale }: { locale: string }) {
 
       {/* Categories */}
       {categories.length > 0 && (
+        <Reveal>
         <section>
           <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6">{t("HomePage.sections.categories")}</h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 sm:gap-4">
@@ -259,6 +259,7 @@ export default function HomePage({ locale }: { locale: string }) {
             })}
           </div>
         </section>
+        </Reveal>
       )}
 
       {/* Deal of Day with countdown */}
