@@ -91,12 +91,13 @@ vi.mock("../src/lib/supabase", () => {
         createUser: async () => ({ data: null, error: null }),
         listUsers: async () => ({ data: { users: [] }, error: null }),
         updateUserById: async () => ({ data: null, error: null }),
+        generateLink: async () => ({ data: { properties: { hashed_token: "hash" } }, error: null }),
       },
     },
   };
   const anonClient = {
     auth: {
-      signInWithPassword: async () => state.signIn,
+      verifyOtp: async () => state.signIn,
     },
   };
   return {
