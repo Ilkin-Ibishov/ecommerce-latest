@@ -19,3 +19,5 @@ routes, so nested routers would break them; the singleton keeps the stack flat a
 - Not verified: `pnpm test:integration` (needs Supabase + API server; runs in CI).
 
 Tests deleted, renamed or weakened: None.
+
+Note: `products-list.ts` is ~225 lines (one list handler plus its row types and mapper); splitting it further would separate code that changes together.
