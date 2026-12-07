@@ -4,9 +4,9 @@ Status: approved by owner delegation (msg cmsg_01HMUSawSRP7rujJCMc5Q5tm5YGQnrEQf
 
 ## Change
 `routes/admin/products.ts` (710 lines) becomes a thin composer. Routes move to
-`products-upload`, `products-list`, `products-bulk`, `products-write` (create/patch/delete/duplicate),
-`products-pricing` (price/stock), plus `products-shared` (slug/SKU error mapper) and `products-router`
-(one shared `Router`). Modules register on the shared router when imported; `products.ts` fixes the order
+`products-upload`, `products-list`, `products-create`, `products-bulk`, `products-write` (patch/delete),
+`products-pricing` (price/stock), `products-duplicate` (kept last), plus `products-shared` (slug/SKU error mapper) and `products-router`
+(one shared `Router`). Modules register on the shared router when imported; `products.ts` fixes the order (api-server `admin-routes.test.ts` pins the exact order)
 (bulk before `/:id`).
 
 ## Trade-off

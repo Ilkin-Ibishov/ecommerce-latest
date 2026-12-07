@@ -3,9 +3,11 @@ import { productsRouter } from "./products-router";
 // registered before products-write (/:id routes), or `:id` shadows it.
 import "./products-upload";
 import "./products-list";
+import "./products-create";
 import "./products-bulk";
 import "./products-write";
 import "./products-pricing";
+import "./products-duplicate";
 
 export { mapAdminProductRow, type AdminProductListItem } from "./products-list";
 
