@@ -69,6 +69,36 @@ export function applyColors(colors: ColorPalette): void {
   }
 }
 
+// ─── Derived "on-surface" tokens ─────────────────────────────────────────────
+
+const LIGHT_ON = { fg: "210 40% 97%", muted: "215 20% 75%", border: "217 20% 30%", chip: "217 20% 24%" };
+const DARK_ON = { fg: DEFAULT_TEXT_COLOR, muted: "215 16% 38%", border: "214 32% 82%", chip: "214 32% 90%" };
+
+/** Picks light or dark content for a surface by whichever contrasts more. */
+export function pickOnColors(surface: string): typeof LIGHT_ON {
+  const light = hslContrastRatio(LIGHT_ON.fg, surface) ?? 0;
+  const dark = hslContrastRatio(DARK_ON.fg, surface) ?? 0;
+  return light > dark ? LIGHT_ON : DARK_ON;
+}
+
+/**
+ * Derives readable foreground tokens for the store's secondary and primary
+ * surfaces, so any palette a seller picks stays legible (header, footer, buttons).
+ */
+export function applyOnSurfaceColors(colors: ColorPalette): void {
+  const root = document.documentElement;
+  if (isValidHsl(colors.secondary)) {
+    const on = pickOnColors(colors.secondary);
+    root.style.setProperty("--secondary-foreground", on.fg);
+    root.style.setProperty("--on-secondary-muted", on.muted);
+    root.style.setProperty("--on-secondary-border", on.border);
+    root.style.setProperty("--on-secondary-chip", on.chip);
+  }
+  if (isValidHsl(colors.primary)) {
+    root.style.setProperty("--primary-foreground", pickOnColors(colors.primary).fg);
+  }
+}
+
 // ─── Apply Theme Fonts ───────────────────────────────────────────────────────
 
 /**
@@ -99,5 +129,6 @@ export function applyFonts(fonts: FontConfig): void {
  */
 export function applyTheme(colors: ColorPalette, fonts: FontConfig): void {
   applyColors(colors);
+  applyOnSurfaceColors(colors);
   applyFonts(fonts);
 }

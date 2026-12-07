@@ -227,3 +227,14 @@ describe("applyTheme", () => {
     expect(styleProps.has("--app-font-serif")).toBe(false);
   });
 });
+
+describe("pickOnColors", () => {
+  it("uses light content on a dark surface", async () => {
+    const { pickOnColors } = await import("./theme-engine");
+    expect(pickOnColors("217 33% 17%").fg).toBe("210 40% 97%");
+  });
+  it("uses dark content on a light surface", async () => {
+    const { pickOnColors } = await import("./theme-engine");
+    expect(pickOnColors("210 40% 96%").fg).toBe("220 20% 10%");
+  });
+});
