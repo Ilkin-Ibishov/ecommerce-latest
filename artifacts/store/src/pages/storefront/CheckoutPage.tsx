@@ -196,8 +196,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
         },
+        auth: "user",
         body: JSON.stringify({
           items: items.map((i) => ({ product_id: i.product_id, quantity: i.quantity })),
           ...form,

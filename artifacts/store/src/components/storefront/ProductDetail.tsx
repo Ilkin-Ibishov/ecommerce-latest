@@ -115,13 +115,12 @@ export default function ProductDetail({ product, images, translation, comments: 
     setCommentLoading(true);
     setCommentStatus("idle");
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       const res = await apiFetch(`/products/${product.id}/comments`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session?.access_token}`,
         },
+        auth: "user",
         body: JSON.stringify({ content: commentText.trim(), rating: commentRating || undefined }),
       });
       if (res.ok) {

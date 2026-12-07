@@ -25,7 +25,7 @@ export function WishlistButton({ productId, productName, onAuthRequired, classNa
       if (!session || cancelled) { setChecked(true); return; }
       try {
         const res = await apiFetch("/wishlist", {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+          auth: "user",
         });
         if (res.ok) {
           const items = await res.json();
@@ -47,13 +47,14 @@ export function WishlistButton({ productId, productName, onAuthRequired, classNa
       if (wishlisted) {
         await apiFetch(`/wishlist/${productId}`, {
           method: "DELETE",
-          headers: { Authorization: `Bearer ${session.access_token}` },
+          auth: "user",
         });
         setWishlisted(false);
       } else {
         await apiFetch("/wishlist", {
           method: "POST",
-          headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+          auth: "user",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ product_id: productId }),
         });
         setWishlisted(true);

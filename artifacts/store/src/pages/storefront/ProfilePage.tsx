@@ -37,9 +37,8 @@ export default function ProfilePage({ locale }: { locale: string }) {
   const loadOrders = async () => {
     setOrdersLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       const res = await apiFetch("/profile/orders", {
-        headers: { Authorization: `Bearer ${session?.access_token}` },
+        auth: "user",
       });
       if (res.ok) setOrders(await res.json());
     } catch {}
