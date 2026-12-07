@@ -71,7 +71,7 @@ describe("Feature: admin-panel-i18n, Property 1: Invalid locale fallback", () =>
     );
   });
 
-  it("returns 'en' when localStorage has no admin-locale key", () => {
+  it("returns the default locale (az) when localStorage has no admin-locale key", () => {
     // localStorage is empty — no key set
     const result = getStoredLocale();
     expect(result).toBe(DEFAULT_LOCALE);

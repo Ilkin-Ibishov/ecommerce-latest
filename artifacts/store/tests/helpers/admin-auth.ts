@@ -9,11 +9,22 @@ import path from "node:path";
 export const ADMIN_STATE = path.join(import.meta.dirname, "..", "e2e", ".auth", "admin.json");
 
 /**
+ * The admin defaults to Azerbaijani, but the E2E specs assert English labels. Pin the stored
+ * admin locale to "en" before the first page load so it lands in the saved storage state too.
+ */
+async function pinEnglishAdmin(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    try { localStorage.setItem("admin-locale", "en"); } catch { /* storage unavailable */ }
+  });
+}
+
+/**
  * Open /admin and sign in with the test admin phone if the auth gate shows. With a saved
  * session the gate never shows and this only waits for the dashboard, so it stays a safe
  * fallback if the session has expired.
  */
 export async function loginAsAdmin(page: Page): Promise<void> {
+  await pinEnglishAdmin(page);
   await page.goto("/admin");
 
   // Wait for EITHER the auth gate or the dashboard, rather than networkidle (the admin SPA
@@ -26,8 +37,8 @@ export async function loginAsAdmin(page: Page): Promise<void> {
 
   await page.getByRole("button", { name: "Sign In with Phone" }).click();
 
-  // Locale-agnostic selectors: the admin panel renders in its stored locale (defaults to "en"
-  // in a fresh browser, e.g. CI), so the LoginModal labels are not Azerbaijani. The phone/OTP
+  // Locale-agnostic selectors: the admin panel renders in its stored locale (pinned to "en"
+  // by pinEnglishAdmin above), so the LoginModal labels are not Azerbaijani. The phone/OTP
   // inputs use fixed placeholders and each modal step has exactly one submit button.
   const phoneInput = page.getByPlaceholder("+994 XX XXX XX XX");
   await expect(phoneInput).toBeVisible({ timeout: 15000 });
@@ -47,6 +58,7 @@ export const STAFF_STATE = path.join(import.meta.dirname, "..", "e2e", ".auth", 
 
 /** Sign in as the test staff member; a staff user opening /admin lands on the counter. */
 export async function loginAsStaff(page: Page): Promise<void> {
+  await pinEnglishAdmin(page);
   await page.goto("/admin");
   await page.getByRole("button", { name: "Sign In with Phone" }).click();
   const phoneInput = page.getByPlaceholder("+994 XX XXX XX XX");
