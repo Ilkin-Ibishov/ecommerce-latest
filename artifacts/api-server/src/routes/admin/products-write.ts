@@ -1,0 +1,76 @@
+import { productsRouter as router } from "./products-router";
+import { z } from "zod";
+import { requireAdmin } from "../../middlewares/requireAdmin";
+import { validate } from "../../middlewares/validate";
+import { UpdateProductSchema } from "./schemas";
+import { writeAudit } from "../../lib/audit";
+import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
+import { sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
+
+router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema), async (req, res): Promise<void> => {
+  const ctx = { admin: req.admin!, user: req.user! };
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const body = req.validatedBody as z.infer<typeof UpdateProductSchema>;
+  const { sku, slug, price, is_featured, is_on_sale, is_deal_of_day, sort_order,
+    brand, original_price, translations, images, category_ids, specs, cost_price } = body;
+  const admin = ctx.admin;
+
+  if (images !== undefined) {
+    const imgValidationErr = validateDuplicateImageUrls(images);
+    if (imgValidationErr) {
+      res.status(400).json({ error: imgValidationErr });
+      return;
+    }
+  }
+
+  // CAT-007: Pre-validate category_ids BEFORE mutating or deleting any rows
+  const catValidationErr = await validateCategoryIds(admin, category_ids);
+  if (catValidationErr) {
+    res.status(400).json({ error: catValidationErr });
+    return;
+  }
+
+  const { error: updateErr } = await callAdminRpc(admin, "admin_save_product", {
+    p_product_id: rawId,
+    p_actor_id: ctx.user.id,
+    p_payload: body,
+  });
+
+  if (updateErr) {
+    if (isStErrorCode(updateErr, "ST016")) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
+    sendProductDbError(req, res, updateErr);
+    return;
+  }
+
+  writeAudit({ admin, req, actorId: ctx.user.id, action: "update_product", entityType: "product", entityId: rawId, details: body });
+  res.json({ success: true });
+});
+
+router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<void> => {
+  const ctx = { admin: req.admin!, user: req.user! };
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const { data, error } = await ctx.admin
+    .from("products")
+    .delete()
+    .eq("id", rawId)
+    .select("id");
+
+  if (error) {
+    sendDbError(req, res, error, {
+      fkMessage: "Cannot delete product because it has stock or sales history",
+    });
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+
+  writeAudit({ admin: ctx.admin, req, actorId: ctx.user.id, action: "delete_product", entityType: "product", entityId: rawId, details: {} });
+  res.json({ success: true });
+});
+

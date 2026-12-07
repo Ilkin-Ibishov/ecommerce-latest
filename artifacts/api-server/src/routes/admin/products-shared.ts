@@ -1,0 +1,64 @@
+import { z } from "zod";
+import type { Request, Response } from "express";
+import { mapDbError, sendDbError } from "../../lib/db-error";
+
+export function sendProductDbError(req: Request, res: Response, err: unknown): void {
+  if (err && typeof err === "object") {
+    const rec = err as { code?: unknown; message?: unknown; details?: unknown };
+    const code = typeof rec.code === "string" ? rec.code : "";
+    const msg = `${typeof rec.message === "string" ? rec.message : ""} ${typeof rec.details === "string" ? rec.details : ""}`;
+    if (code === "23505") {
+      if (/products_store_slug_key|products_slug_key|\(store_id,\s*slug\)|\(slug\)/i.test(msg)) {
+        res.status(409).json({ error: "This slug is already in use.", code: "products_slug_key" });
+        return;
+      }
+      if (/products_store_sku_key|product_variants_store_sku_key|products_sku_key|product_variants_sku_key|\(store_id,\s*sku\)|\(sku\)/i.test(msg)) {
+        res.status(409).json({ error: "This SKU is already in use.", code: "products_sku_key" });
+        return;
+      }
+    }
+  }
+  sendDbError(req, res, err);
+}
+
+const uuidSchema = z.string().uuid();
+
+export async function validateCategoryIds(
+  admin: NonNullable<Express.Request["admin"]>,
+  categoryIds: unknown,
+): Promise<string | null> {
+  if (!Array.isArray(categoryIds) || categoryIds.length === 0) return null;
+  const uniqueIds: string[] = [];
+  for (const raw of categoryIds) {
+    if (typeof raw !== "string" || !uuidSchema.safeParse(raw).success) {
+      return `Invalid category_id: ${String(raw)}`;
+    }
+    if (!uniqueIds.includes(raw)) uniqueIds.push(raw);
+  }
+  const { data: existing, error } = await admin
+    .from("categories")
+    .select("id")
+    .in("id", uniqueIds);
+  if (error) return mapDbError(error).body.error;
+  const found = new Set((existing ?? []).map((c) => c.id));
+  const missing = uniqueIds.filter((id) => !found.has(id));
+  if (missing.length > 0) {
+    return `Unknown category_id(s): ${missing.join(", ")}`;
+  }
+  return null;
+}
+
+export function validateDuplicateImageUrls(images: unknown): string | null {
+  if (!Array.isArray(images) || images.length === 0) return null;
+  const seen = new Set<string>();
+  for (const img of images) {
+    if (typeof img !== "object" || img === null || !("url" in img) || typeof img.url !== "string") {
+      return "Invalid image entry";
+    }
+    if (seen.has(img.url)) {
+      return `Duplicate image URL: ${img.url}`;
+    }
+    seen.add(img.url);
+  }
+  return null;
+}
