@@ -8,7 +8,8 @@ import { getStoreId } from "@/lib/store-context";
  *  - "none":  public endpoint, no token.
  *  - "user":  the signed-in shopper's token (as the old `userFetch`: a missing token sends `Bearer undefined`).
  *  - "admin": the staff session token, never `Bearer undefined`; a 401 signs the session out.
- * A `path` starting with "/" goes through `apiUrl()`. Anything else is used as given.
+ * `apiFetch`/`apiJson` take an API path ("/orders") and add the API base. `apiRequest`/`apiRequestJson`
+ * take a URL that is already complete (the wrappers `adminFetch` and `userFetch` use these).
  */
 export type ApiAuth = "none" | "user" | "admin";
 export type ApiInit = RequestInit & { auth?: ApiAuth };
@@ -49,7 +50,7 @@ function handleUnauthorizedSession(): void {
     });
 }
 
-export async function apiFetch(input: RequestInfo | URL, init: ApiInit = {}): Promise<Response> {
+export async function apiRequest(input: RequestInfo | URL, init: ApiInit = {}): Promise<Response> {
   const { auth = "none", ...rest } = init;
   const headers = new Headers(rest.headers);
   headers.set("x-store-id", getStoreId());
@@ -70,15 +71,24 @@ export async function apiFetch(input: RequestInfo | URL, init: ApiInit = {}): Pr
     headers.set("Content-Type", "application/json");
   }
 
-  const url = typeof input === "string" && input.startsWith("/") ? apiUrl(input) : input;
-  const res = await fetch(url, { ...rest, headers });
+  const res = await fetch(input, { ...rest, headers });
   if (res.status === 401 && auth === "admin") handleUnauthorizedSession();
   return res;
 }
 
-/** Parses the JSON body; throws {@link ApiError} for non-2xx or an unreadable body. */
-export async function apiJson<T = unknown>(input: RequestInfo | URL, init?: ApiInit): Promise<T> {
-  const res = await apiFetch(input, init);
+/** `apiRequest` for an API path such as "/orders". */
+export function apiFetch(path: string, init: ApiInit = {}): Promise<Response> {
+  return apiRequest(apiUrl(path), init);
+}
+
+/** `apiFetch` that parses the JSON body; throws {@link ApiError} for non-2xx or an unreadable body. */
+export function apiJson<T = unknown>(path: string, init?: ApiInit): Promise<T> {
+  return apiRequestJson<T>(apiUrl(path), init);
+}
+
+/** Like {@link apiJson} for a complete URL. */
+export async function apiRequestJson<T = unknown>(input: RequestInfo | URL, init?: ApiInit): Promise<T> {
+  const res = await apiRequest(input, init);
   if (res.status === 204) return undefined as T;
 
   const rawText = await res.text();

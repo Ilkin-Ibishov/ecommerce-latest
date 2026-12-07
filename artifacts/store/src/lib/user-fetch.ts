@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api-client";
+import { apiRequest } from "@/lib/api-client";
 import { createClient } from "@/lib/supabase/client";
 
 /** `Authorization` header from the current Supabase session (an absent token yields `Bearer undefined`). */
@@ -11,5 +11,5 @@ export async function getAuthHeader(): Promise<{ Authorization: string }> {
 
 /** Shopper-session wrapper over `lib/api-client.ts`. */
 export function userFetch(url: string, options: RequestInit = {}): Promise<Response> {
-  return apiFetch(url, { ...options, auth: "user" });
+  return apiRequest(url, { ...options, auth: "user" });
 }
