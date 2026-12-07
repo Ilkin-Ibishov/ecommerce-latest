@@ -1,0 +1,37 @@
+// Helpers shared by the invariant rules (one file per rule in ./rules) and the runner.
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+// --root <dir> scans another tree (used by the fixture test); the baseline stays this repo's.
+const rootArg = process.argv.indexOf('--root');
+export const ROOT = rootArg > -1 ? path.resolve(process.argv[rootArg + 1]) : SCRIPT_ROOT;
+
+
+// The SQL archived when the schema was squashed keeps its original path here, so every check still
+// reads it, in the same order, and baseline.json entries still match.
+export const rel = (f) => path.relative(ROOT, f).split(path.sep).join('/')
+  .replace(/^supabase\/archive\/pre-baseline\/(migrations\/|schema\.sql$)/, 'supabase/$1');
+// The Supabase CLI writes "public"."name" and "anon", which the checks' patterns do not match, so
+// generated SQL would pass unread. Unquote schema-qualified names and roles. Policy names keep their
+// quotes, and no line moves.
+// Replace each block comment with one space when it is on one line and contains no quote (' or ")
+// and no semicolon (;). This limit keeps a string such as 'image/*' from hiding code after it.
+export const readableSql = (text) => text
+  .replace(/\/\*[^\r\n'";]*?\*\//g, ' ')
+  .replace(/"(\w+)"\."(\w+)"/g, '$1.$2')
+  .replace(/"(anon|authenticated|service_role|postgres)"/g, '$1');
+export const isCode = (f) => /\.(ts|tsx|js|mjs|cjs)$/.test(f);
+export const isSql = (f) => /\.sql$/.test(f);
+// Migrations from M1 on (20261104...), whatever their exact timestamp.
+export const isPostM1Migration = (r) => (/^supabase\/migrations\/(\d{14})/.exec(r)?.[1] ?? '') >= '20261104000000';
+
+/**
+ * Files permitted to change a quantity directly. Everything else must go through them.
+ * Keep this list SHORT — it is the blast radius of the ledger invariant.
+ */
+export const LEDGER_ALLOWLIST = [
+  /^artifacts\/api-server\/src\/lib\/inventory\//,
+  /^supabase\/migrations\/\d+_.*(ledger|stock_movement)/,
+  /^scripts\/audit\//,
+];

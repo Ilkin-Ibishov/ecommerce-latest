@@ -180,9 +180,9 @@ describe("M2c V2: product_variant_availability privilege restriction", () => {
 });
 
 describe("M2c V3: Architectural Invariant no-sensitive-columns-in-exposed-views", () => {
-  it("verifies the invariant definition and sensitive column regex in check-invariants.mjs", () => {
+  it("verifies the invariant definition and sensitive column regex in its rule file", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
-    const checkerCode = fs.readFileSync(path.join(root, "scripts/audit/check-invariants.mjs"), "utf-8");
+    const checkerCode = fs.readFileSync(path.join(root, "scripts/audit/rules/no-sensitive-columns-in-exposed-views.mjs"), "utf-8");
 
     // Must define no-sensitive-columns-in-exposed-views
     expect(checkerCode).toContain("id: 'no-sensitive-columns-in-exposed-views'");

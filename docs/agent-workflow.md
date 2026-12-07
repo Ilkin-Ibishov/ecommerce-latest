@@ -25,7 +25,7 @@ The design note is written and reviewed **before** any code. The rules for each 
 note's two questions, how to brief the auditor, accepting a round against the diff — are in the
 `session-start` skill and `builder-round-accept`.
 
-`scripts/audit/check-invariants.mjs` encodes architectural invariants as checks and runs in CI.
+`scripts/audit/check-invariants.mjs` runs the invariant checks, one file each in `scripts/audit/rules/`, in CI.
 Every audit finding that can be expressed mechanically should become one.
 
 ## Sub-agent model tiering & token discipline
