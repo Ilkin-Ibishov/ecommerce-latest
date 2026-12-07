@@ -36,7 +36,6 @@ export async function requireStaffOrAdmin(req: Request, res: Response, next: Nex
   }
   req.user = { id: user.id };
   req.admin = db;
-  req.db = db;
   req.userRole = role;
   next();
 }
