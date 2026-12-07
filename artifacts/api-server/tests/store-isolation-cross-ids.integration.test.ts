@@ -1,0 +1,187 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import { loginTestUser, type AuthSession } from "./helpers/auth.js";
+import { cleanupTestUser } from "./helpers/cleanup.js";
+import { generatePhone } from "./helpers/isolation.js";
+
+/**
+ * #169 adversarial matrix, part 2: an admin of store A holds the ids of store B's rows and tries to
+ * read, change and delete them on every admin route. Every attempt must fail AND leave the row as it was
+ * (checked in the database with the service role). Matrix: docs/tests/store-isolation-matrix.md.
+ */
+const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
+const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  auth: { persistSession: false },
+});
+const STORE_A = "00000000-0000-4000-8000-000000000001";
+const run = randomUUID().slice(0, 8);
+const HOST_B = `cross-b-${run}.matrix.test`;
+const storeB = randomUUID();
+const asA = { "X-Store-Host": "localhost" };
+const asB = { "X-Store-Host": HOST_B };
+let session: AuthSession;
+const ids = { coupon: "", banner: "", product: "", category: "", order: "" };
+let orderUser: AuthSession | undefined;
+
+const call = (method: string, path: string, headers: Record<string, string>, body?: unknown, token?: string) =>
+  fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      ...headers,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+const asAdminA = (method: string, path: string, body?: unknown) => call(method, path, asA, body, session.accessToken);
+
+beforeAll(async () => {
+  const s = await db.from("stores").insert({ id: storeB, slug: `cross-${run}`, status: "active" });
+  expect(s.error).toBeNull();
+  await db.from("store_domains").insert({ store_id: storeB, hostname: HOST_B, verified_at: new Date().toISOString() });
+  const c = await db.from("coupons").insert({ store_id: storeB, code: `XB${run}`, discount_type: "percentage", discount_value: 10 }).select("id").single();
+  const b = await db.from("banners").insert({ store_id: storeB, title: `banner-b-${run}` }).select("id").single();
+  const p = await db.from("products").insert({ store_id: storeB, slug: `prod-b-${run}`, price: 5 }).select("id").single();
+  const k = await db.from("categories").insert({ store_id: storeB, slug: `cat-b-${run}` }).select("id").single();
+  for (const r of [c, b, p, k]) expect(r.error).toBeNull();
+  ids.coupon = c.data!.id;
+  ids.banner = b.data!.id;
+  ids.product = p.data!.id;
+  ids.category = k.data!.id;
+
+  session = await loginTestUser(BASE.replace("/api", ""), generatePhone());
+  await db.from("users").update({ role: "admin" }).eq("id", session.userId);
+  // A customer of store B with an order of its own.
+  const phone = generatePhone();
+  orderUser = await loginTestUser(BASE.replace("/api", ""), phone);
+  await db.from("users").update({ store_id: storeB }).eq("id", orderUser.userId);
+  const o = await db
+    .from("orders")
+    .insert({
+      store_id: storeB,
+      user_id: orderUser.userId,
+      customer_name: "B Customer",
+      customer_phone: phone,
+      delivery_address: "B street",
+      subtotal_azn: 5,
+      total_azn: 5,
+    })
+    .select("id")
+    .single();
+  expect(o.error).toBeNull();
+  ids.order = o.data!.id;
+});
+
+afterAll(async () => {
+  await db.from("orders").delete().eq("id", ids.order);
+  await db.from("coupons").delete().eq("id", ids.coupon);
+  await db.from("banners").delete().eq("id", ids.banner);
+  await db.from("products").delete().eq("id", ids.product);
+  await db.from("categories").delete().eq("id", ids.category);
+  if (orderUser) await cleanupTestUser(orderUser.userId);
+  if (session) await cleanupTestUser(session.userId);
+  await db.from("store_domains").delete().eq("store_id", storeB);
+  await db.from("stores").delete().eq("id", storeB);
+});
+
+describe("admin of A with ids of B on host A", () => {
+  it("cannot change or delete B's coupon, banner, product or category", async () => {
+    const attempts: [string, string, unknown?][] = [
+      ["PATCH", `/admin/coupons/${ids.coupon}`, { is_active: false }],
+      ["DELETE", `/admin/coupons/${ids.coupon}`],
+      ["PATCH", `/admin/banners/${ids.banner}`, { title: "hacked" }],
+      ["DELETE", `/admin/banners/${ids.banner}`],
+      ["PATCH", `/admin/products/${ids.product}/price`, { price: 1 }],
+      ["PATCH", `/admin/products/${ids.product}/stock`, { stock: 99 }],
+      ["DELETE", `/admin/products/${ids.product}`],
+      ["PATCH", `/admin/categories/${ids.category}`, { slug: `hacked-${run}` }],
+      ["DELETE", `/admin/categories/${ids.category}`],
+    ];
+    for (const [m, path, body] of attempts) {
+      const res = await asAdminA(m, path, body);
+      expect(res.status, `${m} ${path}`).toBeGreaterThanOrEqual(400);
+    }
+    const coupon = await db.from("coupons").select("is_active").eq("id", ids.coupon).single();
+    const banner = await db.from("banners").select("title").eq("id", ids.banner).single();
+    const product = await db.from("products").select("price, stock").eq("id", ids.product).single();
+    const category = await db.from("categories").select("slug").eq("id", ids.category).single();
+    expect(coupon.data?.is_active).toBe(true);
+    expect(banner.data?.title).toBe(`banner-b-${run}`);
+    expect(Number(product.data?.price)).toBe(5);
+    expect(product.data?.stock).toBe(0);
+    expect(category.data?.slug).toBe(`cat-b-${run}`);
+  });
+
+  it("cannot change B's order status or notes, and reads none of its notifications", async () => {
+    const st = await asAdminA("PATCH", `/admin/orders/${ids.order}/status`, { status: "cancelled" });
+    expect(st.status).toBeGreaterThanOrEqual(400);
+    const nt = await asAdminA("PATCH", `/admin/orders/${ids.order}/notes`, { notes: "hacked" });
+    expect(nt.status).toBeGreaterThanOrEqual(400);
+    const order = await db.from("orders").select("status").eq("id", ids.order).single();
+    expect(order.data?.status).not.toBe("cancelled");
+    const notes = await db.from("order_admin_notes").select("id").eq("order_id", ids.order);
+    expect(notes.data ?? []).toHaveLength(0);
+  });
+
+  it("admin lists never contain B's rows", async () => {
+    const coupons = (await (await asAdminA("GET", "/admin/coupons")).json()) as { code?: string }[] | { items?: { code: string }[] };
+    expect(JSON.stringify(coupons)).not.toContain(`XB${run}`);
+    const products = await (await asAdminA("GET", "/admin/products")).text();
+    expect(products).not.toContain(`prod-b-${run}`);
+    const banners = await (await asAdminA("GET", "/admin/banners")).text();
+    expect(banners).not.toContain(`banner-b-${run}`);
+    const orders = await (await asAdminA("GET", "/admin/orders/export")).text();
+    expect(orders).not.toContain("B Customer");
+    const users = await (await asAdminA("GET", "/admin/users")).text();
+    expect(users).not.toContain(orderUser!.phone);
+  });
+});
+
+describe("anonymous and session reuse across stores", () => {
+  it("an x-store-id header cannot select another store: host decides", async () => {
+    const res = await call("GET", "/categories", { ...asA, "x-store-id": storeB });
+    const body = await res.text();
+    expect(body).not.toContain(`cat-b-${run}`);
+    const res2 = await call("GET", "/categories", { ...asB, "x-store-id": STORE_A });
+    const body2 = await res2.text();
+    expect(body2).toContain(`cat-b-${run}`);
+  });
+
+  it("an OTP issued for store A does not log in on store B", async () => {
+    const phone = generatePhone();
+    const mock = await fetch(`${BASE}/dev/mock-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone }),
+    });
+    const { code } = (await mock.json()) as { code: string };
+    const res = await call("POST", "/auth/otp/verify", asB, { phone, code });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("an access token of store A's customer is not a session on store B", async () => {
+    const res = await call("GET", "/profile", asB, undefined, session.accessToken);
+    expect([401, 403, 404]).toContain(res.status);
+    const orders = await call("GET", "/profile/orders", asB, undefined, session.accessToken);
+    expect(orders.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it("B's customer token reads none of A's data and A's token none of B's orders", async () => {
+    for (const [host, token] of [[asA, orderUser!.accessToken], [asA, session.accessToken], [asB, session.accessToken]] as const) {
+      const list = await call("GET", "/profile/orders", host, undefined, token);
+      expect(await list.text()).not.toContain(ids.order);
+      const one = await call("GET", `/orders/${ids.order}`, host, undefined, token);
+      expect(one.status).toBeGreaterThanOrEqual(400);
+    }
+  });
+});
+
+describe("platform routes with a store token", () => {
+  it("a store admin token is refused by platform routes", async () => {
+    for (const path of ["/platform/stores", `/platform/stores/${storeB}/invoices`, "/platform/plans"]) {
+      const res = await call("GET", path, asA, undefined, session.accessToken);
+      expect([401, 403, 404], path).toContain(res.status);
+    }
+  });
+});
