@@ -54,6 +54,8 @@ function mockRoleResult(data: { role: string } | null, error: { code?: string; m
 }
 
 beforeEach(() => {
+  // These assertions use English copy; the admin default locale is Azerbaijani.
+  localStorage.setItem("admin-locale", "en");
   vi.clearAllMocks();
   mocks.authCallback = null;
   mocks.signOut.mockResolvedValue({ error: null });

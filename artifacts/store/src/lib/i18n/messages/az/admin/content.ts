@@ -71,6 +71,7 @@ export default {
     delete: "Sil",
   },
   BulkPriceModal: {
+    pricePreview: "Qiymət önizləməsi",
     title: "Toplu qiymət yeniləmə",
     description: "{count} seçilmiş məhsulun qiymətini yenilə",
     percentageDiscount: "Faiz endirimi",

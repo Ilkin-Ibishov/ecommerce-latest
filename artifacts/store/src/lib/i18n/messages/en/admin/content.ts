@@ -73,6 +73,7 @@ const part = {
     delete: "Delete",
   },
   BulkPriceModal: {
+    pricePreview: "Price preview",
     title: "Bulk Price Update",
     description: "Update price for {count} selected product(s)",
     percentageDiscount: "Percentage discount",

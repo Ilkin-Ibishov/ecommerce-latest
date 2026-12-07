@@ -73,6 +73,7 @@ const part = {
     delete: "Удалить",
   },
   BulkPriceModal: {
+    pricePreview: "Предпросмотр цен",
     title: "Массовое обновление цен",
     description: "Обновить цену для {count} выбранных товаров",
     percentageDiscount: "Процентная скидка",

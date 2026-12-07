@@ -258,7 +258,7 @@ export function BulkPriceModal({ open, onClose, selectedProducts, onComplete }: 
 
         {isPreviewReady && !processing && targetProducts.length > 0 && (
           <div data-testid="bulk-price-preview" className="rounded-lg border border-border bg-muted/30 p-2.5 text-xs space-y-1">
-            <p className="font-medium text-muted-foreground">Price preview</p>
+            <p className="font-medium text-muted-foreground">{t("Admin.BulkPriceModal.pricePreview")}</p>
             <ul className="space-y-1 max-h-28 overflow-y-auto">
               {targetProducts.map((product) => {
                 const preview = computeTargetPrice(product, mode, parsedValue);

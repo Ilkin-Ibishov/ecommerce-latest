@@ -15,7 +15,7 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
         <div className="text-2xl font-bold text-foreground font-mono">
           {summary.shrinkage_value.toFixed(2)} ₼
         </div>
-        <p className="text-[11px] text-muted-foreground">Loss valued at weighted-avg cost</p>
+        <p className="text-[11px] text-muted-foreground">{t("Admin.Stocktakes.shrinkageHint")}</p>
       </div>
 
       <div
@@ -29,8 +29,8 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
           <ShieldAlert size={16} className="text-amber-500" />
           <span>{t("Admin.Stocktakes.unvaluedShrinkage")}</span>
         </div>
-        <div className="text-2xl font-bold font-mono">{summary.unvalued_shrinkage_units} units</div>
-        <p className="text-[11px] opacity-80">Missing items with 0 ₼ cost basis</p>
+        <div className="text-2xl font-bold font-mono">{t("Admin.Stocktakes.unvaluedUnits").replace("{count}", String(summary.unvalued_shrinkage_units))}</div>
+        <p className="text-[11px] opacity-80">{t("Admin.Stocktakes.unvaluedHint")}</p>
       </div>
 
       <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
@@ -57,7 +57,7 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
         >
           {summary.unresolved_conflicts_count}
         </div>
-        <p className="text-[11px] text-muted-foreground">Duplicate scan collisions</p>
+        <p className="text-[11px] text-muted-foreground">{t("Admin.Stocktakes.conflictsHint")}</p>
       </div>
     </div>
   );
