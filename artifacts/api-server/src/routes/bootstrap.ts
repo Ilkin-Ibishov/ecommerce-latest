@@ -103,7 +103,8 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
       phoneAuthEmail(normalizedPhone, DEFAULT_STORE_ID),
     );
     if (findErr || !foundId) {
-      res.status(400).json({ error: authErr.message });
+      req.log.warn({ err: authErr }, "bootstrap: could not create auth user");
+      res.status(400).json({ error: "Could not create admin user" });
       return;
     }
     userId = foundId;

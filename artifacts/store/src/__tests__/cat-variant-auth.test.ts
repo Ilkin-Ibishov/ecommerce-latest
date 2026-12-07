@@ -104,7 +104,7 @@ describe("CAT-008 API: POST /admin/products/:id/variants role and atomicity guar
       },
     };
     const res = await invokePostVariant({ id: "prod-1" }, { sku: "FAIL-MOVE", price: 15, initial_quantity: 3 });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(500);
     expect(deletedIds).toEqual(["var-orphan"]);
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
   });

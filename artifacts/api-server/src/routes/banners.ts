@@ -2,6 +2,7 @@ import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { isSafeBannerUrl } from "./admin/banners";
+import { sendDbError } from "../lib/db-error";
 
 const router = Router();
 
@@ -27,7 +28,7 @@ router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
     .select("id, title, subtitle, image_url, cta_text, cta_url, sort_order")
     .eq("active", true)
     .order("sort_order");
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return sendDbError(req, res, error);
   const rows = (data ?? []).map((b) => ({
     ...b,
     cta_url: formatStorefrontCtaUrl(b.cta_url),

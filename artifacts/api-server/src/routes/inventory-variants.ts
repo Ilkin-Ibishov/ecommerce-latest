@@ -3,6 +3,7 @@ import { writeAudit } from "../lib/audit";
 import { parsePaginationQuery } from "../lib/pagination";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
+import { sendDbError } from "../lib/db-error";
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
 router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Request, res: Response) => {
@@ -33,7 +34,7 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
     .order("id", { ascending: false })
     .range(offset, offset + limit - 1);
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return sendDbError(req, res, error);
 
   const isStaff = userRole === "staff";
   const sanitized = (movements ?? []).map((m: any) => {
@@ -75,7 +76,7 @@ router.get("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Requ
     .eq("product_id", productId)
     .order("sort_order", { ascending: true });
 
-  if (error) return res.status(500).json({ error: error.message });
+  if (error) return sendDbError(req, res, error);
 
   const mapped = (variants ?? []).map((v: any) => {
     const primary = (v.variant_barcodes ?? []).find((b: any) => b.is_primary) ?? v.variant_barcodes?.[0];
@@ -135,8 +136,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     .single();
 
   if (error || !variant) {
-    const status = error?.code === "23505" || error?.code === "23503" ? 409 : 400;
-    res.status(status).json({ error: error?.message ?? "Failed to create variant" });
+    sendDbError(req, res, error);
     return;
   }
 
@@ -156,8 +156,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     });
     if (bcErr) {
       await cleanupVariant();
-      const status = bcErr.code === "23505" ? 409 : 400;
-      res.status(status).json({ error: bcErr.message });
+      sendDbError(req, res, bcErr);
       return;
     }
   }
@@ -169,7 +168,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     );
     if (optErr) {
       await cleanupVariant();
-      res.status(400).json({ error: optErr.message });
+      sendDbError(req, res, optErr);
       return;
     }
   }
@@ -181,7 +180,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
   });
   if (costErr) {
     await cleanupVariant();
-    res.status(500).json({ error: costErr.message });
+    sendDbError(req, res, costErr);
     return;
   }
 
@@ -197,7 +196,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     });
     if (moveErr) {
       await cleanupVariant();
-      res.status(400).json({ error: moveErr.message });
+      sendDbError(req, res, moveErr);
       return;
     }
   }

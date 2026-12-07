@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { sendDbError } from "../lib/db-error";
 
 // ─── 4. Stock Adjustment via Movement Ledger ──────────────────
 router.post("/admin/stock/adjust", requireStaffOrAdmin, async (req: Request, res: Response) => {
@@ -89,7 +90,7 @@ router.post("/admin/stock/adjust", requireStaffOrAdmin, async (req: Request, res
     if ((error as any).code === "ST001") {
       return res.status(409).json({ error: "Insufficient stock" });
     }
-    return res.status(400).json({ error: error.message });
+    return sendDbError(req, res, error);
   }
 
   const { data: updatedVariant } = await (admin as any)
