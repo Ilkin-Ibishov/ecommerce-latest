@@ -22,7 +22,10 @@ export interface LandingCopy {
   perMonth: string;
   trial: (days: number) => string;
   planNames: Record<string, string>;
+  /** products 0 means unlimited. */
   limits: (p: { points: number; products: number; staff: number }) => string[];
+  yearly: (amount: number, currency: string) => string;
+  noCommission: string;
   faqTitle: string;
   faq: ReadonlyArray<{ q: string; a: string }>;
   startTitle: string;
@@ -68,7 +71,9 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     perMonth: "ay",
     trial: (d) => `${d} gün pulsuz sınaq`,
     planNames: { start: "Start", business: "Biznes", pro: "Pro" },
-    limits: (p) => [`${p.points} satış nöqtəsi`, `${p.products} məhsula qədər`, `${p.staff} işçi hesabı`],
+    limits: (p) => [`${p.points} satış nöqtəsi`, p.products ? `${p.products} məhsula qədər` : "Limitsiz məhsul", `${p.staff} işçi hesabı`],
+    yearly: (a, cur) => `İllik ödənişdə ${a} ${cur} (2 ay pulsuz)`,
+    noCommission: "Satışlardan komissiya tutulmur",
     faqTitle: "Tez-tez verilən suallar",
     faq: [
       { q: "Mağaza nə qədər tez açılır?", a: "Qeydiyyatdan dərhal sonra saytınızın adı sizin üçün ayrılır." },
@@ -83,6 +88,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       name: "Mağaza adı", slug: "Sayt linki", phone: "WhatsApp nömrəsi", code: "Təsdiq kodu",
       sendCode: "Kodu göndər", create: "Mağazanı yarat", codeSent: "Kod WhatsApp-a göndərildi.",
       ok: "Hazırdır! Mağaza ünvanınız rezerv olundu:", okNote: "İdarəetmə paneli tezliklə açılacaq, sizinlə əlaqə saxlayacağıq.",
+      okActive: "Mağazanız hazırdır!", okActiveNote: "Panelə WhatsApp-a gələn kodla daxil olun:",
       invalid: "Ad və ya link düzgün deyil (3-30 simvol: a-z, 0-9, tire).", reserved: "Bu link ayrılıb, başqasını seçin.",
       taken: "Bu link artıq tutulub.", phone_used: "Bu nömrə ilə artıq qeydiyyat var.", badPhone: "Nömrə +994XXXXXXXXX formatında olmalıdır.",
       badCode: "Kod səhvdir və ya vaxtı bitib.", wait: "Çox tez-tez cəhd edilib, bir az gözləyin.", error: "Xəta oldu, bir az sonra yenidən cəhd edin.",
@@ -124,7 +130,9 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
     perMonth: "мес",
     trial: (d) => `${d} дней бесплатно`,
     planNames: { start: "Старт", business: "Бизнес", pro: "Про" },
-    limits: (p) => [`${p.points} точек продаж`, `до ${p.products} товаров`, `${p.staff} аккаунтов сотрудников`],
+    limits: (p) => [`${p.points} точек продаж`, p.products ? `до ${p.products} товаров` : "Без лимита товаров", `${p.staff} аккаунтов сотрудников`],
+    yearly: (a, cur) => `При оплате за год ${a} ${cur} (2 месяца бесплатно)`,
+    noCommission: "Без комиссии с продаж",
     faqTitle: "Частые вопросы",
     faq: [
       { q: "Как быстро откроется магазин?", a: "Сразу после регистрации название сайта закрепляется за вами." },
@@ -139,6 +147,7 @@ export const COPY: Record<LandingLocale, LandingCopy> = {
       name: "Название магазина", slug: "Адрес сайта", phone: "Номер WhatsApp", code: "Код подтверждения",
       sendCode: "Отправить код", create: "Создать магазин", codeSent: "Код отправлен в WhatsApp.",
       ok: "Готово! Адрес вашего магазина зарезервирован:", okNote: "Панель управления скоро откроется, мы свяжемся с вами.",
+      okActive: "Ваш магазин готов!", okActiveNote: "Войдите в панель по коду из WhatsApp:",
       invalid: "Название или адрес неверны (3-30 символов: a-z, 0-9, дефис).", reserved: "Этот адрес занят системой, выберите другой.",
       taken: "Этот адрес уже занят.", phone_used: "С этим номером уже есть регистрация.", badPhone: "Номер в формате +994XXXXXXXXX.",
       badCode: "Код неверен или истёк.", wait: "Слишком много попыток, подождите немного.", error: "Ошибка, попробуйте позже.",

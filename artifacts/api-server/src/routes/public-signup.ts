@@ -4,6 +4,8 @@ import { validateAzPhone, checkRateLimit, createOTP, verifyOTP } from "../lib/ot
 import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
 import { authRateLimit } from "../middlewares/rateLimits";
+import { runProvisioning } from "../lib/platform/provision";
+import { buildSteps } from "../lib/platform/provision-steps";
 import { cleanOwnerName, normalizeSlug, slugProblem } from "../lib/signup-rules";
 
 const router: IRouter = Router();
@@ -112,7 +114,20 @@ router.post("/public/signup", authRateLimit, async (req, res): Promise<void> => 
     return;
   }
 
-  res.status(201).json({ slug, hostname, status: "provisioning" });
+  // Self-serve activation (design note self-serve-signup-pricing §2). Off unless MULTI_TENANT_ACTIVATION=1.
+  // A failed step leaves the reservation intact and rerunnable, so the owner still gets a 201.
+  let status: "active" | "provisioning" = "provisioning";
+  if (process.env.MULTI_TENANT_ACTIVATION === "1") {
+    try {
+      const result = await runProvisioning(buildSteps(store.id), { activationEnabled: true });
+      if (result.failed) req.log.error({ storeId: store.id, failed: result.failed }, "signup: activation failed");
+      else status = "active";
+    } catch (e) {
+      req.log.error({ storeId: store.id, error: e }, "signup: activation threw");
+    }
+  }
+
+  res.status(201).json({ slug, hostname, status });
 });
 
 export default router;

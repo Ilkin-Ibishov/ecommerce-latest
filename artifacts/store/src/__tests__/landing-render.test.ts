@@ -13,6 +13,13 @@ describe("landing render", () => {
       expect(html).toContain('hreflang="x-default"');
     }
   });
+  it("shows the yearly price (2 months free), unlimited products and no commission", () => {
+    expect(config.plans.map((p) => p.price)).toEqual([19, 49, 99]);
+    const az = renderLanding("az", config);
+    for (const p of config.plans) expect(az).toContain(`${p.price * 10} ${config.currency}`);
+    expect(az).toContain("Limitsiz məhsul");
+    expect(renderLanding("ru", config)).toContain("Без комиссии");
+  });
   it("escapes the brand", () => {
     const html = renderLanding("az", { ...config, brand: '<b>"x"</b>' });
     expect(html).not.toContain("<b>");
