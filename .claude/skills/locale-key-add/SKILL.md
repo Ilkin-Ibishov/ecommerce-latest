@@ -12,9 +12,9 @@ Three dictionaries, one schema, and one trap about which locale a test actually 
 
 ## The keys
 
-`artifacts/store/src/lib/i18n/messages/` holds `az.ts`, `en.ts` and `ru.ts`.
+`artifacts/store/src/lib/i18n/messages/` holds folders `az/`, `en/` and `ru/`. Each has an `index.ts` plus group files (`core`, `catalog`, `account`, `platform`, and `admin/*` for the `Admin` namespace); add a key to the group file that owns its namespace.
 
-- **`az.ts` is the schema.** `schema.ts` derives `MessageSchema` from it, so a key that is not in
+- **`az/` is the schema.** `schema.ts` derives `MessageSchema` from it, so a key that is not in
   az does not exist as far as types are concerned.
 - `en.ts` and `ru.ts` are declared `const x: MessageSchema`, so a key present in az and missing
   from either is a **typecheck error**. Add to all three in the same commit.
