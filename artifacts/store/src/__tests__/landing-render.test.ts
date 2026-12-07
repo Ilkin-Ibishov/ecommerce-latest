@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import cfg from "../../landing/platform-config.json";
-import { renderLanding, renderSitemap, type PlatformConfig } from "@/lib/landing/render-landing";
+import { renderLanding, renderSitemap, legalPath, type PlatformConfig } from "@/lib/landing/render-landing";
+import { renderLegal } from "@/lib/landing/render-legal";
+import { LEGAL } from "@/lib/landing/legal-copy";
+import { COPY } from "@/lib/landing/copy";
 
 const config = cfg as unknown as PlatformConfig;
 
@@ -44,5 +47,36 @@ describe("landing mockups follow the page language", () => {
       expect(html).toContain(`/landing/img/${name}-${l}.jpg`);
       expect(existsSync(new URL(`../../landing/img/${name}-${l}.jpg`, import.meta.url))).toBe(true);
     }
+  });
+});
+
+describe("landing legal pages and sign-up consent", () => {
+  it("links Terms and Privacy from the footer and the sign-up form, with a required checkbox", () => {
+    for (const l of ["az", "ru"] as const) {
+      const html = renderLanding(l, { ...config, signupOpen: true, signupPath: "/signup" });
+      expect(html).toContain(`href="${legalPath(l, "terms")}"`);
+      expect(html).toContain(`href="${legalPath(l, "privacy")}"`);
+      expect(html).toMatch(/<input name="terms" type="checkbox" required>/);
+      expect(html).toContain("accepted_terms:true");
+    }
+  });
+  it("renders all four legal pages with a draft notice and no unfilled markup", () => {
+    for (const l of ["az", "ru"] as const) {
+      for (const k of ["terms", "privacy"] as const) {
+        const html = renderLegal(l, k, config);
+        expect(html).toContain(`<html lang="${l}">`);
+        expect(html).toContain('role="note"');
+        expect(html).toContain(LEGAL[l].docs[k].title);
+        expect(html).not.toContain("undefined");
+      }
+    }
+  });
+  it("lists the legal pages in the sitemap", () => {
+    const xml = renderSitemap(config);
+    for (const l of ["az", "ru"] as const) for (const k of ["terms", "privacy"] as const) expect(xml).toContain(legalPath(l, k));
+  });
+  it("shows a consent message in both locales", () => {
+    expect(COPY.az.form.terms_required).toBeTruthy();
+    expect(COPY.ru.form.terms_required).toBeTruthy();
   });
 });
