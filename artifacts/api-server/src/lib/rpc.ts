@@ -19,14 +19,6 @@ import type { Database } from "@workspace/supabase-types";
  *   - searchProducts     → `search_products`      { query_text, lang_code }
  *       (matches storefront SearchPage.tsx)
  *
- * NOTE on the localized `as any` casts: `decrement_stock_safe` and
- * `increment_stock` are NOT present in the generated
- * `Database["public"]["Functions"]` type (only `search_products`, `show_limit`,
- * and `show_trgm` were generated). To keep call sites fully typed and free of
- * casts, the cast is localized to this single file — the wrappers expose typed
- * public signatures while internally casting the client to reach the untyped
- * RPC. `search_products` IS in the generated type, so it needs no cast.
- *
  * This module only defines the wrappers; call-site migration is task 17.5.
  */
 
@@ -39,9 +31,7 @@ export async function decrementStockSafe(
   productId: string,
   qty: number,
 ): Promise<{ error: unknown }> {
-  // decrement_stock_safe is absent from the generated Functions type; cast
-  // localized here so call sites remain typed (see module note).
-  const { error } = await (c as any).rpc("decrement_stock_safe", {
+  const { error } = await c.rpc("decrement_stock_safe", {
     p_product_id: productId,
     p_qty: qty,
   });
@@ -58,10 +48,10 @@ export async function decrementOrderStock(
   lines: { variant_id: string; quantity: number }[],
   actorId?: string,
 ): Promise<{ error: unknown }> {
-  const { error } = await (c as any).rpc("decrement_order_stock", {
+  const { error } = await c.rpc("decrement_order_stock", {
     p_order_id: orderId,
     p_lines: lines,
-    p_actor_id: actorId ?? null,
+    p_actor_id: actorId,
   });
   return { error };
 }
@@ -76,9 +66,7 @@ export async function incrementStock(
   qty: number,
   referenceId?: string,
 ): Promise<{ error: unknown }> {
-  // increment_stock is absent from the generated Functions type; cast
-  // localized here so call sites remain typed (see module note).
-  const { error } = await (c as any).rpc("increment_stock", {
+  const { error } = await c.rpc("increment_stock", {
     p_product_id: productId,
     p_qty: qty,
     ...(referenceId !== undefined ? { p_reference_id: referenceId } : {}),
@@ -98,7 +86,7 @@ export async function setProductStockSafe(
   reason?: string,
   note?: string,
 ): Promise<{ data: number | null; error: unknown }> {
-  const { data, error } = await (c as any).rpc("set_product_stock_safe", {
+  const { data, error } = await c.rpc("set_product_stock_safe", {
     p_product_id: productId,
     p_target_stock: targetStock,
     p_actor_id: actorId,
@@ -144,7 +132,7 @@ export async function fulfilReservation(
   actorId: string,
   finalPayment: number = 0,
 ): Promise<{ data: unknown; error: unknown }> {
-  const { data, error } = await (c as any).rpc("fulfil_reservation", {
+  const { data, error } = await c.rpc("fulfil_reservation", {
     p_reservation_id: reservationId,
     p_actor_id: actorId,
     p_final_payment: finalPayment,

@@ -1,5 +1,11 @@
 import { createHash, randomInt } from "crypto";
+import type { Json } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
+
+/** RPC results typed as Json: narrow to an object so fields can be read safely. */
+function asJsonObject(value: Json | null | undefined): { [key: string]: Json | undefined } {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
+}
 
 const OTP_TTL_MINUTES = 10;
 const COOLDOWN_SECONDS = 60;
@@ -109,7 +115,7 @@ export async function requestOTP(
 
   const code = String(randomInt(100000, 999999));
   const admin = getAdminSupabase();
-  const { data, error } = await (admin as any).rpc("request_otp_code", {
+  const { data, error } = await admin.rpc("request_otp_code", {
     p_store_id: storeId,
     p_phone: phone,
     p_code_hash: hashCode(code),
@@ -120,10 +126,11 @@ export async function requestOTP(
   if (error) {
     throw new Error(error.message || "Failed to request OTP");
   }
-  if (!data?.allowed) {
+  const result = asJsonObject(data);
+  if (!result.allowed) {
     return {
       allowed: false,
-      reason: typeof data?.reason === "string" ? data.reason : "cooldown",
+      reason: typeof result.reason === "string" ? result.reason : "cooldown",
     };
   }
   return { allowed: true, code };
@@ -137,7 +144,7 @@ export async function checkRateLimit(storeId: string, phone: string): Promise<{ 
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const oneMinuteAgo = new Date(now.getTime() - COOLDOWN_SECONDS * 1000);
 
-  const { data: recent } = await (admin as any)
+  const { data: recent } = await admin
     .from("otp_requests")
     .select("created_at")
     .eq("store_id", storeId)
@@ -170,7 +177,7 @@ export async function createOTP(storeId: string, phone: string): Promise<string>
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
 
   const admin = getAdminSupabase();
-  await (admin as any).from("otp_requests").insert({
+  await admin.from("otp_requests").insert({
     store_id: storeId,
     phone,
     code_hash: hashCode(code),
@@ -215,7 +222,7 @@ export async function verifyOTP(storeId: string, phone: string, code: string): P
   const admin = getAdminSupabase();
   const rpcFn = (admin as unknown as { rpc?: unknown }).rpc;
   if (typeof rpcFn === "function") {
-    const { data, error } = await (admin as any).rpc("consume_otp_attempt", {
+    const { data, error } = await admin.rpc("consume_otp_attempt", {
       p_store_id: storeId,
       p_phone: phone,
       p_code_hash: hashCode(code),
@@ -223,14 +230,15 @@ export async function verifyOTP(storeId: string, phone: string, code: string): P
     if (error) {
       throw new Error(error.message || "Failed to verify OTP");
     }
+    const result = asJsonObject(data);
     return {
-      valid: Boolean(data?.valid),
-      ...(typeof data?.reason === "string" ? { reason: data.reason } : {}),
+      valid: Boolean(result.valid),
+      ...(typeof result.reason === "string" ? { reason: result.reason } : {}),
     };
   }
 
   const now = new Date().toISOString();
-  const { data: otpRows } = await (admin as any)
+  const { data: otpRows } = await admin
     .from("otp_requests")
     .select("id, code_hash, expires_at, attempts")
     .eq("store_id", storeId)
