@@ -1,0 +1,160 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { apiUrl } from "@/lib/api";
+import { adminFetch } from "@/lib/admin-fetch";
+import { useI18n } from "@/lib/i18n/context";
+import { makeApiError } from "./constants";
+
+export function useOrderDetail(id: string) {
+  const { t } = useI18n();
+  const apiError = makeApiError(t);
+  const tRef = useRef(t);
+  tRef.current = t;
+  const [order, setOrder] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [newStatus, setNewStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+
+  // Delivery fee state
+  const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
+  const [feeSaving, setFeeSaving] = useState(false);
+  const [feeSaved, setFeeSaved] = useState(false);
+
+  // Admin notes state
+  const [adminNotes, setAdminNotes] = useState("");
+  const [notesSaving, setNotesSaving] = useState(false);
+  const [notesSaved, setNotesSaved] = useState(false);
+  const loadOrder = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    const supabase = createClient();
+    try {
+      const { data, error: fetchErr } = await supabase
+        .from("orders")
+        .select("*, order_items(*, products(slug, product_translations(lang_code,title))), coupons(code), order_admin_notes(notes)")
+        .eq("id", id)
+        .single();
+
+      if (fetchErr) {
+        if (fetchErr.code === "PGRST116") {
+          setOrder(null);
+        } else {
+          setOrder(null);
+          setLoadError(fetchErr.message || tRef.current("Admin.Common.error"));
+        }
+        return;
+      }
+
+      setOrder(data);
+      setNewStatus(data?.status ?? "");
+      setDeliveryFeeInput(
+        data?.delivery_fee_azn !== null && data?.delivery_fee_azn !== undefined
+          ? String(data.delivery_fee_azn)
+          : ""
+      );
+      const rawNotes = data?.order_admin_notes;
+      const noteText = Array.isArray(rawNotes)
+        ? rawNotes[0]?.notes
+        : rawNotes && typeof rawNotes === "object" && "notes" in rawNotes
+          ? (rawNotes as { notes?: string | null }).notes
+          : null;
+      setAdminNotes(noteText ?? "");
+    } catch (err: unknown) {
+      setOrder(null);
+      setLoadError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void loadOrder();
+  }, [loadOrder]);
+
+  const handleSaveStatus = async () => {
+    if (saving || newStatus === order.status) return;
+    setSaving(true); setError("");
+    try {
+      const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
+        method: "PATCH",
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(apiError(data.error, t("Admin.OrderDetail.failedToUpdate")));
+      } else {
+        setOrder((prev: any) => ({
+          ...prev,
+          status: newStatus,
+          delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : prev.delivery_fee_azn,
+          total_azn: data.total !== undefined ? data.total : prev.total_azn,
+        }));
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      }
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    }
+    setSaving(false);
+  };
+
+  const handleSaveFee = async () => {
+    if (feeSaving || deliveryFeeInput.trim() === "") return;
+    setFeeSaving(true);
+    setError("");
+    try {
+      const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
+        method: "PATCH",
+        body: JSON.stringify({ delivery_fee_azn: deliveryFeeInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(apiError(data.error, t("Admin.OrderDetail.failedToUpdate")));
+      } else {
+        setOrder((prev: any) => ({
+          ...prev,
+          delivery_fee_azn: data.delivery_fee !== undefined ? data.delivery_fee : Number(deliveryFeeInput),
+          total_azn: data.total !== undefined ? data.total : prev.total_azn,
+        }));
+        setFeeSaved(true);
+        setTimeout(() => setFeeSaved(false), 2000);
+      }
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    }
+    setFeeSaving(false);
+  };
+
+  const handleSaveNotes = async () => {
+    if (notesSaving) return;
+    setNotesSaving(true);
+    setNotesSaved(false);
+    setError("");
+    try {
+      const res = await adminFetch(apiUrl(`/admin/orders/${id}/notes`), {
+        method: "PATCH",
+        body: JSON.stringify({ notes: adminNotes }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(apiError(data.error, t("Admin.Common.error")));
+      } else {
+        setNotesSaved(true);
+        setTimeout(() => setNotesSaved(false), 2000);
+      }
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    } finally {
+      setNotesSaving(false);
+    }
+  };
+
+  return {
+    apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
+    deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
+    handleSaveStatus, handleSaveFee, handleSaveNotes,
+  };
+}
