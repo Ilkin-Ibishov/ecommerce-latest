@@ -21,12 +21,13 @@ the 30-day state machine, but they only touch control-plane records. Gaps this c
    `service_role` only. It refuses the default store, an unknown store, and any store whose `stores.status` is not
    `suspended`/`archived`. It deletes `WHERE store_id = p_store_id` from **every public table that has a `store_id` column**
    (found in `pg_attribute` at run time, so a future tenant table is covered without editing the function), except `stores` itself.
-   Ledger and draft guards and foreign keys are skipped with `session_replication_role = replica` for the transaction (same
-   technique the pgTAP tests use). Every delete has the single predicate `store_id = p_store_id`, so another store cannot be touched.
+   The function owner owns the tables, so inside one transaction it runs `ALTER TABLE ... DISABLE TRIGGER USER` on them (ledger and draft
+   guards), empties them child-first (next table = no remaining table has a foreign key to it; foreign keys stay on), then re-enables the triggers.
+   `session_replication_role` was tried first; CI showed it is refused to the function owner.
    The `stores` row stays as an `archived` tombstone so the id and slug are never reused. `store_domains` rows are deleted, which frees the hostname.
    Rejected alternative: a hard-coded table list (drifts silently, a missed table leaks data).
-3. **API step** `lib/platform/purge-store.ts`: collect the store's `users.id`, call the function, remove objects under `<store_id>/` in
-   buckets `product-images` and `site-assets` through the Storage API (never SQL), then delete those Auth users. Idempotent: a retry after
+3. **API step** `lib/platform/purge-store.ts`: call the function, remove objects under `<store_id>/` in
+   buckets `product-images` and `site-assets` through the Storage API (never SQL), then delete the store's Auth users (found by their per-store email `<digits>.<store_id>@phoneauth.internal`). Idempotent: a retry after
    a partial failure finds nothing left and finishes.
 4. **Routes.** `POST /platform/stores/:id/purge` (typed confirmation, as before) now also runs step 3 for stores linked by
    `shared_store_id` and answers 409 until retention has ended. New `POST /platform/offboarding/purge-due` (scheduler secret, like
@@ -39,5 +40,5 @@ purges one and asserts the other's rows are unchanged, plus the guard cases.
 
 ## Blocked / Assumptions / Not verified
 - Blocked: none.
-- Assumptions: `session_replication_role` is settable by the function owner on hosted Supabase (the tests rely on it locally; hosted not verified).
+- Assumptions: every public table except `stores` has a `store_id` and the foreign keys have no cycle (both checked on the schema snapshot, 49 tables).
 - Not verified: no local Postgres/Docker here, so the pgTAP test and the hand-edited snapshot are checked only by CI. Storage removal against real buckets not exercised.
