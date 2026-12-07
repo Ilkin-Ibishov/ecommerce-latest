@@ -9,6 +9,7 @@ import { sendWhatsAppTestMessage } from "../../lib/whatsapp";
 import { resolveCredentials } from "../../lib/messaging-credentials";
 import { sendDbError } from "../../lib/db-error";
 import { writeAudit } from "../../lib/audit";
+import { param } from "../../lib/param";
 
 const router = Router();
 
@@ -33,7 +34,7 @@ router.post("/admin/whatsapp/test", requireAdmin, validate(WhatsappTestSchema), 
 
 router.post("/admin/notifications/:id/retry", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const { data: notif, error: fetchErr } = await (ctx.admin as any)
     .from("notifications")
     .select("id, type, recipient, payload, status, attempts, store_id")

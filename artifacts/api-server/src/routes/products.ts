@@ -2,6 +2,7 @@ import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { sendDbError } from "../lib/db-error";
 import { platformStatus } from "../middlewares/platformStatus";
+import { param } from "../lib/param";
 
 const router = Router();
 const BRAND_SCAN_LIMIT = 1000;
@@ -91,7 +92,7 @@ router.post("/products/prices", platformStatus("storefront_read"), async (req, r
 // GET /api/products/:id/related — uses product_categories
 router.get("/products/:id/related", platformStatus("storefront_read"), async (req, res) => {
   const admin = storeDb(req);
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
 
   // Find categories for this product via product_categories
   const { data: catLinks } = await admin
@@ -156,7 +157,7 @@ router.get("/products/:id/related", platformStatus("storefront_read"), async (re
 // GET /api/products/:id/specs
 router.get("/products/:id/specs", platformStatus("storefront_read"), async (req, res): Promise<void> => {
   const admin = storeDb(req);
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   const { data, error } = await admin
     .from("product_specs")
     .select("id, spec_key, spec_value, sort_order")

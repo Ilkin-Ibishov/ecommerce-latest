@@ -4,6 +4,7 @@ import { transitionPlatformStatus, type PlatformStatus } from "../../lib/platfor
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { syncSharedStoreStatus } from "../../lib/platform/shared-status";
 import { router } from "./lifecycle-shared";
+import { param } from "../../lib/param";
 
 // ---------------------------------------------------------------------------
 // POST /platform/stores/:id/suspend — →suspended ≤5s; idempotent (R3.1, R3.8)
@@ -12,7 +13,7 @@ router.post(
   "/platform/stores/:id/suspend",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Fetch the store (R3.10 → 404 on unknown)
@@ -92,7 +93,7 @@ router.post(
   "/platform/stores/:id/reactivate",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Fetch the store (R3.10 → 404 on unknown)
@@ -172,7 +173,7 @@ router.post(
   "/platform/stores/:id/disable",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Fetch the store (R3.10 → 404 on unknown)

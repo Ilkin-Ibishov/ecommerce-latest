@@ -16,6 +16,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { applyBillingEvent, type BillingState } from "../../lib/billing/transition";
 import { runBillingCycle } from "../../lib/billing/scheduler";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { param } from "../../lib/param";
 
 const router: IRouter = Router();
 
@@ -26,7 +27,7 @@ router.get(
   "/platform/stores/:id/invoices",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Verify the store exists
@@ -65,7 +66,7 @@ router.post(
   "/platform/invoices/:id/pay",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const invoiceId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const invoiceId = param(req, "id");
     const cp = getControlPlaneSupabase();
     const now = new Date().toISOString();
 

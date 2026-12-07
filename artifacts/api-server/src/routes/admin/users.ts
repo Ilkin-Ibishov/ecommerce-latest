@@ -7,6 +7,7 @@ import { checkQuota } from "../../middlewares/enforceQuota";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
+import { param } from "../../lib/param";
 
 const router = Router();
 
@@ -292,7 +293,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
 });
 
 router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Response): Promise<void> => {
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   if (!rawId || !UUID_REGEX.test(rawId)) {
     res.status(400).json({ error: "not_found" });
     return;

@@ -4,6 +4,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
+import { param } from "../../lib/param";
 
 const router = Router();
 
@@ -102,7 +103,7 @@ router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), as
 
 router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const { slug, icon_url, parent_id, translations } = req.validatedBody as z.infer<typeof CategoryWriteSchema>;
 
   if (parent_id) {
@@ -143,7 +144,7 @@ router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema
 
 router.delete("/admin/categories/:id", requireAdmin, async (req, res): Promise<void> => {
   const admin = req.admin!;
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const { data, error } = await admin.from("categories").delete().eq("id", rawId).select("id");
   if (error) {
     sendDbError(req, res, error);

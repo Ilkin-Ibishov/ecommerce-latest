@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { storeDb } from "../lib/store-db";
+import { param } from "../lib/param";
 
 const router: IRouter = Router();
 
@@ -39,7 +40,7 @@ function localizeHeaders(headers: string[], locale: Locale): string[] {
  */
 router.get("/size-guides/:categoryId", async (req, res): Promise<void> => {
   const supabase = storeDb(req);
-  const raw = Array.isArray(req.params.categoryId) ? req.params.categoryId[0] : req.params.categoryId;
+  const raw = param(req, "categoryId");
   const categoryId = raw;
 
   const localeParam = (req.query.locale as string) ?? "az";

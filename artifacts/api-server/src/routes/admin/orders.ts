@@ -7,6 +7,7 @@ import { setOrderStatus } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
+import { param } from "../../lib/param";
 
 const router = Router();
 
@@ -137,7 +138,7 @@ const UpdateOrderStatusBody = z
 
 router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const parsed = UpdateOrderStatusBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -347,7 +348,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
 // Task 08 — Admin notes on orders
 router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const parsed = z.object({ notes: z.string() }).safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });

@@ -2,6 +2,7 @@ import type { Database, Json } from "@workspace/supabase-types";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { router, SLUG_REGEX } from "./pages-shared";
+import { param } from "../lib/param";
 
 /**
  * PATCH /api/admin/pages/:id
@@ -11,7 +12,7 @@ import { router, SLUG_REGEX } from "./pages-shared";
 router.patch("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const id = rawId;
 
   // Fetch existing page
@@ -147,7 +148,7 @@ router.patch("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> =
 router.delete("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const id = rawId;
 
   // Fetch the page to check if it's a system page

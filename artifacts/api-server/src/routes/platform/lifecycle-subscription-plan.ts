@@ -6,6 +6,7 @@ import { validateSubscriptionStatusUpdate } from "../../lib/platform/subscriptio
 import { canAssignPlan, type PlanRecord } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { router, SubscriptionStatusUpdateSchema, AssignPlanSchema } from "./lifecycle-shared";
+import { param } from "../../lib/param";
 
 // ---------------------------------------------------------------------------
 // PATCH /platform/stores/:id/subscription-status — set subscription_status (R6.3, R6.4, R6.9)
@@ -15,7 +16,7 @@ router.patch(
   requireSuperAdmin,
   validate(SubscriptionStatusUpdateSchema),
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const body = req.validatedBody as z.infer<typeof SubscriptionStatusUpdateSchema>;
     const cp = getControlPlaneSupabase();
 
@@ -84,7 +85,7 @@ router.put(
   requireSuperAdmin,
   validate(AssignPlanSchema),
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const body = req.validatedBody as z.infer<typeof AssignPlanSchema>;
     const cp = getControlPlaneSupabase();
 

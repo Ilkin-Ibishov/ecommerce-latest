@@ -27,6 +27,7 @@ import {
   canPurge,
   computeRetentionEnd,
 } from "../../lib/platform/offboarding";
+import { param } from "../../lib/param";
 
 const router: IRouter = Router();
 
@@ -37,7 +38,7 @@ router.post(
   "/platform/stores/:id/offboard",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
     const now = new Date();
 
@@ -155,7 +156,7 @@ router.get(
   "/platform/stores/:id/export",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
     const now = new Date();
 
@@ -234,7 +235,7 @@ router.post(
   "/platform/stores/:id/restore",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
     const now = new Date();
 
@@ -330,7 +331,7 @@ router.post(
   "/platform/stores/:id/purge",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
     const now = new Date();
 

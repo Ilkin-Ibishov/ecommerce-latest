@@ -3,6 +3,7 @@ import type { Database } from "@workspace/supabase-types";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { router, SUPPORTED_LOCALES, SANITIZE_CONFIG, type Locale } from "./pages-shared";
+import { param } from "../lib/param";
 
 /**
  * PUT /api/admin/pages/:id/translations/:locale
@@ -12,8 +13,8 @@ import { router, SUPPORTED_LOCALES, SANITIZE_CONFIG, type Locale } from "./pages
 router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-  const rawLocale = Array.isArray(req.params.locale) ? req.params.locale[0] : req.params.locale;
+  const rawId = param(req, "id");
+  const rawLocale = param(req, "locale");
   const id = rawId;
   const locale = rawLocale;
 

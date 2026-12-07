@@ -19,6 +19,7 @@ import { validate } from "../../middlewares/validate";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { IMPERSONATION_MAX_DURATION_MS, isSessionExpired } from "../../lib/platform/impersonation";
+import { param } from "../../lib/param";
 
 const router: IRouter = Router();
 
@@ -105,7 +106,7 @@ router.delete(
   "/platform/impersonation/:id",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const sessionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const sessionId = param(req, "id");
     const cp = getControlPlaneSupabase();
     const superAdminId = req.superAdmin!.userId;
     const now = new Date();

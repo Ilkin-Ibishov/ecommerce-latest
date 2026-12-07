@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../lib/audit";
 import { parsePaginationQuery } from "../lib/pagination";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { param } from "../lib/param";
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
 router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Request, res: Response) => {
@@ -14,7 +15,7 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
 
   const admin = req.admin!;
   const userRole = req.userRole;
-  const variantId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const variantId = param(req, "id");
 
   const selectCols = userRole === "admin" ? `id, variant_id, quantity_delta, reason, reference_type, reference_id,
       note, posting_date, transaction_id, correlation_id, created_at,
@@ -53,7 +54,7 @@ router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Req
 router.get("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Request, res: Response) => {
   const admin = req.admin!;
   const userRole = req.userRole;
-  const productId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const productId = param(req, "id");
 
   const selectCols = userRole === "admin"
     ? `
@@ -98,7 +99,7 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
   const admin = req.admin!;
   const user = req.user!;
   const userRole = req.userRole;
-  const productId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const productId = param(req, "id");
   const { sku, barcode, price, initial_quantity, unit_of_measure, sort_order, option_value_ids, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = req.body;
 
   if (userRole !== "admin") {
