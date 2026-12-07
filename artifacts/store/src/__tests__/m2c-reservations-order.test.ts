@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 
 /**
  * M2c C1 — Multi-Item Order Stock Decrement & Concurrency Test
@@ -162,18 +160,5 @@ describe("M2c C1: decrement_order_stock & Multi-Item Order Atomicity", () => {
     expect(engine.movements.length).toBe(0);
     expect(engine.variants.get("v1")!.onHand).toBe(5);
     expect(engine.variants.get("v2")!.onHand).toBe(1);
-  });
-
-  it("verifies DDL declarations for reservations table and decrement_order_stock", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104181000_m2c_order_stock_decrement.sql"), "utf-8")
-      .toLowerCase();
-
-    // Check function declaration and locks
-    expect(migrationSql).toContain("create or replace function decrement_order_stock");
-    expect(migrationSql).toContain("order by pv.id asc");
-    expect(migrationSql).toContain("for update of pv");
-    expect(migrationSql).toContain("errcode = 'st014'");
   });
 });

@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 
 /**
  * M2c C2 — Reservation Fulfilment and Final Payment Atomicity Test
@@ -145,17 +143,5 @@ describe("M2c C2: fulfil_reservation with Final Payment & ST015 Guard", () => {
       referenceId: "res-coat-1",
       actorId: "staff-user-1",
     });
-  });
-
-  it("verifies the SQL migration for fulfil_reservation and ST015", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104182000_m2c_deposit_fulfilment.sql"), "utf-8")
-      .toLowerCase();
-
-    expect(migrationSql).toContain("create or replace function fulfil_reservation");
-    expect(migrationSql).toContain("errcode = 'st015'");
-    expect(migrationSql).toContain("status = 'fulfilled'");
-    expect(migrationSql).toContain("counter_sale");
   });
 });

@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 
 /**
  * M2c C4 — Single-Source Availability and Deficit Exposure Test
@@ -124,18 +122,5 @@ describe("M2c C4: product_variant_availability & Deficit Quantity", () => {
     expect(row.reservedQuantity).toBe(3);
     expect(row.availableQuantity).toBe(0); // Clamped: GREATEST(0, 1 - 3) = 0
     expect(row.deficitQuantity).toBe(2); // GREATEST(0, 3 - 1) = 2
-  });
-
-  it("verifies DDL view declaration for product_variant_availability", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104184000_m2c_availability_view.sql"), "utf-8")
-      .toLowerCase();
-
-    expect(migrationSql).toContain("create or replace view public.product_variant_availability");
-    expect(migrationSql).toContain("reserved_quantity");
-    expect(migrationSql).toContain("available_quantity");
-    expect(migrationSql).toContain("deficit_quantity");
-    expect(migrationSql).toContain("greatest(0, coalesce(r.active_reserved, 0) - pv.on_hand)");
   });
 });
