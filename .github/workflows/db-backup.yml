@@ -1,0 +1,95 @@
+# Daily encrypted backup of the hosted Supabase DB (free plan has no backups), then a restore check.
+# Repo is PUBLIC, so the dump is encrypted (gpg AES256) before upload; the artifact is kept 30 days.
+# Needs secrets SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD (as host-migrate) and BACKUP_PASSPHRASE (new).
+# Covers schemas public + auth (rows). Not covered: storage bucket files, control-plane DB (see docs/knowledgebase/db-backup.md).
+
+name: DB Backup
+
+on:
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/db-backup.yml"]
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_REF: jcvsnoiacrknzejouxah
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+  BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      pg:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: restore }
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD BACKUP_PASSPHRASE; do
+            [ -n "${!v}" ] || { echo "::error::Add repository secret $v"; exit 1; }
+          done
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump schema and data
+        run: |
+          mkdir -p "$RUNNER_TEMP/b/supabase" && cd "$RUNNER_TEMP/b"
+          supabase init --force >/dev/null
+          supabase link --project-ref "$PROJECT_REF"
+          supabase db dump --linked -s public,auth -f schema.sql
+          supabase db dump --linked -s public,auth --data-only --use-copy -f data.sql
+          cp supabase/.temp/pooler-url pooler-url
+          ls -l
+
+      - name: Live row counts
+        run: |
+          cd "$RUNNER_TEMP/b"
+          url=$(cat pooler-url)
+          counts_sql="select format('%I.%I', schemaname, tablename) t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', schemaname, tablename), false, true, '')))[1]::text::bigint n from pg_tables where schemaname in ('public') order by 1"
+          echo "$counts_sql" > counts.sql
+          PGPASSWORD="$SUPABASE_DB_PASSWORD" psql "$url" -At -F' ' -f counts.sql > live-counts.txt
+          cat live-counts.txt
+
+      - name: Restore into scratch Postgres and compare
+        run: |
+          cd "$RUNNER_TEMP/b"
+          export PGPASSWORD=restore
+          R="psql -h localhost -p 5433 -U postgres"
+          $R -q -c "create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create role supabase_auth_admin nologin; create role authenticator nologin; create role supabase_admin nologin; create role dashboard_user nologin; create role supabase_storage_admin nologin; create role pgbouncer nologin; create role service_role_dummy nologin;" || true
+          $R -q -c "create schema if not exists extensions; create extension if not exists pgcrypto schema extensions; create extension if not exists \"uuid-ossp\" schema extensions;" || true
+          $R -q -v ON_ERROR_STOP=1 -f schema.sql
+          $R -q -v ON_ERROR_STOP=1 -c "set session_replication_role = replica" -f data.sql
+          $R -At -F' ' -f counts.sql > restored-counts.txt
+          diff live-counts.txt restored-counts.txt && echo "Row counts match ($(wc -l < live-counts.txt) tables)"
+          awk '{s+=$2} END {print "total public rows:", s}' restored-counts.txt
+
+      - name: Encrypt
+        run: |
+          cd "$RUNNER_TEMP/b"
+          tar czf - schema.sql data.sql | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$GITHUB_WORKSPACE/backup-$(date -u +%Y%m%d).tar.gz.gpg"
+          ls -l "$GITHUB_WORKSPACE"/backup-*.gpg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: db-backup
+          path: backup-*.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
