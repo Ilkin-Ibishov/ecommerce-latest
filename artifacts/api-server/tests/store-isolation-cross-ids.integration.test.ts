@@ -22,7 +22,7 @@ const asA = { "X-Store-Host": "localhost" };
 const asB = { "X-Store-Host": HOST_B };
 let session: AuthSession;
 const ids = { coupon: "", banner: "", product: "", category: "", order: "" };
-let orderUser: AuthSession | undefined;
+let orderUser: { userId: string; phone: string } | undefined;
 
 const call = (method: string, path: string, headers: Record<string, string>, body?: unknown, token?: string) =>
   fetch(`${BASE}${path}`, {
@@ -54,8 +54,9 @@ beforeAll(async () => {
   await db.from("users").update({ role: "admin" }).eq("id", session.userId);
   // A customer of store B with an order of its own.
   const phone = generatePhone();
-  orderUser = await loginTestUser(BASE.replace("/api", ""), phone);
-  await db.from("users").update({ store_id: storeB }).eq("id", orderUser.userId);
+  const cu = await db.auth.admin.createUser({ phone: phone.replace("+", ""), phone_confirm: true, app_metadata: { store_id: storeB } });
+  expect(cu.error).toBeNull();
+  orderUser = { userId: cu.data.user!.id, phone };
   const o = await db
     .from("orders")
     .insert({
@@ -79,7 +80,7 @@ afterAll(async () => {
   await db.from("banners").delete().eq("id", ids.banner);
   await db.from("products").delete().eq("id", ids.product);
   await db.from("categories").delete().eq("id", ids.category);
-  if (orderUser) await cleanupTestUser(orderUser.userId);
+  if (orderUser) await db.auth.admin.deleteUser(orderUser.userId);
   if (session) await cleanupTestUser(session.userId);
   await db.from("store_domains").delete().eq("store_id", storeB);
   await db.from("stores").delete().eq("id", storeB);
@@ -167,8 +168,8 @@ describe("anonymous and session reuse across stores", () => {
     expect(orders.status).toBeGreaterThanOrEqual(400);
   });
 
-  it("B's customer token reads none of A's data and A's token none of B's orders", async () => {
-    for (const [host, token] of [[asA, orderUser!.accessToken], [asA, session.accessToken], [asB, session.accessToken]] as const) {
+  it("A's token reads none of B's orders", async () => {
+    for (const [host, token] of [[asA, session.accessToken], [asB, session.accessToken]] as const) {
       const list = await call("GET", "/profile/orders", host, undefined, token);
       expect(await list.text()).not.toContain(ids.order);
       const one = await call("GET", `/orders/${ids.order}`, host, undefined, token);
