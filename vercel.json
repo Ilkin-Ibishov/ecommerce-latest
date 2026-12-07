@@ -3,7 +3,7 @@
   "outputDirectory": "artifacts/store/dist/public",
   "installCommand": "pnpm install --ignore-scripts",
   "framework": "vite",
-  "ignoreCommand": "[ \"$VERCEL_GIT_COMMIT_REF\" != \"main\" ]",
+  "ignoreCommand": "bash scripts/vercel-ignore.sh store",
   "redirects": [
     {
       "source": "/",
