@@ -1,0 +1,14 @@
+name: Epic
+description: A large goal that is split into tasks
+labels: ["type:epic"]
+body:
+  - type: textarea
+    id: goal
+    attributes: {label: Goal and why, description: What outcome and what it is worth}
+    validations: {required: true}
+  - type: textarea
+    id: scope
+    attributes: {label: Scope and phases, description: "Task list: `- [ ] #123` per task"}
+  - type: textarea
+    id: done
+    attributes: {label: Done when}
