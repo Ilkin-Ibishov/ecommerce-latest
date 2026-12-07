@@ -1,0 +1,124 @@
+import { useEffect } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { LANGS, defaultTranslations } from "./constants";
+import type { ImageItem, SpecRow } from "./constants";
+
+/** Setters of the page's form state, populated when an existing product loads. */
+export interface ProductLoaderSetters {
+  setAllCategories: (v: any[]) => void;
+  setLoadError: (v: string | null) => void;
+  setLoadingProduct: (v: boolean) => void;
+  setSku: (v: string) => void;
+  setSlug: (v: string) => void;
+  setPriceInput: (v: string) => void;
+  setOriginalPriceInput: (v: string) => void;
+  setBrand: (v: string) => void;
+  setStock: (v: number) => void;
+  setSortOrder: (v: number) => void;
+  setIsFeatured: (v: boolean) => void;
+  setIsOnSale: (v: boolean) => void;
+  setIsDeal: (v: boolean) => void;
+  setTranslations: (v: typeof defaultTranslations) => void;
+  setImages: (v: ImageItem[]) => void;
+  setCategoryIds: (v: string[]) => void;
+  setSpecs: (v: SpecRow[]) => void;
+  setInitialSnapshot: (v: string | null) => void;
+}
+
+export function useProductLoader(productId: string | undefined, retryCount: number, s: ProductLoaderSetters) {
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.from("categories").select("id, slug, category_translations(lang_code, title)").order("slug")
+      .then(({ data }: any) => {
+        const sorted = [...(data ?? [])].sort((a, b) => {
+          const ta = a.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? a.slug ?? "";
+          const tb = b.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? b.slug ?? "";
+          return String(ta).localeCompare(String(tb));
+        });
+        s.setAllCategories(sorted);
+      });
+
+    if (productId) {
+      (async () => {
+        const [productRes, specsRes] = await Promise.all([
+          (supabase as any).from("products")
+            .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(on_hand)")
+            .eq("id", productId).single(),
+          supabase.from("product_specs")
+            .select("spec_key, spec_value, sort_order")
+            .eq("product_id", productId)
+            .order("sort_order"),
+        ]);
+        if (productRes.error) {
+          s.setLoadError(productRes.error.message || "Unknown error loading product");
+          s.setLoadingProduct(false);
+          return;
+        }
+        const data = productRes.data;
+        const loadedTranslations = data
+          ? LANGS.map((lang) => ({
+              lang_code: lang,
+              title: data.product_translations?.find((t: any) => t.lang_code === lang)?.title ?? "",
+              description: data.product_translations?.find((t: any) => t.lang_code === lang)?.description ?? "",
+            }))
+          : defaultTranslations;
+        const loadedImages = data
+          ? (data.product_images ?? []).sort((a: any, b: any) => a.sort_order - b.sort_order).map((img: any) => ({ url: img.url, alt_text: img.alt_text ?? "" }))
+          : [];
+        const loadedCategoryIds = data ? (data.product_categories ?? []).map((pc: any) => pc.category_id) : [];
+        const loadedSpecs = specsRes.data?.length
+          ? specsRes.data.map((sp: any) => ({ key: sp.spec_key, value: sp.spec_value }))
+          : [];
+        if (data) {
+          const variants = Array.isArray(data.product_variants) ? data.product_variants : [];
+          const totalOnHand = variants.reduce(
+            (sum: number, v: { on_hand?: number | string | null }) => sum + Number(v.on_hand ?? 0),
+            0,
+          );
+          const loadedSku = data.sku ?? "";
+          const loadedSlug = data.slug ?? "";
+          const loadedPrice = data.price != null ? String(data.price) : "";
+          const loadedOrig =
+            data.original_price != null && Number(data.original_price) > 0
+              ? String(data.original_price)
+              : "";
+          const loadedSortOrder = data.sort_order ?? 0;
+          const loadedBrand = data.brand ?? "";
+          s.setSku(loadedSku);
+          s.setSlug(loadedSlug);
+          s.setPriceInput(loadedPrice);
+          s.setStock(totalOnHand);
+          s.setSortOrder(loadedSortOrder); s.setIsFeatured(data.is_featured);
+          s.setIsOnSale(data.is_on_sale); s.setIsDeal(data.is_deal_of_day);
+          s.setBrand(loadedBrand);
+          s.setOriginalPriceInput(loadedOrig);
+          s.setTranslations(loadedTranslations);
+          s.setImages(loadedImages);
+          s.setCategoryIds(loadedCategoryIds);
+          if (loadedSpecs.length) s.setSpecs(loadedSpecs);
+          s.setInitialSnapshot(
+            JSON.stringify({
+              sku: loadedSku,
+              slug: loadedSlug,
+              priceInput: loadedPrice,
+              originalPriceInput: loadedOrig,
+              brand: loadedBrand,
+              stock: totalOnHand,
+              sortOrder: loadedSortOrder,
+              isFeatured: data.is_featured,
+              isOnSale: data.is_on_sale,
+              isDeal: data.is_deal_of_day,
+              translations: loadedTranslations,
+              images: loadedImages,
+              categoryIds: loadedCategoryIds,
+              specs: loadedSpecs,
+            }),
+          );
+        } else if (loadedSpecs.length) {
+          s.setSpecs(loadedSpecs);
+        }
+        s.setLoadingProduct(false);
+      })();
+    }
+  }, [productId, retryCount]);
+}
