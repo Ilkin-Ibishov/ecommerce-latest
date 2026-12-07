@@ -989,22 +989,28 @@ checks.push(
     run: (files) => {
       const hits = [];
       const DICT = 'artifacts/store/src/lib/i18n/messages/az.ts';
-      const dict = files.find(({ file }) => rel(file) === DICT);
-      // Only az is parsed: en.ts and ru.ts are declared `const x: MessageSchema`, so a key
+      const DICT_DIR = 'artifacts/store/src/lib/i18n/messages/az/';
+      // The az dictionary is either one file (az.ts) or a folder of fragments: az/<group>.ts hold
+      // top-level namespaces and az/admin/<group>.ts hold the sub-namespaces of `Admin`.
+      const dicts = files.filter(({ file }) => rel(file) === DICT || (rel(file).startsWith(DICT_DIR) && !rel(file).endsWith('/index.ts')));
+      // Only az is parsed: en and ru are declared `const x: MessageSchema`, so a key
       // missing from either is a typecheck error, not something this check has to find.
-      if (!dict) return hits;
+      if (dicts.length === 0) return hits;
 
-      // The dictionary is a formatted object literal. Walk it by brace depth, keeping the key
+      // Each dictionary file is a formatted object literal. Walk it by brace depth, keeping the key
       // path, and collect every string leaf as a dotted key.
       const keys = new Set();
-      const stack = [];
-      for (const raw of dict.text.split('\n')) {
-        const line = raw.trim();
-        const open = /^"?([A-Za-z_]\w*)"?\s*:\s*\{$/.exec(line);
-        if (open) { stack.push(open[1]); continue; }
-        if (line.startsWith('}')) { stack.pop(); continue; }
-        const leaf = /^"?([A-Za-z_]\w*)"?\s*:\s*(?:"|'|`)/.exec(line);
-        if (leaf) keys.add([...stack, leaf[1]].join('.'));
+      for (const dict of dicts) {
+        const stack = rel(dict.file).startsWith(DICT_DIR + 'admin/') ? ['Admin'] : [];
+        const base = stack.length;
+        for (const raw of dict.text.split('\n')) {
+          const line = raw.trim();
+          const open = /^"?([A-Za-z_]\w*)"?\s*:\s*\{$/.exec(line);
+          if (open) { stack.push(open[1]); continue; }
+          if (line.startsWith('}')) { if (stack.length > base) stack.pop(); continue; }
+          const leaf = /^"?([A-Za-z_]\w*)"?\s*:\s*(?:"|'|`)/.exec(line);
+          if (leaf) keys.add([...stack, leaf[1]].join('.'));
+        }
       }
       // A silent parser failure would make this check pass on everything. Fail loudly instead.
       if (keys.size < 500 || !keys.has('HomePage.hero.title')) {
