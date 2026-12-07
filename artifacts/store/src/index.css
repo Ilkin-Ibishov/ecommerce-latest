@@ -597,4 +597,12 @@ body {
   .admin-cards td :is(button, select) {
     min-height: 2.5rem;
   }
+  /* Phone touch targets in the admin shell (MB-03): buttons, selects, pill and table links. */
+  #admin-main :is(button, select, a[class*="px-"], .admin-cards td a) {
+    min-height: 2.5rem;
+  }
+  #admin-main :is(a[class*="px-"], .admin-cards td a):not(:is(.block, .flex, .grid, .hidden)) {
+    display: inline-flex;
+    align-items: center;
+  }
 }
