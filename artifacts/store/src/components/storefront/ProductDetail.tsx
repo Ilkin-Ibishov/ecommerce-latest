@@ -157,18 +157,19 @@ export default function ProductDetail({ product, images, translation, comments: 
 
   return (
     <div className="py-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-16">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12 mb-16">
         {/* Image gallery */}
-        <div className="space-y-3">
+        <div className="space-y-3 md:sticky md:top-24 md:self-start">
           <div
             className="relative aspect-square rounded-2xl overflow-hidden bg-muted border border-border cursor-zoom-in group"
             onClick={() => images.length > 0 && setShowLightbox(true)}
           >
             {mainImage ? (
               <img
+                key={mainImage.url}
                 src={mainImage.url}
                 alt={mainImage.alt_text ?? translation.title}
-                className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
+                className="img-fade-in object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-muted-foreground">No image</div>
@@ -213,7 +214,7 @@ export default function ProductDetail({ product, images, translation, comments: 
             )}
 
             <div className="flex items-baseline gap-3 mt-3 flex-wrap">
-              <span className="text-3xl font-bold text-primary">{Number(product.price).toFixed(2)} AZN</span>
+              <span className="text-3xl md:text-4xl font-bold tracking-tight tabular-nums text-primary">{Number(product.price).toFixed(2)} AZN</span>
               {originalPrice && originalPrice > product.price && (
                 <span className="text-lg text-muted-foreground line-through">{Number(originalPrice).toFixed(2)} AZN</span>
               )}
