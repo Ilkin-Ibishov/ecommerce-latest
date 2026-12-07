@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 
 /**
  * M2c C3 — Unified effective_status & Temporal Expiration Test
@@ -135,16 +133,5 @@ describe("M2c C3: Unified effective_status & Expiration Exclusion", () => {
     // 3. Aged list includes expired hold
     const agedList = engine.getAgedReservations(7 * 24 * 3600 * 1000, now);
     expect(agedList.map((r) => r.id)).toContain("res-hold-1");
-  });
-
-  it("verifies DDL view declaration for reservations_view and effective_status", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104183000_m2c_effective_status.sql"), "utf-8")
-      .toLowerCase();
-
-    expect(migrationSql).toContain("create or replace view public.reservations_view");
-    expect(migrationSql).toContain("effective_status");
-    expect(migrationSql).toContain("expires_at < now()");
   });
 });

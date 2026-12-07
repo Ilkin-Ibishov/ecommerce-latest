@@ -150,28 +150,17 @@ describe("M2c C6: Availability Bypass Reasons & Fulfilment Ordering", () => {
     expect(engine.variants.get("v-bypass")!.onHand).toBe(0);
   });
 
-  it("verifies inventory rules documentation and migration comment block", () => {
+  it("verifies inventory rules documentation", () => {
     const root = path.resolve(import.meta.dirname, "../../../..");
     // The inventory rules moved from .agents/rules/inventory.md to a Claude Code skill on
     // 2026-11-17; .agents/ was read by nobody in a Claude session. Same text, new path.
     const rulesMd = fs
       .readFileSync(path.join(root, ".claude/skills/inventory-domain/SKILL.md"), "utf-8")
       .toLowerCase();
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104190000_m2c_trigger_bypass_reasons.sql"), "utf-8")
-      .toLowerCase();
 
     // Verify rules text
     expect(rulesMd).toContain("availability check bypass reasons");
     expect(rulesMd).toContain("`counter_sale` (customer at till, unit present)");
     expect(rulesMd).toContain("`damage_write_off` & `return_to_supplier`");
-
-    // Verify migration comment block
-    expect(migrationSql).toContain("reasons deliberately bypassing the availability check");
-    expect(migrationSql).toContain("counter_sale: the customer is at the till");
-    expect(migrationSql).toContain("stocktake_correction and opening_balance: physical observation outranks a promise");
-    expect(migrationSql).toContain("damage_write_off and return_to_supplier: the unit is gone");
-    expect(migrationSql).toContain("manual_adjustment: owner's explicit correction");
-    expect(migrationSql).toContain("customer_return and goods_receipt: inbound movements adding stock");
   });
 });

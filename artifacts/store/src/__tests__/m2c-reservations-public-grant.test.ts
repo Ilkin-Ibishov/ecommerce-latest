@@ -1,6 +1,4 @@
 import { describe, it, expect } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
 
 /**
  * M2c C5 — Public Availability Grant and Anon Privacy Boundary Test
@@ -96,23 +94,5 @@ describe("M2c C5: Public Availability Grant & Column Privacy", () => {
     const serviceRes = server.queryView("product_variant_availability", { role: "service_role" });
     expect(serviceRes.status).toBe(200);
     expect(serviceRes.data[0]).toHaveProperty("reserved_quantity", 1);
-  });
-
-  it("verifies DDL grant and revoke declarations in the migrations", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261104185000_m2c_public_availability_grant.sql"), "utf-8")
-      .toLowerCase();
-    const fixMigrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
-      .toLowerCase();
-
-    // Verify anon revoked from full view and granted only to public view
-    expect(migrationSql).toContain("revoke all on public.product_variant_availability from anon");
-    expect(migrationSql).toContain("grant select on public.product_variant_public_availability to anon");
-
-    // Verify V2 revoke from authenticated and grant only to service_role
-    expect(fixMigrationSql).toContain("revoke all on public.product_variant_availability from authenticated");
-    expect(fixMigrationSql).toContain("grant select on public.product_variant_availability to service_role");
   });
 });

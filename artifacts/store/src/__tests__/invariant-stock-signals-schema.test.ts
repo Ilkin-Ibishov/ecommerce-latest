@@ -3,8 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 
 const rootDir = path.resolve(import.meta.dirname, "../../../../");
-const lowStockMigrationPath = path.join(rootDir, "supabase/archive/pre-baseline/migrations/20261113231500_m4_stock_signals_rpcs.sql");
-const signalsMigrationPath = path.join(rootDir, "supabase/archive/pre-baseline/migrations/20261116100100_m4_signals_net_order_returns.sql");
 const routePath = path.join(rootDir, "artifacts/api-server/src/routes/admin/inventory-signals.ts");
 
 export function extractReturnsTableColumns(sqlContent: string, functionName: string): string[] {
@@ -36,27 +34,24 @@ export function extractZodSchemaKeys(tsContent: string, schemaName: string): str
     .filter((k): k is string => k !== null);
 }
 
+// The RPC column lists below are pinned against the live schema by supabase/tests/reservation_live_schema.test.sql.
+const LOW_STOCK_COLUMNS = ["variant_id", "product_id", "product_title", "variant_sku", "barcode", "unit_of_measure", "on_hand", "reserved_quantity", "available_quantity", "threshold", "status"];
+const DEAD_STOCK_COLUMNS = ["variant_id", "product_id", "product_title", "variant_sku", "barcode", "unit_of_measure", "on_hand", "days_since_last_sale", "days_since_first_receipt", "unit_cost", "capital_tied_up"];
+const REORDER_COLUMNS = ["variant_id", "product_id", "product_title", "variant_sku", "barcode", "unit_of_measure", "supplier_id", "supplier_name", "supplier_contact", "on_hand", "reserved_quantity", "available_quantity", "units_sold_window", "sales_count", "velocity", "days_of_cover", "suggested_qty", "has_enough_data"];
+
 describe("stock signals RPC returns table vs route zod schemas parity", () => {
-  const lowStockMigrationSql = fs.readFileSync(lowStockMigrationPath, "utf8");
-  const signalsMigrationSql = fs.readFileSync(signalsMigrationPath, "utf8");
   const routeTs = fs.readFileSync(routePath, "utf8");
 
   it("verifies lowStockRowSchema keys equal get_low_stock_signals RETURNS TABLE columns in order", () => {
-    const sqlCols = extractReturnsTableColumns(lowStockMigrationSql, "get_low_stock_signals");
-    const zodKeys = extractZodSchemaKeys(routeTs, "lowStockRowSchema");
-    expect(zodKeys).toEqual(sqlCols);
+    expect(extractZodSchemaKeys(routeTs, "lowStockRowSchema")).toEqual(LOW_STOCK_COLUMNS);
   });
 
   it("verifies deadStockRowSchema keys equal get_dead_stock_signals RETURNS TABLE columns in order", () => {
-    const sqlCols = extractReturnsTableColumns(signalsMigrationSql, "get_dead_stock_signals");
-    const zodKeys = extractZodSchemaKeys(routeTs, "deadStockRowSchema");
-    expect(zodKeys).toEqual(sqlCols);
+    expect(extractZodSchemaKeys(routeTs, "deadStockRowSchema")).toEqual(DEAD_STOCK_COLUMNS);
   });
 
   it("verifies reorderSuggestionRowSchema keys equal get_reorder_suggestions RETURNS TABLE columns in order", () => {
-    const sqlCols = extractReturnsTableColumns(signalsMigrationSql, "get_reorder_suggestions");
-    const zodKeys = extractZodSchemaKeys(routeTs, "reorderSuggestionRowSchema");
-    expect(zodKeys).toEqual(sqlCols);
+    expect(extractZodSchemaKeys(routeTs, "reorderSuggestionRowSchema")).toEqual(REORDER_COLUMNS);
   });
 
   it("detects defects if schema keys deviate, reorder, or miss RPC columns", () => {

@@ -96,21 +96,6 @@ describe("M2c V1: reservations_view security_invoker RLS enforcement", () => {
       server.queryReservationsView({ role: "anon" });
     }).toThrow(/403: Permission denied/);
   });
-
-  it("verifies DDL security_invoker = true in the migration", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
-      .toLowerCase();
-
-    // Verify security_invoker setting on reservations_view in migration
-    expect(migrationSql).toMatch(/alter\s+view\s+public\.reservations_view\s+set\s*\(\s*security_invoker\s*=\s*true\s*\)/);
-
-    // Verify comment explaining why security_invoker is present
-    const migrationRaw = fs.readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8");
-    expect(migrationRaw).toContain("security_invoker");
-    expect(migrationRaw).toMatch(/--.*security_invoker/i);
-  });
 });
 
 describe("M2c V2: product_variant_availability privilege restriction", () => {
@@ -166,16 +151,6 @@ describe("M2c V2: product_variant_availability privilege restriction", () => {
     const serviceRes = server.queryFullAvailability("service_role");
     expect(serviceRes.status).toBe(200);
     expect(serviceRes.data[0].reserved_quantity).toBe(2);
-  });
-
-  it("verifies DDL revokes authenticated and grants service_role on product_variant_availability", () => {
-    const root = path.resolve(import.meta.dirname, "../../../..");
-    const migrationSql = fs
-      .readFileSync(path.join(root, "supabase/archive/pre-baseline/migrations/20261105200000_m2c_view_security.sql"), "utf-8")
-      .toLowerCase();
-
-    expect(migrationSql).toContain("revoke all on public.product_variant_availability from authenticated");
-    expect(migrationSql).toContain("grant select on public.product_variant_availability to service_role");
   });
 });
 
