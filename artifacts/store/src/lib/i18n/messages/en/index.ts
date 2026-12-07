@@ -1,0 +1,22 @@
+import type { MessageSchema } from "../schema";
+import core from "./core";
+import catalog from "./catalog";
+import account from "./account";
+import platform from "./platform";
+import adminInventory from "./admin/inventory";
+import adminCatalog from "./admin/catalog";
+import adminContent from "./admin/content";
+import adminLayout from "./admin/layout";
+import adminCounter from "./admin/counter";
+import adminSales from "./admin/sales";
+import adminSettings from "./admin/settings";
+import adminProcurement from "./admin/procurement";
+
+// Typed against the az schema so a key missing from this locale is a typecheck error,
+// not a raw key rendered in the UI.
+const en: MessageSchema = {
+  ...core, ...catalog, ...account, ...platform,
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement },
+};
+
+export default en;

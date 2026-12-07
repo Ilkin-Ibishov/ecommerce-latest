@@ -6,7 +6,7 @@ React + TypeScript + Vite, Tailwind, shadcn/ui (Radix + CVA), wouter routing, Ta
 - `src/components/ui/` — shadcn/ui primitives
 - `src/components/storefront/` — customer-facing (`ProductCard`, `Header`, `ProductGrid`)
 - `src/components/admin/` — shared admin UI (`DataTable`, `Pagination`, `SearchInput`, `ConfirmDialog`)
-- `src/lib/i18n/messages/` — dictionaries `az.ts`, `ru.ts`, `en.ts`
+- `src/lib/i18n/messages/` — dictionaries in folders `az/`, `ru/`, `en/` (storefront groups plus `admin/` groups)
 - `src/lib/queries/` — Supabase data fetching
 
 ## Routes
