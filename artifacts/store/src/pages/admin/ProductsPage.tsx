@@ -330,8 +330,8 @@ export default function AdminProductsPage() {
 
       {/* Table */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="admin-scroll-x overflow-x-auto">
-          <table className="w-full min-w-[820px] text-sm">
+        <div className="overflow-x-auto">
+          <table className="admin-cards w-full md:min-w-[820px] text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
                 <th className="px-4 py-3 w-8">
@@ -370,7 +370,7 @@ export default function AdminProductsPage() {
                     <td className="px-4 py-3">
                       <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleSelect(p.id)} aria-label={title} className="w-4 h-4 cursor-pointer" />
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label={t("Admin.Products.colProduct")} className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-lg overflow-hidden bg-muted shrink-0">
                           {img ? <img src={getProxyUrl(img, "thumbnail")} alt={title} className="object-cover w-full h-full" onError={(e) => { (e.currentTarget as HTMLImageElement).src = img; }} /> : <div className="w-full h-full bg-muted" />}
@@ -379,16 +379,16 @@ export default function AdminProductsPage() {
                       </div>
                     </td>
                     {/* Task 5.3: SKU column */}
-                    <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{p.sku ?? "—"}</td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs">{p.brand ?? "—"}</td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label={t("Admin.Products.colSku")} className="px-4 py-3 text-muted-foreground font-mono text-xs">{p.sku ?? "—"}</td>
+                    <td data-label={t("Admin.Products.colBrand")} className="px-4 py-3 text-muted-foreground text-xs">{p.brand ?? "—"}</td>
+                    <td data-label={t("Admin.Products.colPrice")} className="px-4 py-3 text-right">
                       <PriceCell
                         productId={p.id}
                         initialPrice={Number(p.price)}
                         onSaved={(id, price) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, price } : x))}
                       />
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td data-label={t("Admin.Products.colStock")} className="px-4 py-3 text-right">
                       <StockCell
                         productId={p.id}
                         initialStock={Number(p.on_hand ?? 0)}
@@ -396,27 +396,27 @@ export default function AdminProductsPage() {
                         onSaved={(id, onHand) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, on_hand: onHand } : x))}
                       />
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label={t("Admin.Products.colFlags")} className="px-4 py-3">
                       <div className="flex gap-1 flex-wrap">
                         {p.is_featured && <span className="text-xs bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded">{t("Admin.Products.flagFeatured")}</span>}
                         {p.is_on_sale && <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded">{t("Admin.Products.flagSale")}</span>}
                         {p.is_deal_of_day && <span className="text-xs bg-orange-500/20 text-orange-400 px-1.5 py-0.5 rounded">{t("Admin.Products.flagDeal")}</span>}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label={t("Admin.Products.colActions")} className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
                         <button type="button" onClick={() => handleDuplicate(p.id)} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")}
-                          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
+                          className="p-3 md:p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
                           <Copy size={13} aria-hidden="true" />
                         </button>
                         <Link href={`/admin/products/${p.id}/edit`}
                           aria-label={`${t("Admin.Common.edit")} ${title}`}
-                          className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
+                          className="p-3 md:p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
                           <Pencil size={14} aria-hidden="true" />
                         </Link>
                         <button type="button" onClick={() => handleDelete(p.id)}
                           aria-label={`${t("Admin.Common.delete")} ${title}`}
-                          className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition">
+                          className="p-3 md:p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition">
                           <Trash2 size={14} aria-hidden="true" />
                         </button>
                       </div>

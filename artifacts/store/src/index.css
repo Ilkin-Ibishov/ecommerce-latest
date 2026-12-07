@@ -558,3 +558,51 @@ body {
     background-color: hsl(var(--card));
   }
 }
+
+/* Admin tables on phones: each row becomes a card; cells show their column label (data-label). */
+@media (max-width: 767px) {
+  .admin-cards,
+  .admin-cards tbody,
+  .admin-cards tr {
+    display: block;
+  }
+  .admin-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .admin-cards tr {
+    padding: 0.5rem 1rem;
+  }
+  .admin-cards td {
+    display: block;
+    padding: 0.25rem 0;
+  }
+  .admin-cards td[data-label] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: right;
+  }
+  .admin-cards td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: hsl(var(--muted-foreground));
+    text-align: left;
+  }
+  .admin-cards td :is(button, select) {
+    min-height: 2.5rem;
+  }
+  /* Phone touch targets in the admin shell (MB-03): buttons, selects, pill and table links. */
+  #admin-main :is(button, select, a[class*="px-"], .admin-cards td a) {
+    min-height: 2.5rem;
+  }
+  #admin-main :is(a[class*="px-"], .admin-cards td a):not(:is(.block, .flex, .grid, .hidden)) {
+    display: inline-flex;
+    align-items: center;
+  }
+}

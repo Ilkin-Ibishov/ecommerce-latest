@@ -1,0 +1,52 @@
+export const STATUS_COLORS: Record<string, string> = {
+  pending: "bg-yellow-500/20 text-yellow-400",
+  phone_verified: "bg-blue-500/20 text-blue-400",
+  courier_assigned: "bg-purple-500/20 text-purple-400",
+  shipped: "bg-indigo-500/20 text-indigo-400",
+  delivered: "bg-green-500/20 text-green-400",
+  refused_at_delivery: "bg-red-500/20 text-red-400",
+  cancelled: "bg-gray-500/20 text-gray-400",
+};
+
+export const STATUS_KEY_MAP: Record<string, string> = {
+  pending: "statusPending",
+  phone_verified: "statusPhoneVerified",
+  courier_assigned: "statusCourierAssigned",
+  shipped: "statusShipped",
+  delivered: "statusDelivered",
+  refused_at_delivery: "statusRefusedAtDelivery",
+  cancelled: "statusCancelled",
+};
+
+export const NOTIF_STATUS_COLORS: Record<string, string> = {
+  sent: "bg-green-500/20 text-green-400",
+  pending: "bg-yellow-500/20 text-yellow-400",
+  retrying: "bg-orange-500/20 text-orange-400",
+  failed: "bg-red-500/20 text-red-400",
+};
+
+export const NOTIF_TYPE_KEY_MAP: Record<string, string> = {
+  order_confirmed: "notifTypeOrderConfirmed",
+  status_changed: "notifTypeStatusChanged",
+};
+
+export type Notification = {
+  id: string;
+  type: string;
+  channel: string;
+  recipient: string;
+  status: string;
+  sent_at: string | null;
+  created_at: string;
+  attempts: number;
+  error_message: string | null;
+};
+
+/** The API sends machine codes (delivery_fee_required, fee_closed, ...): show a sentence for the known ones. */
+export function makeApiError(t: (key: string) => string) {
+  return (code: unknown, fallback: string): string => {
+    const key = `Admin.OrderDetail.err_${String(code)}`;
+    const msg = t(key);
+    return msg === key ? (typeof code === "string" && code ? code : fallback) : msg;
+  };
+}

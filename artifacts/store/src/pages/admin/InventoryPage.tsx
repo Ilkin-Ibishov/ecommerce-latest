@@ -1,97 +1,34 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { ClipboardCheck, BookmarkCheck, Plus, AlertTriangle, RotateCcw } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
-import { adminFetch } from "@/lib/admin-fetch";
-import { apiUrl } from "@/lib/api";
+import { ClipboardCheck, BookmarkCheck, Plus, RotateCcw } from "lucide-react";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { buildAdminListHref, parseAdminListParams } from "@/lib/hooks/useAdminList";
-import { StockCell } from "@/components/admin/StockCell";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { Pagination } from "@/components/admin/Pagination";
-import { SortableHeader } from "@/components/admin/SortableHeader";
 import { CategoryFilter } from "@/components/admin/CategoryFilter";
 import { CSVExportButton } from "@/components/admin/CSVExportButton";
-import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
-import { getProxyUrl } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
-import { getTranslatedField } from "@/lib/utils";
-
-type Filter = "all" | "out_of_stock" | "low_stock" | "healthy" | "deficit" | "not_selling";
-type SortKey = "name" | "price" | "stock" | "reserved" | "available" | "value";
-type SortDir = "asc" | "desc";
-
-interface DeadStockVariant {
-  variant_id: string;
-  product_id: string;
-  product_title: string;
-  variant_sku: string;
-  on_hand: number;
-  days_since_last_sale: number | null;
-  days_since_first_receipt: number | null;
-  unit_cost?: number;
-  capital_tied_up?: number;
-}
-
-interface InventoryProduct {
-  id: string;
-  slug: string;
-  sku: string | null;
-  price: number;
-  stock: number;
-  on_hand: number;
-  variant_count: number;
-  reserved_quantity: number;
-  available_quantity: number | null;
-  deficit_quantity: number;
-  brand: string | null;
-  title: string;
-  allTitles: string;
-  image: string | null;
-  categoryIds: string[];
-}
-
-const INVENTORY_PAGE_SIZE = 25;
-
-function SummaryCard({ label, value, color, sub }: {
-  label: string; value: number; color: string; sub?: string;
-}) {
-  return (
-    <div className="bg-card border border-border rounded-xl p-4 flex flex-col gap-1">
-      <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
-      <p className={`text-2xl font-bold ${color}`}>{value}</p>
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
+import { FilterTabs } from "./inventory/FilterTabs";
+import { InventorySummary } from "./inventory/InventorySummary";
+import { InventoryTable } from "./inventory/InventoryTable";
+import { useDeadStock } from "./inventory/useDeadStock";
+import { useInventoryData } from "./inventory/useInventoryData";
+import { INVENTORY_PAGE_SIZE } from "./inventory/types";
+import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./inventory/types";
 
 export default function AdminInventoryPage() {
   const { t, locale } = useI18n();
-  const tRef = useRef(t);
-  tRef.current = t;
   const { isAdmin } = useAdminRole();
   const [location, navigate] = useLocation();
   const rawSearch = useSearch();
   const { page: urlPage, q: urlQ } = parseAdminListParams(rawSearch);
-  const [products, setProducts] = useState<InventoryProduct[]>([]);
-  const [categoryNameMap, setCategoryNameMap] = useState<Map<string, string>>(new Map());
-  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState(urlQ);
   const [sortKey, setSortKey] = useState<SortKey | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [createDepositOpen, setCreateDepositOpen] = useState(false);
-
-  // Stock Signals state (M4)
-  const [deadStockVariants, setDeadStockVariants] = useState<DeadStockVariant[]>([]);
-  const [deadStockLoading, setDeadStockLoading] = useState(false);
-  const [notSellingDays, setNotSellingDays] = useState<number | null>(null);
-  const [totalDeadCapital, setTotalDeadCapital] = useState<number | null>(null);
-  const [lowStockProductIds, setLowStockProductIds] = useState<Set<string>>(new Set());
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [deadStockError, setDeadStockError] = useState<string | null>(null);
 
   // URL query sync
   useEffect(() => {
@@ -102,173 +39,15 @@ export default function AdminInventoryPage() {
     }
   }, [location]);
 
-  // Fetch dead stock signals when not_selling filter is active
-  useEffect(() => {
-    if (filter !== "not_selling") return;
-    let active = true;
-    setDeadStockLoading(true);
-    setDeadStockError(null);
-    const query = notSellingDays !== null ? `?days=${notSellingDays}` : "";
-    adminFetch(apiUrl(`/admin/inventory/signals/dead-stock${query}`))
-      .then(async (res) => {
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody.error || `Request failed (${res.status})`);
-        }
-        return res.json();
-      })
-      .then((data) => {
-        if (!active) return;
-        setDeadStockVariants(data.variants ?? []);
-        setTotalDeadCapital(typeof data.total_dead_capital === "number" ? data.total_dead_capital : null);
-        if (notSellingDays === null && typeof data.days === "number") {
-          setNotSellingDays(data.days);
-        }
-      })
-      .catch((err) => {
-        if (active) {
-          setDeadStockVariants([]);
-          setDeadStockError(err instanceof Error ? err.message : tRef.current("Admin.Common.networkError"));
-        }
-      })
-      .finally(() => {
-        if (active) setDeadStockLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [filter, notSellingDays]);
+  // Stock Signals state (M4)
+  const {
+    deadStockVariants, deadStockLoading, notSellingDays, setNotSellingDays,
+    totalDeadCapital, deadStockError,
+  } = useDeadStock(filter, t);
 
-  const loadData = async () => {
-    setLoadError(null);
-    setLoading(true);
-
-    try {
-      const supabase = createClient();
-      const prods: any[] = [];
-      let prodOffset = 0;
-      for (;;) {
-        const query: any = supabase
-          .from("products")
-          .select("id, slug, sku, price, brand, product_translations(lang_code, title), product_images(url, sort_order), product_categories(category_id)")
-          .order("id", { ascending: true });
-        const { data: chunk, error: prodsError } =
-          typeof query.range === "function"
-            ? await query.range(prodOffset, prodOffset + 999)
-            : await query;
-
-        if (prodsError) {
-          setLoadError(prodsError.message || t("Admin.Common.networkError"));
-          setLoading(false);
-          return;
-        }
-        const rows = chunk ?? [];
-        prods.push(...rows);
-        if (typeof query.range !== "function" || rows.length < 1000) break;
-        prodOffset += 1000;
-      }
-
-      const availRes = await adminFetch(apiUrl("/admin/inventory/availability"));
-      if (!availRes.ok) {
-        const errBody = await availRes.json().catch(() => ({}));
-        setLoadError(errBody.error || t("Admin.Common.networkError"));
-        setLoading(false);
-        return;
-      }
-      const availData = await availRes.json();
-      const availRows: Array<{
-        product_id: string;
-        on_hand: number;
-        reserved_quantity: number;
-        available_quantity: number | null;
-        deficit_quantity: number;
-      }> = availData.rows ?? [];
-
-      const lowRes = await adminFetch(apiUrl("/admin/inventory/signals/low-stock"));
-      if (!lowRes.ok) {
-        const errBody = await lowRes.json().catch(() => ({}));
-        setLoadError(errBody.error || t("Admin.Common.networkError"));
-        setLoading(false);
-        return;
-      }
-      const lowData = await lowRes.json();
-      setLowStockProductIds(
-        new Set(
-          (lowData.variants ?? [])
-            .filter((v: { product_id?: string; status?: string }) => v.status !== "out" && typeof v.product_id === "string")
-            .map((v: { product_id: string }) => v.product_id),
-        ),
-      );
-
-      const catMap = new Map<string, string>();
-      try {
-        const { data: cats } = await supabase
-          .from("categories")
-          .select("id, slug, category_translations(lang_code, title)")
-          .order("id");
-        if (Array.isArray(cats)) {
-          for (const cat of cats as Array<{ id: string; slug?: string; category_translations?: Array<Record<string, unknown>> }>) {
-            catMap.set(cat.id, getTranslatedField(cat.category_translations, locale, "title", cat.slug ?? cat.id));
-          }
-        }
-      } catch {
-        // Non-blocking fallback when category metadata is unavailable
-      }
-      setCategoryNameMap(catMap);
-
-      const availMap = new Map<string, { on_hand: number; variant_count: number; reserved_quantity: number; available_quantity: number | null; deficit_quantity: number }>();
-      for (const row of availRows) {
-        const cur = availMap.get(row.product_id) ?? { on_hand: 0, variant_count: 0, reserved_quantity: 0, available_quantity: 0, deficit_quantity: 0 };
-        cur.on_hand += Number(row.on_hand ?? 0);
-        cur.variant_count += 1;
-        cur.reserved_quantity += Number(row.reserved_quantity ?? 0);
-        if (row.available_quantity === null || cur.available_quantity === null) {
-          cur.available_quantity = null;
-        } else {
-          cur.available_quantity += Number(row.available_quantity ?? 0);
-        }
-        cur.deficit_quantity += Number(row.deficit_quantity ?? 0);
-        availMap.set(row.product_id, cur);
-      }
-
-      const mapped: InventoryProduct[] = (prods ?? []).map((p) => {
-        const av = availMap.get(p.id);
-        const onHand = av ? av.on_hand : 0;
-        const variantCount = av ? av.variant_count : 0;
-        const reserved = av ? av.reserved_quantity : 0;
-        const available = av ? av.available_quantity : 0;
-        const deficit = av ? av.deficit_quantity : 0;
-
-        return {
-          id: p.id,
-          slug: p.slug,
-          sku: p.sku ?? null,
-          price: Number(p.price),
-          stock: onHand,
-          on_hand: onHand,
-          variant_count: variantCount,
-          reserved_quantity: reserved,
-          available_quantity: available,
-          deficit_quantity: deficit,
-          brand: p.brand ?? null,
-          title: getTranslatedField(p.product_translations, locale, "title", t("Admin.Inventory.unknownProduct")),
-          allTitles: (p.product_translations ?? []).map((tr: { title?: string }) => (tr.title ?? "").toLowerCase()).join(" "),
-          image: [...(p.product_images ?? [])].sort((a, b) => a.sort_order - b.sort_order)[0]?.url ?? null,
-          categoryIds: (p.product_categories ?? []).map((pc: { category_id: string }) => pc.category_id),
-        };
-      });
-
-      setProducts(mapped);
-      setLoading(false);
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : t("Admin.Common.networkError"));
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-  }, []);
+  const {
+    products, setProducts, categoryNameMap, loading, loadError, lowStockProductIds, loadData,
+  } = useInventoryData(t, locale);
 
   const deadProductIds = new Set(deadStockVariants.map((d) => d.product_id));
   const deadInfoMap = new Map<string, DeadStockVariant>();
@@ -434,91 +213,32 @@ export default function AdminInventoryPage() {
       ) : (
         <>
           {/* Summary cards */}
-      {loading ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-card border border-border rounded-xl p-4 space-y-2">
-              <div className="h-3 w-20 bg-muted animate-pulse rounded" />
-              <div className="h-8 w-12 bg-muted animate-pulse rounded" />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div data-testid="inventory-summary" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <SummaryCard
-            label={t("Admin.Inventory.outOfStock")}
-            value={outOfStock}
-            color={outOfStock > 0 ? "text-red-400" : "text-muted-foreground"}
-            sub={outOfStock > 0 ? t("Admin.Inventory.needsRestocking") : t("Admin.Inventory.allInStock")}
-          />
-          <SummaryCard
-            label={t("Admin.Inventory.lowStock")}
-            value={lowStock}
-            color={lowStock > 0 ? "text-amber-500" : "text-muted-foreground"}
-            sub={t("Admin.Inventory.lessThanTen")}
-          />
-          <SummaryCard
-            label={t("Admin.Inventory.healthyStock")}
-            value={healthyStock}
-            color="text-green-400"
-            sub={t("Admin.Inventory.tenPlusUnits")}
-          />
-          <SummaryCard
-            label={t("Admin.Inventory.promisesExceed")}
-            value={deficitCount}
-            color={deficitCount > 0 ? "text-destructive" : "text-muted-foreground"}
-            sub={deficitCount > 0 ? t("Admin.Inventory.countBelowReservations") : t("Admin.Inventory.noDeficit")}
-          />
-        </div>
-      )}
+      <InventorySummary
+        loading={loading}
+        outOfStock={outOfStock}
+        lowStock={lowStock}
+        healthyStock={healthyStock}
+        deficitCount={deficitCount}
+      />
 
       {/* Filter tabs */}
-      <div className="flex gap-2 flex-wrap items-center">
-        {FILTERS.map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setFilter(key)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-              filter === key
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted/50 text-muted-foreground hover:bg-muted"
-            }`}
-          >
-            {label}
-            {!loading && (
-              <span className="ml-1.5 opacity-70">
-                ({key === "all" ? products.length
-                  : key === "out_of_stock" ? outOfStock
-                  : key === "low_stock" ? lowStock
-                  : key === "not_selling" ? deadProductIds.size
-                  : key === "deficit" ? deficitCount
-                  : healthyStock})
-              </span>
-            )}
-          </button>
-        ))}
-
-        {filter === "not_selling" && (
-          <div className="flex items-center gap-1.5 bg-muted/40 p-1 rounded-lg border border-border/50 ml-auto">
-            <span className="text-xs text-muted-foreground px-1">{t("Admin.Inventory.windowDays")}</span>
-            {[30, 60, 90, 180].map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setNotSellingDays(d)}
-                className={`px-2 py-0.5 text-xs font-semibold rounded transition ${
-                  notSellingDays === d
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {t(`Admin.Inventory.days${d}`)}
-              </button>
-            ))}
-            {deadStockLoading && <span className="text-[11px] text-muted-foreground animate-pulse ml-1">{t("Common.loading")}</span>}
-          </div>
-        )}
-      </div>
+      <FilterTabs
+        filters={FILTERS}
+        filter={filter}
+        setFilter={setFilter}
+        loading={loading}
+        counts={{
+          all: products.length,
+          out_of_stock: outOfStock,
+          low_stock: lowStock,
+          not_selling: deadProductIds.size,
+          deficit: deficitCount,
+          healthy: healthyStock,
+        }}
+        notSellingDays={notSellingDays}
+        setNotSellingDays={setNotSellingDays}
+        deadStockLoading={deadStockLoading}
+      />
 
       {/* Toolbar: Search, Category Filter, CSV Export */}
       {filter === "not_selling" && deadStockError && (
@@ -549,180 +269,23 @@ export default function AdminInventoryPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="admin-scroll-x overflow-x-auto">
-          <table className="w-full min-w-[850px] text-sm">
-            <thead>
-              <tr className="border-b border-border text-muted-foreground text-xs">
-                <SortableHeader
-                  label={t("Admin.Inventory.colProduct")}
-                  sortKey="name"
-                  currentSort={sortKey}
-                  currentDir={sortDir}
-                  onSort={handleSort}
-                  className="text-left"
-                />
-                <th className="text-left px-4 py-3 font-medium">{t("Admin.Inventory.colSku")}</th>
-                <th className="text-left px-4 py-3 font-medium">{t("Admin.Inventory.colBrand")}</th>
-                <SortableHeader
-                  label={t("Admin.Inventory.colPrice")}
-                  sortKey="price"
-                  currentSort={sortKey}
-                  currentDir={sortDir}
-                  onSort={handleSort}
-                  className="text-right"
-                />
-                <SortableHeader
-                  label={t("Admin.Inventory.colOnHand")}
-                  sortKey="stock"
-                  currentSort={sortKey}
-                  currentDir={sortDir}
-                  onSort={handleSort}
-                  className="text-right"
-                />
-                <SortableHeader
-                  label={t("Admin.Inventory.colReserved")}
-                  sortKey="reserved"
-                  currentSort={sortKey}
-                  currentDir={sortDir}
-                  onSort={handleSort}
-                  className="text-right"
-                />
-                <SortableHeader
-                  label={t("Admin.Inventory.colAvailable")}
-                  sortKey="available"
-                  currentSort={sortKey}
-                  currentDir={sortDir}
-                  onSort={handleSort}
-                  className="text-right"
-                />
-                {isAdmin && (
-                  <SortableHeader
-                    label={filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue")}
-                    sortKey="value"
-                    currentSort={sortKey}
-                    currentDir={sortDir}
-                    onSort={handleSort}
-                    className="text-right"
-                  />
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                [...Array(8)].map((_, i) => (
-                  <tr key={i} className="border-b border-border/50">
-                    <td className="px-4 py-3"><div className="h-4 bg-muted animate-pulse rounded w-48" /></td>
-                    <td className="px-4 py-3"><div className="h-4 bg-muted animate-pulse rounded w-16" /></td>
-                    <td className="px-4 py-3"><div className="h-4 bg-muted animate-pulse rounded w-16" /></td>
-                    <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-16 ml-auto" /></td>
-                    <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-12 ml-auto" /></td>
-                    <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-12 ml-auto" /></td>
-                    <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-12 ml-auto" /></td>
-                    {isAdmin && <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-16 ml-auto" /></td>}
-                  </tr>
-                ))
-              ) : sortedProducts.length === 0 ? (
-                <TableEmptyState colSpan={isAdmin ? 8 : 7} message={t("Admin.Common.noResults")} />
-              ) : sortedProducts
-                .slice((urlPage - 1) * INVENTORY_PAGE_SIZE, urlPage * INVENTORY_PAGE_SIZE)
-                .map((p) => (
-                <tr
-                  key={p.id}
-                  className={`border-b border-border/50 hover:bg-muted/20 transition ${
-                    isOutOfStockProduct(p)
-                      ? "bg-red-500/5"
-                      : isLowStockProduct(p)
-                      ? "bg-orange-500/5"
-                      : ""
-                  }`}
-                >
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-muted overflow-hidden shrink-0">
-                        {p.image
-                          ? <img src={getProxyUrl(p.image, "thumbnail")} alt={p.title} className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = p.image!; }} />
-                          : <div className="w-full h-full bg-muted" />}
-                      </div>
-                      {isAdmin ? (
-                        <Link
-                          href={`/admin/products/${p.id}/edit`}
-                          className="font-medium hover:text-primary transition line-clamp-1 max-w-[220px]"
-                        >
-                          {p.title}
-                        </Link>
-                      ) : (
-                        <span className="font-medium line-clamp-1 max-w-[220px]">{p.title}</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{p.sku ?? "—"}</td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs">{p.brand ?? "—"}</td>
-                  <td className="px-4 py-3 text-right">{p.price.toFixed(2)} AZN</td>
-                  <td className="px-4 py-3 text-right">
-                    <StockCell
-                      productId={p.id}
-                      initialStock={p.on_hand}
-                      variantCount={p.variant_count}
-                      readOnly={!isAdmin}
-                      onSaved={(id, newOnHand) =>
-                        setProducts((prev) => prev.map((x) => x.id === id ? {
-                          ...x,
-                          on_hand: newOnHand,
-                          stock: newOnHand,
-                          available_quantity: Math.max(0, newOnHand - x.reserved_quantity),
-                          deficit_quantity: Math.max(0, x.reserved_quantity - newOnHand),
-                        } : x))
-                      }
-                    />
-                  </td>
-                  <td className="px-4 py-3 text-right font-mono text-muted-foreground">
-                    {p.reserved_quantity}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <span className={`font-semibold ${p.available_quantity === 0 ? "text-red-500" : ""}`}>
-                        {p.available_quantity === null ? "—" : p.available_quantity}
-                      </span>
-                      {p.deficit_quantity > 0 && (
-                        <span
-                          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-destructive/15 text-destructive"
-                          title={t("Admin.Inventory.deficitWarning").replace("{count}", String(p.deficit_quantity))}
-                        >
-                          <AlertTriangle size={10} /> {t("Admin.Inventory.deficitBadge").replace("{count}", String(p.deficit_quantity))}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  {isAdmin && (
-                    <td className="px-4 py-3 text-right text-muted-foreground">
-                      {filter === "not_selling" && deadInfoMap.get(p.id)?.capital_tied_up !== undefined
-                        ? `${deadInfoMap.get(p.id)!.capital_tied_up!.toFixed(2)} AZN`
-                        : `${(p.price * p.on_hand).toFixed(2)} AZN`}
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-            {!loading && sortedProducts.length > 0 && isAdmin && (
-              <tfoot>
-                <tr className="border-t-2 border-border bg-muted/20">
-                  <td colSpan={7} className="px-4 py-3 font-semibold text-right text-sm">
-                    {filter === "not_selling" && totalDeadCapital !== null
-                      ? t("Admin.Inventory.totalCapitalTiedUp")
-                      : filter === "all" && !search && !categoryFilter ? t("Admin.Inventory.totalInventoryValue") : t("Admin.Inventory.subtotalFiltered")}
-                  </td>
-                  <td className="px-4 py-3 text-right font-bold text-primary">
-                    {filter === "not_selling" && totalDeadCapital !== null
-                      ? `${totalDeadCapital.toFixed(2)} AZN`
-                      : `${sortedProducts.reduce((sum, p) => sum + p.price * p.on_hand, 0).toFixed(2)} AZN`}
-                  </td>
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
-      </div>
+      <InventoryTable
+        loading={loading}
+        isAdmin={isAdmin}
+        filter={filter}
+        search={search}
+        categoryFilter={categoryFilter}
+        urlPage={urlPage}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={handleSort}
+        sortedProducts={sortedProducts}
+        deadInfoMap={deadInfoMap}
+        totalDeadCapital={totalDeadCapital}
+        isOutOfStockProduct={isOutOfStockProduct}
+        isLowStockProduct={isLowStockProduct}
+        setProducts={setProducts}
+      />
       </>
       )}
 
