@@ -63,5 +63,5 @@ jobs:
         run: |
           supabase init --force >/dev/null
           supabase link --project-ref "$PROJECT_REF"
-          supabase db push --dry-run
-          if [ "${{ inputs.dry_run }}" != "true" ]; then supabase db push; fi
+          supabase db push --remote --dry-run
+          if [ "${{ inputs.dry_run }}" != "true" ]; then supabase db push --remote; fi
