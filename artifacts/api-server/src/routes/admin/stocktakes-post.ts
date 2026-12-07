@@ -1,0 +1,116 @@
+import type { Request, Response } from "express";
+import { requireAdmin } from "../../middlewares/requireAdmin";
+import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
+import { router, PostStocktakeRpcClient, openingCostsSchema, paramId } from "./stocktakes-shared";
+
+// ─── 8. Set Opening Costs (Owner-Only) ────────────────────────────────────────
+router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const id = paramId(req.params.id);
+  const parsed = openingCostsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message ?? "costs array with valid non-negative opening_unit_cost is required",
+    });
+    return;
+  }
+
+  const { data: st, error: stErr } = await admin
+    .from("stocktakes")
+    .select("status, is_opening_count")
+    .eq("id", id)
+    .maybeSingle();
+  if (stErr) {
+    sendDbError(req, res, stErr);
+    return;
+  }
+  if (!st) {
+    res.status(404).json({ error: "Stocktake not found" });
+    return;
+  }
+  if (st.status !== "draft") {
+    res.status(400).json({ error: `Cannot set opening costs on a ${st.status} stocktake` });
+    return;
+  }
+  if (!st.is_opening_count) {
+    res.status(400).json({ error: "Opening costs apply only to opening counts" });
+    return;
+  }
+
+  if (parsed.data.costs.length === 0) {
+    res.json({ success: true, count: 0 });
+    return;
+  }
+
+  const { data: countedLines, error: linesErr } = await admin
+    .from("stocktake_lines")
+    .select("variant_id")
+    .eq("stocktake_id", id);
+  if (linesErr) {
+    sendDbError(req, res, linesErr);
+    return;
+  }
+  const countedVariantIds = new Set((countedLines ?? []).map((l) => l.variant_id));
+  const uncounted = parsed.data.costs.filter((c) => !countedVariantIds.has(c.variant_id));
+  if (uncounted.length > 0) {
+    res.status(400).json({
+      error: `Cannot set opening cost for uncounted variant(s): ${uncounted.map((u) => u.variant_id).join(", ")}`,
+    });
+    return;
+  }
+
+  const rows = parsed.data.costs.map((c) => ({
+    stocktake_id: id,
+    variant_id: c.variant_id,
+    opening_unit_cost: c.opening_unit_cost,
+  }));
+
+  const { error } = await admin.from("stocktake_opening_costs").upsert(rows, {
+    onConflict: "stocktake_id,variant_id",
+  });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  if (req.user?.id) {
+    writeAudit({
+      admin,
+      req,
+      actorId: req.user.id,
+      action: "set_stocktake_opening_costs",
+      entityType: "stocktake",
+      entityId: id,
+      details: { count: rows.length, variant_ids: rows.map((r) => r.variant_id) },
+    });
+  }
+  res.json({ success: true, count: rows.length });
+});
+
+// ─── 9. Atomically Post Stocktake (Owner-Only) ───────────────────────────────
+router.post("/admin/stocktakes/:id/post", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const user = req.user!;
+  const id = paramId(req.params.id);
+
+  const rpcClient = admin as unknown as PostStocktakeRpcClient;
+  const { error } = await rpcClient.rpc("post_stocktake", {
+    p_stocktake_id: id,
+    p_actor_id: user.id,
+  });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+
+  writeAudit({
+    admin,
+    req,
+    actorId: user.id,
+    action: "post_stocktake",
+    entityType: "stocktake",
+    entityId: id,
+    details: {},
+  });
+  res.json({ success: true });
+});
