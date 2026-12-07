@@ -117,7 +117,8 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
           if (typeof rpcId === "string" && rpcId) {
             foundUserId = rpcId;
           } else {
-            res.status(500).json({ error: createErr.message });
+            req.log.error({ err: createErr }, "[OTP Verify] could not create or find auth user");
+            res.status(500).json({ error: "Session creation failed" });
             return;
           }
         } else {
@@ -133,7 +134,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
           });
           if (listErr || !listData?.users) {
             req.log.error({ err: listErr }, "[OTP Verify] listUsers recovery failed");
-            res.status(500).json({ error: "Session creation failed", detail: listErr?.message });
+            res.status(500).json({ error: "Session creation failed" });
             return;
           }
           const match = listData.users.find((u) => u.email === tempEmail);
@@ -146,7 +147,8 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
       }
 
       if (!foundUserId) {
-        res.status(500).json({ error: createErr.message });
+        req.log.error({ err: createErr }, "[OTP Verify] could not create or find auth user");
+            res.status(500).json({ error: "Session creation failed" });
         return;
       }
       userId = foundUserId;

@@ -2,6 +2,7 @@ import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { param } from "../lib/param";
+import { sendDbError } from "../lib/db-error";
 
 const router = Router();
 
@@ -31,7 +32,7 @@ router.post("/wishlist", requireUser, async (req, res) => {
     .select("id")
     .single();
 
-  if (error) return res.status(400).json({ error: error.message });
+  if (error) return sendDbError(req, res, error);
   return res.status(201).json({ id: data?.id });
 });
 

@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
+import { sendDbError } from "../lib/db-error";
 
 // Update variant (Staff forbidden from modifying price or is_default, enforced by DB trigger and API)
 router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
@@ -46,8 +47,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
   if (Object.keys(updates).length > 0) {
     const { data: updated, error } = await admin.from("product_variants").update(updates).eq("id", variantId).select("id");
     if (error) {
-      const status = error.code === "23505" ? 409 : 400;
-      res.status(status).json({ error: error.message });
+      sendDbError(req, res, error);
       return;
     }
     if (!updated || updated.length === 0) {
@@ -61,8 +61,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
       .eq("id", variantId)
       .maybeSingle();
     if (existErr) {
-      const status = existErr.code === "22P02" ? 400 : 500;
-      res.status(status).json({ error: existErr.message });
+      sendDbError(req, res, existErr);
       return;
     }
     if (!existingVariant) {
@@ -82,7 +81,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
         .eq("is_primary", true)
         .neq("barcode", trimmed);
       if (demoteErr) {
-        res.status(500).json({ error: demoteErr.message });
+        sendDbError(req, res, demoteErr);
         return;
       }
 
@@ -107,8 +106,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
         { onConflict: "variant_id,barcode" }
       );
       if (bcErr) {
-        const status = bcErr.code === "23505" || bcErr.code === "23503" ? 409 : 400;
-        res.status(status).json({ error: bcErr.message });
+        sendDbError(req, res, bcErr);
         return;
       }
     } else {
@@ -118,7 +116,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
         .eq("variant_id", variantId)
         .eq("is_primary", true);
       if (clearErr) {
-        res.status(500).json({ error: clearErr.message });
+        sendDbError(req, res, clearErr);
         return;
       }
     }
@@ -134,7 +132,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
       { onConflict: "variant_id" }
     );
     if (costErr) {
-      res.status(500).json({ error: costErr.message });
+      sendDbError(req, res, costErr);
       return;
     }
   }

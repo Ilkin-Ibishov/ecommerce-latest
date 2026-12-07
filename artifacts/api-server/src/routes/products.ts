@@ -164,7 +164,7 @@ router.get("/products/:id/specs", platformStatus("storefront_read"), async (req,
     .eq("product_id", id)
     .order("sort_order");
   if (error) {
-    res.status(500).json({ error: error.message });
+    sendDbError(req, res, error);
     return;
   }
   res.json(data ?? []);
