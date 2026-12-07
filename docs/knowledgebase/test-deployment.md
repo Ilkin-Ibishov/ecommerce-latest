@@ -35,7 +35,10 @@ so neither could create a project.
 
 ## Redeploying after a merge to `main`
 
-The service has no GitHub link. Deploy from a clean, detached checkout of `main` that has no `.env` files:
+`.github/workflows/deploy-api.yml` deploys the API on every merge to `main` that touches the API, `lib/`
+or the lockfile. It needs the repository secret `RAILWAY_TOKEN`, a Railway project token for
+project `ecommerce-test`, environment `production`. Without it the job skips. To deploy by hand (for
+example with the token missing), the service has no GitHub link: deploy from a clean, detached checkout of `main` that has no `.env` files:
 
 ```bash
 git worktree add --detach <dir> origin/main
