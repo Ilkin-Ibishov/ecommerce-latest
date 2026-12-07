@@ -64,4 +64,4 @@ jobs:
           supabase init --force >/dev/null
           supabase link --project-ref "$PROJECT_REF"
           supabase db push --remote --include-all --dry-run
-          if [ "${{ inputs.dry_run }}" != "true" ]; then supabase db push --remote --include-all; fi
+          if [ "${{ inputs.dry_run }}" != "true" ]; then supabase db push --remote --include-all --yes; fi
