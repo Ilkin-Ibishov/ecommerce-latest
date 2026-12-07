@@ -59,7 +59,9 @@ beforeAll(async () => {
   orderUser = { userId: cu.data.user!.id, phone };
   const row = await db.from("users").select("id, store_id").eq("id", orderUser.userId).maybeSingle();
   if (row.data?.store_id !== storeB) {
-    const fix = await db.from("users").upsert({ id: orderUser.userId, store_id: storeB, phone, role: "customer" });
+    // store_id is immutable, so replace the default-store row with one that belongs to B.
+    await db.from("users").delete().eq("id", orderUser.userId);
+    const fix = await db.from("users").insert({ id: orderUser.userId, store_id: storeB, phone, role: "customer" });
     expect(fix.error, `users row store_id=${row.data?.store_id}, error=${JSON.stringify(row.error)}`).toBeNull();
   }
   const o = await db
