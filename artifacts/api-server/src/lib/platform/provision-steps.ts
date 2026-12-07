@@ -1,5 +1,6 @@
 import { getAdminSupabase } from "../supabase";
 import { getControlPlaneSupabase } from "../control-plane-supabase";
+import { defaultPagesExist, seedDefaultPages } from "./default-pages";
 import { DEFAULT_PAYMENT_METHODS, ownerAuthEmail, type ProvisionStep, type StepImpl } from "./provision";
 
 const db = () => getAdminSupabase() as any;
@@ -33,7 +34,8 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
       isDone: async () =>
         (await exists("site_settings", { store_id: storeId })) &&
         (await exists("payment_methods", { store_id: storeId })) &&
-        (await exists("store_settings", { store_id: storeId, key: "brand_banner_enabled" })),
+        (await exists("store_settings", { store_id: storeId, key: "brand_banner_enabled" })) &&
+        (await defaultPagesExist(db(), storeId)),
       run: async () => {
         const s = await loadSignup();
         const { data: store } = await db().from("stores").select("slug").eq("id", storeId).single();
@@ -47,6 +49,7 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
         must((await db().from("store_settings").upsert(
           { store_id: storeId, key: "brand_banner_enabled", value: "true", description: "Controls visibility of brand logo marquee on homepage" },
           { onConflict: "store_id,key", ignoreDuplicates: true })).error, "store_settings");
+        await seedDefaultPages(db(), storeId);
       },
     },
     domain: {
