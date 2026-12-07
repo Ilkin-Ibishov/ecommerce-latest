@@ -4,11 +4,12 @@ import { enforceQuota } from "../../middlewares/enforceQuota";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { sendProductDbError } from "./products-shared";
+import { param } from "../../lib/param";
 
 // Task 10 — Duplicate product
 router.post("/admin/products/:id/duplicate", requireAdmin, enforceQuota("products"), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const admin = ctx.admin;
   const { data: newProductId, error } = await callAdminRpc(admin, "admin_duplicate_product", {
     p_product_id: rawId,

@@ -5,6 +5,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { validatePlanEdit, type PlanRecord } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { router, EditPlanSchema } from "./plans-shared";
+import { param } from "../../lib/param";
 
 // ---------------------------------------------------------------------------
 // PATCH /platform/plans/:id — edit plan (R13.5, R13.3, R13.4, R13.10)
@@ -14,7 +15,7 @@ router.patch(
   requireSuperAdmin,
   validate(EditPlanSchema),
   async (req, res): Promise<void> => {
-    const planId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const planId = param(req, "id");
     const body = req.validatedBody as z.infer<typeof EditPlanSchema>;
     const cp = getControlPlaneSupabase();
 

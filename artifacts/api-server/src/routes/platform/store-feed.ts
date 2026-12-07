@@ -18,6 +18,7 @@ import { timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { getStoreFeed, validateMarkRead } from "../../lib/notifications/feed";
+import { param } from "../../lib/param";
 
 const router: IRouter = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -167,7 +168,7 @@ router.post(
     const store = await verifyStoreCredential(req, res);
     if (!store) return;
 
-    const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const raw = param(req, "id");
     const notificationId = raw;
 
     const cp = getControlPlaneSupabase();

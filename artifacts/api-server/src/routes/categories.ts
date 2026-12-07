@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
+import { param } from "../lib/param";
 
 const router = Router();
 
@@ -8,7 +9,7 @@ const router = Router();
 // Returns products for a category using product_categories
 router.get("/categories/:slug/products", platformStatus("storefront_read"), async (req, res) => {
   const admin = storeDb(req);
-  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+  const slug = param(req, "slug");
   const page = Math.max(1, parseInt((req.query.page as string) ?? "1", 10));
   const pageSize = Math.min(100, parseInt((req.query.limit as string) ?? "24", 10));
   const sort = (req.query.sort as string) ?? "sort_order";

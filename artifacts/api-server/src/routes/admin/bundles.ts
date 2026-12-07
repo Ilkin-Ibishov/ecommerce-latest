@@ -4,6 +4,7 @@ import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOr
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery } from "../../lib/pagination";
+import { param } from "../../lib/param";
 
 // Owner edits bundles (M3 spec §10). Staff read them through GET /admin/counter/bundles.
 const router = Router();
@@ -97,7 +98,7 @@ router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Req
     res.status(400).json({ error: "Invalid bundle" });
     return;
   }
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   const { lines, ...fields } = parsed.data;
   const variantErr = await validateLineVariants(req, lines);
   if (variantErr) {
@@ -126,7 +127,7 @@ router.put("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Req
 
 // Deactivate rather than delete: past sales reference the bundle.
 router.delete("/admin/bundles/:id", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   const { data, error } = await req.admin!.from("bundles")
     .update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", id).select("id");
   if (error) {

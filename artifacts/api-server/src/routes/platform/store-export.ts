@@ -7,13 +7,14 @@ import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { getAdminSupabase } from "../../lib/supabase";
 import { EXPORT_TABLES } from "../../lib/platform/store-export-tables";
+import { param } from "../../lib/param";
 
 const router: IRouter = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE = 1000;
 
 router.get("/platform/store-export/:id", requireSuperAdmin, async (req, res): Promise<void> => {
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   if (!UUID.test(id)) { res.status(400).json({ error: "Invalid id" }); return; }
   const db = getAdminSupabase() as any;
   const { data: store } = await db.from("stores").select("*").eq("id", id).maybeSingle();

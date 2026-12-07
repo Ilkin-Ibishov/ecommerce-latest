@@ -11,6 +11,7 @@ import {
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { syncSharedStoreStatus } from "../../lib/platform/shared-status";
 import { router, CreateStoreSchema } from "./lifecycle-shared";
+import { param } from "../../lib/param";
 
 
 // ---------------------------------------------------------------------------
@@ -91,7 +92,7 @@ router.post(
   "/platform/stores/:id/activate",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Fetch the store (R3.10 → 404 on unknown)

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
+import { param } from "../lib/param";
 
 const router = Router();
 
@@ -38,7 +39,7 @@ router.delete("/wishlist/:productId", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
 
   const admin = storeDb(req);
-  const productId = Array.isArray(req.params.productId) ? req.params.productId[0] : req.params.productId;
+  const productId = param(req, "productId");
   await admin
     .from("wishlists")
     .delete()

@@ -7,12 +7,13 @@ import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { runProvisioning } from "../../lib/platform/provision";
 import { buildSteps } from "../../lib/platform/provision-steps";
+import { param } from "../../lib/param";
 
 const router: IRouter = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 router.post("/platform/store-activation/:id", requireSuperAdmin, async (req, res): Promise<void> => {
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   if (!UUID.test(id)) { res.status(400).json({ error: "Invalid id" }); return; }
   const result = await runProvisioning(buildSteps(id), { activationEnabled: process.env.MULTI_TENANT_ACTIVATION === "1" });
   res.status(result.failed ? 409 : 200).json(result);

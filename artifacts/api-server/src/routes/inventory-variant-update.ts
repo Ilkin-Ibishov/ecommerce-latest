@@ -1,13 +1,14 @@
 import type { Request, Response } from "express";
 import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { param } from "../lib/param";
 
 // Update variant (Staff forbidden from modifying price or is_default, enforced by DB trigger and API)
 router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const user = req.user!;
   const userRole = req.userRole;
-  const variantId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const variantId = param(req, "id");
   const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = req.body;
 
   if (price !== undefined && userRole === "staff") {

@@ -6,6 +6,7 @@ import { UpdateProductStockSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { setProductStockSafe } from "../../lib/rpc";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
+import { param } from "../../lib/param";
 
 const UpdateProductPriceSchema = z.object({
   price: z.number().finite().positive().max(9999999),
@@ -18,7 +19,7 @@ const UpdateProductPriceSchema = z.object({
 
 router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPriceSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const { price, original_price, is_on_sale } = req.validatedBody as z.infer<typeof UpdateProductPriceSchema>;
 
   const { data: updatedVars, error: varErr } = await ctx.admin
@@ -74,7 +75,7 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
 // Task 10 — Quick stock adjustment via locked set_product_stock_safe RPC (F1)
 router.patch("/admin/products/:id/stock", requireAdmin, validate(UpdateProductStockSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const { stock, reason, note } = req.validatedBody as z.infer<typeof UpdateProductStockSchema>;
 
   // CAT-004: Refuse product-level absolute stock edits on multi-variant products

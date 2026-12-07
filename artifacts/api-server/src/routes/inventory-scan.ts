@@ -1,10 +1,11 @@
 import type { Request, Response } from "express";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { param } from "../lib/param";
 
 // ─── 1. Barcode Scan Lookup (F2 Auth & F3 Multi-Variant List) ─
 router.get("/inventory/scan/:barcode", requireStaffOrAdmin, async (req: Request, res: Response) => {
   const admin = req.admin!;
-  const barcode = Array.isArray(req.params.barcode) ? req.params.barcode[0] : req.params.barcode;
+  const barcode = param(req, "barcode");
 
   // Query variant_barcodes table (F3 / identification scenario matrix)
   const { data: barcodeRows, error } = await (admin as any)

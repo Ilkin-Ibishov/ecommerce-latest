@@ -5,6 +5,7 @@ import { validate } from "../../middlewares/validate";
 import { CreateBannerSchema, UpdateBannerSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { param } from "../../lib/param";
 
 const router = Router();
 
@@ -82,7 +83,7 @@ router.post("/admin/banners", requireAdmin, validate(CreateBannerSchema), async 
 
 router.patch("/admin/banners/:id", requireAdmin, validate(UpdateBannerSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   const body = req.validatedBody as z.infer<typeof UpdateBannerSchema>;
   const { title, subtitle, image_url, cta_text, cta_url, sort_order, active } = body;
   if (!isSafeBannerUrl(cta_url)) {
@@ -112,7 +113,7 @@ router.patch("/admin/banners/:id", requireAdmin, validate(UpdateBannerSchema), a
 
 router.delete("/admin/banners/:id", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   const { data, error } = await (ctx.admin as any).from("banners").delete().eq("id", id).select("id");
   if (error) {
     sendDbError(req, res, error);

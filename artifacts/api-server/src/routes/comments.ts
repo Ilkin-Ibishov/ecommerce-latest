@@ -2,12 +2,13 @@ import { Router } from "express";
 import type { Database } from "@workspace/supabase-types";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
+import { param } from "../lib/param";
 
 const router = Router();
 
 router.get("/products/:productId/comments", async (req, res) => {
   const admin = storeDb(req);
-  const productId = Array.isArray(req.params.productId) ? req.params.productId[0] : req.params.productId;
+  const productId = param(req, "productId");
   const { data } = await admin
     .from("comments")
     .select("id, content, rating, created_at, users(full_name)")
@@ -28,7 +29,7 @@ router.post("/products/:productId/comments", requireUser, async (req, res) => {
   }
 
   const admin = storeDb(req);
-  const productId = Array.isArray(req.params.productId) ? req.params.productId[0] : req.params.productId;
+  const productId = param(req, "productId");
   const insertData: Database["public"]["Tables"]["comments"]["Insert"] = {
     user_id: user.id,
     product_id: productId,

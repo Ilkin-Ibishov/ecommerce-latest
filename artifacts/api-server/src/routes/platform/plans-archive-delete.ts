@@ -3,6 +3,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { canArchivePlan, canDeletePlan } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { router } from "./plans-shared";
+import { param } from "../../lib/param";
 
 // ---------------------------------------------------------------------------
 // POST /platform/plans/:id/archive — archive plan (R13.6, R13.13, R13.10)
@@ -11,7 +12,7 @@ router.post(
   "/platform/plans/:id/archive",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const planId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const planId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Verify the plan exists
@@ -87,7 +88,7 @@ router.delete(
   "/platform/plans/:id",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const planId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const planId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Verify the plan exists

@@ -2,6 +2,7 @@ import type { Database } from "@workspace/supabase-types";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { router, SLUG_REGEX } from "./pages-shared";
+import { param } from "../lib/param";
 
 // ─── Admin Endpoints ─────────────────────────────────────────────────────────
 
@@ -32,7 +33,7 @@ router.get("/admin/pages", requireAdmin, async (req, res): Promise<void> => {
  */
 router.get("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   if (!id) {
     res.status(400).json({ error: "Invalid page id" });
     return;

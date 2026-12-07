@@ -6,10 +6,11 @@ import { UpdateProductSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
 import { sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
+import { param } from "../../lib/param";
 
 router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const body = req.validatedBody as z.infer<typeof UpdateProductSchema>;
   const { sku, slug, price, is_featured, is_on_sale, is_deal_of_day, sort_order,
     brand, original_price, translations, images, category_ids, specs, cost_price } = body;
@@ -51,7 +52,7 @@ router.patch("/admin/products/:id", requireAdmin, validate(UpdateProductSchema),
 
 router.delete("/admin/products/:id", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const rawId = param(req, "id");
   const { data, error } = await ctx.admin
     .from("products")
     .delete()

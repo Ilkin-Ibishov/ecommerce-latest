@@ -1,6 +1,7 @@
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { router, SUPPORTED_LOCALES, type Locale } from "./pages-shared";
+import { param } from "../lib/param";
 
 /**
  * GET /api/pages
@@ -55,7 +56,7 @@ router.get("/pages", platformStatus("storefront_read"), async (req, res): Promis
  */
 router.get("/pages/:slug", platformStatus("storefront_read"), async (req, res): Promise<void> => {
   const supabase = storeDb(req);
-  const raw = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+  const raw = param(req, "slug");
   const slug = raw;
   const locale = (req.query.locale as string) ?? "az";
   const resolvedLocale: Locale = SUPPORTED_LOCALES.includes(locale as Locale)

@@ -5,12 +5,13 @@ import { validate } from "../../middlewares/validate";
 import { UpdateCommentSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { param } from "../../lib/param";
 
 const router = Router();
 
 router.patch("/admin/comments/:id", requireAdmin, validate(UpdateCommentSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   const { approved } = req.validatedBody as z.infer<typeof UpdateCommentSchema>;
   const { data, error } = await (ctx.admin as any).from("comments").update({ approved }).eq("id", id).select("id");
   if (error) {
@@ -27,7 +28,7 @@ router.patch("/admin/comments/:id", requireAdmin, validate(UpdateCommentSchema),
 
 router.delete("/admin/comments/:id", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
   const { data, error } = await (ctx.admin as any).from("comments").delete().eq("id", id).select("id");
   if (error) {
     sendDbError(req, res, error);

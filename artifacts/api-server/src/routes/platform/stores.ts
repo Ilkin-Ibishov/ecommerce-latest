@@ -17,6 +17,7 @@ import {
   type CachedMetrics,
 } from "../../lib/platform/dashboard";
 import { validateTimeRange } from "../../lib/platform/range";
+import { param } from "../../lib/param";
 
 // ---------------------------------------------------------------------------
 // Router
@@ -109,7 +110,7 @@ router.get(
   "/platform/stores/:id",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Fetch the store (404 if not found)
@@ -164,7 +165,7 @@ router.get(
   "/platform/stores/:id/metrics",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const storeId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const storeId = param(req, "id");
     const cp = getControlPlaneSupabase();
 
     // Validate time range (invalid → 400)

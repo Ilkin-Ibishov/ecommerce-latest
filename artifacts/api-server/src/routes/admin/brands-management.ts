@@ -5,6 +5,7 @@ import { CreateBrandSchema, UpdateBrandSchema, ReorderBrandsSchema } from "./sch
 import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
 import { parsePaginationQuery } from "../../lib/pagination";
+import { param } from "../../lib/param";
 
 const router = Router();
 
@@ -162,7 +163,7 @@ router.patch("/admin/brands/reorder", requireAdmin, validate(ReorderBrandsSchema
 // PATCH /admin/brands/:id — partial update, 409 on name conflict, 404 if missing
 router.patch("/admin/brands/:id", requireAdmin, validate(UpdateBrandSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
-  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const raw = param(req, "id");
   const body = req.validatedBody as {
     name?: string;
     logo_url?: string;
@@ -234,7 +235,7 @@ router.patch("/admin/brands/:id", requireAdmin, validate(UpdateBrandSchema), asy
 // DELETE /admin/brands/:id — remove, 404 if missing
 router.delete("/admin/brands/:id", requireAdmin, async (req, res): Promise<void> => {
   const admin = req.admin!;
-  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const raw = param(req, "id");
 
   // Check the brand exists
   const { data: brand, error: findErr } = await admin

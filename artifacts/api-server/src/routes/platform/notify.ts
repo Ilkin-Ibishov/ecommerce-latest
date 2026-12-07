@@ -21,6 +21,7 @@ import { validate } from "../../middlewares/validate";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { resolveNotificationTargets } from "../../lib/notifications/target";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { param } from "../../lib/param";
 
 // ---------------------------------------------------------------------------
 // Zod schema
@@ -165,7 +166,7 @@ router.get(
   "/platform/stores/:id/notification-preferences",
   requireSuperAdmin,
   async (req, res): Promise<void> => {
-    const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const raw = param(req, "id");
     const storeId = raw;
     const cp = getControlPlaneSupabase();
 
@@ -205,7 +206,7 @@ router.put(
   requireSuperAdmin,
   validate(UpdatePreferencesSchema),
   async (req, res): Promise<void> => {
-    const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const raw = param(req, "id");
     const storeId = raw;
     const body = req.validatedBody as { preferences: Array<{ type: string; channel: string; enabled: boolean }> };
     const cp = getControlPlaneSupabase();

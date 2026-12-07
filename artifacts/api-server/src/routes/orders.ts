@@ -9,6 +9,7 @@ import { placeOrder } from "../lib/place-order";
 import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { OrderBodySchema } from "./admin/schemas";
+import { param } from "../lib/param";
 
 const router = Router();
 
@@ -234,7 +235,7 @@ router.get("/profile/orders", requireUser, async (req, res) => {
 router.get("/profile/orders/:id", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
   const admin = storeDb(req);
-  const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = param(req, "id");
 
   // Fetch order — support full UUID (36 chars) or short ID (prefix match)
   let orderQuery = admin
@@ -299,7 +300,7 @@ router.get("/orders/:id", requireUser, async (req, res) => {
   const user = { id: req.authUser!.id };
 
   const admin = storeDb(req);
-  const orderId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const orderId = param(req, "id");
   const { data: order } = await admin
     .from("orders")
     .select("*, order_items(*)")
