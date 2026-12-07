@@ -1,0 +1,70 @@
+# Render Blueprint for the API (free web service, auto-deploy from main). Not live until the owner
+# creates the Blueprint in the Render dashboard. Plan and env list: docs/design-notes/api-free-host-migration.md.
+services:
+  - type: web
+    name: ecommerce-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    # Installs only the API and the libs it uses (the free build has little RAM); no storefront deps.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter "@workspace/api-server..." && pnpm --filter @workspace/api-server run build
+    startCommand: pnpm --filter @workspace/api-server run start
+    healthCheckPath: /api/healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # Secrets and per-environment values: the owner pastes them in the dashboard (sync: false = never in git).
+      - key: SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: PUBLIC_API_URL
+        sync: false
+      - key: PLATFORM_DOMAIN
+        sync: false
+      - key: PLATFORM_SCHEDULER_SECRET
+        sync: false
+      - key: PLATFORM_SECRET_MASTER
+        sync: false
+      - key: STORE_PLATFORM_SECRET
+        sync: false
+      - key: MESSAGING_CREDENTIALS_KEY
+        sync: false
+      - key: BOOTSTRAP_SECRET
+        sync: false
+      - key: ULTRAMSG_INSTANCE
+        sync: false
+      - key: ULTRAMSG_TOKEN
+        sync: false
+      - key: CONTROL_PLANE_SUPABASE_ANON_KEY
+        sync: false
+      - key: CONTROL_PLANE_SUPABASE_SERVICE_KEY
+        sync: false
+      - key: PLATFORM_CONTROL_PLANE_URL
+        sync: false
+      - key: PLATFORM_QUOTA_URL
+        sync: false
+      - key: PLATFORM_STATUS_URL
+        sync: false
+      - key: LEGACY_FIRST_STORE_HOSTS
+        sync: false
+      - key: MULTI_TENANT_ACTIVATION
+        sync: false
+      - key: VERCEL_TOKEN
+        sync: false
+      - key: VERCEL_PROJECT_ID
+        sync: false
+      - key: VERCEL_TEAM_ID
+        sync: false

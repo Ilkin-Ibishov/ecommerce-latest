@@ -16,6 +16,7 @@ describe("isProductionRuntime", () => {
     expect(isProductionRuntime({ RAILWAY_ENVIRONMENT: "production" })).toBe(true);
     expect(isProductionRuntime({ RAILWAY_PROJECT_ID: "x" })).toBe(true);
     expect(isProductionRuntime({ VERCEL: "1" })).toBe(true);
+    expect(isProductionRuntime({ RENDER: "true" })).toBe(true);
   });
   it("is false for plain local dev and test", () => {
     expect(isProductionRuntime({})).toBe(false);

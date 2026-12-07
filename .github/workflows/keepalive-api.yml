@@ -1,0 +1,25 @@
+# Keeps the free Render API awake: free web services spin down after 15 minutes without traffic and take
+# about a minute to wake. Needs repository secret PLATFORM_API_URL (API origin, no trailing slash).
+# Skips cleanly when it is missing, so it is safe to merge before the cutover.
+# GitHub may delay scheduled runs; an external monitor (UptimeRobot, 5 min) on /api/healthz is more reliable.
+
+name: Keep API awake
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      API_URL: ${{ secrets.PLATFORM_API_URL }}
+    steps:
+      - name: Ping healthz
+        run: |
+          if [ -z "$API_URL" ]; then echo "PLATFORM_API_URL is not set; skipping."; exit 0; fi
+          curl -sS -o /dev/null -w 'HTTP %{http_code}\n' --max-time 90 --retry 2 "${API_URL%/}/api/healthz" || true
