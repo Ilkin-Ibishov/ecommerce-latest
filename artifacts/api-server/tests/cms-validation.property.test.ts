@@ -361,6 +361,9 @@ describe("CMS Validation Property Tests", () => {
    * safe attributes (href on a, src and alt on img), and no script, event handlers,
    * or iframe elements.
    */
+  // An on* handler only matters as an attribute inside a tag; plain text such as "oN0=" is harmless.
+  const EVENT_HANDLER_IN_TAG = /<[^>]*\son\w+\s*=/i;
+
   describe("Property 16: HTML sanitization preserves only safe elements", () => {
     it("sanitized output never contains script, iframe, or event handler attributes", () => {
       fc.assert(
@@ -372,7 +375,7 @@ describe("CMS Validation Property Tests", () => {
           // No iframe tags
           expect(result).not.toMatch(/<iframe[\s>]/i);
           // No event handlers (on* attributes)
-          expect(result).not.toMatch(/\bon\w+\s*=/i);
+          expect(result).not.toMatch(EVENT_HANDLER_IN_TAG);
         }),
         { numRuns: 100 },
       );
@@ -455,7 +458,7 @@ describe("CMS Validation Property Tests", () => {
           expect(result).not.toMatch(/<script[\s>]/i);
           expect(result).not.toMatch(/<iframe[\s>]/i);
           // Result should never contain event handlers
-          expect(result).not.toMatch(/\bon\w+\s*=/i);
+          expect(result).not.toMatch(EVENT_HANDLER_IN_TAG);
         }),
         { numRuns: 100 },
       );
