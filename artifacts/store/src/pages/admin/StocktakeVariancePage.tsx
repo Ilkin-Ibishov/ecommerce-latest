@@ -1,16 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useLocation } from "wouter";
-import {
-  ArrowLeft,
-  CheckCircle2,
-  AlertTriangle,
-  Sparkles,
-  TrendingDown,
-  ShieldAlert,
-  Layers,
-  Save,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, Layers } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
 import { useConfirm } from "@/lib/hooks/useConfirm";
@@ -18,67 +8,13 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { StocktakeResolutionCard } from "@/components/admin/StocktakeResolutionCard";
+import type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktake-variance/types";
+import { VarianceHeader } from "./stocktake-variance/VarianceHeader";
+import { VarianceKpiCards } from "./stocktake-variance/VarianceKpiCards";
+import { VarianceTable } from "./stocktake-variance/VarianceTable";
 
-interface VarianceContributingLine {
-  id: string;
-  stocktake_id: string;
-  variant_id: string;
-  counter_id: string;
-  counter_name: string | null;
-  counted_quantity: number;
-  location_note: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface VarianceItemResponse {
-  variant_id: string;
-  sku: string | null;
-  product_title: string;
-  product_translations?: Array<{ lang_code: string; title: string }>;
-  category_name: string | null;
-  scan_count: number;
-  resolution_status: string;
-  counted_quantity: number;
-  snapshot_on_hand: number;
-  current_on_hand: number;
-  variance_quantity: number;
-  unit_cost: number;
-  opening_unit_cost: number | null;
-  variance_value: number;
-  is_unvalued: boolean;
-  has_interleaved_movements: boolean;
-  interleaved_window?: { start: string; end: string } | null;
-  contributing_lines: VarianceContributingLine[];
-}
-
-export interface StocktakeVarianceResponse {
-  stocktake: {
-    id: string;
-    stocktake_number: string;
-    title: string;
-    status: "draft" | "posted" | "cancelled";
-    is_opening_count: boolean;
-    posting_date: string | null;
-    notes: string | null;
-  };
-  items: VarianceItemResponse[];
-  summary: {
-    shrinkage_value: number;
-    unvalued_shrinkage_units: number;
-    total_items_counted: number;
-    discrepant_items_count: number;
-    uncounted_variants_count: number;
-    unresolved_conflicts_count: number;
-  };
-}
-
-export function formatLocalTime(iso: string | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(11, 16);
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
+export { formatLocalTime } from "./stocktake-variance/types";
+export type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktake-variance/types";
 
 interface StocktakeVariancePageProps {
   id: string;
@@ -258,64 +194,21 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
     });
   };
 
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
-        <div className="flex items-center gap-3">
-          <Link href="/admin/stocktakes" className="p-2 -ml-2 rounded-lg text-muted-foreground hover:bg-muted">
-            <ArrowLeft size={20} />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-foreground">{stocktake.title}</h1>
-              {stocktake.is_opening_count && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                  <Sparkles size={12} /> {t("Admin.Stocktakes.openingCount")}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-muted-foreground font-mono mt-0.5">{stocktake.stocktake_number}</p>
-          </div>
-        </div>
-
-        {isDraft && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={handleDiscardDraft}
-              disabled={posting || savingCosts}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-destructive/40 text-destructive text-xs font-medium hover:bg-destructive/10 disabled:opacity-50"
-            >
-              <Trash2 size={14} /> {t("Admin.Common.delete")}
-            </button>
-            {isOpeningDraft && items.length > 0 && (
-              <button
-                type="button"
-                onClick={() => void handleSaveOpeningCosts()}
-                disabled={savingCosts || posting}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-primary text-primary font-semibold text-sm hover:bg-primary/10 disabled:opacity-50"
-              >
-                <Save size={16} />
-                {savingCosts ? t("Admin.Common.saving") : t("Admin.Common.save")}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={handlePost}
-              disabled={
-                posting ||
-                savingCosts ||
-                summary.unresolved_conflicts_count > 0 ||
-                hasUnsavedOpeningCosts
-              }
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary text-primary-foreground font-bold text-sm hover:opacity-90 disabled:opacity-50 shadow-md"
-            >
-              <CheckCircle2 size={18} />
-              {posting ? t("Admin.Stocktakes.posting") : t("Admin.Stocktakes.postStocktake")}
-            </button>
-          </div>
-        )}
-      </div>
+      <VarianceHeader
+        stocktake={stocktake}
+        hasItems={items.length > 0}
+        isDraft={isDraft}
+        isOpeningDraft={isOpeningDraft}
+        posting={posting}
+        savingCosts={savingCosts}
+        postDisabledByState={summary.unresolved_conflicts_count > 0 || hasUnsavedOpeningCosts}
+        onDiscard={handleDiscardDraft}
+        onSaveCosts={() => void handleSaveOpeningCosts()}
+        onPost={handlePost}
+      />
 
       {errorMsg && (
         <div role="alert" aria-live="polite" className="p-4 text-sm text-destructive bg-destructive/10 rounded-xl">
@@ -355,61 +248,8 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         </div>
       )}
 
-      {/* KPI Cards: §8 Shrinkage in Manat & §7.3 Unvalued units */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
-            <TrendingDown size={16} className="text-destructive" />
-            <span>{t("Admin.Stocktakes.shrinkage")}</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground font-mono">
-            {summary.shrinkage_value.toFixed(2)} ₼
-          </div>
-          <p className="text-[11px] text-muted-foreground">Loss valued at weighted-avg cost</p>
-        </div>
 
-        <div
-          className={`p-5 rounded-xl border shadow-sm space-y-1 ${
-            summary.unvalued_shrinkage_units > 0
-              ? "bg-amber-500/10 border-amber-500/30 text-amber-900 dark:text-amber-200"
-              : "bg-card border-border"
-          }`}
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase">
-            <ShieldAlert size={16} className="text-amber-500" />
-            <span>{t("Admin.Stocktakes.unvaluedShrinkage")}</span>
-          </div>
-          <div className="text-2xl font-bold font-mono">{summary.unvalued_shrinkage_units} units</div>
-          <p className="text-[11px] opacity-80">Missing items with 0 ₼ cost basis</p>
-        </div>
-
-        <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
-            <span>{t("Admin.Stocktakes.coverage")}</span>
-          </div>
-          <div className="text-2xl font-bold text-foreground font-mono">
-            {t("Admin.Stocktakes.countedKpi").replace("{count}", String(summary.total_items_counted))}
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            {t("Admin.Stocktakes.uncountedKpi").replace("{count}", String(summary.uncounted_variants_count))}
-          </p>
-        </div>
-
-        <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
-            <Layers size={16} className="text-primary" />
-            <span>{t("Admin.Stocktakes.conflicts")}</span>
-          </div>
-          <div
-            className={`text-2xl font-bold font-mono ${
-              summary.unresolved_conflicts_count > 0 ? "text-amber-500" : "text-emerald-500"
-            }`}
-          >
-            {summary.unresolved_conflicts_count}
-          </div>
-          <p className="text-[11px] text-muted-foreground">Duplicate scan collisions</p>
-        </div>
-      </div>
+      <VarianceKpiCards summary={summary} />
 
       {/* R3 Multi-Counter Resolution Section */}
       {conflicts.length > 0 && isDraft && (
@@ -426,158 +266,21 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         </div>
       )}
 
-      {/* Discrepancy Table sorted by value */}
-      <form
+
+      <VarianceTable
+        items={items}
+        isOpeningDraft={isOpeningDraft}
+        savingCosts={savingCosts}
+        costInputs={costInputs}
+        setCostInputs={setCostInputs}
+        setCostSavedMsg={setCostSavedMsg}
+        titleOf={titleOf}
         onSubmit={handleSaveOpeningCosts}
-        className="bg-card border border-border rounded-xl overflow-hidden shadow-sm"
-      >
-        <div className="px-5 py-3.5 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-2">
-          <span className="font-semibold text-sm">
-            {t("Admin.Stocktakes.discrepancies")} ({t("Admin.Stocktakes.sortedByValue")})
-          </span>
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              type="search"
-              value={varianceSearch}
-              onChange={(e) => setVarianceSearch(e.target.value)}
-              placeholder={t("Admin.Common.search")}
-              aria-label={t("Admin.Common.search")}
-              className="px-2.5 py-1 rounded-lg border border-border bg-background text-xs w-44 focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-            <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={onlyDiscrepancies}
-                onChange={(e) => setOnlyDiscrepancies(e.target.checked)}
-                className="w-3.5 h-3.5"
-              />
-              <span>{t("Admin.Stocktakes.onlyDiscrepancies")}</span>
-            </label>
-          </div>
-          {isOpeningDraft && items.length > 0 && (
-            <button
-              type="submit"
-              disabled={savingCosts}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
-            >
-              <Save size={13} />
-              {savingCosts ? t("Admin.Common.saving") : t("Admin.Common.save")}
-            </button>
-          )}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground border-b border-border uppercase">
-              <tr>
-                <th className="px-4 py-3">{t("Admin.Stocktakes.colProduct")}</th>
-                <th className="px-4 py-3">{t("Admin.Stocktakes.colCounted")}</th>
-                <th className="px-4 py-3">{t("Admin.Stocktakes.colSnapshot")}</th>
-                <th className="px-4 py-3">{t("Admin.Stocktakes.colVariance")}</th>
-                <th className="px-4 py-3">{t("Admin.Receipts.unitCost")}</th>
-                <th className="px-4 py-3 text-right">{t("Admin.Stocktakes.colValue")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {items
-                .filter((it) => {
-                  if (onlyDiscrepancies && it.variance_quantity === 0) return false;
-                  if (varianceSearch.trim()) {
-                    const q = varianceSearch.trim().toLowerCase();
-                    return (
-                      it.product_title.toLowerCase().includes(q) ||
-                      (it.sku?.toLowerCase().includes(q) ?? false)
-                    );
-                  }
-                  return true;
-                })
-                .map((it) => {
-                const missingCost = isOpeningDraft && it.opening_unit_cost == null;
-                return (
-                  <tr
-                    key={it.variant_id}
-                    className={missingCost ? "bg-amber-500/5 hover:bg-amber-500/10" : "hover:bg-muted/20"}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-foreground">{titleOf(it)}</div>
-                      <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
-                        <span>{it.sku || t("Admin.Stocktakes.noSku")}</span>
-                        {it.has_interleaved_movements && (
-                          <span className="text-[10px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded font-sans">
-                            ⚠️ {t("Admin.Stocktakes.tradeDuringCount").replace("{from}", formatLocalTime(it.interleaved_window?.start)).replace("{to}", formatLocalTime(it.interleaved_window?.end))}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-foreground">{it.counted_quantity}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{it.snapshot_on_hand}</td>
-                    <td className="px-4 py-3 font-bold">
-                      <span
-                        className={
-                          it.variance_quantity < 0
-                            ? "text-destructive"
-                            : it.variance_quantity > 0
-                              ? "text-emerald-500"
-                              : "text-muted-foreground"
-                        }
-                      >
-                        {it.variance_quantity > 0 ? `+${it.variance_quantity}` : it.variance_quantity}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground font-mono">
-                      {isOpeningDraft ? (
-                        <div className="inline-flex items-center gap-1.5">
-                          <input
-                            type="number"
-                            name={`opening_cost_${it.variant_id}`}
-                            inputMode="decimal"
-                            min="0"
-                            step="0.01"
-                            placeholder="0.00"
-                            aria-label={`${t("Admin.Receipts.unitCost")} ${titleOf(it)}`}
-                            aria-invalid={missingCost || undefined}
-                            value={costInputs[it.variant_id] ?? ""}
-                            onChange={(e) => {
-                              setCostInputs((prev) => ({
-                                ...prev,
-                                [it.variant_id]: e.target.value,
-                              }));
-                              setCostSavedMsg(null);
-                            }}
-                            className={`w-24 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary ${
-                              missingCost ? "border-amber-500" : "border-border"
-                            }`}
-                          />
-                          <span className="text-xs">₼</span>
-                        </div>
-                      ) : it.is_unvalued ? (
-                        <span className="text-amber-500 text-xs">{t("Admin.Stocktakes.unvalued")}</span>
-                      ) : (
-                        `${it.unit_cost.toFixed(2)} ₼`
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono font-bold">
-                      <span
-                        className={
-                          it.variance_value < 0
-                            ? "text-destructive"
-                            : it.variance_value > 0
-                              ? "text-emerald-500"
-                              : "text-muted-foreground"
-                        }
-                      >
-                        {it.variance_value > 0
-                          ? `+${it.variance_value.toFixed(2)}`
-                          : it.variance_value.toFixed(2)}{" "}
-                        ₼
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </form>
+        varianceSearch={varianceSearch}
+        setVarianceSearch={setVarianceSearch}
+        onlyDiscrepancies={onlyDiscrepancies}
+        setOnlyDiscrepancies={setOnlyDiscrepancies}
+      />
 
       <ConfirmDialog
         {...dialogProps}
