@@ -15,7 +15,7 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
     from: (table: string) => {
       if (table === "users") {
         // chainable: the store scope adds .eq("store_id", ...)
-        const q: Record<string, unknown> = { single: async () => ({ data: { role: mocks.role }, error: null }) };
+        const q: Record<string, unknown> = { single: async () => ({ data: { role: mocks.role }, error: null }), maybeSingle: async () => ({ data: { role: mocks.role }, error: null }) };
         q.eq = () => q;
         return { select: () => ({ eq: () => q }) };
       }
