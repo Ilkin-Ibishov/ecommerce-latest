@@ -1,0 +1,14 @@
+name: Task
+description: A planned unit of work
+labels: ["type:task"]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What and why}
+    validations: {required: true}
+  - type: textarea
+    id: done
+    attributes: {label: Done when}
+  - type: input
+    id: epic
+    attributes: {label: Epic, description: "Issue number, e.g. #12"}

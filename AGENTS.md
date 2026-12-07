@@ -55,6 +55,10 @@ deleted, renamed or weakened, by name ("None" if none), and the real output of t
 **Never invent a name.** Every column, route or setting you write must be one you read in the file that defines it
 (subagent `schema-verifier`). If you cannot find it, list it under *Blocked* and stop on that item.
 
+## Tracking
+Tasks, epics and bugs live in GitHub Issues (labels `type:*`, `area:*`, `priority:p0-p2`). Reference the issue in the
+PR (`Closes #n`). Open a bug issue for each new finding.
+
 ## Handoff
 `docs/STATUS.md` holds current state only and stays under 5 KB. Follow skill `handoff-close`. One fact lives in
 one file. Everywhere else, point to that file.
