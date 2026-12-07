@@ -1,0 +1,32 @@
+# Daily purge of stores whose 30-day offboarding retention has ended (design note store-deletion-retention).
+# Needs repository secrets PLATFORM_API_URL (API origin, no trailing slash, e.g. https://xxx.up.railway.app)
+# and PLATFORM_SCHEDULER_SECRET (the same value as the API's PLATFORM_SCHEDULER_SECRET env). Skips cleanly when either is missing.
+
+name: Purge due stores
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  purge-due:
+    runs-on: ubuntu-latest
+    env:
+      API_URL: ${{ secrets.PLATFORM_API_URL }}
+      TOKEN: ${{ secrets.PLATFORM_SCHEDULER_SECRET }}
+    steps:
+      - name: Call purge-due
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
+            echo "PLATFORM_API_URL or PLATFORM_SCHEDULER_SECRET is not set; skipping."
+            exit 0
+          fi
+          code=$(curl -sS -o response.json -w '%{http_code}' --max-time 120 -X POST \
+            -H "X-Platform-Service-Token: $TOKEN" "${API_URL%/}/api/platform/offboarding/purge-due")
+          echo "HTTP $code"
+          cat response.json
+          [ "$code" = "200" ]
