@@ -77,7 +77,7 @@ others the stored one). The metrics poll sends the shared id and derived credent
 legacy secret and no `X-Store-Id` (unchanged, not verified to work for shared stores).
 
 **Built (4.4):** `GET /api/platform/store-export/:id` (super admin) streams every tenant table for one store as JSON lines, ordered by primary key; the table list
-is generated from the schema snapshot and a test fails when it drifts; `messaging_credentials` is excluded. **Not built, on purpose:** per-store hard delete. 53 tenant
+is generated from the schema snapshot and a test fails when it drifts; `messaging_credentials` is excluded. **Per-store hard delete is built in `store-deletion-retention.md`** (30-day retention, then `purge_store_data`). Original reasoning: per-store hard delete. 53 tenant
 tables reference `stores` without cascade, and ledger tables forbid deletes by trigger, so a purge needs a reviewed SQL function and an owner retention decision. Until then
 an offboarded store is set to `archived` and its data stays; delete is a manual, reviewed SQL job.
 

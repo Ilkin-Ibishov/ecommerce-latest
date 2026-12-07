@@ -17,6 +17,9 @@ import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { syncSharedStoreStatus } from "../../lib/platform/shared-status";
+import { purgeSharedStore } from "../../lib/platform/purge-store";
+import { markStorePurged } from "../../lib/platform/purge-records";
 import {
   canInitiateOffboarding,
   canRestore,
@@ -116,6 +119,9 @@ router.post(
     if (credError) {
       req.log?.error?.({ err: credError }, "failed to rotate credential hash on offboard");
     }
+
+    // Soft delete: shared store goes to `suspended` so the storefront host gate and admin stop serving it.
+    await syncSharedStoreStatus(storeId, "disabled");
 
     // Audit the action
     writePlatformAudit({
@@ -279,6 +285,8 @@ router.post(
       return;
     }
 
+    await syncSharedStoreStatus(storeId, restoredStatus);
+
     // Mark offboarding record as restored
     const { error: restoreError } = await cp
       .from("store_offboarding")
@@ -329,7 +337,7 @@ router.post(
     // Verify store exists
     const { data: store, error: storeError } = await cp
       .from("stores")
-      .select("id, name")
+      .select("id, name, shared_store_id")
       .eq("id", storeId)
       .single();
 
@@ -341,7 +349,7 @@ router.post(
     // Fetch offboarding record
     const { data: offboarding, error: offError } = await cp
       .from("store_offboarding")
-      .select("store_id, purged")
+      .select("store_id, purged, retention_ends_at")
       .eq("store_id", storeId)
       .single();
 
@@ -372,25 +380,24 @@ router.post(
       return;
     }
 
-    // Execute purge — delete Control_Plane records for this store
-    // Order matters: children first to avoid FK violations
-    await cp.from("platform_notification_reads").delete().eq("store_id", storeId);
-    await cp.from("platform_notification_targets").delete().eq("store_id", storeId);
-    await cp.from("grace_periods").delete().eq("store_id", storeId);
-    await cp.from("invoices").delete().eq("store_id", storeId);
-    await cp.from("store_metrics_cache").delete().eq("store_id", storeId);
+    // A linked shared store holds tenant data: it is deleted only after the 30-day retention window.
+    let purged: Awaited<ReturnType<typeof purgeSharedStore>> | null = null;
+    if (store.shared_store_id) {
+      if (now < new Date(offboarding.retention_ends_at)) {
+        res.status(409).json({ error: "Retention window has not ended; store data cannot be purged yet" });
+        return;
+      }
+      try {
+        purged = await purgeSharedStore(store.shared_store_id);
+      } catch (err) {
+        req.log?.error?.({ err }, "shared store purge failed");
+        res.status(500).json({ error: "Store data purge failed; it is safe to retry" });
+        return;
+      }
+    }
 
-    // Mark offboarding record as purged (R16.7 — record teardown as distinct step)
-    const { error: purgeError } = await cp
-      .from("store_offboarding")
-      .update({
-        purged: true,
-        purged_at: now.toISOString(),
-        teardown_recorded: true,
-        teardown_at: now.toISOString(),
-      })
-      .eq("store_id", storeId);
-
+    // Delete Control_Plane records and record the teardown as a distinct step (R16.7)
+    const purgeError = await markStorePurged(cp, storeId, now);
     if (purgeError) {
       req.log?.error?.({ err: purgeError }, "failed to mark offboarding as purged");
       res.status(500).json({ error: "Internal server error" });
@@ -408,6 +415,7 @@ router.post(
         purged_at: now.toISOString(),
         teardown_recorded: true,
         timestamp: now.toISOString(),
+        ...(purged ? { rows_deleted: purged.tables, storage_objects: purged.storageObjectsRemoved, auth_users: purged.authUsersRemoved } : {}),
       },
     });
 
