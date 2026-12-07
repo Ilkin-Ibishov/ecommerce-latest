@@ -1,0 +1,19 @@
+import type { ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
+
+export interface ReceiptDetailResponse {
+  id: string;
+  receipt_number: string;
+  supplier_id: string | null;
+  supplier_name: string | null;
+  posting_date: string;
+  reference_note: string | null;
+  note: string | null;
+  status: "draft" | "posted" | "reversed";
+  transaction_id: string | null;
+  total_quantity: number;
+  total_cost?: number | null;
+  additional_costs?: number | null;
+  lines: ReceiptLineItem[];
+  created_at: string;
+  updated_at: string;
+}
