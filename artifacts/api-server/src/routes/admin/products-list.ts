@@ -1,0 +1,225 @@
+import { productsRouter as router } from "./products-router";
+import { requireAdmin } from "../../middlewares/requireAdmin";
+import { mapDbError, sendDbError } from "../../lib/db-error";
+import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
+
+const PRODUCT_LIST_SELECT =
+  "id, slug, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
+
+async function fetchLowStockProductIds(
+  admin: NonNullable<Express.Request["admin"]>,
+): Promise<{ ids: string[]; error: string | null }> {
+  const result: unknown = await Reflect.apply(admin.rpc, admin, [
+    "get_low_stock_signals",
+    { p_search: null, p_status: "low" },
+  ]);
+  if (typeof result !== "object" || result === null) {
+    return { ids: [], error: "Unexpected response from get_low_stock_signals" };
+  }
+  const errVal = "error" in result ? result.error : null;
+  if (typeof errVal === "object" && errVal !== null && "message" in errVal && typeof errVal.message === "string") {
+    return { ids: [], error: mapDbError(errVal).body.error };
+  }
+  const dataVal = "data" in result ? result.data : null;
+  if (!Array.isArray(dataVal)) {
+    return { ids: [], error: null };
+  }
+  const ids = new Set<string>();
+  for (const row of dataVal) {
+    if (typeof row === "object" && row !== null && "product_id" in row && typeof row.product_id === "string") {
+      ids.add(row.product_id);
+    }
+  }
+  return { ids: [...ids], error: null };
+}
+
+interface RawAdminProductRow {
+  id: string;
+  slug: string;
+  sku: string | null;
+  price: number;
+  original_price?: number | null;
+  is_featured: boolean;
+  is_on_sale: boolean;
+  is_deal_of_day: boolean;
+  brand: string | null;
+  sort_order: number;
+  product_images?: Array<{ url: string; sort_order: number }>;
+  product_translations?: Array<{ lang_code: string; title: string }>;
+  product_categories?: Array<{ category_id: string }>;
+  product_variants?: Array<{ id: string; on_hand: number | string | null; is_default?: boolean }>;
+}
+
+export interface AdminProductListItem {
+  id: string;
+  slug: string;
+  sku: string | null;
+  price: number;
+  original_price: number | null;
+  on_hand: number;
+  variant_count: number;
+  is_featured: boolean;
+  is_on_sale: boolean;
+  is_deal_of_day: boolean;
+  brand: string | null;
+  sort_order: number;
+  product_images: Array<{ url: string; sort_order: number }>;
+  product_translations: Array<{ lang_code: string; title: string }>;
+  product_categories: Array<{ category_id: string }>;
+}
+
+export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListItem {
+  const variants = row.product_variants ?? [];
+  const onHand = variants.reduce((sum, v) => sum + Number(v.on_hand ?? 0), 0);
+  return {
+    id: row.id,
+    slug: row.slug,
+    sku: row.sku ?? null,
+    price: Number(row.price),
+    original_price: row.original_price != null ? Number(row.original_price) : null,
+    on_hand: onHand,
+    variant_count: variants.length,
+    is_featured: !!row.is_featured,
+    is_on_sale: !!row.is_on_sale,
+    is_deal_of_day: !!row.is_deal_of_day,
+    brand: row.brand ?? null,
+    sort_order: Number(row.sort_order ?? 0),
+    product_images: row.product_images ?? [],
+    product_translations: row.product_translations ?? [],
+    product_categories: row.product_categories ?? [],
+  };
+}
+
+function getPrimaryTitle(row: AdminProductListItem): string {
+  return (
+    row.product_translations.find((t) => t.lang_code === "az")?.title ??
+    row.product_translations[0]?.title ??
+    ""
+  );
+}
+
+router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
+  const admin = req.admin!;
+  const rawPage = typeof req.query.page === "string" ? parseInt(req.query.page, 10) : 1;
+  const rawPageSize = typeof req.query.pageSize === "string" ? parseInt(req.query.pageSize, 10) : 25;
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const pageSize = Number.isFinite(rawPageSize) && rawPageSize >= 1 ? Math.min(100, rawPageSize) : 25;
+  const offset = (page - 1) * pageSize;
+
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  const flag = typeof req.query.flag === "string" ? req.query.flag : "";
+  const cat = typeof req.query.cat === "string" ? req.query.cat.trim() : "";
+  const sort = typeof req.query.sort === "string" && ["sort_order", "price", "stock", "name"].includes(req.query.sort)
+    ? req.query.sort
+    : "sort_order";
+  const dir = req.query.dir === "desc" ? "desc" : "asc";
+
+  let lowStockProductIds: string[] | null = null;
+  if (flag === "low_stock") {
+    const { ids, error: lowErr } = await fetchLowStockProductIds(admin);
+    if (lowErr) {
+      res.status(500).json({ error: lowErr });
+      return;
+    }
+    lowStockProductIds = ids;
+    if (lowStockProductIds.length === 0) {
+      res.json({ products: [], total: 0, page, pageSize });
+      return;
+    }
+  }
+
+  const needsVariantPostProcessing =
+    flag === "out_of_stock" || sort === "stock" || sort === "name";
+
+  const selectCols =
+    cat && !needsVariantPostProcessing
+      ? "id, slug, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default)"
+      : PRODUCT_LIST_SELECT;
+
+  let searchOrFilter: string | null = null;
+  if (q) {
+    const escapedPattern = `%${escapeIlike(q)}%`;
+    const quoted = quotePostgrestValue(escapedPattern);
+    const [variantHits, translationHits] = await Promise.all([
+      admin.from("product_variants").select("product_id").ilike("sku", escapedPattern).limit(200),
+      admin.from("product_translations").select("product_id").ilike("title", escapedPattern).limit(200),
+    ]);
+    const extraIds = new Set<string>();
+    for (const r of variantHits.data ?? []) {
+      if (r.product_id) extraIds.add(r.product_id);
+    }
+    for (const r of translationHits.data ?? []) {
+      if (r.product_id) extraIds.add(r.product_id);
+    }
+    const clauses = [`search_text.ilike.${quoted}`, `sku.ilike.${quoted}`];
+    if (extraIds.size > 0) {
+      clauses.push(`id.in.(${[...extraIds].join(",")})`);
+    }
+    searchOrFilter = clauses.join(",");
+  }
+
+  const applyBaseFilters = (baseQuery: any) => {
+    let next = baseQuery;
+    if (searchOrFilter) next = next.or(searchOrFilter);
+    if (flag === "featured") next = next.eq("is_featured", true);
+    else if (flag === "sale") next = next.eq("is_on_sale", true);
+    else if (flag === "deal") next = next.eq("is_deal_of_day", true);
+    if (lowStockProductIds) next = next.in("id", lowStockProductIds);
+    return next;
+  };
+
+  if (!needsVariantPostProcessing) {
+    const dbSortCol = sort === "price" ? "price" : "sort_order";
+    let query = applyBaseFilters(admin.from("products").select(selectCols, { count: "exact" }));
+    if (cat) query = query.eq("product_categories.category_id", cat);
+    query = query
+      .order(dbSortCol, { ascending: dir === "asc" })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    const { data, count, error } = await query;
+    if (error) {
+      sendDbError(req, res, error);
+      return;
+    }
+    const items = ((data ?? []) as unknown as RawAdminProductRow[]).map(mapAdminProductRow);
+    res.json({ products: items, total: count ?? items.length, page, pageSize });
+    return;
+  }
+
+  const { data, error } = await fetchAllPaged<RawAdminProductRow>(async (from, to) => {
+    let query = applyBaseFilters(admin.from("products").select(selectCols));
+    return await query
+      .order("sort_order", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, to);
+  });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+
+  let items = data.map(mapAdminProductRow);
+
+  if (cat) {
+    items = items.filter((p) => p.product_categories.some((pc) => pc.category_id === cat));
+  }
+  if (flag === "out_of_stock") {
+    items = items.filter((p) => p.on_hand <= 0);
+  }
+
+  items.sort((a, b) => {
+    let cmp = 0;
+    if (sort === "stock") cmp = a.on_hand - b.on_hand;
+    else if (sort === "price") cmp = a.price - b.price;
+    else if (sort === "name") cmp = getPrimaryTitle(a).localeCompare(getPrimaryTitle(b));
+    else cmp = a.sort_order - b.sort_order;
+    if (cmp !== 0) return dir === "asc" ? cmp : -cmp;
+    return a.id.localeCompare(b.id);
+  });
+
+  const total = items.length;
+  const paged = items.slice(offset, offset + pageSize);
+  res.json({ products: paged, total, page, pageSize });
+});
+
