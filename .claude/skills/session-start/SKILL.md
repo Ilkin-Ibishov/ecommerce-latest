@@ -36,7 +36,7 @@ Do not ask anyone to paste these files. Do not read `docs/archive/` at the start
   it not to spawn subagents.
 - **If a grant names `anon` or `authenticated`, ask who holds that role.** `authenticated` includes every
   signed-in shopper. M2c once exposed every deposit through a view.
-- **Turn every mechanical finding into a check** in `scripts/audit/check-invariants.mjs` (31 today).
+- **Turn every mechanical finding into a check** as one file in `scripts/audit/rules/` (listed in `rules/index.mjs`; 33 today).
 - **Accept a round against the diff, never against its notes** (skill `builder-round-accept`).
 - **Something existing does not mean it works.** Follow the value, not the identifier.
 - **Keep builder rounds small and exact:** 2–4 items, each with its file, line, real error and the expected change.
