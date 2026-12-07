@@ -1,0 +1,143 @@
+import type { Request, Response } from "express";
+import { writeAudit } from "../lib/audit";
+import { router, requireStaffOrAdmin } from "./inventory-shared";
+
+// Update variant (Staff forbidden from modifying price or is_default, enforced by DB trigger and API)
+router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const user = req.user!;
+  const userRole = req.userRole;
+  const variantId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = req.body;
+
+  if (price !== undefined && userRole === "staff") {
+    res.status(403).json({ error: "Staff are not permitted to change product prices" });
+    return;
+  }
+  if (price !== undefined && (typeof price !== "number" || !Number.isFinite(price) || price < 0)) {
+    res.status(400).json({ error: "price must be a non-negative number" });
+    return;
+  }
+  if (is_default !== undefined && userRole === "staff") {
+    res.status(403).json({ error: "Staff are not permitted to change the default variant" });
+    return;
+  }
+
+  const updates: {
+    sku?: string | null;
+    price?: number;
+    unit_of_measure?: string;
+    track_stock?: boolean;
+    low_stock_threshold?: number | null;
+    sort_order?: number;
+    is_default?: boolean;
+  } = {};
+  if (sku !== undefined) updates.sku = sku ? String(sku).trim() : null;
+  if (price !== undefined) updates.price = price;
+  if (unit_of_measure !== undefined) updates.unit_of_measure = unit_of_measure;
+  if (track_stock !== undefined) updates.track_stock = !!track_stock;
+  if (low_stock_threshold !== undefined) {
+    updates.low_stock_threshold = typeof low_stock_threshold === "number" && low_stock_threshold >= 0 ? low_stock_threshold : null;
+  }
+  if (sort_order !== undefined) updates.sort_order = sort_order;
+  if (is_default !== undefined) updates.is_default = is_default;
+
+  if (Object.keys(updates).length > 0) {
+    const { data: updated, error } = await admin.from("product_variants").update(updates).eq("id", variantId).select("id");
+    if (error) {
+      const status = error.code === "23505" ? 409 : 400;
+      res.status(status).json({ error: error.message });
+      return;
+    }
+    if (!updated || updated.length === 0) {
+      res.status(404).json({ error: "Variant not found" });
+      return;
+    }
+  } else {
+    const { data: existingVariant, error: existErr } = await admin
+      .from("product_variants")
+      .select("id")
+      .eq("id", variantId)
+      .maybeSingle();
+    if (existErr) {
+      const status = existErr.code === "22P02" ? 400 : 500;
+      res.status(status).json({ error: existErr.message });
+      return;
+    }
+    if (!existingVariant) {
+      res.status(404).json({ error: "Variant not found" });
+      return;
+    }
+  }
+
+  // Handle barcode update in variant_barcodes table (F3 / A3 / CAT-014)
+  if (barcode !== undefined) {
+    const trimmed = barcode ? String(barcode).trim() : null;
+    if (trimmed) {
+      const { error: demoteErr } = await admin
+        .from("variant_barcodes")
+        .update({ is_primary: false })
+        .eq("variant_id", variantId)
+        .eq("is_primary", true)
+        .neq("barcode", trimmed);
+      if (demoteErr) {
+        res.status(500).json({ error: demoteErr.message });
+        return;
+      }
+
+      const bcRow: {
+        variant_id: string;
+        barcode: string;
+        source: string;
+        is_primary: boolean;
+        pack_quantity?: number;
+        pack_unit?: string;
+      } = {
+        variant_id: variantId,
+        barcode: trimmed,
+        source: "manufacturer",
+        is_primary: true,
+      };
+      if (typeof pack_quantity === "number" && pack_quantity > 0) bcRow.pack_quantity = pack_quantity;
+      if (pack_unit) bcRow.pack_unit = String(pack_unit).trim();
+
+      const { error: bcErr } = await admin.from("variant_barcodes").upsert(
+        bcRow,
+        { onConflict: "variant_id,barcode" }
+      );
+      if (bcErr) {
+        const status = bcErr.code === "23505" || bcErr.code === "23503" ? 409 : 400;
+        res.status(status).json({ error: bcErr.message });
+        return;
+      }
+    } else {
+      const { error: clearErr } = await admin
+        .from("variant_barcodes")
+        .delete()
+        .eq("variant_id", variantId)
+        .eq("is_primary", true);
+      if (clearErr) {
+        res.status(500).json({ error: clearErr.message });
+        return;
+      }
+    }
+  }
+
+  // Handle cost price update for admin (F6)
+  if (userRole === "admin" && cost_price !== undefined) {
+    const { error: costErr } = await admin.from("variant_costs").upsert(
+      {
+        variant_id: variantId,
+        cost_price: typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
+      },
+      { onConflict: "variant_id" }
+    );
+    if (costErr) {
+      res.status(500).json({ error: costErr.message });
+      return;
+    }
+  }
+
+  writeAudit({ admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId, details: { ...updates, barcode, ...(userRole === "admin" ? { cost_price } : {}) } });
+  res.json({ success: true });
+});
