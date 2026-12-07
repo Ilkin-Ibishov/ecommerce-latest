@@ -61,7 +61,7 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
     return;
   }
 
-  const { data, error } = await (getAdminSupabase() as any)
+  const { data, error } = await getAdminSupabase()
     .from("store_domains")
     .select("verified_at, stores!inner(id, slug, status)")
     .ilike("hostname", host)
