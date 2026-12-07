@@ -4,6 +4,12 @@ export const RESERVED_SLUGS: readonly string[] = [
   "shop", "store", "support", "help", "blog", "static", "cdn", "dev", "test", "staging",
 ];
 
+/**
+ * Version of the platform Terms and Privacy Policy shown at sign-up, stored with the owner's consent.
+ * Bump it when artifacts/store/src/lib/landing/legal-copy.ts changes in substance. "-draft" until a lawyer approves.
+ */
+export const TERMS_VERSION = "2026-12-draft-1";
+
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
 
 export function normalizeSlug(raw: unknown): string {

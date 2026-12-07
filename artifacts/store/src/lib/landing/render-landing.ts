@@ -20,13 +20,16 @@ export interface PlatformConfig {
   plans: PlatformPlan[];
 }
 
-const esc = (s: string): string =>
+export const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** Public path of a landing page: az at /landing/, others at /landing/<locale>/. */
 export const landingPath = (locale: LandingLocale): string => (locale === "az" ? "/landing/" : `/landing/${locale}/`);
 
-const CSS = `*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff;-webkit-text-size-adjust:100%}
+/** Public path of a legal page, next to its landing page: /landing/terms/, /landing/ru/privacy/. */
+export const legalPath = (locale: LandingLocale, kind: "terms" | "privacy"): string => `${landingPath(locale)}${kind}/`;
+
+export const CSS = `*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#fff;-webkit-text-size-adjust:100%}
 a{color:inherit}.w{max-width:1080px;margin:0 auto;padding:0 20px}
 .nav{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid #e2e8f0}
 .nav .w{display:flex;align-items:center;justify-content:space-between;min-height:60px;gap:8px}
@@ -41,7 +44,7 @@ a{color:inherit}.w{max-width:1080px;margin:0 auto;padding:0 20px}
 .badge{display:inline-block;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);margin-bottom:16px}
 h1{font-size:clamp(30px,8vw,52px);line-height:1.1;margin:0 0 16px;letter-spacing:-.03em;font-weight:800}
 .hero p{font-size:17px;color:#c7d2fe;margin:0 0 28px;max-width:46ch}
-.su{max-width:420px;margin:20px auto 0;text-align:left;display:grid;gap:12px}.su label{display:grid;gap:4px;font-size:14px;font-weight:600}.su input{font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid #c7d2fe;width:100%;box-sizing:border-box}.sl{display:flex;align-items:center;gap:6px}.sl em{font-style:normal;font-weight:500;font-size:13px;white-space:nowrap;opacity:.85}.su .er{color:#fecaca}.su .ok{font-weight:700}.su p{margin:0}.su button{min-height:48px;border:0;cursor:pointer}.ph{display:flex;justify-content:center;align-items:flex-start;padding:8px 0 0}
+.su{max-width:420px;margin:20px auto 0;text-align:left;display:grid;gap:12px}.su label{display:grid;gap:4px;font-size:14px;font-weight:600}.su input{font:inherit;font-size:16px;padding:12px;border-radius:10px;border:1px solid #c7d2fe;width:100%;box-sizing:border-box}.sl{display:flex;align-items:center;gap:6px}.sl em{font-style:normal;font-weight:500;font-size:13px;white-space:nowrap;opacity:.85}.su .er{color:#fecaca}.su .ck{display:flex;align-items:flex-start;gap:10px;font-weight:500;line-height:1.4}.su .ck input{width:22px;height:22px;flex:none;margin:2px 0 0}.su .ck a{color:#fff;text-decoration:underline}.su .ok{font-weight:700}.su p{margin:0}.su button{min-height:48px;border:0;cursor:pointer}.ph{display:flex;justify-content:center;align-items:flex-start;padding:8px 0 0}
 .fr{width:min(188px,46vw);background:#0b1020;border-radius:26px;padding:7px;box-shadow:0 30px 60px -20px rgba(0,0,0,.65),0 0 0 2px #334155}
 .fr img{display:block;width:100%;height:auto;border-radius:20px;background:#fff}
 .fr.a{transform:rotate(-4deg);z-index:2}.fr.b{margin-left:-6%;margin-top:28px;transform:rotate(4deg)}
@@ -75,7 +78,7 @@ const LOGO = svg('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-
 
 
 const SIGNUP_JS = `(function(){var F=document.getElementById("su"),C=JSON.parse(F.dataset.cfg),M=C.m,B=document.getElementById("sb"),S=document.getElementById("sm"),W=document.getElementById("cw"),sent=false,busy=false;
-var N=F.elements.name,L=F.elements.slug,P=F.elements.phone,K=F.elements.code;
+var N=F.elements.name,L=F.elements.slug,P=F.elements.phone,K=F.elements.code,T=F.elements.terms;
 N.addEventListener("input",function(){if(!L.dataset.t){L.value=N.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)}});
 L.addEventListener("input",function(){L.dataset.t=1;L.value=L.value.toLowerCase().replace(/[^a-z0-9-]/g,"")});
 function say(t,bad){S.textContent=t;S.className=bad?"er":""}
@@ -84,12 +87,13 @@ function fail(r){var j=r.j||{};if(r.s===429)return say(M.wait,1);if(j.reason&&M[
 F.addEventListener("submit",function(e){e.preventDefault();if(busy)return;var slug=L.value,phone=P.value.replace(/\\s/g,"");
 if(!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)||N.value.trim().length<2)return say(M.invalid,1);
 if(!/^\\+994\\d{9}$/.test(phone))return say(M.badPhone,1);
+if(!T.checked)return say(M.terms_required,1);
 busy=true;B.disabled=true;say("");
-var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim()}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json()}).then(function(j){if(!j.available){return{s:409,j:{reason:j.reason}}}return post("/public/signup/otp",{phone:phone})});
+var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim(),accepted_terms:true}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json()}).then(function(j){if(!j.available){return{s:409,j:{reason:j.reason}}}return post("/public/signup/otp",{phone:phone})});
 p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;K.focus();B.textContent=M.create;say(M.codeSent)}else{F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false})})})();`;
 
 
-function signupForm(c: LandingCopy, cfg: PlatformConfig): string {
+function signupForm(c: LandingCopy, cfg: PlatformConfig, locale: LandingLocale): string {
   const f = c.form;
   const data = esc(JSON.stringify({ api: cfg.apiBase, domain: cfg.domain, m: f }));
   return `<form id="su" class="su" data-cfg="${data}" novalidate>
@@ -97,6 +101,7 @@ function signupForm(c: LandingCopy, cfg: PlatformConfig): string {
 <label>${esc(f.slug)}<span class="sl"><input name="slug" autocapitalize="none" autocomplete="off" maxlength="30" required><em>.${esc(cfg.domain)}</em></span></label>
 <label>${esc(f.phone)}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" value="+994" required></label>
 <label id="cw" hidden>${esc(f.code)}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<label class="ck"><input name="terms" type="checkbox" required><span>${esc(f.consentA)} <a href="${esc(legalPath(locale, "terms"))}" target="_blank" rel="noopener">${esc(f.termsLink)}</a> ${esc(f.consentAnd)} <a href="${esc(legalPath(locale, "privacy"))}" target="_blank" rel="noopener">${esc(f.privacyLink)}</a>${esc(f.consentB)}</span></label>
 <p id="sm" role="status" aria-live="polite"></p>
 <button class="btn wh" type="submit" id="sb">${esc(f.sendCode)}</button></form>
 <script>${SIGNUP_JS}</script>`;
@@ -138,13 +143,12 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
 <section class="alt"><div class="w"><h2>${esc(c.stepsTitle)}</h2><div class="g st">${c.steps.map((s) => `<div class="c"><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div>`).join("")}</div></div></section>
 <section id="pricing"><div class="w"><h2>${esc(c.pricingTitle)}</h2><span class="trial">${esc(c.trial(cfg.trialDays))}</span><div class="g">${plans}</div></div></section>
 <section class="alt"><div class="w"><h2>${esc(c.faqTitle)}</h2>${c.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</div></section>
-<section id="start"><div class="w"><div class="cta"><h2>${esc(c.closing)}</h2><p>${esc(cfg.signupOpen ? c.startOpen : c.startClosed)}</p>${cfg.signupOpen ? signupForm(c, cfg) : btn("wh")}</div></div></section></main>
-<footer><div class="w">© ${esc(cfg.brand)}. ${esc(c.footer)}</div></footer></body></html>`;
+<section id="start"><div class="w"><div class="cta"><h2>${esc(c.closing)}</h2><p>${esc(cfg.signupOpen ? c.startOpen : c.startClosed)}</p>${cfg.signupOpen ? signupForm(c, cfg, locale) : btn("wh")}</div></div></section></main>
+<footer><div class="w">© ${esc(cfg.brand)}. ${esc(c.footer)} <a href="${esc(legalPath(locale, "terms"))}">${esc(c.form.termsLink)}</a> · <a href="${esc(legalPath(locale, "privacy"))}">${esc(c.form.privacyLink)}</a></div></footer></body></html>`;
 }
 
 export function renderSitemap(cfg: PlatformConfig): string {
-  const urls = (["az", "ru"] as const)
-    .map((l) => `<url><loc>${esc(`https://${cfg.domain}${landingPath(l)}`)}</loc></url>`)
-    .join("");
+  const paths = (["az", "ru"] as const).flatMap((l) => [landingPath(l), legalPath(l, "terms"), legalPath(l, "privacy")]);
+  const urls = paths.map((p) => `<url><loc>${esc(`https://${cfg.domain}${p}`)}</loc></url>`).join("");
   return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
 }

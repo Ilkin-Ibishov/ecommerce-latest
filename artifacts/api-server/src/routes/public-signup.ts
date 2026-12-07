@@ -6,7 +6,7 @@ import { sendWhatsAppOTP } from "../lib/whatsapp";
 import { authRateLimit } from "../middlewares/rateLimits";
 import { runProvisioning } from "../lib/platform/provision";
 import { buildSteps } from "../lib/platform/provision-steps";
-import { cleanOwnerName, normalizeSlug, slugProblem } from "../lib/signup-rules";
+import { cleanOwnerName, normalizeSlug, slugProblem, TERMS_VERSION } from "../lib/signup-rules";
 
 const router: IRouter = Router();
 
@@ -75,6 +75,11 @@ router.post("/public/signup", authRateLimit, async (req, res): Promise<void> => 
     res.status(400).json({ error: "Invalid slug", reason: problem });
     return;
   }
+  // Checked before the code is consumed, so a missing tick does not burn the owner's OTP.
+  if (req.body?.accepted_terms !== true) {
+    res.status(400).json({ error: "Terms must be accepted", reason: "terms_required" });
+    return;
+  }
 
   const otp = await verifyOTP(PLATFORM_OTP_STORE_ID, phone, code);
   if (!otp.valid) {
@@ -101,7 +106,7 @@ router.post("/public/signup", authRateLimit, async (req, res): Promise<void> => 
     .insert({ store_id: store.id, hostname, is_primary: true, verified_at: new Date().toISOString() });
   const { error: sigErr } = domErr
     ? { error: null }
-    : await admin.from("store_signups").insert({ store_id: store.id, phone, owner_name: ownerName });
+    : await admin.from("store_signups").insert({ store_id: store.id, phone, owner_name: ownerName, terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION });
 
   if (domErr || sigErr) {
     await admin.from("stores").delete().eq("id", store.id); // cascades to the domain row

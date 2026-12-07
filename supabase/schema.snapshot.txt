@@ -452,6 +452,8 @@ column | store_signups.id | uuid not null default gen_random_uuid()
 column | store_signups.owner_name | text not null
 column | store_signups.phone | text not null
 column | store_signups.store_id | uuid not null
+column | store_signups.terms_accepted_at | timestamp with time zone
+column | store_signups.terms_version | text
 column | stores.created_at | timestamp with time zone not null default now()
 column | stores.id | uuid not null default gen_random_uuid()
 column | stores.slug | text not null

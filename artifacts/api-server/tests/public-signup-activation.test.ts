@@ -6,6 +6,7 @@ import express from "express";
 const h = vi.hoisted(() => ({
   provisioning: vi.fn(),
   inserted: [] as string[],
+  rows: {} as Record<string, unknown>,
 }));
 
 vi.mock("../src/lib/otp", () => ({
@@ -23,7 +24,7 @@ vi.mock("../src/lib/supabase", () => ({
     from: (table: string) => ({
       insert: (row: unknown) => {
         h.inserted.push(table);
-        void row;
+        h.rows[table] = row;
         const res = { data: { id: "11111111-1111-4111-8111-111111111111" }, error: null };
         return { select: () => ({ single: async () => res }), then: (f: (v: unknown) => unknown) => f({ error: null }) };
       },
@@ -33,10 +34,11 @@ vi.mock("../src/lib/supabase", () => ({
 }));
 
 import router from "../src/routes/public-signup";
+import { TERMS_VERSION } from "../src/lib/signup-rules";
 
 let server: Server;
 let base: string;
-const body = JSON.stringify({ phone: "+994501234567", code: "123456", name: "Test Shop", slug: "test-shop" });
+const body = JSON.stringify({ phone: "+994501234567", code: "123456", name: "Test Shop", slug: "test-shop", accepted_terms: true });
 const post = () => fetch(`${base}/public/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body });
 
 beforeAll(async () => {
@@ -51,6 +53,7 @@ afterAll(() => { server.close(); });
 beforeEach(() => {
   h.provisioning.mockReset();
   h.inserted.length = 0;
+  h.rows = {};
   process.env.PLATFORM_DOMAIN = "example.test";
   delete process.env.MULTI_TENANT_ACTIVATION;
 });
@@ -82,5 +85,21 @@ describe("POST /public/signup activation", () => {
     const r = await post();
     expect(r.status).toBe(201);
     expect((await r.json()).status).toBe("provisioning");
+  });
+  it("stores the consent time and terms version on the sign-up row", async () => {
+    const r = await post();
+    expect(r.status).toBe(201);
+    const row = h.rows.store_signups as { terms_accepted_at: string; terms_version: string };
+    expect(row.terms_version).toBe(TERMS_VERSION);
+    expect(Number.isNaN(Date.parse(row.terms_accepted_at))).toBe(false);
+  });
+  it("refuses a sign-up that did not accept the terms and creates nothing", async () => {
+    for (const accepted_terms of [undefined, false, "true", 1]) {
+      const b = JSON.stringify({ phone: "+994501234567", code: "123456", name: "Test Shop", slug: "test-shop", accepted_terms });
+      const r = await fetch(`${base}/public/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: b });
+      expect(r.status).toBe(400);
+      expect((await r.json()).reason).toBe("terms_required");
+    }
+    expect(h.inserted).toEqual([]);
   });
 });
