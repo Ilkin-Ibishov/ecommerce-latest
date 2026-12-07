@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { isProductionRuntime } from "../lib/runtime-env";
 import healthRouter from "./health";
 import authRouter from "./auth";
 import ordersRouter from "./orders";
@@ -55,7 +56,7 @@ router.use(seoRouter);
 router.use(publicSignupRouter);
 
 // Dev/test routes — only active outside production
-if (process.env.NODE_ENV !== "production") {
+if (!isProductionRuntime()) {
   router.use(devRouter);
 }
 

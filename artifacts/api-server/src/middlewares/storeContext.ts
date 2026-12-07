@@ -1,3 +1,4 @@
+import { isProductionRuntime } from "../lib/runtime-env";
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
@@ -23,7 +24,7 @@ export function hostFromRequest(req: Pick<Request, "headers">): string | null {
 }
 
 export function isFirstStoreHost(host: string): boolean {
-  if (process.env.NODE_ENV !== "production" && (host === "localhost" || host === "127.0.0.1")) return true;
+  if (!isProductionRuntime() && (host === "localhost" || host === "127.0.0.1")) return true;
   return (process.env.LEGACY_FIRST_STORE_HOSTS ?? "")
     .split(",")
     .map((h) => h.trim().toLowerCase())
@@ -52,7 +53,7 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
   }
 
   if (!host) {
-    if (process.env.NODE_ENV !== "production") {
+    if (!isProductionRuntime()) {
       req.store = { id: FIRST_STORE_ID, slug: "", status: "active" };
       next();
       return;

@@ -1,3 +1,4 @@
+import { isProductionRuntime } from "./runtime-env";
 import type { Request } from "express";
 import { getAdminSupabase } from "./supabase";
 
@@ -32,7 +33,7 @@ export function requestHostname(req: Pick<Request, "headers">): string {
 export async function resolveRequestStore(
   req: Pick<Request, "headers">,
 ): Promise<{ storeId: string } | null> {
-  if (process.env.NODE_ENV !== "production") {
+  if (!isProductionRuntime()) {
     const h = req.headers["x-store-id"];
     return { storeId: typeof h === "string" && UUID.test(h) ? h.toLowerCase() : DEFAULT_STORE_ID };
   }

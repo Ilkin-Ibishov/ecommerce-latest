@@ -1,6 +1,7 @@
 import { createHash, randomInt } from "crypto";
 import type { Json } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
+import { isProductionRuntime } from "./runtime-env";
 
 /** RPC results typed as Json: narrow to an object so fields can be read safely. */
 function asJsonObject(value: Json | null | undefined): { [key: string]: Json | undefined } {
@@ -12,7 +13,7 @@ const COOLDOWN_SECONDS = 60;
 const MAX_REQUESTS_PER_HOUR = 5;
 const MAX_VERIFY_ATTEMPTS = 5;
 
-const IS_DEV = process.env.NODE_ENV !== "production";
+const IS_DEV = !isProductionRuntime();
 
 // Test bypass: these phones accept TEST_CODE and skip rate limits — outside
 // production only. In production the set is empty, so the bypass cannot match.
@@ -27,7 +28,7 @@ const TEST_CODE = "999999";
 // Empty outside development, so it cannot match in production.
 if (!IS_DEV && (process.env.DEV_LOGIN_PHONES ?? "").trim()) {
   // A hard-coded code must never be an auth bypass in production: refuse to boot instead.
-  throw new Error("DEV_LOGIN_PHONES must not be set when NODE_ENV=production");
+  throw new Error("DEV_LOGIN_PHONES must not be set in production (NODE_ENV=production or a Railway/Vercel host)");
 }
 const DEV_LOGIN_PHONES = new Set<string>(
   IS_DEV

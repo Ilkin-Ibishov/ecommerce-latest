@@ -1,3 +1,4 @@
+import { isProductionRuntime } from "./runtime-env";
 /**
  * WhatsApp messaging via UltraMsg (https://ultramsg.com).
  * Each store sends through its own instance (lib/messaging-credentials.ts); the platform
@@ -28,7 +29,7 @@ const contactLine = (ctx: StoreCtx, lead: string): string => (ctx.phone ? `\n${l
 async function sendMessage(storeId: string, phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
   const creds = await resolveCredentials(storeId);
   if (!creds) {
-    if (process.env.NODE_ENV === "production") {
+    if (isProductionRuntime()) {
       return { ok: false, error: "messaging_unavailable" };
     }
     console.log(`[WhatsApp MOCK] To ${phone}:\n${message}`);
