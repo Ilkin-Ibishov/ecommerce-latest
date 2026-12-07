@@ -86,7 +86,7 @@ if(!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)||N.value.trim().length<2)retu
 if(!/^\\+994\\d{9}$/.test(phone))return say(M.badPhone,1);
 busy=true;B.disabled=true;say("");
 var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim()}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json()}).then(function(j){if(!j.available){return{s:409,j:{reason:j.reason}}}return post("/public/signup/otp",{phone:phone})});
-p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;K.focus();B.textContent=M.create;say(M.codeSent)}else{F.innerHTML="";var d=document.createElement("p");d.className="ok";d.textContent=M.ok+" "+slug+"."+C.domain;var n=document.createElement("p");n.textContent=M.okNote;F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false})})})();`;
+p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;K.focus();B.textContent=M.create;say(M.codeSent)}else{F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false})})})();`;
 
 
 function signupForm(c: LandingCopy, cfg: PlatformConfig): string {
@@ -119,7 +119,8 @@ export function renderLanding(locale: LandingLocale, cfg: PlatformConfig): strin
     .map(
       (p) => `<div class="c pl${p.featured ? " f" : ""}">${p.featured ? `<span class="tag">${esc(c.popular)}</span>` : ""}<h3>${esc(c.planNames[p.id] ?? p.id)}</h3>
 <div class="p">${p.price} ${esc(cfg.currency)} <small>/ ${esc(c.perMonth)}</small></div>
-<ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}</ul></div>`,
+<p>${esc(c.yearly(p.price * 10, cfg.currency))}</p>
+<ul>${c.limits(p).map((l) => `<li>${esc(l)}</li>`).join("")}<li>${esc(c.noCommission)}</li></ul></div>`,
     )
     .join("\n");
   const phone = `<div><div class="ph"><div class="fr a"><img src="/landing/img/counter-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.order)}"></div><div class="fr b"><img src="/landing/img/dashboard-${locale}.jpg" width="750" height="1624" alt="${esc(c.mock.shop)}"></div></div></div>`;
