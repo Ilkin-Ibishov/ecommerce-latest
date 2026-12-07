@@ -550,8 +550,8 @@ export default function AdminInventoryPage() {
 
       {/* Table */}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="admin-scroll-x overflow-x-auto">
-          <table className="w-full min-w-[850px] text-sm">
+        <div className="overflow-x-auto">
+          <table className="admin-cards w-full md:min-w-[850px] text-sm">
             <thead>
               <tr className="border-b border-border text-muted-foreground text-xs">
                 <SortableHeader
@@ -637,7 +637,7 @@ export default function AdminInventoryPage() {
                       : ""
                   }`}
                 >
-                  <td className="px-4 py-3">
+                  <td data-label={t("Admin.Inventory.colProduct")} className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="w-9 h-9 rounded-lg bg-muted overflow-hidden shrink-0">
                         {p.image
@@ -656,10 +656,10 @@ export default function AdminInventoryPage() {
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs font-mono">{p.sku ?? "—"}</td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs">{p.brand ?? "—"}</td>
-                  <td className="px-4 py-3 text-right">{p.price.toFixed(2)} AZN</td>
-                  <td className="px-4 py-3 text-right">
+                  <td data-label={t("Admin.Inventory.colSku")} className="px-4 py-3 text-muted-foreground text-xs font-mono">{p.sku ?? "—"}</td>
+                  <td data-label={t("Admin.Inventory.colBrand")} className="px-4 py-3 text-muted-foreground text-xs">{p.brand ?? "—"}</td>
+                  <td data-label={t("Admin.Inventory.colPrice")} className="px-4 py-3 text-right">{p.price.toFixed(2)} AZN</td>
+                  <td data-label={t("Admin.Inventory.colOnHand")} className="px-4 py-3 text-right">
                     <StockCell
                       productId={p.id}
                       initialStock={p.on_hand}
@@ -676,10 +676,10 @@ export default function AdminInventoryPage() {
                       }
                     />
                   </td>
-                  <td className="px-4 py-3 text-right font-mono text-muted-foreground">
+                  <td data-label={t("Admin.Inventory.colReserved")} className="px-4 py-3 text-right font-mono text-muted-foreground">
                     {p.reserved_quantity}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td data-label={t("Admin.Inventory.colAvailable")} className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-1.5">
                       <span className={`font-semibold ${p.available_quantity === 0 ? "text-red-500" : ""}`}>
                         {p.available_quantity === null ? "—" : p.available_quantity}
@@ -695,7 +695,7 @@ export default function AdminInventoryPage() {
                     </div>
                   </td>
                   {isAdmin && (
-                    <td className="px-4 py-3 text-right text-muted-foreground">
+                    <td data-label={filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue")} className="px-4 py-3 text-right text-muted-foreground">
                       {filter === "not_selling" && deadInfoMap.get(p.id)?.capital_tied_up !== undefined
                         ? `${deadInfoMap.get(p.id)!.capital_tied_up!.toFixed(2)} AZN`
                         : `${(p.price * p.on_hand).toFixed(2)} AZN`}

@@ -6,6 +6,8 @@ import { useI18n } from "@/lib/i18n/context";
 export interface Column<Row> {
   key: string;
   header: ReactNode;
+  /** Label shown beside the value when rows render as cards on phones; defaults to `header` when it is a string. */
+  label?: string;
   cell: (row: Row) => ReactNode;
   align?: "left" | "right";
   className?: string;
@@ -70,10 +72,10 @@ export function DataTable<Row>({
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div
-        className="admin-scroll-x overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         {...(caption ? { tabIndex: 0, role: "region", "aria-label": caption } : {})}
       >
-        <table className="w-full min-w-[640px] text-sm" aria-busy={loading}>
+        <table className="admin-cards w-full md:min-w-[640px] text-sm" aria-busy={loading}>
           <thead>
             <tr className="border-b border-border text-muted-foreground">
               {columns.map((col) => {
@@ -167,6 +169,7 @@ export function DataTable<Row>({
                   {columns.map((col) => (
                     <td
                       key={col.key}
+                      data-label={col.label ?? (typeof col.header === "string" ? col.header : undefined)}
                       className={cn(
                         "px-4 py-3",
                         col.align === "right" && "text-right",
