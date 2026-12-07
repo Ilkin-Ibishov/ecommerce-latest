@@ -1064,7 +1064,7 @@ checks.push(
   },
   {
     id: 'admin-client-allow-list',
-    why: 'getAdminSupabase() is the service-role client and bypasses RLS, so a route that uses it directly reads and writes every store. Routes must use the store-scoped handle (req.db / storeDb(req)); only the files listed here may call getAdminSupabase(). Each route-group PR of the T3 API scoping shrinks the baseline (docs/design-notes/t3-api-store-scoping.md).',
+    why: 'getAdminSupabase() is the service-role client and bypasses RLS, so a route that uses it directly reads and writes every store. Routes must use the store-scoped handle (req.admin / storeDb(req)); only the files listed here may call getAdminSupabase(). Each route-group PR of the T3 API scoping shrinks the baseline (docs/design-notes/t3-api-store-scoping.md).',
     run: (files) => {
       const hits = [];
       const allowed = [

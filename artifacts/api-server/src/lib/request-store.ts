@@ -38,7 +38,7 @@ export async function resolveRequestStore(
   }
   const host = requestHostname(req);
   if (!HOSTNAME.test(host)) return null;
-  const { data, error } = await (getAdminSupabase() as any)
+  const { data, error } = await getAdminSupabase()
     .from("store_domains")
     .select("store_id, verified_at, stores!inner(status)")
     .ilike("hostname", host)

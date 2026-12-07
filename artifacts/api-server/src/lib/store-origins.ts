@@ -13,7 +13,7 @@ export async function isVerifiedStoreOrigin(origin: string): Promise<boolean> {
   }
   if (url.protocol !== "https:" || url.port !== "") return false;
   if (!cache || Date.now() - cache.at > TTL_MS) {
-    const { data, error } = await (getAdminSupabase() as any)
+    const { data, error } = await getAdminSupabase()
       .from("store_domains")
       .select("hostname")
       .not("verified_at", "is", null);
