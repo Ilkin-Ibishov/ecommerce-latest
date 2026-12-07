@@ -32,8 +32,8 @@ export function InventoryTable({
   const handleSort = onSort;
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
-      <div className="admin-scroll-x overflow-x-auto">
-        <table className="w-full min-w-[850px] text-sm">
+      <div className="overflow-x-auto">
+        <table className="admin-cards w-full md:min-w-[850px] text-sm">
           <thead>
             <tr className="border-b border-border text-muted-foreground text-xs">
               <SortableHeader
