@@ -187,7 +187,7 @@ describe("F5: Stocktake Mutation Guards and Role Protections", () => {
       "utf-8"
     );
     const stocktakesRoute = fs.readFileSync(
-      path.join(root, "artifacts/api-server/src/routes/admin/stocktakes.ts"),
+      path.join(root, "artifacts/api-server/src/routes/admin/stocktakes-update.ts"),
       "utf-8"
     );
 
