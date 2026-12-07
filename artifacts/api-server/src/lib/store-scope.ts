@@ -1,3 +1,4 @@
+import { isProductionRuntime } from "./runtime-env";
 // Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql).
 // storeDb() refuses any table not listed here. tests/unit/store-scope-list.test.ts keeps this list
 // equal to the migration, so a new store_id table cannot be forgotten.
@@ -66,7 +67,7 @@ export const FIRST_STORE_ID = "00000000-0000-4000-8000-000000000001";
  */
 export function storeIdOf(req: { store?: { id: string } }): string {
   if (req.store) return req.store.id;
-  if (process.env.NODE_ENV !== "production") return FIRST_STORE_ID;
+  if (!isProductionRuntime()) return FIRST_STORE_ID;
   throw new Error("storeContext middleware did not run");
 }
 

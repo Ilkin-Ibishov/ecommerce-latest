@@ -1,3 +1,4 @@
+import { isProductionRuntime } from "./lib/runtime-env";
 import express, { type Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -24,7 +25,7 @@ const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",").map((s) => s.trim
 app.use(
   cors({
     origin:
-      process.env.NODE_ENV === "production"
+      isProductionRuntime()
         ? (origin, callback) => {
             if (isAllowedOrigin(origin, allowedOrigins, process.env.PLATFORM_DOMAIN)) {
               callback(null, true);
