@@ -1,0 +1,76 @@
+import type { Json } from "@workspace/supabase-types";
+import type { DbHandle } from "./store-db";
+import { placeOrderLegacy } from "./place-order-legacy";
+
+export interface PlaceOrderInput {
+  orderId: string;
+  userId: string;
+  customerName: string;
+  customerPhone: string;
+  deliveryAddress: string;
+  notes: string | null;
+  subtotal: number;
+  discount: number;
+  deliveryFee: number | null;
+  total: number;
+  couponId: string | null;
+  /** Priced lines: product_id, variant_id, quantity and the *_snapshot / line_total columns. */
+  items: Record<string, unknown>[];
+}
+
+export type PlaceOrderResult =
+  | { ok: true }
+  | { ok: false; status: number; body: Record<string, unknown> };
+
+type Logger = { error: (obj: unknown, msg?: string) => void };
+
+interface RpcError {
+  code?: string;
+  message?: string;
+}
+
+function mapError(err: RpcError): PlaceOrderResult | null {
+  const msg = err.message ?? "";
+  if (msg.includes("coupon_user_limit")) {
+    return { ok: false, status: 400, body: { error: "Coupon usage limit reached for your account" } };
+  }
+  if (msg.includes("coupon_limit")) {
+    return { ok: false, status: 400, body: { error: "Coupon usage limit exceeded" } };
+  }
+  if (msg.includes("coupon_unavailable")) {
+    return { ok: false, status: 400, body: { error: "Coupon is no longer available" } };
+  }
+  if (typeof err.code === "string" && /^ST\d{3}$/.test(err.code)) {
+    return { ok: false, status: 409, body: { error: "Out of stock", message: msg } };
+  }
+  return null;
+}
+
+/**
+ * Places an order through the `place_order` database function: stock, order, items, status history and coupon
+ * redemption commit together or not at all. Unknown errors are thrown (central handler -> 500).
+ * TRANSITION: a database that does not have the function yet (PGRST202) gets the previous multi-step flow.
+ * Remove that branch and place-order-legacy.ts once the host migration cutoff has passed 20261207280100.
+ */
+export async function placeOrder(db: DbHandle, input: PlaceOrderInput, log: Logger): Promise<PlaceOrderResult> {
+  const { error } = await db.rpc("place_order", {
+    p_order_id: input.orderId,
+    p_user_id: input.userId,
+    p_customer_name: input.customerName,
+    p_customer_phone: input.customerPhone,
+    p_delivery_address: input.deliveryAddress,
+    p_notes: input.notes ?? undefined,
+    p_subtotal: input.subtotal,
+    p_discount: input.discount,
+    p_delivery_fee: input.deliveryFee ?? undefined,
+    p_total: input.total,
+    p_coupon_id: input.couponId ?? undefined,
+    p_items: input.items as unknown as Json,
+  });
+  if (!error) return { ok: true };
+  const err = error as RpcError;
+  if (err.code === "PGRST202") return placeOrderLegacy(db, input, log);
+  const mapped = mapError(err);
+  if (mapped) return mapped;
+  throw error;
+}

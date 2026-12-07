@@ -135,11 +135,12 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
           createUser: async () => ({ data: null, error: { message: "already registered" } }),
           listUsers: listUsersSpy,
           updateUserById: async () => ({ data: {}, error: null }),
+          generateLink: async () => ({ data: { properties: { hashed_token: "hash" } }, error: null }),
         },
       },
     };
     mocks.anonMock = {
-      auth: { signInWithPassword: async () => ({ data: { session: { access_token: "tok", refresh_token: "ref" } }, error: null }) },
+      auth: { verifyOtp: async () => ({ data: { session: { access_token: "tok", refresh_token: "ref" } }, error: null }) },
     };
 
     const { default: authRouter } = await import("../../../api-server/src/routes/auth");
@@ -158,6 +159,7 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
           createUser: async () => ({ data: null, error: { message: "already registered" } }),
           listUsers: vi.fn(() => { throw new Error("listUsers should not be scanned when RPC succeeds"); }),
           updateUserById: async () => ({ data: {}, error: null }),
+          generateLink: async () => ({ data: { properties: { hashed_token: "hash" } }, error: null }),
         },
       },
     };

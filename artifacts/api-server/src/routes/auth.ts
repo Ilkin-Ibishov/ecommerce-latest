@@ -7,9 +7,6 @@ import { phoneAuthEmail } from "../lib/phone-auth";
 import { resolveRequestStore } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
-import { assertSessionSecret, deriveSessionPassword } from "../lib/session-secret";
-
-export { assertSessionSecret, deriveSessionPassword };
 
 const router = Router();
 
@@ -169,40 +166,41 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
     }, { onConflict: "id" });
   }
 
-  // 3. Issue a session token.
-  //    This Supabase project's GoTrue version does not expose createSession or
-  //    /admin/users/{id}/session. Workaround: stamp a deterministic internal
-  //    email + password on the phone-only user via the admin API, then call
-  //    signInWithPassword to get a real access/refresh token pair.
-  //    The "email" uses a non-routable .internal domain and never conflicts with
-  //    real addresses. The password is stable per user, derived from the userId.
-  // SEC-010: Derive session password from HMAC instead of predictable UUID
-  const tempPass = deriveSessionPassword(userId);
-
-
-
-
+  // 3. Issue a session token without any stored password. The server asks Auth for a
+  //    single-use magic-link token for this user's internal address (no mail is sent), then
+  //    redeems it with the anon client to get a real access/refresh pair. No secret is shared
+  //    across users or stores, so there is no master key to leak.
   const { error: updateErr } = await admin.auth.admin.updateUserById(userId, {
     email: tempEmail,
     email_confirm: true,
-    password: tempPass,
   });
 
   if (updateErr) {
     req.log.error({ err: updateErr }, "[OTP Verify] updateUser for session failed");
-    res.status(500).json({ error: "Session creation failed", detail: updateErr.message });
+    res.status(500).json({ error: "Session creation failed" });
+    return;
+  }
+
+  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email: tempEmail,
+  });
+  const tokenHash = linkData?.properties?.hashed_token;
+  if (linkErr || !tokenHash) {
+    req.log.error({ err: linkErr }, "[OTP Verify] generateLink failed");
+    res.status(500).json({ error: "Session creation failed" });
     return;
   }
 
   const anonClient = getSupabase();
-  const { data: signInData, error: signInErr } = await anonClient.auth.signInWithPassword({
-    email: tempEmail,
-    password: tempPass,
+  const { data: signInData, error: signInErr } = await anonClient.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: "magiclink",
   });
 
   if (signInErr || !signInData.session) {
-    req.log.error({ err: signInErr }, "[OTP Verify] signInWithPassword failed");
-    res.status(500).json({ error: "Session creation failed", detail: signInErr?.message });
+    req.log.error({ err: signInErr }, "[OTP Verify] verifyOtp failed");
+    res.status(500).json({ error: "Session creation failed" });
     return;
   }
 

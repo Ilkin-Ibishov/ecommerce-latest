@@ -88,6 +88,7 @@ vi.mock("../src/lib/supabase", () => {
         // raises a TypeError on unfixed code.
         listUsers: async () => ({ data: null, error: null }),
         updateUserById: async () => ({ data: null, error: null }),
+        generateLink: async () => ({ data: { properties: { hashed_token: "hash" } }, error: null }),
       },
     },
   };
@@ -95,7 +96,7 @@ vi.mock("../src/lib/supabase", () => {
     auth: {
       // Only reached if the recovery resolves a user; provides a session so a
       // FIXED handler that recovers can still return 200 + tokens.
-      signInWithPassword: async () => ({
+      verifyOtp: async () => ({
         data: { session: { access_token: "exploration-access", refresh_token: "exploration-refresh" } },
         error: null,
       }),

@@ -1207,7 +1207,7 @@ checks.push(
         if (!isCode(file)) continue;
         const r = rel(file);
         if (!r.startsWith('artifacts/api-server/src/') && !r.startsWith('artifacts/store/src/')) continue;
-        if (r === 'artifacts/api-server/src/routes/orders.ts') continue;
+        if (r === 'artifacts/api-server/src/routes/orders.ts' || r === 'artifacts/api-server/src/lib/place-order-legacy.ts') continue;
         if (/\/__tests__\//.test(r) || /\.(test|spec)\.tsx?$/.test(r)) continue;
 
         let m;
@@ -1230,7 +1230,7 @@ checks.push(
         if (!isCode(file)) continue;
         const r = rel(file);
         if (!r.startsWith('artifacts/')) continue;
-        if (r === 'artifacts/api-server/src/routes/orders.ts') continue;
+        if (r === 'artifacts/api-server/src/routes/orders.ts' || r === 'artifacts/api-server/src/lib/place-order-legacy.ts') continue;
         if (/\/__tests__\//.test(r) || /\.(test|spec)\.tsx?$/.test(r)) continue;
 
         let m;

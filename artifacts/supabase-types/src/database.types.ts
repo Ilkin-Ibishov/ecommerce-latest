@@ -3265,6 +3265,23 @@ export type Database = {
         Args: { p_counter_key: string; p_store_id: string };
         Returns: number;
       };
+      place_order: {
+        Args: {
+          p_coupon_id?: string;
+          p_customer_name: string;
+          p_customer_phone: string;
+          p_delivery_address: string;
+          p_delivery_fee?: number;
+          p_discount: number;
+          p_items: Json;
+          p_notes?: string;
+          p_order_id: string;
+          p_subtotal: number;
+          p_total: number;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
       post_counter_sale: {
         Args: { p_payload_hash: string; p_sale: Json; p_session_user: string };
         Returns: Json;

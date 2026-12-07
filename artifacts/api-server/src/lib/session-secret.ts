@@ -16,6 +16,9 @@ export function assertSessionSecret(secret?: string): string {
 }
 
 /**
+ * @deprecated No longer used for sign-in (OTP login redeems a magic-link token; no password exists).
+ * Kept only until the boot check and its tests are retired.
+ *
  * Derives a deterministic session password for a user using HMAC-SHA256.
  * Refuses to derive if SESSION_SECRET is absent or weak (< 32 characters).
  */

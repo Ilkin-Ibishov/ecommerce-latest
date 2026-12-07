@@ -1,12 +1,11 @@
 import { Router } from "express";
-import type { Tables } from "@workspace/supabase-types";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
 import { platformStatus } from "../middlewares/platformStatus";
 import { queueNotification } from "../lib/notifications";
 import { calculateDiscount } from "../lib/coupon-calc";
-import { decrementOrderStock, decrementStockSafe, incrementStock } from "../lib/rpc";
+import { placeOrder } from "../lib/place-order";
 import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import { OrderBodySchema } from "./admin/schemas";
@@ -93,7 +92,6 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
 
   let discountAmount = 0;
   let couponId: string | null = null;
-  let couponData: Tables<"coupons"> | null = null;
 
   if (coupon_code) {
     const { data: coupon } = await admin
@@ -120,7 +118,6 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
         if (result.ok) {
           discountAmount = result.discount_amount;
           couponId = coupon.id;
-          couponData = coupon;
         }
       }
     }
@@ -170,127 +167,31 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     return;
   }
 
-  // M2c C1: Atomically lock variants in ascending order and decrement stock in one DB call
+  // One database transaction: stock, order, items, history and coupon redemption (see lib/place-order.ts).
   const orderId = crypto.randomUUID();
-  const orderLines = orderItems.map((item) => ({
-    variant_id: item.variant_id ?? item.product_id,
-    quantity: item.quantity,
-  }));
-
-  const { error: stockError } = await decrementOrderStock(admin, orderId, orderLines, user.id);
-  if (stockError) {
-    const message = (stockError as any)?.message ?? "Out of stock";
-    res.status(409).json({ error: "Out of stock", message });
+  const placed = await placeOrder(
+    admin,
+    {
+      orderId,
+      userId: user.id,
+      customerName: customer_name,
+      customerPhone: customer_phone,
+      deliveryAddress: delivery_address,
+      notes: notes ?? null,
+      subtotal,
+      discount: discountAmount,
+      deliveryFee,
+      total: totalAzn,
+      couponId,
+      items: orderItems,
+    },
+    req.log,
+  );
+  if (!placed.ok) {
+    res.status(placed.status).json(placed.body);
     return;
   }
-
-  // Stock decrement succeeded atomically — insert order + order_items
-  let order: { id: string };
-  try {
-    const { data: orderData, error: orderError } = await admin
-      .from("orders")
-      .insert({
-        id: orderId,
-        user_id: user.id,
-        status: "pending",
-        customer_name,
-        customer_phone,
-        delivery_address,
-        notes: notes ?? null,
-        subtotal_azn: subtotal,
-        discount_azn: discountAmount,
-        delivery_fee_azn: deliveryFee,
-        total_azn: totalAzn,
-        coupon_id: couponId,
-      })
-      .select("id")
-      .single();
-
-    if (orderError) throw orderError;
-    order = orderData;
-
-    await admin.from("order_items").insert(
-      orderItems.map((item) => ({ ...item, order_id: order.id }))
-    );
-  } catch (err) {
-    // Order insert failed — roll back all stock decrements
-    for (const item of orderItems) {
-      const targetId = item.variant_id ?? item.product_id;
-      await incrementStock(admin, targetId, item.quantity, orderId).catch((e) =>
-        req.log.error({ error: e, targetId }, "Stock rollback failed after order insert error")
-      );
-    }
-    throw err; // Let errorHandler return 500
-  }
-
-  // Insert initial status history record (non-blocking)
-  try {
-    await (admin as any)
-      .from("order_status_history")
-      .insert({
-        order_id: order.id,
-        old_status: null,
-        new_status: "pending",
-        changed_by: user.id,
-      });
-  } catch (err) {
-    req.log.error({ error: err, orderId: order.id }, "Failed to insert initial status history");
-  }
-
-  // SEC-006: Coupon usage — per-user check BEFORE global increment (no side effects on rejection)
-  if (couponId && couponData) {
-    // Step 1: Check per-user limit BEFORE any mutations
-    if (couponData.max_uses_per_user) {
-      const { count } = await admin
-        .from("coupon_usages")
-        .select("*", { count: "exact", head: true })
-        .eq("coupon_id", couponData.id)
-        .eq("user_id", user.id);
-
-      if ((count ?? 0) >= couponData.max_uses_per_user) {
-        // Roll back order + stock (no coupon side effects occurred)
-        await admin.from("order_items").delete().eq("order_id", order.id);
-        await admin.from("orders").delete().eq("id", order.id);
-        for (const item of orderItems) {
-          const targetId = item.variant_id ?? item.product_id;
-          await incrementStock(admin, targetId, item.quantity, order.id).catch((e) =>
-            req.log.error({ error: e, targetId }, "Stock rollback failed after per-user coupon limit")
-          );
-        }
-        res.status(400).json({ error: "Coupon usage limit reached for your account" });
-        return;
-      }
-    }
-
-    // Step 2: Increment global used_count with conditional guard (atomic)
-    const { data: updated } = await admin
-      .from("coupons")
-      .update({ used_count: (couponData.used_count ?? 0) + 1 })
-      .eq("id", couponId)
-      .lt("used_count", couponData.max_uses ?? 999999)
-      .select("id");
-
-    if (!updated || updated.length === 0) {
-      // Race condition: global coupon limit exceeded — roll back order + stock
-      await admin.from("order_items").delete().eq("order_id", order.id);
-      await admin.from("orders").delete().eq("id", order.id);
-      for (const item of orderItems) {
-        const targetId = item.variant_id ?? item.product_id;
-        await incrementStock(admin, targetId, item.quantity, order.id).catch((e) =>
-          req.log.error({ error: e, targetId }, "Stock rollback failed after coupon limit race")
-        );
-      }
-      res.status(400).json({ error: "Coupon usage limit exceeded" });
-      return;
-    }
-
-    // Step 3: Record per-user usage
-    await admin.from("coupon_usages").insert({
-      coupon_id: couponId,
-      user_id: user.id,
-      order_id: order.id,
-    });
-  }
+  const order = { id: orderId };
 
   // Queue WhatsApp notification (fire-and-forget; never blocks order response)
   queueNotification({
