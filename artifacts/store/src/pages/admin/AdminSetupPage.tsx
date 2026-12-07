@@ -1,7 +1,7 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { ShieldCheck, Loader2, Eye, EyeOff } from "lucide-react";
-import { apiUrl } from "@/lib/api";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { getStoredLocale } from "@/lib/admin-locale";
 import type { MessageKey } from "@/lib/i18n/messages";
@@ -46,7 +46,7 @@ function AdminSetupForm() {
     setMessage("");
 
     try {
-      const res = await fetch(apiUrl("/bootstrap/admin"), {
+      const res = await apiFetch("/bootstrap/admin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

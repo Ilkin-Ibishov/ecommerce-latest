@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { ShoppingCart, Search, User, Menu, X, Heart, LogOut, Package } from "lucide-react";
@@ -11,7 +12,6 @@ import { useCart } from "@/lib/cart/context";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
-import { apiUrl } from "@/lib/api";
 import { resolveNavPages } from "@/lib/nav-pages";
 
 // ─── Navigation Pages Hook ───────────────────────────────────────────────────
@@ -29,7 +29,7 @@ function useHeaderPages(locale: string): NavPage[] {
   const [pages, setPages] = useState<NavPage[]>([]);
 
   useEffect(() => {
-    fetch(apiUrl(`/pages?locale=${locale}`))
+    apiFetch(`/pages?locale=${locale}`)
       .then((r) => (r.ok ? r.json() : []))
       .then(async (data: NavPage[]) => {
         const headerPages = data
@@ -40,7 +40,7 @@ function useHeaderPages(locale: string): NavPage[] {
         if (needsFallback) {
           const fallbackLocale = locale === "az" ? "en" : "az";
           try {
-            const fbRes = await fetch(apiUrl(`/pages?locale=${fallbackLocale}`));
+            const fbRes = await apiFetch(`/pages?locale=${fallbackLocale}`);
             if (fbRes.ok) fallbackPages = await fbRes.json();
           } catch {
             // ignore fallback fetch failure

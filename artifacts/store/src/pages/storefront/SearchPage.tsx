@@ -1,9 +1,9 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Tag } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
-import { apiUrl } from "@/lib/api";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 
 interface SearchResult {
@@ -36,7 +36,7 @@ export default function SearchPage({ locale }: { locale: string }) {
     const supabase = createClient();
 
     // Fetch category matches via API
-    fetch(apiUrl(`/search/suggest?q=${encodeURIComponent(q)}&locale=${locale}`))
+    apiFetch(`/search/suggest?q=${encodeURIComponent(q)}&locale=${locale}`)
       .then((r) => r.json())
       .then((data) => setCategories(data.categories ?? []))
       .catch(() => setCategories([]));

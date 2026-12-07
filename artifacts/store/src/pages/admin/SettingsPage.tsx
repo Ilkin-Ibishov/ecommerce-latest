@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useId, useState, useRef, type ChangeEvent } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -146,7 +147,7 @@ export default function AdminSettingsPage() {
   const { dialogProps: unsavedDialogProps } = useUnsavedChanges(dirty);
 
   useEffect(() => {
-    fetch(apiUrl("/site-settings"))
+    apiFetch("/site-settings")
       .then((r) => {
         if (!r.ok) throw new Error(t("Admin.Settings.loadError"));
         return r.json();

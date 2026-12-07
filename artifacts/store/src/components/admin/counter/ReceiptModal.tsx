@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { CheckCircle2, Printer, PlusCircle } from "lucide-react";
@@ -38,7 +39,7 @@ export function ReceiptModal({
         if (!r.ok) throw new Error("Failed to fetch sale");
         return r.json();
       }),
-      fetch(apiUrl("/site-settings")).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      apiFetch("/site-settings").then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]).then(([s, settings]) => {
       if (cancelled) return;
       if (s && s.id === saleId) {

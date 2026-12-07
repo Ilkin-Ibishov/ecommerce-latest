@@ -1,7 +1,7 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect } from "react";
 import { Heart } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
 import { toastWishlist } from "@/hooks/use-toast";
 
@@ -24,8 +24,8 @@ export function WishlistButton({ productId, productName, onAuthRequired, classNa
     supabase.auth.getSession().then(async ({ data: { session } }: any) => {
       if (!session || cancelled) { setChecked(true); return; }
       try {
-        const res = await fetch(apiUrl("/wishlist"), {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+        const res = await apiFetch("/wishlist", {
+          auth: "user",
         });
         if (res.ok) {
           const items = await res.json();
@@ -45,15 +45,16 @@ export function WishlistButton({ productId, productName, onAuthRequired, classNa
     setLoading(true);
     try {
       if (wishlisted) {
-        await fetch(apiUrl(`/wishlist/${productId}`), {
+        await apiFetch(`/wishlist/${productId}`, {
           method: "DELETE",
-          headers: { Authorization: `Bearer ${session.access_token}` },
+          auth: "user",
         });
         setWishlisted(false);
       } else {
-        await fetch(apiUrl("/wishlist"), {
+        await apiFetch("/wishlist", {
           method: "POST",
-          headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+          auth: "user",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ product_id: productId }),
         });
         setWishlisted(true);

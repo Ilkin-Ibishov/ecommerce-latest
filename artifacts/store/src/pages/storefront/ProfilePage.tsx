@@ -1,7 +1,7 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { createClient } from "@/lib/supabase/client";
-import { apiUrl } from "@/lib/api";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
@@ -37,9 +37,8 @@ export default function ProfilePage({ locale }: { locale: string }) {
   const loadOrders = async () => {
     setOrdersLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(apiUrl("/profile/orders"), {
-        headers: { Authorization: `Bearer ${session?.access_token}` },
+      const res = await apiFetch("/profile/orders", {
+        auth: "user",
       });
       if (res.ok) setOrders(await res.json());
     } catch {}

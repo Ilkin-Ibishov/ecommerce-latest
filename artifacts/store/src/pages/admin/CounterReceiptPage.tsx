@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { apiUrl } from "@/lib/api";
@@ -15,7 +16,7 @@ export default function CounterReceiptPage() {
 
   useEffect(() => {
     adminFetch(apiUrl(`/admin/counter/sales/${id}`)).then((r) => (r.ok ? r.json() : null)).then(setSale).catch(() => {});
-    fetch(apiUrl("/site-settings")).then((r) => (r.ok ? r.json() : null)).then((s) => {
+    apiFetch("/site-settings").then((r) => (r.ok ? r.json() : null)).then((s) => {
       if (!s) return;
       const name = typeof s.store_name === "object" ? s.store_name?.az ?? Object.values(s.store_name ?? {})[0] : s.store_name;
       setShop({ name: String(name ?? ""), phone: String(s.contact?.phone ?? "") });

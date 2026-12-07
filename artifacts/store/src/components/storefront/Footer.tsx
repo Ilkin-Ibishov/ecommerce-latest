@@ -1,9 +1,9 @@
+import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { Phone, MapPin, Mail, Instagram, Facebook, Send } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
-import { apiUrl } from "@/lib/api";
 import { resolveNavPages } from "@/lib/nav-pages";
 
 interface FooterPage {
@@ -25,7 +25,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
 
   // Fetch footer pages (published pages with show_in_footer = true)
   useEffect(() => {
-    fetch(apiUrl(`/pages?locale=${locale}`))
+    apiFetch(`/pages?locale=${locale}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -39,7 +39,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
         if (needsFallback) {
           const fallbackLocale = locale === "az" ? "en" : "az";
           try {
-            const fbRes = await fetch(apiUrl(`/pages?locale=${fallbackLocale}`));
+            const fbRes = await apiFetch(`/pages?locale=${fallbackLocale}`);
             if (fbRes.ok) fallbackPages = await fbRes.json();
           } catch {
             // ignore fallback fetch failure

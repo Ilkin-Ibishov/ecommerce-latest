@@ -1,10 +1,10 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { X, Minus, Plus, ShoppingBag, Trash2, Truck, Tag, ChevronDown, CheckCircle, Package } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
-import { apiUrl } from "@/lib/api";
 import { Shimmer } from "@/components/ui/shimmer";
 
 const PROMO_STORAGE_KEY = "ilk_promo";
@@ -65,7 +65,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
     if (!promoCode.trim()) return;
     setPromoError(""); setPromoLoading(true);
     try {
-      const res = await fetch(apiUrl("/coupons/validate"), {
+      const res = await apiFetch("/coupons/validate", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: promoCode.trim(), subtotal }),
       });

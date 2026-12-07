@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
@@ -7,7 +8,6 @@ import ProductCard from "@/components/storefront/ProductCard";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 import TrustBadges from "@/components/storefront/TrustBadges";
 import HeroCarousel from "@/components/storefront/HeroCarousel";
-import { apiUrl } from "@/lib/api";
 
 function useCountdown(targetHour = 0) {
   const getSecondsLeft = useCallback(() => {
@@ -115,7 +115,7 @@ export default function HomePage({ locale }: { locale: string }) {
     let cancelled = false;
     async function fetchBrands() {
       try {
-        const res = await fetch(apiUrl("/brands"));
+        const res = await apiFetch("/brands");
         if (!res.ok) throw new Error("Failed to fetch brands");
         const json = await res.json();
         if (cancelled) return;
