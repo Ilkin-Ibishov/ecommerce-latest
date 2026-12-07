@@ -3,7 +3,7 @@
 The Supabase free plan has no backups, so `.github/workflows/db-backup.yml` makes them.
 
 - **When:** daily at 02:43 UTC, and on demand (Actions > DB Backup > Run workflow).
-- **What:** `supabase db dump` of schemas `public` and `auth` (schema file and data file).
+- **What:** `supabase db dump` of schemas `public`, `private` and `auth` (schema file and data file).
 - **Check:** each run restores the dump into a scratch Postgres 17 and compares per-table row counts of `public` with the live DB. A mismatch fails the run.
 - **Where:** gpg-encrypted (AES256) artifact `db-backup`, kept 30 days. The repo is public, so never upload an unencrypted dump.
 - **Secrets:** `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `BACKUP_PASSPHRASE`. The passphrase is also saved on the owner's PC; losing it makes every backup unreadable.
