@@ -2274,6 +2274,39 @@ export const BulkDeleteProductsResponse = zod.object({
 
 
 /**
+ * @summary Import products from parsed CSV/XLSX rows (dry run or apply)
+ */
+export const importProductsBodyRowsMax = 200;
+
+
+
+export const ImportProductsBody = zod.object({
+  "dry_run": zod.boolean(),
+  "rows": zod.array(zod.record(zod.string(), zod.unknown())).min(1).max(importProductsBodyRowsMax)
+})
+
+export const ImportProductsResponse = zod.object({
+  "dry_run": zod.boolean(),
+  "summary": zod.object({
+  "create": zod.number(),
+  "update": zod.number(),
+  "unchanged": zod.number(),
+  "error": zod.number()
+}),
+  "rows": zod.array(zod.object({
+  "row": zod.number(),
+  "sku": zod.string().nullable(),
+  "action": zod.enum(['create', 'update', 'unchanged', 'error']),
+  "errors": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+})),
+  "new_categories": zod.array(zod.string()).optional()
+}))
+})
+
+
+/**
  * @summary Set one flag on several products
  */
 export const bulkSetProductFlagBodyIdsMax = 200;

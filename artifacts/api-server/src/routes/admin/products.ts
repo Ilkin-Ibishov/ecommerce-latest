@@ -4,6 +4,7 @@ import { productsRouter } from "./products-router";
 import "./products-upload";
 import "./products-list";
 import "./products-create";
+import "./products-import";
 import "./products-bulk";
 import "./products-write";
 import "./products-pricing";
