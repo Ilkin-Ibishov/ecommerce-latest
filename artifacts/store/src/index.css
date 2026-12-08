@@ -618,6 +618,14 @@ body {
     color: hsl(var(--muted-foreground));
     text-align: left;
   }
+  /* Secondary columns are dropped from phone cards so a row stays short (#142). */
+  .admin-cards td.admin-col-secondary,
+  .admin-cards td.admin-col-secondary[data-label] {
+    display: none;
+  }
+  .admin-cards tr {
+    padding: 0.5rem 0.75rem;
+  }
   .admin-cards td :is(button, select) {
     min-height: 2.5rem;
   }

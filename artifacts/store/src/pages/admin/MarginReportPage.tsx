@@ -358,17 +358,21 @@ export default function MarginReportPage() {
                         <tr key={cat.category_id ?? cat.category_name} className="hover:bg-muted/20 transition">
                           <td className="px-3 py-2 font-sans font-medium text-foreground">{cat.category_id === null ? t("Admin.Margins.uncategorized") : cat.category_name}</td>
                           <td className="px-3 py-2 text-right text-foreground">{cat.units_sold}</td>
-                          <td className="px-3 py-2 text-right text-foreground">{Number(cat.revenue).toFixed(2)} ₼</td>
-                          <td className="px-3 py-2 text-right text-muted-foreground">{Number(cat.cogs).toFixed(2)} ₼</td>
+                          <td className="px-3 py-2 text-right text-foreground">{Number(cat.revenue).toFixed(2)} AZN</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground">{Number(cat.cogs).toFixed(2)} AZN</td>
                           <td className={`px-3 py-2 text-right font-semibold ${
                             pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
                           }`}>
-                            {Number(cat.gross_margin).toFixed(2)} ₼
+                            {Number(cat.gross_margin).toFixed(2)} AZN
                           </td>
                           <td className={`px-3 py-2 text-right font-semibold ${
                             pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
                           }`}>
-                            {Number(cat.margin_percent).toFixed(1)}%
+                            {Number(cat.cogs) <= 0 && Number(cat.revenue) > 0 ? (
+                              <span title={t("Admin.Margins.costMissing")} className="text-muted-foreground">—</span>
+                            ) : (
+                              `${Number(cat.margin_percent).toFixed(1)}%`
+                            )}
                           </td>
                         </tr>
                       );

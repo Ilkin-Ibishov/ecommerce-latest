@@ -285,7 +285,7 @@ export default function AdminProductsPage() {
         />
 
         <select value={flagFilter} onChange={(e) => setFlag(e.target.value as FlagFilter)}
-          className="px-3 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none">
+          className="px-3 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none w-full sm:w-auto">
           <option value="">{t("Admin.Products.allProducts")}</option>
           <option value="featured">{t("Admin.Products.featuredOnly")}</option>
           <option value="sale">{t("Admin.Products.onSaleOnly")}</option>
@@ -379,8 +379,8 @@ export default function AdminProductsPage() {
                       </div>
                     </td>
                     {/* Task 5.3: SKU column */}
-                    <td data-label={t("Admin.Products.colSku")} className="px-4 py-3 text-muted-foreground font-mono text-xs">{p.sku ?? "—"}</td>
-                    <td data-label={t("Admin.Products.colBrand")} className="px-4 py-3 text-muted-foreground text-xs">{p.brand ?? "—"}</td>
+                    <td data-label={t("Admin.Products.colSku")} className="admin-col-secondary px-4 py-3 text-muted-foreground font-mono text-xs">{p.sku ?? "—"}</td>
+                    <td data-label={t("Admin.Products.colBrand")} className="admin-col-secondary px-4 py-3 text-muted-foreground text-xs">{p.brand ?? "—"}</td>
                     <td data-label={t("Admin.Products.colPrice")} className="px-4 py-3 text-right">
                       <PriceCell
                         productId={p.id}
@@ -396,7 +396,7 @@ export default function AdminProductsPage() {
                         onSaved={(id, onHand) => setProducts((prev) => prev.map((x) => x.id === id ? { ...x, on_hand: onHand } : x))}
                       />
                     </td>
-                    <td data-label={t("Admin.Products.colFlags")} className="px-4 py-3">
+                    <td data-label={t("Admin.Products.colFlags")} className="admin-col-secondary px-4 py-3">
                       <div className="flex gap-1 flex-wrap">
                         {p.is_featured && <span className="text-xs bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded">{t("Admin.Products.flagFeatured")}</span>}
                         {p.is_on_sale && <span className="text-xs bg-red-500/20 text-red-400 px-1.5 py-0.5 rounded">{t("Admin.Products.flagSale")}</span>}

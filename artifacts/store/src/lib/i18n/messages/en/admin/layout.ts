@@ -155,6 +155,7 @@ const part = {
     cogs: "COGS",
     grossMargin: "Gross Margin",
     marginPercent: "Margin %",
+    costMissing: "Cost not set",
     unitsSold: "Units Sold",
     topContributors: "Top Margin Contributors",
     bottomContributors: "Bottom / Negative Margin Contributors",

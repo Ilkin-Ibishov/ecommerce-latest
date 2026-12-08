@@ -11,6 +11,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useSearch } from "wouter";
+import { formatDate } from "@/lib/format-date";
 
 interface Coupon {
   id: string; code: string; description: string | null;
@@ -224,7 +225,7 @@ export default function AdminCouponsPage() {
       key: "expires",
       header: t("Admin.Coupons.columnExpires"),
       className: "text-muted-foreground text-xs",
-      cell: (c) => (c.expires_at ? new Date(c.expires_at).toLocaleDateString() : t("Admin.Coupons.expiresNever")),
+      cell: (c) => (c.expires_at ? formatDate(c.expires_at) : t("Admin.Coupons.expiresNever")),
     },
     {
       key: "status",

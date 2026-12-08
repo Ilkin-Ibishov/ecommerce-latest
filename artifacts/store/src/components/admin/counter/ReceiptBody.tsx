@@ -1,3 +1,5 @@
+import { formatDateTime } from "@/lib/format-date";
+
 export interface ReceiptLine {
   line_no: number;
   quantity: number;
@@ -85,7 +87,7 @@ export function ReceiptBody({
         {sale.status === "voided" && labels.voidedSuffix}
       </p>
       <p className="text-[11px] text-muted-foreground print:text-black">
-        {new Date(sale.sold_at).toLocaleString(locale)}
+        {formatDateTime(sale.sold_at)}
       </p>
       {sale.cashier?.full_name && (
         <p className="text-[11px]">

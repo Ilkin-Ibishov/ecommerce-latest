@@ -68,17 +68,17 @@ describe("STK-010: Error alerts and MarginReportPage fetch race", () => {
     const slow = new Promise<MarginReportResponse>((res) => { resolveSlow = res; });
     mocks.adminJson.mockResolvedValueOnce(makeMarginRes(100)).mockReturnValueOnce(slow).mockResolvedValueOnce(makeMarginRes(555));
     render(h(MarginReportPage));
-    await waitFor(() => expect(screen.getByText("100.00 ₼")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("100.00 AZN")).toBeTruthy());
     const applyBtn = screen.getByRole("button", { name: "Admin.Margins.apply" });
     fireEvent.change(screen.getByLabelText("Admin.Margins.from"), { target: { value: "2026-12-01" } });
     fireEvent.click(applyBtn);
     fireEvent.change(screen.getByLabelText("Admin.Margins.from"), { target: { value: "2026-12-03" } });
     fireEvent.click(applyBtn);
-    await waitFor(() => expect(screen.getByText("555.00 ₼")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("555.00 AZN")).toBeTruthy());
     resolveSlow(makeMarginRes(999));
     await new Promise((r) => setTimeout(r, 15));
-    expect(screen.queryByText("999.00 ₼")).toBeNull();
-    expect(screen.getByText("555.00 ₼")).toBeTruthy();
+    expect(screen.queryByText("999.00 AZN")).toBeNull();
+    expect(screen.getByText("555.00 AZN")).toBeTruthy();
   });
 
   it("renders role=alert instead of empty state when list/detail endpoints fail", async () => {

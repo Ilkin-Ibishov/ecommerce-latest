@@ -4,6 +4,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { History, ArrowUpRight, ArrowDownRight, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n/context";
+import { formatDateTime } from "@/lib/format-date";
 
 interface MovementRecord {
   id: string;
@@ -98,7 +99,7 @@ export function VariantMovementHistoryModal({
             <div className="space-y-3">
               {movements.map((m) => {
                 const isPositive = Number(m.quantity_delta) > 0;
-                const formattedDate = new Date(m.created_at).toLocaleString(locale);
+                const formattedDate = formatDateTime(m.created_at);
                 const reasonLabel = REASON_KEYS[m.reason] ? t(REASON_KEYS[m.reason]) : m.reason;
                 const actorName = m.users?.full_name || m.users?.role || t("Admin.Variants.system");
 

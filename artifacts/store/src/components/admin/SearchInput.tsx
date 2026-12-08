@@ -43,7 +43,7 @@ export function SearchInput({ placeholder, value, onChange, debounceMs = 300 }: 
   const resolvedPlaceholder = placeholder ?? t("Admin.Common.search");
 
   return (
-    <div className="relative">
+    <div className="relative w-full sm:w-auto">
       <Search
         size={13}
         aria-hidden="true"
@@ -56,7 +56,7 @@ export function SearchInput({ placeholder, value, onChange, debounceMs = 300 }: 
         onChange={(e) => handleInputChange(e.target.value)}
         placeholder={resolvedPlaceholder}
         aria-label={resolvedPlaceholder}
-        className="pl-8 pr-8 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-48"
+        className="pl-8 pr-8 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring w-full sm:w-48"
       />
       {internal && (
         <button

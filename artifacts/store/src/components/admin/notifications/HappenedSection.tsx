@@ -2,11 +2,10 @@ import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
 import type { InboxEvent } from "./types";
+import { formatDateTime } from "@/lib/format-date";
 
 interface HappenedSectionProps {
   events: InboxEvent[];
-  onMarkSeen: () => Promise<void>;
-  isMarkingSeen?: boolean;
 }
 
 function renderEventText(event: InboxEvent, t: (key: MessageKey) => string): string {
@@ -61,7 +60,7 @@ function renderEventText(event: InboxEvent, t: (key: MessageKey) => string): str
   }
 }
 
-export function HappenedSection({ events, onMarkSeen, isMarkingSeen }: HappenedSectionProps) {
+export function HappenedSection({ events }: HappenedSectionProps) {
   const { t, locale } = useI18n();
 
   return (
@@ -70,16 +69,6 @@ export function HappenedSection({ events, onMarkSeen, isMarkingSeen }: HappenedS
         <h2 id="happened-heading" className="text-lg font-semibold">
           {t("Notifications.happenedTitle")}
         </h2>
-        {events.length > 0 && (
-          <button
-            type="button"
-            onClick={onMarkSeen}
-            disabled={isMarkingSeen}
-            className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-          >
-            {t("Notifications.markAllSeen")}
-          </button>
-        )}
       </div>
 
       {events.length === 0 ? (
@@ -107,7 +96,7 @@ export function HappenedSection({ events, onMarkSeen, isMarkingSeen }: HappenedS
                         </span>
                       )}
                       <time className="text-xs text-muted-foreground" dateTime={event.time}>
-                        {new Date(event.time).toLocaleString(locale)}
+                        {formatDateTime(event.time)}
                       </time>
                     </div>
                     <p className="text-sm font-medium leading-snug">{text}</p>
