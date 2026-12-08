@@ -4478,13 +4478,20 @@ components:
       properties:
         variant_id:
           type: string
+          format: uuid
         quantity:
           type: number
+          exclusiveMinimum: 0
+          maximum: 999999
         unit_cost:
           type: number
+          minimum: 0
+          maximum: 9999999
           nullable: true
         sort_order:
-          type: number
+          type: integer
+          minimum: -99999
+          maximum: 99999
       required:
         - variant_id
         - quantity
@@ -4494,11 +4501,16 @@ components:
       properties:
         quantity:
           type: number
+          exclusiveMinimum: 0
+          maximum: 999999
         unit_cost:
           type: number
-          nullable: true
+          minimum: 0
+          maximum: 9999999
         sort_order:
-          type: number
+          type: integer
+          minimum: -99999
+          maximum: 99999
 
     GoodsReceipt:
       type: object
@@ -4556,9 +4568,11 @@ components:
       properties:
         supplier_id:
           type: string
+          format: uuid
           nullable: true
         posting_date:
           type: string
+          nullable: true
         reference_note:
           type: string
           nullable: true
@@ -4567,6 +4581,7 @@ components:
           nullable: true
         additional_costs:
           type: number
+          minimum: 0
           nullable: true
 
     GoodsReceiptReverseInput:
