@@ -1,5 +1,5 @@
 import { findAuthUserIdByEmail, phoneAuthEmail } from "../lib/phone-auth";
-import { DEFAULT_STORE_ID } from "../lib/request-store";
+import { storeIdOf } from "../lib/store-scope";
 import { Router } from "express";
 import { timingSafeEqual } from "crypto";
 import { z } from "zod";
@@ -52,6 +52,8 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
   }
   const { phone, name } = parsed.data;
   const admin = storeDb(req);
+  // The admin is created in the store the request is for: the "no admin yet" check above is scoped to it.
+  const storeId = storeIdOf(req);
 
   if (!phone?.trim()) {
     res.status(400).json({ error: "phone is required" });
@@ -91,16 +93,16 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
 
   let userId: string;
   const { data: authData, error: authErr } = await admin.raw.auth.admin.createUser({
-    email: phoneAuthEmail(normalizedPhone, DEFAULT_STORE_ID),
+    email: phoneAuthEmail(normalizedPhone, storeId),
     email_confirm: true,
-    app_metadata: { store_id: DEFAULT_STORE_ID },
+    app_metadata: { store_id: storeId },
     user_metadata: { full_name: fullName },
   });
   if (authErr) {
     // The auth user may already exist: find it by its internal address.
     const { id: foundId, error: findErr } = await findAuthUserIdByEmail(
       admin.raw,
-      phoneAuthEmail(normalizedPhone, DEFAULT_STORE_ID),
+      phoneAuthEmail(normalizedPhone, storeId),
     );
     if (findErr || !foundId) {
       req.log.warn({ err: authErr }, "bootstrap: could not create auth user");
@@ -116,7 +118,7 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
   // roles, which also writes the audit line. The new admin is the actor of their own bootstrap.
   const { error: profileErr } = await admin
     .from("users")
-    .upsert({ id: userId, store_id: DEFAULT_STORE_ID, phone: normalizedPhone, full_name: fullName, email: null }, { onConflict: "id" });
+    .upsert({ id: userId, store_id: storeId, phone: normalizedPhone, full_name: fullName, email: null }, { onConflict: "id" });
   if (profileErr) {
     res.status(500).json({ error: "profile_write_failed" });
     return;
