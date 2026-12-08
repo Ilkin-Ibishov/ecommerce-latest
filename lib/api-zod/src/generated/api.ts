@@ -1816,3 +1816,123 @@ export const MarkInboxSeenBody = zod.object({
 })
 
 
+/**
+ * @summary Counts for the inventory signal cards
+ */
+export const GetInventorySignalsSummaryResponse = zod.object({
+  "low_stock_count": zod.number(),
+  "out_of_stock_count": zod.number(),
+  "dead_stock_count": zod.number(),
+  "reorder_suggestions_count": zod.number().nullish()
+})
+
+
+/**
+ * @summary Low and out-of-stock variants
+ */
+export const ListLowStockSignalsQueryParams = zod.object({
+  "search": zod.coerce.string().optional(),
+  "status": zod.enum(['out', 'low']).optional().describe('Any other value is ignored (returns both)')
+})
+
+export const ListLowStockSignalsResponse = zod.object({
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "threshold": zod.number(),
+  "status": zod.enum(['out', 'low'])
+})),
+  "count": zod.number()
+})
+
+
+/**
+ * @summary Variants with stock and no recent sales
+ */
+
+
+
+export const ListDeadStockSignalsQueryParams = zod.object({
+  "days": zod.coerce.number().min(1).optional().describe('Days without a sale; defaults to the dead_stock_days setting'),
+  "variant_ids": zod.coerce.string().optional().describe('Comma-separated variant UUIDs, at most 100')
+})
+
+export const ListDeadStockSignalsResponse = zod.object({
+  "days": zod.number().optional(),
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "days_since_last_sale": zod.number().nullish(),
+  "days_since_first_receipt": zod.number().nullish(),
+  "unit_cost": zod.number().nullish().describe('Owner-only'),
+  "capital_tied_up": zod.number().nullish().describe('Owner-only')
+})).optional(),
+  "count": zod.number().optional()
+})
+
+
+/**
+ * @summary Reorder suggestions from recent sales velocity
+ */
+
+
+
+
+
+export const ListReorderSuggestionsQueryParams = zod.object({
+  "windowDays": zod.coerce.number().min(1).optional(),
+  "targetDays": zod.coerce.number().min(1).optional(),
+  "minSales": zod.coerce.number().min(1).optional()
+})
+
+export const ListReorderSuggestionsResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "supplier_id": zod.string().uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_contact": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number().optional(),
+  "available_quantity": zod.number().optional(),
+  "units_sold_window": zod.number().optional(),
+  "sales_count": zod.number(),
+  "velocity": zod.number().optional(),
+  "days_of_cover": zod.number().nullish(),
+  "suggested_qty": zod.number().nullish(),
+  "has_enough_data": zod.boolean()
+})),
+  "count": zod.number()
+})
+
+
+/**
+ * @summary On-hand, reserved and available quantity per product
+ */
+export const ListVariantAvailabilityResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number().nullish(),
+  "deficit_quantity": zod.number()
+}))
+})
+
+

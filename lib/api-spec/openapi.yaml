@@ -2238,6 +2238,165 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/inventory/signals/summary:
+    get:
+      operationId: getInventorySignalsSummary
+      tags: [inventory]
+      summary: Counts for the inventory signal cards
+      responses:
+        "200":
+          description: Summary counts; reorder count is null when reorder data could not be loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventorySignalsSummary"
+        "500":
+          description: Signal data failed to parse
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inventory/signals/low-stock:
+    get:
+      operationId: listLowStockSignals
+      tags: [inventory]
+      summary: Low and out-of-stock variants
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: Any other value is ignored (returns both)
+          schema:
+            type: string
+            enum: [out, low]
+      responses:
+        "200":
+          description: Matching variants
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  variants:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LowStockVariant"
+                  count:
+                    type: integer
+                required:
+                  - variants
+                  - count
+
+  /admin/inventory/signals/dead-stock:
+    get:
+      operationId: listDeadStockSignals
+      tags: [inventory]
+      summary: Variants with stock and no recent sales
+      parameters:
+        - name: days
+          in: query
+          required: false
+          description: Days without a sale; defaults to the dead_stock_days setting
+          schema:
+            type: integer
+            minimum: 1
+        - name: variant_ids
+          in: query
+          required: false
+          description: Comma-separated variant UUIDs, at most 100
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dead-stock variants. unit_cost and capital_tied_up are only present for owners.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days:
+                    type: integer
+                  variants:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeadStockVariant"
+                  count:
+                    type: integer
+        "400":
+          description: invalid_variant_ids
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inventory/signals/reorder:
+    get:
+      operationId: listReorderSuggestions
+      tags: [inventory]
+      summary: Reorder suggestions from recent sales velocity
+      parameters:
+        - name: windowDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: targetDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: minSales
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Suggestions; has_enough_data is false when sales are below minSales
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReorderSuggestion"
+                  count:
+                    type: integer
+                required:
+                  - suggestions
+                  - count
+
+  /admin/inventory/availability:
+    get:
+      operationId: listVariantAvailability
+      tags: [inventory]
+      summary: On-hand, reserved and available quantity per product
+      responses:
+        "200":
+          description: One row per product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VariantAvailabilityRow"
+                required:
+                  - rows
+
 components:
   parameters:
     PageLimit:
@@ -2266,6 +2425,180 @@ components:
       schema:
         type: string
   schemas:
+    InventorySignalsSummary:
+      type: object
+      properties:
+        low_stock_count:
+          type: integer
+        out_of_stock_count:
+          type: integer
+        dead_stock_count:
+          type: integer
+        reorder_suggestions_count:
+          type: integer
+          nullable: true
+      required:
+        - low_stock_count
+        - out_of_stock_count
+        - dead_stock_count
+    LowStockVariant:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+        threshold:
+          type: number
+        status:
+          type: string
+          enum: [out, low]
+      required:
+        - variant_id
+        - product_id
+        - on_hand
+        - reserved_quantity
+        - available_quantity
+        - threshold
+        - status
+    DeadStockVariant:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        days_since_last_sale:
+          type: integer
+          nullable: true
+        days_since_first_receipt:
+          type: integer
+          nullable: true
+        unit_cost:
+          type: number
+          nullable: true
+          description: Owner-only
+        capital_tied_up:
+          type: number
+          nullable: true
+          description: Owner-only
+      required:
+        - variant_id
+        - product_id
+        - on_hand
+    ReorderSuggestion:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+        supplier_contact:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+        units_sold_window:
+          type: number
+        sales_count:
+          type: integer
+        velocity:
+          type: number
+        days_of_cover:
+          type: number
+          nullable: true
+        suggested_qty:
+          type: number
+          nullable: true
+        has_enough_data:
+          type: boolean
+      required:
+        - variant_id
+        - product_id
+        - on_hand
+        - sales_count
+        - has_enough_data
+    VariantAvailabilityRow:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+          nullable: true
+        deficit_quantity:
+          type: number
+      required:
+        - product_id
+        - on_hand
+        - reserved_quantity
+        - deficit_quantity
     UpdateStoreSettingsRequest:
       type: object
       additionalProperties: false
