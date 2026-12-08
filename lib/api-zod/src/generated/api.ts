@@ -1505,3 +1505,142 @@ export const DeleteCategoryResponse = zod.object({
 })
 
 
+/**
+ * @summary List coupons
+ */
+export const listCouponsQueryLimitDefault = 50;
+export const listCouponsQueryLimitMax = 200;
+
+export const listCouponsQueryOffsetDefault = 0;
+export const listCouponsQueryOffsetMin = 0;
+
+
+
+export const ListCouponsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCouponsQueryLimitMax).default(listCouponsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listCouponsQueryOffsetMin).default(listCouponsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const listCouponsResponseItemsItemOneCodeMax = 50;
+
+
+
+export const ListCouponsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "code": zod.string().min(1).max(listCouponsResponseItemsItemOneCodeMax).describe('Stored upper-cased'),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']),
+  "discount_value": zod.number(),
+  "min_order_amount": zod.number().nullish(),
+  "max_uses": zod.number().nullish(),
+  "max_uses_per_user": zod.number().nullish(),
+  "scope": zod.string().optional(),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.string(),
+  "used_count": zod.number().optional(),
+  "created_at": zod.coerce.date().optional()
+}))),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Create coupon
+ */
+export const createCouponBodyCodeMax = 50;
+
+
+
+export const CreateCouponBody = zod.object({
+  "code": zod.string().min(1).max(createCouponBodyCodeMax).describe('Stored upper-cased'),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']),
+  "discount_value": zod.number(),
+  "min_order_amount": zod.number().nullish(),
+  "max_uses": zod.number().nullish(),
+  "max_uses_per_user": zod.number().nullish(),
+  "scope": zod.string().optional(),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish()
+})
+
+
+/**
+ * Partial update. The body may be any subset of the create fields; an empty body is rejected.
+ * @summary Update coupon
+ */
+export const UpdateCouponParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCouponBodyOneCodeMax = 50;
+
+
+
+export const UpdateCouponBody = zod.object({
+  "code": zod.string().min(1).max(updateCouponBodyOneCodeMax).describe('Stored upper-cased'),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']),
+  "discount_value": zod.number(),
+  "min_order_amount": zod.number().nullish(),
+  "max_uses": zod.number().nullish(),
+  "max_uses_per_user": zod.number().nullish(),
+  "scope": zod.string().optional(),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish()
+}).describe('Every field of CouponInput is optional on update')
+
+export const UpdateCouponResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete coupon
+ */
+export const DeleteCouponParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCouponResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Approve or hide a product comment
+ */
+export const UpdateCommentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateCommentBody = zod.object({
+  "approved": zod.boolean()
+})
+
+export const UpdateCommentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete product comment
+ */
+export const DeleteCommentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCommentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+

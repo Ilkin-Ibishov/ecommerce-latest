@@ -5,6 +5,54 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type CouponInputDiscountType = typeof CouponInputDiscountType[keyof typeof CouponInputDiscountType];
+
+
+export const CouponInputDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+export interface CouponInput {
+  /**
+     * Stored upper-cased
+     * @minLength 1
+     * @maxLength 50
+     */
+  code: string;
+  description?: string | null;
+  discount_type: CouponInputDiscountType;
+  discount_value: number;
+  min_order_amount?: number | null;
+  max_uses?: number | null;
+  max_uses_per_user?: number | null;
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  expires_at?: string | null;
+}
+
+/**
+ * Every field of CouponInput is optional on update
+ */
+export type CouponPatch = CouponInput;
+
+export type Coupon = CouponInput & {
+  id: string;
+  used_count?: number;
+  created_at?: string;
+};
+
+export interface CouponList {
+  items: Coupon[];
+  total: number;
+}
+
+export interface UpdateCommentRequest {
+  approved: boolean;
+}
+
 export interface IdResponse {
   id: string;
 }
@@ -815,6 +863,23 @@ export type UpdateBundle200 = { [key: string]: unknown };
 export type DeleteBundle200 = { [key: string]: unknown };
 
 export type ListBrandsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListCouponsParams = {
 /**
  * Page size, 1 to 200
  * @minimum 1
