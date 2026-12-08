@@ -385,7 +385,8 @@ router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<
       sendDbError(req, res, writeErr);
       return;
     }
-    res.status(500).json({ error: msg });
+    req.log.error({ err: writeErr }, "Order notes write failed");
+    res.status(500).json({ error: "Internal server error" });
     return;
   }
 
