@@ -6,6 +6,7 @@ import { sendWhatsAppOTP } from "../lib/whatsapp";
 import { authRateLimit } from "../middlewares/rateLimits";
 import { runProvisioning } from "../lib/platform/provision";
 import { buildSteps } from "../lib/platform/provision-steps";
+import { trialEndsAt } from "../lib/trial";
 import { cleanOwnerName, normalizeSlug, slugProblem, TERMS_VERSION } from "../lib/signup-rules";
 
 const router: IRouter = Router();
@@ -89,7 +90,7 @@ router.post("/public/signup", authRateLimit, async (req, res): Promise<void> => 
 
   const admin = getAdminSupabase() as any;
   const { data: store, error: storeErr } = await admin
-    .from("stores").insert({ slug, status: "provisioning" }).select("id").single();
+    .from("stores").insert({ slug, status: "provisioning", trial_ends_at: trialEndsAt(new Date()).toISOString() }).select("id").single();
   if (storeErr || !store) {
     if (storeErr?.code === "23505") {
       res.status(409).json({ error: "Slug taken", reason: "taken" });
