@@ -3764,9 +3764,10 @@ DECLARE
   v_old_total numeric;
   v_status public.order_status;
   v_new_total numeric;
+  v_store uuid;
 BEGIN
-  SELECT o.delivery_fee_azn, o.total_azn, o.status
-  INTO v_old_fee, v_old_total, v_status
+  SELECT o.delivery_fee_azn, o.total_azn, o.status, o.store_id
+  INTO v_old_fee, v_old_total, v_status, v_store
   FROM public.orders AS o
   WHERE o.id = p_order
   FOR UPDATE;
@@ -3793,8 +3794,9 @@ BEGIN
   WHERE o.id = p_order
   RETURNING o.total_azn INTO v_new_total;
 
-  INSERT INTO public.audit_log (actor_id, action, entity, entity_id, changes)
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
   VALUES (
+    v_store,
     p_actor,
     'set_delivery_fee',
     'order',
@@ -4025,8 +4027,9 @@ function | set_user_role(p_actor uuid, p_user uuid, p_role text) | CREATE OR REP
 AS $function$
 DECLARE
   v_old_role text;
+  v_store uuid;
 BEGIN
-  SELECT role INTO v_old_role
+  SELECT role, store_id INTO v_old_role, v_store
   FROM public.users
   WHERE id = p_user
   FOR UPDATE;
@@ -4043,8 +4046,9 @@ BEGIN
   SET role = p_role
   WHERE id = p_user;
 
-  INSERT INTO public.audit_log (actor_id, action, entity, entity_id, changes)
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
   VALUES (
+    v_store,
     p_actor,
     'change_user_role',
     'user',
