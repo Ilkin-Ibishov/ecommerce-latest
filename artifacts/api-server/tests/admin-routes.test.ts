@@ -10,12 +10,10 @@ import adminRouter from "../src/routes/admin/index";
  * (task 10.1). This test guards the split by introspecting the aggregated
  * router's layer stack — it does NOT start a server or touch the database.
  *
- * It asserts two things:
- *   1. The exact SET of admin routes (method + path) is registered — nothing
- *      added, nothing dropped by the split.
- *   2. Ordering-sensitive routes keep their relative registration order, so a
- *      more specific literal route is never shadowed by a `:id` param route
- *      that should follow it.
+ * It asserts the exact SET of admin routes (method + path) — nothing added,
+ * nothing dropped by the split. Registration ORDER is deliberately not pinned
+ * here: shadowing of literal paths by `:id` routes is covered by the
+ * request-level `admin-routing.test.ts` (audit L5, #183).
  */
 
 type RegisteredRoute = { method: string; path: string };
@@ -48,11 +46,6 @@ function flattenRoutes(router: IRouter, acc: RegisteredRoute[] = []): Registered
 
 const routes = flattenRoutes(adminRouter);
 const keys = routes.map((r) => `${r.method} ${r.path}`);
-
-/** Index of the first route matching method + path (or -1). */
-function indexOf(method: string, path: string): number {
-  return keys.indexOf(`${method} ${path}`);
-}
 
 // The complete inventory of admin endpoints the split must preserve (R9.4).
 const EXPECTED_ROUTES = [
@@ -192,48 +185,5 @@ describe("admin router registration parity (R9.4, design §13)", () => {
     expect([...keys].sort()).toEqual([...EXPECTED_ROUTES].sort());
     // No duplicate (method, path) registrations leaked in from the split.
     expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it("preserves the full registration order of the aggregated admin router", () => {
-    // Locks the complete relative order as a regression guard. This inherently
-    // covers every ordering-sensitive case asserted individually below.
-    expect(keys).toEqual([...EXPECTED_ROUTES]);
-  });
-
-  it("keeps /admin/orders/export ahead of every /admin/orders/:id route", () => {
-    const exportIdx = indexOf("GET", "/admin/orders/export");
-    expect(exportIdx).toBeGreaterThanOrEqual(0);
-
-    const orderIdRoutes = keys
-      .map((k, i) => ({ k, i }))
-      .filter(({ k }) => k.includes(" /admin/orders/:id"));
-    expect(orderIdRoutes.length).toBeGreaterThan(0);
-    for (const { k, i } of orderIdRoutes) {
-      expect(exportIdx, `export must precede ${k}`).toBeLessThan(i);
-    }
-  });
-
-  it("keeps the literal bulk product routes ahead of ALL /admin/products/:id routes (shadowing fix)", () => {
-    // The literal "bulk-flag" / "bulk" paths MUST be registered before every
-    // `/admin/products/:id*` param route, otherwise Express's `:id` matches
-    // "bulk-flag"/"bulk" as an id and shadows the bulk handlers (the pre-existing
-    // bug fixed in the architecture-refactoring follow-up). This asserts the
-    // corrected order: bulk routes precede the two-segment PATCH/DELETE /:id
-    // routes AND the multi-segment /:id/stock, /:id/duplicate routes.
-    const bulkFlag = indexOf("PATCH", "/admin/products/bulk-flag");
-    const bulkDelete = indexOf("DELETE", "/admin/products/bulk");
-
-    const idRoutes = keys
-      .map((k, i) => ({ k, i }))
-      .filter(({ k }) => /\s\/admin\/products\/:id/.test(k));
-
-    expect(bulkFlag).toBeGreaterThanOrEqual(0);
-    expect(bulkDelete).toBeGreaterThanOrEqual(0);
-    expect(idRoutes.length).toBeGreaterThan(0);
-
-    for (const { k, i } of idRoutes) {
-      expect(bulkFlag, `bulk-flag must precede ${k}`).toBeLessThan(i);
-      expect(bulkDelete, `bulk must precede ${k}`).toBeLessThan(i);
-    }
   });
 });
