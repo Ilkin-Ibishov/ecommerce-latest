@@ -2487,6 +2487,16 @@ begin
     raise exception 'unknown store_id in app metadata';
   end if;
 
+  if tg_op = 'UPDATE' then
+    if v_store is not null and (old.raw_app_meta_data->>'store_id') is distinct from (new.raw_app_meta_data->>'store_id') then
+      delete from public.users where id = new.id and role = 'customer' and store_id is distinct from v_store;
+      insert into public.users (id, store_id, phone, email, full_name, role)
+      values (new.id, v_store, new.phone, new.email, new.raw_user_meta_data->>'full_name', 'customer')
+      on conflict (id) do nothing;
+    end if;
+    return new;
+  end if;
+
   if v_store is null then
     insert into public.users (id, phone, email, full_name, role)
     values (new.id, new.phone, new.email, new.raw_user_meta_data->>'full_name', 'customer')
@@ -5389,6 +5399,7 @@ table | variant_costs | rls=true forced=false replica=d
 table | variant_option_values | rls=true forced=false replica=d
 table | wishlists | rls=true forced=false replica=d
 trigger | auth.users.trg_new_user | CREATE TRIGGER trg_new_user AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user() enabled=O
+trigger | auth.users.trg_new_user_store_sync | CREATE TRIGGER trg_new_user_store_sync AFTER UPDATE OF raw_app_meta_data ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user() enabled=O
 trigger | public.admin_inbox_seen.trg_admin_inbox_seen_guard_store_id | CREATE TRIGGER trg_admin_inbox_seen_guard_store_id BEFORE UPDATE ON public.admin_inbox_seen FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.admin_inbox_seen.trg_admin_inbox_seen_store_api_guard | CREATE TRIGGER trg_admin_inbox_seen_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.admin_inbox_seen FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.audit_log.trg_audit_log_guard_store_id | CREATE TRIGGER trg_audit_log_guard_store_id BEFORE UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

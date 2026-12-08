@@ -68,7 +68,8 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
         const s = await loadSignup();
         const { data, error } = await db().auth.admin.createUser({
           email: ownerAuthEmail(s.phone, storeId), email_confirm: true,
-          user_metadata: { phone: s.phone, store_id: storeId },
+          user_metadata: { phone: s.phone },
+          app_metadata: { store_id: storeId }, // handle_new_user reads the store from app metadata only (the server writes it)
         });
         must(error, "auth user");
         const id = data.user.id;
