@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { apiUrl } from "@/lib/api";
+import { apiFetch } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useDocumentHead } from "@/lib/useDocumentHead";
@@ -44,10 +44,7 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
     const timeout = setTimeout(() => controller.abort(), 10000);
 
     try {
-      const res = await fetch(
-        apiUrl(`/pages/${slug}?locale=${locale}`),
-        { signal: controller.signal }
-      );
+      const res = await apiFetch(`/pages/${slug}?locale=${locale}`, { signal: controller.signal });
 
       clearTimeout(timeout);
 

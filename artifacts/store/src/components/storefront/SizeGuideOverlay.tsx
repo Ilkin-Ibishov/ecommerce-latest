@@ -1,7 +1,7 @@
 import { useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n/context";
-import { apiUrl } from "@/lib/api";
+import { apiFetch } from "@/lib/api-client";
 import { Shimmer } from "@/components/ui/shimmer";
 import {
   Dialog,
@@ -29,8 +29,7 @@ async function fetchSizeGuide(
   categoryId: string,
   locale: string
 ): Promise<SizeGuideResponse> {
-  const url = apiUrl(`/size-guides/${categoryId}?locale=${locale}`);
-  const res = await fetch(url);
+  const res = await apiFetch(`/size-guides/${categoryId}?locale=${locale}`);
   if (!res.ok) {
     throw new Error(`Failed to fetch size guide: ${res.status}`);
   }
