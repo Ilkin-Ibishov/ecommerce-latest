@@ -1801,6 +1801,13 @@ export const GetQuotaUsageResponse = zod.object({
 
 
 /**
+ * Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+ * @summary Inbox items for the signed-in staff member
+ */
+export const ListInboxResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
  * @summary Unseen inbox item count for the signed-in staff member
  */
 export const GetInboxCountResponse = zod.object({

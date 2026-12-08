@@ -83,6 +83,7 @@ export * from './listDeadStockSignals200';
 export * from './listDeadStockSignalsParams';
 export * from './listGoodsReceiptsParams';
 export * from './listGoodsReceiptsStatus';
+export * from './listInbox200';
 export * from './listLowStockSignals200';
 export * from './listLowStockSignalsParams';
 export * from './listLowStockSignalsStatus';

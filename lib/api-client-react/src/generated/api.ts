@@ -77,6 +77,7 @@ import type {
   ListDeadStockSignals200,
   ListDeadStockSignalsParams,
   ListGoodsReceiptsParams,
+  ListInbox200,
   ListLowStockSignals200,
   ListLowStockSignalsParams,
   ListOrderNotifications200Item,
@@ -5935,6 +5936,84 @@ export function useGetQuotaUsage<TData = Awaited<ReturnType<typeof getQuotaUsage
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetQuotaUsageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListInboxUrl = () => {
+
+
+
+
+  return `/api/admin/inbox`
+}
+
+/**
+ * Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+ * @summary Inbox items for the signed-in staff member
+ */
+export const listInbox = async ( options?: RequestInit): Promise<ListInbox200> => {
+
+  return customFetch<ListInbox200>(getListInboxUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListInboxQueryKey = () => {
+    return [
+    `/api/admin/inbox`
+    ] as const;
+    }
+
+
+export const getListInboxQueryOptions = <TData = Awaited<ReturnType<typeof listInbox>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListInboxQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listInbox>>> = ({ signal }) => listInbox({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listInbox>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListInboxQueryResult = NonNullable<Awaited<ReturnType<typeof listInbox>>>
+export type ListInboxQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Inbox items for the signed-in staff member
+ */
+
+export function useListInbox<TData = Awaited<ReturnType<typeof listInbox>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listInbox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListInboxQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

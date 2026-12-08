@@ -1349,6 +1349,8 @@ export type GetQuotaUsage200 = {
   data?: GetQuotaUsage200Data;
 };
 
+export type ListInbox200 = { [key: string]: unknown };
+
 export type GetInboxCount200 = {
   count: number;
 };

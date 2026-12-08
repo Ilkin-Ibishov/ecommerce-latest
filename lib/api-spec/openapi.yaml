@@ -2205,6 +2205,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/inbox:
+    get:
+      operationId: listInbox
+      tags: [settings]
+      summary: Inbox items for the signed-in staff member
+      description: Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+      responses:
+        "200":
+          description: Inbox payload
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
   /admin/inbox/count:
     get:
       operationId: getInboxCount
