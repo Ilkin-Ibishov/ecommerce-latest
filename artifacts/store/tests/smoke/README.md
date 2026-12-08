@@ -23,5 +23,5 @@ Run (from `artifacts/store`):
 | `SMOKE_EXTRA_HOST` | a host that must keep working, e.g. `shop.ilk-electronics.xyz` |
 
 Local run: the API needs `MULTI_TENANT_ACTIVATION=1`, `PLATFORM_DOMAIN`, `PUBLIC_API_URL` and control-plane
-credentials set. Use the bypass phones `+994550000002`/`+994550000003` (or phones in `DEV_LOGIN_PHONES`).
+credentials set (`CONTROL_PLANE_SUPABASE_URL`, `CONTROL_PLANE_SUPABASE_SERVICE_KEY`, and the control-plane SQL of #137 applied); a store that stays "provisioning" cannot sign in. Use the bypass phones `+994550000002`/`+994550000003` (or phones in `DEV_LOGIN_PHONES`).
 The test store stays behind; delete it from the platform admin. The script exits 1 if any step fails.

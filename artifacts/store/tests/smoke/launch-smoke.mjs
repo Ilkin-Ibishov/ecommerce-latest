@@ -28,7 +28,7 @@ const SCHEME = env("SMOKE_SITE_SCHEME", "https");
 const BROWSER = env("SMOKE_BROWSER", "") === "1";
 const EXTRA_HOST = env("SMOKE_EXTRA_HOST", "");
 
-const { results, step, must, call, login, otpCode, browserCheck } = createKit({ API, OTP_CODE, PROMPT });
+const { results, step, must, call, login, otpCode, browserCheck, setStoreId } = createKit({ API, OTP_CODE, PROMPT });
 
 for (const [name, v] of [["SMOKE_PLATFORM_DOMAIN", DOMAIN], ["SMOKE_OWNER_PHONE", OWNER_PHONE], ["SMOKE_CUSTOMER_PHONE", CUSTOMER_PHONE]]) {
   if (!v) { console.error(`Missing ${name}. See the header of this file.`); process.exit(2); }
@@ -59,7 +59,7 @@ const signedUp = await step("signup creates an active store", async () => {
   });
   must(r.status === 201, `signup ${r.status} ${JSON.stringify(r.body)}`);
   must(r.body.hostname === HOST, `hostname ${r.body.hostname}`);
-  must(r.body.status === "active", `store is "${r.body.status}" (is MULTI_TENANT_ACTIVATION=1 set on the API?)`);
+  must(r.body.status === "active", `store is "${r.body.status}" (is MULTI_TENANT_ACTIVATION=1 set on the API, and are CONTROL_PLANE_SUPABASE_URL / CONTROL_PLANE_SUPABASE_SERVICE_KEY set? Sign-in is refused for a store that is not active)`);
 });
 
 if (signedUp) {
@@ -67,6 +67,7 @@ if (signedUp) {
     const r = await call("GET", `/public/store-by-host?host=${HOST}`);
     must(r.status === 200 && r.body?.status === "active", `store-by-host ${r.status} ${JSON.stringify(r.body)}`);
     storeId = r.body.id;
+    setStoreId(storeId);
     return storeId;
   });
 

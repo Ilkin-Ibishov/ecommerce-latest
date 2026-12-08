@@ -18,9 +18,14 @@ export function createKit({ API, OTP_CODE, PROMPT }) {
   }
   function must(cond, msg) { if (!cond) throw new Error(msg); }
 
+  let storeIdHeader = null;
+  /** Local (non-production) APIs pick the store from x-store-id, not from the host. */
+  const setStoreId = (id) => { storeIdHeader = id; };
+
   async function call(method, path, { host, token, json, form } = {}) {
     const headers = {};
     if (host) headers["x-store-host"] = host;
+    if (storeIdHeader) headers["x-store-id"] = storeIdHeader;
     if (token) headers.authorization = `Bearer ${token}`;
     if (json !== undefined) headers["content-type"] = "application/json";
     const res = await fetch(`${API}/api${path}`, {
@@ -58,5 +63,5 @@ export function createKit({ API, OTP_CODE, PROMPT }) {
     try { return await fn(await browser.newPage()); } finally { await browser.close(); }
   }
 
-  return { results, step, must, call, otpCode, login, browserCheck };
+  return { results, step, must, call, otpCode, login, browserCheck, setStoreId };
 }
