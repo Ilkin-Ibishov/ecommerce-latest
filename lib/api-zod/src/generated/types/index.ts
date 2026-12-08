@@ -152,6 +152,7 @@ export * from './successResponse';
 export * from './supplier';
 export * from './supplierInput';
 export * from './supplierList';
+export * from './supplierPatch';
 export * from './trialInfo';
 export * from './trialInfoState';
 export * from './updateBundle200';
