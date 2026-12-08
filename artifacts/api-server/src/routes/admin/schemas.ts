@@ -12,6 +12,7 @@ import {
   UpdateCommentBody,
   UpdateStoreSettingsBody,
   SendWhatsappTestBody,
+  CreateOrderBody,
 } from "@workspace/api-zod";
 
 // Local Zod schemas for admin write endpoints that previously lacked validation
@@ -87,21 +88,13 @@ export const UpdateBannerSchema = UpdateBannerBody;
 
 // --- Orders ---------------------------------------------------------------
 
-const OrderItemSchema = z.object({
-  product_id: z.string().uuid(),
-  variant_id: z.string().uuid().optional(),
-  quantity: z.number().int().min(1).max(99),
-});
-
-export const OrderBodySchema = z.object({
-  items: z.array(OrderItemSchema).min(1).max(50),
-  customer_name: z.string().min(1).max(200),
-  customer_phone: z.string().min(1).max(30),
-  delivery_address: z.string().min(1).max(500),
-  notes: z.string().max(1000).nullable().optional(),
-  coupon_code: z.string().max(50).optional(),
-  displayed_total: z.number().nonnegative(),
-  displayed_delivery_fee: z.number().nonnegative().nullable().optional(),
+// Storefront checkout body (POST /orders). Generated from the spec; quantity must be a whole number.
+export const OrderBodySchema = CreateOrderBody.extend({
+  items: z.array(z.object({
+    product_id: z.string().uuid(),
+    variant_id: z.string().uuid().optional(),
+    quantity: z.number().int().min(1).max(99),
+  })).min(1).max(50),
 });
 
 // --- Brands ---------------------------------------------------------------

@@ -56,6 +56,46 @@ export const ScanBarcodeResponse = zod.array(ScanBarcodeResponseItem)
 
 
 /**
+ * Customer checkout. Requires a signed-in user. Rate limited. The displayed totals must match the server's calculation.
+ * @summary Place a storefront order
+ */
+export const createOrderBodyItemsItemQuantityMax = 99;
+
+export const createOrderBodyItemsMax = 50;
+
+export const createOrderBodyCustomerNameMax = 200;
+
+export const createOrderBodyCustomerPhoneMax = 30;
+
+export const createOrderBodyDeliveryAddressMax = 500;
+
+export const createOrderBodyNotesMax = 1000;
+
+export const createOrderBodyCouponCodeMax = 50;
+
+export const createOrderBodyDisplayedTotalMin = 0;
+
+export const createOrderBodyDisplayedDeliveryFeeMin = 0;
+
+
+
+export const CreateOrderBody = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "variant_id": zod.string().uuid().optional(),
+  "quantity": zod.number().min(1).max(createOrderBodyItemsItemQuantityMax)
+})).min(1).max(createOrderBodyItemsMax),
+  "customer_name": zod.string().min(1).max(createOrderBodyCustomerNameMax),
+  "customer_phone": zod.string().min(1).max(createOrderBodyCustomerPhoneMax),
+  "delivery_address": zod.string().min(1).max(createOrderBodyDeliveryAddressMax),
+  "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
+  "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
+  "displayed_total": zod.number().min(createOrderBodyDisplayedTotalMin),
+  "displayed_delivery_fee": zod.number().min(createOrderBodyDisplayedDeliveryFeeMin).nullish()
+})
+
+
+/**
  * Public. Rate limited per IP and per phone. The code is delivered over WhatsApp.
  * @summary Send a one-time login code to a phone number
  */

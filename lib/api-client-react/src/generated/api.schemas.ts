@@ -753,6 +753,47 @@ export interface VerifyOtpRequest {
   code: string;
 }
 
+export type CreateOrderRequestItemsItem = {
+  product_id: string;
+  variant_id?: string;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+};
+
+export interface CreateOrderRequest {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: CreateOrderRequestItemsItem[];
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customer_name: string;
+  /**
+     * @minLength 1
+     * @maxLength 30
+     */
+  customer_phone: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  delivery_address: string;
+  /** @maxLength 1000 */
+  notes?: string | null;
+  /** @maxLength 50 */
+  coupon_code?: string;
+  /** @minimum 0 */
+  displayed_total: number;
+  /** @minimum 0 */
+  displayed_delivery_fee?: number | null;
+}
+
 export interface SuccessResponse {
   success: boolean;
 }
