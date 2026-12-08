@@ -775,6 +775,16 @@ export interface SupplierInput {
   is_active?: boolean;
 }
 
+/**
+ * Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.
+ */
+export interface SupplierPatch {
+  name?: string;
+  contact_info?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
 export interface SupplierList {
   items: Supplier[];
   total: number;
@@ -795,14 +805,38 @@ export interface GoodsReceiptLine {
 
 export interface GoodsReceiptLineInput {
   variant_id: string;
+  /**
+     * @maximum 999999
+     * @exclusiveMinimum 0
+     */
   quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
   unit_cost?: number | null;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
   sort_order?: number;
 }
 
 export interface GoodsReceiptLineUpdateInput {
+  /**
+     * @maximum 999999
+     * @exclusiveMinimum 0
+     */
   quantity?: number;
-  unit_cost?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  unit_cost?: number;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
   sort_order?: number;
 }
 
@@ -835,9 +869,10 @@ export interface GoodsReceipt {
 
 export interface GoodsReceiptInput {
   supplier_id?: string | null;
-  posting_date?: string;
+  posting_date?: string | null;
   reference_note?: string | null;
   note?: string | null;
+  /** @minimum 0 */
   additional_costs?: number | null;
 }
 
@@ -978,7 +1013,11 @@ export interface ResolveVariantRequest {
   variant_id: string;
   resolution_type: ResolveVariantRequestResolutionType;
   chosen_line_id?: string | null;
-  resolved_quantity: number;
+  /**
+     * Ignored by the server; the resolved quantity is computed from the chosen resolution.
+     * @minimum 0
+     */
+  resolved_quantity?: number;
 }
 
 export type SetOpeningCostsRequestCostsItem = {

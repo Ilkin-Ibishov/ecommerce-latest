@@ -118,6 +118,7 @@ import type {
   Supplier,
   SupplierInput,
   SupplierList,
+  SupplierPatch,
   UpdateBundle200,
   UpdateCommentRequest,
   UpdateOrderNotesRequest,
@@ -556,7 +557,7 @@ export const getUpdateSupplierUrl = (id: string,) => {
  * @summary Update supplier
  */
 export const updateSupplier = async (id: string,
-    supplierInput: SupplierInput, options?: RequestInit): Promise<Supplier> => {
+    supplierPatch: SupplierPatch, options?: RequestInit): Promise<Supplier> => {
 
   return customFetch<Supplier>(getUpdateSupplierUrl(id),
   {
@@ -564,7 +565,7 @@ export const updateSupplier = async (id: string,
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      supplierInput,)
+      supplierPatch,)
   }
 );}
 
@@ -572,8 +573,8 @@ export const updateSupplier = async (id: string,
 
 
 export const getUpdateSupplierMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplier>>, TError,{id: string;data: BodyType<SupplierInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateSupplier>>, TError,{id: string;data: BodyType<SupplierInput>}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplier>>, TError,{id: string;data: BodyType<SupplierPatch>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSupplier>>, TError,{id: string;data: BodyType<SupplierPatch>}, TContext> => {
 
 const mutationKey = ['updateSupplier'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -585,7 +586,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSupplier>>, {id: string;data: BodyType<SupplierInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSupplier>>, {id: string;data: BodyType<SupplierPatch>}> = (props) => {
           const {id,data} = props ?? {};
 
           return  updateSupplier(id,data,requestOptions)
@@ -599,18 +600,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type UpdateSupplierMutationResult = NonNullable<Awaited<ReturnType<typeof updateSupplier>>>
-    export type UpdateSupplierMutationBody = BodyType<SupplierInput>
+    export type UpdateSupplierMutationBody = BodyType<SupplierPatch>
     export type UpdateSupplierMutationError = ErrorType<ErrorResponse>
 
     /**
  * @summary Update supplier
  */
 export const useUpdateSupplier = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplier>>, TError,{id: string;data: BodyType<SupplierInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSupplier>>, TError,{id: string;data: BodyType<SupplierPatch>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof updateSupplier>>,
         TError,
-        {id: string;data: BodyType<SupplierInput>},
+        {id: string;data: BodyType<SupplierPatch>},
         TContext
       > => {
       return useMutation(getUpdateSupplierMutationOptions(options));

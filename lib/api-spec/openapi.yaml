@@ -166,7 +166,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SupplierInput"
+              $ref: "#/components/schemas/SupplierPatch"
       responses:
         "200":
           description: Supplier updated
@@ -4410,6 +4410,21 @@ components:
       required:
         - name
 
+    SupplierPatch:
+      type: object
+      description: Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.
+      properties:
+        name:
+          type: string
+        contact_info:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+
     SupplierList:
       type: object
       properties:
@@ -4463,13 +4478,20 @@ components:
       properties:
         variant_id:
           type: string
+          format: uuid
         quantity:
           type: number
+          exclusiveMinimum: 0
+          maximum: 999999
         unit_cost:
           type: number
+          minimum: 0
+          maximum: 9999999
           nullable: true
         sort_order:
-          type: number
+          type: integer
+          minimum: -99999
+          maximum: 99999
       required:
         - variant_id
         - quantity
@@ -4479,11 +4501,16 @@ components:
       properties:
         quantity:
           type: number
+          exclusiveMinimum: 0
+          maximum: 999999
         unit_cost:
           type: number
-          nullable: true
+          minimum: 0
+          maximum: 9999999
         sort_order:
-          type: number
+          type: integer
+          minimum: -99999
+          maximum: 99999
 
     GoodsReceipt:
       type: object
@@ -4541,9 +4568,11 @@ components:
       properties:
         supplier_id:
           type: string
+          format: uuid
           nullable: true
         posting_date:
           type: string
+          nullable: true
         reference_note:
           type: string
           nullable: true
@@ -4552,6 +4581,7 @@ components:
           nullable: true
         additional_costs:
           type: number
+          minimum: 0
           nullable: true
 
     GoodsReceiptReverseInput:
@@ -4859,18 +4889,21 @@ components:
       properties:
         variant_id:
           type: string
+          format: uuid
         resolution_type:
           type: string
           enum: [sum, override]
         chosen_line_id:
           type: string
+          format: uuid
           nullable: true
         resolved_quantity:
           type: number
+          minimum: 0
+          description: Ignored by the server; the resolved quantity is computed from the chosen resolution.
       required:
         - variant_id
         - resolution_type
-        - resolved_quantity
 
     SetOpeningCostsRequest:
       type: object

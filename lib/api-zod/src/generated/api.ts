@@ -125,14 +125,12 @@ export const UpdateSupplierParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const updateSupplierBodyIsActiveDefault = true;
-
 export const UpdateSupplierBody = zod.object({
-  "name": zod.string(),
+  "name": zod.string().optional(),
   "contact_info": zod.string().nullish(),
   "notes": zod.string().nullish(),
-  "is_active": zod.boolean().default(updateSupplierBodyIsActiveDefault)
-})
+  "is_active": zod.boolean().optional()
+}).describe('Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.')
 
 export const UpdateSupplierResponse = zod.object({
   "id": zod.string(),
@@ -211,12 +209,16 @@ export const ListGoodsReceiptsResponse = zod.object({
 /**
  * @summary Create draft goods receipt
  */
+export const createGoodsReceiptBodyAdditionalCostsMin = 0;
+
+
+
 export const CreateGoodsReceiptBody = zod.object({
-  "supplier_id": zod.string().nullish(),
-  "posting_date": zod.string().optional(),
+  "supplier_id": zod.string().uuid().nullish(),
+  "posting_date": zod.string().nullish(),
   "reference_note": zod.string().nullish(),
   "note": zod.string().nullish(),
-  "additional_costs": zod.number().nullish()
+  "additional_costs": zod.number().min(createGoodsReceiptBodyAdditionalCostsMin).nullish()
 })
 
 
@@ -264,12 +266,16 @@ export const UpdateGoodsReceiptParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const updateGoodsReceiptBodyAdditionalCostsMin = 0;
+
+
+
 export const UpdateGoodsReceiptBody = zod.object({
-  "supplier_id": zod.string().nullish(),
-  "posting_date": zod.string().optional(),
+  "supplier_id": zod.string().uuid().nullish(),
+  "posting_date": zod.string().nullish(),
   "reference_note": zod.string().nullish(),
   "note": zod.string().nullish(),
-  "additional_costs": zod.number().nullish()
+  "additional_costs": zod.number().min(updateGoodsReceiptBodyAdditionalCostsMin).nullish()
 })
 
 export const UpdateGoodsReceiptResponse = zod.object({
@@ -321,11 +327,22 @@ export const AddGoodsReceiptLineParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const addGoodsReceiptLineBodyQuantityExclusiveMin = 0;
+export const addGoodsReceiptLineBodyQuantityMax = 999999;
+
+export const addGoodsReceiptLineBodyUnitCostMin = 0;
+export const addGoodsReceiptLineBodyUnitCostMax = 9999999;
+
+export const addGoodsReceiptLineBodySortOrderMin = -99999;
+export const addGoodsReceiptLineBodySortOrderMax = 99999;
+
+
+
 export const AddGoodsReceiptLineBody = zod.object({
-  "variant_id": zod.string(),
-  "quantity": zod.number(),
-  "unit_cost": zod.number().nullish(),
-  "sort_order": zod.number().optional()
+  "variant_id": zod.string().uuid(),
+  "quantity": zod.number().gt(addGoodsReceiptLineBodyQuantityExclusiveMin).max(addGoodsReceiptLineBodyQuantityMax),
+  "unit_cost": zod.number().min(addGoodsReceiptLineBodyUnitCostMin).max(addGoodsReceiptLineBodyUnitCostMax).nullish(),
+  "sort_order": zod.number().min(addGoodsReceiptLineBodySortOrderMin).max(addGoodsReceiptLineBodySortOrderMax).optional()
 })
 
 
@@ -337,10 +354,21 @@ export const UpdateGoodsReceiptLineParams = zod.object({
   "lineId": zod.coerce.string()
 })
 
+export const updateGoodsReceiptLineBodyQuantityExclusiveMin = 0;
+export const updateGoodsReceiptLineBodyQuantityMax = 999999;
+
+export const updateGoodsReceiptLineBodyUnitCostMin = 0;
+export const updateGoodsReceiptLineBodyUnitCostMax = 9999999;
+
+export const updateGoodsReceiptLineBodySortOrderMin = -99999;
+export const updateGoodsReceiptLineBodySortOrderMax = 99999;
+
+
+
 export const UpdateGoodsReceiptLineBody = zod.object({
-  "quantity": zod.number().optional(),
-  "unit_cost": zod.number().nullish(),
-  "sort_order": zod.number().optional()
+  "quantity": zod.number().gt(updateGoodsReceiptLineBodyQuantityExclusiveMin).max(updateGoodsReceiptLineBodyQuantityMax).optional(),
+  "unit_cost": zod.number().min(updateGoodsReceiptLineBodyUnitCostMin).max(updateGoodsReceiptLineBodyUnitCostMax).optional(),
+  "sort_order": zod.number().min(updateGoodsReceiptLineBodySortOrderMin).max(updateGoodsReceiptLineBodySortOrderMax).optional()
 })
 
 export const UpdateGoodsReceiptLineResponse = zod.object({
@@ -811,11 +839,15 @@ export const ResolveStocktakeVariantParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const resolveStocktakeVariantBodyResolvedQuantityMin = 0;
+
+
+
 export const ResolveStocktakeVariantBody = zod.object({
-  "variant_id": zod.string(),
+  "variant_id": zod.string().uuid(),
   "resolution_type": zod.enum(['sum', 'override']),
-  "chosen_line_id": zod.string().nullish(),
-  "resolved_quantity": zod.number()
+  "chosen_line_id": zod.string().uuid().nullish(),
+  "resolved_quantity": zod.number().min(resolveStocktakeVariantBodyResolvedQuantityMin).optional().describe('Ignored by the server; the resolved quantity is computed from the chosen resolution.')
 })
 
 export const ResolveStocktakeVariantResponse = zod.object({

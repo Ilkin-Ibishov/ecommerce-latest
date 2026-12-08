@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { CreateCategoryBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
@@ -15,10 +16,8 @@ const CategoryTranslationSchema = z.object({
   title: z.string().trim().min(1),
 });
 
-const CategoryWriteSchema = z.object({
+export const CategoryWriteSchema = CreateCategoryBody.extend({
   slug: z.string().trim().regex(SLUG_REGEX, "Slug must contain only lowercase letters, numbers, and hyphens"),
-  icon_url: z.string().nullable().optional(),
-  parent_id: z.string().uuid().nullable().optional(),
   translations: z
     .array(CategoryTranslationSchema)
     .refine(

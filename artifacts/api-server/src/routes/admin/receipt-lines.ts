@@ -1,23 +1,14 @@
+import { AddGoodsReceiptLineBody, UpdateGoodsReceiptLineBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
-import { z } from "zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
-const addReceiptLineSchema = z.object({
-  variant_id: z.string().uuid(),
-  quantity: z.number().finite().positive().max(999999),
-  unit_cost: z.number().finite().min(0).max(9999999).nullable().optional(),
-  sort_order: z.number().int().min(-99999).max(99999).optional(),
-});
-
-const updateReceiptLineSchema = z.object({
-  quantity: z.number().finite().positive().max(999999).optional(),
-  unit_cost: z.number().finite().min(0).max(9999999).optional(),
-  sort_order: z.number().int().min(-99999).max(99999).optional(),
-});
+// Bodies come from the OpenAPI spec (generated into @workspace/api-zod).
+const addReceiptLineSchema = AddGoodsReceiptLineBody;
+const updateReceiptLineSchema = UpdateGoodsReceiptLineBody;
 
 function paramId(raw: string | string[] | undefined): string {
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");

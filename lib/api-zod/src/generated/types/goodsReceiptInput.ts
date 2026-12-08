@@ -8,8 +8,9 @@
 
 export interface GoodsReceiptInput {
   supplier_id?: string | null;
-  posting_date?: string;
+  posting_date?: string | null;
   reference_note?: string | null;
   note?: string | null;
+  /** @minimum 0 */
   additional_costs?: number | null;
 }
