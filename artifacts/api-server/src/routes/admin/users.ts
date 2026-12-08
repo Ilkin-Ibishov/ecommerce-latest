@@ -1,3 +1,4 @@
+import { CreateStaffUserBody, UpdateUserRoleBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
@@ -20,15 +21,9 @@ const GetUsersQuerySchema = z.object({
   q: z.string().optional(),
 });
 
-const CreateUserBodySchema = z.object({
-  phone: z.string().min(1),
-  full_name: z.string().nullable().optional(),
-  role: z.enum(["staff", "admin"]).default("staff"),
-});
-
-const PatchRoleBodySchema = z.object({
-  role: z.enum(["customer", "staff", "admin"]),
-});
+// Request bodies come from the OpenAPI spec (generated into @workspace/api-zod).
+const CreateUserBodySchema = CreateStaffUserBody;
+const PatchRoleBodySchema = UpdateUserRoleBody;
 
 router.get("/admin/users", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   const parsed = GetUsersQuerySchema.safeParse(req.query);
