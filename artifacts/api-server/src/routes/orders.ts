@@ -186,7 +186,6 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       couponId,
       items: orderItems,
     },
-    req.log,
   );
   if (!placed.ok) {
     res.status(placed.status).json(placed.body);
