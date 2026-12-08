@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { selectUserRole } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminFetch, ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
 import { toast } from "@/hooks/use-toast";
@@ -72,11 +73,7 @@ export function useAdminSession() {
         return;
       }
 
-      const { data, error: roleError } = await supabase
-        .from("users")
-        .select("role")
-        .eq("id", user.id)
-        .single();
+      const { data, error: roleError } = await selectUserRole(supabase, user.id);
       if (seq !== checkSeqRef.current) return;
 
       if (roleError && roleError.code !== "PGRST116") {

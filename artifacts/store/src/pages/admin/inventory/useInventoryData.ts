@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { selectCategoryTitles, selectInventoryProductsPage } from "@/lib/queries/admin-reads";
 import { adminFetch } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { getTranslatedField } from "@/lib/utils";
@@ -21,14 +22,7 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
       const prods: any[] = [];
       let prodOffset = 0;
       for (;;) {
-        const query: any = supabase
-          .from("products")
-          .select("id, slug, sku, price, brand, product_translations(lang_code, title), product_images(url, sort_order), product_categories(category_id)")
-          .order("id", { ascending: true });
-        const { data: chunk, error: prodsError } =
-          typeof query.range === "function"
-            ? await query.range(prodOffset, prodOffset + 999)
-            : await query;
+        const { data: chunk, error: prodsError, paged } = await selectInventoryProductsPage(supabase, prodOffset);
 
         if (prodsError) {
           setLoadError(prodsError.message || t("Admin.Common.networkError"));
@@ -37,7 +31,7 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
         }
         const rows = chunk ?? [];
         prods.push(...rows);
-        if (typeof query.range !== "function" || rows.length < 1000) break;
+        if (!paged || rows.length < 1000) break;
         prodOffset += 1000;
       }
 
@@ -75,10 +69,7 @@ export function useInventoryData(t: (key: string) => string, locale: string) {
 
       const catMap = new Map<string, string>();
       try {
-        const { data: cats } = await supabase
-          .from("categories")
-          .select("id, slug, category_translations(lang_code, title)")
-          .order("id");
+        const { data: cats } = await selectCategoryTitles(supabase, "id");
         if (Array.isArray(cats)) {
           for (const cat of cats as Array<{ id: string; slug?: string; category_translations?: Array<Record<string, unknown>> }>) {
             catMap.set(cat.id, getTranslatedField(cat.category_translations, locale, "title", cat.slug ?? cat.id));
