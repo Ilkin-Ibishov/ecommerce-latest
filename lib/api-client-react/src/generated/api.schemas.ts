@@ -519,10 +519,36 @@ export interface CouponInput {
   expires_at?: string | null;
 }
 
+export type CouponPatchDiscountType = typeof CouponPatchDiscountType[keyof typeof CouponPatchDiscountType];
+
+
+export const CouponPatchDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
 /**
- * Every field of CouponInput is optional on update
+ * Every field is optional on update
  */
-export type CouponPatch = CouponInput;
+export interface CouponPatch {
+  /**
+     * Stored upper-cased
+     * @minLength 1
+     * @maxLength 50
+     */
+  code?: string;
+  description?: string | null;
+  discount_type?: CouponPatchDiscountType;
+  discount_value?: number;
+  min_order_amount?: number | null;
+  max_uses?: number | null;
+  max_uses_per_user?: number | null;
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  expires_at?: string | null;
+}
 
 export type Coupon = CouponInput & {
   id: string;

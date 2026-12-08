@@ -35,6 +35,7 @@ export * from './couponInput';
 export * from './couponInputDiscountType';
 export * from './couponList';
 export * from './couponPatch';
+export * from './couponPatchDiscountType';
 export * from './createBundle201';
 export * from './createReservationRequest';
 export * from './createReservationRequestHoldType';
