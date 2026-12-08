@@ -1013,7 +1013,11 @@ export interface ResolveVariantRequest {
   variant_id: string;
   resolution_type: ResolveVariantRequestResolutionType;
   chosen_line_id?: string | null;
-  resolved_quantity: number;
+  /**
+     * Ignored by the server; the resolved quantity is computed from the chosen resolution.
+     * @minimum 0
+     */
+  resolved_quantity?: number;
 }
 
 export type SetOpeningCostsRequestCostsItem = {

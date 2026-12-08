@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
+import { MarkInboxSeenBody } from "@workspace/api-zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { logger } from "../../lib/logger";
 import {
@@ -21,7 +22,7 @@ function parseOutput<T>(req: Request, res: Response, schema: z.ZodType<T>, data:
   return parsed.data;
 }
 
-const seenBody = z.object({ seen_through: z.string().datetime().optional() });
+export const seenBody = MarkInboxSeenBody.extend({ seen_through: z.string().datetime().optional() });
 
 function loadFailed(req: Request, res: Response, err: unknown): void {
   (req.log || logger).error({ err }, "Failed to load inbox");
