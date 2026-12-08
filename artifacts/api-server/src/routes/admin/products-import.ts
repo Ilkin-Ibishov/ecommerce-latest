@@ -1,5 +1,6 @@
 import { productsRouter as router } from "./products-router";
 import { z } from "zod";
+import { ImportProductsBody } from "@workspace/api-zod";
 import rateLimit from "express-rate-limit";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
@@ -7,14 +8,10 @@ import { checkQuota } from "../../middlewares/enforceQuota";
 import { storeIdOf } from "../../lib/store-scope";
 import { writeAudit } from "../../lib/audit";
 import { mapDbError } from "../../lib/db-error";
-import { MAX_IMPORT_ROWS } from "../../services/product-import";
 import { applyImport, planImport } from "../../services/product-import-run";
 
 // Product import (#257). The browser parses CSV and sends plain rows; see docs/design-notes/product-import.md.
-const ImportBodySchema = z.object({
-  dry_run: z.boolean(),
-  rows: z.array(z.record(z.string(), z.unknown())).min(1).max(MAX_IMPORT_ROWS),
-});
+const ImportBodySchema = ImportProductsBody;
 
 const importLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
 
