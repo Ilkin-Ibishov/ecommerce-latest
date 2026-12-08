@@ -163,7 +163,7 @@ describe("PATCH /admin/orders/:id/notes", () => {
     const res = await patchNotes("order-123", "Some note");
 
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "write failed" });
+    expect(await res.json()).toEqual({ error: "Internal server error" });
     expect(h.state.upsertCalls).toHaveLength(1);
     expect(h.writeAudit).not.toHaveBeenCalled();
   });
