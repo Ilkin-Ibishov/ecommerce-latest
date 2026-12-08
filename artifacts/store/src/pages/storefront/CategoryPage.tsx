@@ -123,9 +123,9 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
         />
       </div>
 
-      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+      <div className="flex items-end justify-between mb-6 pb-4 border-b border-border gap-3 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold">{catTitle}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight hero-rise">{catTitle}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{t("CategoryPage.productCount").replace("{count}", String(count))}</p>
         </div>
         {/* Sort */}

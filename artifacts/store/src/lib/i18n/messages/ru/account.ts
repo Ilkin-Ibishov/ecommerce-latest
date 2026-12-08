@@ -3,6 +3,9 @@ import type { MessageSchema } from "../schema";
 const part = {
 Checkout: {
   placeOrder: "Оформить заказ",
+  stepCart: "Корзина",
+  stepDetails: "Данные",
+  stepDone: "Готово",
   yourInfo: "Ваши данные",
   deliveryAddress: "Адрес доставки",
   orderSummary: "Итого по заказу",

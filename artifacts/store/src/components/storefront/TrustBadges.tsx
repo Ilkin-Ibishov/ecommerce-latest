@@ -42,11 +42,11 @@ export default function TrustBadges() {
   ];
 
   return (
-    <section className={`grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 ${badges.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
+    <section className={`grid grid-cols-2 gap-2 sm:gap-3 ${badges.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
       {badges.map(({ icon: Icon, title, subtitle }) => (
         <div
           key={title}
-          className="flex items-center gap-3 bg-card border border-border rounded-xl p-3 md:p-4 min-[420px]:max-md:last:odd:col-span-2 transition-shadow hover:shadow-md"
+          className="flex items-center gap-3 bg-card border border-border rounded-xl p-3 md:p-4 max-md:last:odd:col-span-2 transition-shadow hover:shadow-md"
         >
           <div className="w-9 h-9 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
             <Icon size={18} className="text-primary" />
