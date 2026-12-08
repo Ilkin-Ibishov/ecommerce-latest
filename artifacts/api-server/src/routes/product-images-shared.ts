@@ -87,14 +87,3 @@ export async function getNextSortOrder(admin: DbHandle, productId: string): Prom
   if (!data || data.length === 0) return 0;
   return data[0].sort_order + 1;
 }
-
-/**
- * Extract the storage path from a Supabase public URL for deletion.
- */
-export function extractStoragePath(url: string): string | null {
-  const marker = "/storage/v1/object/public/site-assets/";
-  const idx = url.indexOf(marker);
-  if (idx === -1) return null;
-  const path = url.slice(idx + marker.length);
-  return path || null;
-}
