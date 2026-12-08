@@ -1,0 +1,185 @@
+import { calculateDiscount } from "../lib/coupon-calc";
+import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
+import type { storeDb } from "../lib/store-db";
+
+export type OrderDb = ReturnType<typeof storeDb>;
+
+export interface OrderItemInput {
+  product_id: string;
+  variant_id?: string;
+  quantity: number;
+}
+
+export interface OrderQuoteInput {
+  items: OrderItemInput[];
+  couponCode?: string | null;
+  displayedTotal: unknown;
+  displayedDeliveryFee?: unknown;
+}
+
+export type QuotedOrderItem = {
+  product_id: string;
+  variant_id: string | null;
+  quantity: number;
+  product_price_snapshot: number;
+  product_title_snapshot: string;
+  variant_title_snapshot: string;
+  sku_snapshot: string | null;
+  line_total: number;
+};
+
+export interface OrderQuote {
+  subtotal: number;
+  discount: number;
+  deliveryFee: number | null;
+  netGoods: number;
+  total: number;
+  couponId: string | null;
+  items: QuotedOrderItem[];
+}
+
+export type OrderQuoteResult =
+  | { ok: true; quote: OrderQuote }
+  | { ok: false; status: number; body: Record<string, unknown> };
+
+/**
+ * Prices a cart server-side: reads products, availability, coupon and delivery settings, checks stock and
+ * that the total the shopper saw still matches. Reads only; placing the order stays in lib/place-order.ts.
+ */
+export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<OrderQuoteResult> {
+  const { items } = input;
+  const productIds = items.map((i) => i.product_id);
+
+  const { data: products } = await db
+    .from("products")
+    .select("id, price, stock, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
+    .in("id", productIds);
+
+  if (!products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
+
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const allVariantIds = products.flatMap((p: any) => ((p.product_variants ?? []) as any[]).map((v) => v.id)).filter(Boolean);
+  const { data: availRows } = allVariantIds.length > 0
+    ? await (db as any).from("product_variant_availability").select("variant_id, available_quantity").in("variant_id", allVariantIds)
+    : { data: [] };
+  const availMap = new Map<string, number | null>();
+  for (const r of availRows ?? []) {
+    availMap.set(r.variant_id, r.available_quantity === null ? null : Number(r.available_quantity));
+  }
+
+  let subtotal = 0;
+  const orderItems: QuotedOrderItem[] = [];
+
+  for (const item of items) {
+    const product = productMap.get(item.product_id);
+    if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
+
+    const variants = ((product as any).product_variants ?? []) as any[];
+    const variant = item.variant_id
+      ? variants.find((v: any) => v.id === item.variant_id)
+      : (variants.find((v: any) => v.is_default) ?? variants[0]);
+
+    const availableStock = variant
+      ? (availMap.has(variant.id) ? availMap.get(variant.id)! : Number(variant.on_hand))
+      : (product.stock ?? 0);
+    if (availableStock !== null && availableStock < item.quantity) {
+      return { ok: false, status: 400, body: { error: `Insufficient stock`, product_id: item.product_id } };
+    }
+
+    const title = product.product_translations.find((t) => t.lang_code === "az")?.title
+      ?? product.product_translations[0]?.title ?? "Product";
+    const itemPrice = variant ? Number(variant.price) : Number(product.price);
+    if (!Number.isFinite(itemPrice) || itemPrice <= 0) {
+      return { ok: false, status: 400, body: { error: "Product is unavailable for purchase", product_id: item.product_id } };
+    }
+    const lineTotal = itemPrice * item.quantity;
+    subtotal += lineTotal;
+    orderItems.push({
+      product_id: item.product_id,
+      variant_id: variant?.id ?? null,
+      quantity: item.quantity,
+      product_price_snapshot: itemPrice,
+      product_title_snapshot: title,
+      variant_title_snapshot: title,
+      sku_snapshot: variant?.sku ?? null,
+      line_total: lineTotal,
+    });
+  }
+
+  let discountAmount = 0;
+  let couponId: string | null = null;
+
+  if (input.couponCode) {
+    const { data: coupon } = await db
+      .from("coupons")
+      .select("*")
+      .eq("code", input.couponCode.trim().toUpperCase())
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (coupon) {
+      const now = new Date();
+      const notExpired = !coupon.expires_at || new Date(coupon.expires_at) > now;
+      const withinMaxUses = !coupon.max_uses || coupon.used_count < coupon.max_uses;
+
+      if (notExpired && withinMaxUses) {
+        const result = calculateDiscount(
+          {
+            discount_type: coupon.discount_type as "percentage" | "fixed",
+            discount_value: coupon.discount_value,
+            min_order_amount: coupon.min_order_amount,
+          },
+          subtotal,
+        );
+        if (result.ok) {
+          discountAmount = result.discount_amount;
+          couponId = coupon.id;
+        }
+      }
+    }
+  }
+
+  const { data: siteSettings } = await db
+    .from("site_settings")
+    .select("delivery_fee_azn, free_delivery_threshold_azn")
+    .maybeSingle();
+
+  const settings = {
+    delivery_fee_azn: siteSettings?.delivery_fee_azn !== undefined ? siteSettings.delivery_fee_azn : null,
+    free_delivery_threshold_azn:
+      siteSettings?.free_delivery_threshold_azn !== undefined ? siteSettings.free_delivery_threshold_azn : null,
+  };
+
+  const quote = quoteDelivery(subtotal, settings);
+  const deliveryFee = quote !== null ? quote.fee : null;
+  const netGoods = goodsTotal(subtotal, discountAmount);
+  const totalAzn = deliveryFee !== null ? orderTotal(subtotal, discountAmount, deliveryFee) : netGoods;
+
+  // Verify displayed_total (and optional displayed_delivery_fee) before mutating stock
+  const displayedTotalQ = Math.round(Number(input.displayedTotal) * 100);
+  const expectedGoodsTotalQ = Math.round(netGoods * 100);
+  const isTotalMismatch = displayedTotalQ !== expectedGoodsTotalQ;
+  // A page that sent no fee displayed none ("told at confirmation"); that must match a null server fee.
+  const displayedFeeQ = typeof input.displayedDeliveryFee === "number" ? Math.round(input.displayedDeliveryFee * 100) : null;
+  const serverFeeQ = deliveryFee === null ? null : Math.round(deliveryFee * 100);
+  const isDeliveryFeeMismatch = displayedFeeQ !== serverFeeQ;
+
+  if (isTotalMismatch || isDeliveryFeeMismatch) {
+    const prices: Record<string, number> = {};
+    for (const p of products) {
+      const variants = ((p as any).product_variants ?? []) as any[];
+      const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
+      prices[p.id] = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
+    }
+    return {
+      ok: false,
+      status: 409,
+      body: { error: "total_changed", subtotal, discount: discountAmount, delivery_fee: deliveryFee, total: totalAzn, prices },
+    };
+  }
+
+  return {
+    ok: true,
+    quote: { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems },
+  };
+}
