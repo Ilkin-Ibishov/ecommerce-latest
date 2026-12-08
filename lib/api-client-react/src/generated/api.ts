@@ -48,7 +48,10 @@ import type {
   ExportOrdersCsvParams,
   FulfilReservationRequest,
   GetCounterSale200,
+  GetDashboardSummary200,
+  GetDashboardSummaryParams,
   GetInboxCount200,
+  GetMarginReportAliasParams,
   GetMarginReportParams,
   GetQuotaUsage200,
   GetStoreSettings200,
@@ -1414,6 +1417,93 @@ export const useReverseGoodsReceiptAction = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getReverseGoodsReceiptActionMutationOptions(options));
     }
+
+export const getGetMarginReportAliasUrl = (params?: GetMarginReportAliasParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/margins?${stringifiedParams}` : `/api/admin/margins`
+}
+
+/**
+ * Still called by the admin margin report page. Also accepts from, to and category_id instead of startDate, endDate and categoryId. Remove once callers use the documented names.
+ * @deprecated
+ * @summary Deprecated alias of /admin/reports/margins
+ */
+export const getMarginReportAlias = async (params?: GetMarginReportAliasParams, options?: RequestInit): Promise<MarginReportResponse> => {
+
+  return customFetch<MarginReportResponse>(getGetMarginReportAliasUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarginReportAliasQueryKey = (params?: GetMarginReportAliasParams,) => {
+    return [
+    `/api/admin/margins`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMarginReportAliasQueryOptions = <TData = Awaited<ReturnType<typeof getMarginReportAlias>>, TError = ErrorType<ErrorResponse>>(params?: GetMarginReportAliasParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarginReportAliasQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarginReportAlias>>> = ({ signal }) => getMarginReportAlias(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarginReportAliasQueryResult = NonNullable<Awaited<ReturnType<typeof getMarginReportAlias>>>
+export type GetMarginReportAliasQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @deprecated
+ * @summary Deprecated alias of /admin/reports/margins
+ */
+
+export function useGetMarginReportAlias<TData = Awaited<ReturnType<typeof getMarginReportAlias>>, TError = ErrorType<ErrorResponse>>(
+ params?: GetMarginReportAliasParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarginReportAlias>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarginReportAliasQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetMarginReportUrl = (params: GetMarginReportParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -5793,6 +5883,91 @@ export const useRetryNotification = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getRetryNotificationMutationOptions(options));
     }
+
+export const getGetDashboardSummaryUrl = (params: GetDashboardSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/dashboard/summary?${stringifiedParams}` : `/api/admin/dashboard/summary`
+}
+
+/**
+ * Computed in SQL (get_dashboard_summary) and shaped by buildDashboardSummaryResponse. The payload is documented loosely here.
+ * @summary Dashboard KPIs and chart series for a period
+ */
+export const getDashboardSummary = async (params: GetDashboardSummaryParams, options?: RequestInit): Promise<GetDashboardSummary200> => {
+
+  return customFetch<GetDashboardSummary200>(getGetDashboardSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDashboardSummaryQueryKey = (params?: GetDashboardSummaryParams,) => {
+    return [
+    `/api/admin/dashboard/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDashboardSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<ErrorResponse>>(params: GetDashboardSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDashboardSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboardSummary>>> = ({ signal }) => getDashboardSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDashboardSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getDashboardSummary>>>
+export type GetDashboardSummaryQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Dashboard KPIs and chart series for a period
+ */
+
+export function useGetDashboardSummary<TData = Awaited<ReturnType<typeof getDashboardSummary>>, TError = ErrorType<ErrorResponse>>(
+ params: GetDashboardSummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDashboardSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDashboardSummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getGetTrialStatusUrl = () => {
 

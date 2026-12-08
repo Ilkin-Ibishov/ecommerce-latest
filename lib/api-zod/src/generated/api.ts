@@ -399,6 +399,82 @@ export const ReverseGoodsReceiptActionResponse = zod.object({
 
 
 /**
+ * Still called by the admin margin report page. Also accepts from, to and category_id instead of startDate, endDate and categoryId. Remove once callers use the documented names.
+ * @deprecated
+ * @summary Deprecated alias of /admin/reports/margins
+ */
+export const GetMarginReportAliasQueryParams = zod.object({
+  "startDate": zod.coerce.string().optional(),
+  "endDate": zod.coerce.string().optional(),
+  "categoryId": zod.coerce.string().optional()
+})
+
+export const GetMarginReportAliasResponse = zod.object({
+  "start_date": zod.string(),
+  "end_date": zod.string(),
+  "total_revenue": zod.number(),
+  "total_cogs": zod.number(),
+  "total_gross_margin": zod.number(),
+  "total_margin_percent": zod.number(),
+  "total_units_sold": zod.number(),
+  "total_unpriced_units": zod.number().optional(),
+  "unpriced_units_out": zod.number().optional(),
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "categories": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "best_contributors": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "worst_contributors": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+}))
+})
+
+
+/**
  * @summary Read margin report (Owner only)
  */
 export const GetMarginReportQueryParams = zod.object({
@@ -1774,6 +1850,23 @@ export const RetryNotificationResponse = zod.object({
   "attempts": zod.number().optional(),
   "error": zod.string().optional()
 })
+
+
+/**
+ * Computed in SQL (get_dashboard_summary) and shaped by buildDashboardSummaryResponse. The payload is documented loosely here.
+ * @summary Dashboard KPIs and chart series for a period
+ */
+export const getDashboardSummaryQueryTzDefault = `Asia/Baku`;
+
+export const GetDashboardSummaryQueryParams = zod.object({
+  "from": zod.coerce.string(),
+  "to": zod.coerce.string(),
+  "compareFrom": zod.coerce.string(),
+  "compareTo": zod.coerce.string(),
+  "tz": zod.coerce.string().default(getDashboardSummaryQueryTzDefault)
+})
+
+export const GetDashboardSummaryResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

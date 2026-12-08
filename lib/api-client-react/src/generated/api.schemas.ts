@@ -1139,6 +1139,12 @@ export const ListGoodsReceiptsStatus = {
   reversed: 'reversed',
 } as const;
 
+export type GetMarginReportAliasParams = {
+startDate?: string;
+endDate?: string;
+categoryId?: string;
+};
+
 export type GetMarginReportParams = {
 startDate: string;
 endDate: string;
@@ -1338,6 +1344,16 @@ q?: SearchQueryParameter;
 export type GetStoreSettings200 = {[key: string]: string};
 
 export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
+
+export type GetDashboardSummaryParams = {
+from: string;
+to: string;
+compareFrom: string;
+compareTo: string;
+tz?: string;
+};
+
+export type GetDashboardSummary200 = { [key: string]: unknown };
 
 export type GetTrialStatus200 = {
   data?: TrialInfo;
