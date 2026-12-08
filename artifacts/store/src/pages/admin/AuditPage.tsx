@@ -1,6 +1,7 @@
 import { useCallback, useId } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
+import { selectAuditLog } from "@/lib/queries/admin-reads";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -179,23 +180,13 @@ export default function AdminAuditPage() {
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const supabase = createClient();
-      let query = supabase.from("audit_log")
-        .select("*, users(full_name)", { count: "exact" })
-        .order("created_at", { ascending: false });
-
-      if (actionFilter) {
-        query = query.eq("action", actionFilter);
-      }
-      if (dateFrom) {
-        const startIso = toLocalStartOfDayIso(dateFrom);
-        if (startIso) query = query.gte("created_at", startIso);
-      }
-      if (dateTo) {
-        const endIso = toLocalEndOfDayIso(dateTo);
-        if (endIso) query = query.lte("created_at", endIso);
-      }
-
-      const { data, count, error } = await query.range(args.offset, args.offset + args.limit - 1);
+      const { data, count, error } = await selectAuditLog(supabase, {
+        action: actionFilter,
+        fromIso: dateFrom ? toLocalStartOfDayIso(dateFrom) : null,
+        toIso: dateTo ? toLocalEndOfDayIso(dateTo) : null,
+        offset: args.offset,
+        limit: args.limit,
+      });
       if (error) {
         throw new Error(error.message || "Failed to load audit log");
       }

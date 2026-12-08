@@ -1,32 +1,4 @@
 {
-  "generated": "2026-12-07T18:46:35.228Z",
-  "known": [
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/AuditPage.tsx|let query = supabase.from(\"audit_log\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/BannersPage.tsx|const { data, error: loadErr } = await (supabase as any).from(\"banners\").select(\"*\").order(\"sort_order\");",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/CategoriesPage.tsx|.from(\"categories\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/CommentsPage.tsx|.from(\"comments\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/MarginReportPage.tsx|supabase.from(\"categories\").select(\"id, slug, category_translations(lang_code, title)\").then(({ data }) => {",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/admin-layout/useAdminSession.ts|.from(\"users\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/inventory/useInventoryData.ts|.from(\"products\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/inventory/useInventoryData.ts|.from(\"categories\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/order-detail/useOrderDetail.ts|.from(\"orders\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/product-form/useProductLoader.ts|supabase.from(\"categories\").select(\"id, slug, category_translations(lang_code, title)\").order(\"slug\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/product-form/useProductLoader.ts|(supabase as any).from(\"products\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/admin/product-form/useProductLoader.ts|supabase.from(\"product_specs\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/CategoriesPage.tsx|.from(\"categories\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/HomePage.tsx|supabase.from(\"products\").select(\"*, product_images(*), product_translations(*)\").eq(\"is_featured\", true).gt(\"price\", 0).order(\"sort_order\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/HomePage.tsx|supabase.from(\"products\").select(\"*, product_images(*), product_translations(*)\").eq(\"is_on_sale\", true).gt(\"price\", 0).order(\"sort_order\").",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/HomePage.tsx|supabase.from(\"products\").select(\"*, product_images(*), product_translations(*)\").eq(\"is_deal_of_day\", true).gt(\"price\", 0).order(\"sort_orde",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/HomePage.tsx|supabase.from(\"categories\").select(\"*, category_translations(*)\").is(\"parent_id\", null).limit(12),",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/HomePage.tsx|.from(\"product_variant_public_availability\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/ProductPage.tsx|.from(\"products\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/ProductPage.tsx|.from(\"comments\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/ProductPage.tsx|(supabase as any).from(\"product_variant_public_availability\").select(\"available_quantity\").eq(\"product_id\", data.id),",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/ProductsPage.tsx|.from(\"products\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/ProductsPage.tsx|.from(\"product_variant_public_availability\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/ProductsPage.tsx|.from(\"product_variant_public_availability\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/ProductsPage.tsx|const { data: cats } = await supabase.from(\"categories\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/SearchPage.tsx|.from(\"product_translations\")",
-    "no-supabase-from-in-pages|artifacts/store/src/pages/storefront/SearchPage.tsx|.from(\"products\")"
-  ]
+  "generated": "2026-12-08T10:01:44.641Z",
+  "known": []
 }

@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { selectHomeShelf, selectDealOfTheDay, selectRootCategories, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
 import ProductCard from "@/components/storefront/ProductCard";
@@ -143,10 +144,10 @@ export default function HomePage({ locale }: { locale: string }) {
     const supabase = createClient();
     async function load() {
       const [featRes, saleRes, dealRes, catRes] = await Promise.all([
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_featured", true).gt("price", 0).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_on_sale", true).gt("price", 0).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).gt("price", 0).order("sort_order").limit(1).maybeSingle(),
-        supabase.from("categories").select("*, category_translations(*)").is("parent_id", null).limit(12),
+        selectHomeShelf(supabase, "is_featured"),
+        selectHomeShelf(supabase, "is_on_sale"),
+        selectDealOfTheDay(supabase),
+        selectRootCategories(supabase, 12),
       ]);
       const allProductIds = [
         ...(featRes.data ?? []).map((p: any) => p.id),
@@ -155,10 +156,7 @@ export default function HomePage({ locale }: { locale: string }) {
       ];
 
       if (allProductIds.length > 0) {
-        const { data: availRows } = await (supabase as any)
-          .from("product_variant_public_availability")
-          .select("product_id, available_quantity")
-          .in("product_id", allProductIds);
+        const { data: availRows } = await selectAvailabilityForProducts(supabase, allProductIds);
 
         const availMap = new Map<string, number | null>();
         for (const row of availRows ?? []) {

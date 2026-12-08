@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { selectCategoryTitles, selectProductForEdit, selectProductSpecs } from "@/lib/queries/admin-reads";
 import { LANGS, defaultTranslations } from "./constants";
 import type { ImageItem, SpecRow } from "./constants";
 
@@ -28,7 +29,7 @@ export interface ProductLoaderSetters {
 export function useProductLoader(productId: string | undefined, retryCount: number, s: ProductLoaderSetters) {
   useEffect(() => {
     const supabase = createClient();
-    supabase.from("categories").select("id, slug, category_translations(lang_code, title)").order("slug")
+    selectCategoryTitles(supabase, "slug")
       .then(({ data }: any) => {
         const sorted = [...(data ?? [])].sort((a, b) => {
           const ta = a.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? a.slug ?? "";
@@ -41,13 +42,8 @@ export function useProductLoader(productId: string | undefined, retryCount: numb
     if (productId) {
       (async () => {
         const [productRes, specsRes] = await Promise.all([
-          (supabase as any).from("products")
-            .select("*, product_translations(*), product_images(*), product_categories(category_id), product_variants(on_hand)")
-            .eq("id", productId).single(),
-          supabase.from("product_specs")
-            .select("spec_key, spec_value, sort_order")
-            .eq("product_id", productId)
-            .order("sort_order"),
+          selectProductForEdit(supabase, productId),
+          selectProductSpecs(supabase, productId),
         ]);
         if (productRes.error) {
           s.setLoadError(productRes.error.message || "Unknown error loading product");

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { CheckCircle, XCircle, Trash2 } from "lucide-react";
 import { useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
+import { selectAdminComments } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -10,7 +11,6 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { getTranslatedField } from "@/lib/utils";
-import { escapeIlike } from "@/lib/queries/postgrest";
 import { formatDate } from "@/lib/format-date";
 
 const PAGE_SIZE = 25;
@@ -27,22 +27,12 @@ export default function AdminCommentsPage() {
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const supabase = createClient();
-      let query: any = supabase
-        .from("comments")
-        .select("*, users(full_name, phone), products(slug, product_translations(lang_code, title))", {
-          count: "exact",
-        });
-      if (statusFilter !== "all" && typeof query.eq === "function") {
-        query = query.eq("approved", statusFilter === "approved");
-      }
-      if (args.search.trim() && typeof query.ilike === "function") {
-        query = query.ilike("content", `%${escapeIlike(args.search.trim())}%`);
-      }
-      query = query.order("created_at", { ascending: false });
-      if (typeof query.order === "function" && typeof query.range === "function") {
-        query = query.order("id", { ascending: false }).range(args.offset, args.offset + args.limit - 1);
-      }
-      const { data, count, error: loadErr } = await query;
+      const { data, count, error: loadErr } = await selectAdminComments(supabase, {
+        approved: statusFilter === "all" ? null : statusFilter === "approved",
+        search: args.search,
+        offset: args.offset,
+        limit: args.limit,
+      });
       if (loadErr) {
         throw new Error(loadErr.message || "Failed to load comments");
       }

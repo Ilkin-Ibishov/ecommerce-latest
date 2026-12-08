@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { createClient } from "@/lib/supabase/client";
+import { selectAllCategoriesWithTitles } from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 
@@ -11,10 +12,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase
-      .from("categories")
-      .select("*, category_translations(*)")
-      .order("id")
+    selectAllCategoriesWithTitles(supabase)
       .then(({ data }: any) => {
         const rows: any[] = data ?? [];
         const byParent = new Map<string, any[]>();

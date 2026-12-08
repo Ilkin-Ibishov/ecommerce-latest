@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, useRef } from "react";
 import { Plus, Pencil, Trash2, Upload, X, ImageIcon, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { selectAdminBanners } from "@/lib/queries/admin-reads";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
@@ -100,7 +101,7 @@ export default function BannersPage() {
   const load = async () => {
     try {
       const supabase = createClient();
-      const { data, error: loadErr } = await (supabase as any).from("banners").select("*").order("sort_order");
+      const { data, error: loadErr } = await selectAdminBanners(supabase);
       if (loadErr) {
         setPageError(loadErr.message || t("Admin.Common.error"));
         return;

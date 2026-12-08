@@ -5,6 +5,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { createClient } from "@/lib/supabase/client";
+import { selectCategoryTitles } from "@/lib/queries/admin-reads";
 import { getTranslatedField } from "@/lib/utils";
 import { MarginKpis, type MarginKpiData } from "@/components/admin/MarginKpis";
 import { MarginContributorsTable, type MarginContributor } from "@/components/admin/MarginContributorsTable";
@@ -160,7 +161,7 @@ export default function MarginReportPage() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.from("categories").select("id, slug, category_translations(lang_code, title)").then(({ data }) => {
+    selectCategoryTitles(supabase).then(({ data }) => {
       setCategories((data ?? []).map((c) => ({ id: c.id, name: getTranslatedField(c.category_translations, locale, "title", c.slug) })));
     });
   }, [locale]);
