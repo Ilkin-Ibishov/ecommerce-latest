@@ -8,6 +8,7 @@
     "build": "node scripts/build-landing.ts && vite build --config vite.config.ts",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "smoke:launch": "node tests/smoke/launch-smoke.mjs",
     "test:e2e": "playwright test --config playwright.config.ts",
     "test:e2e:ci": "playwright test --config playwright.config.ts --reporter=github",
     "test:ct": "playwright test --config playwright-ct.config.ts",
