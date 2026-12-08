@@ -11,7 +11,7 @@
  * Env (see README.md): SMOKE_API_URL, SMOKE_PLATFORM_DOMAIN (required), SMOKE_OWNER_PHONE (required),
  * SMOKE_CUSTOMER_PHONE (required), SMOKE_OTP_CODE (default 999999, the non-production bypass),
  * SMOKE_OTP_PROMPT=1 (type real WhatsApp codes), SMOKE_SLUG, SMOKE_BROWSER=1 (+ optional SMOKE_SITE_SCHEME,
- * default https), SMOKE_ALLOW_PROVISIONING=1 (local only: carry on when activation stops early), SMOKE_EXTRA_HOST (a host that must still work, e.g. shop.ilk-electronics.xyz).
+ * default https), SMOKE_EXTRA_HOST (a host that must still work, e.g. shop.ilk-electronics.xyz).
  * The owner phone can sign up only once, so a rerun needs a new SMOKE_OWNER_PHONE (or delete the store first).
  */
 import { createKit } from "./smoke-lib.mjs";
@@ -27,7 +27,6 @@ const SLUG = env("SMOKE_SLUG", `smoke${Date.now().toString(36)}`);
 const SCHEME = env("SMOKE_SITE_SCHEME", "https");
 const BROWSER = env("SMOKE_BROWSER", "") === "1";
 const EXTRA_HOST = env("SMOKE_EXTRA_HOST", "");
-const ALLOW_PROVISIONING = env("SMOKE_ALLOW_PROVISIONING", "") === "1";
 
 const { results, step, must, call, login, otpCode, browserCheck, setStoreId } = createKit({ API, OTP_CODE, PROMPT });
 
@@ -60,16 +59,13 @@ const signedUp = await step("signup creates an active store", async () => {
   });
   must(r.status === 201, `signup ${r.status} ${JSON.stringify(r.body)}`);
   must(r.body.hostname === HOST, `hostname ${r.body.hostname}`);
-  if (r.body.status !== "active") {
-    must(ALLOW_PROVISIONING, `store is "${r.body.status}" (is MULTI_TENANT_ACTIVATION=1 set on the API, and are the control-plane settings present?)`);
-    console.log("      WARNING: store is still provisioning; continuing because SMOKE_ALLOW_PROVISIONING=1");
-  }
+  must(r.body.status === "active", `store is "${r.body.status}" (is MULTI_TENANT_ACTIVATION=1 set on the API, and are CONTROL_PLANE_SUPABASE_URL / CONTROL_PLANE_SUPABASE_SERVICE_KEY set? Sign-in is refused for a store that is not active)`);
 });
 
 if (signedUp) {
   await step("store resolves by host", async () => {
     const r = await call("GET", `/public/store-by-host?host=${HOST}`);
-    must(r.status === 200 && (r.body?.status === "active" || ALLOW_PROVISIONING), `store-by-host ${r.status} ${JSON.stringify(r.body)}`);
+    must(r.status === 200 && r.body?.status === "active", `store-by-host ${r.status} ${JSON.stringify(r.body)}`);
     storeId = r.body.id;
     setStoreId(storeId);
     return storeId;
