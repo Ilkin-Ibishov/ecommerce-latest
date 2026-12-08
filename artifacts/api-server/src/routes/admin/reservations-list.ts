@@ -23,7 +23,7 @@ router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res:
       product_variants (
         id,
         sku,
-        products:product_id (
+        products (
           id,
           product_translations (
             lang_code,
