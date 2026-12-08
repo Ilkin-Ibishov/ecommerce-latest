@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  decideAction, normalizeRow, parseNumber, pickSlug, slugify, type ExistingProduct,
+  decideAction, decideVariantAction, validateGroup, normalizeRow, parseNumber, pickSlug, slugify, type ExistingProduct,
 } from "../../src/services/product-import";
 
 const existing: ExistingProduct = {
@@ -60,5 +60,34 @@ describe("decideAction", () => {
   });
   it("ignores stock for untracked variants", () => {
     expect(decideAction({ ...base, stock: 9 }, { ...existing, trackStock: false }).action).toBe("unchanged");
+  });
+});
+
+describe("variants", () => {
+  const v = (sku: string, color: string, size?: string) =>
+    normalizeRow({ sku, handle: "tee", price: 5, option1_name: "Color", option1_value: color, ...(size ? { option2_name: "Size", option2_value: size } : {}) }).row!;
+  it("groups rows with options under a handle", () => {
+    expect(v("A", "Red", "M")).toMatchObject({ handle: "tee", options: [{ name: "Color", value: "Red" }, { name: "Size", value: "M" }] });
+  });
+  it("treats Shopify's Default Title as no option and a handle without options as a simple product", () => {
+    const r = normalizeRow({ sku: "A", handle: "tee", option1_name: "Title", option1_value: "Default Title" }).row!;
+    expect(r.options).toEqual([]);
+    expect(r.handle).toBeUndefined();
+  });
+  it("rejects options without a handle and half-filled options", () => {
+    expect(normalizeRow({ sku: "A", option1_name: "Color", option1_value: "Red" }).errors[0].code).toBe("handle_required");
+    expect(normalizeRow({ sku: "A", handle: "t", option1_name: "Color" }).errors[0].code).toBe("option_invalid");
+  });
+  it("flags mismatching option names and repeated combinations", () => {
+    expect([...validateGroup([v("A", "Red", "M"), v("B", "Red", "M")]).keys()]).toEqual([1]);
+    expect([...validateGroup([v("A", "Red", "M"), v("B", "Blue")]).keys()]).toEqual([1]);
+    expect(validateGroup([v("A", "Red", "M"), v("B", "Red", "L")]).size).toBe(0);
+  });
+  it("is idempotent for existing variants", () => {
+    const ex = { variantId: "x", productId: "p", price: 5, onHand: 2, trackStock: true, cost: 1 };
+    const row = { ...v("A", "Red"), stock: 2, cost: 1 };
+    expect(decideVariantAction(row, ex).action).toBe("unchanged");
+    expect(decideVariantAction({ ...row, stock: 3 }, ex).action).toBe("update");
+    expect(decideVariantAction(v("B", "Blue"), undefined).action).toBe("create");
   });
 });

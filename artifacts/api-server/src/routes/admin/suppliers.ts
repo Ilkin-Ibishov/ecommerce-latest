@@ -1,4 +1,3 @@
-import { CreateSupplierBody, UpdateSupplierBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
@@ -9,14 +8,18 @@ import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../li
 
 const router = Router();
 
-// Shapes come from the OpenAPI spec (generated). The name rules the handler always enforced
-// (trimmed, not empty) are added here.
-const createSupplierSchema = CreateSupplierBody.extend({
+const createSupplierSchema = z.object({
   name: z.string().trim().min(1, "Supplier name is required"),
+  contact_info: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  is_active: z.boolean().optional(),
 });
 
-const updateSupplierSchema = UpdateSupplierBody.extend({
+const updateSupplierSchema = z.object({
   name: z.string().trim().min(1, "Supplier name cannot be empty").optional(),
+  contact_info: z.string().nullable().optional(),
+  notes: z.string().nullable().optional(),
+  is_active: z.boolean().optional(),
 });
 
 function paramId(raw: string | string[] | undefined): string {

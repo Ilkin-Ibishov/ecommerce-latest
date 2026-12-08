@@ -15,6 +15,9 @@ export interface ImportRow {
   stock?: number;
   trackStock?: boolean;
   categories: string[];
+  /** Rows sharing a handle are variants of one product; the first row carries the product fields. */
+  handle?: string;
+  options: Array<{ name: string; value: string }>;
   brand?: string | null;
   imageUrls?: string[];
   titles: Partial<Record<Lang, string>>;
@@ -94,12 +97,23 @@ export function normalizeRow(raw: RawRow): { row?: ImportRow; errors: RowIssue[]
   if (urls.some((u) => !/^https?:\/\//i.test(u))) bad("image_urls_invalid", "image_urls must be http(s) URLs separated by | or spaces");
   if (new Set(urls).size !== urls.length) bad("image_urls_invalid", "image_urls contains duplicates");
 
+  const handle = text(raw.handle, 200);
+  const options: ImportRow["options"] = [];
+  for (const n of [1, 2, 3]) {
+    const name = text(raw[`option${n}_name`], 50);
+    const value = text(raw[`option${n}_value`], 100);
+    if (value?.toLowerCase() === "default title") continue; // Shopify's placeholder for a product without options
+    if (name && value) options.push({ name, value });
+    else if (name || value) bad("option_invalid", `option${n}_name and option${n}_value must both be filled`);
+  }
+  if (!handle && options.length > 0) bad("handle_required", "options need a handle that groups the variants");
+
   if (errors.length > 0 || !sku) return { errors };
   return {
     errors,
     row: {
       sku, name: titles.az, price, compareAtPrice: compare ?? null, cost, stock, trackStock,
-      categories, brand: text(raw.brand, 100) ?? null, imageUrls: urls.length ? urls : undefined, titles, descriptions,
+      categories, handle: options.length ? handle : undefined, options, brand: text(raw.brand, 100) ?? null, imageUrls: urls.length ? urls : undefined, titles, descriptions,
     },
   };
 }
@@ -157,4 +171,43 @@ export function pickSlug(name: string, sku: string, taken: Set<string>): string 
   if (!base) return null;
   const candidates = [base, `${base}-${slugify(sku)}`, ...[2, 3, 4, 5].map((n) => `${base}-${n}`)];
   return candidates.find((c) => c && !taken.has(c)) ?? null;
+}
+
+/** Checks one handle group: same option names everywhere, no repeated combination. Returns an issue per offending row index. */
+export function validateGroup(rows: ImportRow[]): Map<number, RowIssue> {
+  const issues = new Map<number, RowIssue>();
+  const names = rows[0].options.map((o) => o.name.toLowerCase()).join("|");
+  const combos = new Set<string>();
+  rows.forEach((r, i) => {
+    if (r.options.map((o) => o.name.toLowerCase()).join("|") !== names) {
+      issues.set(i, { code: "option_names_mismatch", message: "every row of a handle must use the same option names in the same order" });
+      return;
+    }
+    const combo = r.options.map((o) => o.value.toLowerCase()).join("|");
+    if (combos.has(combo)) issues.set(i, { code: "duplicate_option_combo", message: "this option combination appears more than once for the handle" });
+    combos.add(combo);
+  });
+  return issues;
+}
+
+export interface ExistingVariant {
+  variantId: string;
+  productId: string;
+  price: number;
+  onHand: number;
+  trackStock: boolean;
+  cost: number | null;
+}
+
+export function decideVariantAction(row: ImportRow, ex: ExistingVariant | undefined): { action: RowAction; errors: RowIssue[] } {
+  if (!ex) {
+    const errors: RowIssue[] = [];
+    if (row.price === undefined) errors.push({ code: "price_required", message: "price is required for a new variant" });
+    return { action: "create", errors };
+  }
+  const changed =
+    (row.price !== undefined && row.price !== ex.price) ||
+    (row.cost !== undefined && row.cost !== (ex.cost ?? 0)) ||
+    (row.stock !== undefined && ex.trackStock && row.stock !== ex.onHand);
+  return { action: changed ? "update" : "unchanged", errors: [] };
 }

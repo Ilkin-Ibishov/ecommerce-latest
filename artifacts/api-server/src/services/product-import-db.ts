@@ -5,13 +5,13 @@
 import { callAdminRpc } from "../lib/db-error";
 import {
   categoryKey, pickSlug, slugify,
-  type ExistingProduct, type ImportRow, type Lang,
+  type ExistingProduct, type ExistingVariant, type ImportRow, type Lang,
 } from "./product-import";
 
 type Admin = NonNullable<Express.Request["admin"]>;
 
 interface VariantRow {
-  id: string; sku: string | null; on_hand: number | string | null; track_stock: boolean; is_default: boolean;
+  id: string; sku: string | null; price: number | string; on_hand: number | string | null; track_stock: boolean; is_default: boolean;
   products: {
     id: string; slug: string; price: number; original_price: number | null; brand: string | null;
     is_featured: boolean; is_on_sale: boolean; is_deal_of_day: boolean; sort_order: number;
@@ -25,13 +25,14 @@ export interface Lookup {
   bySku: Map<string, ExistingProduct>;
   /** SKUs that belong to a non-default variant (not importable as a simple product). */
   variantOnlySkus: Set<string>;
+  variantsBySku: Map<string, ExistingVariant>;
   categories: Map<string, string>; // categoryKey(title) -> category id
   categorySlugs: Set<string>;
   productSlugs: Set<string>;
 }
 
 const VARIANT_SELECT =
-  "id, sku, on_hand, track_stock, is_default, products(id, slug, price, original_price, brand, is_featured, is_on_sale, is_deal_of_day, sort_order, product_translations(lang_code, title, description), product_categories(category_id), product_images(url, sort_order))";
+  "id, sku, price, on_hand, track_stock, is_default, products(id, slug, price, original_price, brand, is_featured, is_on_sale, is_deal_of_day, sort_order, product_translations(lang_code, title, description), product_categories(category_id), product_images(url, sort_order))";
 
 export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ lookup?: Lookup; error?: unknown }> {
   const skus = [...new Set(rows.map((r) => r.sku))];
@@ -54,6 +55,7 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
 
   const bySku = new Map<string, ExistingProduct>();
   const variantOnlySkus = new Set<string>();
+  const variantsBySku = new Map<string, ExistingVariant>();
   const catIdToKeys = new Map<string, string[]>();
   const categories = new Map<string, string>();
   const categorySlugs = new Set<string>();
@@ -65,7 +67,11 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
   }
   for (const v of vrows) {
     if (!v.sku || !v.products) continue;
-    if (!v.is_default) { variantOnlySkus.add(v.sku); continue; }
+    if (!v.is_default) {
+      variantOnlySkus.add(v.sku);
+      variantsBySku.set(v.sku, { variantId: v.id, productId: v.products.id, price: Number(v.price), onHand: Number(v.on_hand ?? 0), trackStock: v.track_stock, cost: costById.get(v.id) ?? null });
+      continue;
+    }
     const p = v.products;
     bySku.set(v.sku, {
       productId: p.id, variantId: v.id, slug: p.slug, price: Number(p.price),
@@ -79,7 +85,7 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
     });
   }
   return {
-    lookup: { bySku, variantOnlySkus, categories, categorySlugs, productSlugs: new Set((slugs.data ?? []).map((s) => s.slug)) },
+    lookup: { bySku, variantOnlySkus, variantsBySku, categories, categorySlugs, productSlugs: new Set((slugs.data ?? []).map((s) => s.slug)) },
   };
 }
 
