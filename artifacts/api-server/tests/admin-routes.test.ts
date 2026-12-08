@@ -64,6 +64,7 @@ const EXPECTED_ROUTES = [
   "POST /admin/upload",
   "GET /admin/products",
   "POST /admin/products",
+  "POST /admin/products/import",
   "PATCH /admin/products/bulk-flag",
   "DELETE /admin/products/bulk",
   "PATCH /admin/products/:id",
