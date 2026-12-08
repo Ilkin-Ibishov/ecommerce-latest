@@ -166,7 +166,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SupplierInput"
+              $ref: "#/components/schemas/SupplierPatch"
       responses:
         "200":
           description: Supplier updated
@@ -4409,6 +4409,21 @@ components:
           default: true
       required:
         - name
+
+    SupplierPatch:
+      type: object
+      description: Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.
+      properties:
+        name:
+          type: string
+        contact_info:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
 
     SupplierList:
       type: object

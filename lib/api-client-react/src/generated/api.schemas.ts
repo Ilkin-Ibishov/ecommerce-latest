@@ -775,6 +775,16 @@ export interface SupplierInput {
   is_active?: boolean;
 }
 
+/**
+ * Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.
+ */
+export interface SupplierPatch {
+  name?: string;
+  contact_info?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
 export interface SupplierList {
   items: Supplier[];
   total: number;

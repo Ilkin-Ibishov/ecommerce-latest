@@ -125,14 +125,12 @@ export const UpdateSupplierParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const updateSupplierBodyIsActiveDefault = true;
-
 export const UpdateSupplierBody = zod.object({
-  "name": zod.string(),
+  "name": zod.string().optional(),
   "contact_info": zod.string().nullish(),
   "notes": zod.string().nullish(),
-  "is_active": zod.boolean().default(updateSupplierBodyIsActiveDefault)
-})
+  "is_active": zod.boolean().optional()
+}).describe('Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.')
 
 export const UpdateSupplierResponse = zod.object({
   "id": zod.string(),
