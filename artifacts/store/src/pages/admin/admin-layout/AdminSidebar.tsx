@@ -81,7 +81,7 @@ export function AdminSidebar({
               </span>
               {isNotifications && inboxCount > 0 && (
                 <span className="inline-flex items-center rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
-                  {inboxCount}
+                  {inboxCount > 99 ? "99+" : inboxCount}
                 </span>
               )}
             </Link>

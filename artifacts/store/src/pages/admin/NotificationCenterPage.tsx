@@ -62,6 +62,16 @@ export default function NotificationCenterPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("Notifications.title")}</h1>
+        {data?.events && data.events.length > 0 && (
+          <button
+            type="button"
+            onClick={handleMarkSeen}
+            disabled={markingSeen}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+          >
+            {t("Notifications.markAllSeen")}
+          </button>
+        )}
       </div>
 
       {loading && (
@@ -80,11 +90,7 @@ export default function NotificationCenterPage() {
         <div className="space-y-6">
           <NeedsYouSection items={data.needs_you} />
           {data.events !== null && (
-            <HappenedSection
-              events={data.events}
-              onMarkSeen={handleMarkSeen}
-              isMarkingSeen={markingSeen}
-            />
+            <HappenedSection events={data.events} />
           )}
           <PlatformSection />
         </div>

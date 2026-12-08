@@ -3,6 +3,7 @@ import { Edit2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { ReceiptDetailResponse } from "./types";
 import type { ReceiptHeaderEdit } from "./useReceiptHeaderEdit";
+import { formatDate } from "@/lib/format-date";
 
 interface Props {
   receipt: ReceiptDetailResponse;
@@ -174,7 +175,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
               {t("Admin.Receipts.postingDate")}
             </span>
             <span className="font-mono text-xs text-foreground">
-              {new Date(receipt.posting_date).toLocaleDateString()}
+              {formatDate(receipt.posting_date)}
             </span>
           </div>
           {receipt.reference_note && (

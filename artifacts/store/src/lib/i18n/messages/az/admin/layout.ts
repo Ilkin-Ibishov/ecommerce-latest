@@ -153,6 +153,7 @@ export default {
     cogs: "Maya dəyəri (COGS)",
     grossMargin: "Ümumi marja",
     marginPercent: "Marja faizi",
+    costMissing: "Maya dəyəri qeyd olunmayıb",
     unitsSold: "Satılmış vahidlər",
     topContributors: "Ən çox marja gətirən məhsullar",
     bottomContributors: "Ən az / mənfi marja gətirən məhsullar",

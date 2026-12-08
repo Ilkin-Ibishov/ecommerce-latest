@@ -11,6 +11,7 @@ import { SearchInput } from "@/components/admin/SearchInput";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { getTranslatedField } from "@/lib/utils";
 import { escapeIlike } from "@/lib/queries/postgrest";
+import { formatDate } from "@/lib/format-date";
 
 const PAGE_SIZE = 25;
 
@@ -312,7 +313,7 @@ function Section({ title, comments, onApprove, onDelete, selectedComments, onTog
                     <span className="text-xs text-muted-foreground">·</span>
                     <span className="text-xs text-muted-foreground">{productTitle}</span>
                     <span className="text-xs text-muted-foreground">·</span>
-                    <span className="text-xs text-muted-foreground">{new Date(c.created_at).toLocaleDateString()}</span>
+                    <span className="text-xs text-muted-foreground">{formatDate(c.created_at)}</span>
                   </div>
                   <p className="text-sm text-muted-foreground">{c.content}</p>
                 </div>

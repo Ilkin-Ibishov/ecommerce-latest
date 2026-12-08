@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewStocktakeModal } from "@/components/admin/NewStocktakeModal";
+import { formatDate } from "@/lib/format-date";
 
 interface StocktakeItem {
   id: string;
@@ -221,7 +222,7 @@ export default function StocktakesPage() {
                   </td>
                   <td className="px-5 py-4 text-muted-foreground">{t("Admin.Stocktakes.linesCount").replace("{count}", String(st.total_lines))}</td>
                   <td className="px-5 py-4 text-xs text-muted-foreground">
-                    {new Date(st.posting_date || st.created_at).toLocaleDateString()}
+                    {formatDate(st.posting_date || st.created_at)}
                   </td>
                   <td className="px-5 py-4 text-right space-x-2">
                     {st.status === "draft" && (

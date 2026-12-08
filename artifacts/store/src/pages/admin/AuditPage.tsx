@@ -11,6 +11,7 @@ import {
   KNOWN_AUDIT_ACTIONS,
   getAuditEntityHref,
 } from "@/components/admin/audit-action-labels";
+import { formatDateTime } from "@/lib/format-date";
 
 export { KNOWN_AUDIT_ACTIONS };
 
@@ -106,7 +107,7 @@ export default function AdminAuditPage() {
       header: t("Admin.Audit.columnTime"),
       align: "left",
       className: "text-muted-foreground text-xs whitespace-nowrap",
-      cell: (log) => new Date(log.created_at).toLocaleString(),
+      cell: (log) => formatDateTime(log.created_at),
     },
     {
       key: "admin",

@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { DateRange } from "@/lib/dashboard-date-range";
 import { Skeleton } from "@/components/admin/dashboard/DashboardWidgets";
 import type { RecentOrder, TopProduct } from "@/components/admin/dashboard/dashboard-summary";
+import { formatDate } from "@/lib/format-date";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/20 text-yellow-400",
@@ -126,7 +127,7 @@ export function RecentOrdersTable({ loading, recentOrders }: { loading: boolean;
                   </span>
                 </td>
                 <td className="px-6 py-3 text-right font-medium">{Number(order.total_azn).toFixed(2)} AZN</td>
-                <td className="px-6 py-3 text-right text-muted-foreground text-xs">{new Date(order.created_at).toLocaleDateString(locale)}</td>
+                <td className="px-6 py-3 text-right text-muted-foreground text-xs">{formatDate(order.created_at)}</td>
               </tr>
             ))}
           </tbody>

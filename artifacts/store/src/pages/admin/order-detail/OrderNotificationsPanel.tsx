@@ -1,6 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
 import { NOTIF_STATUS_COLORS, NOTIF_TYPE_KEY_MAP } from "./constants";
 import type { useOrderNotifications } from "./useOrderNotifications";
+import { formatDateTime } from "@/lib/format-date";
 
 export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof useOrderNotifications> }) {
   const { t, locale } = useI18n();
@@ -40,7 +41,7 @@ export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof us
               <div className="space-y-2">
                 {notifications.map((n) => (
                   <div key={n.id} className="flex flex-wrap items-start gap-2 text-xs py-2 border-b border-border last:border-0">
-                    <span className="font-mono text-muted-foreground">{new Date(n.created_at).toLocaleString(locale)}</span>
+                    <span className="font-mono text-muted-foreground">{formatDateTime(n.created_at)}</span>
                     <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{["whatsapp", "sms", "email"].includes(n.channel) ? t(`Admin.OrderDetail.channel_${n.channel}`) : n.channel}</span>
                     <span className="text-muted-foreground">{getNotifTypeLabel(n.type)}</span>
                     <span className={`px-1.5 py-0.5 rounded font-semibold ${NOTIF_STATUS_COLORS[n.status] ?? "bg-gray-500/20 text-gray-400"}`}>

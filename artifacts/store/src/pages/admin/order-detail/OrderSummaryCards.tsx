@@ -1,4 +1,5 @@
 import { useI18n } from "@/lib/i18n/context";
+import { formatDateTime } from "@/lib/format-date";
 
 
 export function OrderSummaryCards({ order }: { order: any }) {
@@ -19,7 +20,7 @@ export function OrderSummaryCards({ order }: { order: any }) {
         <div className="bg-card border border-border rounded-xl p-5 space-y-3">
           <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionOrderInfo")}</h2>
           <div className="space-y-1 text-sm">
-            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldPlaced")}</span> {new Date(order.created_at).toLocaleString(locale)}</p>
+            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldPlaced")}</span> {formatDateTime(order.created_at)}</p>
             <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldSubtotal")}</span> {Number(order.subtotal_azn ?? order.total_azn).toFixed(2)} AZN</p>
             {Number(order.discount_azn) > 0 && (
               <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldDiscount")}</span> -{Number(order.discount_azn).toFixed(2)} AZN {order.coupons?.code && `(${order.coupons.code})`}</p>

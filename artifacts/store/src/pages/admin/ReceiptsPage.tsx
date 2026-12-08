@@ -9,6 +9,7 @@ import { SearchInput } from "@/components/admin/SearchInput";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
+import { formatDate } from "@/lib/format-date";
 
 export interface ReceiptListItem {
   id: string;
@@ -169,7 +170,7 @@ export default function ReceiptsPage() {
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{r.supplier_name ?? "—"}</td>
                       <td className="px-4 py-3 text-xs font-mono text-muted-foreground">
-                        {new Date(r.posting_date).toLocaleDateString()}
+                        {formatDate(r.posting_date)}
                       </td>
                       <td className="px-4 py-3">
                         <span

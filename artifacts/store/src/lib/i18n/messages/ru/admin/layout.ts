@@ -155,6 +155,7 @@ const part = {
     cogs: "Себестоимость (COGS)",
     grossMargin: "Валовая прибыль",
     marginPercent: "Рентабельность %",
+    costMissing: "Себестоимость не указана",
     unitsSold: "Продано ед.",
     topContributors: "Топ товаров по прибыли",
     bottomContributors: "Товары с наименьшей прибылью / убытком",
