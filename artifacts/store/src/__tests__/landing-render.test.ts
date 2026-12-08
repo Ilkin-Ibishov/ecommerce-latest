@@ -80,3 +80,20 @@ describe("landing legal pages and sign-up consent", () => {
     expect(COPY.ru.form.terms_required).toBeTruthy();
   });
 });
+
+describe("landing sign-up code resend", () => {
+  it.each(["az", "ru"] as const)("offers a resend button with cooldown that re-posts the OTP (%s)", (l) => {
+    const html = renderLanding(l, { ...config, signupOpen: true, signupPath: "/signup" });
+    expect(html).toContain('id="rs"');
+    expect(html).toContain(COPY[l].form.resend);
+    expect(html).toContain('R.hidden=false;cool(30)');
+    expect(html).toContain('post("/public/signup/otp",{phone:phone}).then(function(r){if(r.s>=400){R.disabled=false');
+  });
+  it("disables the submit button and shows a loading state until the response returns", () => {
+    const html = renderLanding("az", { ...config, signupOpen: true, signupPath: "/signup" });
+    expect(html).toContain('B.disabled=true;ld(B,1)');
+    expect(html).toContain('B.disabled=false;ld(B,0)');
+    expect(html).toContain('ld(R,1)');
+    expect(html).toContain('.btn.ld::after');
+  });
+});

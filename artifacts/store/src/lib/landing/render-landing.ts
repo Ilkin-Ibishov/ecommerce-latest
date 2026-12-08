@@ -37,7 +37,7 @@ a{color:inherit}.w{max-width:1080px;margin:0 auto;padding:0 20px}
 .logo i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:grid;place-items:center;color:#fff;font-style:normal}.logo svg{width:18px;height:18px}
 .nav .w{padding:0 14px}.nr{display:flex;align-items:center;gap:0}.nl{font-size:14px;white-space:nowrap;font-weight:600;text-decoration:none;padding:12px 8px;min-height:44px;display:inline-flex;align-items:center;color:#475569}
 .btn{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#6366f1,#7c3aed);color:#fff;padding:14px 26px;border-radius:12px;text-decoration:none;font-weight:700;min-height:48px;box-shadow:0 8px 24px -8px rgba(99,102,241,.7);transition:transform .15s}
-.btn:active{transform:scale(.98)}.btn.sm{padding:8px 12px;min-height:44px;font-size:13px;box-shadow:none;white-space:nowrap}.np{display:none}.btn[aria-disabled=true]{background:#475569;box-shadow:none}
+.btn:active{transform:scale(.98)}.btn.sm{padding:8px 12px;min-height:44px;font-size:13px;box-shadow:none;white-space:nowrap}.np{display:none}.btn:disabled{opacity:.7;cursor:progress}.btn.ld::after{content:"";width:14px;height:14px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}.btn[aria-disabled=true]{background:#475569;box-shadow:none}
 .btn.wh{background:#fff;color:#4338ca;box-shadow:none}.btn.wh[aria-disabled=true]{background:#e2e8f0;color:#475569}
 .hero{background:radial-gradient(120% 80% at 80% 0%,#4338ca 0%,#1e1b4b 55%,#0f172a 100%);color:#fff;overflow:hidden}
 .hero .w{display:grid;gap:36px;padding-top:40px;padding-bottom:56px}
@@ -62,7 +62,7 @@ summary::-webkit-details-marker{display:none}summary:after{content:"+";color:#63
 footer{padding:28px 0 36px;color:#64748b;font-size:14px;text-align:center}
 @media(min-width:520px){.np{display:inline-flex}.btn.sm{padding:8px 16px;font-size:14px}}
 @media(min-width:760px){.hero .w{grid-template-columns:1.1fr .9fr;align-items:center;padding-top:72px;padding-bottom:88px}.g{grid-template-columns:repeat(3,1fr)}.nl{padding:12px 16px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}`;
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}.btn.ld::after{animation-duration:2s}}`;
 
 const svg = (d: string): string =>
   `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -77,20 +77,23 @@ const ICONS = [
 const LOGO = svg('<path d="M12 3l2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3z" fill="currentColor" stroke="none"/>');
 
 
-const SIGNUP_JS = `(function(){var F=document.getElementById("su"),C=JSON.parse(F.dataset.cfg),M=C.m,B=document.getElementById("sb"),S=document.getElementById("sm"),W=document.getElementById("cw"),sent=false,busy=false;
+const SIGNUP_JS = `(function(){var F=document.getElementById("su"),C=JSON.parse(F.dataset.cfg),M=C.m,B=document.getElementById("sb"),S=document.getElementById("sm"),W=document.getElementById("cw"),R=document.getElementById("rs"),sent=false,busy=false,tm=0;
 var N=F.elements.name,L=F.elements.slug,P=F.elements.phone,K=F.elements.code,T=F.elements.terms;
 N.addEventListener("input",function(){if(!L.dataset.t){L.value=N.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)}});
 L.addEventListener("input",function(){L.dataset.t=1;L.value=L.value.toLowerCase().replace(/[^a-z0-9-]/g,"")});
+function ld(b,on){b.classList.toggle("ld",on);b.setAttribute("aria-busy",on?"true":"false")}
 function say(t,bad){S.textContent=t;S.className=bad?"er":""}
 function post(u,b){return fetch(C.api+u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{s:r.status,j:j}})})}
 function fail(r){var j=r.j||{};if(r.s===429)return say(M.wait,1);if(j.reason&&M[j.reason])return say(M[j.reason],1);if(j.reason==="invalid_code"||j.reason==="not_found_or_expired"||j.reason==="max_attempts")return say(M.badCode,1);say(M.error,1)}
+function cool(n){clearInterval(tm);R.disabled=true;var t=n;R.textContent=M.resend+" ("+t+")";tm=setInterval(function(){t--;if(t<=0){clearInterval(tm);R.disabled=false;R.textContent=M.resend}else R.textContent=M.resend+" ("+t+")"},1000)}
+R.addEventListener("click",function(){if(busy||R.disabled)return;var phone=P.value.replace(/\\s/g,"");if(!/^\\+994\\d{9}$/.test(phone))return say(M.badPhone,1);busy=true;R.disabled=true;ld(R,1);say("");post("/public/signup/otp",{phone:phone}).then(function(r){if(r.s>=400){R.disabled=false;return fail(r)}say(M.codeSent);cool(30)}).catch(function(){R.disabled=false;say(M.error,1)}).then(function(){busy=false;ld(R,0)})});
 F.addEventListener("submit",function(e){e.preventDefault();if(busy)return;var slug=L.value,phone=P.value.replace(/\\s/g,"");
 if(!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)||N.value.trim().length<2)return say(M.invalid,1);
 if(!/^\\+994\\d{9}$/.test(phone))return say(M.badPhone,1);
 if(!T.checked)return say(M.terms_required,1);
-busy=true;B.disabled=true;say("");
+busy=true;B.disabled=true;ld(B,1);say("");
 var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim(),accepted_terms:true}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json()}).then(function(j){if(!j.available){return{s:409,j:{reason:j.reason}}}return post("/public/signup/otp",{phone:phone})});
-p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;K.focus();B.textContent=M.create;say(M.codeSent)}else{F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false})})})();`;
+p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;R.hidden=false;cool(30);K.focus();B.textContent=M.create;say(M.codeSent)}else{F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false;ld(B,0)})})})();`;
 
 
 function signupForm(c: LandingCopy, cfg: PlatformConfig, locale: LandingLocale): string {
@@ -103,6 +106,7 @@ function signupForm(c: LandingCopy, cfg: PlatformConfig, locale: LandingLocale):
 <label id="cw" hidden>${esc(f.code)}<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
 <label class="ck"><input name="terms" type="checkbox" required><span>${esc(f.consentA)} <a href="${esc(legalPath(locale, "terms"))}" target="_blank" rel="noopener">${esc(f.termsLink)}</a> ${esc(f.consentAnd)} <a href="${esc(legalPath(locale, "privacy"))}" target="_blank" rel="noopener">${esc(f.privacyLink)}</a>${esc(f.consentB)}</span></label>
 <p id="sm" role="status" aria-live="polite"></p>
+<button class="btn wh sm" type="button" id="rs" hidden></button>
 <button class="btn wh" type="submit" id="sb">${esc(f.sendCode)}</button></form>
 <script>${SIGNUP_JS}</script>`;
 }
