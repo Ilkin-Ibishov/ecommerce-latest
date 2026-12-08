@@ -13,7 +13,8 @@ describe("parseCsv", () => {
   });
   it("parses the downloadable template", () => {
     const rows = parseCsv(TEMPLATE_CSV);
-    expect(rows).toHaveLength(3);
+    expect(rows).toHaveLength(5);
+    expect(rows[3][11]).toBe("tee");
     expect(rows[1][9]).toBe("Yumşaq, 100% pambıq");
   });
 });
@@ -21,7 +22,7 @@ describe("parseCsv", () => {
 describe("guessMapping and applyMapping", () => {
   it("maps Shopify headers", () => {
     const m = guessMapping(["Handle", "Title", "Variant SKU", "Variant Price", "Variant Inventory Qty", "Vendor", "Type"]);
-    expect(m).toEqual({ 0: "", 1: "name", 2: "sku", 3: "price", 4: "stock", 5: "brand", 6: "category" });
+    expect(m).toEqual({ 0: "handle", 1: "name", 2: "sku", 3: "price", 4: "stock", 5: "brand", 6: "category" });
   });
   it("uses each field once and builds API rows", () => {
     const m = guessMapping(["SKU", "Variant SKU", "Qiymət"]);

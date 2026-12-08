@@ -29,3 +29,9 @@ A new seller types 200-500 SKUs by hand. We have no product import and no produc
 
 ## Blocked / Assumptions / Not verified
 - Assumption: default title language is `az`. Overlap: #139 (zod validation) and #152 (inventory services) touch other files; this adds new files only.
+
+## 5. Slice 2 as built (variants)
+- Columns `handle`, `option1..3_name/value`. Rows with the same handle are one product; the **first row** carries the product fields and is its main (default) variant, later rows are extra variants matched by their own SKU (price, cost, stock only; options are not changed on update). A handle without options, and Shopify's `Default Title` option, mean a simple product.
+- A group is all-or-nothing at plan time: if any row of a handle is invalid, every row of it is reported and none is written. Option names must match across rows and combinations must be unique.
+- Variant writes live in `lib/inventory/product-import-variants.ts` so the `variant_costs` and ledger invariants stay allow-listed; opening stock is `opening_balance`, later changes `manual_adjustment`.
+- Plan quota counts products, not variants. Row limit stays 200 per request.

@@ -2,7 +2,7 @@
 
 export const IMPORT_FIELDS = [
   "sku", "name", "price", "compare_at_price", "cost", "stock", "track_stock", "category", "brand",
-  "description", "image_urls", "name_ru", "name_en", "description_ru", "description_en",
+  "description", "image_urls", "handle", "option1_name", "option1_value", "option2_name", "option2_value", "option3_name", "option3_value", "name_ru", "name_en", "description_ru", "description_en",
 ] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
 
@@ -19,6 +19,13 @@ const ALIASES: Record<ImportField, string[]> = {
   brand: ["brand", "vendor", "marka", "бренд"],
   description: ["description", "bodyhtml", "tesvir", "описание"],
   image_urls: ["imageurls", "imagesrc", "images", "sekil", "sekiller"],
+  handle: ["handle", "qrup", "group"],
+  option1_name: ["option1name", "secim1ad"],
+  option1_value: ["option1value", "secim1deyer"],
+  option2_name: ["option2name", "secim2ad"],
+  option2_value: ["option2value", "secim2deyer"],
+  option3_name: ["option3name", "secim3ad"],
+  option3_value: ["option3value", "secim3deyer"],
   name_ru: ["nameru", "titleru"],
   name_en: ["nameen", "titleen"],
   description_ru: ["descriptionru"],
@@ -80,8 +87,10 @@ export function applyMapping(rows: string[][], mapping: Record<number, ImportFie
 }
 
 export const TEMPLATE_CSV =
-  "﻿" + [
-    "sku,name,price,compare_at_price,cost,stock,track_stock,category,brand,description,image_urls",
-    'TSH-001,Pambıq köynək,29.90,39.90,12,50,true,Geyim|Köynəklər,Zara,"Yumşaq, 100% pambıq",https://example.com/1.jpg',
-    "MUG-002,Fincan,8,,3,120,true,Mətbəx,,,",
+  "\uFEFF" + [
+    "sku,name,price,compare_at_price,cost,stock,track_stock,category,brand,description,image_urls,handle,option1_name,option1_value",
+    'TSH-001,Pambıq köynək,29.90,39.90,12,50,true,Geyim|Köynəklər,Zara,"Yumşaq, 100% pambıq",https://example.com/1.jpg,,,',
+    "MUG-002,Fincan,8,,3,120,true,Mətbəx,,,,,,",
+    "TEE-R,Futbolka,19,,7,10,true,Geyim,,,,tee,Rəng,Qırmızı",
+    "TEE-B,,19,,7,5,true,,,,,tee,Rəng,Mavi",
   ].join("\n");
