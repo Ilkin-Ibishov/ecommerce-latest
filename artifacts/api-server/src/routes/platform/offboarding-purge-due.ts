@@ -9,6 +9,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { purgeSharedStore } from "../../lib/platform/purge-store";
 import { markStorePurged } from "../../lib/platform/purge-records";
+import { sendInternalError } from "../../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -21,8 +22,7 @@ router.post("/platform/offboarding/purge-due", requireServiceCredential, async (
     .eq("purged", false)
     .lte("retention_ends_at", now.toISOString());
   if (error) {
-    req.log?.error?.({ err: error }, "purge-due: failed to list expired offboardings");
-    res.status(500).json({ error: "Internal server error" });
+    sendInternalError(req, res, { err: error }, "purge-due: failed to list expired offboardings");
     return;
   }
 

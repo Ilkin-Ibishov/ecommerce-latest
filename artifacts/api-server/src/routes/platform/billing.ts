@@ -17,6 +17,7 @@ import { applyBillingEvent, type BillingState } from "../../lib/billing/transiti
 import { runBillingCycle } from "../../lib/billing/scheduler";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -50,8 +51,7 @@ router.get(
       .order("period_start", { ascending: false });
 
     if (invoicesError) {
-      req.log?.error?.({ err: invoicesError }, "failed to list invoices");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: invoicesError }, "failed to list invoices");
       return;
     }
 
@@ -95,8 +95,7 @@ router.post(
       .eq("id", invoiceId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "failed to update invoice status");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "failed to update invoice status");
       return;
     }
 

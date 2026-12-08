@@ -23,6 +23,7 @@ import { validate } from "../../middlewares/validate";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { resolveControlPlaneEnv } from "../../lib/env";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { sendInternalError } from "../../lib/db-error";
 
 const { url: cpUrl } = resolveControlPlaneEnv(process.env);
 
@@ -286,8 +287,7 @@ router.post(
       .single();
 
     if (sessionError || !session) {
-      req.log?.error?.({ err: sessionError }, "session creation failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: sessionError }, "session creation failed");
       return;
     }
 
@@ -323,8 +323,7 @@ router.delete(
       .eq("id", sessionId);
 
     if (error) {
-      req.log?.error?.({ err: error }, "session end failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: error }, "session end failed");
       return;
     }
 
@@ -415,8 +414,7 @@ router.post(
       .single();
 
     if (sessionError || !session) {
-      req.log?.error?.({ err: sessionError }, "session creation failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: sessionError }, "session creation failed");
       return;
     }
 

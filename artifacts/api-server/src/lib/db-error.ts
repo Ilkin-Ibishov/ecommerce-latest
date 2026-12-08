@@ -97,6 +97,17 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
   return { status: 500, body: { error: "Internal server error" }, isInternal: true };
 }
 
+/** Log an unexpected failure and answer a generic 500 (never leaks detail to the client). */
+export function sendInternalError(
+  req: Request,
+  res: Response,
+  ctx: Record<string, unknown>,
+  logMessage: string,
+): void {
+  (req as { log?: { error?: (obj: unknown, msg: string) => void } } | undefined)?.log?.error?.(ctx, logMessage);
+  res.status(500).json({ error: "Internal server error" });
+}
+
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;

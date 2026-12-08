@@ -18,6 +18,7 @@ import {
 } from "../../lib/platform/dashboard";
 import { validateTimeRange } from "../../lib/platform/range";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // Router
@@ -48,8 +49,7 @@ router.get(
       .select("id, name, platform_status, subscription_status, subscription_plan_id");
 
     if (storesError) {
-      req.log?.error?.({ err: storesError }, "failed to fetch stores");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: storesError }, "failed to fetch stores");
       return;
     }
 
@@ -76,8 +76,7 @@ router.get(
       .select("store_id, order_count, revenue_total, traffic_count, quota_usage, available, fetched_at");
 
     if (metricsError) {
-      req.log?.error?.({ err: metricsError }, "failed to fetch metrics cache");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: metricsError }, "failed to fetch metrics cache");
       return;
     }
 

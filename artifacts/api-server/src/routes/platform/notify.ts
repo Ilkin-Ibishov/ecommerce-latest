@@ -22,6 +22,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { resolveNotificationTargets } from "../../lib/notifications/target";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // Zod schema
@@ -75,8 +76,7 @@ router.post(
       .select("id, platform_status");
 
     if (storeError) {
-      req.log?.error?.({ err: storeError }, "failed to fetch stores for notification targeting");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: storeError }, "failed to fetch stores for notification targeting");
       return;
     }
 
@@ -112,8 +112,7 @@ router.post(
       .single();
 
     if (insertError || !notification) {
-      req.log?.error?.({ err: insertError }, "failed to insert platform_notification");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: insertError }, "failed to insert platform_notification");
       return;
     }
 
@@ -129,8 +128,7 @@ router.post(
         .insert(targetRows);
 
       if (targetsError) {
-        req.log?.error?.({ err: targetsError }, "failed to insert notification targets");
-        res.status(500).json({ error: "Internal server error" });
+        sendInternalError(req, res, { err: targetsError }, "failed to insert notification targets");
         return;
       }
     }
@@ -189,8 +187,7 @@ router.get(
       .eq("store_id", storeId);
 
     if (prefsErr) {
-      req.log?.error?.({ err: prefsErr }, "failed to fetch notification preferences");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: prefsErr }, "failed to fetch notification preferences");
       return;
     }
 
@@ -236,8 +233,7 @@ router.put(
       .upsert(rows, { onConflict: "store_id,type,channel" });
 
     if (upsertErr) {
-      req.log?.error?.({ err: upsertErr }, "failed to upsert notification preferences");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: upsertErr }, "failed to upsert notification preferences");
       return;
     }
 
@@ -257,8 +253,7 @@ router.put(
       .eq("store_id", storeId);
 
     if (fetchErr) {
-      req.log?.error?.({ err: fetchErr }, "failed to fetch updated preferences");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: fetchErr }, "failed to fetch updated preferences");
       return;
     }
 

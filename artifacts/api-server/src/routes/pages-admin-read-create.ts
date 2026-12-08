@@ -3,6 +3,7 @@ import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
 import { router, SLUG_REGEX } from "./pages-shared";
 import { param } from "../lib/param";
+import { sendInternalError } from "../lib/db-error";
 
 // ─── Admin Endpoints ─────────────────────────────────────────────────────────
 
@@ -19,8 +20,7 @@ router.get("/admin/pages", requireAdmin, async (req, res): Promise<void> => {
     .order("sort_order", { ascending: true });
 
   if (error) {
-    req.log.error({ error }, "Failed to fetch admin pages");
-    res.status(500).json({ error: "Internal server error" });
+    sendInternalError(req, res, { error }, "Failed to fetch admin pages");
     return;
   }
 
@@ -52,8 +52,7 @@ router.get("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => 
       res.status(404).json({ error: "Page not found" });
       return;
     }
-    req.log.error({ error, pageId: id }, "Failed to fetch admin page");
-    res.status(500).json({ error: "Internal server error" });
+    sendInternalError(req, res, { error, pageId: id }, "Failed to fetch admin page");
     return;
   }
 

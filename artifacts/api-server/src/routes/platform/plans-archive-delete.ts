@@ -4,6 +4,7 @@ import { canArchivePlan, canDeletePlan } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { router } from "./plans-shared";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // POST /platform/plans/:id/archive — archive plan (R13.6, R13.13, R13.10)
@@ -39,8 +40,7 @@ router.post(
       .eq("subscription_plan_id", planId);
 
     if (countError) {
-      req.log?.error?.({ err: countError }, "failed to count stores for archive guard");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: countError }, "failed to count stores for archive guard");
       return;
     }
 
@@ -59,8 +59,7 @@ router.post(
       .single();
 
     if (updateError || !updated) {
-      req.log?.error?.({ err: updateError }, "plan archive failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "plan archive failed");
       return;
     }
 
@@ -110,8 +109,7 @@ router.delete(
       .eq("subscription_plan_id", planId);
 
     if (countError) {
-      req.log?.error?.({ err: countError }, "failed to count stores for delete guard");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: countError }, "failed to count stores for delete guard");
       return;
     }
 
@@ -128,8 +126,7 @@ router.delete(
       .eq("id", planId);
 
     if (deleteError) {
-      req.log?.error?.({ err: deleteError }, "plan deletion failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: deleteError }, "plan deletion failed");
       return;
     }
 
