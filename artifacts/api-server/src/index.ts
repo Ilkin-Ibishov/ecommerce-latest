@@ -3,6 +3,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { getAdminSupabase } from "./lib/supabase";
 import { assertSessionSecret } from "./lib/session-secret";
+import { config } from "./lib/config";
 
 // SEC-006: eager service-role probe. getAdminSupabase() throws when
 // SUPABASE_SERVICE_ROLE_KEY is unset, so the process aborts BEFORE listen()
@@ -30,7 +31,7 @@ try {
   throw err;
 }
 
-const rawPort = process.env["PORT"];
+const rawPort = config.port;
 
 if (!rawPort) {
   throw new Error(

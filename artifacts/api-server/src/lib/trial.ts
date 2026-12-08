@@ -1,10 +1,11 @@
+import { config } from "./config";
 /** Seller free-trial helpers (design note seller-trial-tracking). Pure, no I/O. */
 
 export const DEFAULT_TRIAL_DAYS = 14;
 const MS_PER_DAY = 86_400_000;
 
 /** Trial length from env `TRIAL_DAYS`: an integer 0-365, otherwise the default. */
-export function trialDays(raw: string | undefined = process.env.TRIAL_DAYS): number {
+export function trialDays(raw: string | undefined = config.trialDays): number {
   if (raw === undefined || raw.trim() === "") return DEFAULT_TRIAL_DAYS;
   const n = Number(raw);
   return Number.isInteger(n) && n >= 0 && n <= 365 ? n : DEFAULT_TRIAL_DAYS;

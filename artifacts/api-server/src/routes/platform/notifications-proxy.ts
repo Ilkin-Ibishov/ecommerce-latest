@@ -12,6 +12,7 @@
  */
 import { Router, type IRouter } from "express";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { config } from "../../lib/config";
 
 const router: IRouter = Router();
 
@@ -19,13 +20,13 @@ router.get(
   "/platform/notifications",
   requireAdmin,
   async (req, res): Promise<void> => {
-    const secret = process.env.STORE_PLATFORM_SECRET;
+    const secret = config.storePlatformSecret;
     if (!secret) {
       res.status(503).json({ error: "Service unavailable" });
       return;
     }
 
-    const upstreamUrl = `${process.env.PLATFORM_CONTROL_PLANE_URL}/api/store-feed`;
+    const upstreamUrl = `${config.platformControlPlaneUrl}/api/store-feed`;
 
     const response = await fetch(upstreamUrl, {
       headers: {

@@ -1,5 +1,6 @@
 import rateLimit from "express-rate-limit";
 import { normalizePhone } from "../lib/otp";
+import { config } from "../lib/config";
 
 /**
  * Test-only bypass for the auth rate limiter.
@@ -12,7 +13,7 @@ import { normalizePhone } from "../lib/otp";
  * set exclusively in the CI "Start API server" step. It MUST NOT be set in any
  * production environment (Vercel / Railway), or the SEC-004 protection is off.
  */
-const authRateLimitDisabled = process.env.E2E_DISABLE_AUTH_RATELIMIT === "1";
+const authRateLimitDisabled = config.e2eDisableAuthRateLimit;
 
 // SEC-004: Strict rate limit for auth routes (10 req/min per IP)
 export const authRateLimit = rateLimit({

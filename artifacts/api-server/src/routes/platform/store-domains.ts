@@ -11,6 +11,7 @@ import {
   vercelAddDomain, vercelEnv, vercelMisconfigured, vercelRemoveDomain,
 } from "../../lib/custom-domain";
 import { clearStoreOriginCache } from "../../lib/store-origins";
+import { config } from "../../lib/config";
 
 const router: IRouter = Router();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,7 +30,7 @@ router.get("/platform/store-domains", requireSuperAdmin, async (req, res): Promi
 router.post("/platform/store-domains", requireSuperAdmin, async (req, res): Promise<void> => {
   const storeId = String(req.body?.store_id ?? "");
   const hostname = normalizeHostname(req.body?.hostname);
-  const problem = hostnameProblem(hostname, process.env.PLATFORM_DOMAIN);
+  const problem = hostnameProblem(hostname, config.platformDomain);
   if (!UUID.test(storeId) || problem) { res.status(400).json({ error: "Invalid input", reason: problem ?? "store_id" }); return; }
   const { data: store } = await db().from("stores").select("id").eq("id", storeId).maybeSingle();
   if (!store) { res.status(404).json({ error: "Store not found" }); return; }
