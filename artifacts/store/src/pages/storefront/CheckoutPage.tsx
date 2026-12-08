@@ -10,6 +10,7 @@ import { LoginModal } from "@/components/auth/LoginModal";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
 import { toastCouponApplied } from "@/hooks/use-toast";
+import CheckoutSteps from "@/components/storefront/CheckoutSteps";
 
 const PROMO_STORAGE_KEY = "ilk_promo";
 const CHECKOUT_DRAFT_KEY = "checkout_form_draft";
@@ -236,6 +237,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
   if (placed) return (
     <div className="container mx-auto px-4 py-16 max-w-lg text-center">
+      <div className="text-left"><CheckoutSteps current={3} /></div>
       <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-6">
         <CheckCircle size={40} className="text-green-500" />
       </div>
@@ -266,7 +268,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-8">{t("Checkout.placeOrder")}</h1>
+      <h1 className="text-2xl font-bold mb-4">{t("Checkout.placeOrder")}</h1>
+      <CheckoutSteps current={2} />
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8">
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="bg-card border border-border rounded-xl p-5 space-y-4">

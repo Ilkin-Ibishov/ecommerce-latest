@@ -210,8 +210,8 @@ export default function HomePage({ locale }: { locale: string }) {
       {/* Brand logos strip — auto-scrolling marquee */}
       {bannerEnabled && (!brandsLoaded || brands.length > 0) && (
         <section className="overflow-hidden">
-          <div className="animate-marquee flex items-center" style={{ width: "max-content" }}>
-            {[...brands, ...brands].map((b, i) => (
+          <div className={brands.length >= 5 ? "animate-marquee flex items-center" : "flex items-center justify-center flex-wrap gap-y-2"} style={brands.length >= 5 ? { width: "max-content" } : undefined}>
+            {(brands.length >= 5 ? [...brands, ...brands] : brands).map((b, i) => (
               <Link
                 key={`${b.name}-${i}`}
                 href={`/${locale}/products?brand=${encodeURIComponent(b.name)}`}
