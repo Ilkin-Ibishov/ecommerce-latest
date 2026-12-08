@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Minus, Plus, Trash2, AlertTriangle } from "lucide-react";
 import type { CartLine } from "./types";
-import { MAX_QUANTITY, resolveQuantityInput } from "./counter-input";
+import { MAX_QUANTITY, MAX_UNIT_PRICE, parseUnitPrice, resolveQuantityInput } from "./counter-input";
 import { useI18n } from "@/lib/i18n/context";
 
 function QuantityCell({
@@ -58,18 +58,69 @@ function QuantityCell({
   );
 }
 
+// The seller may sell at a price other than the list price (a little more for a customer who
+// can pay it, a little less to close a sale). The list price stays visible beside it.
+function PriceCell({ line, disabled, onChange, invalidMessageId, onInvalid }: {
+  line: CartLine;
+  disabled: boolean;
+  onChange: (p: number) => void;
+  invalidMessageId?: string;
+  onInvalid: (invalid: boolean) => void;
+}) {
+  const { t } = useI18n();
+  const [val, setVal] = useState<string>(line.unit_price.toFixed(2));
+  useEffect(() => {
+    setVal(line.unit_price.toFixed(2));
+  }, [line.unit_price]);
+
+  const commit = () => {
+    const p = parseUnitPrice(val);
+    onInvalid(p === null);
+    if (p === null) {
+      setVal(line.unit_price.toFixed(2));
+      return;
+    }
+    setVal(p.toFixed(2));
+    if (p !== line.unit_price) onChange(p);
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      disabled={disabled}
+      value={val}
+      aria-label={t("Admin.Counter.unitPrice")}
+      aria-describedby={invalidMessageId}
+      onChange={(e) => { setVal(e.target.value); onInvalid(false); }}
+      onFocus={(e) => e.currentTarget.select()}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+          e.preventDefault();
+          commit();
+          e.currentTarget.blur();
+        }
+      }}
+      className="w-20 rounded-md border border-border bg-background px-1 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-primary"
+    />
+  );
+}
+
 // The cart with the two warnings the cashier needs before payment (M3 spec §7, §8):
 // more than the system's on-hand (the sale will need the owner), and selling reserved stock.
-export function CartLines({ lines, nets, locked, onQuantity, onRemove }: {
+export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove }: {
   lines: CartLine[];
   nets: number[];
   locked: boolean;
   onQuantity: (key: string, quantity: number) => void;
+  onPrice: (key: string, price: number) => void;
   onRemove: (key: string) => void;
 }) {
   const { t } = useI18n();
   // One quantity is edited at a time, so one line at most shows the invalid-quantity message.
   const [invalidKey, setInvalidKey] = useState<string | null>(null);
+  const [invalidPriceKey, setInvalidPriceKey] = useState<string | null>(null);
   if (lines.length === 0) {
     return <p className="py-10 text-center text-muted-foreground">{t("Admin.Counter.cartEmpty")}</p>;
   }
@@ -84,14 +135,31 @@ export function CartLines({ lines, nets, locked, onQuantity, onRemove }: {
         const overAvailable = !overOnHand && line.available !== null && total > line.available && line.reservations.length > 0;
         const invalid = invalidKey === line.key;
         const invalidId = `qty-invalid-${line.key}`;
+        const priceInvalid = invalidPriceKey === line.key;
+        const priceInvalidId = `price-invalid-${line.key}`;
+        const diff = Math.round((line.unit_price - line.list_price) * 100) / 100;
         return (
           <li key={line.key} className="py-3">
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{line.title}</p>
                 <p className="text-sm text-muted-foreground">
-                  {line.options}{line.options && " · "}{line.unit_price.toFixed(2)} AZN
-                  {line.bundle_id && <span className="ml-2 rounded bg-muted px-1.5 text-xs">{t("Admin.Counter.bundleBadge")}</span>}
+                  {line.options}{line.options && " · "}
+                  {line.bundle_id ? (
+                    <>{line.unit_price.toFixed(2)} AZN<span className="ml-2 rounded bg-muted px-1.5 text-xs">{t("Admin.Counter.bundleBadge")}</span></>
+                  ) : (
+                    <span className="inline-flex flex-wrap items-center gap-1">
+                      <PriceCell line={line} disabled={locked} onChange={(p) => onPrice(line.key, p)}
+                        invalidMessageId={priceInvalid ? priceInvalidId : undefined}
+                        onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
+                      AZN
+                      {diff !== 0 && (
+                        <span className={diff > 0 ? "rounded bg-green-100 px-1.5 text-xs text-green-800" : "rounded bg-amber-100 px-1.5 text-xs text-amber-800"}>
+                          {t("Admin.Counter.priceChanged").replace("{list}", line.list_price.toFixed(2)).replace("{diff}", `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}`)}
+                        </span>
+                      )}
+                    </span>
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-1">
@@ -118,6 +186,9 @@ export function CartLines({ lines, nets, locked, onQuantity, onRemove }: {
             {/* Always rendered so a screen reader hears the text change, not a node appear. */}
             <p id={invalidId} role="status" className={invalid ? "mt-1 text-sm text-destructive" : undefined}>
               {invalid && t("Admin.Counter.quantityInvalid").replace("{max}", String(MAX_QUANTITY))}
+            </p>
+            <p id={priceInvalidId} role="status" className={priceInvalid ? "mt-1 text-sm text-destructive" : undefined}>
+              {priceInvalid && t("Admin.Counter.priceInvalid").replace("{max}", String(MAX_UNIT_PRICE))}
             </p>
             {overOnHand && (
               <p className="mt-1 flex items-center gap-1 text-sm text-amber-700">

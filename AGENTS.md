@@ -3,7 +3,7 @@
 These are the house rules for every agent session. This file is always in context, so keep it short. Each scoped
 `AGENTS.md` (`artifacts/store`, `artifacts/api-server`, `supabase`) loads when you work in that folder. Skills are in
 `.claude/skills/` and subagents in `.claude/agents/`. Current state: `docs/STATUS.md`. Owner decisions:
-`docs/decisions.md`. Process: `docs/agent-workflow.md`.
+`docs/decisions.md`. Business rules (the bible): `docs/business-rules.md`. Process: `docs/agent-workflow.md`.
 
 ## Stack
 pnpm workspaces · Node 24 · TypeScript 5.9 · Express 5 API · React + wouter storefront/admin ·

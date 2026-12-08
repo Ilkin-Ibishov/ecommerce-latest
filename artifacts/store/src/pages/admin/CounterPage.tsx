@@ -63,7 +63,7 @@ export default function CounterPage() {
       if (existing) return cur.map((l) => (l === existing ? { ...l, quantity: addQuantity(l.quantity, item.pack_quantity) } : l));
       return [...cur, {
         key: crypto.randomUUID(), variant_id: item.variant_id, title: item.title, options: optionLabel(item.options),
-        quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, on_hand: item.on_hand, available: item.available,
+        quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, list_price: item.price, on_hand: item.on_hand, available: item.available,
         reservations: item.reservations, bundle_id: null,
       }];
     });
@@ -71,7 +71,7 @@ export default function CounterPage() {
 
   const addBundle = (b: CounterBundle) => setLines((cur) => [...cur, ...b.lines.map((l) => ({
     key: crypto.randomUUID(), variant_id: l.variant_id, title: l.title, options: "", quantity: l.quantity,
-    unit_price: l.price, on_hand: l.on_hand, available: l.track_stock === false ? null : l.on_hand, reservations: [], bundle_id: b.id,
+    unit_price: l.price, list_price: l.price, on_hand: l.on_hand, available: l.track_stock === false ? null : l.on_hand, reservations: [], bundle_id: b.id,
   }))]);
 
   const { sufficient, change: changeAmount } = computeChange(tenderedAmount, priced.total_amount);
@@ -107,6 +107,7 @@ export default function CounterPage() {
         )}
         <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
           onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
+          onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
           onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))} />
       </div>
 
