@@ -1265,3 +1265,243 @@ export const DeleteBundleParams = zod.object({
 export const DeleteBundleResponse = zod.record(zod.string(), zod.unknown())
 
 
+/**
+ * @summary List homepage banners
+ */
+export const ListBannersResponseItem = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "created_at": zod.coerce.date().optional(),
+  "updated_at": zod.coerce.date().optional()
+}))
+export const ListBannersResponse = zod.array(ListBannersResponseItem)
+
+
+/**
+ * @summary Create banner
+ */
+export const CreateBannerBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Update banner
+ */
+export const UpdateBannerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateBannerBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+})
+
+export const UpdateBannerResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete banner
+ */
+export const DeleteBannerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteBannerResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List brands
+ */
+export const listBrandsQueryLimitDefault = 50;
+export const listBrandsQueryLimitMax = 200;
+
+export const listBrandsQueryOffsetDefault = 0;
+export const listBrandsQueryOffsetMin = 0;
+
+
+
+export const ListBrandsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listBrandsQueryLimitMax).default(listBrandsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listBrandsQueryOffsetMin).default(listBrandsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const listBrandsResponseItemsItemOneNameMax = 100;
+
+export const listBrandsResponseItemsItemOneLogoUrlMax = 100000;
+
+export const listBrandsResponseItemsItemOneSortOrderMin = 0;
+export const listBrandsResponseItemsItemOneSortOrderMax = 999;
+
+
+
+export const ListBrandsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "name": zod.string().min(1).max(listBrandsResponseItemsItemOneNameMax),
+  "logo_url": zod.string().max(listBrandsResponseItemsItemOneLogoUrlMax).describe('data:image\/svg+xml URI or https:\/\/ URL'),
+  "sort_order": zod.number().min(listBrandsResponseItemsItemOneSortOrderMin).max(listBrandsResponseItemsItemOneSortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "created_at": zod.coerce.date().optional(),
+  "updated_at": zod.coerce.date().optional()
+}))),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Create brand
+ */
+export const createBrandBodyNameMax = 100;
+
+export const createBrandBodyLogoUrlMax = 100000;
+
+export const createBrandBodySortOrderMin = 0;
+export const createBrandBodySortOrderMax = 999;
+
+
+
+export const CreateBrandBody = zod.object({
+  "name": zod.string().min(1).max(createBrandBodyNameMax),
+  "logo_url": zod.string().max(createBrandBodyLogoUrlMax).describe('data:image\/svg+xml URI or https:\/\/ URL'),
+  "sort_order": zod.number().min(createBrandBodySortOrderMin).max(createBrandBodySortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+
+/**
+ * The list must contain every brand ID exactly once; the position in the array becomes sort_order.
+ * @summary Set brand sort order
+ */
+
+
+
+export const ReorderBrandsBody = zod.object({
+  "ids": zod.array(zod.string().uuid()).min(1).describe('Every brand ID exactly once, in the new order')
+})
+
+export const ReorderBrandsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Update brand
+ */
+export const UpdateBrandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateBrandBodyNameMax = 100;
+
+export const updateBrandBodyLogoUrlMax = 100000;
+
+export const updateBrandBodySortOrderMin = 0;
+export const updateBrandBodySortOrderMax = 999;
+
+
+
+export const UpdateBrandBody = zod.object({
+  "name": zod.string().min(1).max(updateBrandBodyNameMax).optional(),
+  "logo_url": zod.string().max(updateBrandBodyLogoUrlMax).optional().describe('data:image\/svg+xml URI or https:\/\/ URL'),
+  "sort_order": zod.number().min(updateBrandBodySortOrderMin).max(updateBrandBodySortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+export const UpdateBrandResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete brand
+ */
+export const DeleteBrandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteBrandResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Create category
+ */
+export const createCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+
+
+
+export const CreateCategoryBody = zod.object({
+  "slug": zod.string().regex(createCategoryBodySlugRegExp),
+  "icon_url": zod.string().nullish(),
+  "parent_id": zod.string().uuid().nullish().describe('Must be a root category'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().min(1)
+})).optional().describe('At most one entry per lang_code')
+})
+
+
+/**
+ * @summary Update category
+ */
+export const UpdateCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+
+
+
+export const UpdateCategoryBody = zod.object({
+  "slug": zod.string().regex(updateCategoryBodySlugRegExp),
+  "icon_url": zod.string().nullish(),
+  "parent_id": zod.string().uuid().nullish().describe('Must be a root category'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().min(1)
+})).optional().describe('At most one entry per lang_code')
+})
+
+export const UpdateCategoryResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete category
+ */
+export const DeleteCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCategoryResponse = zod.object({
+  "success": zod.boolean()
+})
+
+

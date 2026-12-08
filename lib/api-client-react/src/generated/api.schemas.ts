@@ -5,6 +5,110 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface IdResponse {
+  id: string;
+}
+
+export interface BannerInput {
+  title: string;
+  subtitle?: string | null;
+  /** Relative path (/...) or http(s) URL; empty is stored as null */
+  image_url?: string | null;
+  cta_text?: string | null;
+  /** Relative path (/...) or http(s) URL; empty is stored as null */
+  cta_url?: string | null;
+  sort_order?: number;
+  active?: boolean;
+}
+
+export type Banner = BannerInput & {
+  id: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export interface BrandInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @maxLength 100000
+     */
+  logo_url: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface BrandPatch {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @maxLength 100000
+     */
+  logo_url?: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export type Brand = BrandInput & {
+  id: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export interface BrandList {
+  items: Brand[];
+  total: number;
+}
+
+export interface ReorderBrandsRequest {
+  /**
+     * Every brand ID exactly once, in the new order
+     * @minItems 1
+     */
+  ids: string[];
+}
+
+export type CategoryTranslationInputLangCode = typeof CategoryTranslationInputLangCode[keyof typeof CategoryTranslationInputLangCode];
+
+
+export const CategoryTranslationInputLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export interface CategoryTranslationInput {
+  lang_code: CategoryTranslationInputLangCode;
+  /** @minLength 1 */
+  title: string;
+}
+
+export interface CategoryInput {
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  icon_url?: string | null;
+  /** Must be a root category */
+  parent_id?: string | null;
+  /** At most one entry per lang_code */
+  translations?: CategoryTranslationInput[];
+}
+
 export type PostCounterSaleRequestPaymentMethod = typeof PostCounterSaleRequestPaymentMethod[keyof typeof PostCounterSaleRequestPaymentMethod];
 
 
@@ -709,4 +813,21 @@ export type CreateBundle201 = { [key: string]: unknown };
 export type UpdateBundle200 = { [key: string]: unknown };
 
 export type DeleteBundle200 = { [key: string]: unknown };
+
+export type ListBrandsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
 

@@ -7,10 +7,19 @@
  */
 
 export * from './addStocktakeLineRequest';
+export * from './banner';
+export * from './bannerInput';
 export * from './barcodeScanMatch';
 export * from './barcodeScanResult';
+export * from './brand';
+export * from './brandInput';
+export * from './brandList';
+export * from './brandPatch';
 export * from './bundleRequest';
 export * from './bundleRequestLinesItem';
+export * from './categoryInput';
+export * from './categoryTranslationInput';
+export * from './categoryTranslationInputLangCode';
 export * from './counterLookup200';
 export * from './counterLookupParams';
 export * from './createBundle201';
@@ -31,8 +40,10 @@ export * from './goodsReceiptList';
 export * from './goodsReceiptReverseInput';
 export * from './goodsReceiptStatus';
 export * from './healthStatus';
+export * from './idResponse';
 export * from './listAgedReservations200';
 export * from './listAgedReservationsParams';
+export * from './listBrandsParams';
 export * from './listBundles200';
 export * from './listBundles200ItemsItem';
 export * from './listBundlesParams';
@@ -62,6 +73,7 @@ export * from './postPendingCounterSale200';
 export * from './productScanDetail';
 export * from './recordReservationPaymentRequest';
 export * from './releaseReservationRequest';
+export * from './reorderBrandsRequest';
 export * from './reservation';
 export * from './reservationEffectiveStatus';
 export * from './reservationHoldType';
