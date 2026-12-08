@@ -1,9 +1,9 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
-import { validateAzPhone, checkRateLimit, createOTP, verifyOTP } from "../lib/otp";
+import { validateAzPhone, requestOTP, verifyOTP } from "../lib/otp";
 import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
-import { authRateLimit } from "../middlewares/rateLimits";
+import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 import { runProvisioning } from "../lib/platform/provision";
 import { buildSteps } from "../lib/platform/provision-steps";
 import { trialEndsAt } from "../lib/trial";
@@ -36,7 +36,7 @@ router.get("/public/signup/slug-check", authRateLimit, async (req, res): Promise
   res.json((await slugTaken(slug)) ? { available: false, reason: "taken" } : { available: true });
 });
 
-router.post("/public/signup/otp", authRateLimit, async (req, res): Promise<void> => {
+router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
   const phone = req.body?.phone;
   if (typeof phone !== "string" || !validateAzPhone(phone)) {
     res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
@@ -48,16 +48,17 @@ router.post("/public/signup/otp", authRateLimit, async (req, res): Promise<void>
     res.status(409).json({ error: "Phone already used", reason: "phone_used" });
     return;
   }
-  const rate = await checkRateLimit(PLATFORM_OTP_STORE_ID, phone);
-  if (!rate.allowed) {
-    res.status(429).json({ error: "Rate limit exceeded", reason: rate.reason });
+  // Atomic cooldown and hourly cap (request_otp_code), same as store sign-in: parallel requests cannot all pass.
+  const issued = await requestOTP(PLATFORM_OTP_STORE_ID, phone);
+  if (!issued.allowed || !issued.code) {
+    res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
     return;
   }
-  await sendWhatsAppOTP(PLATFORM_OTP_STORE_ID, phone, await createOTP(PLATFORM_OTP_STORE_ID, phone));
+  await sendWhatsAppOTP(PLATFORM_OTP_STORE_ID, phone, issued.code);
   res.json({ success: true });
 });
 
-router.post("/public/signup", authRateLimit, async (req, res): Promise<void> => {
+router.post("/public/signup", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
   const { phone, code } = req.body ?? {};
   const slug = normalizeSlug(req.body?.slug);
   const ownerName = cleanOwnerName(req.body?.name);
