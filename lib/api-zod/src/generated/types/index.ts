@@ -37,6 +37,8 @@ export * from './couponList';
 export * from './couponPatch';
 export * from './couponPatchDiscountType';
 export * from './createBundle201';
+export * from './createOrderRequest';
+export * from './createOrderRequestItemsItem';
 export * from './createReservationRequest';
 export * from './createReservationRequestHoldType';
 export * from './createStocktakeRequest';
