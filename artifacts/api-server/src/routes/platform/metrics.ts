@@ -26,6 +26,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { ingestStoreMetrics } from "../../lib/platform/metrics-ingest";
 import { logger } from "../../lib/logger";
 import type { ControlPlanJson } from "@workspace/supabase-types";
+import { sendInternalError } from "../../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -64,8 +65,7 @@ router.post(
       .select("id, metrics_endpoint_url, per_store_credential_hash, shared_store_id");
 
     if (fetchError) {
-      req.log?.error?.({ err: fetchError }, "metrics poll: failed to fetch stores");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: fetchError }, "metrics poll: failed to fetch stores");
       return;
     }
 

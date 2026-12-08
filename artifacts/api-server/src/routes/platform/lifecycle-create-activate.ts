@@ -12,6 +12,7 @@ import { writePlatformAudit } from "../../lib/platform/audit";
 import { syncSharedStoreStatus } from "../../lib/platform/shared-status";
 import { router, CreateStoreSchema } from "./lifecycle-shared";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 
 // ---------------------------------------------------------------------------
@@ -31,8 +32,7 @@ router.post(
       .select("name_normalized");
 
     if (fetchError) {
-      req.log?.error?.({ err: fetchError }, "failed to fetch stores for collision check");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: fetchError }, "failed to fetch stores for collision check");
       return;
     }
 
@@ -61,8 +61,7 @@ router.post(
       .single();
 
     if (insertError || !inserted) {
-      req.log?.error?.({ err: insertError }, "store creation failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: insertError }, "store creation failed");
       return;
     }
 
@@ -127,8 +126,7 @@ router.post(
       .eq("id", storeId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "store activation update failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "store activation update failed");
       return;
     }
 

@@ -20,6 +20,7 @@ import {
   type AuditEntry,
   type AuditQueryParams,
 } from "../../lib/platform/audit-query";
+import { sendInternalError } from "../../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -46,8 +47,7 @@ router.get(
       .limit(200);
 
     if (error) {
-      req.log?.error?.({ err: error }, "audit query failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: error }, "audit query failed");
       return;
     }
 

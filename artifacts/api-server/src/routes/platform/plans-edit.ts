@@ -6,6 +6,7 @@ import { validatePlanEdit, type PlanRecord } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { router, EditPlanSchema } from "./plans-shared";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // PATCH /platform/plans/:id — edit plan (R13.5, R13.3, R13.4, R13.10)
@@ -37,8 +38,7 @@ router.patch(
       .select("id, name, name_normalized, price, billing_interval, feature_flags, quota_limits, archived");
 
     if (fetchAllError) {
-      req.log?.error?.({ err: fetchAllError }, "failed to fetch plans for edit collision check");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: fetchAllError }, "failed to fetch plans for edit collision check");
       return;
     }
 
@@ -105,8 +105,7 @@ router.patch(
       .single();
 
     if (updateError || !updated) {
-      req.log?.error?.({ err: updateError }, "plan update failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "plan update failed");
       return;
     }
 

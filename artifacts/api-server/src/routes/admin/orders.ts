@@ -5,7 +5,7 @@ import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { setOrderStatus } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
-import { sendDbError } from "../../lib/db-error";
+import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 import { param } from "../../lib/param";
 
@@ -385,8 +385,7 @@ router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<
       sendDbError(req, res, writeErr);
       return;
     }
-    req.log?.error?.({ err: writeErr }, "Order notes write failed");
-    res.status(500).json({ error: "Internal server error" });
+    sendInternalError(req, res, { err: writeErr }, "Order notes write failed");
     return;
   }
 
