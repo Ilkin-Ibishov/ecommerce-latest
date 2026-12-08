@@ -1718,15 +1718,15 @@ export const UpdateCouponParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const updateCouponBodyOneCodeMax = 50;
+export const updateCouponBodyCodeMax = 50;
 
 
 
 export const UpdateCouponBody = zod.object({
-  "code": zod.string().min(1).max(updateCouponBodyOneCodeMax).describe('Stored upper-cased'),
+  "code": zod.string().min(1).max(updateCouponBodyCodeMax).optional().describe('Stored upper-cased'),
   "description": zod.string().nullish(),
-  "discount_type": zod.enum(['percentage', 'fixed']),
-  "discount_value": zod.number(),
+  "discount_type": zod.enum(['percentage', 'fixed']).optional(),
+  "discount_value": zod.number().optional(),
   "min_order_amount": zod.number().nullish(),
   "max_uses": zod.number().nullish(),
   "max_uses_per_user": zod.number().nullish(),
@@ -1735,7 +1735,7 @@ export const UpdateCouponBody = zod.object({
   "is_active": zod.boolean().optional(),
   "starts_at": zod.string().nullish(),
   "expires_at": zod.string().nullish()
-}).describe('Every field of CouponInput is optional on update')
+}).describe('Every field is optional on update')
 
 export const UpdateCouponResponse = zod.object({
   "success": zod.boolean()

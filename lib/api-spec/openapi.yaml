@@ -4034,9 +4034,46 @@ components:
         - discount_type
         - discount_value
     CouponPatch:
-      allOf:
-        - $ref: "#/components/schemas/CouponInput"
-      description: Every field of CouponInput is optional on update
+      type: object
+      description: Every field is optional on update
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Stored upper-cased
+        description:
+          type: string
+          nullable: true
+        discount_type:
+          type: string
+          enum: [percentage, fixed]
+        discount_value:
+          type: number
+        min_order_amount:
+          type: number
+          nullable: true
+        max_uses:
+          type: number
+          nullable: true
+        max_uses_per_user:
+          type: number
+          nullable: true
+        scope:
+          type: string
+        scope_ids:
+          type: array
+          nullable: true
+          items:
+            type: string
+        is_active:
+          type: boolean
+        starts_at:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          nullable: true
     Coupon:
       allOf:
         - $ref: "#/components/schemas/CouponInput"
