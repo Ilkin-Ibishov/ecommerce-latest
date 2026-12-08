@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { z } from "zod";
+import { RequestOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
 import { validateAzPhone, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
@@ -10,14 +10,9 @@ import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 
 const router = Router();
 
-const RequestOtpSchema = z.object({
-  phone: z.string().min(1),
-});
+const RequestOtpSchema = RequestOtpBody;
 
-const VerifyOtpSchema = z.object({
-  phone: z.string().min(1),
-  code: z.string().regex(/^\d{6}$/),
-});
+const VerifyOtpSchema = VerifyOtpBody;
 
 // ─── OTP Request ──────────────────────────────────────────────────────────────
 router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, res) => {

@@ -56,6 +56,36 @@ export const ScanBarcodeResponse = zod.array(ScanBarcodeResponseItem)
 
 
 /**
+ * Public. Rate limited per IP and per phone. The code is delivered over WhatsApp.
+ * @summary Send a one-time login code to a phone number
+ */
+
+
+
+export const RequestOtpBody = zod.object({
+  "phone": zod.string().min(1)
+})
+
+export const RequestOtpResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Public. Rate limited per IP and per phone. Invalid input and wrong codes both return 400.
+ * @summary Verify a one-time login code
+ */
+
+export const verifyOtpBodyCodeRegExp = new RegExp('^\\d{6}$');
+
+
+export const VerifyOtpBody = zod.object({
+  "phone": zod.string().min(1),
+  "code": zod.string().regex(verifyOtpBodyCodeRegExp)
+})
+
+
+/**
  * @summary List suppliers
  */
 export const listSuppliersQueryLimitDefault = 50;

@@ -105,6 +105,7 @@ import type {
   RecordReservationPaymentRequest,
   ReleaseReservationRequest,
   ReorderBrandsRequest,
+  RequestOtpRequest,
   Reservation,
   ResolveVariantRequest,
   SendWhatsappSettingsTest200,
@@ -136,6 +137,7 @@ import type {
   UserCreateResult,
   UserList,
   UserRoleChangeResult,
+  VerifyOtpRequest,
   VoidCounterSale200,
   VoidCounterSaleRequest,
   WhatsappCredentialsInput,
@@ -312,6 +314,150 @@ export function useScanBarcode<TData = Awaited<ReturnType<typeof scanBarcode>>, 
 
 
 
+
+export const getRequestOtpUrl = () => {
+
+
+
+
+  return `/api/auth/otp/request`
+}
+
+/**
+ * Public. Rate limited per IP and per phone. The code is delivered over WhatsApp.
+ * @summary Send a one-time login code to a phone number
+ */
+export const requestOtp = async (requestOtpRequest: RequestOtpRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getRequestOtpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      requestOtpRequest,)
+  }
+);}
+
+
+
+
+export const getRequestOtpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestOtp>>, TError,{data: BodyType<RequestOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestOtp>>, TError,{data: BodyType<RequestOtpRequest>}, TContext> => {
+
+const mutationKey = ['requestOtp'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestOtp>>, {data: BodyType<RequestOtpRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestOtp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestOtpMutationResult = NonNullable<Awaited<ReturnType<typeof requestOtp>>>
+    export type RequestOtpMutationBody = BodyType<RequestOtpRequest>
+    export type RequestOtpMutationError = ErrorType<void>
+
+    /**
+ * @summary Send a one-time login code to a phone number
+ */
+export const useRequestOtp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestOtp>>, TError,{data: BodyType<RequestOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestOtp>>,
+        TError,
+        {data: BodyType<RequestOtpRequest>},
+        TContext
+      > => {
+      return useMutation(getRequestOtpMutationOptions(options));
+    }
+
+export const getVerifyOtpUrl = () => {
+
+
+
+
+  return `/api/auth/otp/verify`
+}
+
+/**
+ * Public. Rate limited per IP and per phone. Invalid input and wrong codes both return 400.
+ * @summary Verify a one-time login code
+ */
+export const verifyOtp = async (verifyOtpRequest: VerifyOtpRequest, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getVerifyOtpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      verifyOtpRequest,)
+  }
+);}
+
+
+
+
+export const getVerifyOtpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyOtp>>, TError,{data: BodyType<VerifyOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyOtp>>, TError,{data: BodyType<VerifyOtpRequest>}, TContext> => {
+
+const mutationKey = ['verifyOtp'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyOtp>>, {data: BodyType<VerifyOtpRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyOtp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyOtpMutationResult = NonNullable<Awaited<ReturnType<typeof verifyOtp>>>
+    export type VerifyOtpMutationBody = BodyType<VerifyOtpRequest>
+    export type VerifyOtpMutationError = ErrorType<void>
+
+    /**
+ * @summary Verify a one-time login code
+ */
+export const useVerifyOtp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyOtp>>, TError,{data: BodyType<VerifyOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof verifyOtp>>,
+        TError,
+        {data: BodyType<VerifyOtpRequest>},
+        TContext
+      > => {
+      return useMutation(getVerifyOtpMutationOptions(options));
+    }
 
 export const getListSuppliersUrl = (params?: ListSuppliersParams,) => {
   const normalizedParams = new URLSearchParams();

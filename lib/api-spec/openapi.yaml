@@ -81,6 +81,50 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/otp/request:
+    post:
+      operationId: requestOtp
+      tags: [auth]
+      summary: Send a one-time login code to a phone number
+      description: Public. Rate limited per IP and per phone. The code is delivered over WhatsApp.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestOtpRequest"
+      responses:
+        "200":
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Missing or invalid phone number
+        "429":
+          description: Rate limit exceeded
+        "503":
+          description: Messaging unavailable
+  /auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify a one-time login code
+      description: Public. Rate limited per IP and per phone. Invalid input and wrong codes both return 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpRequest"
+      responses:
+        "200":
+          description: Code accepted, session started
+        "400":
+          description: Invalid input or wrong code
+        "404":
+          description: Store not found
   /admin/suppliers:
     get:
       operationId: listSuppliers
@@ -4271,6 +4315,28 @@ components:
           type: string
       required:
         - status
+    RequestOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+      required:
+        - phone
+
+    VerifyOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          pattern: "^\\d{6}$"
+      required:
+        - phone
+        - code
+
     SuccessResponse:
       type: object
       properties:
