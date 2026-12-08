@@ -39,6 +39,7 @@ import type {
   CreateStocktakeRequest,
   DeleteBundle200,
   ErrorResponse,
+  ExportOrdersCsvParams,
   FulfilReservationRequest,
   GetCounterSale200,
   GetInboxCount200,
@@ -55,6 +56,7 @@ import type {
   GoodsReceiptReverseInput,
   HealthStatus,
   IdResponse,
+  InventorySignalsSummary,
   ListAgedReservations200,
   ListAgedReservationsParams,
   ListBrandsParams,
@@ -65,13 +67,22 @@ import type {
   ListCounterSales200,
   ListCounterSalesParams,
   ListCouponsParams,
+  ListDeadStockSignals200,
+  ListDeadStockSignalsParams,
   ListGoodsReceiptsParams,
+  ListLowStockSignals200,
+  ListLowStockSignalsParams,
+  ListOrderNotifications200Item,
+  ListReorderSuggestions200,
+  ListReorderSuggestionsParams,
   ListReservations200,
   ListReservationsParams,
   ListStocktakesParams,
   ListSuppliersParams,
+  ListVariantAvailability200,
   MarginReportResponse,
   MarkInboxSeenRequest,
+  OrderFeeResult,
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
@@ -93,6 +104,8 @@ import type {
   SupplierList,
   UpdateBundle200,
   UpdateCommentRequest,
+  UpdateOrderNotesRequest,
+  UpdateOrderStatusRequest,
   UpdateReservationPriceRequest,
   UpdateStocktakeLineRequest,
   UpdateStocktakeRequest,
@@ -6062,4 +6075,717 @@ export const useMarkInboxSeen = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getMarkInboxSeenMutationOptions(options));
     }
+
+export const getGetInventorySignalsSummaryUrl = () => {
+
+
+
+
+  return `/api/admin/inventory/signals/summary`
+}
+
+/**
+ * @summary Counts for the inventory signal cards
+ */
+export const getInventorySignalsSummary = async ( options?: RequestInit): Promise<InventorySignalsSummary> => {
+
+  return customFetch<InventorySignalsSummary>(getGetInventorySignalsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInventorySignalsSummaryQueryKey = () => {
+    return [
+    `/api/admin/inventory/signals/summary`
+    ] as const;
+    }
+
+
+export const getGetInventorySignalsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInventorySignalsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInventorySignalsSummary>>> = ({ signal }) => getInventorySignalsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInventorySignalsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getInventorySignalsSummary>>>
+export type GetInventorySignalsSummaryQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Counts for the inventory signal cards
+ */
+
+export function useGetInventorySignalsSummary<TData = Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInventorySignalsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInventorySignalsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListLowStockSignalsUrl = (params?: ListLowStockSignalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/low-stock?${stringifiedParams}` : `/api/admin/inventory/signals/low-stock`
+}
+
+/**
+ * @summary Low and out-of-stock variants
+ */
+export const listLowStockSignals = async (params?: ListLowStockSignalsParams, options?: RequestInit): Promise<ListLowStockSignals200> => {
+
+  return customFetch<ListLowStockSignals200>(getListLowStockSignalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListLowStockSignalsQueryKey = (params?: ListLowStockSignalsParams,) => {
+    return [
+    `/api/admin/inventory/signals/low-stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListLowStockSignalsQueryOptions = <TData = Awaited<ReturnType<typeof listLowStockSignals>>, TError = ErrorType<unknown>>(params?: ListLowStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListLowStockSignalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listLowStockSignals>>> = ({ signal }) => listLowStockSignals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListLowStockSignalsQueryResult = NonNullable<Awaited<ReturnType<typeof listLowStockSignals>>>
+export type ListLowStockSignalsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Low and out-of-stock variants
+ */
+
+export function useListLowStockSignals<TData = Awaited<ReturnType<typeof listLowStockSignals>>, TError = ErrorType<unknown>>(
+ params?: ListLowStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLowStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListLowStockSignalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListDeadStockSignalsUrl = (params?: ListDeadStockSignalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/dead-stock?${stringifiedParams}` : `/api/admin/inventory/signals/dead-stock`
+}
+
+/**
+ * @summary Variants with stock and no recent sales
+ */
+export const listDeadStockSignals = async (params?: ListDeadStockSignalsParams, options?: RequestInit): Promise<ListDeadStockSignals200> => {
+
+  return customFetch<ListDeadStockSignals200>(getListDeadStockSignalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeadStockSignalsQueryKey = (params?: ListDeadStockSignalsParams,) => {
+    return [
+    `/api/admin/inventory/signals/dead-stock`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDeadStockSignalsQueryOptions = <TData = Awaited<ReturnType<typeof listDeadStockSignals>>, TError = ErrorType<ErrorResponse>>(params?: ListDeadStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeadStockSignalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeadStockSignals>>> = ({ signal }) => listDeadStockSignals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeadStockSignalsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeadStockSignals>>>
+export type ListDeadStockSignalsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Variants with stock and no recent sales
+ */
+
+export function useListDeadStockSignals<TData = Awaited<ReturnType<typeof listDeadStockSignals>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListDeadStockSignalsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeadStockSignals>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeadStockSignalsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListReorderSuggestionsUrl = (params?: ListReorderSuggestionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/inventory/signals/reorder?${stringifiedParams}` : `/api/admin/inventory/signals/reorder`
+}
+
+/**
+ * @summary Reorder suggestions from recent sales velocity
+ */
+export const listReorderSuggestions = async (params?: ListReorderSuggestionsParams, options?: RequestInit): Promise<ListReorderSuggestions200> => {
+
+  return customFetch<ListReorderSuggestions200>(getListReorderSuggestionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReorderSuggestionsQueryKey = (params?: ListReorderSuggestionsParams,) => {
+    return [
+    `/api/admin/inventory/signals/reorder`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListReorderSuggestionsQueryOptions = <TData = Awaited<ReturnType<typeof listReorderSuggestions>>, TError = ErrorType<unknown>>(params?: ListReorderSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReorderSuggestionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReorderSuggestions>>> = ({ signal }) => listReorderSuggestions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListReorderSuggestionsQueryResult = NonNullable<Awaited<ReturnType<typeof listReorderSuggestions>>>
+export type ListReorderSuggestionsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Reorder suggestions from recent sales velocity
+ */
+
+export function useListReorderSuggestions<TData = Awaited<ReturnType<typeof listReorderSuggestions>>, TError = ErrorType<unknown>>(
+ params?: ListReorderSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReorderSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListReorderSuggestionsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListVariantAvailabilityUrl = () => {
+
+
+
+
+  return `/api/admin/inventory/availability`
+}
+
+/**
+ * @summary On-hand, reserved and available quantity per product
+ */
+export const listVariantAvailability = async ( options?: RequestInit): Promise<ListVariantAvailability200> => {
+
+  return customFetch<ListVariantAvailability200>(getListVariantAvailabilityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListVariantAvailabilityQueryKey = () => {
+    return [
+    `/api/admin/inventory/availability`
+    ] as const;
+    }
+
+
+export const getListVariantAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof listVariantAvailability>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListVariantAvailabilityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listVariantAvailability>>> = ({ signal }) => listVariantAvailability({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListVariantAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof listVariantAvailability>>>
+export type ListVariantAvailabilityQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary On-hand, reserved and available quantity per product
+ */
+
+export function useListVariantAvailability<TData = Awaited<ReturnType<typeof listVariantAvailability>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listVariantAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListVariantAvailabilityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getExportOrdersCsvUrl = (params?: ExportOrdersCsvParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/orders/export?${stringifiedParams}` : `/api/admin/orders/export`
+}
+
+/**
+ * @summary Export orders as CSV
+ */
+export const exportOrdersCsv = async (params?: ExportOrdersCsvParams, options?: RequestInit): Promise<string> => {
+
+  return customFetch<string>(getExportOrdersCsvUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportOrdersCsvQueryKey = (params?: ExportOrdersCsvParams,) => {
+    return [
+    `/api/admin/orders/export`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getExportOrdersCsvQueryOptions = <TData = Awaited<ReturnType<typeof exportOrdersCsv>>, TError = ErrorType<ErrorResponse>>(params?: ExportOrdersCsvParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportOrdersCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportOrdersCsvQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportOrdersCsv>>> = ({ signal }) => exportOrdersCsv(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportOrdersCsv>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportOrdersCsvQueryResult = NonNullable<Awaited<ReturnType<typeof exportOrdersCsv>>>
+export type ExportOrdersCsvQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Export orders as CSV
+ */
+
+export function useExportOrdersCsv<TData = Awaited<ReturnType<typeof exportOrdersCsv>>, TError = ErrorType<ErrorResponse>>(
+ params?: ExportOrdersCsvParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportOrdersCsv>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportOrdersCsvQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateOrderStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/status`
+}
+
+/**
+ * Send status, delivery_fee_azn, or both. Transitions follow ORDER_STATUS_TRANSITIONS; a fee change is refused once the order is closed.
+ * @summary Change order status and/or delivery fee
+ */
+export const updateOrderStatus = async (id: string,
+    updateOrderStatusRequest: UpdateOrderStatusRequest, options?: RequestInit): Promise<OrderFeeResult> => {
+
+  return customFetch<OrderFeeResult>(getUpdateOrderStatusUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateOrderStatusRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateOrderStatusMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext> => {
+
+const mutationKey = ['updateOrderStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderStatus>>, {id: string;data: BodyType<UpdateOrderStatusRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrderStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderStatus>>>
+    export type UpdateOrderStatusMutationBody = BodyType<UpdateOrderStatusRequest>
+    export type UpdateOrderStatusMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Change order status and/or delivery fee
+ */
+export const useUpdateOrderStatus = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderStatus>>,
+        TError,
+        {id: string;data: BodyType<UpdateOrderStatusRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getUpdateOrderNotesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/notes`
+}
+
+/**
+ * @summary Save internal notes on an order
+ */
+export const updateOrderNotes = async (id: string,
+    updateOrderNotesRequest: UpdateOrderNotesRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateOrderNotesUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateOrderNotesRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateOrderNotesMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderNotes>>, TError,{id: string;data: BodyType<UpdateOrderNotesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderNotes>>, TError,{id: string;data: BodyType<UpdateOrderNotesRequest>}, TContext> => {
+
+const mutationKey = ['updateOrderNotes'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderNotes>>, {id: string;data: BodyType<UpdateOrderNotesRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrderNotes(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderNotesMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderNotes>>>
+    export type UpdateOrderNotesMutationBody = BodyType<UpdateOrderNotesRequest>
+    export type UpdateOrderNotesMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Save internal notes on an order
+ */
+export const useUpdateOrderNotes = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderNotes>>, TError,{id: string;data: BodyType<UpdateOrderNotesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderNotes>>,
+        TError,
+        {id: string;data: BodyType<UpdateOrderNotesRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrderNotesMutationOptions(options));
+    }
+
+export const getListOrderNotificationsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/notifications`
+}
+
+/**
+ * Returns an empty list if the notifications query fails (the error is logged).
+ * @summary Notifications sent for an order
+ */
+export const listOrderNotifications = async (id: string, options?: RequestInit): Promise<ListOrderNotifications200Item[]> => {
+
+  return customFetch<ListOrderNotifications200Item[]>(getListOrderNotificationsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrderNotificationsQueryKey = (id: string,) => {
+    return [
+    `/api/admin/orders/${id}/notifications`
+    ] as const;
+    }
+
+
+export const getListOrderNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listOrderNotifications>>, TError = ErrorType<unknown>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrderNotificationsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderNotifications>>> = ({ signal }) => listOrderNotifications(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrderNotifications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrderNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderNotifications>>>
+export type ListOrderNotificationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Notifications sent for an order
+ */
+
+export function useListOrderNotifications<TData = Awaited<ReturnType<typeof listOrderNotifications>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrderNotifications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrderNotificationsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 

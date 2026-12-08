@@ -5,6 +5,116 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  pending: 'pending',
+  phone_verified: 'phone_verified',
+  courier_assigned: 'courier_assigned',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  refused_at_delivery: 'refused_at_delivery',
+  cancelled: 'cancelled',
+} as const;
+
+export interface UpdateOrderStatusRequest {
+  status?: OrderStatus;
+  /**
+     * Decimal string with at most two places
+     * @pattern ^\d{1,8}(\.\d{1,2})?$
+     */
+  delivery_fee_azn?: string;
+}
+
+/**
+ * Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler's status result, which is not listed here.
+ */
+export interface OrderFeeResult {
+  success?: boolean;
+  delivery_fee?: number;
+  total?: number;
+  [key: string]: unknown;
+ }
+
+export interface UpdateOrderNotesRequest {
+  notes: string;
+}
+
+export interface InventorySignalsSummary {
+  low_stock_count: number;
+  out_of_stock_count: number;
+  dead_stock_count: number;
+  reorder_suggestions_count?: number | null;
+}
+
+export type LowStockVariantStatus = typeof LowStockVariantStatus[keyof typeof LowStockVariantStatus];
+
+
+export const LowStockVariantStatus = {
+  out: 'out',
+  low: 'low',
+} as const;
+
+export interface LowStockVariant {
+  variant_id: string;
+  product_id: string;
+  product_title?: string | null;
+  variant_sku?: string | null;
+  barcode?: string | null;
+  unit_of_measure?: string | null;
+  on_hand: number;
+  reserved_quantity: number;
+  available_quantity: number;
+  threshold: number;
+  status: LowStockVariantStatus;
+}
+
+export interface DeadStockVariant {
+  variant_id: string;
+  product_id: string;
+  product_title?: string | null;
+  variant_sku?: string | null;
+  barcode?: string | null;
+  unit_of_measure?: string | null;
+  on_hand: number;
+  days_since_last_sale?: number | null;
+  days_since_first_receipt?: number | null;
+  /** Owner-only */
+  unit_cost?: number | null;
+  /** Owner-only */
+  capital_tied_up?: number | null;
+}
+
+export interface ReorderSuggestion {
+  variant_id: string;
+  product_id: string;
+  product_title?: string | null;
+  variant_sku?: string | null;
+  barcode?: string | null;
+  unit_of_measure?: string | null;
+  supplier_id?: string | null;
+  supplier_name?: string | null;
+  supplier_contact?: string | null;
+  on_hand: number;
+  reserved_quantity?: number;
+  available_quantity?: number;
+  units_sold_window?: number;
+  sales_count: number;
+  velocity?: number;
+  days_of_cover?: number | null;
+  suggested_qty?: number | null;
+  has_enough_data: boolean;
+}
+
+export interface VariantAvailabilityRow {
+  product_id: string;
+  on_hand: number;
+  reserved_quantity: number;
+  available_quantity?: number | null;
+  deficit_quantity: number;
+}
+
 export type UpdateStoreSettingsRequestBrandBannerEnabled = typeof UpdateStoreSettingsRequestBrandBannerEnabled[keyof typeof UpdateStoreSettingsRequestBrandBannerEnabled];
 
 
@@ -1001,4 +1111,82 @@ export type GetQuotaUsage200 = {
 export type GetInboxCount200 = {
   count: number;
 };
+
+export type ListLowStockSignalsParams = {
+search?: string;
+/**
+ * Any other value is ignored (returns both)
+ */
+status?: ListLowStockSignalsStatus;
+};
+
+export type ListLowStockSignalsStatus = typeof ListLowStockSignalsStatus[keyof typeof ListLowStockSignalsStatus];
+
+
+export const ListLowStockSignalsStatus = {
+  out: 'out',
+  low: 'low',
+} as const;
+
+export type ListLowStockSignals200 = {
+  variants: LowStockVariant[];
+  count: number;
+};
+
+export type ListDeadStockSignalsParams = {
+/**
+ * Days without a sale; defaults to the dead_stock_days setting
+ * @minimum 1
+ */
+days?: number;
+/**
+ * Comma-separated variant UUIDs, at most 100
+ */
+variant_ids?: string;
+};
+
+export type ListDeadStockSignals200 = {
+  days?: number;
+  variants?: DeadStockVariant[];
+  count?: number;
+};
+
+export type ListReorderSuggestionsParams = {
+/**
+ * @minimum 1
+ */
+windowDays?: number;
+/**
+ * @minimum 1
+ */
+targetDays?: number;
+/**
+ * @minimum 1
+ */
+minSales?: number;
+};
+
+export type ListReorderSuggestions200 = {
+  suggestions: ReorderSuggestion[];
+  count: number;
+};
+
+export type ListVariantAvailability200 = {
+  rows: VariantAvailabilityRow[];
+};
+
+export type ExportOrdersCsvParams = {
+status?: OrderStatus;
+/**
+ * Start date, validated by the handler
+ */
+from?: string;
+/**
+ * End date, validated by the handler
+ */
+to?: string;
+q?: string;
+};
+
+export type ListOrderNotifications200Item = { [key: string]: unknown };
 
