@@ -100,7 +100,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       )}
       <div
         ref={drawerRef}
-        className={`fixed top-0 right-0 z-50 h-full w-full max-w-md bg-background shadow-2xl flex flex-col transition-transform duration-300 ${open ? "translate-x-0" : "translate-x-full"}`}
+        className={`fixed top-0 right-0 z-50 h-full w-full max-w-md bg-background shadow-2xl flex flex-col transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] ${open ? "translate-x-0" : "translate-x-full"}`}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="font-bold text-lg flex items-center gap-2">
@@ -130,7 +130,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             </div>
             <div className="w-full bg-border rounded-full h-2">
               <div
-                className={`h-2 rounded-full transition-all duration-500 ${freeDelivery ? "bg-green-500" : "bg-primary"}`}
+                className={`h-2 rounded-full transition-all duration-700 ease-out ${freeDelivery ? "bg-green-500" : "bg-primary"}`}
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -147,7 +147,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
           ) : (
             <ul className="space-y-3">
               {items.map((item) => (
-                <li key={item.product_id} className="flex gap-3 p-3 rounded-xl border border-border">
+                <li key={item.product_id} className="img-fade-in flex gap-3 p-3 rounded-xl border border-border bg-card">
                   <Link href={`/${locale}/products/${item.slug}`} onClick={onClose}
                     className="w-16 h-16 rounded-lg overflow-hidden bg-muted shrink-0 block">
                     {item.image ? (
