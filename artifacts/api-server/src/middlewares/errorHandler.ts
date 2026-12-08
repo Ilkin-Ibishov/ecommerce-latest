@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
+import { reportError } from "../lib/observability";
 
 /**
  * Central Express error handler (R4).
@@ -18,6 +19,12 @@ export function errorHandler(
 ): void {
   const e = err as { message?: string; stack?: string };
   req.log.error({ err: { message: e?.message, stack: e?.stack } }, "Unhandled error");
+  reportError(err, {
+    requestId: String(req.id ?? ""),
+    storeId: req.store?.id ?? req.storeId,
+    userId: req.authUser?.id ?? req.user?.id,
+    route: req.route?.path ? `${req.method} ${req.baseUrl}${req.route.path}` : undefined,
+  });
   if (res.headersSent) {
     return; // delegate to the default Express handler if the response has started
   }

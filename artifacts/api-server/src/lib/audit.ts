@@ -44,6 +44,18 @@ export interface AuditInput {
  * The recorded entry is content-equivalent to today's inline writes (R10.2).
  */
 export function writeAudit(input: AuditInput): void {
+  // Business-step log line (who did what to which entity). Ids only, no details payload (may hold PII).
+  input.req.log?.info?.(
+    {
+      event: "audit",
+      action: input.action,
+      entity: input.entityType,
+      entity_id: input.entityId ?? null,
+      actor_id: input.actorId,
+      store_id: input.req.store?.id ?? input.req.storeId,
+    },
+    input.action,
+  );
   // `Promise.resolve` adapts the PostgREST thenable into a real Promise so we
   // can attach `.catch` for the rejection path. The insert is intentionally
   // not awaited here — control returns to the caller immediately.
