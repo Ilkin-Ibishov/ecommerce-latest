@@ -3,16 +3,13 @@ import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { UpdateProductStockSchema } from "./schemas";
+import { UpdateProductPriceBody } from "@workspace/api-zod";
 import { writeAudit } from "../../lib/audit";
 import { setProductStockSafe } from "../../lib/rpc";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 
-const UpdateProductPriceSchema = z.object({
-  price: z.number().finite().positive().max(9999999),
-  original_price: z.number().finite().positive().max(9999999).nullable().optional(),
-  is_on_sale: z.boolean().optional(),
-}).refine(
+const UpdateProductPriceSchema = UpdateProductPriceBody.refine(
   (d) => d.original_price == null || d.original_price > d.price,
   { message: "Original price must be greater than price", path: ["original_price"] },
 );

@@ -1,5 +1,6 @@
 import { productsRouter as router } from "./products-router";
 import { z } from "zod";
+import { BulkDeleteProductsBody, BulkSetProductFlagBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
@@ -8,10 +9,8 @@ import { callAdminRpc, mapDbError, sendDbError } from "../../lib/db-error";
 // Bulk product operations — MUST be registered BEFORE the /:id routes so the
 // literal "bulk-flag" / "bulk" paths are matched ahead of the `:id` param route
 // (otherwise `/:id` shadows them, treating "bulk-flag"/"bulk" as a product id).
-const BulkFlagProductsSchema = z.object({
+const BulkFlagProductsSchema = BulkSetProductFlagBody.extend({
   ids: z.array(z.string().min(1)).min(1).max(200),
-  field: z.enum(["is_featured", "is_on_sale", "is_deal_of_day"]),
-  value: z.boolean(),
 });
 
 // Bulk flag update
@@ -52,7 +51,7 @@ router.patch("/admin/products/bulk-flag", requireAdmin, validate(BulkFlagProduct
   res.json({ success: true, count: updatedIds.length, updatedIds });
 });
 
-const BulkDeleteProductsSchema = z.object({
+const BulkDeleteProductsSchema = BulkDeleteProductsBody.extend({
   ids: z.array(z.string().min(1)).min(1).max(200),
 });
 

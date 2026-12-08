@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CreateAdminProductBody, SetProductStockBody } from "@workspace/api-zod";
 
 // Local Zod schemas for admin write endpoints that previously lacked validation
 // (product / coupon / banner). No matching schemas exist in `@workspace/api-zod`,
@@ -13,6 +14,9 @@ import { z } from "zod";
 // passing.
 
 // --- Products -------------------------------------------------------------
+// Base shapes come from the OpenAPI spec (generated into @workspace/api-zod). The local
+// extensions keep the rules the handlers always enforced: a trimmed slug, a trimmed stock
+// reason, no duplicate translation languages, and the price rules below.
 
 const ProductTranslation = z
   .object({
@@ -22,39 +26,10 @@ const ProductTranslation = z
   })
   .passthrough();
 
-const ProductImage = z
-  .object({
-    url: z.string(),
-    alt_text: z.string().nullable().optional(),
-  })
-  .passthrough();
-
-const ProductSpec = z
-  .object({
-    spec_key: z.string(),
-    spec_value: z.string(),
-    sort_order: z.number().optional(),
-  })
-  .passthrough();
-
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const CreateProductSchema = z.object({
-  sku: z.string().nullable().optional(),
+export const CreateProductSchema = CreateAdminProductBody.extend({
   slug: z.string().trim().regex(SLUG_REGEX, "Slug must contain only lowercase letters, numbers, and hyphens"),
-  price: z.number().finite().gt(0, "Price must be greater than 0").max(9999999),
-  stock: z.number().int().min(0).max(999999).optional(),
-  initial_quantity: z.number().int().min(0).max(999999).optional(),
-  cost_price: z.number().min(0).max(9999999).optional(),
-  unit_of_measure: z.string().optional(),
-  track_stock: z.boolean().optional(),
-  low_stock_threshold: z.number().int().min(0).max(999999).nullable().optional(),
-  sort_order: z.number().int().min(-99999).max(99999).optional(),
-  is_featured: z.boolean().optional(),
-  is_on_sale: z.boolean().optional(),
-  is_deal_of_day: z.boolean().optional(),
-  brand: z.string().nullable().optional(),
-  original_price: z.number().finite().gt(0, "Original price must be greater than 0").max(9999999).nullable().optional(),
   translations: z
     .array(ProductTranslation)
     .refine(
@@ -62,9 +37,6 @@ export const CreateProductSchema = z.object({
       "Duplicate lang_code in translations",
     )
     .optional(),
-  images: z.array(ProductImage).optional(),
-  category_ids: z.array(z.string()).optional(),
-  specs: z.array(ProductSpec).optional(),
 }).refine(
   (d) => d.original_price == null || d.original_price > d.price,
   { message: "Original price must be greater than price", path: ["original_price"] },
@@ -73,14 +45,12 @@ export const CreateProductSchema = z.object({
   { message: "Original price is required when product is on sale", path: ["original_price"] },
 );
 
-export const UpdateProductStockSchema = z.object({
-  stock: z.number().int().min(0).max(999999),
-  reason: z.string().trim().max(100).optional(),
-  note: z.string().max(500).nullable().optional(),
-});
-
 // Update sends the same full payload as create in the admin UI.
 export const UpdateProductSchema = CreateProductSchema;
+
+export const UpdateProductStockSchema = SetProductStockBody.extend({
+  reason: z.string().trim().max(100).optional(),
+});
 
 // --- Coupons --------------------------------------------------------------
 
