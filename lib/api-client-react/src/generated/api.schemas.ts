@@ -715,6 +715,18 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface RequestOtpRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface VerifyOtpRequest {
+  /** @minLength 1 */
+  phone: string;
+  /** @pattern ^\d{6}$ */
+  code: string;
+}
+
 export interface SuccessResponse {
   success: boolean;
 }
