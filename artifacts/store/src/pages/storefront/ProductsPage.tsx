@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Filter, ArrowUpDown, ChevronDown, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts, selectRootCategoryTitles } from "@/lib/queries/storefront-reads";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 import { useI18n } from "@/lib/i18n/context";
@@ -70,44 +71,23 @@ export default function ProductsPage({ locale }: { locale: string }) {
     let cancelled = false;
     async function load() {
       setLoading(true);
-      let query = (supabase as any)
-        .from("products")
-        .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)", { count: "exact" })
-        .gt("price", 0)
-        .range(offset, offset + pageSize - 1);
-
-      if (sale === "true") query = query.eq("is_on_sale", true);
-      if (deal === "true") query = query.eq("is_deal_of_day", true);
-      if (brandParam) query = query.eq("brand", brandParam);
+      let inStockIds: string[] | null = null;
       if (inStockParam) {
-        const { data: inStockAvail } = await (supabase as any)
-          .from("product_variant_public_availability")
-          .select("product_id")
-          .or("available_quantity.gt.0,available_quantity.is.null");
+        const { data: inStockAvail } = await selectInStockProductIds(supabase);
         if (cancelled) return;
-        const inStockIds = [...new Set((inStockAvail ?? []).map((r: any) => r.product_id))];
-        if (inStockIds.length > 0) {
-          query = query.in("id", inStockIds);
-        } else {
-          query = query.eq("id", "00000000-0000-0000-0000-000000000000");
-        }
+        inStockIds = [...new Set<string>((inStockAvail ?? []).map((r: any) => r.product_id))];
       }
-      if (priceMinParam) query = query.gte("price", parseFloat(priceMinParam));
-      if (priceMaxParam) query = query.lte("price", parseFloat(priceMaxParam));
-
-      if (sortParam === "price_asc") query = query.order("price", { ascending: true });
-      else if (sortParam === "price_desc") query = query.order("price", { ascending: false });
-      else if (sortParam === "newest") query = query.order("created_at", { ascending: false });
-      else query = query.order("sort_order").order("id");
+      const query = buildProductsPageQuery(supabase, {
+        offset, pageSize, sale: sale === "true", deal: deal === "true",
+        brand: brandParam ?? "", inStockIds,
+        priceMin: priceMinParam ?? "", priceMax: priceMaxParam ?? "", sort: sortParam ?? "",
+      });
 
       const { data, count: total } = await query;
       if (cancelled) return;
       if (data && data.length > 0) {
         const productIds = data.map((p: any) => p.id);
-        const { data: availRows } = await (supabase as any)
-          .from("product_variant_public_availability")
-          .select("product_id, available_quantity")
-          .in("product_id", productIds);
+        const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
         if (cancelled) return;
 
         const availMap = new Map<string, number | null>();
@@ -135,8 +115,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       }
       setCount(total ?? 0);
 
-      const { data: cats } = await supabase.from("categories")
-        .select("id, slug, category_translations(*)").is("parent_id", null);
+      const { data: cats } = await selectRootCategoryTitles(supabase);
       if (cancelled) return;
       setCategories(cats ?? []);
 
