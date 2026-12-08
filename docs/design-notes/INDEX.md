@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-15 files. The subject column is the file's own first sentence, so a
+16 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
