@@ -5,6 +5,7 @@ import { timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { storeDb } from "../lib/store-db";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../lib/otp";
+import { config } from "../lib/config";
 
 const router = Router();
 
@@ -21,7 +22,7 @@ const BootstrapAdminBodySchema = z.object({
 router.post("/bootstrap/admin", async (req, res): Promise<void> => {
   // Fail-closed: verify BOOTSTRAP_SECRET before any body schema validation so
   // unauthenticated callers always get 403 rather than a 400 schema oracle.
-  const bootstrapSecret = process.env.BOOTSTRAP_SECRET;
+  const bootstrapSecret = config.bootstrapSecret;
   if (!bootstrapSecret) {
     res.status(403).json({ error: "Forbidden" });
     return;

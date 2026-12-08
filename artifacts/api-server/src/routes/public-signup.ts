@@ -8,6 +8,7 @@ import { runProvisioning } from "../lib/platform/provision";
 import { buildSteps } from "../lib/platform/provision-steps";
 import { trialEndsAt } from "../lib/trial";
 import { cleanOwnerName, normalizeSlug, slugProblem, TERMS_VERSION } from "../lib/signup-rules";
+import { config } from "../lib/config";
 
 const router: IRouter = Router();
 
@@ -62,7 +63,7 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, async (req, res
   const { phone, code } = req.body ?? {};
   const slug = normalizeSlug(req.body?.slug);
   const ownerName = cleanOwnerName(req.body?.name);
-  const domain = process.env.PLATFORM_DOMAIN?.trim().toLowerCase();
+  const domain = config.platformDomain?.trim().toLowerCase();
 
   if (!domain) {
     res.status(503).json({ error: "Sign-up is not configured" });
@@ -124,7 +125,7 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, async (req, res
   // Self-serve activation (design note self-serve-signup-pricing §2). Off unless MULTI_TENANT_ACTIVATION=1.
   // A failed step leaves the reservation intact and rerunnable, so the owner still gets a 201.
   let status: "active" | "provisioning" = "provisioning";
-  if (process.env.MULTI_TENANT_ACTIVATION === "1") {
+  if (config.multiTenantActivation) {
     try {
       const result = await runProvisioning(buildSteps(store.id), { activationEnabled: true });
       if (result.failed) req.log.error({ storeId: store.id, failed: result.failed }, "signup: activation failed");

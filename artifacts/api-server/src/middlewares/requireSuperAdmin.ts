@@ -19,6 +19,7 @@ import type { ControlPlaneDatabase } from "@workspace/supabase-types";
 import { getControlPlaneSupabase } from "../lib/control-plane-supabase";
 import { validateSession } from "../lib/platform/session";
 import { resolveControlPlaneEnv } from "../lib/env";
+import { config } from "../lib/config";
 
 const { url: cpUrl } = resolveControlPlaneEnv(process.env);
 
@@ -27,7 +28,7 @@ const { url: cpUrl } = resolveControlPlaneEnv(process.env);
  * Uses the Control_Plane project URL + the ANON key (needed for auth.getUser).
  */
 function getControlPlaneAuthClient(accessToken: string) {
-  const anonKey = process.env.CONTROL_PLANE_SUPABASE_ANON_KEY ?? process.env.CONTROL_PLANE_SUPABASE_SERVICE_KEY ?? "";
+  const anonKey = config.controlPlaneAnonKey;
   return createClient<ControlPlaneDatabase>(cpUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { autoRefreshToken: false, persistSession: false },

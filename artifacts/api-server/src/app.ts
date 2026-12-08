@@ -12,6 +12,7 @@ import { storeContext } from "./middlewares/storeContext";
 import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
+import { config } from "./lib/config";
 
 const app: Express = express();
 
@@ -22,13 +23,13 @@ app.set("trust proxy", 1);
 app.use(helmet());
 
 // SEC-003: Explicit CORS origin whitelist
-const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) || [];
+const allowedOrigins = config.allowedOrigins;
 app.use(
   cors({
     origin:
       isProductionRuntime()
         ? (origin, callback) => {
-            if (isAllowedOrigin(origin, allowedOrigins, process.env.PLATFORM_DOMAIN)) {
+            if (isAllowedOrigin(origin, allowedOrigins, config.platformDomain)) {
               callback(null, true);
               return;
             }
@@ -47,7 +48,7 @@ app.use(
 // CI only: E2E_DISABLE_GLOBAL_RATELIMIT=1 lifts it, because parallel Playwright workers all reach
 // the API from 127.0.0.1 and a 429 surfaces as a wrong UI state (the till shows "Not found").
 // NEVER set it in production — same rule as E2E_DISABLE_AUTH_RATELIMIT (middlewares/rateLimits.ts).
-const globalRateLimitDisabled = process.env.E2E_DISABLE_GLOBAL_RATELIMIT === "1";
+const globalRateLimitDisabled = config.e2eDisableGlobalRateLimit;
 app.use(
   rateLimit({
     skip: () => globalRateLimitDisabled,

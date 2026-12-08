@@ -27,6 +27,7 @@ import type { PlatformStatus } from "../lib/platform/lifecycle";
 import { logger } from "../lib/logger";
 import { FIRST_STORE_ID, storeIdOf } from "../lib/store-scope";
 import { storeCredentialFor } from "../lib/platform/store-credential";
+import { config } from "../lib/config";
 
 // ---------------------------------------------------------------------------
 // In-memory TTL cache
@@ -50,7 +51,7 @@ const refreshInFlight = new Set<string>();
  * Control_Plane's GET /platform/store-status endpoint.
  */
 function getPlatformStatusUrl(): string {
-  return process.env.PLATFORM_STATUS_URL ?? "";
+  return config.platformStatusUrl;
 }
 
 /**

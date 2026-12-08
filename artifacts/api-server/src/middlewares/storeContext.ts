@@ -1,8 +1,8 @@
-import { isProductionRuntime } from "../lib/runtime-env";
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
 import { FIRST_STORE_ID } from "../lib/store-scope";
+import { config } from "../lib/config";
 
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 
@@ -24,8 +24,8 @@ export function hostFromRequest(req: Pick<Request, "headers">): string | null {
 }
 
 export function isFirstStoreHost(host: string): boolean {
-  if (!isProductionRuntime() && (host === "localhost" || host === "127.0.0.1")) return true;
-  return (process.env.LEGACY_FIRST_STORE_HOSTS ?? "")
+  if (config.allowDefaultStore && (host === "localhost" || host === "127.0.0.1")) return true;
+  return config.legacyFirstStoreHosts
     .split(",")
     .map((h) => h.trim().toLowerCase())
     .filter(Boolean)
@@ -53,7 +53,7 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
   }
 
   if (!host) {
-    if (!isProductionRuntime()) {
+    if (config.allowDefaultStore) {
       req.store = { id: FIRST_STORE_ID, slug: "", status: "active" };
       next();
       return;

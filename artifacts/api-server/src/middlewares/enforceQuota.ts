@@ -16,6 +16,7 @@ import { claimQuota, getEffectiveLimit } from "../lib/store-hooks/quota";
 import { fetchQuotaLimits, countLiveUsage, QuotaCountError } from "../lib/store-hooks/quota-io";
 import { storeIdOf } from "../lib/store-scope";
 import { logger } from "../lib/logger";
+import { config } from "../lib/config";
 
 export type QuotaCheckResult =
   | { allowed: true }
@@ -31,7 +32,7 @@ export type QuotaCheckResult =
  */
 export async function checkQuota(storeId: string, resource: string, requested = 1): Promise<QuotaCheckResult> {
   try {
-    const quotaUrl = process.env.PLATFORM_QUOTA_URL;
+    const quotaUrl = config.platformQuotaUrl;
     if (!quotaUrl) {
       return { allowed: true };
     }

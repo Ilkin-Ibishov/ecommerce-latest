@@ -12,6 +12,7 @@ import { getAdminSupabase } from "../supabase";
 import { createStoreDb } from "../store-db";
 import { logger } from "../logger";
 import { storeCredentialFor } from "../platform/store-credential";
+import { config } from "../config";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -41,7 +42,7 @@ const limitsCaches = new Map<string, LimitsCache>();
  * This is the Control_Plane endpoint that returns quota limits for this store.
  */
 function getPlatformQuotaUrl(): string {
-  return process.env.PLATFORM_QUOTA_URL ?? "";
+  return config.platformQuotaUrl ?? "";
 }
 
 /**
