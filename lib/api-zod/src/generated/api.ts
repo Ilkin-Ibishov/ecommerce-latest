@@ -809,11 +809,15 @@ export const ResolveStocktakeVariantParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const resolveStocktakeVariantBodyResolvedQuantityMin = 0;
+
+
+
 export const ResolveStocktakeVariantBody = zod.object({
-  "variant_id": zod.string(),
+  "variant_id": zod.string().uuid(),
   "resolution_type": zod.enum(['sum', 'override']),
-  "chosen_line_id": zod.string().nullish(),
-  "resolved_quantity": zod.number()
+  "chosen_line_id": zod.string().uuid().nullish(),
+  "resolved_quantity": zod.number().min(resolveStocktakeVariantBodyResolvedQuantityMin).optional().describe('Ignored by the server; the resolved quantity is computed from the chosen resolution.')
 })
 
 export const ResolveStocktakeVariantResponse = zod.object({

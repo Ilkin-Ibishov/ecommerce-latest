@@ -1,5 +1,11 @@
 import { Router } from "express";
 import { z } from "zod";
+import {
+  CreateStocktakeBody,
+  UpdateStocktakeBody,
+  ResolveStocktakeVariantBody,
+  SetStocktakeOpeningCostsBody,
+} from "@workspace/api-zod";
 
 export const router = Router();
 
@@ -48,27 +54,21 @@ export interface RawVariantTitleRow {
   } | null;
 }
 
-export const createStocktakeSchema = z.object({
+export const createStocktakeSchema = CreateStocktakeBody.extend({
   title: z.string().trim().min(1, "Title is required"),
-  notes: z.string().nullable().optional(),
-  is_opening_count: z.boolean().optional(),
-  posting_date: z.string().nullable().optional(),
 });
 
-export const updateStocktakeSchema = z.object({
+export const updateStocktakeSchema = UpdateStocktakeBody.extend({
   title: z.string().trim().min(1, "Title cannot be empty").optional(),
-  notes: z.string().nullable().optional(),
-  posting_date: z.string().nullable().optional(),
 });
 
-export const resolveConflictSchema = z.object({
+export const resolveConflictSchema = ResolveStocktakeVariantBody.extend({
   variant_id: z.string().uuid(),
-  resolution_type: z.enum(["sum", "override"]),
   chosen_line_id: z.string().uuid().nullable().optional(),
   resolved_quantity: z.number().finite().min(0).optional(),
 });
 
-export const openingCostsSchema = z.object({
+export const openingCostsSchema = SetStocktakeOpeningCostsBody.extend({
   costs: z.array(
     z.object({
       variant_id: z.string().uuid(),

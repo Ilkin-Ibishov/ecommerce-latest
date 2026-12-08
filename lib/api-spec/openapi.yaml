@@ -4874,18 +4874,21 @@ components:
       properties:
         variant_id:
           type: string
+          format: uuid
         resolution_type:
           type: string
           enum: [sum, override]
         chosen_line_id:
           type: string
+          format: uuid
           nullable: true
         resolved_quantity:
           type: number
+          minimum: 0
+          description: Ignored by the server; the resolved quantity is computed from the chosen resolution.
       required:
         - variant_id
         - resolution_type
-        - resolved_quantity
 
     SetOpeningCostsRequest:
       type: object
