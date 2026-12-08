@@ -12,6 +12,7 @@ import users from "./users";
 import settings from "./settings";
 import comments from "./comments";
 import usage from "./usage";
+import trial from "./trial";
 import suppliers from "./suppliers";
 import receipts from "./receipts";
 import receiptLines from "./receipt-lines";
@@ -42,6 +43,7 @@ router.use("/admin", (req, res, next) => {
 
 // Usage route (GET only, admin_read gated) — registered before param routes
 router.use(usage);
+router.use(trial);
 router.use(products);
 router.use(banners);
 router.use(brandsManagement);

@@ -458,6 +458,8 @@ column | stores.created_at | timestamp with time zone not null default now()
 column | stores.id | uuid not null default gen_random_uuid()
 column | stores.slug | text not null
 column | stores.status | text not null default 'active'::text
+column | stores.trial_ends_at | timestamp with time zone
+column | stores.trial_expired_at | timestamp with time zone
 column | stores.updated_at | timestamp with time zone not null default now()
 column | suppliers.contact_info | text
 column | suppliers.created_at | timestamp with time zone not null default now()

@@ -30,3 +30,14 @@ jobs:
           echo "HTTP $code"
           cat response.json
           [ "$code" = "200" ]
+      - name: Flag expired trials
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
+            echo "PLATFORM_API_URL or PLATFORM_SCHEDULER_SECRET is not set; skipping."
+            exit 0
+          fi
+          code=$(curl -sS -o response.json -w '%{http_code}' --max-time 120 -X POST \
+            -H "X-Platform-Service-Token: $TOKEN" "${API_URL%/}/api/platform/trials/expire-due")
+          echo "HTTP $code"
+          cat response.json
+          [ "$code" = "200" ]
