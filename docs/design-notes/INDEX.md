@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-13 files. The subject column is the file's own first sentence, so a
+14 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -21,4 +21,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |
 | [`store-deletion-retention.md`](store-deletion-retention.md) | Design note: per-store deletion with 30-day retention | Closes "per-store hard delete" left open in `multi-tenancy-t4-t5.md` §4 (4.4). | 4 KB |
+| [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |
 | [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 8 KB |

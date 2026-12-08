@@ -93,6 +93,9 @@
   --popover-border: 214 32% 91%;
   --primary: 47 100% 50%;
   --primary-foreground: 20 14% 8%;
+  --on-secondary-muted: var(--muted-foreground);
+  --on-secondary-border: var(--border);
+  --on-secondary-chip: var(--muted);
   --secondary: 210 40% 96%;
   --secondary-foreground: 222 47% 11%;
   --muted: 210 40% 96%;
@@ -533,6 +536,27 @@
   body { background: white !important; color: black !important; font-size: 13px; }
   .bg-card { border: 1px solid #ccc !important; box-shadow: none !important; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* Header/footer sit on the store's secondary color. Re-point the generic tokens to
+   contrast-derived ones so every palette stays readable. */
+.on-secondary {
+  --foreground: var(--secondary-foreground);
+  --muted-foreground: var(--on-secondary-muted);
+  --border: var(--on-secondary-border);
+  --muted: var(--on-secondary-chip);
+  color: hsl(var(--secondary-foreground));
+}
+
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes img-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.img-fade-in { animation: img-fade-in 0.25s ease-out both; }
+.hero-rise { animation: hero-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-rise, .img-fade-in { animation: none; }
 }
 
 body {
