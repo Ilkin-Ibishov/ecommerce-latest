@@ -99,7 +99,7 @@ router.post(
         changes: { reason: error?.message ?? "unknown" },
       });
       req.log?.error?.({ err: error }, "MFA enrollment failed");
-      res.status(400).json({ error: error?.message ?? "Enrollment failed" });
+      res.status(400).json({ error: "Enrollment failed" });
       return;
     }
 
@@ -153,7 +153,7 @@ router.post(
         entityId: req.superAdmin!.userId,
         changes: { factor_id: body.factor_id, reason: error?.message ?? "invalid_code" },
       });
-      res.status(400).json({ error: error?.message ?? "Verification failed" });
+      res.status(400).json({ error: "Verification failed" });
       return;
     }
 
