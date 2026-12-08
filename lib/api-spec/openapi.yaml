@@ -36,6 +36,8 @@ tags:
     description: Store settings, WhatsApp, trial, quota usage and inbox
   - name: orders
     description: Order status, notes, notifications and CSV export
+  - name: users
+    description: Staff and admin accounts, roles
 paths:
   /healthz:
     get:
@@ -2545,6 +2547,143 @@ paths:
                   type: object
                   additionalProperties: true
 
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users with order counts
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: role
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [customer, staff, admin]
+        - name: q
+          in: query
+          required: false
+          description: Search text, at most 50 characters, limited to the characters the handler allows
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of users, 30 per page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+        "400":
+          description: invalid_search
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createStaffUser
+      tags: [users]
+      summary: Add a staff or admin user by phone
+      description: Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "200":
+          description: Existing customer promoted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserCreateResult"
+        "201":
+          description: New account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserCreateResult"
+        "400":
+          description: invalid_phone, or phone_reserved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: phone_ambiguous, or already_staff
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Account quota reached for this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: auth_create_failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/users/{id}/role:
+    patch:
+      operationId: updateUserRole
+      tags: [users]
+      summary: Change a user's role
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRoleRequest"
+      responses:
+        "200":
+          description: Role changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserRoleChangeResult"
+        "400":
+          description: not_found, phone_reserved, or cannot_demote_self
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: cannot_demote_admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: last_admin (the store must keep at least one admin)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   parameters:
     PageLimit:
@@ -2573,6 +2712,101 @@ components:
       schema:
         type: string
   schemas:
+    UserRole:
+      type: string
+      enum: [customer, staff, admin]
+    UserList:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              id:
+                type: string
+              role:
+                $ref: "#/components/schemas/UserRole"
+              order_count:
+                type: integer
+            required:
+              - id
+              - order_count
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+          enum: [30]
+      required:
+        - users
+        - total
+        - page
+        - pageSize
+    CreateUserRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        full_name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum: [staff, admin]
+          default: staff
+      required:
+        - phone
+    UserCreateResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+            phone:
+              type: string
+            full_name:
+              type: string
+              nullable: true
+            role:
+              $ref: "#/components/schemas/UserRole"
+          required:
+            - id
+            - phone
+            - role
+        promoted:
+          type: boolean
+          description: Present (true) only when an existing customer was promoted
+      required:
+        - success
+        - user
+    UpdateUserRoleRequest:
+      type: object
+      properties:
+        role:
+          $ref: "#/components/schemas/UserRole"
+      required:
+        - role
+    UserRoleChangeResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        old_role:
+          $ref: "#/components/schemas/UserRole"
+        new_role:
+          $ref: "#/components/schemas/UserRole"
+      required:
+        - success
+        - old_role
+        - new_role
     OrderStatus:
       type: string
       enum: [pending, phone_verified, courier_assigned, shipped, delivered, refused_at_delivery, cancelled]

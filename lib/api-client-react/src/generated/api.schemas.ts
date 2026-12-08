@@ -5,6 +5,75 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type UserRole = typeof UserRole[keyof typeof UserRole];
+
+
+export const UserRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type UserListUsersItem = {
+  id: string;
+  role?: UserRole;
+  order_count: number;
+  [key: string]: unknown;
+ };
+
+export type UserListPageSize = typeof UserListPageSize[keyof typeof UserListPageSize];
+
+
+export const UserListPageSize = {
+  NUMBER_30: 30,
+} as const;
+
+export interface UserList {
+  users: UserListUsersItem[];
+  total: number;
+  page: number;
+  pageSize: UserListPageSize;
+}
+
+export type CreateUserRequestRole = typeof CreateUserRequestRole[keyof typeof CreateUserRequestRole];
+
+
+export const CreateUserRequestRole = {
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface CreateUserRequest {
+  /** @minLength 1 */
+  phone: string;
+  full_name?: string | null;
+  role?: CreateUserRequestRole;
+}
+
+export type UserCreateResultUser = {
+  id: string;
+  phone: string;
+  full_name?: string | null;
+  role: UserRole;
+};
+
+export interface UserCreateResult {
+  success: boolean;
+  user: UserCreateResultUser;
+  /** Present (true) only when an existing customer was promoted */
+  promoted?: boolean;
+}
+
+export interface UpdateUserRoleRequest {
+  role: UserRole;
+}
+
+export interface UserRoleChangeResult {
+  success: boolean;
+  old_role: UserRole;
+  new_role: UserRole;
+}
+
 export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
 
 
@@ -1189,4 +1258,25 @@ q?: string;
 };
 
 export type ListOrderNotifications200Item = { [key: string]: unknown };
+
+export type ListUsersParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+role?: ListUsersRole;
+/**
+ * Search text, at most 50 characters, limited to the characters the handler allows
+ */
+q?: string;
+};
+
+export type ListUsersRole = typeof ListUsersRole[keyof typeof ListUsersRole];
+
+
+export const ListUsersRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
 

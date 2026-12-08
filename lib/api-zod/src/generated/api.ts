@@ -1998,3 +1998,71 @@ export const ListOrderNotificationsResponseItem = zod.record(zod.string(), zod.u
 export const ListOrderNotificationsResponse = zod.array(ListOrderNotificationsResponseItem)
 
 
+/**
+ * @summary List users with order counts
+ */
+export const listUsersQueryPageDefault = 1;
+
+
+
+export const ListUsersQueryParams = zod.object({
+  "page": zod.coerce.number().min(1).default(listUsersQueryPageDefault),
+  "role": zod.enum(['customer', 'staff', 'admin']).optional(),
+  "q": zod.coerce.string().optional().describe('Search text, at most 50 characters, limited to the characters the handler allows')
+})
+
+export const ListUsersResponse = zod.object({
+  "users": zod.array(zod.object({
+  "id": zod.string(),
+  "role": zod.enum(['customer', 'staff', 'admin']).optional(),
+  "order_count": zod.number()
+})),
+  "total": zod.number(),
+  "page": zod.number(),
+  "pageSize": zod.literal(30)
+})
+
+
+/**
+ * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one.
+ * @summary Add a staff or admin user by phone
+ */
+
+export const createStaffUserBodyRoleDefault = `staff`;
+
+export const CreateStaffUserBody = zod.object({
+  "phone": zod.string().min(1),
+  "full_name": zod.string().nullish(),
+  "role": zod.enum(['staff', 'admin']).default(createStaffUserBodyRoleDefault)
+})
+
+export const CreateStaffUserResponse = zod.object({
+  "success": zod.boolean(),
+  "user": zod.object({
+  "id": zod.string(),
+  "phone": zod.string(),
+  "full_name": zod.string().nullish(),
+  "role": zod.enum(['customer', 'staff', 'admin'])
+}),
+  "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted')
+})
+
+
+/**
+ * @summary Change a user's role
+ */
+export const UpdateUserRoleParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const UpdateUserRoleBody = zod.object({
+  "role": zod.enum(['customer', 'staff', 'admin'])
+})
+
+export const UpdateUserRoleResponse = zod.object({
+  "success": zod.boolean(),
+  "old_role": zod.enum(['customer', 'staff', 'admin']),
+  "new_role": zod.enum(['customer', 'staff', 'admin'])
+})
+
+
