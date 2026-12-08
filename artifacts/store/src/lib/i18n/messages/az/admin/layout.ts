@@ -71,6 +71,12 @@ export default {
     unsavedChangesTitle: "Saxlanılmamış dəyişikliklər",
     unsavedChangesMessage: "Saxlanılmamış dəyişikliklər var. Saxlamadan çıxmaq istəyirsiniz?",
     discard: "Saxlamadan çıx",
+    sortable: "Çeşidlənə bilər",
+    close: "Bağla",
+    select: "Seç",
+    loadFailed: "Yükləmək alınmadı",
+    imageFailed: "Alınmadı",
+    candidateImage: "Namizəd şəkil",
   },
   Dashboard: {
     presetLast7Label: "Son 7 gün",

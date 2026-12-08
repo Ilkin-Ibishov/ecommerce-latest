@@ -1,5 +1,6 @@
 import { ChevronUp, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 
 interface SortableHeaderProps {
   label: string;
@@ -11,6 +12,7 @@ interface SortableHeaderProps {
 }
 
 export function SortableHeader({ label, sortKey, currentSort, currentDir, onSort, className }: SortableHeaderProps) {
+  const { t } = useI18n();
   const isActive = currentSort === sortKey;
   const nextDir = isActive && currentDir === "asc" ? "desc" : "asc";
   const isRightAligned = Boolean(className?.split(/\s+/).includes("text-right"));
@@ -23,7 +25,7 @@ export function SortableHeader({ label, sortKey, currentSort, currentDir, onSort
     >
       <button
         type="button"
-        aria-description="Sortable"
+        aria-description={t("Admin.Common.sortable")}
         onClick={() => onSort(sortKey, nextDir)}
         className={cn(
           "w-full min-h-[36px] px-4 py-3 inline-flex items-center gap-1 font-medium hover:text-foreground transition select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",

@@ -89,7 +89,7 @@ export function MarginContributorsTable({
       >
         <button
           type="button"
-          aria-description="Sortable"
+          aria-description={t("Admin.Common.sortable")}
           onClick={() => handleSort(key)}
           className={`inline-flex w-full min-h-[24px] items-center gap-1 px-3 py-2 font-medium hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
             align === "right" ? "justify-end" : "justify-start"
