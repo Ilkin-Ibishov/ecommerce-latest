@@ -16,7 +16,7 @@ export default function DashboardPage() {
   const [dateRange, setDateRange] = useState<DateRange>(() => getDateRange("thisMonth"));
   const {
     loading, loadError, kpis, dailyRevenue, statusBreakdown, topProducts,
-    recentOrders, lowStockSignals, revenueByCategory, signals, signalsFailed,
+    recentOrders, lowStockSignals, revenueByCategory, signals, signalsFailed, signalsLoading,
   } = useDashboardData(t, dateRange, reloadNonce);
 
   const changePreset = (p: DatePreset) => { setPreset(p); setDateRange(getDateRange(p)); };
@@ -99,7 +99,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── Stock Signals Summary ── */}
-      <StockSignalsSummary loading={loading} failed={signalsFailed} signals={signals} lowStockSignals={lowStockSignals} />
+      <StockSignalsSummary loading={loading || signalsLoading} failed={signalsFailed} signals={signals} lowStockSignals={lowStockSignals} />
 
       {/* ── Low Stock Alert (SHL-010: single source of truth via /signals/low-stock) ── */}
       {!loading && lowStockSignals.length > 0 && (
