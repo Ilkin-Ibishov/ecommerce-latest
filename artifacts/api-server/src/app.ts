@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import pinoHttp from "pino-http";
+import { randomUUID } from "node:crypto";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { isAllowedOrigin } from "./lib/origin";
@@ -61,6 +62,21 @@ app.use(
 app.use(
   pinoHttp({
     logger,
+    // Request id: reuse a sane inbound X-Request-Id (proxy/client), else generate; echoed back so a user report can be traced.
+    genReqId(req, res) {
+      const inbound = req.headers["x-request-id"];
+      const id = typeof inbound === "string" && /^[\w-]{8,64}$/.test(inbound) ? inbound : randomUUID();
+      res.setHeader("X-Request-Id", id);
+      return id;
+    },
+    // Evaluated at log time, so store_id / route are known (set by storeContext and the router).
+    customProps(req) {
+      const r = req as typeof req & { store?: { id: string }; storeId?: string; route?: { path?: string }; baseUrl?: string };
+      return {
+        store_id: r.store?.id ?? r.storeId,
+        route: r.route?.path ? `${req.method} ${r.baseUrl ?? ""}${r.route.path}` : undefined,
+      };
+    },
     serializers: {
       req(req) {
         return {

@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const rawPort = process.env.PORT ?? "3000";
@@ -27,6 +28,18 @@ export default defineConfig({
           ),
         ]
       : []),
+    // Upload source maps only when the deploy has a token; otherwise the build is untouched.
+    ...(process.env.SENTRY_AUTH_TOKEN
+      ? [
+          sentryVitePlugin({
+            authToken: process.env.SENTRY_AUTH_TOKEN,
+            org: process.env.SENTRY_ORG,
+            project: process.env.SENTRY_PROJECT,
+            release: { name: process.env.VITE_SENTRY_RELEASE },
+            sourcemaps: { filesToDeleteAfterUpload: ["dist/public/**/*.map"] },
+          }),
+        ]
+      : []),
   ],
   resolve: {
     alias: {
@@ -39,6 +52,7 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
     rollupOptions: {
       output: {
         manualChunks: {

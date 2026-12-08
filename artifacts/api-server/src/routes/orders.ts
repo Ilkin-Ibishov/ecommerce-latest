@@ -208,6 +208,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     },
   }).catch(() => {});
 
+  req.log.info({ event: "order_created", store_id: req.store?.id, order_id: order.id, total_azn: totalAzn, item_count: orderItems.length }, "order_created");
   res.status(201).json({
     success: true,
     orderId: order.id,

@@ -41,12 +41,14 @@ router.post("/platform/offboarding/purge-due", requireServiceCredential, async (
         storeId: row.store_id,
         changes: { source: "scheduler", rows_deleted: summary.tables, storage_objects: summary.storageObjectsRemoved, auth_users: summary.authUsersRemoved },
       });
+      req.log?.info?.({ event: "store_purged", store_id: row.store_id }, "store_purged");
       result.purged.push(row.store_id);
     } catch (err) {
       req.log?.error?.({ err, storeId: row.store_id }, "purge-due: store purge failed");
       result.failed.push(row.store_id);
     }
   }
+  req.log?.info?.({ event: "purge_due_run", purged: result.purged.length, failed: result.failed.length, skipped: result.skipped }, "purge_due_run");
   res.json({ data: result });
 });
 
