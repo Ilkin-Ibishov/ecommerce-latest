@@ -7,11 +7,12 @@ import type { LowStockSignalVariant } from "./types";
 
 interface Props {
   loading: boolean;
+  failed?: boolean;
   signals: SignalsSummary | null;
   lowStockSignals: LowStockSignalVariant[];
 }
 
-export function StockSignalsSummary({ loading, signals, lowStockSignals }: Props) {
+export function StockSignalsSummary({ loading, failed, signals, lowStockSignals }: Props) {
   const { t } = useI18n();
   return (
     <div className="space-y-3">
@@ -27,6 +28,10 @@ export function StockSignalsSummary({ loading, signals, lowStockSignals }: Props
               <Skeleton className="h-3 w-32" />
             </div>
           ))}
+        </div>
+      ) : failed && !signals ? (
+        <div role="alert" className="bg-card border border-destructive/40 text-destructive rounded-xl p-5 text-sm">
+          {t("Admin.Common.error")}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -65,7 +70,7 @@ export function StockSignalsSummary({ loading, signals, lowStockSignals }: Props
   );
 }
 
-export function LowStockAlert({ signals, lowStockSignals }: Omit<Props, "loading">) {
+export function LowStockAlert({ signals, lowStockSignals }: Omit<Props, "loading" | "failed">) {
   const { t } = useI18n();
   return (
     <div className="bg-card border border-amber-500/30 rounded-xl overflow-hidden">
