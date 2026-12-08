@@ -79,21 +79,6 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
       <OrderSummaryCards order={order} />
 
-      {/* Items */}
-      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-        <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionItems")}</h2>
-        <div className="divide-y divide-border">
-          {(order.order_items ?? []).map((item: any) => (
-            <div key={item.id} className="flex justify-between py-2 text-sm">
-              <span className="text-muted-foreground">
-                {item.product_title_snapshot ?? item.products?.product_translations?.[0]?.title ?? t("Admin.Counter.productFallback")} ×{item.quantity}
-              </span>
-              <span className="font-medium">{Number(item.line_total).toFixed(2)} AZN</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Update Delivery Fee & Status — hidden on print */}
       <OrderStatusPanel
         order={order}

@@ -33,6 +33,7 @@ import r_delivery_fee_single_source from './delivery-fee-single-source.mjs';
 import r_orders_status_writers from './orders-status-writers.mjs';
 import r_no_raw_req_body_destructure from './no-raw-req-body-destructure.mjs';
 import r_no_supabase_from_in_pages from './no-supabase-from-in-pages.mjs';
+import r_no_column_hint_embeds from './no-column-hint-embeds.mjs';
 
 export const checks = [
   r_ledger_only_stock_writes,
@@ -69,4 +70,5 @@ export const checks = [
   r_orders_status_writers,
   r_no_raw_req_body_destructure,
   r_no_supabase_from_in_pages,
+  r_no_column_hint_embeds,
 ];

@@ -39,6 +39,7 @@ export function useDashboardData(
   const [lowStockSignals, setLowStockSignals] = useState<LowStockSignalVariant[]>([]);
   const [revenueByCategory, setRevenueByCategory] = useState<RevenueByCat[]>([]);
   const [signals, setSignals] = useState<SignalsSummary | null>(null);
+  const [signalsLoading, setSignalsLoading] = useState(true);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -91,6 +92,8 @@ export function useDashboardData(
     };
 
     const loadSignals = async () => {
+      setSignalsLoading(true);
+      setSignals(null);
       try {
         const [sigRes, lowRes] = await Promise.all([
           adminFetch(apiUrl("/admin/inventory/signals/summary"), { signal: controller.signal }),
@@ -111,6 +114,8 @@ export function useDashboardData(
         }
       } catch {
         // Signals are non-blocking for core dashboard
+      } finally {
+        if (!isStale()) setSignalsLoading(false);
       }
     };
 
@@ -122,6 +127,6 @@ export function useDashboardData(
 
   return {
     loading, loadError, kpis, dailyRevenue, statusBreakdown,
-    topProducts, recentOrders, lowStockSignals, revenueByCategory, signals,
+    topProducts, recentOrders, lowStockSignals, revenueByCategory, signals, signalsLoading,
   };
 }
