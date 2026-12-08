@@ -5,6 +5,42 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  pending: 'pending',
+  phone_verified: 'phone_verified',
+  courier_assigned: 'courier_assigned',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  refused_at_delivery: 'refused_at_delivery',
+  cancelled: 'cancelled',
+} as const;
+
+export interface UpdateOrderStatusRequest {
+  status?: OrderStatus;
+  /**
+     * Decimal string with at most two places
+     * @pattern ^\d{1,8}(\.\d{1,2})?$
+     */
+  delivery_fee_azn?: string;
+}
+
+/**
+ * Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler's status result, which is not listed here.
+ */
+export interface OrderFeeResult {
+  success?: boolean;
+  delivery_fee?: number;
+  total?: number;
+  [key: string]: unknown;
+ }
+
+export interface UpdateOrderNotesRequest {
+  notes: string;
+}
+
 export interface InventorySignalsSummary {
   low_stock_count: number;
   out_of_stock_count: number;
@@ -1138,4 +1174,19 @@ export type ListReorderSuggestions200 = {
 export type ListVariantAvailability200 = {
   rows: VariantAvailabilityRow[];
 };
+
+export type ExportOrdersCsvParams = {
+status?: OrderStatus;
+/**
+ * Start date, validated by the handler
+ */
+from?: string;
+/**
+ * End date, validated by the handler
+ */
+to?: string;
+q?: string;
+};
+
+export type ListOrderNotifications200Item = { [key: string]: unknown };
 

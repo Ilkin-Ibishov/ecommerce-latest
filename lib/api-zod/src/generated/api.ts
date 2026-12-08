@@ -1936,3 +1936,65 @@ export const ListVariantAvailabilityResponse = zod.object({
 })
 
 
+/**
+ * @summary Export orders as CSV
+ */
+export const ExportOrdersCsvQueryParams = zod.object({
+  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "from": zod.coerce.string().optional().describe('Start date, validated by the handler'),
+  "to": zod.coerce.string().optional().describe('End date, validated by the handler'),
+  "q": zod.coerce.string().optional()
+})
+
+
+/**
+ * Send status, delivery_fee_azn, or both. Transitions follow ORDER_STATUS_TRANSITIONS; a fee change is refused once the order is closed.
+ * @summary Change order status and/or delivery fee
+ */
+export const UpdateOrderStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\\.\\d{1,2})?$');
+
+
+export const UpdateOrderStatusBody = zod.object({
+  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places')
+})
+
+export const UpdateOrderStatusResponse = zod.object({
+  "success": zod.boolean().optional(),
+  "delivery_fee": zod.number().optional(),
+  "total": zod.number().optional()
+}).describe('Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler\'s status result, which is not listed here.')
+
+
+/**
+ * @summary Save internal notes on an order
+ */
+export const UpdateOrderNotesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateOrderNotesBody = zod.object({
+  "notes": zod.string()
+})
+
+export const UpdateOrderNotesResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Returns an empty list if the notifications query fails (the error is logged).
+ * @summary Notifications sent for an order
+ */
+export const ListOrderNotificationsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListOrderNotificationsResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListOrderNotificationsResponse = zod.array(ListOrderNotificationsResponseItem)
+
+
