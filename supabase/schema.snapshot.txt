@@ -709,7 +709,6 @@ constraint | reservations.reservations_status_check | CHECK ((status = ANY (ARRA
 constraint | reservations.reservations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | reservations.reservations_store_reservation_number_key | UNIQUE (store_id, reservation_number)
 constraint | reservations.reservations_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
-constraint | site_settings.single_row | CHECK ((id = '00000000-0000-0000-0000-000000000001'::uuid))
 constraint | site_settings.site_settings_delivery_fee_azn_check | CHECK ((delivery_fee_azn >= (0)::numeric))
 constraint | site_settings.site_settings_free_delivery_threshold_azn_check | CHECK ((free_delivery_threshold_azn > (0)::numeric))
 constraint | site_settings.site_settings_pkey | PRIMARY KEY (id)
