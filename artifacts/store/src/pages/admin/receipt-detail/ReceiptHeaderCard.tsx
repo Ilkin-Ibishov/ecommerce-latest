@@ -180,7 +180,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
           </div>
           {receipt.reference_note && (
             <div>
-              <span className="text-xs text-muted-foreground block">Ref</span>
+              <span className="text-xs text-muted-foreground block">{t("Admin.Receipts.reference")}</span>
               <span className="font-mono text-xs text-foreground">{receipt.reference_note}</span>
             </div>
           )}

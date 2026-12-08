@@ -73,6 +73,12 @@ const part = {
     unsavedChangesTitle: "Unsaved changes",
     unsavedChangesMessage: "You have unsaved changes. Leave without saving?",
     discard: "Discard",
+    sortable: "Sortable",
+    close: "Close",
+    select: "Select",
+    loadFailed: "Failed to load",
+    imageFailed: "Failed",
+    candidateImage: "Candidate image",
   },
   Dashboard: {
     presetLast7Label: "Last 7 days",

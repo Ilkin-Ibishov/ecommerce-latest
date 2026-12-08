@@ -139,7 +139,7 @@ describe("SHL-011: DataTable loading, error, and sortable header attributes", ()
     expect(onRetry).toHaveBeenCalledTimes(1);
 
     // Without onSort, even col.sortable=true must NOT render sort button or aria-description
-    expect(container.querySelectorAll('[aria-description="Sortable"]')).toHaveLength(0);
+    expect(container.querySelectorAll('[aria-description="Admin.Common.sortable"]')).toHaveLength(0);
     expect(container.querySelectorAll("th[aria-sort]")).toHaveLength(0);
 
     // With onSort, only col.sortable=true gets the sort button + aria-description
@@ -147,7 +147,7 @@ describe("SHL-011: DataTable loading, error, and sortable header attributes", ()
       h(DataTable, { columns: cols, rows: [], loading: false, onSort: vi.fn(), empty: h("tr"), getRowKey: (r: { id: string }) => r.id }),
     );
     const ths = container.querySelectorAll("th");
-    expect(ths[0].querySelector('button[aria-description="Sortable"]')).toBeTruthy();
+    expect(ths[0].querySelector('button[aria-description="Admin.Common.sortable"]')).toBeTruthy();
     expect(ths[1].querySelector("button")).toBeNull();
     expect(ths[1].hasAttribute("aria-sort")).toBe(false);
   });

@@ -73,6 +73,12 @@ const part = {
     unsavedChangesTitle: "Несохранённые изменения",
     unsavedChangesMessage: "Есть несохранённые изменения. Выйти без сохранения?",
     discard: "Выйти",
+    sortable: "Можно сортировать",
+    close: "Закрыть",
+    select: "Выбрать",
+    loadFailed: "Не удалось загрузить",
+    imageFailed: "Ошибка",
+    candidateImage: "Изображение-кандидат",
   },
   Dashboard: {
     presetLast7Label: "Последние 7 дней",

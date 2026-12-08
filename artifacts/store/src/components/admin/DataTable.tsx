@@ -105,7 +105,7 @@ export function DataTable<Row>({
                     {isSortable ? (
                       <button
                         type="button"
-                        aria-description="Sortable"
+                        aria-description={t("Admin.Common.sortable")}
                         onClick={() => onSort?.(colSortKey, nextDir)}
                         className={cn(
                           "w-full min-h-[36px] px-4 py-3 inline-flex items-center gap-1 font-medium text-muted-foreground hover:text-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",

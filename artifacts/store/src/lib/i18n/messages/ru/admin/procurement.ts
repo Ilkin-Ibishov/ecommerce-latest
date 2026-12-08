@@ -44,6 +44,7 @@ const part = {
     draft: "Черновик",
     posted: "Проведено",
     reversed: "Сторнировано",
+    reference: "Ссылка",
     postingDate: "Дата проводки",
     notes: "Примечания",
     post: "Провести",

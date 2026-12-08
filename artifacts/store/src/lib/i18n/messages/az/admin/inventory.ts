@@ -85,6 +85,12 @@ export default {
     createFailed: "Rezerv yaradılmadı",
     depositFailed: "Depozit yaradılmadı",
   },
+  BarcodePicker: {
+    title: "Uyğun variantı seçin",
+    matches: "{barcode} barkodu {count} variantla uyğundur",
+    skuStock: "SKU: {sku} • Stok: {stock} {unit}",
+    defaultVariant: "Standart",
+  },
   Inventory: {
     deficitFilter: "Defisit ({count})",
     colOnHand: "Əldə (H)",
