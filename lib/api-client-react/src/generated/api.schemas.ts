@@ -5,6 +5,94 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type UpdateStoreSettingsRequestBrandBannerEnabled = typeof UpdateStoreSettingsRequestBrandBannerEnabled[keyof typeof UpdateStoreSettingsRequestBrandBannerEnabled];
+
+
+export const UpdateStoreSettingsRequestBrandBannerEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export interface UpdateStoreSettingsRequest {
+  brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
+  /** @pattern ^[1-9][0-9]*$ */
+  low_stock_threshold?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  dead_stock_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_target_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_velocity_window_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_min_sales?: string;
+}
+
+export interface WhatsappCredentialsInput {
+  /** @pattern ^[A-Za-z0-9_-]{3,64}$ */
+  instance_id: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  token: string;
+  /** @pattern ^\+?\d{8,15}$ */
+  sender_phone?: string;
+}
+
+export interface WhatsappMaskedState {
+  configured: boolean;
+  instance_id?: string;
+  token_last4?: string;
+  sender_phone?: string | null;
+  status?: string;
+  last_checked_at?: string | null;
+  updated_at?: string | null;
+  /** True when the platform-wide default credentials are set */
+  platform_fallback: boolean;
+}
+
+export interface WhatsappStatus {
+  configured: boolean;
+  instance: string;
+}
+
+export interface WhatsappTestRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface WhatsappSendResult {
+  success: boolean;
+  status?: number;
+  attempts?: number;
+  error?: string;
+}
+
+export interface MarkInboxSeenRequest {
+  seen_through?: string;
+}
+
+export type TrialInfoState = typeof TrialInfoState[keyof typeof TrialInfoState];
+
+
+export const TrialInfoState = {
+  none: 'none',
+  active: 'active',
+  expired: 'expired',
+} as const;
+
+export interface TrialInfo {
+  trial_ends_at?: string | null;
+  trial_expired_at?: string | null;
+  days_left?: number | null;
+  state: TrialInfoState;
+}
+
+export interface QuotaUsage {
+  limit: number;
+  usage: number;
+}
+
 export type CouponInputDiscountType = typeof CouponInputDiscountType[keyof typeof CouponInputDiscountType];
 
 
@@ -894,5 +982,23 @@ offset?: PageOffsetParameter;
  * Case-insensitive search text (trimmed)
  */
 q?: SearchQueryParameter;
+};
+
+export type GetStoreSettings200 = {[key: string]: string};
+
+export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
+
+export type GetTrialStatus200 = {
+  data?: TrialInfo;
+};
+
+export type GetQuotaUsage200Data = {[key: string]: QuotaUsage};
+
+export type GetQuotaUsage200 = {
+  data?: GetQuotaUsage200Data;
+};
+
+export type GetInboxCount200 = {
+  count: number;
 };
 

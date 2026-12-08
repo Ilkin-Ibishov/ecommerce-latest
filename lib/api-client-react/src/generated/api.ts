@@ -41,7 +41,11 @@ import type {
   ErrorResponse,
   FulfilReservationRequest,
   GetCounterSale200,
+  GetInboxCount200,
   GetMarginReportParams,
+  GetQuotaUsage200,
+  GetStoreSettings200,
+  GetTrialStatus200,
   GoodsReceipt,
   GoodsReceiptInput,
   GoodsReceiptLine,
@@ -67,6 +71,7 @@ import type {
   ListStocktakesParams,
   ListSuppliersParams,
   MarginReportResponse,
+  MarkInboxSeenRequest,
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
@@ -75,6 +80,7 @@ import type {
   ReorderBrandsRequest,
   Reservation,
   ResolveVariantRequest,
+  SendWhatsappSettingsTest200,
   SetOpeningCostsRequest,
   Stocktake,
   StocktakeDetail,
@@ -90,8 +96,14 @@ import type {
   UpdateReservationPriceRequest,
   UpdateStocktakeLineRequest,
   UpdateStocktakeRequest,
+  UpdateStoreSettingsRequest,
   VoidCounterSale200,
-  VoidCounterSaleRequest
+  VoidCounterSaleRequest,
+  WhatsappCredentialsInput,
+  WhatsappMaskedState,
+  WhatsappSendResult,
+  WhatsappStatus,
+  WhatsappTestRequest
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -5090,5 +5102,964 @@ export const useDeleteComment = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getDeleteCommentMutationOptions(options));
+    }
+
+export const getGetStoreSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings`
+}
+
+/**
+ * Returns every store_settings key as a string map.
+ * @summary Read store settings
+ */
+export const getStoreSettings = async ( options?: RequestInit): Promise<GetStoreSettings200> => {
+
+  return customFetch<GetStoreSettings200>(getGetStoreSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStoreSettingsQueryKey = () => {
+    return [
+    `/api/admin/settings`
+    ] as const;
+    }
+
+
+export const getGetStoreSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getStoreSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStoreSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStoreSettings>>> = ({ signal }) => getStoreSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStoreSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getStoreSettings>>>
+export type GetStoreSettingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Read store settings
+ */
+
+export function useGetStoreSettings<TData = Awaited<ReturnType<typeof getStoreSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStoreSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStoreSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateStoreSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings`
+}
+
+/**
+ * Send at least one of the listed keys. Unknown keys are rejected.
+ * @summary Update store settings
+ */
+export const updateStoreSettings = async (updateStoreSettingsRequest: UpdateStoreSettingsRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getUpdateStoreSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      updateStoreSettingsRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateStoreSettingsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStoreSettings>>, TError,{data: BodyType<UpdateStoreSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateStoreSettings>>, TError,{data: BodyType<UpdateStoreSettingsRequest>}, TContext> => {
+
+const mutationKey = ['updateStoreSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateStoreSettings>>, {data: BodyType<UpdateStoreSettingsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateStoreSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateStoreSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateStoreSettings>>>
+    export type UpdateStoreSettingsMutationBody = BodyType<UpdateStoreSettingsRequest>
+    export type UpdateStoreSettingsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update store settings
+ */
+export const useUpdateStoreSettings = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStoreSettings>>, TError,{data: BodyType<UpdateStoreSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateStoreSettings>>,
+        TError,
+        {data: BodyType<UpdateStoreSettingsRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateStoreSettingsMutationOptions(options));
+    }
+
+export const getGetWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * The token is never returned; only its last four characters.
+ * @summary Read WhatsApp credential state for this store
+ */
+export const getWhatsappSettings = async ( options?: RequestInit): Promise<WhatsappMaskedState> => {
+
+  return customFetch<WhatsappMaskedState>(getGetWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWhatsappSettingsQueryKey = () => {
+    return [
+    `/api/admin/settings/whatsapp`
+    ] as const;
+    }
+
+
+export const getGetWhatsappSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappSettings>>> = ({ signal }) => getWhatsappSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWhatsappSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappSettings>>>
+export type GetWhatsappSettingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Read WhatsApp credential state for this store
+ */
+
+export function useGetWhatsappSettings<TData = Awaited<ReturnType<typeof getWhatsappSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWhatsappSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSaveWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * @summary Save WhatsApp credentials for this store
+ */
+export const saveWhatsappSettings = async (whatsappCredentialsInput: WhatsappCredentialsInput, options?: RequestInit): Promise<WhatsappMaskedState> => {
+
+  return customFetch<WhatsappMaskedState>(getSaveWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      whatsappCredentialsInput,)
+  }
+);}
+
+
+
+
+export const getSaveWhatsappSettingsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveWhatsappSettings>>, TError,{data: BodyType<WhatsappCredentialsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveWhatsappSettings>>, TError,{data: BodyType<WhatsappCredentialsInput>}, TContext> => {
+
+const mutationKey = ['saveWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveWhatsappSettings>>, {data: BodyType<WhatsappCredentialsInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveWhatsappSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveWhatsappSettings>>>
+    export type SaveWhatsappSettingsMutationBody = BodyType<WhatsappCredentialsInput>
+    export type SaveWhatsappSettingsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Save WhatsApp credentials for this store
+ */
+export const useSaveWhatsappSettings = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveWhatsappSettings>>, TError,{data: BodyType<WhatsappCredentialsInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveWhatsappSettings>>,
+        TError,
+        {data: BodyType<WhatsappCredentialsInput>},
+        TContext
+      > => {
+      return useMutation(getSaveWhatsappSettingsMutationOptions(options));
+    }
+
+export const getDeleteWhatsappSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp`
+}
+
+/**
+ * @summary Remove WhatsApp credentials for this store
+ */
+export const deleteWhatsappSettings = async ( options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getDeleteWhatsappSettingsUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteWhatsappSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsappSettings>>, TError,void, TContext> => {
+
+const mutationKey = ['deleteWhatsappSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteWhatsappSettings>>, void> = () => {
+
+
+          return  deleteWhatsappSettings(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteWhatsappSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWhatsappSettings>>>
+
+    export type DeleteWhatsappSettingsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Remove WhatsApp credentials for this store
+ */
+export const useDeleteWhatsappSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWhatsappSettings>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteWhatsappSettings>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteWhatsappSettingsMutationOptions(options));
+    }
+
+export const getSendWhatsappSettingsTestUrl = () => {
+
+
+
+
+  return `/api/admin/settings/whatsapp/test`
+}
+
+/**
+ * @summary Send a test WhatsApp message to the store's verified phone
+ */
+export const sendWhatsappSettingsTest = async ( options?: RequestInit): Promise<SendWhatsappSettingsTest200> => {
+
+  return customFetch<SendWhatsappSettingsTest200>(getSendWhatsappSettingsTestUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getSendWhatsappSettingsTestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappSettingsTest>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappSettingsTest>>, TError,void, TContext> => {
+
+const mutationKey = ['sendWhatsappSettingsTest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendWhatsappSettingsTest>>, void> = () => {
+
+
+          return  sendWhatsappSettingsTest(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendWhatsappSettingsTestMutationResult = NonNullable<Awaited<ReturnType<typeof sendWhatsappSettingsTest>>>
+
+    export type SendWhatsappSettingsTestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Send a test WhatsApp message to the store's verified phone
+ */
+export const useSendWhatsappSettingsTest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappSettingsTest>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendWhatsappSettingsTest>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSendWhatsappSettingsTestMutationOptions(options));
+    }
+
+export const getGetWhatsappStatusUrl = () => {
+
+
+
+
+  return `/api/admin/whatsapp/status`
+}
+
+/**
+ * @summary Whether WhatsApp is configured for this store
+ */
+export const getWhatsappStatus = async ( options?: RequestInit): Promise<WhatsappStatus> => {
+
+  return customFetch<WhatsappStatus>(getGetWhatsappStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWhatsappStatusQueryKey = () => {
+    return [
+    `/api/admin/whatsapp/status`
+    ] as const;
+    }
+
+
+export const getGetWhatsappStatusQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappStatus>>> = ({ signal }) => getWhatsappStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetWhatsappStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappStatus>>>
+export type GetWhatsappStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Whether WhatsApp is configured for this store
+ */
+
+export function useGetWhatsappStatus<TData = Awaited<ReturnType<typeof getWhatsappStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getWhatsappStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetWhatsappStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSendWhatsappTestUrl = () => {
+
+
+
+
+  return `/api/admin/whatsapp/test`
+}
+
+/**
+ * @summary Send a test WhatsApp message to a phone number
+ */
+export const sendWhatsappTest = async (whatsappTestRequest: WhatsappTestRequest, options?: RequestInit): Promise<WhatsappSendResult> => {
+
+  return customFetch<WhatsappSendResult>(getSendWhatsappTestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      whatsappTestRequest,)
+  }
+);}
+
+
+
+
+export const getSendWhatsappTestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappTest>>, TError,{data: BodyType<WhatsappTestRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappTest>>, TError,{data: BodyType<WhatsappTestRequest>}, TContext> => {
+
+const mutationKey = ['sendWhatsappTest'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendWhatsappTest>>, {data: BodyType<WhatsappTestRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendWhatsappTest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendWhatsappTestMutationResult = NonNullable<Awaited<ReturnType<typeof sendWhatsappTest>>>
+    export type SendWhatsappTestMutationBody = BodyType<WhatsappTestRequest>
+    export type SendWhatsappTestMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Send a test WhatsApp message to a phone number
+ */
+export const useSendWhatsappTest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendWhatsappTest>>, TError,{data: BodyType<WhatsappTestRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendWhatsappTest>>,
+        TError,
+        {data: BodyType<WhatsappTestRequest>},
+        TContext
+      > => {
+      return useMutation(getSendWhatsappTestMutationOptions(options));
+    }
+
+export const getRetryNotificationUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/notifications/${id}/retry`
+}
+
+/**
+ * @summary Retry a failed WhatsApp notification
+ */
+export const retryNotification = async (id: string, options?: RequestInit): Promise<WhatsappSendResult> => {
+
+  return customFetch<WhatsappSendResult>(getRetryNotificationUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getRetryNotificationMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryNotification>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryNotification>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['retryNotification'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryNotification>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryNotification(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryNotificationMutationResult = NonNullable<Awaited<ReturnType<typeof retryNotification>>>
+
+    export type RetryNotificationMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Retry a failed WhatsApp notification
+ */
+export const useRetryNotification = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryNotification>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof retryNotification>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getRetryNotificationMutationOptions(options));
+    }
+
+export const getGetTrialStatusUrl = () => {
+
+
+
+
+  return `/api/admin/trial`
+}
+
+/**
+ * @summary Free-trial state of this store
+ */
+export const getTrialStatus = async ( options?: RequestInit): Promise<GetTrialStatus200> => {
+
+  return customFetch<GetTrialStatus200>(getGetTrialStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTrialStatusQueryKey = () => {
+    return [
+    `/api/admin/trial`
+    ] as const;
+    }
+
+
+export const getGetTrialStatusQueryOptions = <TData = Awaited<ReturnType<typeof getTrialStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTrialStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTrialStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTrialStatus>>> = ({ signal }) => getTrialStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTrialStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetTrialStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getTrialStatus>>>
+export type GetTrialStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Free-trial state of this store
+ */
+
+export function useGetTrialStatus<TData = Awaited<ReturnType<typeof getTrialStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getTrialStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetTrialStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetQuotaUsageUrl = () => {
+
+
+
+
+  return `/api/admin/usage`
+}
+
+/**
+ * @summary Plan limits and live usage per tracked resource
+ */
+export const getQuotaUsage = async ( options?: RequestInit): Promise<GetQuotaUsage200> => {
+
+  return customFetch<GetQuotaUsage200>(getGetQuotaUsageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuotaUsageQueryKey = () => {
+    return [
+    `/api/admin/usage`
+    ] as const;
+    }
+
+
+export const getGetQuotaUsageQueryOptions = <TData = Awaited<ReturnType<typeof getQuotaUsage>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuotaUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuotaUsageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuotaUsage>>> = ({ signal }) => getQuotaUsage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuotaUsage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetQuotaUsageQueryResult = NonNullable<Awaited<ReturnType<typeof getQuotaUsage>>>
+export type GetQuotaUsageQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Plan limits and live usage per tracked resource
+ */
+
+export function useGetQuotaUsage<TData = Awaited<ReturnType<typeof getQuotaUsage>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuotaUsage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetQuotaUsageQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetInboxCountUrl = () => {
+
+
+
+
+  return `/api/admin/inbox/count`
+}
+
+/**
+ * @summary Unseen inbox item count for the signed-in staff member
+ */
+export const getInboxCount = async ( options?: RequestInit): Promise<GetInboxCount200> => {
+
+  return customFetch<GetInboxCount200>(getGetInboxCountUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetInboxCountQueryKey = () => {
+    return [
+    `/api/admin/inbox/count`
+    ] as const;
+    }
+
+
+export const getGetInboxCountQueryOptions = <TData = Awaited<ReturnType<typeof getInboxCount>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInboxCount>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetInboxCountQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getInboxCount>>> = ({ signal }) => getInboxCount({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getInboxCount>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetInboxCountQueryResult = NonNullable<Awaited<ReturnType<typeof getInboxCount>>>
+export type GetInboxCountQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Unseen inbox item count for the signed-in staff member
+ */
+
+export function useGetInboxCount<TData = Awaited<ReturnType<typeof getInboxCount>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getInboxCount>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetInboxCountQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getMarkInboxSeenUrl = () => {
+
+
+
+
+  return `/api/admin/inbox/seen`
+}
+
+/**
+ * @summary Mark inbox items seen up to a time
+ */
+export const markInboxSeen = async (markInboxSeenRequest?: MarkInboxSeenRequest, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getMarkInboxSeenUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      markInboxSeenRequest,)
+  }
+);}
+
+
+
+
+export const getMarkInboxSeenMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInboxSeen>>, TError,{data?: BodyType<MarkInboxSeenRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markInboxSeen>>, TError,{data?: BodyType<MarkInboxSeenRequest>}, TContext> => {
+
+const mutationKey = ['markInboxSeen'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markInboxSeen>>, {data?: BodyType<MarkInboxSeenRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  markInboxSeen(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkInboxSeenMutationResult = NonNullable<Awaited<ReturnType<typeof markInboxSeen>>>
+    export type MarkInboxSeenMutationBody = BodyType<MarkInboxSeenRequest> | undefined
+    export type MarkInboxSeenMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Mark inbox items seen up to a time
+ */
+export const useMarkInboxSeen = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markInboxSeen>>, TError,{data?: BodyType<MarkInboxSeenRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markInboxSeen>>,
+        TError,
+        {data?: BodyType<MarkInboxSeenRequest>},
+        TContext
+      > => {
+      return useMutation(getMarkInboxSeenMutationOptions(options));
     }
 

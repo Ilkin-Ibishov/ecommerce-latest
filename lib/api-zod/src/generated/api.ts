@@ -1644,3 +1644,175 @@ export const DeleteCommentResponse = zod.object({
 })
 
 
+/**
+ * Returns every store_settings key as a string map.
+ * @summary Read store settings
+ */
+export const GetStoreSettingsResponse = zod.record(zod.string(), zod.string())
+
+
+/**
+ * Send at least one of the listed keys. Unknown keys are rejected.
+ * @summary Update store settings
+ */
+export const updateStoreSettingsBodyLowStockThresholdRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyDeadStockDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyReorderTargetDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyReorderVelocityWindowDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0-9]\*$');
+
+
+export const UpdateStoreSettingsBody = zod.object({
+  "brand_banner_enabled": zod.enum(['true', 'false']).optional(),
+  "low_stock_threshold": zod.string().regex(updateStoreSettingsBodyLowStockThresholdRegExp).optional(),
+  "dead_stock_days": zod.string().regex(updateStoreSettingsBodyDeadStockDaysRegExp).optional(),
+  "reorder_target_days": zod.string().regex(updateStoreSettingsBodyReorderTargetDaysRegExp).optional(),
+  "reorder_velocity_window_days": zod.string().regex(updateStoreSettingsBodyReorderVelocityWindowDaysRegExp).optional(),
+  "reorder_min_sales": zod.string().regex(updateStoreSettingsBodyReorderMinSalesRegExp).optional()
+})
+
+export const UpdateStoreSettingsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * The token is never returned; only its last four characters.
+ * @summary Read WhatsApp credential state for this store
+ */
+export const GetWhatsappSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "instance_id": zod.string().optional(),
+  "token_last4": zod.string().optional(),
+  "sender_phone": zod.string().nullish(),
+  "status": zod.string().optional(),
+  "last_checked_at": zod.string().nullish(),
+  "updated_at": zod.string().nullish(),
+  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set')
+})
+
+
+/**
+ * @summary Save WhatsApp credentials for this store
+ */
+export const saveWhatsappSettingsBodyInstanceIdRegExp = new RegExp('^[A-Za-z0-9_-]{3,64}$');
+export const saveWhatsappSettingsBodyTokenMin = 8;
+export const saveWhatsappSettingsBodyTokenMax = 128;
+
+export const saveWhatsappSettingsBodySenderPhoneRegExp = new RegExp('^\\+?\\d{8,15}$');
+
+
+export const SaveWhatsappSettingsBody = zod.object({
+  "instance_id": zod.string().regex(saveWhatsappSettingsBodyInstanceIdRegExp),
+  "token": zod.string().min(saveWhatsappSettingsBodyTokenMin).max(saveWhatsappSettingsBodyTokenMax),
+  "sender_phone": zod.string().regex(saveWhatsappSettingsBodySenderPhoneRegExp).optional()
+})
+
+export const SaveWhatsappSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "instance_id": zod.string().optional(),
+  "token_last4": zod.string().optional(),
+  "sender_phone": zod.string().nullish(),
+  "status": zod.string().optional(),
+  "last_checked_at": zod.string().nullish(),
+  "updated_at": zod.string().nullish(),
+  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set')
+})
+
+
+/**
+ * @summary Remove WhatsApp credentials for this store
+ */
+export const DeleteWhatsappSettingsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Send a test WhatsApp message to the store's verified phone
+ */
+export const SendWhatsappSettingsTestResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Whether WhatsApp is configured for this store
+ */
+export const GetWhatsappStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "instance": zod.string()
+})
+
+
+/**
+ * @summary Send a test WhatsApp message to a phone number
+ */
+
+
+
+export const SendWhatsappTestBody = zod.object({
+  "phone": zod.string().min(1)
+})
+
+export const SendWhatsappTestResponse = zod.object({
+  "success": zod.boolean(),
+  "status": zod.number().optional(),
+  "attempts": zod.number().optional(),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * @summary Retry a failed WhatsApp notification
+ */
+export const RetryNotificationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const RetryNotificationResponse = zod.object({
+  "success": zod.boolean(),
+  "status": zod.number().optional(),
+  "attempts": zod.number().optional(),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * @summary Free-trial state of this store
+ */
+export const GetTrialStatusResponse = zod.object({
+  "data": zod.object({
+  "trial_ends_at": zod.string().nullish(),
+  "trial_expired_at": zod.string().nullish(),
+  "days_left": zod.number().nullish(),
+  "state": zod.enum(['none', 'active', 'expired'])
+}).optional()
+})
+
+
+/**
+ * @summary Plan limits and live usage per tracked resource
+ */
+export const GetQuotaUsageResponse = zod.object({
+  "data": zod.record(zod.string(), zod.object({
+  "limit": zod.number(),
+  "usage": zod.number()
+})).optional()
+})
+
+
+/**
+ * @summary Unseen inbox item count for the signed-in staff member
+ */
+export const GetInboxCountResponse = zod.object({
+  "count": zod.number()
+})
+
+
+/**
+ * @summary Mark inbox items seen up to a time
+ */
+export const MarkInboxSeenBody = zod.object({
+  "seen_through": zod.coerce.date().optional()
+})
+
+

@@ -32,6 +32,8 @@ tags:
     description: Discount coupons
   - name: comments
     description: Product comment moderation
+  - name: settings
+    description: Store settings, WhatsApp, trial, quota usage and inbox
 paths:
   /healthz:
     get:
@@ -1968,6 +1970,274 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/settings:
+    get:
+      operationId: getStoreSettings
+      tags: [settings]
+      summary: Read store settings
+      description: Returns every store_settings key as a string map.
+      responses:
+        "200":
+          description: Settings map
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+    patch:
+      operationId: updateStoreSettings
+      tags: [settings]
+      summary: Update store settings
+      description: Send at least one of the listed keys. Unknown keys are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStoreSettingsRequest"
+      responses:
+        "200":
+          description: Settings saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/settings/whatsapp:
+    get:
+      operationId: getWhatsappSettings
+      tags: [settings]
+      summary: Read WhatsApp credential state for this store
+      description: The token is never returned; only its last four characters.
+      responses:
+        "200":
+          description: Masked credential state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappMaskedState"
+    put:
+      operationId: saveWhatsappSettings
+      tags: [settings]
+      summary: Save WhatsApp credentials for this store
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappCredentialsInput"
+      responses:
+        "200":
+          description: Saved; returns the masked state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappMaskedState"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: whatsapp_credentials_invalid (the provider rejected the credentials)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: messaging_key_not_configured (server cannot encrypt the token)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteWhatsappSettings
+      tags: [settings]
+      summary: Remove WhatsApp credentials for this store
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/settings/whatsapp/test:
+    post:
+      operationId: sendWhatsappSettingsTest
+      tags: [settings]
+      summary: Send a test WhatsApp message to the store's verified phone
+      responses:
+        "200":
+          description: Provider result of the test send
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: no_verified_phone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/whatsapp/status:
+    get:
+      operationId: getWhatsappStatus
+      tags: [settings]
+      summary: Whether WhatsApp is configured for this store
+      responses:
+        "200":
+          description: Configured flag and instance name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappStatus"
+
+  /admin/whatsapp/test:
+    post:
+      operationId: sendWhatsappTest
+      tags: [settings]
+      summary: Send a test WhatsApp message to a phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappTestRequest"
+      responses:
+        "200":
+          description: Send outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSendResult"
+        "400":
+          description: Invalid Azerbaijan phone number
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/notifications/{id}/retry:
+    post:
+      operationId: retryNotification
+      tags: [settings]
+      summary: Retry a failed WhatsApp notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retry outcome (success may be false if the provider failed again)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSendResult"
+        "404":
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Only failed notifications can be retried
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/trial:
+    get:
+      operationId: getTrialStatus
+      tags: [settings]
+      summary: Free-trial state of this store
+      responses:
+        "200":
+          description: Trial info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TrialInfo"
+
+  /admin/usage:
+    get:
+      operationId: getQuotaUsage
+      tags: [settings]
+      summary: Plan limits and live usage per tracked resource
+      responses:
+        "200":
+          description: Usage keyed by resource name
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties:
+                      $ref: "#/components/schemas/QuotaUsage"
+        "503":
+          description: Quota usage could not be counted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inbox/count:
+    get:
+      operationId: getInboxCount
+      tags: [settings]
+      summary: Unseen inbox item count for the signed-in staff member
+      responses:
+        "200":
+          description: Count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                required:
+                  - count
+
+  /admin/inbox/seen:
+    post:
+      operationId: markInboxSeen
+      tags: [settings]
+      summary: Mark inbox items seen up to a time
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkInboxSeenRequest"
+      responses:
+        "204":
+          description: Saved
+        "400":
+          description: Invalid seen_through
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   parameters:
     PageLimit:
@@ -1996,6 +2266,135 @@ components:
       schema:
         type: string
   schemas:
+    UpdateStoreSettingsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        brand_banner_enabled:
+          type: string
+          enum: ["true", "false"]
+        low_stock_threshold:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        dead_stock_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_target_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_velocity_window_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_min_sales:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+    WhatsappCredentialsInput:
+      type: object
+      properties:
+        instance_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{3,64}$"
+        token:
+          type: string
+          minLength: 8
+          maxLength: 128
+        sender_phone:
+          type: string
+          pattern: "^\\+?\\d{8,15}$"
+      required:
+        - instance_id
+        - token
+    WhatsappMaskedState:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        instance_id:
+          type: string
+        token_last4:
+          type: string
+        sender_phone:
+          type: string
+          nullable: true
+        status:
+          type: string
+        last_checked_at:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          nullable: true
+        platform_fallback:
+          type: boolean
+          description: True when the platform-wide default credentials are set
+      required:
+        - configured
+        - platform_fallback
+    WhatsappStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        instance:
+          type: string
+      required:
+        - configured
+        - instance
+    WhatsappTestRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+      required:
+        - phone
+    WhatsappSendResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        status:
+          type: integer
+        attempts:
+          type: integer
+        error:
+          type: string
+      required:
+        - success
+    MarkInboxSeenRequest:
+      type: object
+      properties:
+        seen_through:
+          type: string
+          format: date-time
+    TrialInfo:
+      type: object
+      properties:
+        trial_ends_at:
+          type: string
+          nullable: true
+        trial_expired_at:
+          type: string
+          nullable: true
+        days_left:
+          type: integer
+          nullable: true
+        state:
+          type: string
+          enum: [none, active, expired]
+      required:
+        - state
+    QuotaUsage:
+      type: object
+      properties:
+        limit:
+          type: integer
+        usage:
+          type: integer
+      required:
+        - limit
+        - usage
     CouponInput:
       type: object
       properties:
