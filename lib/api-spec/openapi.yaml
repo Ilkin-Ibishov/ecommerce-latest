@@ -22,6 +22,18 @@ tags:
     description: Physical stocktake, opening count, and variance review workflow
   - name: reservations
     description: Reservations, deposits, and customer hold ledger
+  - name: banners
+    description: Homepage banners
+  - name: brands
+    description: Brand logos shown on the storefront
+  - name: categories
+    description: Category tree (root categories and subcategories)
+  - name: coupons
+    description: Discount coupons
+  - name: comments
+    description: Product comment moderation
+  - name: settings
+    description: Store settings, WhatsApp, trial, quota usage and inbox
 paths:
   /healthz:
     get:
@@ -1476,6 +1488,756 @@ paths:
         "403":
           description: Forbidden
 
+  /admin/banners:
+    get:
+      operationId: listBanners
+      tags: [banners]
+      summary: List homepage banners
+      responses:
+        "200":
+          description: Banners ordered by sort_order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Banner"
+    post:
+      operationId: createBanner
+      tags: [banners]
+      summary: Create banner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerInput"
+      responses:
+        "201":
+          description: Banner created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed, or cta_url / image_url is not a safe relative path or http(s) URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/banners/{id}:
+    patch:
+      operationId: updateBanner
+      tags: [banners]
+      summary: Update banner
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerInput"
+      responses:
+        "200":
+          description: Banner updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, or unsafe URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Banner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteBanner
+      tags: [banners]
+      summary: Delete banner
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Banner deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Banner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/brands:
+    get:
+      operationId: listBrands
+      tags: [brands]
+      summary: List brands
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: Brands ordered by sort_order, then id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrandList"
+        "400":
+          description: Invalid pagination query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createBrand
+      tags: [brands]
+      summary: Create brand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandInput"
+      responses:
+        "201":
+          description: Brand created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Brand name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/brands/reorder:
+    patch:
+      operationId: reorderBrands
+      tags: [brands]
+      summary: Set brand sort order
+      description: The list must contain every brand ID exactly once; the position in the array becomes sort_order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderBrandsRequest"
+      responses:
+        "200":
+          description: Order saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Unknown brand ID, or the list does not include all brands
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/brands/{id}:
+    patch:
+      operationId: updateBrand
+      tags: [brands]
+      summary: Update brand
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandPatch"
+      responses:
+        "200":
+          description: Brand updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Brand not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Brand name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteBrand
+      tags: [brands]
+      summary: Delete brand
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Brand deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Brand not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/categories:
+    post:
+      operationId: createCategory
+      tags: [categories]
+      summary: Create category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed, or the parent is missing, not a root category, or is the category itself
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: [categories]
+      summary: Update category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "200":
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, or invalid parent (a category with subcategories cannot move under another parent)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteCategory
+      tags: [categories]
+      summary: Delete category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Category deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/coupons:
+    get:
+      operationId: listCoupons
+      tags: [coupons]
+      summary: List coupons
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: Coupons with total count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponList"
+        "400":
+          description: Invalid pagination query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createCoupon
+      tags: [coupons]
+      summary: Create coupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponInput"
+      responses:
+        "201":
+          description: Coupon created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/coupons/{id}:
+    patch:
+      operationId: updateCoupon
+      tags: [coupons]
+      summary: Update coupon
+      description: Partial update. The body may be any subset of the create fields; an empty body is rejected.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponPatch"
+      responses:
+        "200":
+          description: Coupon updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, or no fields provided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Coupon not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteCoupon
+      tags: [coupons]
+      summary: Delete coupon
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Coupon deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Coupon not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/comments/{id}:
+    patch:
+      operationId: updateComment
+      tags: [comments]
+      summary: Approve or hide a product comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCommentRequest"
+      responses:
+        "200":
+          description: Comment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Comment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteComment
+      tags: [comments]
+      summary: Delete product comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Comment deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Comment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/settings:
+    get:
+      operationId: getStoreSettings
+      tags: [settings]
+      summary: Read store settings
+      description: Returns every store_settings key as a string map.
+      responses:
+        "200":
+          description: Settings map
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+    patch:
+      operationId: updateStoreSettings
+      tags: [settings]
+      summary: Update store settings
+      description: Send at least one of the listed keys. Unknown keys are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStoreSettingsRequest"
+      responses:
+        "200":
+          description: Settings saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/settings/whatsapp:
+    get:
+      operationId: getWhatsappSettings
+      tags: [settings]
+      summary: Read WhatsApp credential state for this store
+      description: The token is never returned; only its last four characters.
+      responses:
+        "200":
+          description: Masked credential state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappMaskedState"
+    put:
+      operationId: saveWhatsappSettings
+      tags: [settings]
+      summary: Save WhatsApp credentials for this store
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappCredentialsInput"
+      responses:
+        "200":
+          description: Saved; returns the masked state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappMaskedState"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: whatsapp_credentials_invalid (the provider rejected the credentials)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: messaging_key_not_configured (server cannot encrypt the token)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteWhatsappSettings
+      tags: [settings]
+      summary: Remove WhatsApp credentials for this store
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/settings/whatsapp/test:
+    post:
+      operationId: sendWhatsappSettingsTest
+      tags: [settings]
+      summary: Send a test WhatsApp message to the store's verified phone
+      responses:
+        "200":
+          description: Provider result of the test send
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: no_verified_phone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/whatsapp/status:
+    get:
+      operationId: getWhatsappStatus
+      tags: [settings]
+      summary: Whether WhatsApp is configured for this store
+      responses:
+        "200":
+          description: Configured flag and instance name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappStatus"
+
+  /admin/whatsapp/test:
+    post:
+      operationId: sendWhatsappTest
+      tags: [settings]
+      summary: Send a test WhatsApp message to a phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappTestRequest"
+      responses:
+        "200":
+          description: Send outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSendResult"
+        "400":
+          description: Invalid Azerbaijan phone number
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/notifications/{id}/retry:
+    post:
+      operationId: retryNotification
+      tags: [settings]
+      summary: Retry a failed WhatsApp notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retry outcome (success may be false if the provider failed again)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSendResult"
+        "404":
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Only failed notifications can be retried
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/trial:
+    get:
+      operationId: getTrialStatus
+      tags: [settings]
+      summary: Free-trial state of this store
+      responses:
+        "200":
+          description: Trial info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TrialInfo"
+
+  /admin/usage:
+    get:
+      operationId: getQuotaUsage
+      tags: [settings]
+      summary: Plan limits and live usage per tracked resource
+      responses:
+        "200":
+          description: Usage keyed by resource name
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties:
+                      $ref: "#/components/schemas/QuotaUsage"
+        "503":
+          description: Quota usage could not be counted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inbox/count:
+    get:
+      operationId: getInboxCount
+      tags: [settings]
+      summary: Unseen inbox item count for the signed-in staff member
+      responses:
+        "200":
+          description: Count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                required:
+                  - count
+
+  /admin/inbox/seen:
+    post:
+      operationId: markInboxSeen
+      tags: [settings]
+      summary: Mark inbox items seen up to a time
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkInboxSeenRequest"
+      responses:
+        "204":
+          description: Saved
+        "400":
+          description: Invalid seen_through
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   parameters:
     PageLimit:
@@ -1504,6 +2266,372 @@ components:
       schema:
         type: string
   schemas:
+    UpdateStoreSettingsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        brand_banner_enabled:
+          type: string
+          enum: ["true", "false"]
+        low_stock_threshold:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        dead_stock_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_target_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_velocity_window_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_min_sales:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+    WhatsappCredentialsInput:
+      type: object
+      properties:
+        instance_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{3,64}$"
+        token:
+          type: string
+          minLength: 8
+          maxLength: 128
+        sender_phone:
+          type: string
+          pattern: "^\\+?\\d{8,15}$"
+      required:
+        - instance_id
+        - token
+    WhatsappMaskedState:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        instance_id:
+          type: string
+        token_last4:
+          type: string
+        sender_phone:
+          type: string
+          nullable: true
+        status:
+          type: string
+        last_checked_at:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          nullable: true
+        platform_fallback:
+          type: boolean
+          description: True when the platform-wide default credentials are set
+      required:
+        - configured
+        - platform_fallback
+    WhatsappStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        instance:
+          type: string
+      required:
+        - configured
+        - instance
+    WhatsappTestRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+      required:
+        - phone
+    WhatsappSendResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        status:
+          type: integer
+        attempts:
+          type: integer
+        error:
+          type: string
+      required:
+        - success
+    MarkInboxSeenRequest:
+      type: object
+      properties:
+        seen_through:
+          type: string
+          format: date-time
+    TrialInfo:
+      type: object
+      properties:
+        trial_ends_at:
+          type: string
+          nullable: true
+        trial_expired_at:
+          type: string
+          nullable: true
+        days_left:
+          type: integer
+          nullable: true
+        state:
+          type: string
+          enum: [none, active, expired]
+      required:
+        - state
+    QuotaUsage:
+      type: object
+      properties:
+        limit:
+          type: integer
+        usage:
+          type: integer
+      required:
+        - limit
+        - usage
+    CouponInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Stored upper-cased
+        description:
+          type: string
+          nullable: true
+        discount_type:
+          type: string
+          enum: [percentage, fixed]
+        discount_value:
+          type: number
+        min_order_amount:
+          type: number
+          nullable: true
+        max_uses:
+          type: number
+          nullable: true
+        max_uses_per_user:
+          type: number
+          nullable: true
+        scope:
+          type: string
+        scope_ids:
+          type: array
+          nullable: true
+          items:
+            type: string
+        is_active:
+          type: boolean
+        starts_at:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          nullable: true
+      required:
+        - code
+        - discount_type
+        - discount_value
+    CouponPatch:
+      allOf:
+        - $ref: "#/components/schemas/CouponInput"
+      description: Every field of CouponInput is optional on update
+    Coupon:
+      allOf:
+        - $ref: "#/components/schemas/CouponInput"
+        - type: object
+          properties:
+            id:
+              type: string
+            used_count:
+              type: integer
+            created_at:
+              type: string
+              format: date-time
+          required:
+            - id
+    CouponList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Coupon"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    UpdateCommentRequest:
+      type: object
+      properties:
+        approved:
+          type: boolean
+      required:
+        - approved
+    IdResponse:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+    BannerInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+          description: Relative path (/...) or http(s) URL; empty is stored as null
+        cta_text:
+          type: string
+          nullable: true
+        cta_url:
+          type: string
+          nullable: true
+          description: Relative path (/...) or http(s) URL; empty is stored as null
+        sort_order:
+          type: integer
+        active:
+          type: boolean
+      required:
+        - title
+    Banner:
+      allOf:
+        - $ref: "#/components/schemas/BannerInput"
+        - type: object
+          properties:
+            id:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+          required:
+            - id
+    BrandInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        logo_url:
+          type: string
+          maxLength: 100000
+          description: data:image/svg+xml URI or https:// URL
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        is_active:
+          type: boolean
+      required:
+        - name
+        - logo_url
+    BrandPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        logo_url:
+          type: string
+          maxLength: 100000
+          description: data:image/svg+xml URI or https:// URL
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        is_active:
+          type: boolean
+    Brand:
+      allOf:
+        - $ref: "#/components/schemas/BrandInput"
+        - type: object
+          properties:
+            id:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+          required:
+            - id
+    BrandList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Brand"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    ReorderBrandsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+          description: Every brand ID exactly once, in the new order
+      required:
+        - ids
+    CategoryTranslationInput:
+      type: object
+      properties:
+        lang_code:
+          type: string
+          enum: [az, ru, en]
+        title:
+          type: string
+          minLength: 1
+      required:
+        - lang_code
+        - title
+    CategoryInput:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        icon_url:
+          type: string
+          nullable: true
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Must be a root category
+        translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTranslationInput"
+          description: At most one entry per lang_code
+      required:
+        - slug
     PostCounterSaleRequest:
       type: object
       properties:

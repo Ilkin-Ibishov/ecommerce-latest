@@ -5,6 +5,246 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type UpdateStoreSettingsRequestBrandBannerEnabled = typeof UpdateStoreSettingsRequestBrandBannerEnabled[keyof typeof UpdateStoreSettingsRequestBrandBannerEnabled];
+
+
+export const UpdateStoreSettingsRequestBrandBannerEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export interface UpdateStoreSettingsRequest {
+  brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
+  /** @pattern ^[1-9][0-9]*$ */
+  low_stock_threshold?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  dead_stock_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_target_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_velocity_window_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_min_sales?: string;
+}
+
+export interface WhatsappCredentialsInput {
+  /** @pattern ^[A-Za-z0-9_-]{3,64}$ */
+  instance_id: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  token: string;
+  /** @pattern ^\+?\d{8,15}$ */
+  sender_phone?: string;
+}
+
+export interface WhatsappMaskedState {
+  configured: boolean;
+  instance_id?: string;
+  token_last4?: string;
+  sender_phone?: string | null;
+  status?: string;
+  last_checked_at?: string | null;
+  updated_at?: string | null;
+  /** True when the platform-wide default credentials are set */
+  platform_fallback: boolean;
+}
+
+export interface WhatsappStatus {
+  configured: boolean;
+  instance: string;
+}
+
+export interface WhatsappTestRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface WhatsappSendResult {
+  success: boolean;
+  status?: number;
+  attempts?: number;
+  error?: string;
+}
+
+export interface MarkInboxSeenRequest {
+  seen_through?: string;
+}
+
+export type TrialInfoState = typeof TrialInfoState[keyof typeof TrialInfoState];
+
+
+export const TrialInfoState = {
+  none: 'none',
+  active: 'active',
+  expired: 'expired',
+} as const;
+
+export interface TrialInfo {
+  trial_ends_at?: string | null;
+  trial_expired_at?: string | null;
+  days_left?: number | null;
+  state: TrialInfoState;
+}
+
+export interface QuotaUsage {
+  limit: number;
+  usage: number;
+}
+
+export type CouponInputDiscountType = typeof CouponInputDiscountType[keyof typeof CouponInputDiscountType];
+
+
+export const CouponInputDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+export interface CouponInput {
+  /**
+     * Stored upper-cased
+     * @minLength 1
+     * @maxLength 50
+     */
+  code: string;
+  description?: string | null;
+  discount_type: CouponInputDiscountType;
+  discount_value: number;
+  min_order_amount?: number | null;
+  max_uses?: number | null;
+  max_uses_per_user?: number | null;
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  expires_at?: string | null;
+}
+
+/**
+ * Every field of CouponInput is optional on update
+ */
+export type CouponPatch = CouponInput;
+
+export type Coupon = CouponInput & {
+  id: string;
+  used_count?: number;
+  created_at?: string;
+};
+
+export interface CouponList {
+  items: Coupon[];
+  total: number;
+}
+
+export interface UpdateCommentRequest {
+  approved: boolean;
+}
+
+export interface IdResponse {
+  id: string;
+}
+
+export interface BannerInput {
+  title: string;
+  subtitle?: string | null;
+  /** Relative path (/...) or http(s) URL; empty is stored as null */
+  image_url?: string | null;
+  cta_text?: string | null;
+  /** Relative path (/...) or http(s) URL; empty is stored as null */
+  cta_url?: string | null;
+  sort_order?: number;
+  active?: boolean;
+}
+
+export type Banner = BannerInput & {
+  id: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export interface BrandInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @maxLength 100000
+     */
+  logo_url: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface BrandPatch {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @maxLength 100000
+     */
+  logo_url?: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export type Brand = BrandInput & {
+  id: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export interface BrandList {
+  items: Brand[];
+  total: number;
+}
+
+export interface ReorderBrandsRequest {
+  /**
+     * Every brand ID exactly once, in the new order
+     * @minItems 1
+     */
+  ids: string[];
+}
+
+export type CategoryTranslationInputLangCode = typeof CategoryTranslationInputLangCode[keyof typeof CategoryTranslationInputLangCode];
+
+
+export const CategoryTranslationInputLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export interface CategoryTranslationInput {
+  lang_code: CategoryTranslationInputLangCode;
+  /** @minLength 1 */
+  title: string;
+}
+
+export interface CategoryInput {
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  icon_url?: string | null;
+  /** Must be a root category */
+  parent_id?: string | null;
+  /** At most one entry per lang_code */
+  translations?: CategoryTranslationInput[];
+}
+
 export type PostCounterSaleRequestPaymentMethod = typeof PostCounterSaleRequestPaymentMethod[keyof typeof PostCounterSaleRequestPaymentMethod];
 
 
@@ -709,4 +949,56 @@ export type CreateBundle201 = { [key: string]: unknown };
 export type UpdateBundle200 = { [key: string]: unknown };
 
 export type DeleteBundle200 = { [key: string]: unknown };
+
+export type ListBrandsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListCouponsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type GetStoreSettings200 = {[key: string]: string};
+
+export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
+
+export type GetTrialStatus200 = {
+  data?: TrialInfo;
+};
+
+export type GetQuotaUsage200Data = {[key: string]: QuotaUsage};
+
+export type GetQuotaUsage200 = {
+  data?: GetQuotaUsage200Data;
+};
+
+export type GetInboxCount200 = {
+  count: number;
+};
 
