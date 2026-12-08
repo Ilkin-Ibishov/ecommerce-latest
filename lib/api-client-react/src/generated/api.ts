@@ -98,6 +98,8 @@ import type {
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
+  ProductImportRequest,
+  ProductImportResult,
   ProductStockResult,
   ProductWriteInput,
   RecordReservationPaymentRequest,
@@ -7515,6 +7517,77 @@ export const useBulkDeleteProducts = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getBulkDeleteProductsMutationOptions(options));
+    }
+
+export const getImportProductsUrl = () => {
+
+
+
+
+  return `/api/admin/products/import`
+}
+
+/**
+ * @summary Import products from parsed CSV/XLSX rows (dry run or apply)
+ */
+export const importProducts = async (productImportRequest: ProductImportRequest, options?: RequestInit): Promise<ProductImportResult> => {
+
+  return customFetch<ProductImportResult>(getImportProductsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      productImportRequest,)
+  }
+);}
+
+
+
+
+export const getImportProductsMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProducts>>, TError,{data: BodyType<ProductImportRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importProducts>>, TError,{data: BodyType<ProductImportRequest>}, TContext> => {
+
+const mutationKey = ['importProducts'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importProducts>>, {data: BodyType<ProductImportRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  importProducts(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportProductsMutationResult = NonNullable<Awaited<ReturnType<typeof importProducts>>>
+    export type ImportProductsMutationBody = BodyType<ProductImportRequest>
+    export type ImportProductsMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Import products from parsed CSV/XLSX rows (dry run or apply)
+ */
+export const useImportProducts = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importProducts>>, TError,{data: BodyType<ProductImportRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importProducts>>,
+        TError,
+        {data: BodyType<ProductImportRequest>},
+        TContext
+      > => {
+      return useMutation(getImportProductsMutationOptions(options));
     }
 
 export const getBulkSetProductFlagUrl = () => {

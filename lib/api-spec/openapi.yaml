@@ -2917,6 +2917,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/products/import:
+    post:
+      operationId: importProducts
+      tags: [products]
+      summary: Import products from parsed CSV/XLSX rows (dry run or apply)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductImportRequest"
+      responses:
+        "200":
+          description: Per-row plan or result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductImportResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Plan quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/products/bulk-flag:
     patch:
       operationId: bulkSetProductFlag
@@ -3360,6 +3391,67 @@ components:
             type: string
       required:
         - ids
+    ProductImportRequest:
+      type: object
+      required: [dry_run, rows]
+      properties:
+        dry_run:
+          type: boolean
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: true
+    ProductImportRowResult:
+      type: object
+      required: [row, sku, action, errors]
+      properties:
+        row:
+          type: integer
+        sku:
+          type: string
+          nullable: true
+        action:
+          type: string
+          enum: [create, update, unchanged, error]
+        errors:
+          type: array
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+        new_categories:
+          type: array
+          items:
+            type: string
+    ProductImportResult:
+      type: object
+      required: [dry_run, summary, rows]
+      properties:
+        dry_run:
+          type: boolean
+        summary:
+          type: object
+          required: [create, update, unchanged, error]
+          properties:
+            create:
+              type: integer
+            update:
+              type: integer
+            unchanged:
+              type: integer
+            error:
+              type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImportRowResult"
     BulkFlagRequest:
       type: object
       properties:

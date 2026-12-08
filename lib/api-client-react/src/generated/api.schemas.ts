@@ -132,6 +132,53 @@ export interface BulkIdsRequest {
   ids: string[];
 }
 
+export type ProductImportRequestRowsItem = { [key: string]: unknown };
+
+export interface ProductImportRequest {
+  dry_run: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  rows: ProductImportRequestRowsItem[];
+}
+
+export type ProductImportRowResultAction = typeof ProductImportRowResultAction[keyof typeof ProductImportRowResultAction];
+
+
+export const ProductImportRowResultAction = {
+  create: 'create',
+  update: 'update',
+  unchanged: 'unchanged',
+  error: 'error',
+} as const;
+
+export type ProductImportRowResultErrorsItem = {
+  code: string;
+  message: string;
+};
+
+export interface ProductImportRowResult {
+  row: number;
+  sku: string | null;
+  action: ProductImportRowResultAction;
+  errors: ProductImportRowResultErrorsItem[];
+  new_categories?: string[];
+}
+
+export type ProductImportResultSummary = {
+  create: number;
+  update: number;
+  unchanged: number;
+  error: number;
+};
+
+export interface ProductImportResult {
+  dry_run: boolean;
+  summary: ProductImportResultSummary;
+  rows: ProductImportRowResult[];
+}
+
 export type BulkFlagRequestField = typeof BulkFlagRequestField[keyof typeof BulkFlagRequestField];
 
 
