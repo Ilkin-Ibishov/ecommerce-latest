@@ -270,9 +270,14 @@ export default function AdminProductsPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">{t("Admin.Products.title")}</h1>
-        <Link href="/admin/products/new" className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
-          <Plus size={16} /> {t("Admin.Products.newProduct")}
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/admin/products/import" className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border hover:bg-muted transition">
+            {t("Admin.ProductImport.importButton")}
+          </Link>
+          <Link href="/admin/products/new" className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+            <Plus size={16} /> {t("Admin.Products.newProduct")}
+          </Link>
+        </div>
       </div>
 
       {/* Search + filter bar (task 5.1: SearchInput, task 5.3: CategoryFilter) */}
