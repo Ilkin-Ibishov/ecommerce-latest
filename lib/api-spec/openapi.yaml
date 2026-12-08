@@ -38,6 +38,8 @@ tags:
     description: Order status, notes, notifications and CSV export
   - name: users
     description: Staff and admin accounts, roles
+  - name: products
+    description: Admin product catalogue, prices, stock and images
 paths:
   /healthz:
     get:
@@ -2684,6 +2686,366 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/products:
+    get:
+      operationId: listAdminProducts
+      tags: [products]
+      summary: List products for the admin panel
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: flag
+          in: query
+          required: false
+          description: Filter by flag; out_of_stock is computed after the query
+          schema:
+            type: string
+        - name: cat
+          in: query
+          required: false
+          description: Category filter (trimmed)
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: Any other value falls back to sort_order
+          schema:
+            type: string
+            enum: [sort_order, price, stock, name]
+        - name: dir
+          in: query
+          required: false
+          description: Any value other than desc means asc
+          schema:
+            type: string
+            enum: [asc, desc]
+      responses:
+        "200":
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductList"
+        "500":
+          description: Lookup failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createAdminProduct
+      tags: [products]
+      summary: Create product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductWriteInput"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed, invalid image or category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Product quota reached for this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/bulk:
+    delete:
+      operationId: bulkDeleteProducts
+      tags: [products]
+      summary: Delete several products
+      description: Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkIdsRequest"
+      responses:
+        "200":
+          description: All deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteResult"
+        "207":
+          description: Some deleted, some failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/bulk-flag:
+    patch:
+      operationId: bulkSetProductFlag
+      tags: [products]
+      summary: Set one flag on several products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkFlagRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkFlagResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No matching products (count 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkFlagResult"
+
+  /admin/products/{id}:
+    patch:
+      operationId: updateAdminProduct
+      tags: [products]
+      summary: Update product
+      description: Send the full product payload, as the admin form does.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductWriteInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, invalid image or category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAdminProduct
+      tags: [products]
+      summary: Delete product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/price:
+    patch:
+      operationId: updateProductPrice
+      tags: [products]
+      summary: Change price, original price and sale flag
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductPriceRequest"
+      responses:
+        "200":
+          description: Price saved; the body echoes the stored product fields
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        "400":
+          description: Validation failed (original price must exceed price)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product or default variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/stock:
+    patch:
+      operationId: setProductStock
+      tags: [products]
+      summary: Set stock quantity for a product's default variant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductStockRequest"
+      responses:
+        "200":
+          description: Stock saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductStockResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product or variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict; the error message says why (the handler returns a 409 with its own message when the stock change cannot be applied)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/duplicate:
+    post:
+      operationId: duplicateProduct
+      tags: [products]
+      summary: Duplicate product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Copy created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/upload:
+    post:
+      operationId: uploadProductImage
+      tags: [products]
+      summary: Upload a product image
+      description: Multipart form with one file field named file, at most 10 MB. The type is checked from the file's bytes (JPEG, PNG, WebP or AVIF).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadImageRequest"
+      responses:
+        "200":
+          description: Public URL of the uploaded image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+        "400":
+          description: No file provided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          description: File type not supported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   parameters:
     PageLimit:
@@ -2712,6 +3074,250 @@ components:
       schema:
         type: string
   schemas:
+    AdminProductList:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required:
+        - products
+        - total
+        - page
+        - pageSize
+    ProductTranslationInput:
+      type: object
+      properties:
+        lang_code:
+          type: string
+          enum: [az, ru, en]
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required:
+        - lang_code
+    ProductImageInput:
+      type: object
+      properties:
+        url:
+          type: string
+        alt_text:
+          type: string
+          nullable: true
+      required:
+        - url
+    ProductSpecInput:
+      type: object
+      properties:
+        spec_key:
+          type: string
+        spec_value:
+          type: string
+        sort_order:
+          type: number
+      required:
+        - spec_key
+        - spec_value
+    ProductWriteInput:
+      type: object
+      properties:
+        sku:
+          type: string
+          nullable: true
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+        stock:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        initial_quantity:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        cost_price:
+          type: number
+          minimum: 0
+          maximum: 9999999
+        unit_of_measure:
+          type: string
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: integer
+          minimum: 0
+          maximum: 999999
+          nullable: true
+        sort_order:
+          type: integer
+          minimum: -99999
+          maximum: 99999
+        is_featured:
+          type: boolean
+        is_on_sale:
+          type: boolean
+        is_deal_of_day:
+          type: boolean
+        brand:
+          type: string
+          nullable: true
+        original_price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+          nullable: true
+          description: Must be greater than price; required when is_on_sale is true
+        translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductTranslationInput"
+          description: At most one entry per lang_code
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImageInput"
+        category_ids:
+          type: array
+          items:
+            type: string
+        specs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSpecInput"
+      required:
+        - slug
+        - price
+    UpdateProductPriceRequest:
+      type: object
+      properties:
+        price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+        original_price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+          nullable: true
+        is_on_sale:
+          type: boolean
+      required:
+        - price
+    UpdateProductStockRequest:
+      type: object
+      properties:
+        stock:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        reason:
+          type: string
+          maxLength: 100
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required:
+        - stock
+    ProductStockResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        stock:
+          type: number
+      required:
+        - success
+        - stock
+    BulkIdsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+      required:
+        - ids
+    BulkFlagRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+        field:
+          type: string
+          enum: [is_featured, is_on_sale, is_deal_of_day]
+        value:
+          type: boolean
+      required:
+        - ids
+        - field
+        - value
+    BulkFlagResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        updatedIds:
+          type: array
+          items:
+            type: string
+        error:
+          type: string
+      required:
+        - count
+    BulkDeleteResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+        count:
+          type: integer
+        deleted:
+          type: array
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required:
+        - count
+        - deleted
+    UploadImageRequest:
+      type: object
+      description: Multipart form with one file field named file (max 10 MB; JPEG, PNG, WebP or AVIF)
+    UploadResult:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
     UserRole:
       type: string
       enum: [customer, staff, admin]

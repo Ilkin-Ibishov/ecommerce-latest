@@ -5,6 +5,178 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type AdminProductListProductsItem = { [key: string]: unknown };
+
+export interface AdminProductList {
+  products: AdminProductListProductsItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type ProductTranslationInputLangCode = typeof ProductTranslationInputLangCode[keyof typeof ProductTranslationInputLangCode];
+
+
+export const ProductTranslationInputLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export interface ProductTranslationInput {
+  lang_code: ProductTranslationInputLangCode;
+  title?: string;
+  description?: string | null;
+}
+
+export interface ProductImageInput {
+  url: string;
+  alt_text?: string | null;
+}
+
+export interface ProductSpecInput {
+  spec_key: string;
+  spec_value: string;
+  sort_order?: number;
+}
+
+export interface ProductWriteInput {
+  sku?: string | null;
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock?: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  initial_quantity?: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  cost_price?: number;
+  unit_of_measure?: string;
+  track_stock?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  low_stock_threshold?: number | null;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
+  sort_order?: number;
+  is_featured?: boolean;
+  is_on_sale?: boolean;
+  is_deal_of_day?: boolean;
+  brand?: string | null;
+  /**
+     * Must be greater than price; required when is_on_sale is true
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  /** At most one entry per lang_code */
+  translations?: ProductTranslationInput[];
+  images?: ProductImageInput[];
+  category_ids?: string[];
+  specs?: ProductSpecInput[];
+}
+
+export interface UpdateProductPriceRequest {
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  is_on_sale?: boolean;
+}
+
+export interface UpdateProductStockRequest {
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock: number;
+  /** @maxLength 100 */
+  reason?: string;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface ProductStockResult {
+  success: boolean;
+  stock: number;
+}
+
+export interface BulkIdsRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+}
+
+export type BulkFlagRequestField = typeof BulkFlagRequestField[keyof typeof BulkFlagRequestField];
+
+
+export const BulkFlagRequestField = {
+  is_featured: 'is_featured',
+  is_on_sale: 'is_on_sale',
+  is_deal_of_day: 'is_deal_of_day',
+} as const;
+
+export interface BulkFlagRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+  field: BulkFlagRequestField;
+  value: boolean;
+}
+
+export interface BulkFlagResult {
+  success?: boolean;
+  count: number;
+  updatedIds?: string[];
+  error?: string;
+}
+
+export type BulkDeleteResultFailedItem = { [key: string]: unknown };
+
+export interface BulkDeleteResult {
+  success?: boolean;
+  error?: string;
+  count: number;
+  deleted: string[];
+  failed?: BulkDeleteResultFailedItem[];
+}
+
+/**
+ * Multipart form with one file field named file (max 10 MB; JPEG, PNG, WebP or AVIF)
+ */
+export interface UploadImageRequest { [key: string]: unknown }
+
+export interface UploadResult {
+  url: string;
+}
+
 export type UserRole = typeof UserRole[keyof typeof UserRole];
 
 
@@ -1279,4 +1451,52 @@ export const ListUsersRole = {
   staff: 'staff',
   admin: 'admin',
 } as const;
+
+export type ListAdminProductsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+pageSize?: number;
+q?: string;
+/**
+ * Filter by flag; out_of_stock is computed after the query
+ */
+flag?: string;
+/**
+ * Category filter (trimmed)
+ */
+cat?: string;
+/**
+ * Any other value falls back to sort_order
+ */
+sort?: ListAdminProductsSort;
+/**
+ * Any value other than desc means asc
+ */
+dir?: ListAdminProductsDir;
+};
+
+export type ListAdminProductsSort = typeof ListAdminProductsSort[keyof typeof ListAdminProductsSort];
+
+
+export const ListAdminProductsSort = {
+  sort_order: 'sort_order',
+  price: 'price',
+  stock: 'stock',
+  name: 'name',
+} as const;
+
+export type ListAdminProductsDir = typeof ListAdminProductsDir[keyof typeof ListAdminProductsDir];
+
+
+export const ListAdminProductsDir = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type UpdateProductPrice200 = {
+  success: boolean;
+  [key: string]: unknown;
+ };
 
