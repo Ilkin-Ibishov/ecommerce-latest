@@ -5016,6 +5016,7 @@ policy | public.category_translations.CatTrans: admin write | PERMISSIVE | ALL |
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.category_translations.CatTrans: public read | PERMISSIVE | SELECT | public | using true
 policy | public.category_translations.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.category_translations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.comments.Comments: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
