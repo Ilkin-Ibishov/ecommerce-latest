@@ -133,7 +133,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   if (notFound) return (
     <div className="container mx-auto px-4 py-16 text-center">
       <h1 className="text-2xl font-bold mb-4">{t("ProductPage.notFound")}</h1>
-      <a href={`/${locale}/products`} className="text-primary hover:underline">{t("ProductPage.notFoundBack")}</a>
+      <a href={`/${locale}/products`} className="text-brand hover:underline">{t("ProductPage.notFoundBack")}</a>
     </div>
   );
 

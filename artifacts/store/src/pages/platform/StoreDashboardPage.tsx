@@ -156,7 +156,7 @@ function StoreDashboardView({ subscriptionStatus }: { subscriptionStatus: string
           {row.platform_status === "suspended" && (
             <button
               onClick={() => handleReactivate(row.id)}
-              className="text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+              className="text-xs text-brand hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
               aria-label={`${t("Platform.actions.reactivate")} ${row.name}`}
             >
               {t("Platform.actions.reactivate")}
@@ -164,7 +164,7 @@ function StoreDashboardView({ subscriptionStatus }: { subscriptionStatus: string
           )}
           <Link
             href={`/platform/stores/${row.id}`}
-            className="text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+            className="text-xs text-brand hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
           >
             {t("Platform.actions.viewDetail")}
           </Link>

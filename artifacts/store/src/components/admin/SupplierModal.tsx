@@ -186,7 +186,7 @@ export function SupplierModal({ open, supplier, onClose, onSaved }: SupplierModa
               name="is_active"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="rounded border-border text-primary focus:ring-primary"
+              className="rounded border-border text-brand focus:ring-primary"
             />
             <label htmlFor={activeId} className="text-xs font-medium cursor-pointer">
               {t("Admin.Suppliers.active")}

@@ -242,7 +242,7 @@ export default function MarginReportPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div>
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <TrendingUp size={24} className="text-primary" />
+          <TrendingUp size={24} className="text-brand" />
           {t("Admin.Margins.title")}
         </h1>
         <p className="text-sm text-muted-foreground">{t("Admin.Margins.subtitle")}</p>

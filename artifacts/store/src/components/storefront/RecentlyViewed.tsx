@@ -135,10 +135,10 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
                 )}
               </div>
               <div className="p-2">
-                <p className="text-xs line-clamp-2 group-hover/card:text-primary transition leading-snug">
+                <p className="text-xs line-clamp-2 group-hover/card:text-brand transition leading-snug">
                   {getTitle(p)}
                 </p>
-                <p className="text-xs font-bold text-primary mt-1">{Number(p.price).toFixed(2)} AZN</p>
+                <p className="text-xs font-bold text-brand mt-1">{Number(p.price).toFixed(2)} AZN</p>
               </div>
             </Link>
           ))}

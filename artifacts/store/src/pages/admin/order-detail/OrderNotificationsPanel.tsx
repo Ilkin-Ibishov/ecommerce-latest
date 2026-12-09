@@ -55,7 +55,7 @@ export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof us
                         type="button"
                         disabled={retryingNotifId === n.id}
                         onClick={() => void handleRetryNotification(n.id)}
-                        className="ml-auto px-2 py-0.5 rounded bg-primary/10 text-primary text-xs hover:bg-primary/20 transition shrink-0 disabled:opacity-50"
+                        className="ml-auto px-2 py-0.5 rounded bg-primary/10 text-brand text-xs hover:bg-primary/20 transition shrink-0 disabled:opacity-50"
                       >
                         {retryingNotifId === n.id ? "…" : t("Admin.Common.retry")}
                       </button>

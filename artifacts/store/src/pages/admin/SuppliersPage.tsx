@@ -87,7 +87,7 @@ export default function SuppliersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Building2 size={24} className="text-primary" />
+            <Building2 size={24} className="text-brand" />
             {t("Admin.Suppliers.title")}
           </h1>
           <p className="text-sm text-muted-foreground">{t("Admin.Suppliers.subtitle")}</p>

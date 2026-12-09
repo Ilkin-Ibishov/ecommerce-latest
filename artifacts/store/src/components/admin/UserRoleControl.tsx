@@ -117,7 +117,7 @@ export function createUsersColumns(opts: {
       header: t("Admin.Users.columnOrders"),
       align: "right",
       cell: (u) => u.order_count > 0 ? (
-        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-primary hover:underline font-medium">
+        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-brand hover:underline font-medium">
           {u.order_count}
         </Link>
       ) : <span className="text-muted-foreground">0</span>,

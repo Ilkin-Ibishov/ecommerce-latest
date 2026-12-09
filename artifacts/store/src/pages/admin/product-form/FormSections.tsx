@@ -56,7 +56,7 @@ export function SpecsSection({ specs, addSpec, removeSpec, setSpecField }: Specs
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">{t("Admin.ProductForm.technicalSpecs")}</h2>
         <button onClick={addSpec}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm hover:bg-primary/20 transition">
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-brand text-sm hover:bg-primary/20 transition">
           <Plus size={14} /> {t("Admin.ProductForm.addRow")}
         </button>
       </div>

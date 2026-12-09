@@ -79,7 +79,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
       <h1 className="text-2xl font-bold mb-6 flex items-center gap-2">
-        <Heart size={22} className="text-primary" /> {t("Wishlist.title")}
+        <Heart size={22} className="text-brand" /> {t("Wishlist.title")}
         {items.length > 0 && <span className="text-base font-normal text-muted-foreground">({items.length} {t("Wishlist.items")})</span>}
       </h1>
 
@@ -89,7 +89,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
         <div className="text-center py-16 border border-dashed border-border rounded-2xl">
           <Heart size={48} className="mx-auto text-muted-foreground/30 mb-4" />
           <p className="text-muted-foreground mb-3">{t("Wishlist.emptyWishlist")}</p>
-          <Link href={`/${locale}/products`} className="text-primary hover:underline text-sm">{t("Wishlist.browseProducts")}</Link>
+          <Link href={`/${locale}/products`} className="text-brand hover:underline text-sm">{t("Wishlist.browseProducts")}</Link>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -111,9 +111,9 @@ export default function WishlistPage({ locale }: { locale: string }) {
                 </Link>
                 <div className="p-3 space-y-2">
                   <Link href={`/${locale}/products/${product.slug}`}>
-                    <h2 className="font-medium text-sm line-clamp-2 hover:text-primary transition">{title}</h2>
+                    <h2 className="font-medium text-sm line-clamp-2 hover:text-brand transition">{title}</h2>
                   </Link>
-                  <p className="font-bold text-primary text-sm">{Number(product.price).toFixed(2)} AZN</p>
+                  <p className="font-bold text-brand text-sm">{Number(product.price).toFixed(2)} AZN</p>
                   <div className="flex gap-1.5">
                     <button onClick={() => addToCart(item)}
                       className="flex-1 flex items-center justify-center gap-1 text-xs bg-primary text-primary-foreground py-1.5 rounded-lg hover:bg-primary/90 transition">
