@@ -26,6 +26,9 @@ yes · **O** open question. Source in brackets.
 - D "Old price" above the price shows a discount badge; the discount percent is computed, never typed [design].
 - D Installment text ("X AZN per month") is hidden by default. It may be shown only when the store has a real
   installment partner [owner agreed 2026-12-09].
+- D Every product belongs to exactly one category, main or sub [owner 2026-12-10]. Two levels only (B in the API).
+- P Category rules (status, manual order, delete moves products, main page shows subcategory products, link
+  redirects): `docs/design-notes/categories-and-delivery-methods.md` §2 [design 2026-12-10, boards 38, M17].
 - P A seller may change a line's unit price at sale time (#276, not built): owner or within a limit, and every override
   is recorded with the user.
 
@@ -46,8 +49,11 @@ yes · **O** open question. Source in brackets.
 - D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
   refused_at_delivery as exits. Allowed transitions are in `order-status.ts` and `set_order_status`.
 - D The shop confirms every online order by phone before dispatch.
-- P Delivery fee comes from the chosen delivery method and city, never typed by hand (#259, not built) [admin audit 2026-12-08, needs the owner's yes].
-- O Free-delivery threshold: where it is set and its default. Today `free_delivery_threshold_azn` exists in settings.
+- D Delivery works exactly as in dukanim.az: the store lists delivery methods (price, free-over amount, days, cities
+  reached, pickup flag); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
+  is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259, not built]. Details:
+  `docs/design-notes/categories-and-delivery-methods.md` §1, board 39.
+- D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10].
 - D Payment is on delivery (cash or card to the courier). Online card payment is a later per-store option (#258).
 - P Unreachable customer: the order stays in the daily list with a reminder; the owner cancels manually. No
   automatic cancel in v1 (it would need a scheduler) [owner agreed 2026-12-09].
@@ -74,6 +80,10 @@ yes · **O** open question. Source in brackets.
 
 ## 7. Plans and trial
 - D Plans 19 / 49 / 99 AZN per month [PR 165]. Trial and billing are not built yet (#260, #232).
+- D When the 14-day trial ends without a chosen plan, the store pauses (the storefront stops taking orders) and the
+  admin asks the owner to choose a plan to continue [owner 2026-12-10].
+- D Yearly billing stays: a year costs 10 months' price [owner 2026-12-10].
+- D No multi-location (branches, separate warehouses) in v1 [owner 2026-12-09].
 
 ## 8. Language and copy
 - D Storefront in AZ, RU, EN; every new string in all three dictionaries (test enforces it).
