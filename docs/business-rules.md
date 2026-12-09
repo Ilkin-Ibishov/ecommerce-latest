@@ -12,8 +12,8 @@ or a little below it to close a sale. The app supports this.
 - **Where:** the counter (till) screen. Each non-bundle line has an editable unit price, with the list price
   and the difference shown beside it. Online storefront orders never accept a price from the customer: the
   server prices them (`place_order`).
-- **Who:** an owner or staff session. Limits (such as a minimum price) are not set yet; the price must be 0 or
-  more, with at most two decimals. Revisit if shops ask for a floor.
+- **Who:** an owner or staff session. No minimum price: owner decision 2026-12-09, selling below cost
+  is allowed and never blocked. The price must be 0 or more, with at most two decimals.
 - **What is stored:** each sale line keeps both `list_unit_price` (catalogue price at sale time) and
   `charged_unit_price` (what the customer paid), plus the cashier on the sale. `price_mismatch` is set when
   they differ.
