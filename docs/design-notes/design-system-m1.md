@@ -20,8 +20,9 @@ Pages are reskinned later (M2, M3, M4) on top of this.
    the background, otherwise the ink. New utility `text-brand` uses it. A codemod renames `text-primary` (not
    `-foreground`) to `text-brand`. Result: no store can get unreadable accent text, with no visual change for good colours.
    Pages then switch prices and links to plain ink in M2.
-3. **Button** to the design sizes (S 40, M 48, L 56 px, radius 10), default variant = ink, new `accent` variant = brand
-   fill for campaign blocks. `Badge` radius 6. `Card` radius 16, no shadow.
+3. **Button**: radius 10, default variant = ink, new `accent` variant = brand fill for campaign blocks. Dense admin sizes
+   (`default` 36, `sm` 32) stay; new touch sizes `md` 48 and `xl` 56. (`<Button>` has only 3 call sites; most UI uses raw classes,
+   so page reskins, not this component, carry the look.) `Badge` radius 6. `Card` radius 16, no shadow.
 4. **Quick wins that do not wait for the reskin:** price in ink on `ProductCard`; installment line hidden by default
    (one constant `INSTALLMENTS_ENABLED`, to become a store setting with #250); the quick-add button always visible on
    touch screens; the developer "connect your database" message only in DEV builds.

@@ -51,8 +51,8 @@ test("applies Tailwind CSS styles to the card", async ({ mount, page }) => {
   await expect(title).toHaveClass(/text-sm/);
   await expect(title).toHaveClass(/line-clamp-2/);
 
-  // Verify the price text has Tailwind color and weight classes
+  // Verify the price is ink (never the accent colour) and bold
   const priceEl = component.getByText("49.99 AZN");
-  await expect(priceEl).toHaveClass(/text-primary/);
+  await expect(priceEl).toHaveClass(/text-foreground/);
   await expect(priceEl).toHaveClass(/font-bold/);
 });
