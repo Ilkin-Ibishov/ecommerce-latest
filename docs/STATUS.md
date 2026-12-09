@@ -36,7 +36,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 2. Courier cash settlement and daily close (#280, design note PR #278). With no online card, all money passes
    through couriers and the counter, so this is the first v1 feature.
 3. Redesign M1 to M3 (#282–#284) after #289 merges.
-4. Trial and onboarding screen (#260), delivery methods and prices (#259).
+4. Delivery methods and the city list (#259) and categories, as in PR #291. Trial and onboarding screen (#260).
 
 ## Waiting on the owner (label `blocked:owner`)
 
@@ -45,7 +45,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
   on 2026-12-08 failed at "Call purge-due"; the cause is not checked.
 - The Railway trial ends about 2027-01-03: move the API (#172).
 - Carried from 2026-12-06, not re-checked: may staff record the delivery fee; `AnnouncementBar` text; three M4
-  minors that need migrations; the "not selling" date floor, the SHL-010 banner, a city field on orders; replace
+  minors that need migrations; the "not selling" date floor, the SHL-010 banner; replace
   the `google-developer-knowledge` API key; the `ensure_rls` origin and the `anon`/`authenticated` grants review.
 
 ## Open engineering items
