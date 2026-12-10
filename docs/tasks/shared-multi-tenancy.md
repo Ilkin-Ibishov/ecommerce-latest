@@ -1,6 +1,6 @@
 # One database and one deployment serve every store
 
-Status: active — T0 (#69) and T1 (#70) merged 2026-12-06; T2 (identity, RLS, functions, views, storage) is next. Owner approved §4 and §10 items 1–3 on 2026-11-30; the platform domain (§10.4) is needed by T4.
+Status: active — T0–T5 merged by 2026-12-08 (#69–#225). Left: launch gate #168, isolation review #229, production environment #230, the owner turning on `MULTI_TENANT_ACTIVATION`, and the platform name and domain (#138).
 
 Spec, 2026-11-30. Written by the architect.
 
