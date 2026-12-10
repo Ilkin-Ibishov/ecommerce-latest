@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
-import { apiUrl } from "@/lib/api";
+import { apiFetch } from "@/lib/api-client";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 import { useI18n } from "@/lib/i18n/context";
@@ -49,8 +49,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
     async function load() {
       setLoading(true);
       try {
-        const url = apiUrl(`/categories/${slug}/products?page=${page}&limit=${pageSize}&sort=${sortParam}`);
-        const res = await fetch(url);
+        const res = await apiFetch(`/categories/${slug}/products?page=${page}&limit=${pageSize}&sort=${sortParam}`);
         if (res.status === 404) { setNotFound(true); setLoading(false); return; }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
