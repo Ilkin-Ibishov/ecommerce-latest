@@ -97,7 +97,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
       header: t("Admin.Orders.columnOrder"),
       align: "left",
       cell: (o) => (
-        <Link href={`/admin/orders/${o.id}`} className="font-mono text-xs text-primary hover:underline">
+        <Link href={`/admin/orders/${o.id}`} className="font-mono text-xs text-brand hover:underline">
           #{String(o.id).slice(0, 8).toUpperCase()}
         </Link>
       ),

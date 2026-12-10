@@ -24,7 +24,7 @@ export function DeliveryPage({ locale }: { locale: string }) {
       <ul className="space-y-4">
         {page.points.map((point, i) => (
           <li key={i} className="flex items-start gap-3 text-muted-foreground">
-            <span className="mt-1 w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</span>
+            <span className="mt-1 w-5 h-5 rounded-full bg-primary/20 text-brand flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</span>
             {point}
           </li>
         ))}
@@ -41,7 +41,7 @@ export function ReturnsPage({ locale }: { locale: string }) {
       <ul className="space-y-4">
         {page.points.map((point, i) => (
           <li key={i} className="flex items-start gap-3 text-muted-foreground">
-            <span className="mt-1 w-5 h-5 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</span>
+            <span className="mt-1 w-5 h-5 rounded-full bg-primary/20 text-brand flex items-center justify-center text-xs font-bold shrink-0">{i + 1}</span>
             {point}
           </li>
         ))}

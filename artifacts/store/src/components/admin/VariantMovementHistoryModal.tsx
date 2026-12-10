@@ -77,7 +77,7 @@ export function VariantMovementHistoryModal({
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0">
         <DialogHeader className="p-5 border-b border-border">
           <div className="flex items-center gap-2">
-            <History className="text-primary" size={20} aria-hidden="true" />
+            <History className="text-brand" size={20} aria-hidden="true" />
             <div>
               <DialogTitle className="font-semibold text-lg">{t("Admin.Variants.ledgerTitle")}</DialogTitle>
               <p className="text-xs text-muted-foreground">{variantLabel}</p>

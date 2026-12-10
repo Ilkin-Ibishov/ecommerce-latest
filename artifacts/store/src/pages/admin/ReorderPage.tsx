@@ -151,7 +151,7 @@ export default function ReorderPage() {
               <div className="px-5 py-3.5 bg-muted/40 border-b border-border flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <h2 className="font-semibold text-sm flex items-center gap-2">
-                    <Building2 size={16} className="text-primary" />
+                    <Building2 size={16} className="text-brand" />
                     {group.name}
                   </h2>
                   {group.contact && <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Reorder.contact")} {group.contact}</p>}
@@ -186,7 +186,7 @@ export default function ReorderPage() {
                         <td className="px-4 py-3 text-right text-muted-foreground">{row.days_of_cover !== null ? row.days_of_cover : "—"}</td>
                         <td className="px-4 py-3 text-right">
                           {row.has_enough_data ? (
-                            <span className="font-bold text-primary text-base">{row.suggested_qty ?? 0}</span>
+                            <span className="font-bold text-brand text-base">{row.suggested_qty ?? 0}</span>
                           ) : (
                             <span title={t("Admin.Reorder.insufficientDataTooltip")}>
                               <Badge variant="outline" className="border-amber-500/40 text-amber-500 bg-amber-500/10 text-[11px]">

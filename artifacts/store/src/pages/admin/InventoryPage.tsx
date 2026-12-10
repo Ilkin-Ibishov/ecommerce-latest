@@ -167,7 +167,7 @@ export default function AdminInventoryPage() {
               href="/admin/inventory/reorder"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
             >
-              <RotateCcw size={14} className="text-primary" />
+              <RotateCcw size={14} className="text-brand" />
               {t("Admin.Inventory.viewReorder")}
             </Link>
           )}
@@ -175,7 +175,7 @@ export default function AdminInventoryPage() {
             href="/admin/reservations"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
           >
-            <BookmarkCheck size={15} className="text-primary" />
+            <BookmarkCheck size={15} className="text-brand" />
             {t("Admin.Inventory.depositsHolds")}
           </Link>
           <button
@@ -188,7 +188,7 @@ export default function AdminInventoryPage() {
             href="/admin/stocktakes"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
           >
-            <ClipboardCheck size={15} className="text-primary" />
+            <ClipboardCheck size={15} className="text-brand" />
             {t("Admin.Inventory.physicalStocktake")}
           </Link>
           {!loading && !loadError && isAdmin && (

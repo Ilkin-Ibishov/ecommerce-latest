@@ -142,7 +142,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             <div className="flex flex-col items-center justify-center h-full gap-4 text-center">
               <ShoppingBag size={48} className="text-muted-foreground/30" />
               <p className="text-muted-foreground">{t("CartDrawer.emptyCart")}</p>
-              <button onClick={onClose} className="text-sm text-primary hover:underline">{t("CartDrawer.continueShopping")}</button>
+              <button onClick={onClose} className="text-sm text-brand hover:underline">{t("CartDrawer.continueShopping")}</button>
             </div>
           ) : (
             <ul className="space-y-3">
@@ -160,10 +160,10 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                   </Link>
                   <div className="flex-1 min-w-0">
                     <Link href={`/${locale}/products/${item.slug}`} onClick={onClose}
-                      className="text-sm font-medium line-clamp-2 hover:text-primary transition block">
+                      className="text-sm font-medium line-clamp-2 hover:text-brand transition block">
                       {item.title}
                     </Link>
-                    <p className="text-primary font-bold text-sm mt-1">{item.price.toFixed(2)} AZN</p>
+                    <p className="text-brand font-bold text-sm mt-1">{item.price.toFixed(2)} AZN</p>
                     <div className="flex items-center gap-0 mt-2 border border-border rounded-lg w-fit touch-manipulation">
                       <button onClick={() => updateQty(item.product_id, item.quantity - 1)}
                         className="w-9 h-9 flex items-center justify-center hover:bg-accent active:bg-accent transition rounded-l-lg text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
@@ -264,13 +264,13 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                   </div>
                   <div className="flex justify-between font-bold text-lg border-t border-border pt-2">
                     <span>{t("CartDrawer.total")}</span>
-                    <span className="text-primary">{total.toFixed(2)} AZN</span>
+                    <span className="text-brand">{total.toFixed(2)} AZN</span>
                   </div>
                 </div>
               ) : (
                 <div className="flex justify-between font-bold text-lg">
                   <span>{t("CartDrawer.total")}</span>
-                  <span className="text-primary">{subtotal.toFixed(2)} AZN</span>
+                  <span className="text-brand">{subtotal.toFixed(2)} AZN</span>
                 </div>
               )}
               <p className="text-xs text-muted-foreground flex items-center gap-1">

@@ -250,7 +250,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       <div className="flex items-center gap-2 mb-4 md:hidden">
         <button
           onClick={() => setFilterOpen(!filterOpen)}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium hover:bg-accent transition ${filterOpen ? "border-primary text-primary" : "border-border"}`}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium hover:bg-accent transition ${filterOpen ? "border-primary text-brand" : "border-border"}`}
         >
           <Filter size={15} /> {t("Products.filter")}
           {activeFilterCount > 0 && (
@@ -273,7 +273,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                 {SORT_OPTIONS.map((opt) => (
                   <Link key={opt.value} href={buildUrl({ sort: opt.value })}
                     onClick={() => setSortOpen(false)}
-                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-primary font-semibold" : ""}`}>
+                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold" : ""}`}>
                     {t(opt.labelKey)}
                   </Link>
                 ))}
@@ -297,7 +297,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
             <div className="font-semibold mb-4 flex items-center gap-2" role="heading" aria-level={2}>
               <Filter size={16} /> {t("Products.filters")}
               {activeFilterCount > 0 && (
-                <span className="ml-auto text-xs text-primary font-medium">{activeFilterCount} {t("Products.active")}</span>
+                <span className="ml-auto text-xs text-brand font-medium">{activeFilterCount} {t("Products.active")}</span>
               )}
             </div>
             <FilterSidebar />
@@ -330,7 +330,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                       {SORT_OPTIONS.map((opt) => (
                         <Link key={opt.value} href={buildUrl({ sort: opt.value })}
                           onClick={() => setSortOpen(false)}
-                          className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-primary font-semibold bg-primary/5" : ""}`}>
+                          className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold bg-primary/5" : ""}`}>
                           {t(opt.labelKey)}
                         </Link>
                       ))}
@@ -346,13 +346,13 @@ export default function ProductsPage({ locale }: { locale: string }) {
             <div className="flex flex-wrap gap-2 mb-4">
               {brandParam && (
                 <Link href={buildUrl({ brand: null })}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition">
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
                   {brandParam} <X size={10} />
                 </Link>
               )}
               {inStockParam && (
                 <Link href={buildUrl({ instock: null })}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition">
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
                   {t("Products.inStock")} <X size={10} />
                 </Link>
               )}
@@ -362,7 +362,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                     setPriceMin(""); setPriceMax("");
                     setLocation(buildUrl({ pmin: null, pmax: null }));
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition">
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
                   {priceMinParam && priceMaxParam ? `${priceMinParam}–${priceMaxParam} AZN` :
                    priceMinParam ? `${priceMinParam}+ AZN` : `≤${priceMaxParam} AZN`}
                   <X size={10} />
@@ -380,7 +380,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
           ) : products.length === 0 ? (
             <div className="text-center py-24 text-muted-foreground">
               <p className="text-xl">{t("Products.noProductsFound")}</p>
-              <Link href={`/${locale}/products`} className="text-primary text-sm hover:underline mt-2 block">{t("Products.resetFilters")}</Link>
+              <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline mt-2 block">{t("Products.resetFilters")}</Link>
             </div>
           ) : (
             <ProductGrid

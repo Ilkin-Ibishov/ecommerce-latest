@@ -96,7 +96,7 @@ export function PlatformSection() {
                 <button
                   type="button"
                   onClick={() => markAsRead(notification.id)}
-                  className="flex-shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex-shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-brand hover:bg-primary/10 transition-colors focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label={t("Notifications.markRead")}
                 >
                   {t("Notifications.markRead")}

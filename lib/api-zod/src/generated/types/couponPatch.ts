@@ -5,9 +5,27 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { CouponInput } from './couponInput';
+import type { CouponPatchDiscountType } from './couponPatchDiscountType';
 
 /**
- * Every field of CouponInput is optional on update
+ * Every field is optional on update
  */
-export type CouponPatch = CouponInput;
+export interface CouponPatch {
+  /**
+     * Stored upper-cased
+     * @minLength 1
+     * @maxLength 50
+     */
+  code?: string;
+  description?: string | null;
+  discount_type?: CouponPatchDiscountType;
+  discount_value?: number;
+  min_order_amount?: number | null;
+  max_uses?: number | null;
+  max_uses_per_user?: number | null;
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  expires_at?: string | null;
+}

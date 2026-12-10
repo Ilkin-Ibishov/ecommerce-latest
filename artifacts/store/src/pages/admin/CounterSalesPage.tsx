@@ -256,7 +256,7 @@ export default function CounterSalesPage() {
                     type="button"
                     disabled={pendingId !== null}
                     onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)}
-                    className="text-primary underline disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-brand underline disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {t("Admin.Counter.postPendingStock")}
                   </button>
@@ -298,7 +298,7 @@ export default function CounterSalesPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">{t("Admin.Counter.salesTitle")}</h1>
-        <Link href="/admin/counter" className="text-sm text-primary underline">{t("Admin.Counter.backToCounter")}</Link>
+        <Link href="/admin/counter" className="text-sm text-brand underline">{t("Admin.Counter.backToCounter")}</Link>
       </div>
       {isOwner && (
         <div className="flex gap-2" role="tablist">

@@ -142,7 +142,7 @@ export default function AdminAuditPage() {
           </>
         );
         return href ? (
-          <Link href={href} className="text-primary hover:underline">
+          <Link href={href} className="text-brand hover:underline">
             {content}
           </Link>
         ) : content;
@@ -160,7 +160,7 @@ export default function AdminAuditPage() {
         }
         return (
           <details className="text-xs">
-            <summary className="cursor-pointer text-primary hover:underline select-none">
+            <summary className="cursor-pointer text-brand hover:underline select-none">
               {t("Admin.Audit.viewChanges")}
             </summary>
             <dl className="mt-2 space-y-1 bg-muted/40 rounded p-2 font-mono text-[11px] max-w-sm overflow-x-auto">

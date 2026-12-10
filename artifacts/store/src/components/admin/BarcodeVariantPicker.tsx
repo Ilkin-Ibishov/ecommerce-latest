@@ -71,7 +71,7 @@ export function BarcodeVariantPicker({
                   )}
                   <div>
                     <div className="font-medium text-sm text-foreground">{product.title}</div>
-                    <div className="text-xs text-primary font-medium">{optionsStr}</div>
+                    <div className="text-xs text-brand font-medium">{optionsStr}</div>
                     <div className="text-[11px] text-muted-foreground font-mono mt-0.5">
                       {t("Admin.BarcodePicker.skuStock").replace("{sku}", variant.sku || "—").replace("{stock}", String(variant.on_hand)).replace("{unit}", String(variant.unit_of_measure ?? ""))}
                     </div>

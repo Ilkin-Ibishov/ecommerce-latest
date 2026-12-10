@@ -519,10 +519,36 @@ export interface CouponInput {
   expires_at?: string | null;
 }
 
+export type CouponPatchDiscountType = typeof CouponPatchDiscountType[keyof typeof CouponPatchDiscountType];
+
+
+export const CouponPatchDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
 /**
- * Every field of CouponInput is optional on update
+ * Every field is optional on update
  */
-export type CouponPatch = CouponInput;
+export interface CouponPatch {
+  /**
+     * Stored upper-cased
+     * @minLength 1
+     * @maxLength 50
+     */
+  code?: string;
+  description?: string | null;
+  discount_type?: CouponPatchDiscountType;
+  discount_value?: number;
+  min_order_amount?: number | null;
+  max_uses?: number | null;
+  max_uses_per_user?: number | null;
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  expires_at?: string | null;
+}
 
 export type Coupon = CouponInput & {
   id: string;
@@ -713,6 +739,59 @@ export interface BundleRequest {
 
 export interface HealthStatus {
   status: string;
+}
+
+export interface RequestOtpRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface VerifyOtpRequest {
+  /** @minLength 1 */
+  phone: string;
+  /** @pattern ^\d{6}$ */
+  code: string;
+}
+
+export type CreateOrderRequestItemsItem = {
+  product_id: string;
+  variant_id?: string;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+};
+
+export interface CreateOrderRequest {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: CreateOrderRequestItemsItem[];
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customer_name: string;
+  /**
+     * @minLength 1
+     * @maxLength 30
+     */
+  customer_phone: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  delivery_address: string;
+  /** @maxLength 1000 */
+  notes?: string | null;
+  /** @maxLength 50 */
+  coupon_code?: string;
+  /** @minimum 0 */
+  displayed_total: number;
+  /** @minimum 0 */
+  displayed_delivery_fee?: number | null;
 }
 
 export interface SuccessResponse {

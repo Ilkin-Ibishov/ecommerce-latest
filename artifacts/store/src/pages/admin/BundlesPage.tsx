@@ -248,7 +248,7 @@ export default function BundlesPage() {
               {b.is_active ? (
                 <button type="button" disabled={busyId === b.id} className="text-sm text-destructive underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => deactivate(b)}>{t("Admin.Bundles.deactivate")}</button>
               ) : (
-                <button type="button" disabled={busyId === b.id} className="text-sm text-primary underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => void activate(b)}>{t("Admin.Bundles.activate")}</button>
+                <button type="button" disabled={busyId === b.id} className="text-sm text-brand underline py-3 -my-3 px-1 disabled:opacity-50" onClick={() => void activate(b)}>{t("Admin.Bundles.activate")}</button>
               )}
             </li>
           ))}

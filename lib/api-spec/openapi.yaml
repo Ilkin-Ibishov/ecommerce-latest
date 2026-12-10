@@ -81,6 +81,71 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place a storefront order
+      description: Customer checkout. Requires a signed-in user. Rate limited. The displayed totals must match the server's calculation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Order placed
+        "400":
+          description: Invalid order payload
+        "401":
+          description: Sign-in required
+        "429":
+          description: Rate limit exceeded
+  /auth/otp/request:
+    post:
+      operationId: requestOtp
+      tags: [auth]
+      summary: Send a one-time login code to a phone number
+      description: Public. Rate limited per IP and per phone. The code is delivered over WhatsApp.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestOtpRequest"
+      responses:
+        "200":
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Missing or invalid phone number
+        "429":
+          description: Rate limit exceeded
+        "503":
+          description: Messaging unavailable
+  /auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify a one-time login code
+      description: Public. Rate limited per IP and per phone. Invalid input and wrong codes both return 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpRequest"
+      responses:
+        "200":
+          description: Code accepted, session started
+        "400":
+          description: Invalid input or wrong code
+        "404":
+          description: Store not found
   /admin/suppliers:
     get:
       operationId: listSuppliers
@@ -3990,9 +4055,46 @@ components:
         - discount_type
         - discount_value
     CouponPatch:
-      allOf:
-        - $ref: "#/components/schemas/CouponInput"
-      description: Every field of CouponInput is optional on update
+      type: object
+      description: Every field is optional on update
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Stored upper-cased
+        description:
+          type: string
+          nullable: true
+        discount_type:
+          type: string
+          enum: [percentage, fixed]
+        discount_value:
+          type: number
+        min_order_amount:
+          type: number
+          nullable: true
+        max_uses:
+          type: number
+          nullable: true
+        max_uses_per_user:
+          type: number
+          nullable: true
+        scope:
+          type: string
+        scope_ids:
+          type: array
+          nullable: true
+          items:
+            type: string
+        is_active:
+          type: boolean
+        starts_at:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          nullable: true
     Coupon:
       allOf:
         - $ref: "#/components/schemas/CouponInput"
@@ -4271,6 +4373,84 @@ components:
           type: string
       required:
         - status
+    RequestOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+      required:
+        - phone
+
+    VerifyOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          pattern: "^\\d{6}$"
+      required:
+        - phone
+        - code
+
+    CreateOrderRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              variant_id:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 99
+            required:
+              - product_id
+              - quantity
+        customer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customer_phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        delivery_address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        notes:
+          type: string
+          maxLength: 1000
+          nullable: true
+        coupon_code:
+          type: string
+          maxLength: 50
+        displayed_total:
+          type: number
+          minimum: 0
+        displayed_delivery_fee:
+          type: number
+          minimum: 0
+          nullable: true
+      required:
+        - items
+        - customer_name
+        - customer_phone
+        - delivery_address
+        - displayed_total
+
     SuccessResponse:
       type: object
       properties:

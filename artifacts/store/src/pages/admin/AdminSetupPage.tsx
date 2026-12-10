@@ -82,7 +82,7 @@ function AdminSetupForm() {
         <div className="bg-card border border-border rounded-2xl p-8 shadow-lg space-y-6">
           <div className="text-center space-y-2">
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/10 mb-2">
-              <ShieldCheck size={28} className="text-primary" />
+              <ShieldCheck size={28} className="text-brand" />
             </div>
             <h1 className="text-2xl font-bold">{t("Admin.Setup.title")}</h1>
             <p className="text-sm text-muted-foreground">
