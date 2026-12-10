@@ -47,7 +47,7 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
 
       <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
-          <Layers size={16} className="text-primary" />
+          <Layers size={16} className="text-brand" />
           <span>{t("Admin.Stocktakes.conflicts")}</span>
         </div>
         <div

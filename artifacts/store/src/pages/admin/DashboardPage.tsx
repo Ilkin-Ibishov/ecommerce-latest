@@ -75,7 +75,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <KpiCard label={t("Admin.Dashboard.revenue")} value={`${kpis.revenueCurrent.toFixed(2)} AZN`} accent="text-primary" pct={computeDelta(kpis.revenueCurrent, kpis.revenuePrev)} />
+          <KpiCard label={t("Admin.Dashboard.revenue")} value={`${kpis.revenueCurrent.toFixed(2)} AZN`} accent="text-brand" pct={computeDelta(kpis.revenueCurrent, kpis.revenuePrev)} />
           <KpiCard label={t("Admin.Dashboard.orders")} value={kpis.ordersCurrent} sub={`${kpis.pendingCurrent} ${t("Admin.Dashboard.pending")}`} accent="text-blue-400" pct={computeDelta(kpis.ordersCurrent, kpis.ordersPrev)} />
           <KpiCard label={t("Admin.Dashboard.avgOrderValue")} value={`${kpis.aovCurrent.toFixed(2)} AZN`} accent="text-purple-400" pct={computeDelta(kpis.aovCurrent, kpis.aovPrev)} />
           <KpiCard label={t("Admin.Dashboard.pendingOrders")} value={kpis.pendingCurrent} sub={t("Admin.Dashboard.awaitingAction")} accent="text-yellow-400" pct={computeDelta(kpis.pendingCurrent, kpis.pendingPrev)} />

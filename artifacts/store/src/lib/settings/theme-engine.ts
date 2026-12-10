@@ -69,6 +69,30 @@ export function applyColors(colors: ColorPalette): void {
   }
 }
 
+// ─── Text-safe accent ───────────────────────────────────────────────────────
+
+/** Minimum contrast for body-size text (WCAG AA). */
+export const MIN_CONTRAST_TEXT = 4.5;
+
+/**
+ * Picks the colour to use when the accent has to be text: the accent itself if it is
+ * readable on the background, otherwise the ink. The accent fills; it must never be the
+ * only thing carrying a price or a link.
+ */
+export function pickAccentText(primary: string, background: string, ink: string): string {
+  if (!isValidHsl(primary) || !isValidHsl(background)) return ink;
+  const ratio = hslContrastRatio(primary, background);
+  return ratio !== null && ratio >= MIN_CONTRAST_TEXT ? primary : ink;
+}
+
+export function applyAccentText(colors: ColorPalette): void {
+  const ink = isValidHsl(colors.text) ? colors.text : DEFAULT_TEXT_COLOR;
+  document.documentElement.style.setProperty(
+    "--primary-text",
+    pickAccentText(colors.primary, colors.background, ink),
+  );
+}
+
 // ─── Derived "on-surface" tokens ─────────────────────────────────────────────
 
 const LIGHT_ON = { fg: "210 40% 97%", muted: "215 20% 75%", border: "217 20% 30%", chip: "217 20% 24%" };
@@ -130,5 +154,6 @@ export function applyFonts(fonts: FontConfig): void {
 export function applyTheme(colors: ColorPalette, fonts: FontConfig): void {
   applyColors(colors);
   applyOnSurfaceColors(colors);
+  applyAccentText(colors);
   applyFonts(fonts);
 }

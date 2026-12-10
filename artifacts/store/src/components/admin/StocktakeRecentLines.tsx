@@ -57,7 +57,7 @@ export function StocktakeRecentLines<T extends StocktakeRecentLineItem>({
               </div>
             </div>
             <div className="text-right flex items-center gap-3">
-              <span className="text-base font-bold text-primary">{l.counted_quantity}</span>
+              <span className="text-base font-bold text-brand">{l.counted_quantity}</span>
               {canModify && (
                 <div className="flex items-center gap-1">
                   <button

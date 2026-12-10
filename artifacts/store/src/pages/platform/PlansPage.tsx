@@ -213,7 +213,7 @@ export default function PlansPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => openEdit(row)}
-            className="text-xs text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+            className="text-xs text-brand hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
             aria-label={`${t("Platform.plans.edit")} ${row.name}`}
           >
             {t("Platform.plans.edit")}

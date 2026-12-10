@@ -123,9 +123,9 @@ export function StatusStepper({ status, history, locale }: StatusStepperProps) {
                     className={cn(
                       "text-sm",
                       state === "completed" || state === "success"
-                        ? "text-primary font-medium"
+                        ? "text-brand font-medium"
                         : state === "active"
-                          ? "text-primary font-semibold"
+                          ? "text-brand font-semibold"
                           : "text-muted-foreground",
                     )}
                   >
@@ -173,9 +173,9 @@ export function StatusStepper({ status, history, locale }: StatusStepperProps) {
                   className={cn(
                     "text-sm",
                     state === "completed" || state === "success"
-                      ? "text-primary font-medium"
+                      ? "text-brand font-medium"
                       : state === "active"
-                        ? "text-primary font-semibold"
+                        ? "text-brand font-semibold"
                         : "text-muted-foreground",
                   )}
                 >

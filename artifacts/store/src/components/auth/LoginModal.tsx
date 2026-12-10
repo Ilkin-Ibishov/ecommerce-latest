@@ -160,7 +160,7 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
         {step === "phone" && (
           <div>
             <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 mb-4">
-              <Phone size={22} className="text-primary" />
+              <Phone size={22} className="text-brand" />
             </div>
             <h2 className="text-xl font-bold mb-1">{t("LoginModal.signInWithWhatsApp")}</h2>
             <p className="text-sm text-muted-foreground mb-6">
@@ -208,7 +208,7 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
                   <p className="text-xs text-muted-foreground">{t("LoginModal.resendIn").replace("{seconds}", String(cooldown))}</p>
                 ) : (
                   <button type="button" onClick={handlePhoneSubmit as any}
-                    className="text-xs text-primary hover:underline flex items-center gap-1 mx-auto">
+                    className="text-xs text-brand hover:underline flex items-center gap-1 mx-auto">
                     <RotateCcw size={12} /> {t("LoginModal.resendCode")}
                   </button>
                 )}

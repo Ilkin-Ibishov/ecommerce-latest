@@ -58,7 +58,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
-                    <h2 className="font-semibold group-hover:text-primary transition line-clamp-1">
+                    <h2 className="font-semibold group-hover:text-brand transition line-clamp-1">
                       {getTitle(cat.category_translations)}
                     </h2>
                     {subs.length > 0 && (
@@ -74,7 +74,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
                       <Link
                         key={sub.id}
                         href={`/${locale}/categories/${sub.slug}`}
-                        className="text-xs px-2.5 py-1 rounded-full bg-background border border-border hover:border-primary hover:text-primary transition"
+                        className="text-xs px-2.5 py-1 rounded-full bg-background border border-border hover:border-primary hover:text-brand transition"
                       >
                         {getTitle(sub.category_translations)}
                       </Link>

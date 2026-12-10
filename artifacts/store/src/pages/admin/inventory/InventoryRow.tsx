@@ -37,7 +37,7 @@ export function InventoryRow({ p, isAdmin, filter, isOutOfStock, isLowStock, dea
           {isAdmin ? (
             <Link
               href={`/admin/products/${p.id}/edit`}
-              className="font-medium hover:text-primary transition line-clamp-1 max-w-[220px]"
+              className="font-medium hover:text-brand transition line-clamp-1 max-w-[220px]"
             >
               {p.title}
             </Link>

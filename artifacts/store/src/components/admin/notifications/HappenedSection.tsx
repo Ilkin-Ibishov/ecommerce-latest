@@ -91,7 +91,7 @@ export function HappenedSection({ events }: HappenedSectionProps) {
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       {event.unread && (
-                        <span className="inline-flex items-center rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-primary">
+                        <span className="inline-flex items-center rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-brand">
                           {t("Notifications.unread")}
                         </span>
                       )}

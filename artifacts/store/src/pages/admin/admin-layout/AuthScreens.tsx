@@ -88,7 +88,7 @@ export function AdminSignInScreen({
     <div className="admin-theme min-h-screen flex items-center justify-center bg-background text-foreground">
       <div className="text-center max-w-sm mx-auto px-4">
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/10 mb-4">
-          <ShieldCheck size={28} className="text-primary" />
+          <ShieldCheck size={28} className="text-brand" />
         </div>
         <h1 className="text-2xl font-bold mb-2">{t("Admin.Layout.adminAccessRequired")}</h1>
         <p className="text-muted-foreground mb-6">{t("Admin.Layout.signInDescription")}</p>

@@ -86,7 +86,7 @@ export default function StoreDetailPage() {
         <div className="flex items-center gap-4">
           <Link
             href="/platform"
-            className="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+            className="text-sm text-brand hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
           >
             ← {t("Platform.detail.backToList")}
           </Link>
@@ -104,7 +104,7 @@ export default function StoreDetailPage() {
         <div className="flex items-center gap-4">
           <Link
             href="/platform"
-            className="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+            className="text-sm text-brand hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
           >
             ← {t("Platform.detail.backToList")}
           </Link>
@@ -122,7 +122,7 @@ export default function StoreDetailPage() {
       <div className="flex items-center gap-4">
         <Link
           href="/platform"
-          className="text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+          className="text-sm text-brand hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
         >
           ← {t("Platform.detail.backToList")}
         </Link>
@@ -147,7 +147,7 @@ export default function StoreDetailPage() {
           {store.platform_status === "suspended" && (
             <button
               onClick={() => handleReactivate(store.id)}
-              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              className="px-3 py-1.5 text-xs font-medium rounded-lg bg-primary/10 text-brand hover:bg-primary/20 transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               aria-label={`${t("Platform.actions.reactivate")} ${store.name}`}
             >
               {t("Platform.actions.reactivate")}

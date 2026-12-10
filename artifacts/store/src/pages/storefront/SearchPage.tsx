@@ -104,7 +104,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               <Link
                 key={cat.id}
                 href={`/${locale}/categories/${cat.slug}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-primary transition text-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-brand transition text-sm"
               >
                 <Tag size={12} />
                 {cat.title}
@@ -120,7 +120,7 @@ export default function SearchPage({ locale }: { locale: string }) {
         <div className="text-center py-16">
           <p className="text-lg font-medium mb-2">{t("Search.noResults")}</p>
           <p className="text-muted-foreground text-sm mb-4">&ldquo;{q}&rdquo;</p>
-          <Link href={`/${locale}/products`} className="text-primary text-sm hover:underline">{t("Search.browseAll")}</Link>
+          <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline">{t("Search.browseAll")}</Link>
         </div>
       ) : (
         <ProductGrid

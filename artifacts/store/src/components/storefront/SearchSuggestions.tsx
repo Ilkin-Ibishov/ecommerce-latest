@@ -70,7 +70,7 @@ export default function SearchSuggestions({
         <Link
           href={`/${locale}/products`}
           onClick={onSelect}
-          className="text-sm text-primary hover:underline mt-1 inline-block"
+          className="text-sm text-brand hover:underline mt-1 inline-block"
         >
           {t("SearchSuggestions.browseAll")}
         </Link>
@@ -109,7 +109,7 @@ export default function SearchSuggestions({
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{product.title}</p>
-                    <p className="text-xs text-primary font-semibold">{Number(product.price).toFixed(2)} AZN</p>
+                    <p className="text-xs text-brand font-semibold">{Number(product.price).toFixed(2)} AZN</p>
                   </div>
                 </Link>
               </li>
@@ -148,7 +148,7 @@ export default function SearchSuggestions({
         <Link
           href={`/${locale}/search?q=${encodeURIComponent(query)}`}
           onClick={onSelect}
-          className="text-sm text-primary hover:underline font-medium"
+          className="text-sm text-brand hover:underline font-medium"
         >
           {t("SearchSuggestions.viewAll")} &ldquo;{query}&rdquo;
         </Link>

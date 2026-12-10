@@ -46,7 +46,7 @@ export function SortDropdown({ value, onChange }: SortDropdownProps) {
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`block w-full text-left px-4 py-2.5 text-sm transition hover:bg-accent ${value === opt.value ? "text-primary font-semibold bg-primary/5" : ""}`}
+                className={`block w-full text-left px-4 py-2.5 text-sm transition hover:bg-accent ${value === opt.value ? "text-brand font-semibold bg-primary/5" : ""}`}
               >
                 {t(opt.labelKey)}
               </button>

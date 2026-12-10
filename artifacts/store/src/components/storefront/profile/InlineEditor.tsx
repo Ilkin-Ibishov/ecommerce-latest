@@ -80,7 +80,7 @@ export function InlineEditor({
           {!readOnly && onSave && (
             <button
               onClick={() => setEditing(true)}
-              className="text-muted-foreground hover:text-primary transition shrink-0 p-1 rounded"
+              className="text-muted-foreground hover:text-brand transition shrink-0 p-1 rounded"
             >
               <Edit2 size={14} />
             </button>

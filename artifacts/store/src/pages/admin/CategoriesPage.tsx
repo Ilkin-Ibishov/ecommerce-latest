@@ -338,7 +338,7 @@ export default function AdminCategoriesPage() {
                             onClick={() => openAddSub(cat)}
                             title={t("Admin.Categories.addSubcategory")}
                             aria-label={`${t("Admin.Categories.addSubcategory")} ${title}`}
-                            className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition"
+                            className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-brand transition"
                           >
                             <Plus size={13} aria-hidden="true" />
                           </button>
