@@ -6,6 +6,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-10 | The owner delegates standard business-logic choices to Claude ("no need to ask me"). They are recorded in the bible marked `[delegated 2026-12-10]` and count as decided. | `docs/business-rules.md` (PR #291) |
 | 2026-12-10 | Delivery works exactly as in dukanim.az: per-store delivery methods (price, free-over amount, days, cities reached, pickup), a fixed list of 73 cities, fee computed at checkout and copied onto the order. | `docs/design-notes/categories-and-delivery-methods.md` (PR #291), #259 |
 | 2026-12-10 | Every product belongs to exactly one category (main or sub). Two levels only. | same note §2 |
 | 2026-12-10 | When the trial ends without a plan, the store pauses and the admin asks the owner to choose a plan. Yearly billing stays (10 months' price). | `docs/business-rules.md` §7 |
