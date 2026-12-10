@@ -262,7 +262,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     <div className="container mx-auto px-4 py-16 text-center">
       <ShoppingBag size={48} className="mx-auto text-muted-foreground/30 mb-4" />
       <p className="text-muted-foreground mb-4">{t("Checkout.emptyCart")}</p>
-      <Link href={`/${locale}/products`} className="text-primary hover:underline text-sm">{t("Checkout.viewProducts")}</Link>
+      <Link href={`/${locale}/products`} className="text-brand hover:underline text-sm">{t("Checkout.viewProducts")}</Link>
     </div>
   );
 
@@ -275,7 +275,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           <div className="bg-card border border-border rounded-xl p-5 space-y-4">
             <h2 className="font-semibold">{t("Checkout.yourInfo")}</h2>
             {!user && (
-              <div className="bg-primary/10 text-primary text-sm px-4 py-3 rounded-lg">
+              <div className="bg-primary/10 text-brand text-sm px-4 py-3 rounded-lg">
                 {t("Checkout.signInRequired")}{" "}
                 <button type="button" onClick={() => setShowLogin(true)} className="underline font-medium">{t("Checkout.signInLink")}</button>.
               </div>
@@ -379,7 +379,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               </div>
               <div className="flex justify-between font-bold text-lg border-t border-border pt-3 mt-1">
                 <span>{deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.total")}</span>
-                <span className="text-primary">{(deliveryQuote === null ? goodsAmt : total).toFixed(2)} AZN</span>
+                <span className="text-brand">{(deliveryQuote === null ? goodsAmt : total).toFixed(2)} AZN</span>
               </div>
             </div>
             {deliveryQuote === null && (

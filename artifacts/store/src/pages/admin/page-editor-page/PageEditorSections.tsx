@@ -114,7 +114,7 @@ export function LocaleEditorSection({
             onClick={() => switchLocale(locale)}
             className={`flex-1 px-4 py-3 text-sm font-medium transition-colors ${
               activeLocale === locale
-                ? "bg-primary/10 text-primary border-b-2 border-primary"
+                ? "bg-primary/10 text-brand border-b-2 border-primary"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
             }`}
           >

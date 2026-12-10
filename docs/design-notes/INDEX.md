@@ -4,18 +4,21 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-17 files. The subject column is the file's own first sentence, so a
+20 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | The Railway trial ends about 2027-01-03, and its free plan cannot keep this API running. | 5 KB |
+| [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
+| [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`multi-tenancy-t2.md`](multi-tenancy-t2.md) | Design note: multi-tenancy T2, database isolation | Basis: `docs/archive/design-notes/shared-multi-tenancy-t0.md` (spike passed, GO on `store_api`), `docs/tasks/shared-multi-tenancy.md` §4. | 9 KB |
 | [`multi-tenancy-t4-t5.md`](multi-tenancy-t4-t5.md) | Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane) | These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate). | 13 KB |
 | [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
+| [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`refactor-i18n-split.md`](refactor-i18n-split.md) | Design note: split i18n message files | `lib/i18n/messages/{az,en,ru}.ts` (~1900 lines each) become folders `az/`, `en/`, `ru/`. | 1 KB |
 | [`refactor-products-split.md`](refactor-products-split.md) | Design note: split admin/products.ts | `routes/admin/products.ts` (710 lines) becomes a thin composer. | 1 KB |
 | [`refactor-routes-split.md`](refactor-routes-split.md) | Design note: split admin stocktakes and receipts routes | Same pattern as `products-*` (see refactor-products-split.md): `<name>-shared.ts` holds the shared `Router`, types, Zod schemas and helpers; route modules regis | 1 KB |

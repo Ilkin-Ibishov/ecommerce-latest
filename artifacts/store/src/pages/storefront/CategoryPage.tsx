@@ -91,7 +91,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   if (notFound) return (
     <div className="container mx-auto px-4 py-16 text-center">
       <h1 className="text-2xl font-bold mb-4">{t("CategoryPage.notFound")}</h1>
-      <Link href={`/${locale}/categories`} className="text-primary hover:underline">{t("CategoryPage.backToCategories")}</Link>
+      <Link href={`/${locale}/categories`} className="text-brand hover:underline">{t("CategoryPage.backToCategories")}</Link>
     </div>
   );
 
@@ -144,7 +144,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
                 {SORT_OPTIONS.map((opt) => (
                   <Link key={opt.value} href={buildUrl({ sort: opt.value })}
                     onClick={() => setSortOpen(false)}
-                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-primary font-semibold bg-primary/5" : ""}`}>
+                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold bg-primary/5" : ""}`}>
                     {t(opt.labelKey)}
                   </Link>
                 ))}
@@ -157,7 +157,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
       {products.length === 0 ? (
         <div className="text-center py-24 text-muted-foreground">
           <p className="text-xl">{t("CategoryPage.noProducts")}</p>
-          <Link href={`/${locale}/products`} className="text-primary text-sm hover:underline mt-2 block">{t("CategoryPage.browseAll")}</Link>
+          <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline mt-2 block">{t("CategoryPage.browseAll")}</Link>
         </div>
       ) : (
         <ProductGrid

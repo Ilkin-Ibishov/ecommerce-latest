@@ -18,7 +18,7 @@ export default function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
             >
               <span
                 className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors duration-300 ${
-                  done ? "bg-primary text-primary-foreground" : active ? "border-2 border-primary text-primary" : "border border-border"
+                  done ? "bg-primary text-primary-foreground" : active ? "border-2 border-primary text-brand" : "border border-border"
                 }`}
               >
                 {done ? <Check size={14} strokeWidth={3} /> : n}

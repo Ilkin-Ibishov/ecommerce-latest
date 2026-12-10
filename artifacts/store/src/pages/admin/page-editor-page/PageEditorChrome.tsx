@@ -24,7 +24,7 @@ export function PageEditorLoadError({ message, onRetry }: { message: string; onR
         >
           {t("Admin.Common.retry")}
         </button>
-        <Link href="/admin/pages" className="text-primary underline text-sm">
+        <Link href="/admin/pages" className="text-brand underline text-sm">
           {t("Admin.PageEditor.backToPages")}
         </Link>
       </div>
@@ -37,7 +37,7 @@ export function PageEditorNotFound() {
   return (
     <div className="text-center py-20 text-muted-foreground">
       <p>{t("Admin.PageEditor.notFound")}</p>
-      <Link href="/admin/pages" className="text-primary underline mt-2 inline-block">
+      <Link href="/admin/pages" className="text-brand underline mt-2 inline-block">
         {t("Admin.PageEditor.backToPages")}
       </Link>
     </div>

@@ -183,7 +183,7 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
             prose-h3:text-xl prose-h3:mt-6 prose-h3:mb-3
             prose-h4:text-lg prose-h4:mt-4 prose-h4:mb-2
             prose-p:text-base prose-p:leading-7 prose-p:text-foreground/80 prose-p:mb-4
-            prose-a:text-primary prose-a:underline hover:prose-a:text-primary/80
+            prose-a:text-brand prose-a:underline hover:prose-a:text-brand/80
             prose-strong:text-foreground prose-strong:font-semibold
             prose-ul:list-disc prose-ul:pl-6 prose-ul:mb-4
             prose-ol:list-decimal prose-ol:pl-6 prose-ol:mb-4

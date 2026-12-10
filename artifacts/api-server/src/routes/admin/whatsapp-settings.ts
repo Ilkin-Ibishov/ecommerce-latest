@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { z } from "zod";
+import { SaveWhatsappSettingsBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendWhatsAppTestMessage } from "../../lib/whatsapp";
@@ -13,11 +13,7 @@ import {
 
 const router = Router();
 
-const PutSchema = z.object({
-  instance_id: z.string().regex(/^[A-Za-z0-9_-]{3,64}$/),
-  token: z.string().min(8).max(128),
-  sender_phone: z.string().regex(/^\+?\d{8,15}$/).optional(),
-});
+export const PutSchema = SaveWhatsappSettingsBody;
 
 // The credentials belong to the admin's own store (req.storeId, set by requireAdmin).
 router.get("/admin/settings/whatsapp", requireAdmin, async (req, res) => {

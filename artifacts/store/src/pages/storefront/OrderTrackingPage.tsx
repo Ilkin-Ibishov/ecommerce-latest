@@ -146,7 +146,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
         <p className="text-muted-foreground mb-4">{t("OrderTracking.signInRequired")}</p>
         <Link
           href={`/${locale}/profile`}
-          className="text-primary hover:underline focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
+          className="text-brand hover:underline focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
         >
           {t("OrderTracking.backToProfile")}
         </Link>
@@ -162,7 +162,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
         <p className="text-muted-foreground mb-4">{t("OrderTracking.orderNotFound")}</p>
         <Link
           href={`/${locale}/profile`}
-          className="text-primary hover:underline focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
+          className="text-brand hover:underline focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
         >
           {t("OrderTracking.backToProfile")}
         </Link>
@@ -293,7 +293,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
       {/* Back to profile link */}
       <Link
         href={`/${locale}/profile`}
-        className="text-primary hover:underline text-sm focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
+        className="text-brand hover:underline text-sm focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
       >
         ← {t("OrderTracking.backToProfile")}
       </Link>

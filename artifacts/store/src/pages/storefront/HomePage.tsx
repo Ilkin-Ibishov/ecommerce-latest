@@ -203,7 +203,7 @@ export default function HomePage({ locale }: { locale: string }) {
       {/* Trust badges */}
       <Reveal><TrustBadges /></Reveal>
 
-      {!configured && <SetupBanner />}
+      {!configured && import.meta.env.DEV && <SetupBanner />}
 
       {/* Brand logos strip — auto-scrolling marquee */}
       {bannerEnabled && (!brandsLoaded || brands.length > 0) && (
@@ -251,7 +251,7 @@ export default function HomePage({ locale }: { locale: string }) {
                   ) : (
                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/10 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition-transform duration-200">🛍️</div>
                   )}
-                  <span className="text-[11px] sm:text-sm font-medium text-center leading-tight group-hover:text-primary transition line-clamp-2">{title}</span>
+                  <span className="text-[11px] sm:text-sm font-medium text-center leading-tight group-hover:text-brand transition line-clamp-2">{title}</span>
                 </Link>
               );
             })}
@@ -293,7 +293,7 @@ export default function HomePage({ locale }: { locale: string }) {
                   {getTranslatedField(dealOfDay.product_translations, locale, "title", "Product")}
                 </h3>
                 <div className="flex items-baseline gap-2 flex-wrap">
-                  <p className="text-2xl sm:text-3xl font-bold text-primary">{Number(dealOfDay.price).toFixed(2)} AZN</p>
+                  <p className="text-2xl sm:text-3xl font-bold text-brand">{Number(dealOfDay.price).toFixed(2)} AZN</p>
                   {dealOfDay.original_price && dealOfDay.original_price > dealOfDay.price && (
                     <p className="text-base text-muted-foreground line-through">{Number(dealOfDay.original_price).toFixed(2)} AZN</p>
                   )}

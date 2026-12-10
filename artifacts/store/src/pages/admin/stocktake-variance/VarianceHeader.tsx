@@ -63,7 +63,7 @@ export function VarianceHeader({
               type="button"
               onClick={onSaveCosts}
               disabled={savingCosts || posting}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-primary text-primary font-semibold text-sm hover:bg-primary/10 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-primary text-brand font-semibold text-sm hover:bg-primary/10 disabled:opacity-50"
             >
               <Save size={16} />
               {savingCosts ? t("Admin.Common.saving") : t("Admin.Common.save")}

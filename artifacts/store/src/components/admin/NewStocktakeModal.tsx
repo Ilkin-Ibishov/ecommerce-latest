@@ -59,7 +59,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
       <DialogContent className="max-w-lg p-0 overflow-hidden">
         <DialogHeader className="px-6 py-4 border-b border-border bg-muted/30">
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <ClipboardCheck size={20} className="text-primary" aria-hidden="true" />
+            <ClipboardCheck size={20} className="text-brand" aria-hidden="true" />
             <span>{t("Admin.Stocktakes.newCount")}</span>
           </DialogTitle>
         </DialogHeader>
@@ -90,7 +90,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
                   type="checkbox"
                   checked={isOpeningCount}
                   onChange={(e) => setIsOpeningCount(e.target.checked)}
-                  className="w-4 h-4 rounded border-input text-primary focus:ring-primary"
+                  className="w-4 h-4 rounded border-input text-brand focus:ring-primary"
                 />
                 <span className="text-sm font-semibold text-foreground flex items-center gap-1.5">
                   <Sparkles size={16} className="text-amber-500" aria-hidden="true" />

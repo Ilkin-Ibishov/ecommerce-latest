@@ -7,7 +7,7 @@ export function RevenueTooltip({ active, payload, label }: any) {
   return (
     <div className="bg-popover border border-border rounded-lg px-3 py-2 text-xs shadow-lg">
       <p className="text-muted-foreground mb-1">{label}</p>
-      <p className="font-bold text-primary">{Number(payload[0].value).toFixed(2)} AZN</p>
+      <p className="font-bold text-brand">{Number(payload[0].value).toFixed(2)} AZN</p>
     </div>
   );
 }

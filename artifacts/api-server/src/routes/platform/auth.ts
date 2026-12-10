@@ -24,6 +24,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { resolveControlPlaneEnv } from "../../lib/env";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { sendInternalError } from "../../lib/db-error";
+import { config } from "../../lib/config";
 
 const { url: cpUrl } = resolveControlPlaneEnv(process.env);
 
@@ -36,9 +37,7 @@ const { url: cpUrl } = resolveControlPlaneEnv(process.env);
  */
 function getAuthClient(accessToken: string) {
   const anonKey =
-    process.env.CONTROL_PLANE_SUPABASE_ANON_KEY ??
-    process.env.CONTROL_PLANE_SUPABASE_SERVICE_KEY ??
-    "";
+    config.controlPlaneAnonKey;
   return createClient<ControlPlaneDatabase>(cpUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { autoRefreshToken: false, persistSession: false },

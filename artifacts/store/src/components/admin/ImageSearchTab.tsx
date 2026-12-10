@@ -136,7 +136,7 @@ export function ImageSearchTab({
           <button
             type="button"
             onClick={handleSearch}
-            className="text-sm font-medium text-primary hover:underline"
+            className="text-sm font-medium text-brand hover:underline"
           >
             Retry
           </button>

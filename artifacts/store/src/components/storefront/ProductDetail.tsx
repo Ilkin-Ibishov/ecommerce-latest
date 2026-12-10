@@ -1,3 +1,4 @@
+import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Minus, Plus, MessageSquare, Send, Star, ZoomIn, Ruler } from "lucide-react";
@@ -29,7 +30,6 @@ interface Props {
   related?: any[];
 }
 
-const INSTALLMENT_MONTHS = 12;
 
 export default function ProductDetail({ product, images, translation, comments: initialComments, locale, specs, related }: Props) {
   const { settings } = useSettings();
@@ -214,7 +214,7 @@ export default function ProductDetail({ product, images, translation, comments: 
             )}
 
             <div className="flex items-baseline gap-3 mt-3 flex-wrap">
-              <span className="text-3xl md:text-4xl font-bold tracking-tight tabular-nums text-primary">{Number(product.price).toFixed(2)} AZN</span>
+              <span className="text-3xl md:text-4xl font-bold tracking-tight tabular-nums text-brand">{Number(product.price).toFixed(2)} AZN</span>
               {originalPrice && originalPrice > product.price && (
                 <span className="text-lg text-muted-foreground line-through">{Number(originalPrice).toFixed(2)} AZN</span>
               )}
@@ -223,10 +223,11 @@ export default function ProductDetail({ product, images, translation, comments: 
               )}
             </div>
 
-            {/* Installment */}
-            <p className="text-sm text-muted-foreground mt-1">
-              {t("ProductDetail.installment").replace("{amount}", monthlyPrice).replace("{months}", String(INSTALLMENT_MONTHS))}
-            </p>
+            {INSTALLMENTS_ENABLED && (
+              <p className="text-sm text-muted-foreground mt-1">
+                {t("ProductDetail.installment").replace("{amount}", monthlyPrice).replace("{months}", String(INSTALLMENT_MONTHS))}
+              </p>
+            )}
           </div>
 
           {/* Stock */}
@@ -271,7 +272,7 @@ export default function ProductDetail({ product, images, translation, comments: 
                   ref={sizeGuideTriggerRef}
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="ml-auto inline-flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
+                  className="ml-auto inline-flex items-center gap-1.5 text-sm text-brand hover:text-brand/80 underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
                 >
                   <Ruler size={14} />
                   {t("SizeGuide.header")}
@@ -387,7 +388,7 @@ export default function ProductDetail({ product, images, translation, comments: 
           <p className="text-sm font-medium">{t("ProductDetail.writeReview")}</p>
           {!user && (
             <p className="text-xs text-muted-foreground">
-              <button type="button" onClick={() => setShowLogin(true)} className="text-primary underline">{t("ProductDetail.signInToReview")}</button> {t("ProductDetail.signInToReviewSuffix")}
+              <button type="button" onClick={() => setShowLogin(true)} className="text-brand underline">{t("ProductDetail.signInToReview")}</button> {t("ProductDetail.signInToReviewSuffix")}
             </p>
           )}
           <div>

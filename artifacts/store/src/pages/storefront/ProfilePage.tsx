@@ -59,7 +59,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
     return (
       <div className="container mx-auto px-4 py-16 max-w-lg text-center">
         <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-          <Package size={36} className="text-primary" />
+          <Package size={36} className="text-brand" />
         </div>
         <h1 className="text-2xl font-bold mb-2">{t("Profile.signInTitle")}</h1>
         <p className="text-muted-foreground mb-6">{t("Profile.signInPrompt")}</p>
@@ -143,7 +143,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
         <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <Package size={18} /> {t("Profile.myOrders")}
           {orders.length > 0 && (
-            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{orders.length}</span>
+            <span className="text-xs bg-primary/10 text-brand px-2 py-0.5 rounded-full">{orders.length}</span>
           )}
         </h2>
 
@@ -153,7 +153,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
           <div className="text-center py-12 border border-dashed border-border rounded-xl">
             <Package size={40} className="mx-auto text-muted-foreground/30 mb-3" />
             <p className="text-muted-foreground">{t("Profile.noOrders")}</p>
-            <Link href={`/${locale}/products`} className="text-primary hover:underline text-sm mt-2 inline-block">
+            <Link href={`/${locale}/products`} className="text-brand hover:underline text-sm mt-2 inline-block">
               {t("Profile.startShopping")}
             </Link>
           </div>

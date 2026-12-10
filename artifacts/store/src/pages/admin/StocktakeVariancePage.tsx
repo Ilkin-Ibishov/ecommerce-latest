@@ -255,7 +255,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       {conflicts.length > 0 && isDraft && (
         <div className="space-y-3 bg-muted/20 p-5 rounded-2xl border border-border">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <Layers size={18} className="text-primary" />
+            <Layers size={18} className="text-brand" />
             {t("Admin.Stocktakes.multiCounter").replace("{count}", String(conflicts.length))}
           </h2>
           <div className="space-y-3">

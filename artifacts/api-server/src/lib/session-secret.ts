@@ -1,11 +1,12 @@
 import { createHmac } from "crypto";
+import { config } from "./config";
 
 /**
  * Validates that SESSION_SECRET is present and at least 32 characters long.
  * Throws an identifiable error if missing or weak.
  */
 export function assertSessionSecret(secret?: string): string {
-  const value = arguments.length > 0 ? secret : process.env.SESSION_SECRET;
+  const value = arguments.length > 0 ? secret : config.sessionSecret;
   if (!value) {
     throw new Error("SESSION_SECRET environment variable is required but was not provided.");
   }
