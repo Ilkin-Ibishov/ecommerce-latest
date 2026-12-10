@@ -37,6 +37,18 @@ business-logic choices without asking; these count as D.
   the owner only; revenue and margin use the charged price. Bundles keep their price. Online orders are always priced by
   the server [#277].
 - P A per-seller limit on price changes with owner approval comes with the roles work (#276).
+- D A new product is added on a full page (board 45), not a drawer [owner 2026-12-10]. Fields: photos (up to 10, the
+  one marked main shows on cards, resized to 1200×1200), name per language (AZ required, RU/EN fall back to AZ), short
+  description (300 chars), description (bold, italic, lists, links), specs as name/value rows, price, old price,
+  purchase cost, category, brand, visible/featured/deal of the day, link and SEO title/description (fallback to name
+  and short description). Field rules: `docs/design-notes/product-create-page.md` [delegated 2026-12-10].
+- D "Save hidden" needs only the AZ name. "Create and publish" also needs price > 0, a category, an old price above the
+  price (if given) and at least one value per option [delegated 2026-12-10].
+- D Variants: up to 3 options and 100 variants; colour uses a fixed palette of 21 named colours; each variant has its
+  own price, SKU, barcode, opening quantity and low-stock level. Opening quantity is written as an opening stock
+  movement at the entered purchase cost, under the user's name [delegated 2026-12-10].
+- D Not in v1: quantity-tier discounts, panel-only tags, an add-on checkbox on every product page, selling when stock
+  is 0 (a product made to order turns stock tracking off instead) [delegated 2026-12-10].
 
 ## 3. Stock
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
