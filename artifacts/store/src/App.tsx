@@ -34,6 +34,7 @@ const AdminSetupPage = lazy(() => import("@/pages/admin/AdminSetupPage"));
 const DashboardPage = lazy(() => import("@/pages/admin/DashboardPage"));
 const AdminProductsPage = lazy(() => import("@/pages/admin/ProductsPage"));
 const AdminInventoryPage = lazy(() => import("@/pages/admin/InventoryPage"));
+const AdminProductImportPage = lazy(() => import("@/pages/admin/ProductImportPage"));
 const AdminReorderPage = lazy(() => import("@/pages/admin/ReorderPage"));
 const AdminSuppliersPage = lazy(() => import("@/pages/admin/SuppliersPage"));
 const AdminReceiptsPage = lazy(() => import("@/pages/admin/ReceiptsPage"));
@@ -134,6 +135,7 @@ function AdminRoutes() {
         <Suspense fallback={<PageFallback />}>
           <Switch>
             <Route path="/admin" component={DashboardPage} />
+            <Route path="/admin/products/import" component={AdminProductImportPage} />
             <Route path="/admin/products/new">{() => <ProductFormPage />}</Route>
             <Route path="/admin/products/:id/edit">{(params) => <ProductFormPage productId={params.id} />}</Route>
             <Route path="/admin/products" component={AdminProductsPage} />
