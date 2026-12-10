@@ -37,6 +37,26 @@ business-logic choices without asking; these count as D.
   the owner only; revenue and margin use the charged price. Bundles keep their price. Online orders are always priced by
   the server [#277].
 - P A per-seller limit on price changes with owner approval comes with the roles work (#276).
+- D A new product is added on a full page (board 45), not a drawer [owner 2026-12-10]. Fields: photos (up to 10, the
+  one marked main shows on cards, resized to 1200×1200), name per language (AZ required, RU/EN fall back to AZ), short
+  description (300 chars), description (bold, italic, lists, links), specs as name/value rows, price, old price,
+  purchase cost, category, brand, visible/featured/deal of the day, link and SEO title/description (fallback to name
+  and short description). Field rules: `docs/design-notes/product-create-page.md` [delegated 2026-12-10].
+- D "Save hidden" needs only the AZ name. "Create and publish" also needs price > 0, a category, an old price above the
+  price (if given) and at least one value per option [delegated 2026-12-10].
+- D Variants: up to 3 options and 100 variants; colour uses a fixed palette of 21 named colours; each variant has its
+  own price, SKU, barcode, opening quantity and low-stock level. Opening quantity is written as an opening stock
+  movement at the entered purchase cost, under the user's name [delegated 2026-12-10].
+- D A bundle (a box of several products, e.g. a birthday box) is a product of its own: photos, names, category, link,
+  storefront page, created on the same page with a type switch. It has no stock of its own: "can be made" is the
+  smallest of each part's available ÷ quantity; parts that do not track stock never limit it. 2–20 parts, whole
+  quantities, no box inside a box, one variant per part (no customer choice in v1) [delegated 2026-12-10, owner asked
+  for the feature; details `docs/design-notes/product-bundles.md`].
+- D A bundle's price is set by the owner. Below the sum of the parts: the saving is shown. Above it: the difference is
+  added as a "Packing" service part, so the parts always add up to the box price (keeps `bundle_discount` ≥ 0). The
+  box price is split over the parts by list price for reports and returns [delegated 2026-12-10].
+- D Not in v1: quantity-tier discounts, panel-only tags, an add-on checkbox on every product page, selling when stock
+  is 0 (a product made to order turns stock tracking off instead) [delegated 2026-12-10].
 
 ## 3. Stock
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
@@ -48,6 +68,8 @@ business-logic choices without asking; these count as D.
 - B Stocktake counts are blind (the system quantity is not shown while counting).
 - P Two counters may count the same item; differences must be resolved before the stocktake is confirmed.
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`].
+- D Selling a bundle, online or at the counter, posts one movement per part, tagged with the bundle; online orders
+  reserve the parts. A deleted part hides the bundle until replaced [delegated 2026-12-10].
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
   receipt is never edited, only cancelled and re-entered.
 - D A supplier is optional on a goods receipt; the supplier module is gone from the design [delegated 2026-12-10].
