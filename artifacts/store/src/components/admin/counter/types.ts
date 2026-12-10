@@ -28,7 +28,8 @@ export interface CartLine {
   title: string;
   options: string;
   quantity: number;
-  unit_price: number;
+  unit_price: number; // what is charged; the seller may change it (not on bundle lines)
+  list_price: number; // the catalogue price, kept to show the difference
   on_hand: number;
   available: number | null;
   reservations: LookupItem["reservations"];

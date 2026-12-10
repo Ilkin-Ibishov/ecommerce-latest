@@ -32,8 +32,11 @@ business-logic choices without asking; these count as D.
 - D Every product belongs to exactly one category, main or sub [owner 2026-12-10]. Two levels only (B in the API).
 - P Category rules (status, manual order, delete moves products, main page shows subcategory products, link
   redirects): `docs/design-notes/categories-and-delivery-methods.md` §2 [design 2026-12-10, boards 38, M17].
-- P A seller may change a line's unit price at sale time (#276, not built): owner or within a limit, and every override
-  is recorded with the user.
+- B At the counter an owner or seller may change a non-bundle line's unit price (0 or more, two decimals). The line keeps
+  `list_unit_price` and `charged_unit_price` and the sale keeps the cashier; `price_mismatch` flags the difference to
+  the owner only; revenue and margin use the charged price. Bundles keep their price. Online orders are always priced by
+  the server [#277].
+- P A per-seller limit on price changes with owner approval comes with the roles work (#276).
 
 ## 3. Stock
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].

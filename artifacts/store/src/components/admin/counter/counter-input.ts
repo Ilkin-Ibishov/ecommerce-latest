@@ -41,3 +41,15 @@ export function resolveQuantityInput(text: string, current: number): { quantity:
 export function addQuantity(current: number, added: number): number {
   return Math.min(current + added, MAX_QUANTITY);
 }
+
+// Largest unit price the till accepts (the column is numeric(10,2); this is a sane shop limit).
+export const MAX_UNIT_PRICE = 1_000_000;
+
+// A typed unit price: 0 or more, at most two decimals, up to MAX_UNIT_PRICE. Comma or dot.
+export function parseUnitPrice(text: string): number | null {
+  if (typeof text !== "string") return null;
+  const cleaned = text.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
+  const n = Number(cleaned);
+  return n <= MAX_UNIT_PRICE ? n : null;
+}
