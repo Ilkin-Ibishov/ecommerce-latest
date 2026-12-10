@@ -162,7 +162,7 @@ export function ProductVariantManager({
     <div className="bg-card border border-border rounded-xl p-5 space-y-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Layers className="text-primary" size={20} />
+          <Layers className="text-brand" size={20} />
           <div>
             <h2 className="font-semibold">{t("Admin.Variants.title")}</h2>
             <p className="text-xs text-muted-foreground">{t("Admin.Variants.subtitle")}</p>
@@ -172,7 +172,7 @@ export function ProductVariantManager({
           <button
             type="button"
             onClick={() => setShowAddForm(!showAddForm)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm hover:bg-primary/20 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/10 text-brand text-sm hover:bg-primary/20 transition"
           >
             <Plus size={14} /> {showAddForm ? t("Admin.Common.cancel") : t("Admin.Variants.add")}
           </button>
@@ -233,7 +233,7 @@ export function ProductVariantManager({
             <div key={v.id} className="p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/20 transition space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className={`px-2 py-0.5 rounded text-xs font-semibold ${v.is_default ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
+                  <span className={`px-2 py-0.5 rounded text-xs font-semibold ${v.is_default ? "bg-primary/10 text-brand" : "bg-muted text-muted-foreground"}`}>
                     {v.is_default ? t("Admin.Variants.default") : t("Admin.Variants.variant")}
                   </span>
                   <div>

@@ -207,7 +207,7 @@ export default function ReservationsPage() {
           r.effective_status === "fulfilled" ? "bg-green-500/10 text-green-600" :
           r.effective_status === "expired" ? "bg-red-500/10 text-red-600" :
           r.effective_status === "released" ? "bg-muted text-muted-foreground" :
-          "bg-primary/10 text-primary"
+          "bg-primary/10 text-brand"
         }`}>
           {["active", "fulfilled", "expired", "released"].includes(r.effective_status) ? t(`Admin.Reservations.status_${r.effective_status}`) : r.effective_status}
         </span>
@@ -254,7 +254,7 @@ export default function ReservationsPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <BookmarkCheck className="text-primary" />
+            <BookmarkCheck className="text-brand" />
             {t("Admin.Reservations.title")}
           </h1>
           <p className="text-xs text-muted-foreground">{t("Admin.Reservations.subtitle")}</p>
@@ -272,21 +272,21 @@ export default function ReservationsPage() {
         <button
           type="button"
           onClick={() => setTab("active")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "active" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "active" ? "border-primary text-brand" : "border-transparent text-muted-foreground"}`}
         >
           {t("Admin.Reservations.tabActive")}
         </button>
         <button
           type="button"
           onClick={() => setTab("aged")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1 ${tab === "aged" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1 ${tab === "aged" ? "border-primary text-brand" : "border-transparent text-muted-foreground"}`}
         >
           <Clock size={13} /> {t("Admin.Reservations.tabAged")}
         </button>
         <button
           type="button"
           onClick={() => setTab("all")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "all" ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "all" ? "border-primary text-brand" : "border-transparent text-muted-foreground"}`}
         >
           {t("Admin.Reservations.tabAll")}
         </button>

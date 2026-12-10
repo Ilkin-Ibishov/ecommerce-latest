@@ -23,7 +23,7 @@ export function BulkBar({ count, onFlag, onDelete, onBulkPrice, onClear }: {
   );
   return (
     <div className="flex items-center gap-2 flex-wrap px-4 py-2.5 bg-primary/10 border border-primary/20 rounded-xl text-sm">
-      <span className="font-medium text-primary">{t("Admin.Common.selected").replace("{count}", String(count))}</span>
+      <span className="font-medium text-brand">{t("Admin.Common.selected").replace("{count}", String(count))}</span>
       <div className="flex gap-1.5 ml-2 flex-wrap">
         <Btn label={t("Admin.BulkBar.setFeatured")} onClick={() => onFlag("is_featured", true)} />
         <Btn label={t("Admin.BulkBar.unsetFeatured")} onClick={() => onFlag("is_featured", false)} />

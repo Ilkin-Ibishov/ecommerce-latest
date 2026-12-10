@@ -84,7 +84,7 @@ export default function CounterPage() {
           <h1 className="text-2xl font-bold">{t("Admin.Counter.title")}</h1>
           {pending
             ? <span className="text-sm text-muted-foreground">{t("Admin.Counter.salesLink")}</span>
-            : <Link href="/admin/counter/sales" className="text-sm text-primary underline">{t("Admin.Counter.salesLink")}</Link>}
+            : <Link href="/admin/counter/sales" className="text-sm text-brand underline">{t("Admin.Counter.salesLink")}</Link>}
         </div>
         <LookupBox
           disabled={pending || !!picker || showConfirm || !!completedReceipt}

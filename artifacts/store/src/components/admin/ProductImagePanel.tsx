@@ -119,7 +119,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
         <span
           className={cn(
             "text-sm font-medium",
-            isAtMax ? "text-primary" : "text-muted-foreground"
+            isAtMax ? "text-brand" : "text-muted-foreground"
           )}
         >
           {t("Admin.ProductImages.count").replace("{count}", String(imageCount)).replace("{max}", String(MAX_IMAGES))}

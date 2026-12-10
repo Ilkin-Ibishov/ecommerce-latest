@@ -1,3 +1,4 @@
+import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { useState, useRef } from "react";
 import { Link } from "wouter";
 import { ShoppingCart, Check, Star, Eye } from "lucide-react";
@@ -27,7 +28,6 @@ interface Props {
   headingLevel?: 2 | 3;
 }
 
-const INSTALLMENT_MONTHS = 12;
 
 function StarRow({ rating }: { rating: number }) {
   return (
@@ -131,7 +131,7 @@ export default function ProductCard({
           <button
             onClick={handleAddToCart}
             className={`absolute bottom-2 right-2 w-11 h-11 md:w-9 md:h-9 rounded-full flex items-center justify-center shadow-md transition-all duration-200
-              opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0
+              md:opacity-0 md:group-hover:opacity-100 md:translate-y-1 md:group-hover:translate-y-0 focus-visible:opacity-100
               ${added ? "bg-green-500 text-white scale-110" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
             aria-label={t("ProductCard.addToCart")}
           >
@@ -163,7 +163,7 @@ export default function ProductCard({
         {brand && (
           <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">{brand}</p>
         )}
-        <Heading className="font-medium text-sm line-clamp-2 group-hover:text-primary transition-colors duration-200 leading-snug">
+        <Heading className="font-medium text-sm line-clamp-2 group-hover:text-brand transition-colors duration-200 leading-snug">
           {title}
         </Heading>
 
@@ -179,16 +179,17 @@ export default function ProductCard({
 
         {/* Price row */}
         <div className="flex items-baseline gap-1.5 flex-wrap">
-          <p className="font-bold text-primary text-[15px]">{Number(price).toFixed(2)} AZN</p>
+          <p className="font-bold text-foreground tabular text-[15px]">{Number(price).toFixed(2)} AZN</p>
           {originalPrice && originalPrice > price && (
             <p className="text-xs text-muted-foreground line-through">{Number(originalPrice).toFixed(2)} AZN</p>
           )}
         </div>
 
-        {/* Installment */}
-        <p className="text-[10px] text-muted-foreground">
-          {t("ProductCard.installment").replace("{amount}", monthlyPrice).replace("{months}", String(INSTALLMENT_MONTHS))}
-        </p>
+        {INSTALLMENTS_ENABLED && (
+          <p className="text-[10px] text-muted-foreground">
+            {t("ProductCard.installment").replace("{amount}", monthlyPrice).replace("{months}", String(INSTALLMENT_MONTHS))}
+          </p>
+        )}
 
         {lowStock && (
           <p className="text-[10px] text-orange-500">{t("ProductCard.onlyLeft").replace("{count}", String(effectiveStock))}</p>

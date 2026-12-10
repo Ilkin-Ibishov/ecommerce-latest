@@ -68,7 +68,7 @@ export function BasicInfoSection(p: Props) {
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               {copy.stockManagedInInventory}{" "}
-              <Link href="/admin/inventory" className="text-primary hover:underline">
+              <Link href="/admin/inventory" className="text-brand hover:underline">
                 {t("Admin.Nav.inventory")}
               </Link>
             </p>

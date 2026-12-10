@@ -102,7 +102,7 @@ export default function StocktakesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <ClipboardCheck size={24} className="text-primary" />
+            <ClipboardCheck size={24} className="text-brand" />
             {t("Admin.Stocktakes.title")}
           </h1>
           <p className="text-sm text-muted-foreground">{t("Admin.Stocktakes.subtitle")}</p>

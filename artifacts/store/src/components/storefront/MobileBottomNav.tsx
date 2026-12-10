@@ -27,7 +27,7 @@ export default function MobileBottomNav({
       <div className="flex items-stretch h-16">
         <Link
           href={`/${locale}`}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${isActive(`/${locale}`) && location === `/${locale}` ? "text-primary" : "text-muted-foreground"}`}
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${isActive(`/${locale}`) && location === `/${locale}` ? "text-brand" : "text-muted-foreground"}`}
         >
           <Home size={22} />
           <span>{t("MobileBottomNav.home")}</span>
@@ -35,7 +35,7 @@ export default function MobileBottomNav({
 
         <Link
           href={`/${locale}/products`}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${isActive(`/${locale}/products`) ? "text-primary" : "text-muted-foreground"}`}
+          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${isActive(`/${locale}/products`) ? "text-brand" : "text-muted-foreground"}`}
         >
           <Grid3X3 size={22} />
           <span>{t("MobileBottomNav.products")}</span>
@@ -43,7 +43,7 @@ export default function MobileBottomNav({
 
         <button
           onClick={onSearchClick}
-          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           <Search size={22} />
           <span>{t("MobileBottomNav.search")}</span>
@@ -51,7 +51,7 @@ export default function MobileBottomNav({
 
         <button
           onClick={onCartClick}
-          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-primary relative"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-brand relative"
         >
           <span className="relative">
             <ShoppingCart size={22} />
@@ -66,7 +66,7 @@ export default function MobileBottomNav({
 
         <button
           onClick={onAccountClick}
-          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-primary"
+          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-brand"
         >
           <User size={22} />
           <span>{t("MobileBottomNav.account")}</span>

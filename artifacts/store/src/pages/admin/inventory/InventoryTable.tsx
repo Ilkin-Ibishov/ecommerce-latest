@@ -137,7 +137,7 @@ export function InventoryTable({
                     ? t("Admin.Inventory.totalCapitalTiedUp")
                     : filter === "all" && !search && !categoryFilter ? t("Admin.Inventory.totalInventoryValue") : t("Admin.Inventory.subtotalFiltered")}
                 </td>
-                <td className="px-4 py-3 text-right font-bold text-primary">
+                <td className="px-4 py-3 text-right font-bold text-brand">
                   {filter === "not_selling" && totalDeadCapital !== null
                     ? `${totalDeadCapital.toFixed(2)} AZN`
                     : `${sortedProducts.reduce((sum, p) => sum + p.price * p.on_hand, 0).toFixed(2)} AZN`}

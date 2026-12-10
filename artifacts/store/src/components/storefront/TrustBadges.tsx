@@ -49,7 +49,7 @@ export default function TrustBadges() {
           className="flex items-center gap-3 bg-card border border-border rounded-xl p-3 md:p-4 max-md:last:odd:col-span-2 transition-shadow hover:shadow-md"
         >
           <div className="w-9 h-9 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Icon size={18} className="text-primary" />
+            <Icon size={18} className="text-brand" />
           </div>
           <div className="min-w-0">
             <p className="text-xs sm:text-sm font-semibold leading-tight">{title}</p>
