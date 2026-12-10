@@ -1,5 +1,7 @@
 # Business plan: "Create your own store" — the platform homepage and tenant sign-up
 
+Superseded on 2026-12-09 for what is built: the landing and self-serve sign-up shipped (#88, #165), with prices and limits in `docs/design-notes/self-serve-signup-pricing.md`. Per-plan "points" (physical locations) are dropped from v1. Read the rest as background only.
+
 Written 2026-11-28 by the orchestrator, as stakeholder and business analyst, at the owner's request.
 A plan, not a spec: it decides *what* and *in what order*. Each phase gets its own spec in
 `docs/tasks/` before any code. Prices and market figures are hypotheses until §10's decisions are taken.
