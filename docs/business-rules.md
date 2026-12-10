@@ -5,7 +5,8 @@ One file for every business rule of the product. Code and designs follow this fi
 Owner decisions with dates: `docs/decisions.md`. Stock invariants in depth: skill `inventory-domain`.
 
 Status of each rule: **D** decided by the owner · **B** built and verified in code · **P** proposed, needs the owner's
-yes · **O** open question. Source in brackets.
+yes · **O** open question. Source in brackets. `[delegated 2026-12-10]`: the owner asked Claude to settle standard
+business-logic choices without asking; these count as D.
 
 ## 1. Stores and accounts
 - D One database, `store_id` on every row; one account and phone per store [decisions 2026-11-30].
@@ -17,6 +18,8 @@ yes · **O** open question. Source in brackets.
   role, permission matrix and owner approval are wanted; the exact permission list gets its own design note.
 - P Only the owner can cancel an order, change the plan, add or remove admins, and give a discount above a seller's limit.
 - P A courier sees only orders assigned to them; the customer's phone is hidden 24 hours after delivery.
+- D v1 features need no scheduled jobs: everything is computed when a page or request runs. Reminders, digests and
+  automatic cancels wait for a later release [owner 2026-12-09, delegated 2026-12-10].
 
 ## 2. Catalog and prices
 - D Stock lives only on variants. A simple product has one variant [inventory-domain].
@@ -37,13 +40,14 @@ yes · **O** open question. Source in brackets.
 - D On-hand never goes negative. Reservations lower *available*, not *on hand*, and live in their own table.
 - B Online orders check available stock. The counter bypasses the reservation check (the item is in the customer's
   hand) but not the on-hand floor.
-- O A counter sale at 0 on hand. The design says "the sale goes through". That breaks the on-hand floor. Proposed
-  alternative: block the sale and offer a one-tap "I counted, there are N" correction (a `stocktake_correction`).
+- D A counter sale at 0 on hand is blocked; the counter offers a one-tap "I counted, there are N" correction (a
+  `stocktake_correction`) and then sells [delegated 2026-12-10].
 - B Stocktake counts are blind (the system quantity is not shown while counting).
 - P Two counters may count the same item; differences must be resolved before the stocktake is confirmed.
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`].
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
   receipt is never edited, only cancelled and re-entered.
+- D A supplier is optional on a goods receipt; the supplier module is gone from the design [delegated 2026-12-10].
 
 ## 4. Orders
 - D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
@@ -59,20 +63,34 @@ yes · **O** open question. Source in brackets.
   automatic cancel in v1 (it would need a scheduler) [owner agreed 2026-12-09].
 - P Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
   The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09].
+- D Pickup and post methods reuse the existing statuses (no new statuses): `courier_assigned` reads "ready" or
+  "handed to post" by method, `delivered` reads "handed over" or "arrived" [delegated 2026-12-10].
+- D The owner's WhatsApp gets: new order, refusal at delivery, an item reaching its low-stock level, a cash close with
+  a difference, a staff approval request (always on). Each is a switch in Settings; no daily digests
+  [delegated 2026-12-10, board 30].
 
 ## 5. Counter (point of sale)
 - D A plain non-fiscal receipt is enough; no VÖEN or address fields [decisions 2026-11-13, 2026-11-28].
 - D No gift certificates or store credit [decisions 2026-11-18].
 - B The owner can apply `owner_discount` on a sale.
-- P A seller's discount limit (percent). Above it, the owner approves. v1: owner enters a code; phone approval
-  requests come later.
+- P A seller's discount limit (percent). Above it, the owner approves on the phone (owner 2026-12-09, board M15).
+- D No sale on credit (nisyə) in v1 [delegated 2026-12-10].
+- D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. Damaged goods do not go
+  back to stock (written off at cost). Refund in cash from the box or on the card terminal; for an online order, in
+  cash at the shop or through the courier. The delivery fee is refunded only when the whole order comes back. A
+  seller's return needs the owner's approval. A return is never edited [delegated 2026-12-10, board 42].
 
 ## 6. Money
-- P Daily cash close (#280): expected cash = morning box + cash sales + cash received from couriers − cash refunds −
-  expenses paid from the box. The seller counts; a difference needs a reason and is recorded.
-- P A closed day is not edited; mistakes are corrected by a dated adjustment.
-- P Cash a courier collects is the courier's liability until the owner marks it received. If the courier hands over
-  less, the difference stays as a debt on the courier.
+- D Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
+  amount only after entering the count. On a difference the screen asks for a recount, then a reason. A seller's
+  difference over 5 AZN needs the owner's approval. The closer picks how much stays in the box for tomorrow; the rest
+  is recorded as taken out, with who took it. A closed day is not edited [delegated 2026-12-10, research: Shopify,
+  Lightspeed and KORONA cash-handling guides; board 32, M13].
+- D Expected cash = opening amount (counted when the box opens) + cash sales + cash from couriers − cash refunds −
+  expenses and take-outs recorded during the day. Every non-sale cash movement needs a reason and a name.
+- D Courier settlement counts only delivered cash orders. Card payments on the courier's terminal are not cash. The
+  owner ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the courier's debt,
+  an excess is not accepted. The courier can get a WhatsApp receipt [delegated 2026-12-10].
 - P Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses.
 - B Profit is computed from the weighted average purchase cost. Products without a cost are excluded and the report
   says so.
@@ -84,6 +102,14 @@ yes · **O** open question. Source in brackets.
   admin asks the owner to choose a plan to continue [owner 2026-12-10].
 - D Yearly billing stays: a year costs 10 months' price [owner 2026-12-10].
 - D No multi-location (branches, separate warehouses) in v1 [owner 2026-12-09].
+- D Billing is manual in v1: the owner picks a plan, gets an invoice with the bank details and pays by transfer, then
+  presses "I paid". The store stays open up to 3 days while the platform owner checks the transfer in the platform
+  admin and confirms it [delegated 2026-12-10, boards 40, 44].
+- D Limits count visible products and staff seats. Hidden products do not count. At the limit a dialog offers the
+  next plan or hiding products [delegated 2026-12-10, board 41].
+- D A paused store shows a "temporarily closed" page with status 503; order tracking and policy pages stay open; the
+  admin stays usable but takes no new orders. Trial end and pause are checked when a request runs, not by a
+  scheduler [delegated 2026-12-10, board 41].
 
 ## 8. Language and copy
 - D Storefront in AZ, RU, EN; every new string in all three dictionaries (test enforces it).
