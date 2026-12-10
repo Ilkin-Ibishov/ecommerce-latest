@@ -1,11 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
+import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { setOrderStatus } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
-import { sendDbError } from "../../lib/db-error";
+import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 import { param } from "../../lib/param";
 
@@ -124,15 +125,8 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
   res.send("\uFEFF" + csv); // BOM for Excel UTF-8
 });
 
-const UpdateOrderStatusBody = z
-  .object({
-    status: z.enum(ORDER_STATUSES).optional(),
-    delivery_fee_azn: z
-      .string()
-      .regex(/^\d{1,8}(\.\d{1,2})?$/)
-      .optional(),
-  })
-  .refine((data) => data.status !== undefined || data.delivery_fee_azn !== undefined, {
+// Shape comes from the OpenAPI spec (generated); the refinement is the handler's own rule.
+const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => data.status !== undefined || data.delivery_fee_azn !== undefined, {
     message: "At least one of status or delivery_fee_azn must be provided",
   });
 
@@ -349,7 +343,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
 router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
-  const parsed = z.object({ notes: z.string() }).safeParse(req.body);
+  const parsed = UpdateOrderNotesBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
@@ -385,7 +379,7 @@ router.patch("/admin/orders/:id/notes", requireAdmin, async (req, res): Promise<
       sendDbError(req, res, writeErr);
       return;
     }
-    res.status(500).json({ error: msg });
+    sendInternalError(req, res, { err: writeErr }, "Order notes write failed");
     return;
   }
 

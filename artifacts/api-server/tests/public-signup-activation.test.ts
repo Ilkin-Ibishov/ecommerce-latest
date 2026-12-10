@@ -13,10 +13,14 @@ vi.mock("../src/lib/otp", () => ({
   validateAzPhone: () => true,
   checkRateLimit: async () => ({ allowed: true }),
   createOTP: async () => "123456",
+  requestOTP: async () => ({ allowed: true, code: "123456" }),
   verifyOTP: async () => ({ valid: true }),
 }));
 vi.mock("../src/lib/whatsapp", () => ({ sendWhatsAppOTP: async () => undefined }));
-vi.mock("../src/middlewares/rateLimits", () => ({ authRateLimit: (_q: unknown, _s: unknown, n: () => void) => n() }));
+vi.mock("../src/middlewares/rateLimits", () => ({
+  authRateLimit: (_q: unknown, _s: unknown, n: () => void) => n(),
+  authPhoneRateLimit: (_q: unknown, _s: unknown, n: () => void) => n(),
+}));
 vi.mock("../src/lib/platform/provision-steps", () => ({ buildSteps: () => ({}) }));
 vi.mock("../src/lib/platform/provision", () => ({ runProvisioning: h.provisioning }));
 vi.mock("../src/lib/supabase", () => ({

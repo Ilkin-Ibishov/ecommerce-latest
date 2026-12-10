@@ -20,10 +20,10 @@ router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res:
     .select(
       `
       *,
-      product_variants:variant_id (
+      product_variants (
         id,
         sku,
-        products:product_id (
+        products (
           id,
           product_translations (
             lang_code,

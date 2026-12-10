@@ -65,7 +65,7 @@ export function PaymentConfirmationModal({
           {/* Total Amount Display */}
           <div className="rounded-xl border border-border bg-muted/40 p-4 text-center">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">{t("Admin.Counter.finalAmount")}</span>
-            <p className="text-3xl font-bold tracking-tight text-primary">
+            <p className="text-3xl font-bold tracking-tight text-brand">
               {totalAmount.toFixed(2)} <span className="text-lg">AZN</span>
             </p>
           </div>
@@ -86,7 +86,7 @@ export function PaymentConfirmationModal({
                   onClick={() => onPaymentMethodChange(method)}
                   className={`flex items-center justify-center gap-1.5 rounded-lg border p-2.5 text-sm font-medium transition-colors ${
                     paymentMethod === method
-                      ? "border-primary bg-primary/10 text-primary"
+                      ? "border-primary bg-primary/10 text-brand"
                       : "border-border hover:bg-muted"
                   }`}
                 >

@@ -87,6 +87,12 @@ const part = {
     createFailed: "Не удалось создать резерв",
     depositFailed: "Не удалось создать депозит",
   },
+  BarcodePicker: {
+    title: "Выберите подходящий вариант",
+    matches: "Штрихкод {barcode} соответствует вариантам: {count}",
+    skuStock: "SKU: {sku} • Остаток: {stock} {unit}",
+    defaultVariant: "По умолчанию",
+  },
   Inventory: {
     deficitFilter: "Дефицит ({count})",
     colOnHand: "В наличии (H)",

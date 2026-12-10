@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-58 files. The subject column is the file's own first sentence, so a
+59 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -65,5 +65,6 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`security-report.md`](security-report.md) | Security Report — Supabase RLS Architecture | The storefront SPA talks to Supabase **directly with the anon key** (`createClient()` in `artifacts/store/src/lib/supabase/client.ts`), so RLS is the real authorization boundary for client traffic. | 19 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
 | [`stock-settings-row-notes.md`](stock-settings-row-notes.md) | stock-settings-row notes | Branch `fix/stock-settings-row`, stacked on `phase/reproducible-database` (PR #51). | 3 KB |
+| [`store-isolation-audit-2026-12-08.md`](store-isolation-audit-2026-12-08.md) | Store isolation audit, 2026-12-08 (issue #229) | Method: manual read of the API middlewares, auth/OTP, signup, storage and platform routes, plus read-only catalog queries on the hosted test DB. | 2 KB |
 | [`test-deploy-config-notes.md`](test-deploy-config-notes.md) | test-deploy-config notes (2026-12-04) | Branch `chore/test-deploy-config`, from `origin/main`. | 3 KB |
 | [`test-supabase-project-bootstrap.md`](test-supabase-project-bootstrap.md) | Test Supabase project bootstrap — notes | 2026-11-06. Addresses `docs/STATUS.md` open item 5: a dedicated test Supabase project now exists and carries the full schema. | 5 KB |

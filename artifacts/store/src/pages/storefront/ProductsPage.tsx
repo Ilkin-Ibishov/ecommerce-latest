@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Filter, ArrowUpDown, ChevronDown, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts, selectRootCategoryTitles } from "@/lib/queries/storefront-reads";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 import { useI18n } from "@/lib/i18n/context";
@@ -70,44 +71,23 @@ export default function ProductsPage({ locale }: { locale: string }) {
     let cancelled = false;
     async function load() {
       setLoading(true);
-      let query = (supabase as any)
-        .from("products")
-        .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(*), product_translations(*)", { count: "exact" })
-        .gt("price", 0)
-        .range(offset, offset + pageSize - 1);
-
-      if (sale === "true") query = query.eq("is_on_sale", true);
-      if (deal === "true") query = query.eq("is_deal_of_day", true);
-      if (brandParam) query = query.eq("brand", brandParam);
+      let inStockIds: string[] | null = null;
       if (inStockParam) {
-        const { data: inStockAvail } = await (supabase as any)
-          .from("product_variant_public_availability")
-          .select("product_id")
-          .or("available_quantity.gt.0,available_quantity.is.null");
+        const { data: inStockAvail } = await selectInStockProductIds(supabase);
         if (cancelled) return;
-        const inStockIds = [...new Set((inStockAvail ?? []).map((r: any) => r.product_id))];
-        if (inStockIds.length > 0) {
-          query = query.in("id", inStockIds);
-        } else {
-          query = query.eq("id", "00000000-0000-0000-0000-000000000000");
-        }
+        inStockIds = [...new Set<string>((inStockAvail ?? []).map((r: any) => r.product_id))];
       }
-      if (priceMinParam) query = query.gte("price", parseFloat(priceMinParam));
-      if (priceMaxParam) query = query.lte("price", parseFloat(priceMaxParam));
-
-      if (sortParam === "price_asc") query = query.order("price", { ascending: true });
-      else if (sortParam === "price_desc") query = query.order("price", { ascending: false });
-      else if (sortParam === "newest") query = query.order("created_at", { ascending: false });
-      else query = query.order("sort_order").order("id");
+      const query = buildProductsPageQuery(supabase, {
+        offset, pageSize, sale: sale === "true", deal: deal === "true",
+        brand: brandParam ?? "", inStockIds,
+        priceMin: priceMinParam ?? "", priceMax: priceMaxParam ?? "", sort: sortParam ?? "",
+      });
 
       const { data, count: total } = await query;
       if (cancelled) return;
       if (data && data.length > 0) {
         const productIds = data.map((p: any) => p.id);
-        const { data: availRows } = await (supabase as any)
-          .from("product_variant_public_availability")
-          .select("product_id, available_quantity")
-          .in("product_id", productIds);
+        const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
         if (cancelled) return;
 
         const availMap = new Map<string, number | null>();
@@ -135,8 +115,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       }
       setCount(total ?? 0);
 
-      const { data: cats } = await supabase.from("categories")
-        .select("id, slug, category_translations(*)").is("parent_id", null);
+      const { data: cats } = await selectRootCategoryTitles(supabase);
       if (cancelled) return;
       setCategories(cats ?? []);
 
@@ -271,7 +250,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
       <div className="flex items-center gap-2 mb-4 md:hidden">
         <button
           onClick={() => setFilterOpen(!filterOpen)}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium hover:bg-accent transition ${filterOpen ? "border-primary text-primary" : "border-border"}`}
+          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium hover:bg-accent transition ${filterOpen ? "border-primary text-brand" : "border-border"}`}
         >
           <Filter size={15} /> {t("Products.filter")}
           {activeFilterCount > 0 && (
@@ -294,7 +273,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                 {SORT_OPTIONS.map((opt) => (
                   <Link key={opt.value} href={buildUrl({ sort: opt.value })}
                     onClick={() => setSortOpen(false)}
-                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-primary font-semibold" : ""}`}>
+                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold" : ""}`}>
                     {t(opt.labelKey)}
                   </Link>
                 ))}
@@ -318,7 +297,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
             <div className="font-semibold mb-4 flex items-center gap-2" role="heading" aria-level={2}>
               <Filter size={16} /> {t("Products.filters")}
               {activeFilterCount > 0 && (
-                <span className="ml-auto text-xs text-primary font-medium">{activeFilterCount} {t("Products.active")}</span>
+                <span className="ml-auto text-xs text-brand font-medium">{activeFilterCount} {t("Products.active")}</span>
               )}
             </div>
             <FilterSidebar />
@@ -351,7 +330,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                       {SORT_OPTIONS.map((opt) => (
                         <Link key={opt.value} href={buildUrl({ sort: opt.value })}
                           onClick={() => setSortOpen(false)}
-                          className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-primary font-semibold bg-primary/5" : ""}`}>
+                          className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold bg-primary/5" : ""}`}>
                           {t(opt.labelKey)}
                         </Link>
                       ))}
@@ -367,13 +346,13 @@ export default function ProductsPage({ locale }: { locale: string }) {
             <div className="flex flex-wrap gap-2 mb-4">
               {brandParam && (
                 <Link href={buildUrl({ brand: null })}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition">
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
                   {brandParam} <X size={10} />
                 </Link>
               )}
               {inStockParam && (
                 <Link href={buildUrl({ instock: null })}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition">
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
                   {t("Products.inStock")} <X size={10} />
                 </Link>
               )}
@@ -383,7 +362,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
                     setPriceMin(""); setPriceMax("");
                     setLocation(buildUrl({ pmin: null, pmax: null }));
                   }}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition">
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
                   {priceMinParam && priceMaxParam ? `${priceMinParam}–${priceMaxParam} AZN` :
                    priceMinParam ? `${priceMinParam}+ AZN` : `≤${priceMaxParam} AZN`}
                   <X size={10} />
@@ -401,7 +380,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
           ) : products.length === 0 ? (
             <div className="text-center py-24 text-muted-foreground">
               <p className="text-xl">{t("Products.noProductsFound")}</p>
-              <Link href={`/${locale}/products`} className="text-primary text-sm hover:underline mt-2 block">{t("Products.resetFilters")}</Link>
+              <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline mt-2 block">{t("Products.resetFilters")}</Link>
             </div>
           ) : (
             <ProductGrid

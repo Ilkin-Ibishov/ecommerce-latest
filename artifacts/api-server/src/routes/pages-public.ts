@@ -2,6 +2,7 @@ import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { router, SUPPORTED_LOCALES, type Locale } from "./pages-shared";
 import { param } from "../lib/param";
+import { sendInternalError } from "../lib/db-error";
 
 /**
  * GET /api/pages
@@ -22,8 +23,7 @@ router.get("/pages", platformStatus("storefront_read"), async (req, res): Promis
     .order("sort_order", { ascending: true });
 
   if (error) {
-    req.log.error({ error }, "Failed to fetch pages");
-    res.status(500).json({ error: "Internal server error" });
+    sendInternalError(req, res, { error }, "Failed to fetch pages");
     return;
   }
 

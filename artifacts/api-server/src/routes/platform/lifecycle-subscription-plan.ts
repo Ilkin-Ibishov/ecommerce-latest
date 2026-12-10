@@ -7,6 +7,7 @@ import { canAssignPlan, type PlanRecord } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { router, SubscriptionStatusUpdateSchema, AssignPlanSchema } from "./lifecycle-shared";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // PATCH /platform/stores/:id/subscription-status — set subscription_status (R6.3, R6.4, R6.9)
@@ -52,8 +53,7 @@ router.patch(
       .eq("id", storeId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "subscription status update failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "subscription status update failed");
       return;
     }
 
@@ -107,8 +107,7 @@ router.put(
       .select("id, name, name_normalized, price, billing_interval, feature_flags, quota_limits, archived");
 
     if (fetchPlansError) {
-      req.log?.error?.({ err: fetchPlansError }, "failed to fetch plans for assignment");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: fetchPlansError }, "failed to fetch plans for assignment");
       return;
     }
 
@@ -139,8 +138,7 @@ router.put(
       .eq("id", storeId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "plan assignment failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "plan assignment failed");
       return;
     }
 

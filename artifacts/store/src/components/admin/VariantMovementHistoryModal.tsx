@@ -4,6 +4,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { History, ArrowUpRight, ArrowDownRight, Clock } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n/context";
+import { formatDateTime } from "@/lib/format-date";
 
 interface MovementRecord {
   id: string;
@@ -76,7 +77,7 @@ export function VariantMovementHistoryModal({
       <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col overflow-hidden p-0">
         <DialogHeader className="p-5 border-b border-border">
           <div className="flex items-center gap-2">
-            <History className="text-primary" size={20} aria-hidden="true" />
+            <History className="text-brand" size={20} aria-hidden="true" />
             <div>
               <DialogTitle className="font-semibold text-lg">{t("Admin.Variants.ledgerTitle")}</DialogTitle>
               <p className="text-xs text-muted-foreground">{variantLabel}</p>
@@ -98,7 +99,7 @@ export function VariantMovementHistoryModal({
             <div className="space-y-3">
               {movements.map((m) => {
                 const isPositive = Number(m.quantity_delta) > 0;
-                const formattedDate = new Date(m.created_at).toLocaleString(locale);
+                const formattedDate = formatDateTime(m.created_at);
                 const reasonLabel = REASON_KEYS[m.reason] ? t(REASON_KEYS[m.reason]) : m.reason;
                 const actorName = m.users?.full_name || m.users?.role || t("Admin.Variants.system");
 

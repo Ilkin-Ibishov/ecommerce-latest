@@ -2,6 +2,7 @@ import { getAdminSupabase } from "../supabase";
 import { getControlPlaneSupabase } from "../control-plane-supabase";
 import { defaultPagesExist, seedDefaultPages } from "./default-pages";
 import { DEFAULT_PAYMENT_METHODS, ownerAuthEmail, type ProvisionStep, type StepImpl } from "./provision";
+import { config } from "../config";
 
 const db = () => getAdminSupabase() as any;
 
@@ -68,7 +69,8 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
         const s = await loadSignup();
         const { data, error } = await db().auth.admin.createUser({
           email: ownerAuthEmail(s.phone, storeId), email_confirm: true,
-          user_metadata: { phone: s.phone, store_id: storeId },
+          user_metadata: { phone: s.phone },
+          app_metadata: { store_id: storeId }, // handle_new_user reads the store from app metadata only (the server writes it)
         });
         must(error, "auth user");
         const id = data.user.id;
@@ -92,9 +94,9 @@ export function buildSteps(storeId: string): Record<ProvisionStep, StepImpl> {
         const s = await loadSignup();
         const { data: store } = await db().from("stores").select("slug").eq("id", storeId).single();
         const { data: dom } = await db().from("store_domains").select("hostname").eq("store_id", storeId).eq("is_primary", true).single();
-        const platform = process.env.PLATFORM_DOMAIN?.trim().toLowerCase();
+        const platform = config.platformDomain?.trim().toLowerCase();
         if (!platform) throw new Error("PLATFORM_DOMAIN is not set");
-        const api = process.env.PUBLIC_API_URL?.replace(/\/$/, "");
+        const api = config.publicApiUrl?.replace(/\/$/, "");
         if (!api) throw new Error("PUBLIC_API_URL is not set");
         must((await (getControlPlaneSupabase() as any).from("stores").insert({
           name: store.slug, name_normalized: store.slug.toLowerCase(), owner_name: s.owner_name,

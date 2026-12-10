@@ -6,6 +6,13 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-10 | The owner delegates standard business-logic choices to Claude ("no need to ask me"). They are recorded in the bible marked `[delegated 2026-12-10]` and count as decided. | `docs/business-rules.md` (PR #291) |
+| 2026-12-10 | Delivery works exactly as in dukanim.az: per-store delivery methods (price, free-over amount, days, cities reached, pickup), a fixed list of 73 cities, fee computed at checkout and copied onto the order. | `docs/design-notes/categories-and-delivery-methods.md` (PR #291), #259 |
+| 2026-12-10 | Every product belongs to exactly one category (main or sub). Two levels only. | same note §2 |
+| 2026-12-10 | When the trial ends without a plan, the store pauses and the admin asks the owner to choose a plan. Yearly billing stays (10 months' price). | `docs/business-rules.md` §7 |
+| 2026-12-09 | No online card payment in the first release. Customers pay on delivery (cash, or card on the courier's terminal) or at the counter. Online card payment (#258) comes after v1. | `docs/business-rules.md`, checkout |
+| 2026-12-09 | No multi-location (several branches or separate warehouses inside one store) in the first release. Plans are limited by stores, products and staff, not locations. | `docs/tasks/warehouse-roadmap.md` (multi-location row) |
+| 2026-12-08 | Validation source of truth is local zod schemas in the API (41 files use them, 8 use generated `@workspace/api-zod`). OpenAPI describes only the public storefront endpoints that the frontend hooks use; do not mirror the admin API into it. No mass migration; move a route to generated zod only when its OpenAPI entry changes. Decided by the CTO under Ilkin's delegation (#151). | `artifacts/api-server`, `lib/api-spec` |
 | 2026-11-30 | Shared multi-tenancy (one database, `store_id` on rows) before the first production store. Do not use the project-per-store model. Each store gets its own account and phone. Launch is later as a result. | `docs/tasks/shared-multi-tenancy.md` §4, §10.1–3 |
 | 2026-11-30 | Order: rebuildable database → shared multi-tenancy → first production store → "Create your own store" homepage. Sign-up may keep a manual approval step at first. | `docs/planning/self-serve-store-creation.md` |
 | 2026-11-29 | Squash migrations to a pulled baseline (reproducible database §4). | `supabase/migrations/` |

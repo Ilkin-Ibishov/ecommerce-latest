@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { getAdminSupabase } from "./supabase";
 import { logger } from "./logger";
+import { config } from "./config";
 
 /**
  * Per-store WhatsApp (UltraMsg) credentials. Design note per-store-auth-whatsapp.md §D.
@@ -13,7 +14,7 @@ export type Credentials = { instanceId: string; token: string; source: "store" |
 const KEY_VERSION = 1;
 
 function key(): Buffer | null {
-  const raw = process.env.MESSAGING_CREDENTIALS_KEY;
+  const raw = config.messagingCredentialsKey;
   if (!raw) return null;
   const buf = Buffer.from(raw, "base64");
   return buf.length === 32 ? buf : null;
@@ -65,8 +66,8 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
     // A broken row or key must not stop messages: log it and fall through to the platform sender.
     logger.warn({ err }, "Per-store messaging credentials unusable, using platform sender");
   }
-  const instanceId = process.env.ULTRAMSG_INSTANCE ?? "";
-  const token = process.env.ULTRAMSG_TOKEN ?? "";
+  const instanceId = config.ultramsgInstance;
+  const token = config.ultramsgToken;
   return instanceId && token ? { instanceId, token, source: "platform" } : null;
 }
 
@@ -82,7 +83,7 @@ export type MaskedState = {
 };
 
 export async function getMaskedState(storeId: string): Promise<MaskedState> {
-  const platform_fallback = Boolean(process.env.ULTRAMSG_INSTANCE && process.env.ULTRAMSG_TOKEN);
+  const platform_fallback = Boolean(config.ultramsgInstance && config.ultramsgToken);
   const { data } = await (getAdminSupabase() as any)
     .from("messaging_credentials")
     .select("instance_id, token_last4, sender_phone, status, last_checked_at, updated_at")

@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { selectHomeShelf, selectDealOfTheDay, selectRootCategories, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
 import ProductCard from "@/components/storefront/ProductCard";
@@ -143,10 +144,10 @@ export default function HomePage({ locale }: { locale: string }) {
     const supabase = createClient();
     async function load() {
       const [featRes, saleRes, dealRes, catRes] = await Promise.all([
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_featured", true).gt("price", 0).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_on_sale", true).gt("price", 0).order("sort_order").limit(8),
-        supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).gt("price", 0).order("sort_order").limit(1).maybeSingle(),
-        supabase.from("categories").select("*, category_translations(*)").is("parent_id", null).limit(12),
+        selectHomeShelf(supabase, "is_featured"),
+        selectHomeShelf(supabase, "is_on_sale"),
+        selectDealOfTheDay(supabase),
+        selectRootCategories(supabase, 12),
       ]);
       const allProductIds = [
         ...(featRes.data ?? []).map((p: any) => p.id),
@@ -155,10 +156,7 @@ export default function HomePage({ locale }: { locale: string }) {
       ];
 
       if (allProductIds.length > 0) {
-        const { data: availRows } = await (supabase as any)
-          .from("product_variant_public_availability")
-          .select("product_id, available_quantity")
-          .in("product_id", allProductIds);
+        const { data: availRows } = await selectAvailabilityForProducts(supabase, allProductIds);
 
         const availMap = new Map<string, number | null>();
         for (const row of availRows ?? []) {
@@ -205,13 +203,13 @@ export default function HomePage({ locale }: { locale: string }) {
       {/* Trust badges */}
       <Reveal><TrustBadges /></Reveal>
 
-      {!configured && <SetupBanner />}
+      {!configured && import.meta.env.DEV && <SetupBanner />}
 
       {/* Brand logos strip — auto-scrolling marquee */}
       {bannerEnabled && (!brandsLoaded || brands.length > 0) && (
         <section className="overflow-hidden">
-          <div className="animate-marquee flex items-center" style={{ width: "max-content" }}>
-            {[...brands, ...brands].map((b, i) => (
+          <div className={brands.length >= 5 ? "animate-marquee flex items-center" : "flex items-center justify-center flex-wrap gap-y-2"} style={brands.length >= 5 ? { width: "max-content" } : undefined}>
+            {(brands.length >= 5 ? [...brands, ...brands] : brands).map((b, i) => (
               <Link
                 key={`${b.name}-${i}`}
                 href={`/${locale}/products?brand=${encodeURIComponent(b.name)}`}
@@ -253,7 +251,7 @@ export default function HomePage({ locale }: { locale: string }) {
                   ) : (
                     <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-primary/10 flex items-center justify-center text-lg sm:text-xl group-hover:scale-110 transition-transform duration-200">🛍️</div>
                   )}
-                  <span className="text-[11px] sm:text-sm font-medium text-center leading-tight group-hover:text-primary transition line-clamp-2">{title}</span>
+                  <span className="text-[11px] sm:text-sm font-medium text-center leading-tight group-hover:text-brand transition line-clamp-2">{title}</span>
                 </Link>
               );
             })}
@@ -295,7 +293,7 @@ export default function HomePage({ locale }: { locale: string }) {
                   {getTranslatedField(dealOfDay.product_translations, locale, "title", "Product")}
                 </h3>
                 <div className="flex items-baseline gap-2 flex-wrap">
-                  <p className="text-2xl sm:text-3xl font-bold text-primary">{Number(dealOfDay.price).toFixed(2)} AZN</p>
+                  <p className="text-2xl sm:text-3xl font-bold text-brand">{Number(dealOfDay.price).toFixed(2)} AZN</p>
                   {dealOfDay.original_price && dealOfDay.original_price > dealOfDay.price && (
                     <p className="text-base text-muted-foreground line-through">{Number(dealOfDay.original_price).toFixed(2)} AZN</p>
                   )}

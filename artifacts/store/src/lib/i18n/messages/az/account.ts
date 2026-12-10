@@ -1,6 +1,9 @@
 export default {
 Checkout: {
   placeOrder: "Sifariş ver",
+  stepCart: "Səbət",
+  stepDetails: "Məlumatlar",
+  stepDone: "Hazırdır",
   yourInfo: "Məlumatlarınız",
   deliveryAddress: "Çatdırılma ünvanı",
   orderSummary: "Sifariş icmalı",

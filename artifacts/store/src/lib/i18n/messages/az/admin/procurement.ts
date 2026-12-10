@@ -42,6 +42,7 @@ export default {
     draft: "Qaralama",
     posted: "Təsdiqlənib",
     reversed: "Ləğv edilib",
+    reference: "İstinad",
     postingDate: "Qeydiyyat tarixi",
     notes: "Qeydlər",
     post: "Qəbzi təsdiqlə",

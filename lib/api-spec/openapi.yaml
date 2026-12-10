@@ -22,6 +22,24 @@ tags:
     description: Physical stocktake, opening count, and variance review workflow
   - name: reservations
     description: Reservations, deposits, and customer hold ledger
+  - name: banners
+    description: Homepage banners
+  - name: brands
+    description: Brand logos shown on the storefront
+  - name: categories
+    description: Category tree (root categories and subcategories)
+  - name: coupons
+    description: Discount coupons
+  - name: comments
+    description: Product comment moderation
+  - name: settings
+    description: Store settings, WhatsApp, trial, quota usage and inbox
+  - name: orders
+    description: Order status, notes, notifications and CSV export
+  - name: users
+    description: Staff and admin accounts, roles
+  - name: products
+    description: Admin product catalogue, prices, stock and images
 paths:
   /healthz:
     get:
@@ -63,6 +81,71 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place a storefront order
+      description: Customer checkout. Requires a signed-in user. Rate limited. The displayed totals must match the server's calculation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+      responses:
+        "201":
+          description: Order placed
+        "400":
+          description: Invalid order payload
+        "401":
+          description: Sign-in required
+        "429":
+          description: Rate limit exceeded
+  /auth/otp/request:
+    post:
+      operationId: requestOtp
+      tags: [auth]
+      summary: Send a one-time login code to a phone number
+      description: Public. Rate limited per IP and per phone. The code is delivered over WhatsApp.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestOtpRequest"
+      responses:
+        "200":
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Missing or invalid phone number
+        "429":
+          description: Rate limit exceeded
+        "503":
+          description: Messaging unavailable
+  /auth/otp/verify:
+    post:
+      operationId: verifyOtp
+      tags: [auth]
+      summary: Verify a one-time login code
+      description: Public. Rate limited per IP and per phone. Invalid input and wrong codes both return 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyOtpRequest"
+      responses:
+        "200":
+          description: Code accepted, session started
+        "400":
+          description: Invalid input or wrong code
+        "404":
+          description: Store not found
   /admin/suppliers:
     get:
       operationId: listSuppliers
@@ -148,7 +231,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/SupplierInput"
+              $ref: "#/components/schemas/SupplierPatch"
       responses:
         "200":
           description: Supplier updated
@@ -461,6 +544,43 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
           description: Error reversing receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/margins:
+    get:
+      operationId: getMarginReportAlias
+      deprecated: true
+      tags: [margins]
+      summary: Deprecated alias of /admin/reports/margins
+      description: Still called by the admin margin report page. Also accepts from, to and category_id instead of startDate, endDate and categoryId. Remove once callers use the documented names.
+      parameters:
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: categoryId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Margin report metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarginReportResponse"
+        "403":
+          description: Forbidden (owner-only)
           content:
             application/json:
               schema:
@@ -1476,6 +1596,1658 @@ paths:
         "403":
           description: Forbidden
 
+  /admin/banners:
+    get:
+      operationId: listBanners
+      tags: [banners]
+      summary: List homepage banners
+      responses:
+        "200":
+          description: Banners ordered by sort_order
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Banner"
+    post:
+      operationId: createBanner
+      tags: [banners]
+      summary: Create banner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerInput"
+      responses:
+        "201":
+          description: Banner created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed, or cta_url / image_url is not a safe relative path or http(s) URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/banners/{id}:
+    patch:
+      operationId: updateBanner
+      tags: [banners]
+      summary: Update banner
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BannerInput"
+      responses:
+        "200":
+          description: Banner updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, or unsafe URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Banner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteBanner
+      tags: [banners]
+      summary: Delete banner
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Banner deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Banner not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/brands:
+    get:
+      operationId: listBrands
+      tags: [brands]
+      summary: List brands
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: Brands ordered by sort_order, then id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrandList"
+        "400":
+          description: Invalid pagination query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createBrand
+      tags: [brands]
+      summary: Create brand
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandInput"
+      responses:
+        "201":
+          description: Brand created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Brand name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/brands/reorder:
+    patch:
+      operationId: reorderBrands
+      tags: [brands]
+      summary: Set brand sort order
+      description: The list must contain every brand ID exactly once; the position in the array becomes sort_order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderBrandsRequest"
+      responses:
+        "200":
+          description: Order saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Unknown brand ID, or the list does not include all brands
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/brands/{id}:
+    patch:
+      operationId: updateBrand
+      tags: [brands]
+      summary: Update brand
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandPatch"
+      responses:
+        "200":
+          description: Brand updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Brand not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Brand name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteBrand
+      tags: [brands]
+      summary: Delete brand
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Brand deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Brand not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/categories:
+    post:
+      operationId: createCategory
+      tags: [categories]
+      summary: Create category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed, or the parent is missing, not a root category, or is the category itself
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: [categories]
+      summary: Update category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "200":
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, or invalid parent (a category with subcategories cannot move under another parent)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteCategory
+      tags: [categories]
+      summary: Delete category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Category deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Category not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/coupons:
+    get:
+      operationId: listCoupons
+      tags: [coupons]
+      summary: List coupons
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: Coupons with total count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CouponList"
+        "400":
+          description: Invalid pagination query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createCoupon
+      tags: [coupons]
+      summary: Create coupon
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponInput"
+      responses:
+        "201":
+          description: Coupon created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/coupons/{id}:
+    patch:
+      operationId: updateCoupon
+      tags: [coupons]
+      summary: Update coupon
+      description: Partial update. The body may be any subset of the create fields; an empty body is rejected.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CouponPatch"
+      responses:
+        "200":
+          description: Coupon updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, or no fields provided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Coupon not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteCoupon
+      tags: [coupons]
+      summary: Delete coupon
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Coupon deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Coupon not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/comments/{id}:
+    patch:
+      operationId: updateComment
+      tags: [comments]
+      summary: Approve or hide a product comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCommentRequest"
+      responses:
+        "200":
+          description: Comment updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Comment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteComment
+      tags: [comments]
+      summary: Delete product comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Comment deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Comment not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/settings:
+    get:
+      operationId: getStoreSettings
+      tags: [settings]
+      summary: Read store settings
+      description: Returns every store_settings key as a string map.
+      responses:
+        "200":
+          description: Settings map
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
+    patch:
+      operationId: updateStoreSettings
+      tags: [settings]
+      summary: Update store settings
+      description: Send at least one of the listed keys. Unknown keys are rejected.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStoreSettingsRequest"
+      responses:
+        "200":
+          description: Settings saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/settings/whatsapp:
+    get:
+      operationId: getWhatsappSettings
+      tags: [settings]
+      summary: Read WhatsApp credential state for this store
+      description: The token is never returned; only its last four characters.
+      responses:
+        "200":
+          description: Masked credential state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappMaskedState"
+    put:
+      operationId: saveWhatsappSettings
+      tags: [settings]
+      summary: Save WhatsApp credentials for this store
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappCredentialsInput"
+      responses:
+        "200":
+          description: Saved; returns the masked state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappMaskedState"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: whatsapp_credentials_invalid (the provider rejected the credentials)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: messaging_key_not_configured (server cannot encrypt the token)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteWhatsappSettings
+      tags: [settings]
+      summary: Remove WhatsApp credentials for this store
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/settings/whatsapp/test:
+    post:
+      operationId: sendWhatsappSettingsTest
+      tags: [settings]
+      summary: Send a test WhatsApp message to the store's verified phone
+      responses:
+        "200":
+          description: Provider result of the test send
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: no_verified_phone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/whatsapp/status:
+    get:
+      operationId: getWhatsappStatus
+      tags: [settings]
+      summary: Whether WhatsApp is configured for this store
+      responses:
+        "200":
+          description: Configured flag and instance name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappStatus"
+
+  /admin/whatsapp/test:
+    post:
+      operationId: sendWhatsappTest
+      tags: [settings]
+      summary: Send a test WhatsApp message to a phone number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappTestRequest"
+      responses:
+        "200":
+          description: Send outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSendResult"
+        "400":
+          description: Invalid Azerbaijan phone number
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/notifications/{id}/retry:
+    post:
+      operationId: retryNotification
+      tags: [settings]
+      summary: Retry a failed WhatsApp notification
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Retry outcome (success may be false if the provider failed again)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappSendResult"
+        "404":
+          description: Notification not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Only failed notifications can be retried
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [settings]
+      summary: Dashboard KPIs and chart series for a period
+      description: Computed in SQL (get_dashboard_summary) and shaped by buildDashboardSummaryResponse. The payload is documented loosely here.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: compareFrom
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: compareTo
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: tz
+          in: query
+          required: false
+          schema:
+            type: string
+            default: Asia/Baku
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid date range
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Summary failed to load or parse
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/trial:
+    get:
+      operationId: getTrialStatus
+      tags: [settings]
+      summary: Free-trial state of this store
+      responses:
+        "200":
+          description: Trial info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TrialInfo"
+
+  /admin/usage:
+    get:
+      operationId: getQuotaUsage
+      tags: [settings]
+      summary: Plan limits and live usage per tracked resource
+      responses:
+        "200":
+          description: Usage keyed by resource name
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    additionalProperties:
+                      $ref: "#/components/schemas/QuotaUsage"
+        "503":
+          description: Quota usage could not be counted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inbox:
+    get:
+      operationId: listInbox
+      tags: [settings]
+      summary: Inbox items for the signed-in staff member
+      description: Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+      responses:
+        "200":
+          description: Inbox payload
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /admin/inbox/count:
+    get:
+      operationId: getInboxCount
+      tags: [settings]
+      summary: Unseen inbox item count for the signed-in staff member
+      responses:
+        "200":
+          description: Count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                required:
+                  - count
+
+  /admin/inbox/seen:
+    post:
+      operationId: markInboxSeen
+      tags: [settings]
+      summary: Mark inbox items seen up to a time
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkInboxSeenRequest"
+      responses:
+        "204":
+          description: Saved
+        "400":
+          description: Invalid seen_through
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inventory/signals/summary:
+    get:
+      operationId: getInventorySignalsSummary
+      tags: [inventory]
+      summary: Counts for the inventory signal cards
+      responses:
+        "200":
+          description: Summary counts; reorder count is null when reorder data could not be loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventorySignalsSummary"
+        "500":
+          description: Signal data failed to parse
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inventory/signals/low-stock:
+    get:
+      operationId: listLowStockSignals
+      tags: [inventory]
+      summary: Low and out-of-stock variants
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          description: Any other value is ignored (returns both)
+          schema:
+            type: string
+            enum: [out, low]
+      responses:
+        "200":
+          description: Matching variants
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  variants:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LowStockVariant"
+                  count:
+                    type: integer
+                required:
+                  - variants
+                  - count
+
+  /admin/inventory/signals/dead-stock:
+    get:
+      operationId: listDeadStockSignals
+      tags: [inventory]
+      summary: Variants with stock and no recent sales
+      parameters:
+        - name: days
+          in: query
+          required: false
+          description: Days without a sale; defaults to the dead_stock_days setting
+          schema:
+            type: integer
+            minimum: 1
+        - name: variant_ids
+          in: query
+          required: false
+          description: Comma-separated variant UUIDs, at most 100
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dead-stock variants. unit_cost and capital_tied_up are only present for owners.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days:
+                    type: integer
+                  variants:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DeadStockVariant"
+                  count:
+                    type: integer
+        "400":
+          description: invalid_variant_ids
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/inventory/signals/reorder:
+    get:
+      operationId: listReorderSuggestions
+      tags: [inventory]
+      summary: Reorder suggestions from recent sales velocity
+      parameters:
+        - name: windowDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: targetDays
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: minSales
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Suggestions; has_enough_data is false when sales are below minSales
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReorderSuggestion"
+                  count:
+                    type: integer
+                required:
+                  - suggestions
+                  - count
+
+  /admin/inventory/availability:
+    get:
+      operationId: listVariantAvailability
+      tags: [inventory]
+      summary: On-hand, reserved and available quantity per product
+      responses:
+        "200":
+          description: One row per product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rows:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/VariantAvailabilityRow"
+                required:
+                  - rows
+
+  /admin/orders/export:
+    get:
+      operationId: exportOrdersCsv
+      tags: [orders]
+      summary: Export orders as CSV
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/OrderStatus"
+        - name: from
+          in: query
+          required: false
+          description: Start date, validated by the handler
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: false
+          description: End date, validated by the handler
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: CSV with a UTF-8 BOM, as an attachment
+          content:
+            text/csv:
+              schema:
+                type: string
+        "400":
+          description: Invalid query, from date or to date
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Change order status and/or delivery fee
+      description: Send status, delivery_fee_azn, or both. Transitions follow ORDER_STATUS_TRANSITIONS; a fee change is refused once the order is closed.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderStatusRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderFeeResult"
+        "400":
+          description: Validation failed, invalid order id, or actor missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: invalid_status_transition, fee_closed, or delivery_fee_required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/notes:
+    patch:
+      operationId: updateOrderNotes
+      tags: [orders]
+      summary: Save internal notes on an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderNotesRequest"
+      responses:
+        "200":
+          description: Notes saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/notifications:
+    get:
+      operationId: listOrderNotifications
+      tags: [orders]
+      summary: Notifications sent for an order
+      description: Returns an empty list if the notifications query fails (the error is logged).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notifications, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List users with order counts
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: role
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [customer, staff, admin]
+        - name: q
+          in: query
+          required: false
+          description: Search text, at most 50 characters, limited to the characters the handler allows
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of users, 30 per page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserList"
+        "400":
+          description: invalid_search
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createStaffUser
+      tags: [users]
+      summary: Add a staff or admin user by phone
+      description: Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+      responses:
+        "200":
+          description: Existing customer promoted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserCreateResult"
+        "201":
+          description: New account created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserCreateResult"
+        "400":
+          description: invalid_phone, or phone_reserved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: phone_ambiguous, or already_staff
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Account quota reached for this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: auth_create_failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/users/{id}/role:
+    patch:
+      operationId: updateUserRole
+      tags: [users]
+      summary: Change a user's role
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRoleRequest"
+      responses:
+        "200":
+          description: Role changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserRoleChangeResult"
+        "400":
+          description: not_found, phone_reserved, or cannot_demote_self
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: cannot_demote_admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: last_admin (the store must keep at least one admin)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products:
+    get:
+      operationId: listAdminProducts
+      tags: [products]
+      summary: List products for the admin panel
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 25
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: flag
+          in: query
+          required: false
+          description: Filter by flag; out_of_stock is computed after the query
+          schema:
+            type: string
+        - name: cat
+          in: query
+          required: false
+          description: Category filter (trimmed)
+          schema:
+            type: string
+        - name: sort
+          in: query
+          required: false
+          description: Any other value falls back to sort_order
+          schema:
+            type: string
+            enum: [sort_order, price, stock, name]
+        - name: dir
+          in: query
+          required: false
+          description: Any value other than desc means asc
+          schema:
+            type: string
+            enum: [asc, desc]
+      responses:
+        "200":
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProductList"
+        "500":
+          description: Lookup failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: createAdminProduct
+      tags: [products]
+      summary: Create product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductWriteInput"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "400":
+          description: Validation failed, invalid image or category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Product quota reached for this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/bulk:
+    delete:
+      operationId: bulkDeleteProducts
+      tags: [products]
+      summary: Delete several products
+      description: Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkIdsRequest"
+      responses:
+        "200":
+          description: All deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteResult"
+        "207":
+          description: Some deleted, some failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkDeleteResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/import:
+    post:
+      operationId: importProducts
+      tags: [products]
+      summary: Import products from parsed CSV/XLSX rows (dry run or apply)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductImportRequest"
+      responses:
+        "200":
+          description: Per-row plan or result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductImportResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Plan quota exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/bulk-flag:
+    patch:
+      operationId: bulkSetProductFlag
+      tags: [products]
+      summary: Set one flag on several products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkFlagRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkFlagResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No matching products (count 0)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkFlagResult"
+
+  /admin/products/{id}:
+    patch:
+      operationId: updateAdminProduct
+      tags: [products]
+      summary: Update product
+      description: Send the full product payload, as the admin form does.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductWriteInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, invalid image or category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteAdminProduct
+      tags: [products]
+      summary: Delete product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/price:
+    patch:
+      operationId: updateProductPrice
+      tags: [products]
+      summary: Change price, original price and sale flag
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductPriceRequest"
+      responses:
+        "200":
+          description: Price saved; the body echoes the stored product fields
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+        "400":
+          description: Validation failed (original price must exceed price)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product or default variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/stock:
+    patch:
+      operationId: setProductStock
+      tags: [products]
+      summary: Set stock quantity for a product's default variant
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductStockRequest"
+      responses:
+        "200":
+          description: Stock saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductStockResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product or variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict; the error message says why (the handler returns a 409 with its own message when the stock change cannot be applied)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/duplicate:
+    post:
+      operationId: duplicateProduct
+      tags: [products]
+      summary: Duplicate product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Copy created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/upload:
+    post:
+      operationId: uploadProductImage
+      tags: [products]
+      summary: Upload a product image
+      description: Multipart form with one file field named file, at most 10 MB. The type is checked from the file's bytes (JPEG, PNG, WebP or AVIF).
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadImageRequest"
+      responses:
+        "200":
+          description: Public URL of the uploaded image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResult"
+        "400":
+          description: No file provided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "415":
+          description: File type not supported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   parameters:
     PageLimit:
@@ -1504,6 +3276,1014 @@ components:
       schema:
         type: string
   schemas:
+    AdminProductList:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+      required:
+        - products
+        - total
+        - page
+        - pageSize
+    ProductTranslationInput:
+      type: object
+      properties:
+        lang_code:
+          type: string
+          enum: [az, ru, en]
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+      required:
+        - lang_code
+    ProductImageInput:
+      type: object
+      properties:
+        url:
+          type: string
+        alt_text:
+          type: string
+          nullable: true
+      required:
+        - url
+    ProductSpecInput:
+      type: object
+      properties:
+        spec_key:
+          type: string
+        spec_value:
+          type: string
+        sort_order:
+          type: number
+      required:
+        - spec_key
+        - spec_value
+    ProductWriteInput:
+      type: object
+      properties:
+        sku:
+          type: string
+          nullable: true
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+        stock:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        initial_quantity:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        cost_price:
+          type: number
+          minimum: 0
+          maximum: 9999999
+        unit_of_measure:
+          type: string
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: integer
+          minimum: 0
+          maximum: 999999
+          nullable: true
+        sort_order:
+          type: integer
+          minimum: -99999
+          maximum: 99999
+        is_featured:
+          type: boolean
+        is_on_sale:
+          type: boolean
+        is_deal_of_day:
+          type: boolean
+        brand:
+          type: string
+          nullable: true
+        original_price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+          nullable: true
+          description: Must be greater than price; required when is_on_sale is true
+        translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductTranslationInput"
+          description: At most one entry per lang_code
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImageInput"
+        category_ids:
+          type: array
+          items:
+            type: string
+        specs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSpecInput"
+      required:
+        - slug
+        - price
+    UpdateProductPriceRequest:
+      type: object
+      properties:
+        price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+        original_price:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 9999999
+          nullable: true
+        is_on_sale:
+          type: boolean
+      required:
+        - price
+    UpdateProductStockRequest:
+      type: object
+      properties:
+        stock:
+          type: integer
+          minimum: 0
+          maximum: 999999
+        reason:
+          type: string
+          maxLength: 100
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required:
+        - stock
+    ProductStockResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        stock:
+          type: number
+      required:
+        - success
+        - stock
+    BulkIdsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+      required:
+        - ids
+    ProductImportRequest:
+      type: object
+      required: [dry_run, rows]
+      properties:
+        dry_run:
+          type: boolean
+        rows:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: true
+    ProductImportRowResult:
+      type: object
+      required: [row, sku, action, errors]
+      properties:
+        row:
+          type: integer
+        sku:
+          type: string
+          nullable: true
+        action:
+          type: string
+          enum: [create, update, unchanged, error]
+        errors:
+          type: array
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code:
+                type: string
+              message:
+                type: string
+        new_categories:
+          type: array
+          items:
+            type: string
+    ProductImportResult:
+      type: object
+      required: [dry_run, summary, rows]
+      properties:
+        dry_run:
+          type: boolean
+        summary:
+          type: object
+          required: [create, update, unchanged, error]
+          properties:
+            create:
+              type: integer
+            update:
+              type: integer
+            unchanged:
+              type: integer
+            error:
+              type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImportRowResult"
+    BulkFlagRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: string
+        field:
+          type: string
+          enum: [is_featured, is_on_sale, is_deal_of_day]
+        value:
+          type: boolean
+      required:
+        - ids
+        - field
+        - value
+    BulkFlagResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        count:
+          type: integer
+        updatedIds:
+          type: array
+          items:
+            type: string
+        error:
+          type: string
+      required:
+        - count
+    BulkDeleteResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        error:
+          type: string
+        count:
+          type: integer
+        deleted:
+          type: array
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required:
+        - count
+        - deleted
+    UploadImageRequest:
+      type: object
+      description: Multipart form with one file field named file (max 10 MB; JPEG, PNG, WebP or AVIF)
+    UploadResult:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
+    UserRole:
+      type: string
+      enum: [customer, staff, admin]
+    UserList:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              id:
+                type: string
+              role:
+                $ref: "#/components/schemas/UserRole"
+              order_count:
+                type: integer
+            required:
+              - id
+              - order_count
+        total:
+          type: integer
+        page:
+          type: integer
+        pageSize:
+          type: integer
+          enum: [30]
+      required:
+        - users
+        - total
+        - page
+        - pageSize
+    CreateUserRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        full_name:
+          type: string
+          nullable: true
+        role:
+          type: string
+          enum: [staff, admin]
+          default: staff
+      required:
+        - phone
+    UserCreateResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        user:
+          type: object
+          properties:
+            id:
+              type: string
+            phone:
+              type: string
+            full_name:
+              type: string
+              nullable: true
+            role:
+              $ref: "#/components/schemas/UserRole"
+          required:
+            - id
+            - phone
+            - role
+        promoted:
+          type: boolean
+          description: Present (true) only when an existing customer was promoted
+      required:
+        - success
+        - user
+    UpdateUserRoleRequest:
+      type: object
+      properties:
+        role:
+          $ref: "#/components/schemas/UserRole"
+      required:
+        - role
+    UserRoleChangeResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        old_role:
+          $ref: "#/components/schemas/UserRole"
+        new_role:
+          $ref: "#/components/schemas/UserRole"
+      required:
+        - success
+        - old_role
+        - new_role
+    OrderStatus:
+      type: string
+      enum: [pending, phone_verified, courier_assigned, shipped, delivered, refused_at_delivery, cancelled]
+    UpdateOrderStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: "#/components/schemas/OrderStatus"
+        delivery_fee_azn:
+          type: string
+          pattern: "^\\d{1,8}(\\.\\d{1,2})?$"
+          description: Decimal string with at most two places
+      minProperties: 1
+    OrderFeeResult:
+      type: object
+      description: Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler's status result, which is not listed here.
+      properties:
+        success:
+          type: boolean
+        delivery_fee:
+          type: number
+        total:
+          type: number
+      additionalProperties: true
+    UpdateOrderNotesRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+      required:
+        - notes
+    InventorySignalsSummary:
+      type: object
+      properties:
+        low_stock_count:
+          type: integer
+        out_of_stock_count:
+          type: integer
+        dead_stock_count:
+          type: integer
+        reorder_suggestions_count:
+          type: integer
+          nullable: true
+      required:
+        - low_stock_count
+        - out_of_stock_count
+        - dead_stock_count
+    LowStockVariant:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+        threshold:
+          type: number
+        status:
+          type: string
+          enum: [out, low]
+      required:
+        - variant_id
+        - product_id
+        - on_hand
+        - reserved_quantity
+        - available_quantity
+        - threshold
+        - status
+    DeadStockVariant:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        days_since_last_sale:
+          type: integer
+          nullable: true
+        days_since_first_receipt:
+          type: integer
+          nullable: true
+        unit_cost:
+          type: number
+          nullable: true
+          description: Owner-only
+        capital_tied_up:
+          type: number
+          nullable: true
+          description: Owner-only
+      required:
+        - variant_id
+        - product_id
+        - on_hand
+    ReorderSuggestion:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        product_title:
+          type: string
+          nullable: true
+        variant_sku:
+          type: string
+          nullable: true
+        barcode:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+          nullable: true
+        supplier_id:
+          type: string
+          format: uuid
+          nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+        supplier_contact:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+        units_sold_window:
+          type: number
+        sales_count:
+          type: integer
+        velocity:
+          type: number
+        days_of_cover:
+          type: number
+          nullable: true
+        suggested_qty:
+          type: number
+          nullable: true
+        has_enough_data:
+          type: boolean
+      required:
+        - variant_id
+        - product_id
+        - on_hand
+        - sales_count
+        - has_enough_data
+    VariantAvailabilityRow:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        on_hand:
+          type: number
+        reserved_quantity:
+          type: number
+        available_quantity:
+          type: number
+          nullable: true
+        deficit_quantity:
+          type: number
+      required:
+        - product_id
+        - on_hand
+        - reserved_quantity
+        - deficit_quantity
+    UpdateStoreSettingsRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        brand_banner_enabled:
+          type: string
+          enum: ["true", "false"]
+        low_stock_threshold:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        dead_stock_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_target_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_velocity_window_days:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+        reorder_min_sales:
+          type: string
+          pattern: "^[1-9][0-9]*$"
+    WhatsappCredentialsInput:
+      type: object
+      properties:
+        instance_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{3,64}$"
+        token:
+          type: string
+          minLength: 8
+          maxLength: 128
+        sender_phone:
+          type: string
+          pattern: "^\\+?\\d{8,15}$"
+      required:
+        - instance_id
+        - token
+    WhatsappMaskedState:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        instance_id:
+          type: string
+        token_last4:
+          type: string
+        sender_phone:
+          type: string
+          nullable: true
+        status:
+          type: string
+        last_checked_at:
+          type: string
+          nullable: true
+        updated_at:
+          type: string
+          nullable: true
+        platform_fallback:
+          type: boolean
+          description: True when the platform-wide default credentials are set
+      required:
+        - configured
+        - platform_fallback
+    WhatsappStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        instance:
+          type: string
+      required:
+        - configured
+        - instance
+    WhatsappTestRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+      required:
+        - phone
+    WhatsappSendResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        status:
+          type: integer
+        attempts:
+          type: integer
+        error:
+          type: string
+      required:
+        - success
+    MarkInboxSeenRequest:
+      type: object
+      properties:
+        seen_through:
+          type: string
+          format: date-time
+    TrialInfo:
+      type: object
+      properties:
+        trial_ends_at:
+          type: string
+          nullable: true
+        trial_expired_at:
+          type: string
+          nullable: true
+        days_left:
+          type: integer
+          nullable: true
+        state:
+          type: string
+          enum: [none, active, expired]
+      required:
+        - state
+    QuotaUsage:
+      type: object
+      properties:
+        limit:
+          type: integer
+        usage:
+          type: integer
+      required:
+        - limit
+        - usage
+    CouponInput:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Stored upper-cased
+        description:
+          type: string
+          nullable: true
+        discount_type:
+          type: string
+          enum: [percentage, fixed]
+        discount_value:
+          type: number
+        min_order_amount:
+          type: number
+          nullable: true
+        max_uses:
+          type: number
+          nullable: true
+        max_uses_per_user:
+          type: number
+          nullable: true
+        scope:
+          type: string
+        scope_ids:
+          type: array
+          nullable: true
+          items:
+            type: string
+        is_active:
+          type: boolean
+        starts_at:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          nullable: true
+      required:
+        - code
+        - discount_type
+        - discount_value
+    CouponPatch:
+      type: object
+      description: Every field is optional on update
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Stored upper-cased
+        description:
+          type: string
+          nullable: true
+        discount_type:
+          type: string
+          enum: [percentage, fixed]
+        discount_value:
+          type: number
+        min_order_amount:
+          type: number
+          nullable: true
+        max_uses:
+          type: number
+          nullable: true
+        max_uses_per_user:
+          type: number
+          nullable: true
+        scope:
+          type: string
+        scope_ids:
+          type: array
+          nullable: true
+          items:
+            type: string
+        is_active:
+          type: boolean
+        starts_at:
+          type: string
+          nullable: true
+        expires_at:
+          type: string
+          nullable: true
+    Coupon:
+      allOf:
+        - $ref: "#/components/schemas/CouponInput"
+        - type: object
+          properties:
+            id:
+              type: string
+            used_count:
+              type: integer
+            created_at:
+              type: string
+              format: date-time
+          required:
+            - id
+    CouponList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Coupon"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    UpdateCommentRequest:
+      type: object
+      properties:
+        approved:
+          type: boolean
+      required:
+        - approved
+    IdResponse:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+    BannerInput:
+      type: object
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: string
+          nullable: true
+        image_url:
+          type: string
+          nullable: true
+          description: Relative path (/...) or http(s) URL; empty is stored as null
+        cta_text:
+          type: string
+          nullable: true
+        cta_url:
+          type: string
+          nullable: true
+          description: Relative path (/...) or http(s) URL; empty is stored as null
+        sort_order:
+          type: integer
+        active:
+          type: boolean
+      required:
+        - title
+    Banner:
+      allOf:
+        - $ref: "#/components/schemas/BannerInput"
+        - type: object
+          properties:
+            id:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+          required:
+            - id
+    BrandInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        logo_url:
+          type: string
+          maxLength: 100000
+          description: data:image/svg+xml URI or https:// URL
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        is_active:
+          type: boolean
+      required:
+        - name
+        - logo_url
+    BrandPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        logo_url:
+          type: string
+          maxLength: 100000
+          description: data:image/svg+xml URI or https:// URL
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+        is_active:
+          type: boolean
+    Brand:
+      allOf:
+        - $ref: "#/components/schemas/BrandInput"
+        - type: object
+          properties:
+            id:
+              type: string
+            created_at:
+              type: string
+              format: date-time
+            updated_at:
+              type: string
+              format: date-time
+          required:
+            - id
+    BrandList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Brand"
+        total:
+          type: integer
+      required:
+        - items
+        - total
+    ReorderBrandsRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uuid
+          description: Every brand ID exactly once, in the new order
+      required:
+        - ids
+    CategoryTranslationInput:
+      type: object
+      properties:
+        lang_code:
+          type: string
+          enum: [az, ru, en]
+        title:
+          type: string
+          minLength: 1
+      required:
+        - lang_code
+        - title
+    CategoryInput:
+      type: object
+      properties:
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        icon_url:
+          type: string
+          nullable: true
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Must be a root category
+        translations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryTranslationInput"
+          description: At most one entry per lang_code
+      required:
+        - slug
     PostCounterSaleRequest:
       type: object
       properties:
@@ -1593,6 +4373,84 @@ components:
           type: string
       required:
         - status
+    RequestOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+      required:
+        - phone
+
+    VerifyOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          pattern: "^\\d{6}$"
+      required:
+        - phone
+        - code
+
+    CreateOrderRequest:
+      type: object
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              variant_id:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 99
+            required:
+              - product_id
+              - quantity
+        customer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customer_phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        delivery_address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        notes:
+          type: string
+          maxLength: 1000
+          nullable: true
+        coupon_code:
+          type: string
+          maxLength: 50
+        displayed_total:
+          type: number
+          minimum: 0
+        displayed_delivery_fee:
+          type: number
+          minimum: 0
+          nullable: true
+      required:
+        - items
+        - customer_name
+        - customer_phone
+        - delivery_address
+        - displayed_total
+
     SuccessResponse:
       type: object
       properties:
@@ -1732,6 +4590,21 @@ components:
       required:
         - name
 
+    SupplierPatch:
+      type: object
+      description: Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.
+      properties:
+        name:
+          type: string
+        contact_info:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        is_active:
+          type: boolean
+
     SupplierList:
       type: object
       properties:
@@ -1785,13 +4658,20 @@ components:
       properties:
         variant_id:
           type: string
+          format: uuid
         quantity:
           type: number
+          exclusiveMinimum: 0
+          maximum: 999999
         unit_cost:
           type: number
+          minimum: 0
+          maximum: 9999999
           nullable: true
         sort_order:
-          type: number
+          type: integer
+          minimum: -99999
+          maximum: 99999
       required:
         - variant_id
         - quantity
@@ -1801,11 +4681,16 @@ components:
       properties:
         quantity:
           type: number
+          exclusiveMinimum: 0
+          maximum: 999999
         unit_cost:
           type: number
-          nullable: true
+          minimum: 0
+          maximum: 9999999
         sort_order:
-          type: number
+          type: integer
+          minimum: -99999
+          maximum: 99999
 
     GoodsReceipt:
       type: object
@@ -1863,9 +4748,11 @@ components:
       properties:
         supplier_id:
           type: string
+          format: uuid
           nullable: true
         posting_date:
           type: string
+          nullable: true
         reference_note:
           type: string
           nullable: true
@@ -1874,6 +4761,7 @@ components:
           nullable: true
         additional_costs:
           type: number
+          minimum: 0
           nullable: true
 
     GoodsReceiptReverseInput:
@@ -2181,18 +5069,21 @@ components:
       properties:
         variant_id:
           type: string
+          format: uuid
         resolution_type:
           type: string
           enum: [sum, override]
         chosen_line_id:
           type: string
+          format: uuid
           nullable: true
         resolved_quantity:
           type: number
+          minimum: 0
+          description: Ignored by the server; the resolved quantity is computed from the chosen resolution.
       required:
         - variant_id
         - resolution_type
-        - resolved_quantity
 
     SetOpeningCostsRequest:
       type: object

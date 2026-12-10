@@ -1,6 +1,7 @@
 import { useCallback, useId } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
+import { selectAuditLog } from "@/lib/queries/admin-reads";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -11,6 +12,7 @@ import {
   KNOWN_AUDIT_ACTIONS,
   getAuditEntityHref,
 } from "@/components/admin/audit-action-labels";
+import { formatDateTime } from "@/lib/format-date";
 
 export { KNOWN_AUDIT_ACTIONS };
 
@@ -106,7 +108,7 @@ export default function AdminAuditPage() {
       header: t("Admin.Audit.columnTime"),
       align: "left",
       className: "text-muted-foreground text-xs whitespace-nowrap",
-      cell: (log) => new Date(log.created_at).toLocaleString(),
+      cell: (log) => formatDateTime(log.created_at),
     },
     {
       key: "admin",
@@ -140,7 +142,7 @@ export default function AdminAuditPage() {
           </>
         );
         return href ? (
-          <Link href={href} className="text-primary hover:underline">
+          <Link href={href} className="text-brand hover:underline">
             {content}
           </Link>
         ) : content;
@@ -158,7 +160,7 @@ export default function AdminAuditPage() {
         }
         return (
           <details className="text-xs">
-            <summary className="cursor-pointer text-primary hover:underline select-none">
+            <summary className="cursor-pointer text-brand hover:underline select-none">
               {t("Admin.Audit.viewChanges")}
             </summary>
             <dl className="mt-2 space-y-1 bg-muted/40 rounded p-2 font-mono text-[11px] max-w-sm overflow-x-auto">
@@ -178,23 +180,13 @@ export default function AdminAuditPage() {
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const supabase = createClient();
-      let query = supabase.from("audit_log")
-        .select("*, users(full_name)", { count: "exact" })
-        .order("created_at", { ascending: false });
-
-      if (actionFilter) {
-        query = query.eq("action", actionFilter);
-      }
-      if (dateFrom) {
-        const startIso = toLocalStartOfDayIso(dateFrom);
-        if (startIso) query = query.gte("created_at", startIso);
-      }
-      if (dateTo) {
-        const endIso = toLocalEndOfDayIso(dateTo);
-        if (endIso) query = query.lte("created_at", endIso);
-      }
-
-      const { data, count, error } = await query.range(args.offset, args.offset + args.limit - 1);
+      const { data, count, error } = await selectAuditLog(supabase, {
+        action: actionFilter,
+        fromIso: dateFrom ? toLocalStartOfDayIso(dateFrom) : null,
+        toIso: dateTo ? toLocalEndOfDayIso(dateTo) : null,
+        offset: args.offset,
+        limit: args.limit,
+      });
       if (error) {
         throw new Error(error.message || "Failed to load audit log");
       }

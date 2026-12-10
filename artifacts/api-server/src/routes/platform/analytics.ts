@@ -18,6 +18,7 @@ import {
   type PlanRecord,
   type StatusTransitionRecord,
 } from "../../lib/platform/analytics";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // Router
@@ -54,8 +55,7 @@ router.get(
       .select("id, subscription_status, subscription_plan_id, created_at");
 
     if (storesError) {
-      req.log?.error?.({ err: storesError }, "analytics: failed to fetch stores");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: storesError }, "analytics: failed to fetch stores");
       return;
     }
 
@@ -65,8 +65,7 @@ router.get(
       .select("id, name, price, billing_interval");
 
     if (plansError) {
-      req.log?.error?.({ err: plansError }, "analytics: failed to fetch plans");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: plansError }, "analytics: failed to fetch plans");
       return;
     }
 
@@ -83,8 +82,7 @@ router.get(
       .like("action", "%_store");
 
     if (transitionsError) {
-      req.log?.error?.({ err: transitionsError }, "analytics: failed to fetch transitions");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: transitionsError }, "analytics: failed to fetch transitions");
       return;
     }
 

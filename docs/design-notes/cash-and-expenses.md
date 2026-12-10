@@ -1,6 +1,13 @@
 # Design note: cash/card accounting and expense tracking
 
-Status: proposal, waiting for owner scope decision. No code written.
+Status: proposal, partly superseded on 2026-12-10. No code written.
+
+> **Read `docs/business-rules.md` §6 first; where this note and the bible differ, the bible wins.** The owner's
+> 2026-12-10 decisions (redesign boards 32 and M13) changed the cash close: the count is blind and by denomination,
+> a difference asks for a recount and a reason, a seller can close the day (a difference over 5 AZN needs the owner's
+> approval), the closer chooses what stays in the box for tomorrow and records who took the rest, and every non-sale
+> cash movement is its own entry with a reason and a name (not an `owner_draw` expense). Courier cash settlement is in
+> v1, not deferred. The expenses part (A) still stands as written.
 
 ## What exists today (read in code)
 - `counter_sales.payment_method` (`cash|card|other`, now deprecated) and `counter_sale_payments` (sale_id, method, amount;

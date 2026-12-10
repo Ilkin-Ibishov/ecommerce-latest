@@ -58,10 +58,13 @@ function indexOf(method: string, path: string): number {
 const EXPECTED_ROUTES = [
   // usage.ts
   "GET /admin/usage",
+  // trial.ts
+  "GET /admin/trial",
   // products.ts
   "POST /admin/upload",
   "GET /admin/products",
   "POST /admin/products",
+  "POST /admin/products/import",
   "PATCH /admin/products/bulk-flag",
   "DELETE /admin/products/bulk",
   "PATCH /admin/products/:id",

@@ -21,7 +21,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.revenue")}
         </span>
         <span className="text-2xl font-bold font-mono text-foreground">
-          {Number(kpis.total_revenue).toFixed(2)} ₼
+          {Number(kpis.total_revenue).toFixed(2)} AZN
         </span>
       </div>
 
@@ -30,7 +30,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.cogs")}
         </span>
         <span className="text-2xl font-bold font-mono text-muted-foreground">
-          {Number(kpis.total_cogs).toFixed(2)} ₼
+          {Number(kpis.total_cogs).toFixed(2)} AZN
         </span>
       </div>
 
@@ -39,7 +39,7 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.grossMargin")}
         </span>
         <span className={`text-2xl font-bold font-mono ${isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-          {Number(kpis.total_gross_margin).toFixed(2)} ₼
+          {Number(kpis.total_gross_margin).toFixed(2)} AZN
         </span>
       </div>
 
@@ -48,7 +48,11 @@ export function MarginKpis({ kpis }: { kpis: MarginKpiData }) {
           {t("Admin.Margins.marginPercent")}
         </span>
         <span className={`text-2xl font-bold font-mono ${isPositive ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-          {Number(kpis.total_margin_percent).toFixed(1)}%
+          {Number(kpis.total_cogs) <= 0 && Number(kpis.total_revenue) > 0 ? (
+            <span title={t("Admin.Margins.costMissing")} className="text-muted-foreground">—</span>
+          ) : (
+            `${Number(kpis.total_margin_percent).toFixed(1)}%`
+          )}
         </span>
       </div>
 

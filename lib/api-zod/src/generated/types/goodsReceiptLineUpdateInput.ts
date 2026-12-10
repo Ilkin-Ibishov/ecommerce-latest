@@ -7,7 +7,19 @@
  */
 
 export interface GoodsReceiptLineUpdateInput {
+  /**
+     * @maximum 999999
+     * @exclusiveMinimum 0
+     */
   quantity?: number;
-  unit_cost?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  unit_cost?: number;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
   sort_order?: number;
 }

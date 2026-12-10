@@ -9,6 +9,7 @@ import { SearchInput } from "@/components/admin/SearchInput";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
+import { formatDate } from "@/lib/format-date";
 
 export interface ReceiptListItem {
   id: string;
@@ -81,7 +82,7 @@ export default function ReceiptsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Truck size={24} className="text-primary" />
+            <Truck size={24} className="text-brand" />
             {t("Admin.Receipts.title")}
           </h1>
           <p className="text-sm text-muted-foreground">{t("Admin.Receipts.subtitle")}</p>
@@ -169,7 +170,7 @@ export default function ReceiptsPage() {
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{r.supplier_name ?? "—"}</td>
                       <td className="px-4 py-3 text-xs font-mono text-muted-foreground">
-                        {new Date(r.posting_date).toLocaleDateString()}
+                        {formatDate(r.posting_date)}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -192,7 +193,7 @@ export default function ReceiptsPage() {
                         <Link
                           href={`/admin/receipts/${r.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                          className="text-xs text-brand hover:underline inline-flex items-center gap-1"
                         >
                           <FileText size={13} /> {t("Admin.Receipts.view")}
                         </Link>

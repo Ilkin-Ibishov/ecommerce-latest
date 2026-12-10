@@ -2,6 +2,7 @@ import { createHash, randomInt } from "crypto";
 import type { Json } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
 import { isProductionRuntime } from "./runtime-env";
+import { config } from "./config";
 
 /** RPC results typed as Json: narrow to an object so fields can be read safely. */
 function asJsonObject(value: Json | null | undefined): { [key: string]: Json | undefined } {
@@ -26,13 +27,13 @@ const TEST_CODE = "999999";
 // admin number in artifacts/api-server/.env) also accept TEST_CODE. Kept apart from TEST_PHONES so
 // the staff-assignment guards (isBypassPhone) do not treat a real admin as a test account.
 // Empty outside development, so it cannot match in production.
-if (!IS_DEV && (process.env.DEV_LOGIN_PHONES ?? "").trim()) {
+if (!IS_DEV && config.devLoginPhones.trim()) {
   // A hard-coded code must never be an auth bypass in production: refuse to boot instead.
   throw new Error("DEV_LOGIN_PHONES must not be set in production (NODE_ENV=production or a Railway/Vercel host)");
 }
 const DEV_LOGIN_PHONES = new Set<string>(
   IS_DEV
-    ? (process.env.DEV_LOGIN_PHONES ?? "").split(",").map((p) => p.trim()).filter(Boolean).map(normalizePhone)
+    ? config.devLoginPhones.split(",").map((p) => p.trim()).filter(Boolean).map(normalizePhone)
     : [],
 );
 

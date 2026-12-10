@@ -2,6 +2,7 @@ import { Fragment, useCallback, useId, useState } from "react";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
+import { selectCategoriesWithCounts } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -56,10 +57,7 @@ export default function AdminCategoriesPage() {
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const supabase = createClient();
-      const { data, error } = await supabase
-        .from("categories")
-        .select("*, category_translations(*), product_categories(count)")
-        .order("slug");
+      const { data, error } = await selectCategoriesWithCounts(supabase);
       if (error) {
         throw new Error(error.message || "Failed to load categories");
       }
@@ -340,7 +338,7 @@ export default function AdminCategoriesPage() {
                             onClick={() => openAddSub(cat)}
                             title={t("Admin.Categories.addSubcategory")}
                             aria-label={`${t("Admin.Categories.addSubcategory")} ${title}`}
-                            className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition"
+                            className="p-1.5 rounded hover:bg-primary/10 text-muted-foreground hover:text-brand transition"
                           >
                             <Plus size={13} aria-hidden="true" />
                           </button>

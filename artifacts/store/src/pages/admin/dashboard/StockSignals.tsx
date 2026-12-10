@@ -7,11 +7,12 @@ import type { LowStockSignalVariant } from "./types";
 
 interface Props {
   loading: boolean;
+  failed?: boolean;
   signals: SignalsSummary | null;
   lowStockSignals: LowStockSignalVariant[];
 }
 
-export function StockSignalsSummary({ loading, signals, lowStockSignals }: Props) {
+export function StockSignalsSummary({ loading, failed, signals, lowStockSignals }: Props) {
   const { t } = useI18n();
   return (
     <div className="space-y-3">
@@ -27,6 +28,10 @@ export function StockSignalsSummary({ loading, signals, lowStockSignals }: Props
               <Skeleton className="h-3 w-32" />
             </div>
           ))}
+        </div>
+      ) : failed && !signals ? (
+        <div role="alert" className="bg-card border border-destructive/40 text-destructive rounded-xl p-5 text-sm">
+          {t("Admin.Common.error")}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -49,7 +54,7 @@ export function StockSignalsSummary({ loading, signals, lowStockSignals }: Props
           <Link href="/admin/inventory/reorder" className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
             <div className="bg-card border border-border hover:border-primary/50 transition rounded-xl p-5 flex flex-col gap-1.5 cursor-pointer">
               <p className="text-xs text-muted-foreground uppercase tracking-wide">{t("Admin.Dashboard.signalReorder")}</p>
-              <p className="text-2xl font-bold text-primary">
+              <p className="text-2xl font-bold text-brand">
                 {signals?.reorder_suggestions_count !== null && signals?.reorder_suggestions_count !== undefined
                   ? signals.reorder_suggestions_count
                   : "—"}
@@ -65,7 +70,7 @@ export function StockSignalsSummary({ loading, signals, lowStockSignals }: Props
   );
 }
 
-export function LowStockAlert({ signals, lowStockSignals }: Omit<Props, "loading">) {
+export function LowStockAlert({ signals, lowStockSignals }: Omit<Props, "loading" | "failed">) {
   const { t } = useI18n();
   return (
     <div className="bg-card border border-amber-500/30 rounded-xl overflow-hidden">
@@ -85,7 +90,7 @@ export function LowStockAlert({ signals, lowStockSignals }: Omit<Props, "loading
               {item.product_title ?? item.product_id}
               {item.variant_sku ? ` · ${item.variant_sku}` : ""}
             </span>
-            <Link href={`/admin/products/${item.product_id}/edit`} className="text-xs text-primary hover:underline shrink-0">{t("Admin.Common.edit")}</Link>
+            <Link href={`/admin/products/${item.product_id}/edit`} className="text-xs text-brand hover:underline shrink-0">{t("Admin.Common.edit")}</Link>
             <span className={`text-sm font-bold shrink-0 w-20 text-right ${
               item.status === "out" || item.available_quantity <= 0 ? "text-red-500" : "text-amber-500"
             }`}>

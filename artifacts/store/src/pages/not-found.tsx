@@ -12,7 +12,7 @@ export default function NotFound({ locale = "az" }: { locale?: string }) {
         <CardContent className="pt-6 text-center space-y-4">
           <AlertCircle className="h-10 w-10 text-destructive mx-auto" />
           <h1 className="text-2xl font-bold">404</h1>
-          <Link href={`/${locale}`} className="inline-block text-sm text-primary hover:underline">
+          <Link href={`/${locale}`} className="inline-block text-sm text-brand hover:underline">
             ← {locale.toUpperCase()}
           </Link>
         </CardContent>

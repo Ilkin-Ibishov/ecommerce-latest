@@ -103,7 +103,7 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
         {/* Product info: title + price */}
         <div className="flex flex-col min-w-0 max-w-[50%]">
           <span className="text-sm font-medium truncate">{product.title}</span>
-          <span className="text-sm font-bold text-primary">
+          <span className="text-sm font-bold text-brand">
             {Number(product.price).toFixed(2)} AZN
           </span>
         </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
+import { formatDateTime } from "@/lib/format-date";
 
 interface PlatformNotification {
   id: string;
@@ -85,7 +86,7 @@ export function PlatformSection() {
                     <span className="h-2 w-2 rounded-full bg-primary flex-shrink-0" />
                   )}
                   <time className="text-xs text-muted-foreground" dateTime={notification.created_at}>
-                    {new Date(notification.created_at).toLocaleString()}
+                    {formatDateTime(notification.created_at)}
                   </time>
                 </div>
                 <p className="text-sm">{notification.content}</p>
@@ -95,7 +96,7 @@ export function PlatformSection() {
                 <button
                   type="button"
                   onClick={() => markAsRead(notification.id)}
-                  className="flex-shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex-shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-brand hover:bg-primary/10 transition-colors focus-visible:ring-1 focus-visible:ring-ring"
                   aria-label={t("Notifications.markRead")}
                 >
                   {t("Notifications.markRead")}

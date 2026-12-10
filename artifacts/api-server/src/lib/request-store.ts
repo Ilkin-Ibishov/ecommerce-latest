@@ -31,8 +31,11 @@ export function requestHostname(req: Pick<Request, "headers">): string {
  * Returns null for an unknown host.
  */
 export async function resolveRequestStore(
-  req: Pick<Request, "headers">,
+  req: Pick<Request, "headers"> & { store?: { id: string } },
 ): Promise<{ storeId: string } | null> {
+  // storeContext already resolved the host (X-Store-Host, Origin, legacy first-store hosts, active status).
+  // Use that answer so sign-in and the rest of the API can never disagree about the store.
+  if (req.store) return { storeId: req.store.id };
   if (!isProductionRuntime()) {
     const h = req.headers["x-store-id"];
     return { storeId: typeof h === "string" && UUID.test(h) ? h.toLowerCase() : DEFAULT_STORE_ID };

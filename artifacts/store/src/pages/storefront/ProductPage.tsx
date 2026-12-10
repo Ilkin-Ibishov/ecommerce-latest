@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { selectProductBySlug, selectApprovedComments, selectProductAvailability } from "@/lib/queries/storefront-reads";
 import ProductDetail from "@/components/storefront/ProductDetail";
 import { trackView } from "@/components/storefront/RecentlyViewed";
 import { useI18n } from "@/lib/i18n/context";
@@ -34,11 +35,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
     setBreadcrumbSegments([]);
 
     async function load() {
-      const { data } = await supabase
-        .from("products")
-        .select("*, product_images(id, url, alt_text, sort_order), product_translations(id, lang_code, title, description), product_categories(category_id)")
-        .eq("slug", slug)
-        .single();
+      const { data } = await selectProductBySlug(supabase, slug);
       if (!data) { setNotFound(true); setLoading(false); return; }
 
       const sortedImages = [...(data.product_images ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order);
@@ -50,16 +47,10 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
       };
 
       const [commentsRes, specsRes, relatedRes, availRes] = await Promise.all([
-        supabase
-          .from("comments")
-          .select("id, content, rating, created_at, users(full_name)")
-          .eq("product_id", data.id)
-          .eq("approved", true)
-          .order("created_at", { ascending: false })
-          .limit(10),
+        selectApprovedComments(supabase, data.id),
         apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
         apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : []).catch(() => []),
-        (supabase as any).from("product_variant_public_availability").select("available_quantity").eq("product_id", data.id),
+        selectProductAvailability(supabase, data.id),
       ]);
 
       const hasUnlimited = (availRes.data ?? []).some((r: any) => r.available_quantity === null);
@@ -142,7 +133,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   if (notFound) return (
     <div className="container mx-auto px-4 py-16 text-center">
       <h1 className="text-2xl font-bold mb-4">{t("ProductPage.notFound")}</h1>
-      <a href={`/${locale}/products`} className="text-primary hover:underline">{t("ProductPage.notFoundBack")}</a>
+      <a href={`/${locale}/products`} className="text-brand hover:underline">{t("ProductPage.notFoundBack")}</a>
     </div>
   );
 

@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
   MessageSquare, FileText, Image, Settings2,
-  BookOpen, Award, ScanLine, PackagePlus, Bell,
+  BookOpen, Award, ScanLine, PackagePlus, Bell, Truck, PackageCheck, TrendingUp,
 } from "lucide-react";
 
 export function isStaffAllowedAdminPath(path: string): boolean {
@@ -26,6 +26,9 @@ export const navItems = [
   { href: "/admin/reservations", labelKey: "Admin.Nav.reservations", icon: BookmarkCheck },
   { href: "/admin/bundles", labelKey: "Admin.Nav.bundles", icon: PackagePlus, adminOnly: true },
   { href: "/admin/stocktakes", labelKey: "Admin.Nav.stocktakes", icon: ClipboardCheck },
+  { href: "/admin/receipts", labelKey: "Admin.Nav.receipts", icon: PackageCheck, adminOnly: true },
+  { href: "/admin/suppliers", labelKey: "Admin.Nav.suppliers", icon: Truck, adminOnly: true },
+  { href: "/admin/margins", labelKey: "Admin.Nav.margins", icon: TrendingUp, adminOnly: true },
   { href: "/admin/orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart, adminOnly: true },
   { href: "/admin/users", labelKey: "Admin.Nav.customers", icon: Users, adminOnly: true },
   { href: "/admin/coupons", labelKey: "Admin.Nav.coupons", icon: Tag, adminOnly: true },

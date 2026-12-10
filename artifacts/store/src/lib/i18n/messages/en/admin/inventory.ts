@@ -87,6 +87,12 @@ const part = {
     createFailed: "Failed to create reservation",
     depositFailed: "Failed to create deposit",
   },
+  BarcodePicker: {
+    title: "Select Matching Variant",
+    matches: "Barcode {barcode} matches {count} variants",
+    skuStock: "SKU: {sku} • Stock: {stock} {unit}",
+    defaultVariant: "Default",
+  },
   Inventory: {
     deficitFilter: "Deficit ({count})",
     colOnHand: "On Hand (H)",

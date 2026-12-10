@@ -9,6 +9,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { purgeSharedStore } from "../../lib/platform/purge-store";
 import { markStorePurged } from "../../lib/platform/purge-records";
+import { sendInternalError } from "../../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -21,8 +22,7 @@ router.post("/platform/offboarding/purge-due", requireServiceCredential, async (
     .eq("purged", false)
     .lte("retention_ends_at", now.toISOString());
   if (error) {
-    req.log?.error?.({ err: error }, "purge-due: failed to list expired offboardings");
-    res.status(500).json({ error: "Internal server error" });
+    sendInternalError(req, res, { err: error }, "purge-due: failed to list expired offboardings");
     return;
   }
 
@@ -41,12 +41,14 @@ router.post("/platform/offboarding/purge-due", requireServiceCredential, async (
         storeId: row.store_id,
         changes: { source: "scheduler", rows_deleted: summary.tables, storage_objects: summary.storageObjectsRemoved, auth_users: summary.authUsersRemoved },
       });
+      req.log?.info?.({ event: "store_purged", store_id: row.store_id }, "store_purged");
       result.purged.push(row.store_id);
     } catch (err) {
       req.log?.error?.({ err, storeId: row.store_id }, "purge-due: store purge failed");
       result.failed.push(row.store_id);
     }
   }
+  req.log?.info?.({ event: "purge_due_run", purged: result.purged.length, failed: result.failed.length, skipped: result.skipped }, "purge_due_run");
   res.json({ data: result });
 });
 

@@ -5,6 +5,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { validatePlanCreate, type PlanRecord } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { router, CreatePlanSchema } from "./plans-shared";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // GET /platform/plans — list all plans (R13.6: archived excluded from assignable)
@@ -21,8 +22,7 @@ router.get(
       .order("created_at", { ascending: true });
 
     if (error) {
-      req.log?.error?.({ err: error }, "failed to list plans");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: error }, "failed to list plans");
       return;
     }
 
@@ -53,8 +53,7 @@ router.post(
       .select("id, name, name_normalized, price, billing_interval, feature_flags, quota_limits, archived");
 
     if (fetchError) {
-      req.log?.error?.({ err: fetchError }, "failed to fetch plans for collision check");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: fetchError }, "failed to fetch plans for collision check");
       return;
     }
 
@@ -102,8 +101,7 @@ router.post(
       .single();
 
     if (insertError || !inserted) {
-      req.log?.error?.({ err: insertError }, "plan creation failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: insertError }, "plan creation failed");
       return;
     }
 

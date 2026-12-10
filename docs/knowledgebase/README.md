@@ -21,3 +21,5 @@ dated entry — this is a reference, not a log.
   Supabase test project), its settings by name, and how to redeploy it.
 - [agy-builder.md](agy-builder.md): how to launch the AGY builder, its quirks, the model quota and the open security
   items.
+- [telegram-staff-otp-status.md](telegram-staff-otp-status.md): Telegram staff OTP is spec only, no code; what to
+  decide before building per-store credentials.

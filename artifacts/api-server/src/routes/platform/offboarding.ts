@@ -28,6 +28,7 @@ import {
   computeRetentionEnd,
 } from "../../lib/platform/offboarding";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -96,8 +97,7 @@ router.post(
       });
 
     if (insertError) {
-      req.log?.error?.({ err: insertError }, "failed to insert offboarding record");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: insertError }, "failed to insert offboarding record");
       return;
     }
 
@@ -281,8 +281,7 @@ router.post(
       .eq("id", storeId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "failed to restore store status");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "failed to restore store status");
       return;
     }
 
@@ -400,8 +399,7 @@ router.post(
     // Delete Control_Plane records and record the teardown as a distinct step (R16.7)
     const purgeError = await markStorePurged(cp, storeId, now);
     if (purgeError) {
-      req.log?.error?.({ err: purgeError }, "failed to mark offboarding as purged");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: purgeError }, "failed to mark offboarding as purged");
       return;
     }
 

@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewStocktakeModal } from "@/components/admin/NewStocktakeModal";
+import { formatDate } from "@/lib/format-date";
 
 interface StocktakeItem {
   id: string;
@@ -101,7 +102,7 @@ export default function StocktakesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <ClipboardCheck size={24} className="text-primary" />
+            <ClipboardCheck size={24} className="text-brand" />
             {t("Admin.Stocktakes.title")}
           </h1>
           <p className="text-sm text-muted-foreground">{t("Admin.Stocktakes.subtitle")}</p>
@@ -221,7 +222,7 @@ export default function StocktakesPage() {
                   </td>
                   <td className="px-5 py-4 text-muted-foreground">{t("Admin.Stocktakes.linesCount").replace("{count}", String(st.total_lines))}</td>
                   <td className="px-5 py-4 text-xs text-muted-foreground">
-                    {new Date(st.posting_date || st.created_at).toLocaleDateString()}
+                    {formatDate(st.posting_date || st.created_at)}
                   </td>
                   <td className="px-5 py-4 text-right space-x-2">
                     {st.status === "draft" && (

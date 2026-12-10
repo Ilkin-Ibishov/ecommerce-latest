@@ -56,6 +56,76 @@ export const ScanBarcodeResponse = zod.array(ScanBarcodeResponseItem)
 
 
 /**
+ * Customer checkout. Requires a signed-in user. Rate limited. The displayed totals must match the server's calculation.
+ * @summary Place a storefront order
+ */
+export const createOrderBodyItemsItemQuantityMax = 99;
+
+export const createOrderBodyItemsMax = 50;
+
+export const createOrderBodyCustomerNameMax = 200;
+
+export const createOrderBodyCustomerPhoneMax = 30;
+
+export const createOrderBodyDeliveryAddressMax = 500;
+
+export const createOrderBodyNotesMax = 1000;
+
+export const createOrderBodyCouponCodeMax = 50;
+
+export const createOrderBodyDisplayedTotalMin = 0;
+
+export const createOrderBodyDisplayedDeliveryFeeMin = 0;
+
+
+
+export const CreateOrderBody = zod.object({
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "variant_id": zod.string().uuid().optional(),
+  "quantity": zod.number().min(1).max(createOrderBodyItemsItemQuantityMax)
+})).min(1).max(createOrderBodyItemsMax),
+  "customer_name": zod.string().min(1).max(createOrderBodyCustomerNameMax),
+  "customer_phone": zod.string().min(1).max(createOrderBodyCustomerPhoneMax),
+  "delivery_address": zod.string().min(1).max(createOrderBodyDeliveryAddressMax),
+  "notes": zod.string().max(createOrderBodyNotesMax).nullish(),
+  "coupon_code": zod.string().max(createOrderBodyCouponCodeMax).optional(),
+  "displayed_total": zod.number().min(createOrderBodyDisplayedTotalMin),
+  "displayed_delivery_fee": zod.number().min(createOrderBodyDisplayedDeliveryFeeMin).nullish()
+})
+
+
+/**
+ * Public. Rate limited per IP and per phone. The code is delivered over WhatsApp.
+ * @summary Send a one-time login code to a phone number
+ */
+
+
+
+export const RequestOtpBody = zod.object({
+  "phone": zod.string().min(1)
+})
+
+export const RequestOtpResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Public. Rate limited per IP and per phone. Invalid input and wrong codes both return 400.
+ * @summary Verify a one-time login code
+ */
+
+export const verifyOtpBodyCodeRegExp = new RegExp('^\\d{6}$');
+
+
+export const VerifyOtpBody = zod.object({
+  "phone": zod.string().min(1),
+  "code": zod.string().regex(verifyOtpBodyCodeRegExp)
+})
+
+
+/**
  * @summary List suppliers
  */
 export const listSuppliersQueryLimitDefault = 50;
@@ -125,14 +195,12 @@ export const UpdateSupplierParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const updateSupplierBodyIsActiveDefault = true;
-
 export const UpdateSupplierBody = zod.object({
-  "name": zod.string(),
+  "name": zod.string().optional(),
   "contact_info": zod.string().nullish(),
   "notes": zod.string().nullish(),
-  "is_active": zod.boolean().default(updateSupplierBodyIsActiveDefault)
-})
+  "is_active": zod.boolean().optional()
+}).describe('Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.')
 
 export const UpdateSupplierResponse = zod.object({
   "id": zod.string(),
@@ -211,12 +279,16 @@ export const ListGoodsReceiptsResponse = zod.object({
 /**
  * @summary Create draft goods receipt
  */
+export const createGoodsReceiptBodyAdditionalCostsMin = 0;
+
+
+
 export const CreateGoodsReceiptBody = zod.object({
-  "supplier_id": zod.string().nullish(),
-  "posting_date": zod.string().optional(),
+  "supplier_id": zod.string().uuid().nullish(),
+  "posting_date": zod.string().nullish(),
   "reference_note": zod.string().nullish(),
   "note": zod.string().nullish(),
-  "additional_costs": zod.number().nullish()
+  "additional_costs": zod.number().min(createGoodsReceiptBodyAdditionalCostsMin).nullish()
 })
 
 
@@ -264,12 +336,16 @@ export const UpdateGoodsReceiptParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const updateGoodsReceiptBodyAdditionalCostsMin = 0;
+
+
+
 export const UpdateGoodsReceiptBody = zod.object({
-  "supplier_id": zod.string().nullish(),
-  "posting_date": zod.string().optional(),
+  "supplier_id": zod.string().uuid().nullish(),
+  "posting_date": zod.string().nullish(),
   "reference_note": zod.string().nullish(),
   "note": zod.string().nullish(),
-  "additional_costs": zod.number().nullish()
+  "additional_costs": zod.number().min(updateGoodsReceiptBodyAdditionalCostsMin).nullish()
 })
 
 export const UpdateGoodsReceiptResponse = zod.object({
@@ -321,11 +397,22 @@ export const AddGoodsReceiptLineParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const addGoodsReceiptLineBodyQuantityExclusiveMin = 0;
+export const addGoodsReceiptLineBodyQuantityMax = 999999;
+
+export const addGoodsReceiptLineBodyUnitCostMin = 0;
+export const addGoodsReceiptLineBodyUnitCostMax = 9999999;
+
+export const addGoodsReceiptLineBodySortOrderMin = -99999;
+export const addGoodsReceiptLineBodySortOrderMax = 99999;
+
+
+
 export const AddGoodsReceiptLineBody = zod.object({
-  "variant_id": zod.string(),
-  "quantity": zod.number(),
-  "unit_cost": zod.number().nullish(),
-  "sort_order": zod.number().optional()
+  "variant_id": zod.string().uuid(),
+  "quantity": zod.number().gt(addGoodsReceiptLineBodyQuantityExclusiveMin).max(addGoodsReceiptLineBodyQuantityMax),
+  "unit_cost": zod.number().min(addGoodsReceiptLineBodyUnitCostMin).max(addGoodsReceiptLineBodyUnitCostMax).nullish(),
+  "sort_order": zod.number().min(addGoodsReceiptLineBodySortOrderMin).max(addGoodsReceiptLineBodySortOrderMax).optional()
 })
 
 
@@ -337,10 +424,21 @@ export const UpdateGoodsReceiptLineParams = zod.object({
   "lineId": zod.coerce.string()
 })
 
+export const updateGoodsReceiptLineBodyQuantityExclusiveMin = 0;
+export const updateGoodsReceiptLineBodyQuantityMax = 999999;
+
+export const updateGoodsReceiptLineBodyUnitCostMin = 0;
+export const updateGoodsReceiptLineBodyUnitCostMax = 9999999;
+
+export const updateGoodsReceiptLineBodySortOrderMin = -99999;
+export const updateGoodsReceiptLineBodySortOrderMax = 99999;
+
+
+
 export const UpdateGoodsReceiptLineBody = zod.object({
-  "quantity": zod.number().optional(),
-  "unit_cost": zod.number().nullish(),
-  "sort_order": zod.number().optional()
+  "quantity": zod.number().gt(updateGoodsReceiptLineBodyQuantityExclusiveMin).max(updateGoodsReceiptLineBodyQuantityMax).optional(),
+  "unit_cost": zod.number().min(updateGoodsReceiptLineBodyUnitCostMin).max(updateGoodsReceiptLineBodyUnitCostMax).optional(),
+  "sort_order": zod.number().min(updateGoodsReceiptLineBodySortOrderMin).max(updateGoodsReceiptLineBodySortOrderMax).optional()
 })
 
 export const UpdateGoodsReceiptLineResponse = zod.object({
@@ -395,6 +493,82 @@ export const ReverseGoodsReceiptActionBody = zod.object({
 
 export const ReverseGoodsReceiptActionResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * Still called by the admin margin report page. Also accepts from, to and category_id instead of startDate, endDate and categoryId. Remove once callers use the documented names.
+ * @deprecated
+ * @summary Deprecated alias of /admin/reports/margins
+ */
+export const GetMarginReportAliasQueryParams = zod.object({
+  "startDate": zod.coerce.string().optional(),
+  "endDate": zod.coerce.string().optional(),
+  "categoryId": zod.coerce.string().optional()
+})
+
+export const GetMarginReportAliasResponse = zod.object({
+  "start_date": zod.string(),
+  "end_date": zod.string(),
+  "total_revenue": zod.number(),
+  "total_cogs": zod.number(),
+  "total_gross_margin": zod.number(),
+  "total_margin_percent": zod.number(),
+  "total_units_sold": zod.number(),
+  "total_unpriced_units": zod.number().optional(),
+  "unpriced_units_out": zod.number().optional(),
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "categories": zod.array(zod.object({
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "best_contributors": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+})),
+  "worst_contributors": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "product_id": zod.string(),
+  "product_title": zod.string(),
+  "category_id": zod.string().nullish(),
+  "category_name": zod.string().nullish(),
+  "revenue": zod.number(),
+  "cogs": zod.number(),
+  "gross_margin": zod.number(),
+  "margin_percent": zod.number(),
+  "units_sold": zod.number(),
+  "unpriced_units_out": zod.number().optional()
+}))
 })
 
 
@@ -735,11 +909,15 @@ export const ResolveStocktakeVariantParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const resolveStocktakeVariantBodyResolvedQuantityMin = 0;
+
+
+
 export const ResolveStocktakeVariantBody = zod.object({
-  "variant_id": zod.string(),
+  "variant_id": zod.string().uuid(),
   "resolution_type": zod.enum(['sum', 'override']),
-  "chosen_line_id": zod.string().nullish(),
-  "resolved_quantity": zod.number()
+  "chosen_line_id": zod.string().uuid().nullish(),
+  "resolved_quantity": zod.number().min(resolveStocktakeVariantBodyResolvedQuantityMin).optional().describe('Ignored by the server; the resolved quantity is computed from the chosen resolution.')
 })
 
 export const ResolveStocktakeVariantResponse = zod.object({
@@ -1263,5 +1441,1148 @@ export const DeleteBundleParams = zod.object({
 })
 
 export const DeleteBundleResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary List homepage banners
+ */
+export const ListBannersResponseItem = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "created_at": zod.coerce.date().optional(),
+  "updated_at": zod.coerce.date().optional()
+}))
+export const ListBannersResponse = zod.array(ListBannersResponseItem)
+
+
+/**
+ * @summary Create banner
+ */
+export const CreateBannerBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Update banner
+ */
+export const UpdateBannerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateBannerBody = zod.object({
+  "title": zod.string(),
+  "subtitle": zod.string().nullish(),
+  "image_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "cta_text": zod.string().nullish(),
+  "cta_url": zod.string().nullish().describe('Relative path (\/...) or http(s) URL; empty is stored as null'),
+  "sort_order": zod.number().optional(),
+  "active": zod.boolean().optional()
+})
+
+export const UpdateBannerResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete banner
+ */
+export const DeleteBannerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteBannerResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List brands
+ */
+export const listBrandsQueryLimitDefault = 50;
+export const listBrandsQueryLimitMax = 200;
+
+export const listBrandsQueryOffsetDefault = 0;
+export const listBrandsQueryOffsetMin = 0;
+
+
+
+export const ListBrandsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listBrandsQueryLimitMax).default(listBrandsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listBrandsQueryOffsetMin).default(listBrandsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const listBrandsResponseItemsItemOneNameMax = 100;
+
+export const listBrandsResponseItemsItemOneLogoUrlMax = 100000;
+
+export const listBrandsResponseItemsItemOneSortOrderMin = 0;
+export const listBrandsResponseItemsItemOneSortOrderMax = 999;
+
+
+
+export const ListBrandsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "name": zod.string().min(1).max(listBrandsResponseItemsItemOneNameMax),
+  "logo_url": zod.string().max(listBrandsResponseItemsItemOneLogoUrlMax).describe('data:image\/svg+xml URI or https:\/\/ URL'),
+  "sort_order": zod.number().min(listBrandsResponseItemsItemOneSortOrderMin).max(listBrandsResponseItemsItemOneSortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+}).and(zod.object({
+  "id": zod.string(),
+  "created_at": zod.coerce.date().optional(),
+  "updated_at": zod.coerce.date().optional()
+}))),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Create brand
+ */
+export const createBrandBodyNameMax = 100;
+
+export const createBrandBodyLogoUrlMax = 100000;
+
+export const createBrandBodySortOrderMin = 0;
+export const createBrandBodySortOrderMax = 999;
+
+
+
+export const CreateBrandBody = zod.object({
+  "name": zod.string().min(1).max(createBrandBodyNameMax),
+  "logo_url": zod.string().max(createBrandBodyLogoUrlMax).describe('data:image\/svg+xml URI or https:\/\/ URL'),
+  "sort_order": zod.number().min(createBrandBodySortOrderMin).max(createBrandBodySortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+
+/**
+ * The list must contain every brand ID exactly once; the position in the array becomes sort_order.
+ * @summary Set brand sort order
+ */
+
+
+
+export const ReorderBrandsBody = zod.object({
+  "ids": zod.array(zod.string().uuid()).min(1).describe('Every brand ID exactly once, in the new order')
+})
+
+export const ReorderBrandsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Update brand
+ */
+export const UpdateBrandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateBrandBodyNameMax = 100;
+
+export const updateBrandBodyLogoUrlMax = 100000;
+
+export const updateBrandBodySortOrderMin = 0;
+export const updateBrandBodySortOrderMax = 999;
+
+
+
+export const UpdateBrandBody = zod.object({
+  "name": zod.string().min(1).max(updateBrandBodyNameMax).optional(),
+  "logo_url": zod.string().max(updateBrandBodyLogoUrlMax).optional().describe('data:image\/svg+xml URI or https:\/\/ URL'),
+  "sort_order": zod.number().min(updateBrandBodySortOrderMin).max(updateBrandBodySortOrderMax).optional(),
+  "is_active": zod.boolean().optional()
+})
+
+export const UpdateBrandResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete brand
+ */
+export const DeleteBrandParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteBrandResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Create category
+ */
+export const createCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+
+
+
+export const CreateCategoryBody = zod.object({
+  "slug": zod.string().regex(createCategoryBodySlugRegExp),
+  "icon_url": zod.string().nullish(),
+  "parent_id": zod.string().uuid().nullish().describe('Must be a root category'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().min(1)
+})).optional().describe('At most one entry per lang_code')
+})
+
+
+/**
+ * @summary Update category
+ */
+export const UpdateCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+
+
+
+export const UpdateCategoryBody = zod.object({
+  "slug": zod.string().regex(updateCategoryBodySlugRegExp),
+  "icon_url": zod.string().nullish(),
+  "parent_id": zod.string().uuid().nullish().describe('Must be a root category'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().min(1)
+})).optional().describe('At most one entry per lang_code')
+})
+
+export const UpdateCategoryResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete category
+ */
+export const DeleteCategoryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCategoryResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary List coupons
+ */
+export const listCouponsQueryLimitDefault = 50;
+export const listCouponsQueryLimitMax = 200;
+
+export const listCouponsQueryOffsetDefault = 0;
+export const listCouponsQueryOffsetMin = 0;
+
+
+
+export const ListCouponsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCouponsQueryLimitMax).default(listCouponsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listCouponsQueryOffsetMin).default(listCouponsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const listCouponsResponseItemsItemOneCodeMax = 50;
+
+
+
+export const ListCouponsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "code": zod.string().min(1).max(listCouponsResponseItemsItemOneCodeMax).describe('Stored upper-cased'),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']),
+  "discount_value": zod.number(),
+  "min_order_amount": zod.number().nullish(),
+  "max_uses": zod.number().nullish(),
+  "max_uses_per_user": zod.number().nullish(),
+  "scope": zod.string().optional(),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish()
+}).and(zod.object({
+  "id": zod.string(),
+  "used_count": zod.number().optional(),
+  "created_at": zod.coerce.date().optional()
+}))),
+  "total": zod.number()
+})
+
+
+/**
+ * @summary Create coupon
+ */
+export const createCouponBodyCodeMax = 50;
+
+
+
+export const CreateCouponBody = zod.object({
+  "code": zod.string().min(1).max(createCouponBodyCodeMax).describe('Stored upper-cased'),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']),
+  "discount_value": zod.number(),
+  "min_order_amount": zod.number().nullish(),
+  "max_uses": zod.number().nullish(),
+  "max_uses_per_user": zod.number().nullish(),
+  "scope": zod.string().optional(),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish()
+})
+
+
+/**
+ * Partial update. The body may be any subset of the create fields; an empty body is rejected.
+ * @summary Update coupon
+ */
+export const UpdateCouponParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateCouponBodyCodeMax = 50;
+
+
+
+export const UpdateCouponBody = zod.object({
+  "code": zod.string().min(1).max(updateCouponBodyCodeMax).optional().describe('Stored upper-cased'),
+  "description": zod.string().nullish(),
+  "discount_type": zod.enum(['percentage', 'fixed']).optional(),
+  "discount_value": zod.number().optional(),
+  "min_order_amount": zod.number().nullish(),
+  "max_uses": zod.number().nullish(),
+  "max_uses_per_user": zod.number().nullish(),
+  "scope": zod.string().optional(),
+  "scope_ids": zod.array(zod.string()).nullish(),
+  "is_active": zod.boolean().optional(),
+  "starts_at": zod.string().nullish(),
+  "expires_at": zod.string().nullish()
+}).describe('Every field is optional on update')
+
+export const UpdateCouponResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete coupon
+ */
+export const DeleteCouponParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCouponResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Approve or hide a product comment
+ */
+export const UpdateCommentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateCommentBody = zod.object({
+  "approved": zod.boolean()
+})
+
+export const UpdateCommentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete product comment
+ */
+export const DeleteCommentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteCommentResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Returns every store_settings key as a string map.
+ * @summary Read store settings
+ */
+export const GetStoreSettingsResponse = zod.record(zod.string(), zod.string())
+
+
+/**
+ * Send at least one of the listed keys. Unknown keys are rejected.
+ * @summary Update store settings
+ */
+export const updateStoreSettingsBodyLowStockThresholdRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyDeadStockDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyReorderTargetDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyReorderVelocityWindowDaysRegExp = new RegExp('^[1-9][0-9]\*$');
+export const updateStoreSettingsBodyReorderMinSalesRegExp = new RegExp('^[1-9][0-9]\*$');
+
+
+export const UpdateStoreSettingsBody = zod.object({
+  "brand_banner_enabled": zod.enum(['true', 'false']).optional(),
+  "low_stock_threshold": zod.string().regex(updateStoreSettingsBodyLowStockThresholdRegExp).optional(),
+  "dead_stock_days": zod.string().regex(updateStoreSettingsBodyDeadStockDaysRegExp).optional(),
+  "reorder_target_days": zod.string().regex(updateStoreSettingsBodyReorderTargetDaysRegExp).optional(),
+  "reorder_velocity_window_days": zod.string().regex(updateStoreSettingsBodyReorderVelocityWindowDaysRegExp).optional(),
+  "reorder_min_sales": zod.string().regex(updateStoreSettingsBodyReorderMinSalesRegExp).optional()
+})
+
+export const UpdateStoreSettingsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * The token is never returned; only its last four characters.
+ * @summary Read WhatsApp credential state for this store
+ */
+export const GetWhatsappSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "instance_id": zod.string().optional(),
+  "token_last4": zod.string().optional(),
+  "sender_phone": zod.string().nullish(),
+  "status": zod.string().optional(),
+  "last_checked_at": zod.string().nullish(),
+  "updated_at": zod.string().nullish(),
+  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set')
+})
+
+
+/**
+ * @summary Save WhatsApp credentials for this store
+ */
+export const saveWhatsappSettingsBodyInstanceIdRegExp = new RegExp('^[A-Za-z0-9_-]{3,64}$');
+export const saveWhatsappSettingsBodyTokenMin = 8;
+export const saveWhatsappSettingsBodyTokenMax = 128;
+
+export const saveWhatsappSettingsBodySenderPhoneRegExp = new RegExp('^\\+?\\d{8,15}$');
+
+
+export const SaveWhatsappSettingsBody = zod.object({
+  "instance_id": zod.string().regex(saveWhatsappSettingsBodyInstanceIdRegExp),
+  "token": zod.string().min(saveWhatsappSettingsBodyTokenMin).max(saveWhatsappSettingsBodyTokenMax),
+  "sender_phone": zod.string().regex(saveWhatsappSettingsBodySenderPhoneRegExp).optional()
+})
+
+export const SaveWhatsappSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "instance_id": zod.string().optional(),
+  "token_last4": zod.string().optional(),
+  "sender_phone": zod.string().nullish(),
+  "status": zod.string().optional(),
+  "last_checked_at": zod.string().nullish(),
+  "updated_at": zod.string().nullish(),
+  "platform_fallback": zod.boolean().describe('True when the platform-wide default credentials are set')
+})
+
+
+/**
+ * @summary Remove WhatsApp credentials for this store
+ */
+export const DeleteWhatsappSettingsResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Send a test WhatsApp message to the store's verified phone
+ */
+export const SendWhatsappSettingsTestResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Whether WhatsApp is configured for this store
+ */
+export const GetWhatsappStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "instance": zod.string()
+})
+
+
+/**
+ * @summary Send a test WhatsApp message to a phone number
+ */
+
+
+
+export const SendWhatsappTestBody = zod.object({
+  "phone": zod.string().min(1)
+})
+
+export const SendWhatsappTestResponse = zod.object({
+  "success": zod.boolean(),
+  "status": zod.number().optional(),
+  "attempts": zod.number().optional(),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * @summary Retry a failed WhatsApp notification
+ */
+export const RetryNotificationParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const RetryNotificationResponse = zod.object({
+  "success": zod.boolean(),
+  "status": zod.number().optional(),
+  "attempts": zod.number().optional(),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * Computed in SQL (get_dashboard_summary) and shaped by buildDashboardSummaryResponse. The payload is documented loosely here.
+ * @summary Dashboard KPIs and chart series for a period
+ */
+export const getDashboardSummaryQueryTzDefault = `Asia/Baku`;
+
+export const GetDashboardSummaryQueryParams = zod.object({
+  "from": zod.coerce.string(),
+  "to": zod.coerce.string(),
+  "compareFrom": zod.coerce.string(),
+  "compareTo": zod.coerce.string(),
+  "tz": zod.coerce.string().default(getDashboardSummaryQueryTzDefault)
+})
+
+export const GetDashboardSummaryResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Free-trial state of this store
+ */
+export const GetTrialStatusResponse = zod.object({
+  "data": zod.object({
+  "trial_ends_at": zod.string().nullish(),
+  "trial_expired_at": zod.string().nullish(),
+  "days_left": zod.number().nullish(),
+  "state": zod.enum(['none', 'active', 'expired'])
+}).optional()
+})
+
+
+/**
+ * @summary Plan limits and live usage per tracked resource
+ */
+export const GetQuotaUsageResponse = zod.object({
+  "data": zod.record(zod.string(), zod.object({
+  "limit": zod.number(),
+  "usage": zod.number()
+})).optional()
+})
+
+
+/**
+ * Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+ * @summary Inbox items for the signed-in staff member
+ */
+export const ListInboxResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Unseen inbox item count for the signed-in staff member
+ */
+export const GetInboxCountResponse = zod.object({
+  "count": zod.number()
+})
+
+
+/**
+ * @summary Mark inbox items seen up to a time
+ */
+export const MarkInboxSeenBody = zod.object({
+  "seen_through": zod.coerce.date().optional()
+})
+
+
+/**
+ * @summary Counts for the inventory signal cards
+ */
+export const GetInventorySignalsSummaryResponse = zod.object({
+  "low_stock_count": zod.number(),
+  "out_of_stock_count": zod.number(),
+  "dead_stock_count": zod.number(),
+  "reorder_suggestions_count": zod.number().nullish()
+})
+
+
+/**
+ * @summary Low and out-of-stock variants
+ */
+export const ListLowStockSignalsQueryParams = zod.object({
+  "search": zod.coerce.string().optional(),
+  "status": zod.enum(['out', 'low']).optional().describe('Any other value is ignored (returns both)')
+})
+
+export const ListLowStockSignalsResponse = zod.object({
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "threshold": zod.number(),
+  "status": zod.enum(['out', 'low'])
+})),
+  "count": zod.number()
+})
+
+
+/**
+ * @summary Variants with stock and no recent sales
+ */
+
+
+
+export const ListDeadStockSignalsQueryParams = zod.object({
+  "days": zod.coerce.number().min(1).optional().describe('Days without a sale; defaults to the dead_stock_days setting'),
+  "variant_ids": zod.coerce.string().optional().describe('Comma-separated variant UUIDs, at most 100')
+})
+
+export const ListDeadStockSignalsResponse = zod.object({
+  "days": zod.number().optional(),
+  "variants": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "days_since_last_sale": zod.number().nullish(),
+  "days_since_first_receipt": zod.number().nullish(),
+  "unit_cost": zod.number().nullish().describe('Owner-only'),
+  "capital_tied_up": zod.number().nullish().describe('Owner-only')
+})).optional(),
+  "count": zod.number().optional()
+})
+
+
+/**
+ * @summary Reorder suggestions from recent sales velocity
+ */
+
+
+
+
+
+export const ListReorderSuggestionsQueryParams = zod.object({
+  "windowDays": zod.coerce.number().min(1).optional(),
+  "targetDays": zod.coerce.number().min(1).optional(),
+  "minSales": zod.coerce.number().min(1).optional()
+})
+
+export const ListReorderSuggestionsResponse = zod.object({
+  "suggestions": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "supplier_id": zod.string().uuid().nullish(),
+  "supplier_name": zod.string().nullish(),
+  "supplier_contact": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number().optional(),
+  "available_quantity": zod.number().optional(),
+  "units_sold_window": zod.number().optional(),
+  "sales_count": zod.number(),
+  "velocity": zod.number().optional(),
+  "days_of_cover": zod.number().nullish(),
+  "suggested_qty": zod.number().nullish(),
+  "has_enough_data": zod.boolean()
+})),
+  "count": zod.number()
+})
+
+
+/**
+ * @summary On-hand, reserved and available quantity per product
+ */
+export const ListVariantAvailabilityResponse = zod.object({
+  "rows": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number().nullish(),
+  "deficit_quantity": zod.number()
+}))
+})
+
+
+/**
+ * @summary Export orders as CSV
+ */
+export const ExportOrdersCsvQueryParams = zod.object({
+  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "from": zod.coerce.string().optional().describe('Start date, validated by the handler'),
+  "to": zod.coerce.string().optional().describe('End date, validated by the handler'),
+  "q": zod.coerce.string().optional()
+})
+
+
+/**
+ * Send status, delivery_fee_azn, or both. Transitions follow ORDER_STATUS_TRANSITIONS; a fee change is refused once the order is closed.
+ * @summary Change order status and/or delivery fee
+ */
+export const UpdateOrderStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\\.\\d{1,2})?$');
+
+
+export const UpdateOrderStatusBody = zod.object({
+  "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
+  "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places')
+})
+
+export const UpdateOrderStatusResponse = zod.object({
+  "success": zod.boolean().optional(),
+  "delivery_fee": zod.number().optional(),
+  "total": zod.number().optional()
+}).describe('Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler\'s status result, which is not listed here.')
+
+
+/**
+ * @summary Save internal notes on an order
+ */
+export const UpdateOrderNotesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const UpdateOrderNotesBody = zod.object({
+  "notes": zod.string()
+})
+
+export const UpdateOrderNotesResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Returns an empty list if the notifications query fails (the error is logged).
+ * @summary Notifications sent for an order
+ */
+export const ListOrderNotificationsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListOrderNotificationsResponseItem = zod.record(zod.string(), zod.unknown())
+export const ListOrderNotificationsResponse = zod.array(ListOrderNotificationsResponseItem)
+
+
+/**
+ * @summary List users with order counts
+ */
+export const listUsersQueryPageDefault = 1;
+
+
+
+export const ListUsersQueryParams = zod.object({
+  "page": zod.coerce.number().min(1).default(listUsersQueryPageDefault),
+  "role": zod.enum(['customer', 'staff', 'admin']).optional(),
+  "q": zod.coerce.string().optional().describe('Search text, at most 50 characters, limited to the characters the handler allows')
+})
+
+export const ListUsersResponse = zod.object({
+  "users": zod.array(zod.object({
+  "id": zod.string(),
+  "role": zod.enum(['customer', 'staff', 'admin']).optional(),
+  "order_count": zod.number()
+})),
+  "total": zod.number(),
+  "page": zod.number(),
+  "pageSize": zod.literal(30)
+})
+
+
+/**
+ * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one.
+ * @summary Add a staff or admin user by phone
+ */
+
+export const createStaffUserBodyRoleDefault = `staff`;
+
+export const CreateStaffUserBody = zod.object({
+  "phone": zod.string().min(1),
+  "full_name": zod.string().nullish(),
+  "role": zod.enum(['staff', 'admin']).default(createStaffUserBodyRoleDefault)
+})
+
+export const CreateStaffUserResponse = zod.object({
+  "success": zod.boolean(),
+  "user": zod.object({
+  "id": zod.string(),
+  "phone": zod.string(),
+  "full_name": zod.string().nullish(),
+  "role": zod.enum(['customer', 'staff', 'admin'])
+}),
+  "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted')
+})
+
+
+/**
+ * @summary Change a user's role
+ */
+export const UpdateUserRoleParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const UpdateUserRoleBody = zod.object({
+  "role": zod.enum(['customer', 'staff', 'admin'])
+})
+
+export const UpdateUserRoleResponse = zod.object({
+  "success": zod.boolean(),
+  "old_role": zod.enum(['customer', 'staff', 'admin']),
+  "new_role": zod.enum(['customer', 'staff', 'admin'])
+})
+
+
+/**
+ * @summary List products for the admin panel
+ */
+export const listAdminProductsQueryPageDefault = 1;
+
+export const listAdminProductsQueryPageSizeDefault = 25;
+
+export const ListAdminProductsQueryParams = zod.object({
+  "page": zod.coerce.number().min(1).default(listAdminProductsQueryPageDefault),
+  "pageSize": zod.coerce.number().default(listAdminProductsQueryPageSizeDefault),
+  "q": zod.coerce.string().optional(),
+  "flag": zod.coerce.string().optional().describe('Filter by flag; out_of_stock is computed after the query'),
+  "cat": zod.coerce.string().optional().describe('Category filter (trimmed)'),
+  "sort": zod.enum(['sort_order', 'price', 'stock', 'name']).optional().describe('Any other value falls back to sort_order'),
+  "dir": zod.enum(['asc', 'desc']).optional().describe('Any value other than desc means asc')
+})
+
+export const ListAdminProductsResponse = zod.object({
+  "products": zod.array(zod.record(zod.string(), zod.unknown())),
+  "total": zod.number(),
+  "page": zod.number(),
+  "pageSize": zod.number()
+})
+
+
+/**
+ * @summary Create product
+ */
+export const createAdminProductBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const createAdminProductBodyPriceExclusiveMin = 0;
+export const createAdminProductBodyPriceMax = 9999999;
+
+export const createAdminProductBodyStockMin = 0;
+export const createAdminProductBodyStockMax = 999999;
+
+export const createAdminProductBodyInitialQuantityMin = 0;
+export const createAdminProductBodyInitialQuantityMax = 999999;
+
+export const createAdminProductBodyCostPriceMin = 0;
+export const createAdminProductBodyCostPriceMax = 9999999;
+
+export const createAdminProductBodyLowStockThresholdMin = 0;
+export const createAdminProductBodyLowStockThresholdMax = 999999;
+
+export const createAdminProductBodySortOrderMin = -99999;
+export const createAdminProductBodySortOrderMax = 99999;
+
+export const createAdminProductBodyOriginalPriceExclusiveMin = 0;
+export const createAdminProductBodyOriginalPriceMax = 9999999;
+
+
+
+export const CreateAdminProductBody = zod.object({
+  "sku": zod.string().nullish(),
+  "slug": zod.string().regex(createAdminProductBodySlugRegExp),
+  "price": zod.number().gt(createAdminProductBodyPriceExclusiveMin).max(createAdminProductBodyPriceMax),
+  "stock": zod.number().min(createAdminProductBodyStockMin).max(createAdminProductBodyStockMax).optional(),
+  "initial_quantity": zod.number().min(createAdminProductBodyInitialQuantityMin).max(createAdminProductBodyInitialQuantityMax).optional(),
+  "cost_price": zod.number().min(createAdminProductBodyCostPriceMin).max(createAdminProductBodyCostPriceMax).optional(),
+  "unit_of_measure": zod.string().optional(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(createAdminProductBodyLowStockThresholdMin).max(createAdminProductBodyLowStockThresholdMax).nullish(),
+  "sort_order": zod.number().min(createAdminProductBodySortOrderMin).max(createAdminProductBodySortOrderMax).optional(),
+  "is_featured": zod.boolean().optional(),
+  "is_on_sale": zod.boolean().optional(),
+  "is_deal_of_day": zod.boolean().optional(),
+  "brand": zod.string().nullish(),
+  "original_price": zod.number().gt(createAdminProductBodyOriginalPriceExclusiveMin).max(createAdminProductBodyOriginalPriceMax).nullish().describe('Must be greater than price; required when is_on_sale is true'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().optional(),
+  "description": zod.string().nullish()
+})).optional().describe('At most one entry per lang_code'),
+  "images": zod.array(zod.object({
+  "url": zod.string(),
+  "alt_text": zod.string().nullish()
+})).optional(),
+  "category_ids": zod.array(zod.string()).optional(),
+  "specs": zod.array(zod.object({
+  "spec_key": zod.string(),
+  "spec_value": zod.string(),
+  "sort_order": zod.number().optional()
+})).optional()
+})
+
+
+/**
+ * Each id is checked on its own. Returns 200 when every id is deleted and 207 when some fail.
+ * @summary Delete several products
+ */
+export const bulkDeleteProductsBodyIdsMax = 200;
+
+
+
+export const BulkDeleteProductsBody = zod.object({
+  "ids": zod.array(zod.string()).min(1).max(bulkDeleteProductsBodyIdsMax)
+})
+
+export const BulkDeleteProductsResponse = zod.object({
+  "success": zod.boolean().optional(),
+  "error": zod.string().optional(),
+  "count": zod.number(),
+  "deleted": zod.array(zod.string()),
+  "failed": zod.array(zod.record(zod.string(), zod.unknown())).optional()
+})
+
+
+/**
+ * @summary Import products from parsed CSV/XLSX rows (dry run or apply)
+ */
+export const importProductsBodyRowsMax = 200;
+
+
+
+export const ImportProductsBody = zod.object({
+  "dry_run": zod.boolean(),
+  "rows": zod.array(zod.record(zod.string(), zod.unknown())).min(1).max(importProductsBodyRowsMax)
+})
+
+export const ImportProductsResponse = zod.object({
+  "dry_run": zod.boolean(),
+  "summary": zod.object({
+  "create": zod.number(),
+  "update": zod.number(),
+  "unchanged": zod.number(),
+  "error": zod.number()
+}),
+  "rows": zod.array(zod.object({
+  "row": zod.number(),
+  "sku": zod.string().nullable(),
+  "action": zod.enum(['create', 'update', 'unchanged', 'error']),
+  "errors": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+})),
+  "new_categories": zod.array(zod.string()).optional()
+}))
+})
+
+
+/**
+ * @summary Set one flag on several products
+ */
+export const bulkSetProductFlagBodyIdsMax = 200;
+
+
+
+export const BulkSetProductFlagBody = zod.object({
+  "ids": zod.array(zod.string()).min(1).max(bulkSetProductFlagBodyIdsMax),
+  "field": zod.enum(['is_featured', 'is_on_sale', 'is_deal_of_day']),
+  "value": zod.boolean()
+})
+
+export const BulkSetProductFlagResponse = zod.object({
+  "success": zod.boolean().optional(),
+  "count": zod.number(),
+  "updatedIds": zod.array(zod.string()).optional(),
+  "error": zod.string().optional()
+})
+
+
+/**
+ * Send the full product payload, as the admin form does.
+ * @summary Update product
+ */
+export const UpdateAdminProductParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateAdminProductBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const updateAdminProductBodyPriceExclusiveMin = 0;
+export const updateAdminProductBodyPriceMax = 9999999;
+
+export const updateAdminProductBodyStockMin = 0;
+export const updateAdminProductBodyStockMax = 999999;
+
+export const updateAdminProductBodyInitialQuantityMin = 0;
+export const updateAdminProductBodyInitialQuantityMax = 999999;
+
+export const updateAdminProductBodyCostPriceMin = 0;
+export const updateAdminProductBodyCostPriceMax = 9999999;
+
+export const updateAdminProductBodyLowStockThresholdMin = 0;
+export const updateAdminProductBodyLowStockThresholdMax = 999999;
+
+export const updateAdminProductBodySortOrderMin = -99999;
+export const updateAdminProductBodySortOrderMax = 99999;
+
+export const updateAdminProductBodyOriginalPriceExclusiveMin = 0;
+export const updateAdminProductBodyOriginalPriceMax = 9999999;
+
+
+
+export const UpdateAdminProductBody = zod.object({
+  "sku": zod.string().nullish(),
+  "slug": zod.string().regex(updateAdminProductBodySlugRegExp),
+  "price": zod.number().gt(updateAdminProductBodyPriceExclusiveMin).max(updateAdminProductBodyPriceMax),
+  "stock": zod.number().min(updateAdminProductBodyStockMin).max(updateAdminProductBodyStockMax).optional(),
+  "initial_quantity": zod.number().min(updateAdminProductBodyInitialQuantityMin).max(updateAdminProductBodyInitialQuantityMax).optional(),
+  "cost_price": zod.number().min(updateAdminProductBodyCostPriceMin).max(updateAdminProductBodyCostPriceMax).optional(),
+  "unit_of_measure": zod.string().optional(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(updateAdminProductBodyLowStockThresholdMin).max(updateAdminProductBodyLowStockThresholdMax).nullish(),
+  "sort_order": zod.number().min(updateAdminProductBodySortOrderMin).max(updateAdminProductBodySortOrderMax).optional(),
+  "is_featured": zod.boolean().optional(),
+  "is_on_sale": zod.boolean().optional(),
+  "is_deal_of_day": zod.boolean().optional(),
+  "brand": zod.string().nullish(),
+  "original_price": zod.number().gt(updateAdminProductBodyOriginalPriceExclusiveMin).max(updateAdminProductBodyOriginalPriceMax).nullish().describe('Must be greater than price; required when is_on_sale is true'),
+  "translations": zod.array(zod.object({
+  "lang_code": zod.enum(['az', 'ru', 'en']),
+  "title": zod.string().optional(),
+  "description": zod.string().nullish()
+})).optional().describe('At most one entry per lang_code'),
+  "images": zod.array(zod.object({
+  "url": zod.string(),
+  "alt_text": zod.string().nullish()
+})).optional(),
+  "category_ids": zod.array(zod.string()).optional(),
+  "specs": zod.array(zod.object({
+  "spec_key": zod.string(),
+  "spec_value": zod.string(),
+  "sort_order": zod.number().optional()
+})).optional()
+})
+
+export const UpdateAdminProductResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete product
+ */
+export const DeleteAdminProductParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const DeleteAdminProductResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Change price, original price and sale flag
+ */
+export const UpdateProductPriceParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateProductPriceBodyPriceExclusiveMin = 0;
+export const updateProductPriceBodyPriceMax = 9999999;
+
+export const updateProductPriceBodyOriginalPriceExclusiveMin = 0;
+export const updateProductPriceBodyOriginalPriceMax = 9999999;
+
+
+
+export const UpdateProductPriceBody = zod.object({
+  "price": zod.number().gt(updateProductPriceBodyPriceExclusiveMin).max(updateProductPriceBodyPriceMax),
+  "original_price": zod.number().gt(updateProductPriceBodyOriginalPriceExclusiveMin).max(updateProductPriceBodyOriginalPriceMax).nullish(),
+  "is_on_sale": zod.boolean().optional()
+})
+
+export const UpdateProductPriceResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Set stock quantity for a product's default variant
+ */
+export const SetProductStockParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setProductStockBodyStockMin = 0;
+export const setProductStockBodyStockMax = 999999;
+
+export const setProductStockBodyReasonMax = 100;
+
+export const setProductStockBodyNoteMax = 500;
+
+
+
+export const SetProductStockBody = zod.object({
+  "stock": zod.number().min(setProductStockBodyStockMin).max(setProductStockBodyStockMax),
+  "reason": zod.string().max(setProductStockBodyReasonMax).optional(),
+  "note": zod.string().max(setProductStockBodyNoteMax).nullish()
+})
+
+export const SetProductStockResponse = zod.object({
+  "success": zod.boolean(),
+  "stock": zod.number()
+})
+
+
+/**
+ * @summary Duplicate product
+ */
+export const DuplicateProductParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * Multipart form with one file field named file, at most 10 MB. The type is checked from the file's bytes (JPEG, PNG, WebP or AVIF).
+ * @summary Upload a product image
+ */
+export const UploadProductImageBody = zod.object({
+
+}).passthrough().describe('Multipart form with one file field named file (max 10 MB; JPEG, PNG, WebP or AVIF)')
+
+export const UploadProductImageResponse = zod.object({
+  "url": zod.string()
+})
 
 

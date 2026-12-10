@@ -20,6 +20,7 @@ import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { IMPERSONATION_MAX_DURATION_MS, isSessionExpired } from "../../lib/platform/impersonation";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -77,8 +78,7 @@ router.post(
       .single();
 
     if (insertError || !session) {
-      req.log?.error?.({ err: insertError }, "failed to create impersonation session");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: insertError }, "failed to create impersonation session");
       return;
     }
 
@@ -140,8 +140,7 @@ router.delete(
       .eq("id", sessionId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "failed to end impersonation session");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "failed to end impersonation session");
       return;
     }
 

@@ -130,9 +130,9 @@ describe("SHL-002 & STK-008: typed adminJson & MarginReportPage", () => {
     render(React.createElement(MarginReportPage));
 
     await waitFor(() => {
-      expect(screen.getByText("1200.00 ₼")).toBeTruthy();
-      expect(screen.getByText("800.00 ₼")).toBeTruthy();
-      expect(screen.getAllByText("400.00 ₼").length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText("1200.00 AZN")).toBeTruthy();
+      expect(screen.getByText("800.00 AZN")).toBeTruthy();
+      expect(screen.getAllByText("400.00 AZN").length).toBeGreaterThanOrEqual(1);
       expect(screen.getByText("33.3%")).toBeTruthy();
     });
 
@@ -169,7 +169,7 @@ describe("SHL-002 & STK-008: typed adminJson & MarginReportPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Common.retry" }));
     await waitFor(() => {
-      expect(screen.getByText("1200.00 ₼")).toBeTruthy();
+      expect(screen.getByText("1200.00 AZN")).toBeTruthy();
     });
   });
 });

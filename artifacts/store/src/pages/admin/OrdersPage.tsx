@@ -12,6 +12,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { SearchInput } from "@/components/admin/SearchInput";
+import { formatDate } from "@/lib/format-date";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/20 text-yellow-400",
@@ -96,7 +97,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
       header: t("Admin.Orders.columnOrder"),
       align: "left",
       cell: (o) => (
-        <Link href={`/admin/orders/${o.id}`} className="font-mono text-xs text-primary hover:underline">
+        <Link href={`/admin/orders/${o.id}`} className="font-mono text-xs text-brand hover:underline">
           #{String(o.id).slice(0, 8).toUpperCase()}
         </Link>
       ),
@@ -116,7 +117,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
       key: "address",
       header: t("Admin.Orders.columnAddress"),
       align: "left",
-      className: "text-muted-foreground text-xs max-w-[160px] truncate",
+      className: "admin-col-secondary text-muted-foreground text-xs max-w-[160px] truncate",
       cell: (o) => o.delivery_address,
     },
     {
@@ -148,7 +149,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
       header: t("Admin.Orders.columnDate"),
       align: "right",
       className: "text-muted-foreground text-xs",
-      cell: (o) => new Date(o.created_at).toLocaleDateString(),
+      cell: (o) => formatDate(o.created_at),
     },
   ];
 

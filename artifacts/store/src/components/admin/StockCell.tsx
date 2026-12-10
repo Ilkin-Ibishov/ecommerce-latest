@@ -124,7 +124,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
           <button
             onClick={save}
             disabled={saving}
-            className="p-1 rounded text-primary hover:bg-primary/10 transition disabled:opacity-50"
+            className="p-1 rounded text-brand hover:bg-primary/10 transition disabled:opacity-50"
             title={t("Admin.StockCell.saveTitle")}
           >
             <Check size={14} />

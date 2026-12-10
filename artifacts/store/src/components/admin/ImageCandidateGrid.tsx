@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 
 export interface ImageCandidateGridProps {
@@ -26,6 +27,7 @@ export function ImageCandidateGrid({
   remainingSlots,
   onSelectionChange,
 }: ImageCandidateGridProps) {
+  const { t } = useI18n();
   const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
 
   const selectionLimitReached = selectedUrls.length >= remainingSlots;
@@ -78,12 +80,12 @@ export function ImageCandidateGrid({
             {/* Image */}
             {hasFailed ? (
               <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-xs">
-                Failed
+                {t("Admin.Common.imageFailed")}
               </div>
             ) : (
               <img
                 src={getProxyUrl(url, "thumbnail")}
-                alt="Candidate image"
+                alt={t("Admin.Common.candidateImage")}
                 className="w-full h-full object-cover"
                 loading="lazy"
                 onError={() => handleImageError(url)}

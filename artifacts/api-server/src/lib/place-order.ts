@@ -1,6 +1,5 @@
 import type { Json } from "@workspace/supabase-types";
 import type { DbHandle } from "./store-db";
-import { placeOrderLegacy } from "./place-order-legacy";
 
 export interface PlaceOrderInput {
   orderId: string;
@@ -22,7 +21,6 @@ export type PlaceOrderResult =
   | { ok: true }
   | { ok: false; status: number; body: Record<string, unknown> };
 
-type Logger = { error: (obj: unknown, msg?: string) => void };
 
 interface RpcError {
   code?: string;
@@ -49,10 +47,8 @@ function mapError(err: RpcError): PlaceOrderResult | null {
 /**
  * Places an order through the `place_order` database function: stock, order, items, status history and coupon
  * redemption commit together or not at all. Unknown errors are thrown (central handler -> 500).
- * TRANSITION: a database that does not have the function yet (PGRST202) gets the previous multi-step flow.
- * Remove that branch and place-order-legacy.ts once the host migration cutoff has passed 20261207280100.
  */
-export async function placeOrder(db: DbHandle, input: PlaceOrderInput, log: Logger): Promise<PlaceOrderResult> {
+export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const { error } = await db.rpc("place_order", {
     p_order_id: input.orderId,
     p_user_id: input.userId,
@@ -69,7 +65,6 @@ export async function placeOrder(db: DbHandle, input: PlaceOrderInput, log: Logg
   });
   if (!error) return { ok: true };
   const err = error as RpcError;
-  if (err.code === "PGRST202") return placeOrderLegacy(db, input, log);
   const mapped = mapError(err);
   if (mapped) return mapped;
   throw error;

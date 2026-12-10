@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { z } from "zod";
+import { RequestOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 
 import { getAdminSupabase, getSupabase } from "../lib/supabase";
 import { validateAzPhone, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
@@ -10,14 +10,9 @@ import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
 
 const router = Router();
 
-const RequestOtpSchema = z.object({
-  phone: z.string().min(1),
-});
+const RequestOtpSchema = RequestOtpBody;
 
-const VerifyOtpSchema = z.object({
-  phone: z.string().min(1),
-  code: z.string().regex(/^\d{6}$/),
-});
+const VerifyOtpSchema = VerifyOtpBody;
 
 // ─── OTP Request ──────────────────────────────────────────────────────────────
 router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, res) => {
@@ -32,6 +27,7 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, 
   const store = await resolveRequestStore(req);
   if (!store) return res.status(404).json({ error: "store_not_found" });
   const issued = await requestOTP(store.storeId, phone);
+  req.log.info({ event: "otp_request", store_id: store.storeId, allowed: issued.allowed, reason: issued.reason }, "otp_request");
   if (!issued.allowed || !issued.code) {
     return res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
   }
@@ -66,6 +62,7 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
 
   // 1. Verify against our custom OTP table (keyed by store + phone)
   const result = await verifyOTP(storeId, phone, code);
+  req.log.info({ event: "otp_verify", store_id: storeId, valid: result.valid, reason: result.reason }, "otp_verify");
   if (!result.valid) {
     res.status(400).json({ error: "Verification failed", reason: result.reason });
     return;

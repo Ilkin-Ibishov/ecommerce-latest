@@ -13,6 +13,7 @@
  */
 import { timingSafeEqual } from "node:crypto";
 import type { Request, Response, NextFunction } from "express";
+import { config } from "../lib/config";
 
 /**
  * Constant-time string comparison using Node's timingSafeEqual.
@@ -48,7 +49,7 @@ export async function requireServiceCredential(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const secret = process.env.PLATFORM_SCHEDULER_SECRET ?? "";
+  const secret = config.platformSchedulerSecret;
 
   // Accept the token from either the custom header or the Authorization bearer
   let provided: string | undefined = req.headers["x-platform-service-token"] as string | undefined;

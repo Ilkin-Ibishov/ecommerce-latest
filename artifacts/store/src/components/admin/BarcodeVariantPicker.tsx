@@ -1,5 +1,6 @@
 import type { BarcodeScanMatch } from "@workspace/api-client-react";
 import { Check, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n/context";
 
 export interface BarcodeVariantPickerProps {
   barcode: string;
@@ -19,22 +20,24 @@ export function BarcodeVariantPicker({
   onSelect,
   onCancel,
 }: BarcodeVariantPickerProps) {
+  const { t } = useI18n();
   return (
     <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
       <div className="bg-card border border-border rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-border bg-muted/40">
           <div>
-            <h3 className="font-semibold text-base text-foreground">Select Matching Variant</h3>
+            <h3 className="font-semibold text-base text-foreground">{t("Admin.BarcodePicker.title")}</h3>
             <p className="text-xs text-muted-foreground">
-              Barcode <span className="font-mono font-medium text-foreground">{barcode}</span> matches {matches.length} variants
+              {t("Admin.BarcodePicker.matches").replace("{barcode}", barcode).replace("{count}", String(matches.length))}
             </p>
           </div>
           {onCancel && (
             <button
               onClick={onCancel}
               className="p-1 rounded text-muted-foreground hover:bg-muted transition"
-              title="Close"
+              title={t("Admin.Common.close")}
+              aria-label={t("Admin.Common.close")}
             >
               <X size={18} />
             </button>
@@ -46,7 +49,7 @@ export function BarcodeVariantPicker({
           {matches.map((item) => {
             const variant = item.variant;
             const product = item.product;
-            const optionsStr = variant.options?.map((o) => `${o.name}: ${o.value}`).join(", ") || "Default";
+            const optionsStr = variant.options?.map((o) => `${o.name}: ${o.value}`).join(", ") || t("Admin.BarcodePicker.defaultVariant");
 
             return (
               <div
@@ -68,9 +71,9 @@ export function BarcodeVariantPicker({
                   )}
                   <div>
                     <div className="font-medium text-sm text-foreground">{product.title}</div>
-                    <div className="text-xs text-primary font-medium">{optionsStr}</div>
+                    <div className="text-xs text-brand font-medium">{optionsStr}</div>
                     <div className="text-[11px] text-muted-foreground font-mono mt-0.5">
-                      SKU: {variant.sku || "—"} • Stock: {variant.on_hand} {variant.unit_of_measure}
+                      {t("Admin.BarcodePicker.skuStock").replace("{sku}", variant.sku || "—").replace("{stock}", String(variant.on_hand)).replace("{unit}", String(variant.unit_of_measure ?? ""))}
                     </div>
                   </div>
                 </div>
@@ -87,7 +90,7 @@ export function BarcodeVariantPicker({
                     }}
                     className="px-2.5 py-1 text-xs rounded bg-primary text-primary-foreground hover:bg-primary/90 transition flex items-center gap-1"
                   >
-                    <Check size={12} /> Select
+                    <Check size={12} /> {t("Admin.Common.select")}
                   </button>
                 </div>
               </div>

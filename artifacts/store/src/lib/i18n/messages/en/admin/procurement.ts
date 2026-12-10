@@ -44,6 +44,7 @@ const part = {
     draft: "Draft",
     posted: "Posted",
     reversed: "Reversed",
+    reference: "Ref",
     postingDate: "Posting Date",
     notes: "Notes",
     post: "Post Receipt",

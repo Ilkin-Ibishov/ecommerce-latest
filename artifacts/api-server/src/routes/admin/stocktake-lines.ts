@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
+import { AddStocktakeLineBody, UpdateStocktakeLineBody } from "@workspace/api-zod";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
@@ -14,15 +15,13 @@ interface RawVariantLookupRow {
   } | null;
 }
 
-const addStocktakeLineSchema = z.object({
+export const addStocktakeLineSchema = AddStocktakeLineBody.extend({
   variant_id: z.string().uuid(),
   counted_quantity: z.number().finite().min(0),
-  location_note: z.string().nullable().optional(),
 });
 
-const updateStocktakeLineSchema = z.object({
+export const updateStocktakeLineSchema = UpdateStocktakeLineBody.extend({
   counted_quantity: z.number().finite().min(0),
-  location_note: z.string().nullable().optional(),
 });
 
 function paramId(raw: string | string[] | undefined): string {

@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { DateRange } from "@/lib/dashboard-date-range";
 import { Skeleton } from "@/components/admin/dashboard/DashboardWidgets";
 import type { RecentOrder, TopProduct } from "@/components/admin/dashboard/dashboard-summary";
+import { formatDate } from "@/lib/format-date";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/20 text-yellow-400",
@@ -57,14 +58,14 @@ export function TopProductsTable({ loading, dateRange, topProducts }: { loading:
                           {p.image ? <img src={getProxyUrl(p.image, "thumbnail")} alt={p.title} className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).src = p.image!; }} /> : <div className="w-full h-full flex items-center justify-center text-muted-foreground/40 text-xs">?</div>}
                         </div>
                         {isReal ? (
-                          <Link href={`/admin/products/${p.product_id}/edit`} className="font-medium hover:text-primary transition line-clamp-1">{p.title}</Link>
+                          <Link href={`/admin/products/${p.product_id}/edit`} className="font-medium hover:text-brand transition line-clamp-1">{p.title}</Link>
                         ) : (
                           <span className="font-medium line-clamp-1 text-muted-foreground">{p.title}</span>
                         )}
                       </div>
                     </td>
                     <td className="px-6 py-3 text-right text-muted-foreground">{p.units}</td>
-                    <td className="px-6 py-3 text-right font-semibold text-primary">{p.revenue.toFixed(2)} AZN</td>
+                    <td className="px-6 py-3 text-right font-semibold text-brand">{p.revenue.toFixed(2)} AZN</td>
                   </tr>
                 );
               })}
@@ -83,7 +84,7 @@ export function RecentOrdersTable({ loading, recentOrders }: { loading: boolean;
     <div className="bg-card border border-border rounded-xl overflow-hidden">
       <div className="px-6 py-4 border-b border-border flex items-center justify-between">
         <h2 className="font-semibold">{t("Admin.Dashboard.recentOrders")}</h2>
-        <Link href="/admin/orders" className="text-xs text-primary hover:underline">{t("Admin.Dashboard.viewAll")}</Link>
+        <Link href="/admin/orders" className="text-xs text-brand hover:underline">{t("Admin.Dashboard.viewAll")}</Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
@@ -112,7 +113,7 @@ export function RecentOrdersTable({ loading, recentOrders }: { loading: boolean;
             ) : recentOrders.map((order) => (
               <tr key={order.id} className="border-b border-border/50 hover:bg-muted/30 transition">
                 <td className="px-6 py-3">
-                  <Link href={`/admin/orders/${order.id}`} className="font-mono text-xs text-primary hover:underline">
+                  <Link href={`/admin/orders/${order.id}`} className="font-mono text-xs text-brand hover:underline">
                     #{String(order.id).slice(0, 8).toUpperCase()}
                   </Link>
                 </td>
@@ -126,7 +127,7 @@ export function RecentOrdersTable({ loading, recentOrders }: { loading: boolean;
                   </span>
                 </td>
                 <td className="px-6 py-3 text-right font-medium">{Number(order.total_azn).toFixed(2)} AZN</td>
-                <td className="px-6 py-3 text-right text-muted-foreground text-xs">{new Date(order.created_at).toLocaleDateString(locale)}</td>
+                <td className="px-6 py-3 text-right text-muted-foreground text-xs">{formatDate(order.created_at)}</td>
               </tr>
             ))}
           </tbody>

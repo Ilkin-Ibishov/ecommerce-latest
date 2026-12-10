@@ -9,4 +9,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`self-serve-store-creation.md`](self-serve-store-creation.md) | Business plan: "Create your own store" — the platform homepage and tenant sign-up | Written 2026-11-28 by the orchestrator, as stakeholder and business analyst, at the owner's request. | 10 KB |
+| [`self-serve-store-creation.md`](self-serve-store-creation.md) | Business plan: "Create your own store" — the platform homepage and tenant sign-up | Superseded on 2026-12-09 for what is built: the landing and self-serve sign-up shipped (#88, #165), with prices and limits in `docs/design-notes/self-serve-signup-pricing.md`. | 11 KB |

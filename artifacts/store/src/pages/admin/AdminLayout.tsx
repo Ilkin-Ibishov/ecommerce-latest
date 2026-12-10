@@ -208,7 +208,7 @@ function AdminLayoutInner({
             >
               <Menu size={20} aria-hidden="true" />
             </button>
-            <span className="font-bold text-primary">{storeName}</span>
+            <span className="font-bold text-brand">{storeName}</span>
             <span className="text-xs text-muted-foreground">{t("Admin.Layout.mobileAdmin")}</span>
             <Link
               href="/admin/notifications"

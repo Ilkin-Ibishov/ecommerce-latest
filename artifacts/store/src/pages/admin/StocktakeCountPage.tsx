@@ -266,12 +266,12 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
           <h1 className="text-base font-bold text-foreground leading-tight truncate">{stocktake.title}</h1>
           <p className="text-xs text-muted-foreground font-mono">{stocktake.stocktake_number}</p>
         </div>
-        <div className="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-bold text-xs">{t("Admin.Stocktakes.scansCount").replace("{count}", String(visibleLines.length))}</div>
+        <div className="px-2.5 py-1 rounded-full bg-primary/10 text-brand font-bold text-xs">{t("Admin.Stocktakes.scansCount").replace("{count}", String(visibleLines.length))}</div>
       </div>
 
       <div className="bg-card border border-border rounded-xl p-3 flex items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <MapPin size={16} className="text-primary" />
+          <MapPin size={16} className="text-brand" />
           <span>{t("Admin.Stocktakes.location")}</span>
         </div>
         <div className="flex gap-1.5 overflow-x-auto">

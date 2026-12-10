@@ -5,6 +5,7 @@ import { writePlatformAudit } from "../../lib/platform/audit";
 import { syncSharedStoreStatus } from "../../lib/platform/shared-status";
 import { router } from "./lifecycle-shared";
 import { param } from "../../lib/param";
+import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
 // POST /platform/stores/:id/suspend — →suspended ≤5s; idempotent (R3.1, R3.8)
@@ -59,8 +60,7 @@ router.post(
       .eq("id", storeId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "store suspend update failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "store suspend update failed");
       return;
     }
 
@@ -139,8 +139,7 @@ router.post(
       .eq("id", storeId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "store reactivate update failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "store reactivate update failed");
       return;
     }
 
@@ -208,8 +207,7 @@ router.post(
       .eq("id", storeId);
 
     if (updateError) {
-      req.log?.error?.({ err: updateError }, "store disable update failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: updateError }, "store disable update failed");
       return;
     }
 

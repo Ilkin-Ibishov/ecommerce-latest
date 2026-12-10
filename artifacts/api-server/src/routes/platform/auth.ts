@@ -23,6 +23,8 @@ import { validate } from "../../middlewares/validate";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { resolveControlPlaneEnv } from "../../lib/env";
 import { writePlatformAudit } from "../../lib/platform/audit";
+import { sendInternalError } from "../../lib/db-error";
+import { config } from "../../lib/config";
 
 const { url: cpUrl } = resolveControlPlaneEnv(process.env);
 
@@ -35,9 +37,7 @@ const { url: cpUrl } = resolveControlPlaneEnv(process.env);
  */
 function getAuthClient(accessToken: string) {
   const anonKey =
-    process.env.CONTROL_PLANE_SUPABASE_ANON_KEY ??
-    process.env.CONTROL_PLANE_SUPABASE_SERVICE_KEY ??
-    "";
+    config.controlPlaneAnonKey;
   return createClient<ControlPlaneDatabase>(cpUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { autoRefreshToken: false, persistSession: false },
@@ -99,7 +99,7 @@ router.post(
         changes: { reason: error?.message ?? "unknown" },
       });
       req.log?.error?.({ err: error }, "MFA enrollment failed");
-      res.status(400).json({ error: error?.message ?? "Enrollment failed" });
+      res.status(400).json({ error: "Enrollment failed" });
       return;
     }
 
@@ -153,7 +153,7 @@ router.post(
         entityId: req.superAdmin!.userId,
         changes: { factor_id: body.factor_id, reason: error?.message ?? "invalid_code" },
       });
-      res.status(400).json({ error: error?.message ?? "Verification failed" });
+      res.status(400).json({ error: "Verification failed" });
       return;
     }
 
@@ -286,8 +286,7 @@ router.post(
       .single();
 
     if (sessionError || !session) {
-      req.log?.error?.({ err: sessionError }, "session creation failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: sessionError }, "session creation failed");
       return;
     }
 
@@ -323,8 +322,7 @@ router.delete(
       .eq("id", sessionId);
 
     if (error) {
-      req.log?.error?.({ err: error }, "session end failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: error }, "session end failed");
       return;
     }
 
@@ -415,8 +413,7 @@ router.post(
       .single();
 
     if (sessionError || !session) {
-      req.log?.error?.({ err: sessionError }, "session creation failed");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: sessionError }, "session creation failed");
       return;
     }
 

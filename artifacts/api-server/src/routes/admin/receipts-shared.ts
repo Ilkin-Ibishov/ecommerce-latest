@@ -1,5 +1,5 @@
+import { CreateGoodsReceiptBody, ReverseGoodsReceiptActionBody, UpdateGoodsReceiptBody } from "@workspace/api-zod";
 import { Router } from "express";
-import { z } from "zod";
 
 export const router = Router();
 
@@ -62,25 +62,10 @@ export interface RawReceiptDetailRow {
   goods_receipt_lines?: RawReceiptDetailLine[] | null;
 }
 
-export const createReceiptSchema = z.object({
-  supplier_id: z.string().uuid().nullable().optional(),
-  posting_date: z.string().nullable().optional(),
-  reference_note: z.string().nullable().optional(),
-  note: z.string().nullable().optional(),
-  additional_costs: z.number().finite().min(0).nullable().optional(),
-});
-
-export const updateReceiptSchema = z.object({
-  supplier_id: z.string().uuid().nullable().optional(),
-  posting_date: z.string().nullable().optional(),
-  reference_note: z.string().nullable().optional(),
-  note: z.string().nullable().optional(),
-  additional_costs: z.number().finite().min(0).nullable().optional(),
-});
-
-export const reverseReceiptSchema = z.object({
-  reason: z.string().optional(),
-});
+// Bodies come from the OpenAPI spec (generated into @workspace/api-zod).
+export const createReceiptSchema = CreateGoodsReceiptBody;
+export const updateReceiptSchema = UpdateGoodsReceiptBody;
+export const reverseReceiptSchema = ReverseGoodsReceiptActionBody;
 
 export function paramId(raw: string | string[] | undefined): string {
   return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");

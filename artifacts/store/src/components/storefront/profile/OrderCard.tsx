@@ -49,7 +49,7 @@ function StatusStepper({ status }: { status: string }) {
                 {isComplete ? <Check size={10} strokeWidth={3} /> : <span className="text-[9px] font-bold">{idx + 1}</span>}
               </div>
               <span className={`text-[9px] mt-0.5 text-center leading-tight whitespace-nowrap
-                ${isComplete ? "text-primary font-semibold" : "text-muted-foreground"}`}>
+                ${isComplete ? "text-brand font-semibold" : "text-muted-foreground"}`}>
                 {step.label}
               </span>
             </div>
@@ -92,7 +92,7 @@ export function OrderCard({ order, locale }: { order: any; locale: string }) {
       >
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <Package size={18} className="text-primary" />
+            <Package size={18} className="text-brand" />
           </div>
           <div>
             <p className="font-mono text-xs text-muted-foreground">#{order.id.slice(0, 8).toUpperCase()}</p>
@@ -136,7 +136,7 @@ export function OrderCard({ order, locale }: { order: any; locale: string }) {
           {(order.order_items ?? []).length > 0 && (
             <button
               onClick={handleReorder}
-              className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition pt-1"
+              className="flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand/80 transition pt-1"
             >
               <ShoppingCart size={13} />
               {t("Profile.reorderAll")}
@@ -144,7 +144,7 @@ export function OrderCard({ order, locale }: { order: any; locale: string }) {
           )}
           <Link
             href={`/${locale}/orders/${order.id.slice(0, 8)}`}
-            className="text-primary hover:underline text-sm font-medium focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
+            className="text-brand hover:underline text-sm font-medium focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
           >
             {t("OrderTracking.trackOrder")}
           </Link>

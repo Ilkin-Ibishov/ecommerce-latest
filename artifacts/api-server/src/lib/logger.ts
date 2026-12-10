@@ -1,13 +1,20 @@
 import pino from "pino";
+import { config } from "./config";
 
-const isProduction = process.env.NODE_ENV === "production";
+const isProduction = config.isProduction;
 
 export const logger = pino({
-  level: process.env.LOG_LEVEL ?? "info",
+  level: config.logLevel ?? "info",
   redact: [
     "req.headers.authorization",
     "req.headers.cookie",
     "res.headers['set-cookie']",
+    "phone",
+    "*.phone",
+    "customer_phone",
+    "*.customer_phone",
+    "code",
+    "*.code",
   ],
   ...(isProduction
     ? {}

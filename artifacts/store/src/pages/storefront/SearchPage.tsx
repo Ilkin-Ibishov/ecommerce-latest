@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
 import { Tag } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { selectTitleSearchFallback, selectProductImagesBySlugs } from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 
@@ -46,12 +47,7 @@ export default function SearchPage({ locale }: { locale: string }) {
       .then(({ data, error }: any) => {
         if (error || !data) {
           // Fallback: basic ilike search
-          return (supabase as any)
-            .from("product_translations")
-            .select("product_id, title, description, products(id, slug, price, product_images(*))")
-            .eq("lang_code", locale)
-            .ilike("title", `%${q}%`)
-            .limit(50)
+          return selectTitleSearchFallback(supabase, locale, q)
             .then(({ data: fallbackData }: any) => {
               const mapped = (fallbackData ?? [])
                 .map((pt: any) => ({
@@ -71,10 +67,7 @@ export default function SearchPage({ locale }: { locale: string }) {
         const validRows = (data ?? []).filter((r: any) => Number.isFinite(Number(r.price)) && Number(r.price) > 0);
         const slugs = validRows.map((r: any) => r.slug);
         if (!slugs.length) { setResults([]); setLoading(false); return; }
-        return (supabase as any)
-          .from("products")
-          .select("id, slug, product_images(url, sort_order)")
-          .in("slug", slugs)
+        return selectProductImagesBySlugs(supabase, slugs)
           .then(({ data: imgData }: any) => {
             const imgMap = new Map((imgData ?? []).map((p: any) => [
               p.slug,
@@ -111,7 +104,7 @@ export default function SearchPage({ locale }: { locale: string }) {
               <Link
                 key={cat.id}
                 href={`/${locale}/categories/${cat.slug}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-primary transition text-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-brand transition text-sm"
               >
                 <Tag size={12} />
                 {cat.title}
@@ -127,7 +120,7 @@ export default function SearchPage({ locale }: { locale: string }) {
         <div className="text-center py-16">
           <p className="text-lg font-medium mb-2">{t("Search.noResults")}</p>
           <p className="text-muted-foreground text-sm mb-4">&ldquo;{q}&rdquo;</p>
-          <Link href={`/${locale}/products`} className="text-primary text-sm hover:underline">{t("Search.browseAll")}</Link>
+          <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline">{t("Search.browseAll")}</Link>
         </div>
       ) : (
         <ProductGrid

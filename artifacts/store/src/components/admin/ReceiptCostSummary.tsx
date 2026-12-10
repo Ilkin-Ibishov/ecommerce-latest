@@ -48,7 +48,7 @@ export function ReceiptCostSummary({ lines, additionalCosts }: ReceiptCostSummar
 
         <div className="flex justify-between font-bold text-base pt-2 border-t border-border">
           <span>{t("Admin.Receipts.totalCost")}</span>
-          <span className="font-mono text-primary">{grandTotal.toFixed(2)} ₼</span>
+          <span className="font-mono text-brand">{grandTotal.toFixed(2)} ₼</span>
         </div>
       </div>
     </div>

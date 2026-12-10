@@ -39,6 +39,8 @@ export function useDashboardData(
   const [lowStockSignals, setLowStockSignals] = useState<LowStockSignalVariant[]>([]);
   const [revenueByCategory, setRevenueByCategory] = useState<RevenueByCat[]>([]);
   const [signals, setSignals] = useState<SignalsSummary | null>(null);
+  const [signalsFailed, setSignalsFailed] = useState(false);
+  const [signalsLoading, setSignalsLoading] = useState(true);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -91,12 +93,14 @@ export function useDashboardData(
     };
 
     const loadSignals = async () => {
+      setSignalsLoading(true);
       try {
         const [sigRes, lowRes] = await Promise.all([
           adminFetch(apiUrl("/admin/inventory/signals/summary"), { signal: controller.signal }),
           adminFetch(apiUrl("/admin/inventory/signals/low-stock"), { signal: controller.signal }),
         ]);
         if (isStale()) return;
+        setSignalsFailed(!sigRes?.ok);
         if (sigRes?.ok) {
           const sigData: SignalsSummary = await sigRes.json();
           if (!isStale()) {
@@ -110,7 +114,10 @@ export function useDashboardData(
           }
         }
       } catch {
-        // Signals are non-blocking for core dashboard
+        // Signals are non-blocking for core dashboard, but show an error state instead of zeros
+        if (!isStale() && !controller.signal.aborted) setSignalsFailed(true);
+      } finally {
+        if (!isStale() && !controller.signal.aborted) setSignalsLoading(false);
       }
     };
 
@@ -122,6 +129,6 @@ export function useDashboardData(
 
   return {
     loading, loadError, kpis, dailyRevenue, statusBreakdown,
-    topProducts, recentOrders, lowStockSignals, revenueByCategory, signals,
+    topProducts, recentOrders, lowStockSignals, revenueByCategory, signals, signalsFailed, signalsLoading,
   };
 }

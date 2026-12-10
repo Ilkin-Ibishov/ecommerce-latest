@@ -48,7 +48,7 @@ export function AdminSidebar({
     `}>
       <div className="px-5 py-5 border-b border-border flex items-center justify-between shrink-0">
         <div>
-          <span className="font-bold text-lg text-primary">{storeName}</span>
+          <span className="font-bold text-lg text-brand">{storeName}</span>
           <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Layout.adminPanel")}</p>
         </div>
         {/* Close button — mobile only */}
@@ -72,7 +72,7 @@ export function AdminSidebar({
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
-                active ? "bg-primary/20 text-primary font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                active ? "bg-primary/20 text-brand font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
               }`}
             >
               <span className="flex items-center gap-3">
@@ -81,7 +81,7 @@ export function AdminSidebar({
               </span>
               {isNotifications && inboxCount > 0 && (
                 <span className="inline-flex items-center rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
-                  {inboxCount}
+                  {inboxCount > 99 ? "99+" : inboxCount}
                 </span>
               )}
             </Link>

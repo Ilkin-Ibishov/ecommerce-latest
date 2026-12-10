@@ -20,6 +20,7 @@ import { verifyStoreCredential } from "../lib/store-hooks/credential";
 import { getAdminSupabase } from "../lib/supabase";
 import { createStoreDb } from "../lib/store-db";
 import { rpcAllowedForStore } from "../lib/store-rpc";
+import { sendInternalError } from "../lib/db-error";
 
 const router: IRouter = Router();
 
@@ -61,8 +62,7 @@ router.get(
         .eq("id", headerStoreId)
         .maybeSingle();
       if (knownErr) {
-        req.log.error({ err: knownErr }, "store-metrics store lookup failed");
-        res.status(500).json({ error: "Internal server error" });
+        sendInternalError(req, res, { err: knownErr }, "store-metrics store lookup failed");
         return;
       }
       // An unknown store id never matches, so verifyStoreCredential answers 403.
@@ -121,8 +121,7 @@ router.get(
     );
 
     if (orderMetricsError) {
-      req.log.error({ err: orderMetricsError }, "Failed to aggregate store order metrics");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: orderMetricsError }, "Failed to aggregate store order metrics");
       return;
     }
 
@@ -148,8 +147,7 @@ router.get(
       .select("*", { count: "exact", head: true });
 
     if (productCountError) {
-      req.log.error({ err: productCountError }, "Failed to count products");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: productCountError }, "Failed to count products");
       return;
     }
 
@@ -159,8 +157,7 @@ router.get(
       .eq("role", "admin");
 
     if (adminUserCountError) {
-      req.log.error({ err: adminUserCountError }, "Failed to count admin users");
-      res.status(500).json({ error: "Internal server error" });
+      sendInternalError(req, res, { err: adminUserCountError }, "Failed to count admin users");
       return;
     }
 

@@ -1,6 +1,7 @@
 import { randomBytes } from "crypto";
 import { getAdminSupabase } from "./supabase.js";
 import { logger } from "./logger.js";
+import { ownedStoragePath } from "./storage-path.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -355,7 +356,7 @@ export async function validateAndUpload(
 
   // 8. Delete previous asset (don't block on failure)
   if (previousUrl) {
-    deletePreviousAsset(previousUrl).catch((err) => {
+    deletePreviousAsset(previousUrl, storeId).catch((err) => {
       logger.warn(
         { error: err, previousUrl },
         "Failed to delete previous asset after successful upload"
@@ -373,19 +374,12 @@ export async function validateAndUpload(
 /**
  * Extract the storage path from a public CDN URL and delete the old file.
  */
-async function deletePreviousAsset(url: string): Promise<void> {
+async function deletePreviousAsset(url: string, storeId: string): Promise<void> {
   // Public URLs typically look like:
   // https://{project}.supabase.co/storage/v1/object/public/site-assets/logos/1703123456789-abc123.png
-  const marker = `/storage/v1/object/public/${BUCKET_NAME}/`;
-  const idx = url.indexOf(marker);
-  if (idx === -1) {
-    logger.warn({ url }, "Could not extract path from previous asset URL");
-    return;
-  }
-
-  const path = url.slice(idx + marker.length);
+  const path = ownedStoragePath(url, BUCKET_NAME, storeId);
   if (!path) {
-    logger.warn({ url }, "Empty path extracted from previous asset URL");
+    logger.warn({ url }, "Previous asset is not an object of this store; not deleting");
     return;
   }
 

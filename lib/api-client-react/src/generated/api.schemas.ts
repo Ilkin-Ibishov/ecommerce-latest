@@ -5,6 +5,670 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type AdminProductListProductsItem = { [key: string]: unknown };
+
+export interface AdminProductList {
+  products: AdminProductListProductsItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export type ProductTranslationInputLangCode = typeof ProductTranslationInputLangCode[keyof typeof ProductTranslationInputLangCode];
+
+
+export const ProductTranslationInputLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export interface ProductTranslationInput {
+  lang_code: ProductTranslationInputLangCode;
+  title?: string;
+  description?: string | null;
+}
+
+export interface ProductImageInput {
+  url: string;
+  alt_text?: string | null;
+}
+
+export interface ProductSpecInput {
+  spec_key: string;
+  spec_value: string;
+  sort_order?: number;
+}
+
+export interface ProductWriteInput {
+  sku?: string | null;
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock?: number;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  initial_quantity?: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  cost_price?: number;
+  unit_of_measure?: string;
+  track_stock?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  low_stock_threshold?: number | null;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
+  sort_order?: number;
+  is_featured?: boolean;
+  is_on_sale?: boolean;
+  is_deal_of_day?: boolean;
+  brand?: string | null;
+  /**
+     * Must be greater than price; required when is_on_sale is true
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  /** At most one entry per lang_code */
+  translations?: ProductTranslationInput[];
+  images?: ProductImageInput[];
+  category_ids?: string[];
+  specs?: ProductSpecInput[];
+}
+
+export interface UpdateProductPriceRequest {
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  price: number;
+  /**
+     * @maximum 9999999
+     * @exclusiveMinimum 0
+     */
+  original_price?: number | null;
+  is_on_sale?: boolean;
+}
+
+export interface UpdateProductStockRequest {
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock: number;
+  /** @maxLength 100 */
+  reason?: string;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface ProductStockResult {
+  success: boolean;
+  stock: number;
+}
+
+export interface BulkIdsRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+}
+
+export type ProductImportRequestRowsItem = { [key: string]: unknown };
+
+export interface ProductImportRequest {
+  dry_run: boolean;
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  rows: ProductImportRequestRowsItem[];
+}
+
+export type ProductImportRowResultAction = typeof ProductImportRowResultAction[keyof typeof ProductImportRowResultAction];
+
+
+export const ProductImportRowResultAction = {
+  create: 'create',
+  update: 'update',
+  unchanged: 'unchanged',
+  error: 'error',
+} as const;
+
+export type ProductImportRowResultErrorsItem = {
+  code: string;
+  message: string;
+};
+
+export interface ProductImportRowResult {
+  row: number;
+  sku: string | null;
+  action: ProductImportRowResultAction;
+  errors: ProductImportRowResultErrorsItem[];
+  new_categories?: string[];
+}
+
+export type ProductImportResultSummary = {
+  create: number;
+  update: number;
+  unchanged: number;
+  error: number;
+};
+
+export interface ProductImportResult {
+  dry_run: boolean;
+  summary: ProductImportResultSummary;
+  rows: ProductImportRowResult[];
+}
+
+export type BulkFlagRequestField = typeof BulkFlagRequestField[keyof typeof BulkFlagRequestField];
+
+
+export const BulkFlagRequestField = {
+  is_featured: 'is_featured',
+  is_on_sale: 'is_on_sale',
+  is_deal_of_day: 'is_deal_of_day',
+} as const;
+
+export interface BulkFlagRequest {
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  ids: string[];
+  field: BulkFlagRequestField;
+  value: boolean;
+}
+
+export interface BulkFlagResult {
+  success?: boolean;
+  count: number;
+  updatedIds?: string[];
+  error?: string;
+}
+
+export type BulkDeleteResultFailedItem = { [key: string]: unknown };
+
+export interface BulkDeleteResult {
+  success?: boolean;
+  error?: string;
+  count: number;
+  deleted: string[];
+  failed?: BulkDeleteResultFailedItem[];
+}
+
+/**
+ * Multipart form with one file field named file (max 10 MB; JPEG, PNG, WebP or AVIF)
+ */
+export interface UploadImageRequest { [key: string]: unknown }
+
+export interface UploadResult {
+  url: string;
+}
+
+export type UserRole = typeof UserRole[keyof typeof UserRole];
+
+
+export const UserRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type UserListUsersItem = {
+  id: string;
+  role?: UserRole;
+  order_count: number;
+  [key: string]: unknown;
+ };
+
+export type UserListPageSize = typeof UserListPageSize[keyof typeof UserListPageSize];
+
+
+export const UserListPageSize = {
+  NUMBER_30: 30,
+} as const;
+
+export interface UserList {
+  users: UserListUsersItem[];
+  total: number;
+  page: number;
+  pageSize: UserListPageSize;
+}
+
+export type CreateUserRequestRole = typeof CreateUserRequestRole[keyof typeof CreateUserRequestRole];
+
+
+export const CreateUserRequestRole = {
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export interface CreateUserRequest {
+  /** @minLength 1 */
+  phone: string;
+  full_name?: string | null;
+  role?: CreateUserRequestRole;
+}
+
+export type UserCreateResultUser = {
+  id: string;
+  phone: string;
+  full_name?: string | null;
+  role: UserRole;
+};
+
+export interface UserCreateResult {
+  success: boolean;
+  user: UserCreateResultUser;
+  /** Present (true) only when an existing customer was promoted */
+  promoted?: boolean;
+}
+
+export interface UpdateUserRoleRequest {
+  role: UserRole;
+}
+
+export interface UserRoleChangeResult {
+  success: boolean;
+  old_role: UserRole;
+  new_role: UserRole;
+}
+
+export type OrderStatus = typeof OrderStatus[keyof typeof OrderStatus];
+
+
+export const OrderStatus = {
+  pending: 'pending',
+  phone_verified: 'phone_verified',
+  courier_assigned: 'courier_assigned',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  refused_at_delivery: 'refused_at_delivery',
+  cancelled: 'cancelled',
+} as const;
+
+export interface UpdateOrderStatusRequest {
+  status?: OrderStatus;
+  /**
+     * Decimal string with at most two places
+     * @pattern ^\d{1,8}(\.\d{1,2})?$
+     */
+  delivery_fee_azn?: string;
+}
+
+/**
+ * Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler's status result, which is not listed here.
+ */
+export interface OrderFeeResult {
+  success?: boolean;
+  delivery_fee?: number;
+  total?: number;
+  [key: string]: unknown;
+ }
+
+export interface UpdateOrderNotesRequest {
+  notes: string;
+}
+
+export interface InventorySignalsSummary {
+  low_stock_count: number;
+  out_of_stock_count: number;
+  dead_stock_count: number;
+  reorder_suggestions_count?: number | null;
+}
+
+export type LowStockVariantStatus = typeof LowStockVariantStatus[keyof typeof LowStockVariantStatus];
+
+
+export const LowStockVariantStatus = {
+  out: 'out',
+  low: 'low',
+} as const;
+
+export interface LowStockVariant {
+  variant_id: string;
+  product_id: string;
+  product_title?: string | null;
+  variant_sku?: string | null;
+  barcode?: string | null;
+  unit_of_measure?: string | null;
+  on_hand: number;
+  reserved_quantity: number;
+  available_quantity: number;
+  threshold: number;
+  status: LowStockVariantStatus;
+}
+
+export interface DeadStockVariant {
+  variant_id: string;
+  product_id: string;
+  product_title?: string | null;
+  variant_sku?: string | null;
+  barcode?: string | null;
+  unit_of_measure?: string | null;
+  on_hand: number;
+  days_since_last_sale?: number | null;
+  days_since_first_receipt?: number | null;
+  /** Owner-only */
+  unit_cost?: number | null;
+  /** Owner-only */
+  capital_tied_up?: number | null;
+}
+
+export interface ReorderSuggestion {
+  variant_id: string;
+  product_id: string;
+  product_title?: string | null;
+  variant_sku?: string | null;
+  barcode?: string | null;
+  unit_of_measure?: string | null;
+  supplier_id?: string | null;
+  supplier_name?: string | null;
+  supplier_contact?: string | null;
+  on_hand: number;
+  reserved_quantity?: number;
+  available_quantity?: number;
+  units_sold_window?: number;
+  sales_count: number;
+  velocity?: number;
+  days_of_cover?: number | null;
+  suggested_qty?: number | null;
+  has_enough_data: boolean;
+}
+
+export interface VariantAvailabilityRow {
+  product_id: string;
+  on_hand: number;
+  reserved_quantity: number;
+  available_quantity?: number | null;
+  deficit_quantity: number;
+}
+
+export type UpdateStoreSettingsRequestBrandBannerEnabled = typeof UpdateStoreSettingsRequestBrandBannerEnabled[keyof typeof UpdateStoreSettingsRequestBrandBannerEnabled];
+
+
+export const UpdateStoreSettingsRequestBrandBannerEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+export interface UpdateStoreSettingsRequest {
+  brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
+  /** @pattern ^[1-9][0-9]*$ */
+  low_stock_threshold?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  dead_stock_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_target_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_velocity_window_days?: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  reorder_min_sales?: string;
+}
+
+export interface WhatsappCredentialsInput {
+  /** @pattern ^[A-Za-z0-9_-]{3,64}$ */
+  instance_id: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  token: string;
+  /** @pattern ^\+?\d{8,15}$ */
+  sender_phone?: string;
+}
+
+export interface WhatsappMaskedState {
+  configured: boolean;
+  instance_id?: string;
+  token_last4?: string;
+  sender_phone?: string | null;
+  status?: string;
+  last_checked_at?: string | null;
+  updated_at?: string | null;
+  /** True when the platform-wide default credentials are set */
+  platform_fallback: boolean;
+}
+
+export interface WhatsappStatus {
+  configured: boolean;
+  instance: string;
+}
+
+export interface WhatsappTestRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface WhatsappSendResult {
+  success: boolean;
+  status?: number;
+  attempts?: number;
+  error?: string;
+}
+
+export interface MarkInboxSeenRequest {
+  seen_through?: string;
+}
+
+export type TrialInfoState = typeof TrialInfoState[keyof typeof TrialInfoState];
+
+
+export const TrialInfoState = {
+  none: 'none',
+  active: 'active',
+  expired: 'expired',
+} as const;
+
+export interface TrialInfo {
+  trial_ends_at?: string | null;
+  trial_expired_at?: string | null;
+  days_left?: number | null;
+  state: TrialInfoState;
+}
+
+export interface QuotaUsage {
+  limit: number;
+  usage: number;
+}
+
+export type CouponInputDiscountType = typeof CouponInputDiscountType[keyof typeof CouponInputDiscountType];
+
+
+export const CouponInputDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+export interface CouponInput {
+  /**
+     * Stored upper-cased
+     * @minLength 1
+     * @maxLength 50
+     */
+  code: string;
+  description?: string | null;
+  discount_type: CouponInputDiscountType;
+  discount_value: number;
+  min_order_amount?: number | null;
+  max_uses?: number | null;
+  max_uses_per_user?: number | null;
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  expires_at?: string | null;
+}
+
+export type CouponPatchDiscountType = typeof CouponPatchDiscountType[keyof typeof CouponPatchDiscountType];
+
+
+export const CouponPatchDiscountType = {
+  percentage: 'percentage',
+  fixed: 'fixed',
+} as const;
+
+/**
+ * Every field is optional on update
+ */
+export interface CouponPatch {
+  /**
+     * Stored upper-cased
+     * @minLength 1
+     * @maxLength 50
+     */
+  code?: string;
+  description?: string | null;
+  discount_type?: CouponPatchDiscountType;
+  discount_value?: number;
+  min_order_amount?: number | null;
+  max_uses?: number | null;
+  max_uses_per_user?: number | null;
+  scope?: string;
+  scope_ids?: string[] | null;
+  is_active?: boolean;
+  starts_at?: string | null;
+  expires_at?: string | null;
+}
+
+export type Coupon = CouponInput & {
+  id: string;
+  used_count?: number;
+  created_at?: string;
+};
+
+export interface CouponList {
+  items: Coupon[];
+  total: number;
+}
+
+export interface UpdateCommentRequest {
+  approved: boolean;
+}
+
+export interface IdResponse {
+  id: string;
+}
+
+export interface BannerInput {
+  title: string;
+  subtitle?: string | null;
+  /** Relative path (/...) or http(s) URL; empty is stored as null */
+  image_url?: string | null;
+  cta_text?: string | null;
+  /** Relative path (/...) or http(s) URL; empty is stored as null */
+  cta_url?: string | null;
+  sort_order?: number;
+  active?: boolean;
+}
+
+export type Banner = BannerInput & {
+  id: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export interface BrandInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @maxLength 100000
+     */
+  logo_url: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export interface BrandPatch {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name?: string;
+  /**
+     * data:image/svg+xml URI or https:// URL
+     * @maxLength 100000
+     */
+  logo_url?: string;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  is_active?: boolean;
+}
+
+export type Brand = BrandInput & {
+  id: string;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export interface BrandList {
+  items: Brand[];
+  total: number;
+}
+
+export interface ReorderBrandsRequest {
+  /**
+     * Every brand ID exactly once, in the new order
+     * @minItems 1
+     */
+  ids: string[];
+}
+
+export type CategoryTranslationInputLangCode = typeof CategoryTranslationInputLangCode[keyof typeof CategoryTranslationInputLangCode];
+
+
+export const CategoryTranslationInputLangCode = {
+  az: 'az',
+  ru: 'ru',
+  en: 'en',
+} as const;
+
+export interface CategoryTranslationInput {
+  lang_code: CategoryTranslationInputLangCode;
+  /** @minLength 1 */
+  title: string;
+}
+
+export interface CategoryInput {
+  /** @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$ */
+  slug: string;
+  icon_url?: string | null;
+  /** Must be a root category */
+  parent_id?: string | null;
+  /** At most one entry per lang_code */
+  translations?: CategoryTranslationInput[];
+}
+
 export type PostCounterSaleRequestPaymentMethod = typeof PostCounterSaleRequestPaymentMethod[keyof typeof PostCounterSaleRequestPaymentMethod];
 
 
@@ -77,6 +741,59 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface RequestOtpRequest {
+  /** @minLength 1 */
+  phone: string;
+}
+
+export interface VerifyOtpRequest {
+  /** @minLength 1 */
+  phone: string;
+  /** @pattern ^\d{6}$ */
+  code: string;
+}
+
+export type CreateOrderRequestItemsItem = {
+  product_id: string;
+  variant_id?: string;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+};
+
+export interface CreateOrderRequest {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: CreateOrderRequestItemsItem[];
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customer_name: string;
+  /**
+     * @minLength 1
+     * @maxLength 30
+     */
+  customer_phone: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  delivery_address: string;
+  /** @maxLength 1000 */
+  notes?: string | null;
+  /** @maxLength 50 */
+  coupon_code?: string;
+  /** @minimum 0 */
+  displayed_total: number;
+  /** @minimum 0 */
+  displayed_delivery_fee?: number | null;
+}
+
 export interface SuccessResponse {
   success: boolean;
 }
@@ -137,6 +854,16 @@ export interface SupplierInput {
   is_active?: boolean;
 }
 
+/**
+ * Partial update. Only the fields sent change; is_active has no default here, so omitting it leaves the flag as it is.
+ */
+export interface SupplierPatch {
+  name?: string;
+  contact_info?: string | null;
+  notes?: string | null;
+  is_active?: boolean;
+}
+
 export interface SupplierList {
   items: Supplier[];
   total: number;
@@ -157,14 +884,38 @@ export interface GoodsReceiptLine {
 
 export interface GoodsReceiptLineInput {
   variant_id: string;
+  /**
+     * @maximum 999999
+     * @exclusiveMinimum 0
+     */
   quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
   unit_cost?: number | null;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
   sort_order?: number;
 }
 
 export interface GoodsReceiptLineUpdateInput {
+  /**
+     * @maximum 999999
+     * @exclusiveMinimum 0
+     */
   quantity?: number;
-  unit_cost?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  unit_cost?: number;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
   sort_order?: number;
 }
 
@@ -197,9 +948,10 @@ export interface GoodsReceipt {
 
 export interface GoodsReceiptInput {
   supplier_id?: string | null;
-  posting_date?: string;
+  posting_date?: string | null;
   reference_note?: string | null;
   note?: string | null;
+  /** @minimum 0 */
   additional_costs?: number | null;
 }
 
@@ -340,7 +1092,11 @@ export interface ResolveVariantRequest {
   variant_id: string;
   resolution_type: ResolveVariantRequestResolutionType;
   chosen_line_id?: string | null;
-  resolved_quantity: number;
+  /**
+     * Ignored by the server; the resolved quantity is computed from the chosen resolution.
+     * @minimum 0
+     */
+  resolved_quantity?: number;
 }
 
 export type SetOpeningCostsRequestCostsItem = {
@@ -548,6 +1304,12 @@ export const ListGoodsReceiptsStatus = {
   reversed: 'reversed',
 } as const;
 
+export type GetMarginReportAliasParams = {
+startDate?: string;
+endDate?: string;
+categoryId?: string;
+};
+
 export type GetMarginReportParams = {
 startDate: string;
 endDate: string;
@@ -709,4 +1471,215 @@ export type CreateBundle201 = { [key: string]: unknown };
 export type UpdateBundle200 = { [key: string]: unknown };
 
 export type DeleteBundle200 = { [key: string]: unknown };
+
+export type ListBrandsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListCouponsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type GetStoreSettings200 = {[key: string]: string};
+
+export type SendWhatsappSettingsTest200 = { [key: string]: unknown };
+
+export type GetDashboardSummaryParams = {
+from: string;
+to: string;
+compareFrom: string;
+compareTo: string;
+tz?: string;
+};
+
+export type GetDashboardSummary200 = { [key: string]: unknown };
+
+export type GetTrialStatus200 = {
+  data?: TrialInfo;
+};
+
+export type GetQuotaUsage200Data = {[key: string]: QuotaUsage};
+
+export type GetQuotaUsage200 = {
+  data?: GetQuotaUsage200Data;
+};
+
+export type ListInbox200 = { [key: string]: unknown };
+
+export type GetInboxCount200 = {
+  count: number;
+};
+
+export type ListLowStockSignalsParams = {
+search?: string;
+/**
+ * Any other value is ignored (returns both)
+ */
+status?: ListLowStockSignalsStatus;
+};
+
+export type ListLowStockSignalsStatus = typeof ListLowStockSignalsStatus[keyof typeof ListLowStockSignalsStatus];
+
+
+export const ListLowStockSignalsStatus = {
+  out: 'out',
+  low: 'low',
+} as const;
+
+export type ListLowStockSignals200 = {
+  variants: LowStockVariant[];
+  count: number;
+};
+
+export type ListDeadStockSignalsParams = {
+/**
+ * Days without a sale; defaults to the dead_stock_days setting
+ * @minimum 1
+ */
+days?: number;
+/**
+ * Comma-separated variant UUIDs, at most 100
+ */
+variant_ids?: string;
+};
+
+export type ListDeadStockSignals200 = {
+  days?: number;
+  variants?: DeadStockVariant[];
+  count?: number;
+};
+
+export type ListReorderSuggestionsParams = {
+/**
+ * @minimum 1
+ */
+windowDays?: number;
+/**
+ * @minimum 1
+ */
+targetDays?: number;
+/**
+ * @minimum 1
+ */
+minSales?: number;
+};
+
+export type ListReorderSuggestions200 = {
+  suggestions: ReorderSuggestion[];
+  count: number;
+};
+
+export type ListVariantAvailability200 = {
+  rows: VariantAvailabilityRow[];
+};
+
+export type ExportOrdersCsvParams = {
+status?: OrderStatus;
+/**
+ * Start date, validated by the handler
+ */
+from?: string;
+/**
+ * End date, validated by the handler
+ */
+to?: string;
+q?: string;
+};
+
+export type ListOrderNotifications200Item = { [key: string]: unknown };
+
+export type ListUsersParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+role?: ListUsersRole;
+/**
+ * Search text, at most 50 characters, limited to the characters the handler allows
+ */
+q?: string;
+};
+
+export type ListUsersRole = typeof ListUsersRole[keyof typeof ListUsersRole];
+
+
+export const ListUsersRole = {
+  customer: 'customer',
+  staff: 'staff',
+  admin: 'admin',
+} as const;
+
+export type ListAdminProductsParams = {
+/**
+ * @minimum 1
+ */
+page?: number;
+pageSize?: number;
+q?: string;
+/**
+ * Filter by flag; out_of_stock is computed after the query
+ */
+flag?: string;
+/**
+ * Category filter (trimmed)
+ */
+cat?: string;
+/**
+ * Any other value falls back to sort_order
+ */
+sort?: ListAdminProductsSort;
+/**
+ * Any value other than desc means asc
+ */
+dir?: ListAdminProductsDir;
+};
+
+export type ListAdminProductsSort = typeof ListAdminProductsSort[keyof typeof ListAdminProductsSort];
+
+
+export const ListAdminProductsSort = {
+  sort_order: 'sort_order',
+  price: 'price',
+  stock: 'stock',
+  name: 'name',
+} as const;
+
+export type ListAdminProductsDir = typeof ListAdminProductsDir[keyof typeof ListAdminProductsDir];
+
+
+export const ListAdminProductsDir = {
+  asc: 'asc',
+  desc: 'desc',
+} as const;
+
+export type UpdateProductPrice200 = {
+  success: boolean;
+  [key: string]: unknown;
+ };
 

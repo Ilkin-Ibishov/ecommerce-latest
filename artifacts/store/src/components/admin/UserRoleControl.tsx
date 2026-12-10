@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { ShieldCheck, UserCheck, User } from "lucide-react";
 import type { Column } from "@/components/admin/DataTable";
 import { useI18n } from "@/lib/i18n/context";
+import { formatDate } from "@/lib/format-date";
 
 export interface AdminUser {
   id: string;
@@ -116,7 +117,7 @@ export function createUsersColumns(opts: {
       header: t("Admin.Users.columnOrders"),
       align: "right",
       cell: (u) => u.order_count > 0 ? (
-        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-primary hover:underline font-medium">
+        <Link href={`/admin/orders?q=${encodeURIComponent(u.phone)}`} className="text-brand hover:underline font-medium">
           {u.order_count}
         </Link>
       ) : <span className="text-muted-foreground">0</span>,
@@ -125,7 +126,7 @@ export function createUsersColumns(opts: {
       key: "joined",
       header: t("Admin.Users.columnJoined"),
       className: "text-xs text-muted-foreground",
-      cell: (u) => new Date(u.created_at).toLocaleDateString(),
+      cell: (u) => formatDate(u.created_at),
     },
     {
       key: "role",

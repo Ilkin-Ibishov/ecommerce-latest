@@ -34,7 +34,7 @@ export function CategoryFilter({ value, onFilter }: CategoryFilterProps) {
     <select
       value={value ?? ""}
       onChange={(e) => onFilter(e.target.value || null)}
-      className="px-3 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none"
+      className="px-3 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none w-full sm:w-auto"
     >
       <option value="">{t("Admin.Common.allCategories")}</option>
       {categories.map((c) => (

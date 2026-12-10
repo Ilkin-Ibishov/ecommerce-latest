@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { selectAdminOrder } from "@/lib/queries/admin-reads";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -32,11 +33,7 @@ export function useOrderDetail(id: string) {
     setLoadError(null);
     const supabase = createClient();
     try {
-      const { data, error: fetchErr } = await supabase
-        .from("orders")
-        .select("*, order_items(*, products(slug, product_translations(lang_code,title))), coupons(code), order_admin_notes(notes)")
-        .eq("id", id)
-        .single();
+      const { data, error: fetchErr } = await selectAdminOrder(supabase, id);
 
       if (fetchErr) {
         if (fetchErr.code === "PGRST116") {

@@ -1,5 +1,7 @@
 import { requireAdmin } from "../middlewares/requireAdmin";
-import { router, paramStr, productExists, extractStoragePath } from "./product-images-shared";
+import { router, paramStr, productExists } from "./product-images-shared";
+import { ownedStoragePath } from "../lib/storage-path";
+import { storeIdOf } from "../lib/store-scope";
 
 // ---------------------------------------------------------------------------
 // 5.4 — Reorder and Delete Routes
@@ -126,7 +128,7 @@ router.delete("/admin/products/:id/images/:imageId", requireAdmin, async (req, r
 
   // If uploaded image, delete from storage (fire-and-forget)
   if (image.source === "upload") {
-    const storagePath = extractStoragePath(image.url);
+    const storagePath = ownedStoragePath(image.url, "site-assets", storeIdOf(req));
     if (storagePath) {
       const supabase = ctx.admin.raw;
       supabase.storage

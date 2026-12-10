@@ -8,7 +8,19 @@
 
 export interface GoodsReceiptLineInput {
   variant_id: string;
+  /**
+     * @maximum 999999
+     * @exclusiveMinimum 0
+     */
   quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
   unit_cost?: number | null;
+  /**
+     * @minimum -99999
+     * @maximum 99999
+     */
   sort_order?: number;
 }
