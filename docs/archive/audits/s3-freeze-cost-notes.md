@@ -43,9 +43,12 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
 10. Found by the coordinator's deep check: cancelling a receipt gave a wrong average in two cases. With two lines
    of one item on one receipt (5 at 10 on hand, then 2 at 4 and 2 at 8), the cancel left 8.29, not 10. After
    sales (10 at 1, 10 at 10, 9 sold, cancel the receipt at 1), the one unit left got 50.50, above any price
-   paid. Fixed: `receipt_cancel_average` replays the item's rows after the receipt without it (rule in §3), and
-   the cancel row keeps that average. `seq` now follows posting order for old rows too. pgTAP covers both cases
-   (they failed before the fix).
+   paid. Fixed: `receipt_cancel_average` replays the item's rows after the receipt without it, and the cancel row
+   keeps that average; `seq` now follows posting order for old rows too. Then Ilkin chose the Cin7 rule (§3,
+   decisions.md): once any unit went out after the receipt, the cancel is refused (ST063, 409
+   `receipt_goods_moved_out`) and the screen points to a cost correction. pgTAP covers the two-line cancel, the
+   refusal after sales, a later receipt cancelled first, and two invariants (no negative average or value; the
+   average of goods on hand lies between the prices paid). The API and the screen message have tests too.
 
 ## Not verified
 - No screenshots: this workspace cannot download a browser. The screens are checked by component tests
@@ -70,9 +73,9 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    ("no stock document is dated in the past") does not allow. Cost is not affected, because each movement's cost
    is computed once when it is inserted, from the state at that moment. Where: this file; S4 (count timing).
 9. Issue #301 (low-stock signals per store) was closed in S1; nothing of it is left in S3.
-10. The cancel replay treats a receipt that came in before the cancelled one, and was itself cancelled after it,
-   as a plain removal at the average; its own cancel is not replayed. Rare (two cancels of overlapping receipts);
-   the result stays within the prices paid. Where: this file.
+10. If a cancel after sales is ever needed (pilot feedback), the Odoo rule is the next step: goods go out at the
+   current average and the difference is kept on its own cost-difference line, shown in the S8 report. Where:
+   this file; decisions.md (2026-12-13, Cin7 row).
 11. `goods-receipts-post-route.integration.test.ts` sometimes answers 409 locally when it runs beside the other
    stock test files; it fails the same way without this change (1 of 5 runs) and passes alone and in CI. Where:
    this file; worth a bug issue.

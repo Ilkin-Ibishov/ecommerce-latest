@@ -157,4 +157,19 @@ describe("S3 freeze cost", () => {
     const { data: rec } = await db.from("goods_receipts").select("status").eq("id", receiptId).single();
     expect(rec!.status).toBe("posted");
   });
+
+  it("AC8: once any unit went out after a receipt, its cancel is refused and points to a cost correction", async () => {
+    const { receiptId } = await draftReceiptWithLine(owner, 3, 5);
+    expect((await call(owner, "POST", `/admin/receipts/${receiptId}/post`)).status).toBe(200);
+    const { error } = await db.from("stock_movements").insert({
+      variant_id: variantId, quantity_delta: -1, reason: "damage_write_off",
+      reference_type: "manual", actor_id: owner.userId,
+    });
+    expect(error).toBeNull();
+    const res = await call(owner, "POST", `/admin/receipts/${receiptId}/reverse`, { reason: "wrong price" });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: "receipt_goods_moved_out", code: "ST063" });
+    const { data: rec } = await db.from("goods_receipts").select("status").eq("id", receiptId).single();
+    expect(rec!.status).toBe("posted");
+  });
 });

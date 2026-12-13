@@ -3,7 +3,8 @@
 -- before the receipt's first row for the item, then go through every later row again, leaving out the receipt's own
 -- rows and other receipts cancelled since. Goods in mix in at their own cost, goods out lower the quantity, an owner's
 -- correction sets the average from its moment. The result always lies between prices that were really paid, so a
--- receipt with two lines of one item, or a cancel after sales, no longer moves the average outside them.
+-- receipt with two lines of one item no longer moves the average outside them. reverse_goods_receipt refuses a cancel
+-- once goods went out after the receipt (rules §3, ST063), so the out-row branch is only a safe fallback.
 -- Called once per cancelled line by trg_cost_stock_movement; it reads and never rewrites cost rows.
 
 CREATE FUNCTION public.receipt_cancel_average(

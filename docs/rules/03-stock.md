@@ -42,9 +42,10 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   changes. Each correction keeps the old and new cost, the note and the owner [delegated 2026-12-13, S3, stock audit #4].
 - D After negative stock (an offline sale, §5), the units sold short keep the average they were sold at; the next
   goods receipt restarts the average at its own cost for what is on hand [delegated 2026-12-13, S3, stock audit #21].
-- D A cancelled goods receipt leaves the average the item would have had without that receipt: everything after
-  it is replayed once, at the cancel, with the receipt left out. Earlier rows are not rewritten [delegated 2026-12-13,
-  S3].
+- D Once any unit of an item on a receipt has gone out after it (sold, written off, counted down), the receipt is
+  not cancelled; a wrong price is fixed with a cost correction. Before that, a cancel restores the average the item
+  had without the receipt, all its lines of one item together, computed once at the cancel; earlier rows are not
+  rewritten [Ilkin 2026-12-13, Cin7 rule, S3].
 - D A seller types a receipt's invoice cost and confirms the receipt; the seller never sees the cost again.
   Cancelling a confirmed receipt is owner only [delegated 2026-12-13, S3].
 - D An item that does not track stock (a service) may have cost 0 without the "pulsuz" tick [delegated 2026-12-13, S3].

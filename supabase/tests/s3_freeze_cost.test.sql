@@ -3,7 +3,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(79);
+select plan(84);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -214,16 +214,20 @@ insert into public.product_variants (id, product_id, sku, price, is_default, tra
 select ('00000000-0000-4000-8000-000000003b0' || c)::uuid, '00000000-0000-4000-8000-000000003b00', 'S3-V' || c, 20, false, true
 from unnest(array['a', 'b', 'c', 'd', 'e', 'f']) c;
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
-values ('00000000-0000-4000-8000-000000003b1a', '00000000-0000-4000-8000-000000003b00', 'S3-V1a', 20, false, true);
+values ('00000000-0000-4000-8000-000000003b1a', '00000000-0000-4000-8000-000000003b00', 'S3-V1a', 20, false, true),
+  ('00000000-0000-4000-8000-000000003b1b', '00000000-0000-4000-8000-000000003b00', 'S3-V1b', 20, false, true);
 
--- A cancel after sales goes back to the average before that receipt, never to 0.
+-- Rules §3 (Cin7 rule): once goods of the receipt went out, the receipt is not cancelled; the cost is corrected.
 select lives_ok($$select public.set_opening_cost('00000000-0000-4000-8000-000000003b0e', 5, false)$$, 'variant e opens at cost 5');
 insert into r values ('ra', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0e","q":10,"c":5}]'));
 insert into r values ('rb', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0e","q":10,"c":15}]'));
 insert into r values ('sb', pg_temp.sell('00000000-0000-4000-8000-000000003b0e', 8));
-select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rb'),
-    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels the receipt at 15 after 8 sold');
-select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0e'), 5.0000, 'the average goes back to 5, not 0');
+select throws_ok($$select public.reverse_goods_receipt((select id from r where name = 'rb'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'ST063', null,
+  'a receipt is not cancelled after its item was sold');
+select is((select status from public.goods_receipts where id = (select id from r where name = 'rb')), 'posted',
+  'the refused receipt stays posted');
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0e'), 10.0000, 'and the average stays 10');
 
 -- When something came in after the cancelled receipt, its units come out of the average at their own cost.
 insert into r values ('rc', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0a","q":10,"c":4}]'));
@@ -234,7 +238,7 @@ select lives_ok($$select public.reverse_goods_receipt((select id from r where na
     '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels the receipt at 8');
 select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0a'), 5.0000, 'the 20 left average 5');
 
--- A cancel leaves the average the item would have had without that receipt.
+-- A cancel before anything went out leaves the average as before the receipt, all its lines of one item together.
 insert into r values ('rf0', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0f","q":5,"c":10}]'));
 insert into r values ('rf1', pg_temp.receive(
   '[{"v":"00000000-0000-4000-8000-000000003b0f","q":2,"c":4},{"v":"00000000-0000-4000-8000-000000003b0f","q":2,"c":8}]'));
@@ -246,12 +250,22 @@ select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0f'), 10.0000, 'the 
 insert into r values ('rg1', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1a","q":10,"c":1}]'));
 insert into r values ('rg2', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1a","q":10,"c":10}]'));
 insert into r values ('sg', pg_temp.sell('00000000-0000-4000-8000-000000003b1a', 9));
-select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rg1'),
-    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels the receipt at 1 after 9 sold');
-select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b1a'), 10.0000,
-  'the unit left keeps the 10 paid for it, not a cost above any price paid');
+select throws_ok($$select public.reverse_goods_receipt((select id from r where name = 'rg1'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'ST063', null,
+  'the receipt at 1 is not cancelled after 9 sold, though all 10 could still be on hand');
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b1a'), 5.5000,
+  'the 11 left keep 5.50, never a cost above any price paid');
+
+-- A later receipt cancelled first does not block the earlier one: its own goods went back.
+insert into r values ('rh1', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1b","q":10,"c":4}]'));
+insert into r values ('rh2', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1b","q":10,"c":8}]'));
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rh2'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the later receipt is cancelled');
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rh1'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'then the earlier one too');
 select is((select running_quantity from public.stock_movement_costs
-    where variant_id = '00000000-0000-4000-8000-000000003b1a' order by seq desc limit 1), 1.000, 'one unit is left');
+    where variant_id = '00000000-0000-4000-8000-000000003b1b' order by seq desc limit 1), 0.000, 'nothing is left');
+
 
 -- A posted receipt's extra costs cannot change, so its cancel takes out what came in.
 select throws_ok($$update public.goods_receipt_costs set additional_costs = 40
@@ -314,6 +328,19 @@ set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000003a01","r
 select cmp_ok((select count(*) from public.counter_sale_line_costs), '>', 0::bigint, 'the owner reads the kept sale costs');
 reset role;
 reset request.jwt.claims;
+
+-- Invariants over every item in this file.
+select is_empty($$select smc.movement_id from public.stock_movement_costs smc
+    where smc.variant_id::text like '00000000-0000-4000-8000-000000003b%'
+      and (smc.running_avg_cost < 0 or (smc.running_quantity > 0 and smc.running_avg_cost * smc.running_quantity < 0))$$,
+  'no average and no value of goods on hand is ever negative');
+select is_empty($$select vc.variant_id from public.variant_costs vc
+    join (select variant_id, min(unit_cost) as lo, max(unit_cost) as hi from public.stock_movement_costs
+          where quantity_delta > 0 group by variant_id) p on p.variant_id = vc.variant_id
+    where vc.variant_id::text like '00000000-0000-4000-8000-000000003b%' and vc.running_qty > 0
+      and not exists (select 1 from public.variant_cost_corrections c where c.variant_id = vc.variant_id)
+      and (vc.avg_cost < least(p.lo, coalesce(vc.opening_cost, p.lo)) or vc.avg_cost > greatest(p.hi, coalesce(vc.opening_cost, p.hi)))$$,
+  'the average of goods on hand lies between the prices paid');
 
 select * from finish();
 rollback;

@@ -132,6 +132,38 @@ BEGIN
       USING ERRCODE = 'ST008';
   END IF;
 
+  -- S3 / rules §3 (Ilkin 2026-12-13, Cin7 rule): once any unit of an item on the receipt has gone out after it
+  -- (a sale, write-off, count or another receipt's cancel), the receipt is not cancelled; a wrong price is fixed with
+  -- a cost correction. Cancels of receipts that came in later do not count: their own goods went back.
+  SELECT string_agg(format('%s (SKU: %s)', m.variant_id, COALESCE(m.sku, 'N/A')), '; ' ORDER BY m.sku, m.variant_id)
+  INTO v_short
+  FROM (
+    SELECT DISTINCT rin.variant_id, pv.sku
+    FROM (
+      SELECT smc.variant_id, min(smc.seq) AS first_seq
+      FROM public.stock_movement_costs smc
+      JOIN public.stock_movements sm ON sm.id = smc.movement_id
+      WHERE sm.transaction_id = v_receipt.transaction_id AND smc.quantity_delta > 0
+      GROUP BY smc.variant_id
+    ) rin
+    JOIN public.product_variants pv ON pv.id = rin.variant_id
+    JOIN public.stock_movement_costs later ON later.variant_id = rin.variant_id
+      AND later.seq > rin.first_seq AND later.quantity_delta < 0
+    JOIN public.stock_movements lm ON lm.id = later.movement_id
+    WHERE NOT EXISTS (
+      SELECT 1
+      FROM public.stock_movements lin
+      JOIN public.stock_movement_costs linc ON linc.movement_id = lin.id
+      WHERE lm.reason = 'return_to_supplier' AND lm.correlation_id IS NOT NULL
+        AND lin.transaction_id = lm.correlation_id AND lin.variant_id = rin.variant_id
+        AND linc.quantity_delta > 0 AND linc.seq > rin.first_seq
+    )
+  ) m;
+  IF v_short IS NOT NULL THEN
+    RAISE EXCEPTION 'Cannot reverse receipt %: goods already went out for: %. Correct the cost instead',
+      v_receipt.receipt_number, v_short USING ERRCODE = 'ST063';
+  END IF;
+
   INSERT INTO public.stock_movements (
     variant_id,
     quantity_delta,

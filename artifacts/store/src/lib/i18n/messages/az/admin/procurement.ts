@@ -64,6 +64,7 @@ export default {
     reversalReason: "Ləğv səbəbi",
     reasonPlaceholder: "Məsələn: Səhv daxil edilib",
     reversalReasonRequired: "Ləğv səbəbi mütləqdir",
+    reverseGoodsMovedOut: "Bu qaimədəki maldan artıq satılıb və ya çıxılıb, ona görə ləğv olunmur. Səhv qiyməti məhsulun maya düzəlişi ilə düzəldin.",
     noLines: "Qəbzdə hələ heç bir məhsul yoxdur. Barkod oxudun və ya əllə əlavə edin.",
     costHiddenStaff: "Qaimə qiymətini yazın; yadda saxlandıqdan sonra onu yalnız sahib görür.",
     invoiceCost: "Qaimə qiyməti",
