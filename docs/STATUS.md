@@ -27,7 +27,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
   the counter. #258 (ePoint) waits until after v1.
 - **No multi-location in v1** (branches, separate warehouses). Plans limit stores 1/1/3, products and staff.
 - **No suppliers or back-in-stock notice in v1**; after v1.
-- **Own shop domain is in v1** (`docs/design-notes/custom-domains.md`); paid plans only; Ilkin turns on Vercel Pro. Reviews with approval are in v1 (Ilkin 2026-12-13).
+- **Own shop domain is in v1** (`docs/design-notes/custom-domains.md`); our top (Pro) plan only; Ilkin turns on Vercel Pro. Reviews with approval are in v1 (Ilkin 2026-12-13).
 - Redesign: base theme D, epic #288 (M0–M6 are #281–#287). The canvas and design decisions are in the owner's
   Claude project.
 

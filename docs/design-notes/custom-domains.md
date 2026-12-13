@@ -2,7 +2,7 @@
 
 A shop owner connects a domain they own, such as `gulnar.az`, to their store. Ilkin made this a v1 feature on
 2026-12-13. This note says what already exists, the recommended approach, the owner's steps and what is left to
-build. Only stores on a paid plan get it, not during the free trial. Rule: `docs/business-rules.md` §1. Earlier design: `multi-tenancy-t4-t5.md` §4b.
+build. Only stores on our top plan (Pro) get it, not Start or Biznes and not during the free trial. Rule: `docs/business-rules.md` §1. Earlier design: `multi-tenancy-t4-t5.md` §4b.
 
 ## What exists (built in T4, PR 3)
 
@@ -53,7 +53,7 @@ Render's custom domain limits were not checked.
 ## Left to build for v1
 
 1. Owner routes under `/api/admin/domain`, owner only, reusing `lib/custom-domain.ts`: one domain and its `www` per
-   store, refused while the store is on its trial. One Vercel Pro account covers every store's domain; traffic over
+   store, refused unless the store is on our Pro plan (trial, Start and Biznes are refused). One Vercel Pro account covers every store's domain; traffic over
    Pro's included usage is billed extra.
 2. Read the DNS values from the Vercel config call and the `verification` list from the add call, and handle
    `verified: false` (today it is ignored).
