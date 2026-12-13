@@ -4,9 +4,9 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-1 file. The subject column is the file's own first sentence, so a
+0 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`stock-phase1-safety-notes.md`](stock-phase1-safety-notes.md) | Stock phase 1 safety fixes: notes | Six safety fixes from the 2026-12-13 stock audit (AR-01, AR-05, AR-07, AR-12, AR-13, AR-18), on branch `claude/stock-phase1-safety`. | 5 KB |
+
