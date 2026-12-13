@@ -37,8 +37,9 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
 7. A stocktake can still carry a past posting date: open item 8 (S4).
 8. A correction and a sale could interleave. Fixed: the correction locks the variant row like a sale does.
 9. Found while preparing screenshots: a seller had no cost input and no Post button on a draft receipt, so the
-   seller half of AC11 worked only through the API. Fixed: a write-only invoice-cost input for the seller, the
-   receipt detail answers `has_cost` per line (never `unit_cost` to a seller), Post shows for every role on a draft.
+   seller half of AC11 worked only through the API. Fixed: a write-only invoice-cost input for the seller and Post
+   for every role on a draft. The seller's receipt answers no cost key, not even whether a line has a cost (S2);
+   the field marks only the lines saved in this visit, and posting refuses a missing cost (ST060).
 
 ## Not verified
 - No screenshots: this workspace cannot download a browser. The screens are checked by component tests

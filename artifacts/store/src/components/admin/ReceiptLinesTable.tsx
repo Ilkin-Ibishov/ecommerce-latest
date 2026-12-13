@@ -14,7 +14,6 @@ export interface ReceiptLineItem {
   sort_order?: number;
   unit_cost?: number | null;
   total_cost?: number | null;
-  has_cost?: boolean;
   created_at?: string;
 }
 
@@ -39,6 +38,8 @@ export function ReceiptLinesTable({
   const { t } = useI18n();
   const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
   const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
+  // Lines whose cost a seller saved in this visit; the server never tells a seller which lines have one.
+  const [savedCostIds, setSavedCostIds] = useState<Set<string>>(() => new Set());
   const [savingLineId, setSavingLineId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
 
@@ -103,6 +104,7 @@ export function ReceiptLinesTable({
     try {
       await onUpdateLine(line.id, { unit_cost: parsed });
       clearDraft(setCostDrafts, line.id);
+      setSavedCostIds((prev) => new Set(prev).add(line.id));
     } catch (err: unknown) {
       setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
       clearDraft(setCostDrafts, line.id);
@@ -155,7 +157,7 @@ export function ReceiptLinesTable({
               const title = line.product_title || line.sku || line.variant_id.slice(0, 8);
               const sku = line.sku ?? line.variant_id.slice(0, 8);
               const uom = line.unit_of_measure ?? "pcs";
-              const missingCost = isDraft && (isAdmin ? line.unit_cost == null : line.has_cost === false);
+              const missingCost = isDraft && isAdmin && line.unit_cost == null;
               const isSaving = savingLineId === line.id;
 
               return (
@@ -214,14 +216,14 @@ export function ReceiptLinesTable({
                     <td className="px-4 py-3 text-right font-mono text-xs">
                       {onUpdateLine && (
                         <div className="inline-flex items-center justify-end gap-1">
-                          {/* Write-only: the saved cost is never shown to a seller, only that one is entered. */}
+                          {/* Write-only: a seller never reads a cost back, not even whether one is saved (S2). */}
                           <input
                             type="number"
                             inputMode="decimal"
                             min="0"
                             step="0.01"
                             disabled={isSaving}
-                            placeholder={line.has_cost ? `✓ ${t("Admin.Receipts.costEntered")}` : "0.00"}
+                            placeholder={savedCostIds.has(line.id) ? `✓ ${t("Admin.Receipts.costEntered")}` : "0.00"}
                             aria-label={`${t("Admin.Receipts.invoiceCost")} ${title}`}
                             aria-invalid={missingCost || undefined}
                             value={costDrafts[line.id] ?? ""}

@@ -108,8 +108,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
 
   const isDraft = receipt.status === "draft";
   const isPosted = receipt.status === "posted";
-  // A seller confirms a receipt too (S3); they see only whether each line has a cost.
-  const missingCostCount = lines.filter((l) => (isAdmin ? l.unit_cost == null : l.has_cost === false)).length;
+  // A seller confirms a receipt too (S3) but reads no cost; a missing one is refused at posting (ST060).
+  const missingCostCount = isAdmin ? lines.filter((l) => l.unit_cost == null).length : 0;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">

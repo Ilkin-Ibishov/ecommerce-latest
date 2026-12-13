@@ -899,8 +899,6 @@ export interface GoodsReceiptLine {
   sort_order: number;
   unit_cost?: number | null;
   total_cost?: number | null;
-  /** Whether the line has an invoice cost. A seller gets this instead of the cost itself. */
-  has_cost?: boolean;
   created_at: string;
 }
 

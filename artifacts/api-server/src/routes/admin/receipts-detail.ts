@@ -37,7 +37,6 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
 
   let addlCosts = 0;
   const lineCostsMap = new Map<string, number>();
-  const linesWithCost = new Set<string>();
 
   if (userRole === "admin") {
     const { data: ac, error: acErr } = await admin
@@ -62,21 +61,6 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
         return;
       }
       (lcs ?? []).forEach((lc) => lineCostsMap.set(lc.line_id, Number(lc.unit_cost)));
-    }
-  } else {
-    // A seller types the invoice cost but never reads it back (S3): only whether a line has one.
-    const lineIds = (receipt.goods_receipt_lines ?? []).map((l) => l.id);
-    if (lineIds.length > 0) {
-      const { data: lcs, error: lcErr } = await admin
-        .from("goods_receipt_line_costs")
-        .select("line_id")
-        .in("line_id", lineIds)
-        .not("unit_cost", "is", null);
-      if (lcErr) {
-        sendDbError(req, res, lcErr);
-        return;
-      }
-      (lcs ?? []).forEach((lc) => linesWithCost.add(lc.line_id));
     }
   }
 
@@ -106,9 +90,7 @@ router.get("/admin/receipts/:id", requireStaffOrAdmin, async (req: Request, res:
         product_title: title,
         quantity: qty,
         sort_order: l.sort_order,
-        ...(userRole === "admin"
-          ? { unit_cost: unitCost, total_cost: lineTotalCost, has_cost: unitCost != null }
-          : { has_cost: linesWithCost.has(l.id) }),
+        ...(userRole === "admin" ? { unit_cost: unitCost, total_cost: lineTotalCost } : {}),
         created_at: l.created_at,
       };
     });

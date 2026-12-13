@@ -269,7 +269,6 @@ export const ListGoodsReceiptsResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
-  "has_cost": zod.boolean().optional().describe('Whether the line has an invoice cost. A seller gets this instead of the cost itself.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -325,7 +324,6 @@ export const GetGoodsReceiptResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
-  "has_cost": zod.boolean().optional().describe('Whether the line has an invoice cost. A seller gets this instead of the cost itself.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -375,7 +373,6 @@ export const UpdateGoodsReceiptResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
-  "has_cost": zod.boolean().optional().describe('Whether the line has an invoice cost. A seller gets this instead of the cost itself.'),
   "created_at": zod.string()
 })).optional(),
   "created_at": zod.string(),
@@ -456,7 +453,6 @@ export const UpdateGoodsReceiptLineResponse = zod.object({
   "sort_order": zod.number(),
   "unit_cost": zod.number().nullish(),
   "total_cost": zod.number().nullish(),
-  "has_cost": zod.boolean().optional().describe('Whether the line has an invoice cost. A seller gets this instead of the cost itself.'),
   "created_at": zod.string()
 })
 
