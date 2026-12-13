@@ -8,6 +8,7 @@ import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
 import { param } from "../../lib/param";
+import { checkQuota, enforceQuota } from "../../middlewares/enforceQuota";
 
 const router = Router();
 
@@ -99,7 +100,8 @@ router.get("/admin/users", requireAdmin, async (req: Request, res: Response): Pr
   return;
 });
 
-router.post("/admin/users", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+// Every add makes a seller or courier, so it takes a staff seat (S15 plan limit).
+router.post("/admin/users", requireAdmin, enforceQuota("staff_seats"), async (req: Request, res: Response): Promise<void> => {
   const parsed = CreateUserBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_phone" });
@@ -326,6 +328,16 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
   if (targetUser.role === "admin") {
     res.status(403).json({ error: "cannot_demote_admin" });
     return;
+  }
+
+  // A customer made a seller or courier takes a staff seat (S15 plan limit); staff <-> courier does not.
+  if (targetUser.role === "customer" && newRole !== "customer") {
+    const seat = await checkQuota(storeIdOf(req), "staff_seats");
+    if (!seat.allowed) {
+      const { error, reason, resource, limit, usage, plan } = seat;
+      res.status(seat.httpStatus).json({ error, reason, resource, limit, usage, plan });
+      return;
+    }
   }
 
   const { data: oldRole, error: rpcErr } = await ctx.admin.rpc("set_user_role", {
