@@ -10,7 +10,7 @@ import { writeAudit } from "../../lib/audit";
 import { mapDbError } from "../../lib/db-error";
 import { applyImport, planImport } from "../../services/product-import-run";
 
-// Product import (#257). The browser parses CSV and sends plain rows; see docs/design-notes/product-import.md.
+// Product import (#257). The browser parses CSV and sends plain rows; see docs/archive/design-notes/product-import.md.
 const ImportBodySchema = ImportProductsBody;
 
 const importLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
