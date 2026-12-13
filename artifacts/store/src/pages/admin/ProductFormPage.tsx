@@ -30,6 +30,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const [originalPriceInput, setOriginalPriceInput] = useState("");
   const [brand, setBrand] = useState("");
   const [stock, setStock] = useState(0);
+  const [costInput, setCostInput] = useState("");
+  const [costIsFree, setCostIsFree] = useState(false);
   const [sortOrder, setSortOrder] = useState(0);
   const [isFeatured, setIsFeatured] = useState(false);
   const [isOnSale, setIsOnSale] = useState(false);
@@ -55,6 +57,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
           originalPriceInput: "",
           brand: "",
           stock: 0,
+          costInput: "",
+          costIsFree: false,
           sortOrder: 0,
           isFeatured: false,
           isOnSale: false,
@@ -73,6 +77,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     originalPriceInput,
     brand,
     stock,
+    ...(productId ? {} : { costInput, costIsFree }),
     sortOrder,
     isFeatured,
     isOnSale,
@@ -137,11 +142,17 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     if (!translations.some((tr) => tr.title.trim())) {
       nextErrors.title = t("Admin.ProductForm.validationError");
     }
+    // S3: a new product needs its opening cost; 0 needs the free tick.
+    const parsedCost = Number(costInput.trim());
+    if (!productId) {
+      if (costInput.trim() === "" || !Number.isFinite(parsedCost) || parsedCost < 0) nextErrors.cost = copy.costRequired;
+      else if (parsedCost === 0 && !costIsFree) nextErrors.cost = copy.costFreeTickRequired;
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       setError(Object.values(nextErrors)[0] ?? t("Admin.ProductForm.validationError"));
-      const firstKey = (["slug", "price", "originalPrice", "title"] as const).find((k) => nextErrors[k]);
+      const firstKey = (["slug", "price", "originalPrice", "cost", "title"] as const).find((k) => nextErrors[k]);
       if (firstKey) {
         document.getElementById(`${formIdPrefix}-${firstKey}`)?.focus();
       }
@@ -160,7 +171,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       brand: brand.trim() || null,
       original_price: parsedOrig,
       translations: translations.filter((tr) => tr.title.trim()),
-      ...(!productId ? { stock, images } : {}),
+      ...(!productId ? { stock, images, cost_price: parsedCost, ...(costIsFree ? { cost_is_free: true } : {}) } : {}),
       category_ids: categoryIds,
       specs: specs.filter((s) => s.key.trim() && s.value.trim()).map((s, i) => ({
         spec_key: s.key.trim(), spec_value: s.value.trim(), sort_order: i,
@@ -231,6 +242,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         originalPriceInput={originalPriceInput} setOriginalPriceInput={setOriginalPriceInput}
         brand={brand} setBrand={setBrand} brandSuggestions={brandSuggestions}
         stock={stock} setStock={setStock} sortOrder={sortOrder} setSortOrder={setSortOrder}
+        costInput={costInput} setCostInput={setCostInput} costIsFree={costIsFree} setCostIsFree={setCostIsFree}
         isFeatured={isFeatured} setIsFeatured={setIsFeatured}
         isOnSale={isOnSale} setIsOnSale={setIsOnSale} isDeal={isDeal} setIsDeal={setIsDeal}
       />

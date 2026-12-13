@@ -33,6 +33,13 @@ export interface ProductWriteInput {
      * @maximum 9999999
      */
   cost_price?: number;
+  /** The "pulsuz" tick. Required to create a stock-tracked item with cost 0. */
+  cost_is_free?: boolean;
+  /**
+     * Why the owner corrects the cost. Kept on the correction record.
+     * @maxLength 500
+     */
+  cost_note?: string;
   unit_of_measure?: string;
   track_stock?: boolean;
   /**

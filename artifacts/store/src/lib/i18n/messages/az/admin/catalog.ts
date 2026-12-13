@@ -13,6 +13,7 @@ export default {
     initialStock: "İlkin stok (açılış qalığı)",
     uom: "Ölçü vahidi",
     costAdmin: "Maya dəyəri (yalnız admin)",
+    costFree: "Pulsuz",
     cost: "Maya dəyəri",
     lowThreshold: "Aşağı stok həddi",
     thresholdDefault: "Susmaya görə (5)",

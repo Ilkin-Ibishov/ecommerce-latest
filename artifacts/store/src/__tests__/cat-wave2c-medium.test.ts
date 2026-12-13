@@ -141,6 +141,8 @@ describe("Wave 2C Medium CAT fixes", () => {
     expect(mocks.adminJsonSpy).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelOriginalPrice"), { target: { value: "" } });
+    // S3: a new product needs its opening cost before it is sent.
+    fireEvent.change(screen.getByLabelText(/Cost price \(opening average\)/), { target: { value: "20" } });
     mocks.adminJsonSpy.mockRejectedValueOnce(new AdminApiError("conflict", 409, { code: "products_slug_key" }));
     fireEvent.click(screen.getByRole("button", { name: "Admin.ProductForm.saveProduct" }));
     expect((await screen.findAllByRole("alert")).some((el) => /slug is already in use/i.test(el.textContent ?? ""))).toBe(true);

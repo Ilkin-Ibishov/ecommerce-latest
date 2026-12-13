@@ -61,7 +61,7 @@ describe("SF-02/AD-01 Admin product price validation integration", () => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${adminSession.accessToken}`,
       },
-      body: JSON.stringify({ slug, price: 25 }),
+      body: JSON.stringify({ slug, price: 25, cost_price: 10 }),
     });
     expect(createRes.status).toBe(201);
     const created = (await createRes.json()) as { id: string };

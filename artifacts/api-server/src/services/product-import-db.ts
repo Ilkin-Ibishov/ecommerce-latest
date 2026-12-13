@@ -3,6 +3,7 @@
  * handle, the existing admin_save_product / admin_save_category RPCs and the stock_movements ledger.
  */
 import { callAdminRpc } from "../lib/db-error";
+import { correctCostIfChanged, IMPORT_COST_NOTE } from "../lib/inventory/variant-cost";
 import {
   categoryKey, pickSlug, slugify,
   type ExistingProduct, type ExistingVariant, type ImportRow, type Lang,
@@ -133,6 +134,7 @@ export async function createProduct(admin: Admin, lookup: Lookup, row: ImportRow
       sku: row.sku, slug, price: row.price, track_stock: track,
       ...(row.compareAtPrice ? { original_price: row.compareAtPrice } : {}),
       ...(row.cost !== undefined ? { cost_price: row.cost } : {}),
+      ...(row.costIsFree ? { cost_is_free: true } : {}),
       ...(row.brand ? { brand: row.brand } : {}),
       ...(track && row.stock ? { initial_quantity: row.stock } : {}),
       translations: translations(row.titles, row.descriptions),
@@ -155,13 +157,16 @@ export async function updateProduct(admin: Admin, ex: ExistingProduct, row: Impo
       ...(original !== null && original > price ? { original_price: original } : {}),
       is_featured: ex.isFeatured, is_on_sale: ex.isOnSale && original !== null && original > price, is_deal_of_day: ex.isDealOfDay,
       sort_order: ex.sortOrder,
-      ...(row.cost !== undefined ? { cost_price: row.cost } : {}),
       translations: translations(row.titles, row.descriptions, ex),
       ...(row.imageUrls ? { images: row.imageUrls.map((url) => ({ url })) } : {}),
       ...(categoryIds.length ? { category_ids: categoryIds } : {}),
     },
   });
   if (error) return { error };
+  if (row.cost !== undefined) {
+    const corrected = await correctCostIfChanged(admin, ex.variantId, row.cost, IMPORT_COST_NOTE, actorId);
+    if (corrected.error) return { error: corrected.error };
+  }
   if (row.stock !== undefined && ex.trackStock && row.stock !== ex.onHand) {
     const { error: moveErr } = await admin.from("stock_movements").insert({
       variant_id: ex.variantId, quantity_delta: row.stock - ex.onHand, reason: "manual_adjustment",

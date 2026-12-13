@@ -45,7 +45,8 @@ export function ProductVariantManager({
   const [price, setPrice] = useState(0);
   const [initialQty, setInitialQty] = useState(0);
   const [uom, setUom] = useState("pcs");
-  const [costPrice, setCostPrice] = useState(0);
+  const [costPrice, setCostPrice] = useState("");
+  const [costIsFree, setCostIsFree] = useState(false);
   const [trackStock, setTrackStock] = useState(true);
   const [lowThreshold, setLowThreshold] = useState("");
   const [saving, setSaving] = useState(false);
@@ -139,7 +140,8 @@ export function ProductVariantManager({
           price: Number(price),
           initial_quantity: Number(initialQty),
           unit_of_measure: uom.trim() || "pcs",
-          cost_price: Number(costPrice),
+          cost_price: costPrice.trim() === "" ? undefined : Number(costPrice),
+          ...(costIsFree ? { cost_is_free: true } : {}),
           track_stock: trackStock,
           low_stock_threshold: parsedThreshold !== null && Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : null,
         }),
@@ -150,6 +152,7 @@ export function ProductVariantManager({
       }
       setShowAddForm(false);
       setSku(""); setBarcode(""); setPrice(0); setInitialQty(0); setLowThreshold(""); setTrackStock(true);
+      setCostPrice(""); setCostIsFree(false);
       await fetchVariants();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t("Admin.Variants.createFailed"));
@@ -206,7 +209,11 @@ export function ProductVariantManager({
             </div>
             <div>
               <label htmlFor="variant-cost-price" className="text-xs text-muted-foreground">{t("Admin.Variants.costAdmin")}</label>
-              <input id="variant-cost-price" name="cost_price" type="number" min={0} step="0.01" value={costPrice} onChange={(e) => setCostPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <input id="variant-cost-price" name="cost_price" type="number" min={0} step="0.01" value={costPrice} onChange={(e) => setCostPrice(e.target.value)} required className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1 cursor-pointer">
+                <input type="checkbox" name="cost_is_free" checked={costIsFree} onChange={(e) => setCostIsFree(e.target.checked)} className="rounded" />
+                {t("Admin.Variants.costFree")}
+              </label>
             </div>
             <div>
               <label htmlFor="variant-low-threshold" className="text-xs text-muted-foreground">{t("Admin.Variants.lowThreshold")}</label>

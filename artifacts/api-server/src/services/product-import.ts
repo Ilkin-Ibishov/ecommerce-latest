@@ -12,6 +12,8 @@ export interface ImportRow {
   price?: number;
   compareAtPrice?: number | null;
   cost?: number;
+  /** The "pulsuz" tick: required for cost 0 on a stock-tracked item (S3). */
+  costIsFree?: boolean;
   stock?: number;
   trackStock?: boolean;
   categories: string[];
@@ -83,6 +85,9 @@ export function normalizeRow(raw: RawRow): { row?: ImportRow; errors: RowIssue[]
   const trackRaw = raw.track_stock;
   const trackStock = parseBool(trackRaw);
   if (text(trackRaw, 10) !== undefined && trackStock === undefined) bad("track_stock_invalid", "track_stock must be true or false");
+  const freeRaw = raw.cost_free;
+  const costIsFree = parseBool(freeRaw);
+  if (text(freeRaw, 10) !== undefined && costIsFree === undefined) bad("cost_free_invalid", "cost_free must be true or false");
 
   const titles: ImportRow["titles"] = {};
   const descriptions: ImportRow["descriptions"] = {};
@@ -112,7 +117,7 @@ export function normalizeRow(raw: RawRow): { row?: ImportRow; errors: RowIssue[]
   return {
     errors,
     row: {
-      sku, name: titles.az, price, compareAtPrice: compare ?? null, cost, stock, trackStock,
+      sku, name: titles.az, price, compareAtPrice: compare ?? null, cost, costIsFree, stock, trackStock,
       categories, handle: options.length ? handle : undefined, options, brand: text(raw.brand, 100) ?? null, imageUrls: urls.length ? urls : undefined, titles, descriptions,
     },
   };
@@ -145,11 +150,21 @@ export function categoryKey(name: string): string {
 
 export type RowAction = "create" | "update" | "unchanged";
 
+/** A new product or variant needs its opening cost (rules §2): no cost is refused, 0 needs cost_free. */
+function openingCostIssues(row: ImportRow): RowIssue[] {
+  if (row.cost === undefined) return [{ code: "cost_required", message: "cost is required for a new item" }];
+  if (row.cost === 0 && (row.trackStock ?? true) && row.costIsFree !== true) {
+    return [{ code: "cost_free_tick_required", message: "cost 0 needs cost_free = true" }];
+  }
+  return [];
+}
+
 export function decideAction(row: ImportRow, existing: ExistingProduct | undefined): { action: RowAction; errors: RowIssue[] } {
   if (!existing) {
     const errors: RowIssue[] = [];
     if (!row.name) errors.push({ code: "name_required", message: "name is required for a new product" });
     if (row.price === undefined) errors.push({ code: "price_required", message: "price is required for a new product" });
+    errors.push(...openingCostIssues(row));
     return { action: "create", errors };
   }
   const changed =
@@ -203,6 +218,7 @@ export function decideVariantAction(row: ImportRow, ex: ExistingVariant | undefi
   if (!ex) {
     const errors: RowIssue[] = [];
     if (row.price === undefined) errors.push({ code: "price_required", message: "price is required for a new variant" });
+    errors.push(...openingCostIssues(row));
     return { action: "create", errors };
   }
   const changed =

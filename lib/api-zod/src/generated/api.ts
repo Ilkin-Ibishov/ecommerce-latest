@@ -2311,6 +2311,8 @@ export const createAdminProductBodyInitialQuantityMax = 999999;
 export const createAdminProductBodyCostPriceMin = 0;
 export const createAdminProductBodyCostPriceMax = 9999999;
 
+export const createAdminProductBodyCostNoteMax = 500;
+
 export const createAdminProductBodyLowStockThresholdMin = 0;
 export const createAdminProductBodyLowStockThresholdMax = 999999;
 
@@ -2329,6 +2331,8 @@ export const CreateAdminProductBody = zod.object({
   "stock": zod.number().min(createAdminProductBodyStockMin).max(createAdminProductBodyStockMax).optional(),
   "initial_quantity": zod.number().min(createAdminProductBodyInitialQuantityMin).max(createAdminProductBodyInitialQuantityMax).optional(),
   "cost_price": zod.number().min(createAdminProductBodyCostPriceMin).max(createAdminProductBodyCostPriceMax).optional(),
+  "cost_is_free": zod.boolean().optional().describe('The \"pulsuz\" tick. Required to create a stock-tracked item with cost 0.'),
+  "cost_note": zod.string().max(createAdminProductBodyCostNoteMax).optional().describe('Why the owner corrects the cost. Kept on the correction record.'),
   "unit_of_measure": zod.string().optional(),
   "track_stock": zod.boolean().optional(),
   "low_stock_threshold": zod.number().min(createAdminProductBodyLowStockThresholdMin).max(createAdminProductBodyLowStockThresholdMax).nullish(),
@@ -2452,6 +2456,8 @@ export const updateAdminProductBodyInitialQuantityMax = 999999;
 export const updateAdminProductBodyCostPriceMin = 0;
 export const updateAdminProductBodyCostPriceMax = 9999999;
 
+export const updateAdminProductBodyCostNoteMax = 500;
+
 export const updateAdminProductBodyLowStockThresholdMin = 0;
 export const updateAdminProductBodyLowStockThresholdMax = 999999;
 
@@ -2470,6 +2476,8 @@ export const UpdateAdminProductBody = zod.object({
   "stock": zod.number().min(updateAdminProductBodyStockMin).max(updateAdminProductBodyStockMax).optional(),
   "initial_quantity": zod.number().min(updateAdminProductBodyInitialQuantityMin).max(updateAdminProductBodyInitialQuantityMax).optional(),
   "cost_price": zod.number().min(updateAdminProductBodyCostPriceMin).max(updateAdminProductBodyCostPriceMax).optional(),
+  "cost_is_free": zod.boolean().optional().describe('The \"pulsuz\" tick. Required to create a stock-tracked item with cost 0.'),
+  "cost_note": zod.string().max(updateAdminProductBodyCostNoteMax).optional().describe('Why the owner corrects the cost. Kept on the correction record.'),
   "unit_of_measure": zod.string().optional(),
   "track_stock": zod.boolean().optional(),
   "low_stock_threshold": zod.number().min(updateAdminProductBodyLowStockThresholdMin).max(updateAdminProductBodyLowStockThresholdMax).nullish(),
@@ -2715,6 +2723,7 @@ export const CreateVariantBody = zod.object({
   "sort_order": zod.number().min(createVariantBodySortOrderMin).max(createVariantBodySortOrderMax).multipleOf(createVariantBodySortOrderMultipleOf).optional(),
   "option_value_ids": zod.array(zod.string().uuid()).max(createVariantBodyOptionValueIdsMax).optional(),
   "cost_price": zod.number().min(createVariantBodyCostPriceMin).max(createVariantBodyCostPriceMax).nullish(),
+  "cost_is_free": zod.boolean().optional().describe('The \"pulsuz\" tick. Required to create a stock-tracked item with cost 0.'),
   "track_stock": zod.boolean().optional(),
   "low_stock_threshold": zod.number().min(createVariantBodyLowStockThresholdMin).max(createVariantBodyLowStockThresholdMax).nullish(),
   "pack_quantity": zod.number().min(createVariantBodyPackQuantityMin).max(createVariantBodyPackQuantityMax).optional(),
@@ -2745,6 +2754,8 @@ export const updateVariantBodySortOrderMultipleOf = 1;
 export const updateVariantBodyCostPriceMin = 0;
 export const updateVariantBodyCostPriceMax = 99999999.99;
 
+export const updateVariantBodyCostNoteMax = 500;
+
 export const updateVariantBodyLowStockThresholdMin = 0;
 export const updateVariantBodyLowStockThresholdMax = 999999999;
 
@@ -2763,6 +2774,7 @@ export const UpdateVariantBody = zod.object({
   "sort_order": zod.number().min(updateVariantBodySortOrderMin).max(updateVariantBodySortOrderMax).multipleOf(updateVariantBodySortOrderMultipleOf).optional(),
   "is_default": zod.boolean().optional(),
   "cost_price": zod.number().min(updateVariantBodyCostPriceMin).max(updateVariantBodyCostPriceMax).nullish(),
+  "cost_note": zod.string().max(updateVariantBodyCostNoteMax).optional().describe('Why the owner corrects the cost. Kept on the correction record.'),
   "track_stock": zod.boolean().optional(),
   "low_stock_threshold": zod.number().min(updateVariantBodyLowStockThresholdMin).max(updateVariantBodyLowStockThresholdMax).nullish(),
   "pack_quantity": zod.number().min(updateVariantBodyPackQuantityMin).max(updateVariantBodyPackQuantityMax).optional(),

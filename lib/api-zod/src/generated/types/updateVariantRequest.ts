@@ -32,6 +32,11 @@ export interface UpdateVariantRequest {
      * @maximum 99999999.99
      */
   cost_price?: number | null;
+  /**
+     * Why the owner corrects the cost. Kept on the correction record.
+     * @maxLength 500
+     */
+  cost_note?: string;
   track_stock?: boolean;
   /**
      * @minimum 0
