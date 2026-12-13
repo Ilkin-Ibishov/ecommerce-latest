@@ -130,7 +130,7 @@ select is(pg_temp.sell('00000000-0000-4000-8000-0000000d2c14', '[{"v":6,"q":2},{
   'posted', 'AC11: a sale with one corrected line and one plain line posts');
 select is((select count(*) from public.stock_movements where transaction_id = '00000000-0000-4000-8000-0000000d2c14'
            and reason = 'stocktake_correction'), 1::bigint, 'AC11: only the corrected line has a correction');
-select is((pg_temp.on_hand(6), pg_temp.on_hand(7))::text, '(2,0)', 'AC11: on hand is 2 and 0');
+select is((pg_temp.on_hand(6), pg_temp.on_hand(7))::text, '(2.000,0.000)', 'AC11: on hand is 2 and 0');
 
 -- AC12: an item with an active reservation and short on hand: the correction is refused; the sale alone is held.
 select pg_temp.stock(3, 1);
