@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CheckCircle } from "lucide-react";
 import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
@@ -25,7 +25,8 @@ export default function AdminCommentsPage() {
   const { isAdmin } = useAdminRole();
   const rawSearch = useSearch();
   const [tab, setTab] = useState<CommentTab>("pending");
-  const [total, setTotal] = useState(0);
+  // The tab whose rows are on screen; until the new tab's first answer comes, the old rows are not shown under it.
+  const [shownTab, setShownTab] = useState<CommentTab>("pending");
   const [actionError, setActionError] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkApproving, setBulkApproving] = useState(false);
@@ -34,16 +35,21 @@ export default function AdminCommentsPage() {
   const fetcher = useCallback(
     async (args: { offset: number; limit: number; search: string; signal: AbortSignal }) => {
       const params = new URLSearchParams({ status: tab, page: String(Math.floor(args.offset / PAGE_SIZE) + 1) });
-      if (args.search.trim()) params.set("q", args.search.trim());
+      const q = args.search.trim().slice(0, 200);
+      if (q) params.set("q", q);
       const res = await adminJson<{ items: AdminCommentRow[]; total: number }>(apiUrl(`/admin/comments?${params}`), { signal: args.signal });
-      setTotal(res.total);
+      if (!args.signal.aborted) setShownTab(tab);
       return { rows: res.items, count: res.total };
     },
     [tab],
   );
 
-  const { rows: comments, loading, error: listError, refetch, page, totalPages, searchInput, setSearchInput } =
+  const { rows: listRows, count: total, loading, error: listError, refetch, page, totalPages, searchInput, setSearchInput } =
     useAdminList<AdminCommentRow>({ fetcher, basePath: "/admin/comments", pageSize: PAGE_SIZE, deps: [tab] });
+  const comments = shownTab === tab ? listRows : [];
+
+  // A new page or search shows other reviews, so a selection made before it no longer applies.
+  useEffect(() => { setSelected(new Set()); }, [page, searchInput]);
 
   const loadFailed = Boolean(listError);
   const error = actionError || listError?.message || "";
@@ -78,7 +84,7 @@ export default function AdminCommentsPage() {
     setBulkApproving(true);
     const done: string[] = [];
     let firstError = "";
-    for (const id of selected) {
+    for (const id of [...selected].filter((sid) => comments.some((c) => c.id === sid))) {
       try {
         await adminJson(apiUrl(`/admin/comments/${id}`), { method: "PATCH", body: JSON.stringify({ approved: true }) });
         done.push(id);
@@ -95,7 +101,7 @@ export default function AdminCommentsPage() {
     setSelected((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const switchTab = (next: CommentTab) => { setSelected(new Set()); setTab(next); };
 
-  if (loading && comments.length === 0) return <div className="text-muted-foreground">{t("Admin.Common.loading")}</div>;
+  if (loading && listRows.length === 0 && shownTab === tab) return <div className="text-muted-foreground">{t("Admin.Common.loading")}</div>;
 
   return (
     <div className="space-y-6">
@@ -129,7 +135,8 @@ export default function AdminCommentsPage() {
           </div>
         </div>
       )}
-      {(!loadFailed || comments.length > 0) && (
+      {shownTab !== tab && !loadFailed && <p className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</p>}
+      {shownTab === tab && (!loadFailed || comments.length > 0) && (
         <section>
           <h2 className="font-semibold mb-3">{`${t(TAB_LABEL[tab])} (${total})`}</h2>
           {comments.length === 0 ? (

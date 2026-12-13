@@ -50,6 +50,17 @@ describe("S12c review moderation tabs", () => {
   });
 });
 
+describe("S12c review tabs keep rows with their own tab", () => {
+  it("a failed read of the new tab does not show the old tab's reviews under it", async () => {
+    mocks.adminJson.mockResolvedValueOnce({ items: [review("r1", false, false)], total: 1 }).mockRejectedValue(new Error("Read failed"));
+    render(React.createElement(CommentsPage));
+    await screen.findByText("Review r1");
+    fireEvent.click(screen.getByRole("tab", { name: "Admin.Comments.tabApproved" }));
+    await screen.findByText("Read failed");
+    expect(screen.queryByText("Review r1")).toBeNull();
+  });
+});
+
 describe("S12c product form category labels", () => {
   it("shows a subcategory as Main > Sub", () => {
     const setCategoryIds = vi.fn();

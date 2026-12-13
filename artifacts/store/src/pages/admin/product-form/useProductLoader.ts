@@ -27,10 +27,13 @@ export interface ProductLoaderSetters {
 }
 
 /** Main categories in their manual order, each followed by its subcategories (S12c); a sub carries its parent's names. */
-function orderCategoryOptions(rows: any[]): any[] {
-  const byPosition = (a: any, b: any) => (a.position ?? 0) - (b.position ?? 0) || String(a.slug).localeCompare(String(b.slug));
+type CategoryOptionRow = { id: string; slug: string; parent_id: string | null; position: number | null; category_translations: unknown };
+type CategoryOption = CategoryOptionRow & { parent_translations?: unknown; parent_slug?: string };
+
+function orderCategoryOptions(rows: CategoryOptionRow[]): CategoryOption[] {
+  const byPosition = (a: CategoryOptionRow, b: CategoryOptionRow) => (a.position ?? 0) - (b.position ?? 0) || String(a.slug).localeCompare(String(b.slug));
   const roots = rows.filter((r) => !r.parent_id).sort(byPosition);
-  const out: any[] = [];
+  const out: CategoryOption[] = [];
   for (const root of roots) {
     out.push(root);
     for (const sub of rows.filter((r) => r.parent_id === root.id).sort(byPosition)) {
