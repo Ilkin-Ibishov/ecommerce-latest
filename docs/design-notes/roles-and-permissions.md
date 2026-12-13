@@ -22,8 +22,8 @@ A person has one role per store. The owner adds and removes staff and picks thei
 |---|---|---|---|---|
 | Counter | Sell, take cash or card | ✓ | ✓ | — |
 | Counter | Change a line price or give a sale discount | ✓ | ◐ within the discount limit | — |
-| Counter | Sell above the list price (reason from the list) | ✓ | ◐ owner approves each one | — |
-| Counter | Add a service line (gift wrap, engraving, assembly) | ✓ | ✓ | — |
+| Counter | Sell above the standard price | ✓ | ◐ when the store allows it, up to the owner's maximum | — |
+| Settings | Allow selling above the standard price, set its maximum | ✓ | — | — |
 | Counter | Sale total below cost | ✓ (flagged) | ◐ owner approves | — |
 | Counter | Return or refund | ✓ | ◐ owner approves | — |
 | Cash | Open the box, count and close the day | ✓ | ✓ | — |

@@ -16,7 +16,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | `store_signups`, `store_counters` | Sign-up reservations; per-store number sequences | exists |
 | `users` | People and role (`customer`, `staff`, `admin`) | change: add `courier`; owner recovery phone (§1) |
 | `otp_requests`, `messaging_credentials` | Sign-in codes; the store's WhatsApp sender | exists |
-| `approval_requests` | Seller asks, owner approves: discount, price raise, return, cash difference (§5, §6) | new |
+| `approval_requests` | Seller asks, owner approves: discount, return, cash difference (§5, §6) | new |
 | `audit_log` | Who changed what, before and after | exists |
 
 ### Catalog
@@ -50,8 +50,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | Table | Holds | State |
 |---|---|---|
 | `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments | exists |
-| `counter_sale_lines.price_change_reason` | Reason for a raise or cut on a line (fixed list) | change |
-| `products.is_service` | Service lines (gift wrap, engraving, assembly): no stock, no return once done | change |
+| `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |
 | `returns`, `return_lines` | Returns from counter or online, reason per line, refund method (§5) | new (board 42) |
 | `cash_closes` | Daily blind count by denomination, expected, difference, who (§6) | new |
 | `cash_movements` | The fixed list of non-sale cash in and out (§6) | new |

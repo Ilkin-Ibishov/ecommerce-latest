@@ -47,17 +47,15 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   the owner only; revenue and margin use the charged price. Bundles keep their price. Online orders are always priced by
   the server [#277].
 - D A seller's price changes count toward the one discount limit in §5 (#276) [delegated 2026-12-13].
-- D Selling above the list price at the counter is allowed only with a reason from a fixed list: "list price out of
-  date" or "agreed custom price". A seller's raise needs the owner's approval on the phone; the owner gives a reason
-  too. A raise over 30% asks to confirm (typo guard). The customer hears the price before paying and the receipt shows
-  the charged price; if the customer saw a lower price on the shelf or the site and refuses, the list price applies.
-  With "list price out of date" the owner can update the product's price in the same step. Raises are never netted
-  against discounts: the discount limit counts only reductions. Online orders never go above the price at order time
-  [Ilkin 2026-12-13 raised the case, delegated 2026-12-13; the honour-the-shown-price part is assumed, to check with
-  the accountant or a lawyer].
-- D Extras such as gift wrap, engraving or assembly are separate service lines (a product marked as a service, no
-  stock), never a raise on the item's price [delegated 2026-12-13].
-- D The daily report shows price raises and price cuts separately, by person and reason [delegated 2026-12-13].
+- D Each product has a standard (list) price. At the counter the seller enters the price actually charged, which may
+  be above the standard price; in small shops prices are often not on the product and selling above standard is
+  normal practice the owner accepts. Owner setting per store: "sellers may sell above the standard price" (on by
+  default) and an optional maximum percent (empty means no maximum). No reason and no approval are needed for a raise.
+  A cut below standard stays under the discount limit; raises are never netted against cuts. The actual price is
+  always recorded, so revenue, margin and the cash count use it, and the receipt shows it. The owner's reports show the
+  above-standard difference per seller per day. Online orders never go above the price at order time; where a price is
+  shown on a shelf, that price applies (assumed consumer-law point, to check with the accountant or a lawyer)
+  [Ilkin 2026-12-13, delegated 2026-12-13].
 
 ## 3. Stock
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
