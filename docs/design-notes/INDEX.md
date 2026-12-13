@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-10 files. The subject column is the file's own first sentence, so a
+9 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -17,5 +17,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276) | Who may do what in a store's admin. | 6 KB |
-| [`s3-freeze-cost.md`](s3-freeze-cost.md) | S3 design: freeze cost | Spec: `docs/tasks/s3-freeze-cost.md`. | 6 KB |
 | [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |

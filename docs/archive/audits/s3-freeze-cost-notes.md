@@ -1,7 +1,7 @@
 # S3 freeze cost: builder notes
 
-Spec `docs/tasks/s3-freeze-cost.md`, design note `docs/design-notes/s3-freeze-cost.md`, QA plan
-`docs/audits/s3-freeze-cost-qa.md`.
+Spec `docs/archive/tasks/s3-freeze-cost.md`, design note `docs/archive/design-notes/s3-freeze-cost.md`, QA plan
+`docs/archive/audits/s3-freeze-cost-qa.md`.
 
 ## Gaps
 None open. The BA rulings this slice needed (correction forward and owner only, negative stock, 4 decimals,

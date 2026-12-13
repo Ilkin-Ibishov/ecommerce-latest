@@ -1,6 +1,6 @@
 # Slice S3: freeze cost
 
-Status: active
+Status: done (merged with the S3 PR)
 Plan row: `docs/planning/v1-slices.md` S3. Depends on: S2.
 
 ## Purpose

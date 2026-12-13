@@ -6,7 +6,7 @@ import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 
 /**
- * S3 freeze cost through Express (docs/tasks/s3-freeze-cost.md, criteria 1, 7, 8 and 11). Needs the API server.
+ * S3 freeze cost through Express (docs/archive/tasks/s3-freeze-cost.md, criteria 1, 7, 8 and 11). Needs the API server.
  * The database rules themselves are proved in supabase/tests/s3_freeze_cost.test.sql.
  */
 const ORIGIN = `http://localhost:${process.env.PORT || "5000"}`;

@@ -1,6 +1,6 @@
 # S3 freeze cost: QA plan
 
-Spec: `docs/tasks/s3-freeze-cost.md`. Design note: `docs/design-notes/s3-freeze-cost.md`.
+Spec: `docs/archive/tasks/s3-freeze-cost.md`. Design note: `docs/archive/design-notes/s3-freeze-cost.md`.
 
 | AC | Proof | Where |
 |---|---|---|

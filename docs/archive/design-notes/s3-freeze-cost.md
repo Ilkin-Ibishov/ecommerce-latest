@@ -1,6 +1,6 @@
 # S3 design: freeze cost
 
-Spec: `docs/tasks/s3-freeze-cost.md`. G1 approved under the owner's delegation of 2026-12-13 ("qərarları özün
+Spec: `docs/archive/tasks/s3-freeze-cost.md`. G1 approved under the owner's delegation of 2026-12-13 ("qərarları özün
 ver"); the owner may veto.
 
 ## Today

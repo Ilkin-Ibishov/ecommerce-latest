@@ -1,4 +1,4 @@
--- Slice S3 (docs/tasks/s3-freeze-cost.md): each movement gets its cost once, when it is posted, and
+-- Slice S3 (docs/archive/tasks/s3-freeze-cost.md): each movement gets its cost once, when it is posted, and
 -- each sale line keeps the cost it had when it was sold. Nothing later rewrites them.
 -- Every row is rolled back.
 begin;
