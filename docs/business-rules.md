@@ -29,7 +29,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   platform owner changes the owner phone after checking identity (store details, last plan invoice, a call); the
   change is logged and the old number gets a message [delegated 2026-12-13].
 - D v1 has no store-facing automation: no reminders, digests or automatic cancels; pages compute what they need
-  when they run. Platform maintenance jobs (backup, purge of deleted stores, keep-awake, billing checks) are allowed
+  when they run. Nothing cancels, closes or expires by itself: an order, a reservation past its date, an approval
+  request or a debt stays as it is until a person acts [Ilkin 2026-12-13, persona review]. Platform maintenance jobs (backup, purge of deleted stores, keep-awake, billing checks) are allowed
   [owner 2026-12-09, delegated 2026-12-10, reworded delegated 2026-12-13].
 
 ## 2. Catalog and prices
@@ -104,8 +105,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   new order status, so the status list stays as above. A refused or cancelled prepaid order is refunded by transfer
   back [Ilkin 2026-12-13, persona review; mark instead of status by Claude]. Online card payment is a later per-store option (#258).
 - D Unreachable customer: the order stays in the daily list with a reminder; the owner cancels manually. After 3
-  logged calls without an answer it shows as "no answer". No automatic cancel in v1 [owner agreed 2026-12-09,
-  delegated 2026-12-13].
+  logged calls without an answer it shows as "no answer" and stays waiting until the owner cancels it. No automatic
+  cancel, however long it waits [owner agreed 2026-12-09, delegated 2026-12-13; Ilkin 2026-12-13, persona review].
 - D Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
   The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09, delegated 2026-12-13].
 - D Prices are fixed when the order is placed; a later price change never touches an open order. Order numbers are

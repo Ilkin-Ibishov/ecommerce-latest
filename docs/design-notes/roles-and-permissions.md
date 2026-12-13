@@ -66,7 +66,8 @@ A person has one role per store. The owner adds and removes staff and picks thei
 ## 3. Owner approval on the phone
 
 A ◐ action that needs approval sends the owner a WhatsApp approval request (already a notification switch, §4). The
-seller's screen waits with the request open. The owner approves or declines in the admin on their phone; the
+seller's screen waits with the request open. A request never expires: it stays open until the owner approves or
+declines it, or the seller withdraws it (the sale then goes on without the change, or is dropped) [Ilkin 2026-12-13]. The owner approves or declines in the admin on their phone; the
 decision, the owner and the time are kept on the sale, return or close. No approval by password or PIN typed on the
 seller's device.
 
