@@ -1,74 +1,35 @@
 import { Router } from "express";
 import { z } from "zod";
-import { CreateCategoryBody } from "@workspace/api-zod";
+import { DeleteCategoryBody, ReorderCategoriesBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { validate } from "../../middlewares/validate";
 import { writeAudit } from "../../lib/audit";
-import { callAdminRpc, isStErrorCode, sendDbError } from "../../lib/db-error";
+import { callAdminRpc, sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
+import {
+  CategoryWriteSchema,
+  categoryRpcError,
+  missingAzName,
+  validateParentCategory,
+  type CategoryWrite,
+} from "./categories-shared";
+
+export { CategoryWriteSchema } from "./categories-shared";
 
 const router = Router();
+const AZ_NAME_REQUIRED = "The Azerbaijani name is required";
+// DELETE usually comes without a body: treat a missing body as {}.
+const DeleteBody = z.preprocess((b) => b ?? {}, DeleteCategoryBody);
 
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-
-const CategoryTranslationSchema = z.object({
-  lang_code: z.enum(["az", "ru", "en"]),
-  title: z.string().trim().min(1),
-});
-
-export const CategoryWriteSchema = CreateCategoryBody.extend({
-  slug: z.string().trim().regex(SLUG_REGEX, "Slug must contain only lowercase letters, numbers, and hyphens"),
-  translations: z
-    .array(CategoryTranslationSchema)
-    .refine(
-      (arr) => new Set(arr.map((t) => t.lang_code)).size === arr.length,
-      "Duplicate lang_code in translations",
-    )
-    .optional(),
-});
-
-async function validateParentCategory(
-  admin: NonNullable<Express.Request["admin"]>,
-  parentId: string,
-  selfId?: string,
-): Promise<string | null> {
-  if (selfId && parentId === selfId) {
-    return "Category cannot be its own parent";
-  }
-  const { data: parent, error } = await admin
-    .from("categories")
-    .select("id, parent_id")
-    .eq("id", parentId)
-    .maybeSingle();
-  if (error) {
-    throw error; // central errorHandler logs it and answers a generic 500
-  }
-  if (!parent) {
-    return "Parent category not found";
-  }
-  if (parent.parent_id !== null) {
-    return "Parent category must be a root category";
-  }
-  if (selfId) {
-    const { data: children, error: childErr } = await admin
-      .from("categories")
-      .select("id")
-      .eq("parent_id", selfId)
-      .limit(1);
-    if (childErr) {
-      throw childErr;
-    }
-    if (children && children.length > 0) {
-      return "Cannot move a category that has subcategories under another parent";
-    }
-  }
-  return null;
-}
-
-router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
+// S12: owners and sellers create, edit and reorder categories (roles-and-permissions.md §2); only the owner deletes.
+router.post("/admin/categories", requireStaffOrAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
-  const { slug, icon_url, parent_id, translations } = req.validatedBody as z.infer<typeof CategoryWriteSchema>;
-
+  const { slug, icon_url, parent_id, translations, is_active, position } = req.validatedBody as CategoryWrite;
+  if (missingAzName(translations)) {
+    res.status(400).json({ error: AZ_NAME_REQUIRED });
+    return;
+  }
   if (parent_id) {
     const parentErr = await validateParentCategory(admin, parent_id);
     if (parentErr) {
@@ -76,35 +37,54 @@ router.post("/admin/categories", requireAdmin, validate(CategoryWriteSchema), as
       return;
     }
   }
-
   const { data: catId, error } = await callAdminRpc(admin, "admin_save_category", {
     p_category_id: null,
     p_slug: slug,
     p_icon_url: icon_url ?? null,
     p_parent_id: parent_id ?? null,
     p_translations: translations ?? [],
+    p_is_active: is_active ?? null,
+    p_position: position ?? null,
   });
   if (error || typeof catId !== "string") {
     sendDbError(req, res, error ?? new Error("Failed to create category"));
     return;
   }
   writeAudit({
-    admin,
-    req,
-    actorId: req.user!.id,
-    action: "create_category",
-    entityType: "category",
-    entityId: catId,
-    details: { slug, parent_id: parent_id ?? null },
+    admin, req, actorId: req.user!.id, action: "create_category", entityType: "category", entityId: catId,
+    details: { slug, parent_id: parent_id ?? null, is_active: is_active ?? true },
   });
   res.status(201).json({ id: catId });
 });
 
-router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
+router.put("/admin/categories/reorder", requireStaffOrAdmin, validate(ReorderCategoriesBody), async (req, res): Promise<void> => {
+  const admin = req.admin!;
+  const { parent_id, ids } = req.validatedBody as z.infer<typeof ReorderCategoriesBody>;
+  const { error } = await callAdminRpc(admin, "admin_reorder_categories", { p_parent_id: parent_id, p_ids: ids });
+  if (error) {
+    const mapped = categoryRpcError(error);
+    if (mapped) {
+      res.status(mapped.status).json({ error: mapped.error });
+      return;
+    }
+    sendDbError(req, res, error);
+    return;
+  }
+  writeAudit({
+    admin, req, actorId: req.user!.id, action: "reorder_categories", entityType: "category", entityId: parent_id ?? "root",
+    details: { parent_id, ids },
+  });
+  res.json({ success: true });
+});
+
+router.patch("/admin/categories/:id", requireStaffOrAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const rawId = param(req, "id");
-  const { slug, icon_url, parent_id, translations } = req.validatedBody as z.infer<typeof CategoryWriteSchema>;
-
+  const { slug, icon_url, parent_id, translations, is_active, position } = req.validatedBody as CategoryWrite;
+  if (translations !== undefined && missingAzName(translations)) {
+    res.status(400).json({ error: AZ_NAME_REQUIRED });
+    return;
+  }
   if (parent_id) {
     const parentErr = await validateParentCategory(admin, parent_id, rawId);
     if (parentErr) {
@@ -112,57 +92,57 @@ router.patch("/admin/categories/:id", requireAdmin, validate(CategoryWriteSchema
       return;
     }
   }
-
   const { error: saveErr } = await callAdminRpc(admin, "admin_save_category", {
     p_category_id: rawId,
     p_slug: slug,
     p_icon_url: icon_url ?? null,
     p_parent_id: parent_id ?? null,
     p_translations: translations ?? [],
+    p_is_active: is_active ?? null,
+    p_position: position ?? null,
   });
-
   if (saveErr) {
-    if (isStErrorCode(saveErr, "ST016")) {
-      res.status(404).json({ error: "Category not found" });
+    const mapped = categoryRpcError(saveErr);
+    if (mapped) {
+      res.status(mapped.status).json({ error: mapped.error });
       return;
     }
     sendDbError(req, res, saveErr);
     return;
   }
   writeAudit({
-    admin,
-    req,
-    actorId: req.user!.id,
-    action: "update_category",
-    entityType: "category",
-    entityId: rawId,
-    details: { slug, parent_id: parent_id ?? null },
+    admin, req, actorId: req.user!.id, action: "update_category", entityType: "category", entityId: rawId,
+    details: { slug, parent_id: parent_id ?? null, ...(is_active === undefined ? {} : { is_active }) },
   });
   res.json({ success: true });
 });
 
-router.delete("/admin/categories/:id", requireAdmin, async (req, res): Promise<void> => {
+// Rule 11: products move to move_to and subcategories become main categories, in one transaction.
+router.delete("/admin/categories/:id", requireAdmin, validate(DeleteBody), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const rawId = param(req, "id");
-  const { data, error } = await admin.from("categories").delete().eq("id", rawId).select("id");
+  const { move_to } = req.validatedBody as z.infer<typeof DeleteCategoryBody>;
+  const { data, error } = await callAdminRpc(admin, "admin_delete_category", {
+    p_category_id: rawId,
+    p_target_category_id: move_to ?? null,
+  });
   if (error) {
+    const mapped = categoryRpcError(error);
+    if (mapped) {
+      res.status(mapped.status).json({ error: mapped.error });
+      return;
+    }
     sendDbError(req, res, error);
     return;
   }
-  if (!data || data.length === 0) {
-    res.status(404).json({ error: "Category not found" });
-    return;
-  }
+  const counts = (data ?? {}) as { moved_products?: number; promoted_subcategories?: number };
+  const moved_products = counts.moved_products ?? 0;
+  const promoted_subcategories = counts.promoted_subcategories ?? 0;
   writeAudit({
-    admin,
-    req,
-    actorId: req.user!.id,
-    action: "delete_category",
-    entityType: "category",
-    entityId: rawId,
-    details: {},
+    admin, req, actorId: req.user!.id, action: "delete_category", entityType: "category", entityId: rawId,
+    details: { move_to: move_to ?? null, moved_products, promoted_subcategories },
   });
-  res.json({ success: true });
+  res.json({ success: true, moved_products, promoted_subcategories });
 });
 
 export default router;

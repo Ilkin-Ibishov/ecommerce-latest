@@ -6,6 +6,16 @@ const mocks = vi.hoisted(() => ({
   writeAuditSpy: vi.fn(),
 }));
 
+// S12: category writes and review moderation are open to sellers, so these routes use requireStaffOrAdmin.
+vi.mock("../../../api-server/src/middlewares/requireStaffOrAdmin", () => ({
+  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+    req.admin = mocks.mockAdmin;
+    req.user = { id: "admin-1" };
+    req.userRole = "admin";
+    next();
+  },
+  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
 vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
@@ -81,7 +91,7 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
       }),
     };
     const nestedParent = await invoke("post", "/admin/categories", {
-      body: { slug: "grandchild", parent_id: SUB_ID },
+      body: { slug: "grandchild", parent_id: SUB_ID, translations: [{ lang_code: "az", title: "X" }] },
     });
     expect(nestedParent.status).toBe(400);
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
@@ -89,13 +99,11 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
 
   it("writes audit entries for create, update, and delete", async () => {
     mocks.mockAdmin = {
-      rpc: vi.fn(async () => ({ data: CAT_ID, error: null })),
+      rpc: vi.fn(async (fn: string) =>
+        fn === "admin_delete_category"
+          ? { data: { moved_products: 0, promoted_subcategories: 0 }, error: null }
+          : { data: CAT_ID, error: null }),
       from: (table: string) => {
-        if (table === "categories") {
-          return {
-            delete: () => ({ eq: () => ({ select: async () => ({ data: [{ id: CAT_ID }], error: null }) }) }),
-          };
-        }
         throw new Error(`Unexpected table: ${table}`);
       },
     };

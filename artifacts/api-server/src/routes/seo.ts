@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
 import { buildRobots, buildSitemap } from "../lib/seo";
+import { visibleCategoryIds } from "../lib/category-visibility";
 
 const router: IRouter = Router();
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
@@ -54,10 +55,23 @@ router.get("/public/seo/sitemap", async (req, res): Promise<void> => {
     if (error) throw error;
     return (data ?? []).map((r: { slug: string }) => r.slug).filter(Boolean);
   };
+  // S12 rule 5: a hidden category, or a subcategory of a hidden main category, is not in the sitemap.
+  const visibleCategorySlugs = async (): Promise<string[]> => {
+    const { data, error } = await admin
+      .from("categories")
+      .select("id, slug, parent_id, is_active")
+      .eq("store_id", store.storeId)
+      .order("slug")
+      .limit(LIMIT);
+    if (error) throw error;
+    const rows = (data ?? []) as Array<{ id: string; slug: string; parent_id: string | null; is_active: boolean }>;
+    const visible = visibleCategoryIds(rows);
+    return rows.filter((r) => visible.has(r.id)).map((r) => r.slug);
+  };
   try {
     const [productSlugs, categorySlugs, pageSlugs] = await Promise.all([
       slugs("products", (q) => q.gt("price", 0)),
-      slugs("categories"),
+      visibleCategorySlugs(),
       slugs("pages", (q) => q.eq("published", true)),
     ]);
     res

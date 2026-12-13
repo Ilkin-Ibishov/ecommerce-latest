@@ -3,6 +3,16 @@ import categoriesRouter from "../../../api-server/src/routes/admin/categories";
 
 const mocks = vi.hoisted(() => ({ mockAdmin: null as unknown }));
 
+// S12: category writes and review moderation are open to sellers, so these routes use requireStaffOrAdmin.
+vi.mock("../../../api-server/src/middlewares/requireStaffOrAdmin", () => ({
+  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+    req.admin = mocks.mockAdmin;
+    req.user = { id: "admin-1" };
+    req.userRole = "admin";
+    next();
+  },
+  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
 vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
@@ -101,17 +111,34 @@ describe("API-006 / API-007 (CAT): categories error checks and pre-validation", 
     expect(rpcCalls).toEqual(["admin_save_category"]);
   });
 
-  it("DELETE /admin/categories/:id returns 409 on FK restriction and 404 when missing", async () => {
-    mocks.mockAdmin = {
-      from: () => ({ delete: () => ({ eq: () => ({ select: async () => ({ data: null, error: { code: "23503", message: "FK violation" } }) }) }) }),
-    };
+  it("DELETE /admin/categories/:id moves products in one RPC: 409 without a target, 404 when missing (S12)", async () => {
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
+    const rpcAnswer = (error: { code: string; message: string }) => ({
+      rpc: async (fn: string, params: Record<string, unknown>) => {
+        rpcCalls.push({ fn, params });
+        return { data: null, error };
+      },
+      from: (table: string) => {
+        throw new Error(`Unexpected direct table mutation: ${table}`);
+      },
+    });
+    mocks.mockAdmin = rpcAnswer({ code: "ST203", message: "ST203: category has products" });
     const conflict = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-in-use" } });
     expect(conflict.status).toBe(409);
+    expect(rpcCalls[0]).toEqual({ fn: "admin_delete_category", params: { p_category_id: "cat-in-use", p_target_category_id: null } });
 
-    mocks.mockAdmin = {
-      from: () => ({ delete: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) }),
-    };
+    mocks.mockAdmin = rpcAnswer({ code: "ST016", message: "ST016: category not found" });
     const notFound = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-missing" } });
     expect(notFound.status).toBe(404);
+
+    mocks.mockAdmin = rpcAnswer({ code: "ST201", message: "ST201: target is the category" });
+    const self = await invoke("DELETE", "/admin/categories/:id", {
+      params: { id: "33333333-3333-4333-8333-333333333333" },
+      body: { move_to: "33333333-3333-4333-8333-333333333333" },
+    });
+    expect(self.status).toBe(400);
+
+    const badTarget = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-1" }, body: { move_to: "not-a-uuid" } });
+    expect(badTarget.status).toBe(400);
   });
 });

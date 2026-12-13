@@ -11,4 +11,5 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   from the customer [delegated 2026-12-13]. No back-in-stock notice in v1: a sold-out product shows "Bitib" and a
   button to write the shop on WhatsApp; the notice comes after v1, with the customer's own yes [Ilkin 2026-12-13].
 - D Reviews are in v1, from signed-in customers with a delivered order for that product. A new review stays hidden;
-  the product page shows only approved ones. The owner approves or hides it, never edits it [delegated, Ilkin 2026-12-13].
+  the product page shows only approved ones. The owner or a seller approves or hides it, nobody edits it; only the
+  owner deletes one. One review per customer per product (B in S12a) [delegated, Ilkin 2026-12-13].

@@ -2,96 +2,102 @@ import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { param } from "../lib/param";
+import { countVisibleProducts, loadCategories, publicCategory } from "../lib/category-reads";
 
 const router = Router();
 
-// GET /api/categories/:slug/products
-// Returns products for a category using product_categories
+const PRODUCT_SELECT =
+  "id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, sort_order, created_at, product_images(*), product_translations(*), product_categories!inner(category_id)";
+
+// GET /api/categories/:slug/products (S12, design note categories-and-delivery-methods.md §2 rules 4-7).
+// A main category lists its own and its visible subcategories' products; `sub` narrows to one subcategory.
+// A hidden category is a 404; an old link answers 301 to the category's live link.
 router.get("/categories/:slug/products", platformStatus("storefront_read"), async (req, res) => {
   const admin = storeDb(req);
   const slug = param(req, "slug");
-  const page = Math.max(1, parseInt((req.query.page as string) ?? "1", 10));
-  const pageSize = Math.min(100, parseInt((req.query.limit as string) ?? "24", 10));
+  const page = Math.max(1, parseInt((req.query.page as string) ?? "1", 10) || 1);
+  const pageSize = Math.min(100, Math.max(1, parseInt((req.query.limit as string) ?? "24", 10) || 24));
   const sort = (req.query.sort as string) ?? "sort_order";
+  const subSlug = typeof req.query.sub === "string" && req.query.sub !== "" ? req.query.sub : null;
 
-  // 1. Get category id from slug
-  const { data: cat } = await admin
-    .from("categories")
-    .select("id, slug, icon_url, category_translations(*)")
-    .eq("slug", slug)
-    .single();
+  const { rows, visible } = await loadCategories(admin);
+  const cat = rows.find((r) => r.slug === slug);
+  if (!cat) {
+    const renamed = rows.find((r) => r.previous_slugs.includes(slug) && visible.has(r.id));
+    if (renamed) {
+      const qs = new URLSearchParams(req.query as Record<string, string>).toString();
+      res.set("Location", `/api/categories/${encodeURIComponent(renamed.slug)}/products${qs ? `?${qs}` : ""}`);
+      return res.status(301).json({ redirect_to: renamed.slug });
+    }
+    return res.status(404).json({ error: "Category not found" });
+  }
+  if (!visible.has(cat.id)) return res.status(404).json({ error: "Category not found" });
 
-  if (!cat) return res.status(404).json({ error: "Category not found" });
-
-  // 2. Get all product ids linked to this category
-  const { data: links } = await admin
-    .from("product_categories")
-    .select("product_id")
-    .eq("category_id", cat.id);
-
-  const allIds: string[] = (links ?? []).map((s) => s.product_id);
-
-  if (allIds.length === 0) {
-    return res.json({ category: cat, products: [], total: 0, page, pageSize });
+  const subs = rows.filter((r) => r.parent_id === cat.id && visible.has(r.id));
+  let categoryIds = [cat.id, ...subs.map((s) => s.id)];
+  if (subSlug) {
+    const sub = subs.find((s) => s.slug === subSlug);
+    if (!sub) return res.status(404).json({ error: "Subcategory not found" });
+    categoryIds = [sub.id];
   }
 
-  // 3. Fetch products with sorting
+  const subcategories = await Promise.all(
+    subs.map(async (s) => ({ ...publicCategory(s), product_count: await countVisibleProducts(admin, s.id) })),
+  );
+
   let query = admin
     .from("products")
-    .select("id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, sort_order, created_at, product_images(*), product_translations(*)", { count: "exact" })
-    .in("id", allIds)
+    .select(PRODUCT_SELECT, { count: "exact" })
+    .in("product_categories.category_id", categoryIds)
     .gt("price", 0);
-
   if (sort === "price_asc") query = query.order("price", { ascending: true });
   else if (sort === "price_desc") query = query.order("price", { ascending: false });
   else if (sort === "newest") query = query.order("created_at", { ascending: false });
   else query = query.order("sort_order", { ascending: true });
 
   const offset = (page - 1) * pageSize;
-  query = query.range(offset, offset + pageSize - 1);
+  const { data, count, error } = await query.range(offset, offset + pageSize - 1);
+  if (error) throw error;
+  const products = (data ?? []).map(({ product_categories: _links, ...p }) => p) as Array<Record<string, unknown> & { id: string; stock: number | null }>;
+  const total = count ?? products.length;
 
-  const { data: products, count } = await query;
-  const total = count ?? (products ?? []).length;
-
-  if (products && products.length > 0) {
-    const productIds = products.map((p) => p.id);
+  if (products.length > 0) {
     const { data: availRows } = await (admin as any)
       .from("product_variant_public_availability")
       .select("product_id, available_quantity")
-      .in("product_id", productIds);
-
+      .in("product_id", products.map((p) => p.id));
     const availMap = new Map<string, number | null>();
     for (const row of availRows ?? []) {
       const cur = availMap.get(row.product_id);
-      if (row.available_quantity === null || cur === null) {
-        availMap.set(row.product_id, null);
-      } else {
-        availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
-      }
+      if (row.available_quantity === null || cur === null) availMap.set(row.product_id, null);
+      else availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
     }
-
     for (const p of products) {
-      if (availMap.has(p.id)) {
-        const val = availMap.get(p.id)!;
-        if (val !== null) {
-          p.stock = val;
-        }
-        (p as { available_quantity?: number | null }).available_quantity = val;
-      }
+      if (!availMap.has(p.id)) continue;
+      const val = availMap.get(p.id)!;
+      if (val !== null) p.stock = val;
+      p.available_quantity = val;
     }
   }
 
-  return res.json({ category: cat, products: products ?? [], total, page, pageSize });
+  return res.json({ category: publicCategory(cat), subcategories, products, total, page, pageSize });
 });
 
-// GET /api/categories — list all categories with translations
+// GET /api/categories: the visible categories in menu order, each with its visible product count (a main
+// category's count includes its subcategories'). Rule 5: the menu leaves out a category whose count is 0.
 router.get("/categories", platformStatus("storefront_read"), async (req, res) => {
   const admin = storeDb(req);
-  const { data } = await admin
-    .from("categories")
-    .select("id, slug, icon_url, parent_id, category_translations(*)")
-    .order("slug");
-  return res.json(data ?? []);
+  const { rows, visible } = await loadCategories(admin);
+  const shown = rows.filter((r) => visible.has(r.id));
+  const own = new Map(await Promise.all(shown.map(async (r) => [r.id, await countVisibleProducts(admin, r.id)] as const)));
+  return res.json(
+    shown.map((r) => ({
+      ...publicCategory(r),
+      product_count:
+        (own.get(r.id) ?? 0) +
+        (r.parent_id === null ? shown.filter((s) => s.parent_id === r.id).reduce((n, s) => n + (own.get(s.id) ?? 0), 0) : 0),
+    })),
+  );
 });
 
 export default router;
