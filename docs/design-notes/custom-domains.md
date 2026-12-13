@@ -53,7 +53,9 @@ Render's custom domain limits were not checked.
 ## Left to build for v1
 
 1. Owner routes under `/api/admin/domain`, owner only, reusing `lib/custom-domain.ts`: one domain and its `www` per
-   store, refused unless the store is on our Pro plan (trial, Start and Biznes are refused). One Vercel Pro account covers every store's domain; traffic over
+   store, refused unless the store is on our Pro plan (trial, Start and Biznes are refused). After a move down from Pro the
+   domain keeps working until the paid month ends, then it is removed and the subdomain becomes the primary host; admin
+   shows the end date. One Vercel Pro account covers every store's domain; traffic over
    Pro's included usage is billed extra.
 2. Read the DNS values from the Vercel config call and the `verification` list from the add call, and handle
    `verified: false` (today it is ignored).

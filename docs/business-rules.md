@@ -14,8 +14,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - B Customers may order as guests. Sign-in is optional.
 - D A deleted store is soft-deleted for 30 days, then purged [decisions, store-deletion].
 - D A store can use its own domain in v1, only on our top plan (Pro), not on Start or Biznes and not during the
-  free trial; only the owner adds or removes it, in admin. A store that leaves Pro keeps its subdomain only. It works once our TXT check passes and the certificate is issued; the platform subdomain
-  keeps working. A domain belongs to one store [Ilkin 2026-12-13; subdomain-only after leaving Pro proposed by Claude]. Steps and hosting: `docs/design-notes/custom-domains.md`.
+  free trial; only the owner adds or removes it, in admin. A store that leaves Pro keeps its domain until the end of the month it paid for, then only its subdomain works. It works once our TXT check passes and the certificate is issued; the platform subdomain
+  keeps working. A domain belongs to one store [Ilkin 2026-12-13]. Steps and hosting: `docs/design-notes/custom-domains.md`.
 - D Roles: owner (everything), seller (counter, orders, stock receipts and counts within limits), courier (own
   deliveries only). In code today `admin` = owner and `staff` = seller; courier is new. Every action and who may do
   it: `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]].
