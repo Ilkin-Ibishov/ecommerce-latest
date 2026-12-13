@@ -3260,6 +3260,27 @@ export type Database = {
       };
     };
     Views: {
+      order_courier_balances: {
+        Row: {
+          item_id: string | null;
+          last_event_at: string | null;
+          line_quantity: number | null;
+          line_total: number | null;
+          not_returned_quantity: number | null;
+          order_id: string | null;
+          out_quantity: number | null;
+          outstanding_quantity: number | null;
+          owed_amount: number | null;
+          product_title_snapshot: string | null;
+          received_quantity: number | null;
+          sku_snapshot: string | null;
+          store_id: string | null;
+          variant_title_snapshot: string | null;
+          waived_amount: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       product_variant_availability: {
         Row: {
           available_quantity: number | null;

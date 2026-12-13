@@ -41,6 +41,11 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/coupons": "owner",
   "DELETE /admin/coupons/:id": "owner",
   "PATCH /admin/coupons/:id": "owner",
+  // admin/courier-units.ts (S4)
+  "GET /admin/courier-units": "seller",
+  "POST /admin/orders/:id/courier-units/not-returned": "owner",
+  "POST /admin/orders/:id/courier-units/receive": "seller",
+  "POST /admin/orders/:id/courier-units/waive": "owner",
   // admin/dashboard.ts
   "GET /admin/dashboard/summary": "owner",
   // admin/inbox.ts

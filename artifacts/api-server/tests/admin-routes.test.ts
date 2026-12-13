@@ -88,6 +88,11 @@ const EXPECTED_ROUTES = [
   "PATCH /admin/orders/:id/status",
   "PATCH /admin/orders/:id/notes",
   "GET /admin/orders/:id/notifications",
+  // courier-units.ts (S4)
+  "GET /admin/courier-units",
+  "POST /admin/orders/:id/courier-units/receive",
+  "POST /admin/orders/:id/courier-units/not-returned",
+  "POST /admin/orders/:id/courier-units/waive",
   // categories.ts
   "POST /admin/categories",
   "PUT /admin/categories/reorder",
