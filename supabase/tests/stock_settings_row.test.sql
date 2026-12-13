@@ -27,6 +27,8 @@ insert into public.product_variants (id, product_id, price, is_default) values
   ('00000000-0000-4000-8000-00000000f004', '00000000-0000-4000-8000-00000000f0a0', 50, false),
   ('00000000-0000-4000-8000-00000000f005', '00000000-0000-4000-8000-00000000f0a0', 50, false),
   ('00000000-0000-4000-8000-00000000f006', '00000000-0000-4000-8000-00000000f0a0', 50, false);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(pv.id, 1) from public.product_variants pv where pv.product_id = '00000000-0000-4000-8000-00000000f0a0';
 
 select public.set_variant_stock_safe(v.id, v.qty)
 from (values

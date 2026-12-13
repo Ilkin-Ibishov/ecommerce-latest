@@ -18,6 +18,8 @@ insert into public.products (id, slug, price) values
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock) values
   ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000b1', 'GR-GUARD-1', 20.00, true, true),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000b1', 'ST-GUARD-1', 20.00, false, true);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(pv.id, 1) from public.product_variants pv where pv.product_id = '00000000-0000-4000-8000-0000000000b1';
 
 insert into public.goods_receipts (id, receipt_number, status, created_by) values
   ('00000000-0000-4000-8000-0000000000c1', 'GR-GUARD-POST', 'draft', '00000000-0000-4000-8000-0000000000a1'),

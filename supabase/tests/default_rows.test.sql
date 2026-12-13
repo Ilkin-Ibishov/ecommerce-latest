@@ -53,6 +53,8 @@ insert into public.products (id, slug, price) values
 
 insert into public.product_variants (id, product_id, price, is_default) values
   ('00000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-8000-0000000000d1', 10, true);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(pv.id, 1) from public.product_variants pv where pv.product_id = '00000000-0000-4000-8000-0000000000d1';
 
 insert into public.stock_movements (variant_id, quantity_delta, reason, actor_id) values
   ('00000000-0000-4000-8000-0000000000d2', 5, 'opening_balance', '00000000-0000-4000-8000-0000000000d0');

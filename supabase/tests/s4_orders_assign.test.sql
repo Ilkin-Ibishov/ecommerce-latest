@@ -22,6 +22,8 @@ insert into public.product_variants (id, product_id, sku, price, is_default, tra
 select ('00000000-0000-4000-8000-000000043b' || lpad(n::text, 2, '0'))::uuid, '00000000-0000-4000-8000-000000043b00',
        'S4OA-V' || n, 10, n = 1, n <> 10
 from generate_series(1, 10) n;
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(pv.id, 1) from public.product_variants pv where pv.product_id = '00000000-0000-4000-8000-000000043b00';
 insert into public.stock_movements (variant_id, quantity_delta, reason)
 select ('00000000-0000-4000-8000-000000043b0' || s.n)::uuid, s.q, 'manual_adjustment'
 from (values (1, 5), (2, 1), (4, 3), (5, 2), (9, 4)) s(n, q);

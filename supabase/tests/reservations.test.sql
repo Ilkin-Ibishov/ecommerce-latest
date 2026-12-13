@@ -22,6 +22,8 @@ insert into public.product_variants (id, product_id, price, is_default) values
   ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-0000000000a0', 50, false),
   ('00000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-0000000000a0', 50, false),
   ('00000000-0000-4000-8000-000000000009', '00000000-0000-4000-8000-0000000000a0', 50, false);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(pv.id, 1) from public.product_variants pv where pv.product_id = '00000000-0000-4000-8000-0000000000a0';
 
 -- Stock is set through the supported function, and no reservation code or test writes to the ledger directly.
 select public.set_variant_stock_safe(v.id, v.qty)

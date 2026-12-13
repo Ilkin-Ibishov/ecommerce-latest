@@ -13,6 +13,8 @@ set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-0000000004b0', 'pgtap-hold-no-expiry', 50);
 insert into public.product_variants (id, product_id, price, is_default)
 values ('00000000-0000-4000-8000-0000000004b1', '00000000-0000-4000-8000-0000000004b0', 50, true);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(v, 1) from unnest(array['00000000-0000-4000-8000-0000000004b1']::uuid[]) v;
 select public.set_variant_stock_safe('00000000-0000-4000-8000-0000000004b1'::uuid, 1::numeric);
 
 insert into public.reservations (id, reservation_number, variant_id, quantity, customer_name, customer_phone, status,

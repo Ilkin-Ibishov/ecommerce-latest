@@ -19,6 +19,8 @@ values ('00000000-0000-4000-8000-0000000002b0', 'pt-order-status-product', 40);
 insert into public.product_variants (id, product_id, price, is_default, track_stock) values
   ('00000000-0000-4000-8000-0000000002b1', '00000000-0000-4000-8000-0000000002b0', 40, true, true),
   ('00000000-0000-4000-8000-0000000002b2', '00000000-0000-4000-8000-0000000002b0', 10, false, false);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(v, 1) from unnest(array['00000000-0000-4000-8000-0000000002b1']::uuid[]) v;
 
 select public.set_variant_stock_safe('00000000-0000-4000-8000-0000000002b1'::uuid, 10::numeric);
 
