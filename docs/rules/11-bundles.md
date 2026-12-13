@@ -1,7 +1,7 @@
 # §11. Bundles (gift boxes)
 
-Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
-Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
+counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 Worked numbers and reasoning: `docs/design-notes/bundles.md`. The model (shop-designed boxes prepared ahead, with
 their own stock and their own preparing process) is Ilkin's, 2026-12-13; details are [delegated 2026-12-13].

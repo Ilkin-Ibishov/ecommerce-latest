@@ -1,13 +1,13 @@
 # Project status: current state only
 
-Last updated: 2026-12-13 (agent-context cleanup; facts from `pnpm run status:facts`). This file is the entry point
+Last updated: 2026-12-13 (docs reword pass; facts from `pnpm run status:facts`). This file is the entry point
 for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business rules: `docs/business-rules.md`
 (merged in #289). Process: `docs/agent-workflow.md`. Tasks, bugs and owner blockers live in GitHub Issues.
 
 ## Where things stand
 
-- **`main` is at `c1a22d0`** (#277, 2026-12-10); Test, Architectural invariants and Schema Replay are green on it.
-  Run `pnpm run status:facts` first; if `main` moved, read the merges.
+- **`main` was at `9bcbf658`** (#304, 2026-12-13) when this was written. Run `pnpm run status:facts` first; if
+  `main` moved, read the merges.
 - **Multi-tenancy T0–T5 is built and merged** (#69–#225): store-isolation RLS on every tenant table, store-scoped
   API and storage, per-store sign-in, OTP and WhatsApp, custom domains, per-host SEO, control plane, provisioning,
   30-day deletion with purge, trial tracking. It is not "next" any more.
@@ -17,11 +17,14 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
   `POST /api/public/signup`): placeholder brand, 19/49/99 AZN, 14-day trial. Name and domain are open (#138).
 - Product import with dry run and variants: API (#267, #271) and admin page (#270), merged. Design system M1 (#289),
   counter price change (#277), cash and expense design note (#278) and categories/delivery rules (#291) are merged.
+- 2026-12-13 merges: stock safety fixes (#297), stock audit decisions (#298, #304), debt cap (#296), v1 slice
+  cycle with `ba`/`qa` agents (#299), rules split into `docs/rules/` and Render removed (#300).
 - Sentry and structured logs, off without a DSN (#214). Daily encrypted DB backup (#177).
 - **Hosted test project `jcvsnoiacrknzejouxah`:** `host-migrate.yml` applies every migration on a push to `main`
   (no cutoff file). Its last run, 2026-12-08, succeeded and covered the newest migration `20261208160000`.
 - Test deployment: `docs/knowledgebase/test-deployment.md`. **No production project exists.**
-- Open PRs: #292 (rules: new-product page and bundles), #110 (whatsapp settings operations).
+- Open PRs: #303 (only the server calls the stock-writing functions), #292 (rules: new-product page and bundles),
+  #110 (whatsapp settings operations).
 
 ## v1 scope (owner, 2026-12-09)
 

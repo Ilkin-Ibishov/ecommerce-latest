@@ -1,6 +1,6 @@
 ---
 name: testing-tiers
-description: Which test tier runs where (unit offline; api-integration and env-validation need Supabase and a server; E2E needs Playwright), what may be claimed locally, and the no-delete, no-skip rule. Use when writing, running or reporting tests.
+description: Which test tier runs where (unit and env-validation offline; api-integration needs Supabase and a server; E2E needs Playwright), what may be claimed locally, and the no-delete, no-skip rule. Use when writing, running or reporting tests.
 ---
 
 # Testing rules

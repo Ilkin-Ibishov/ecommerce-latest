@@ -1,7 +1,7 @@
 # §9. Design
 
-Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
-Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
+counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D Base theme "D": one font family (Geologica), the owner picks one accent colour, the accent fills but is never text
   colour, text and prices are ink, radius 6/10/16, no card shadows [design 2026-12-09].

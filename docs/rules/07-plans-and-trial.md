@@ -1,7 +1,7 @@
 # §7. Plans and trial
 
-Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
-Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
+counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D Plans 19 / 49 / 99 AZN per month [PR 165]. Trial and billing are not built yet (#260, #232).
 - D When the 14-day trial ends without a chosen plan, the store pauses (the storefront stops taking orders) and the

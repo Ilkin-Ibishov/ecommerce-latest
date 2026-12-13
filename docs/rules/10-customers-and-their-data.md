@@ -1,7 +1,7 @@
 # §10. Customers and their data
 
-Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
-Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
+counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D Order records with the customer's name, phone and address are kept as long as tax and returns need them
   (assumed 5 years, to confirm with the accountant). There is no in-app removal in v1: on a customer's request

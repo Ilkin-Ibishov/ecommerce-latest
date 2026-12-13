@@ -1,7 +1,7 @@
 # §5. Counter (point of sale)
 
-Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
-Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
+counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D Counter payment methods are four: cash, card (the POS terminal), kartdan karta (the customer transfers to the
   store's card) and Borc (debt). "Other" is dropped: transfers were what it was used for. A sale may mix methods

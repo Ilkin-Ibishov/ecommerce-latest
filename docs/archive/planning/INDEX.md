@@ -11,5 +11,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 |---|---|---|---|
 | [`competitor-analysis.md`](competitor-analysis.md) | Competitor Analysis: kontakt.az vs Our Store | (no prose) | 8 KB |
 | [`feature-roadmap.md`](feature-roadmap.md) | Feature Roadmap: What Needs to Be Added | These are features that directly lose customers or revenue today. | 10 KB |
-| [`self-serve-store-creation.md`](self-serve-store-creation.md) | Business plan: "Create your own store" — the platform homepage and tenant sign-up | Superseded on 2026-12-09 for what is built: the landing and self-serve sign-up shipped (#88, #165), with prices and limits in `docs/design-notes/self-serve-signup-pricing.md`. | 11 KB |
+| [`self-serve-store-creation.md`](self-serve-store-creation.md) | Business plan: "Create your own store" — the platform homepage and tenant sign-up | Superseded on 2026-12-09 for what is built: the landing and self-serve sign-up shipped (#88, #165), with prices and limits in `docs/archive/design-notes/self-serve-signup-pricing.md`. | 11 KB |
 | [`ui-ux-improvements.md`](ui-ux-improvements.md) | UI & UX Improvements | Single-row header collapses search, nav, and actions into one cramped row. | 14 KB |
