@@ -3649,6 +3649,13 @@ export type Database = {
         Args: { p_line_id: string };
         Returns: number;
       };
+      receipt_cancel_average: {
+        Args: { p_receipt_tx: string; p_variant_id: string };
+        Returns: {
+          avg_cost: number;
+          basis_qty: number;
+        }[];
+      };
       recompute_variant_cost: {
         Args: { p_from_date?: string; p_variant_id: string };
         Returns: undefined;

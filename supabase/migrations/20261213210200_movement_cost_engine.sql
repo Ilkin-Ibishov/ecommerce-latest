@@ -71,7 +71,18 @@ GRANT EXECUTE ON FUNCTION public.receipt_line_landed_total(uuid) TO service_role
 
 -- Insert order of cost rows. Every running figure is computed in this order, so "before" and "since" a movement
 -- are read from it (timestamps repeat inside one transaction).
-ALTER TABLE public.stock_movement_costs ADD COLUMN seq bigint GENERATED ALWAYS AS IDENTITY;
+-- Rows already there are numbered in the order the cost replay computed them.
+ALTER TABLE public.stock_movement_costs ADD COLUMN seq bigint;
+UPDATE public.stock_movement_costs smc SET seq = o.n
+FROM (
+  SELECT movement_id, row_number() OVER (ORDER BY posting_date, created_at, movement_id) AS n
+  FROM public.stock_movement_costs
+) o
+WHERE o.movement_id = smc.movement_id;
+ALTER TABLE public.stock_movement_costs ALTER COLUMN seq SET NOT NULL;
+ALTER TABLE public.stock_movement_costs ALTER COLUMN seq ADD GENERATED ALWAYS AS IDENTITY;
+SELECT setval(pg_get_serial_sequence('public.stock_movement_costs', 'seq'),
+  COALESCE((SELECT max(seq) FROM public.stock_movement_costs), 0) + 1, false);
 CREATE INDEX idx_stock_movement_costs_variant_seq ON public.stock_movement_costs (variant_id, seq);
 COMMENT ON COLUMN public.stock_movement_costs.seq IS
   'Order in which cost rows were written; the running average of each row follows from the rows before it.';
@@ -97,6 +108,8 @@ DECLARE
   v_orig_qty numeric(12,3);
   v_orig_total numeric(12,2);
   v_kept numeric(12,4);
+  v_ravg numeric(12,4);
+  v_rbasis numeric(12,3);
 BEGIN
   SELECT * INTO v_vc FROM public.variant_costs WHERE variant_id = NEW.variant_id FOR UPDATE;
   IF NOT FOUND THEN
@@ -184,25 +197,15 @@ BEGIN
       v_basis := v_basis + v_d;
     END IF;
   ELSIF v_kind = 'remove' THEN
-    IF v_basis + v_d > 0 AND (v_orig_seq IS NULL OR EXISTS (
-      SELECT 1 FROM public.stock_movement_costs s
-      WHERE s.variant_id = NEW.variant_id AND s.quantity_delta > 0 AND s.seq > v_orig_seq
-    )) THEN
-      -- Something came in after the receipt (or its own cost row is missing): take its units out of the average at their own cost. When sales since
-      -- then left too little value for that, the average stays as it is rather than dropping towards 0.
-      IF (v_basis * v_avg + v_d * v_c) / (v_basis + v_d) > 0 THEN
-        v_avg := round((v_basis * v_avg + v_d * v_c) / (v_basis + v_d), 4);
-      END IF;
-    ELSE
-      -- Nothing came in since (or nothing else is left): go back to the average before that receipt.
-      SELECT prev.running_avg_cost INTO v_avg
-      FROM public.stock_movement_costs prev
-      WHERE prev.variant_id = NEW.variant_id AND prev.seq < v_orig_seq
-      ORDER BY prev.seq DESC
-      LIMIT 1;
-      v_avg := COALESCE(v_avg, v_vc.opening_cost, v_vc.avg_cost, v_vc.cost_price, 0);
-    END IF;
-    v_basis := GREATEST(v_basis + v_d, 0);
+    -- A cancel leaves the average the item would have had without that receipt (receipt_cancel_average): never
+    -- outside the prices paid, whatever came in or was sold since. Earlier cost rows are not rewritten.
+    SELECT a.avg_cost, a.basis_qty INTO v_ravg, v_rbasis
+    FROM public.receipt_cancel_average(
+      NEW.variant_id,
+      COALESCE(NEW.correlation_id, (SELECT sm.transaction_id FROM public.stock_movements sm WHERE sm.id = v_orig_id))
+    ) a;
+    v_avg := COALESCE(v_ravg, v_avg);
+    v_basis := LEAST(COALESCE(v_rbasis, GREATEST(v_basis + v_d, 0)), GREATEST(v_qty + v_d, 0));
   ELSE
     v_basis := GREATEST(v_basis + v_d, 0);
   END IF;

@@ -3,7 +3,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(73);
+select plan(79);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -212,7 +212,9 @@ select results_eq($$select sm.variant_id, smc.unit_cost from public.stock_moveme
 -- Audit findings (fixed before merge).
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
 select ('00000000-0000-4000-8000-000000003b0' || c)::uuid, '00000000-0000-4000-8000-000000003b00', 'S3-V' || c, 20, false, true
-from unnest(array['a', 'b', 'c', 'd', 'e']) c;
+from unnest(array['a', 'b', 'c', 'd', 'e', 'f']) c;
+insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
+values ('00000000-0000-4000-8000-000000003b1a', '00000000-0000-4000-8000-000000003b00', 'S3-V1a', 20, false, true);
 
 -- A cancel after sales goes back to the average before that receipt, never to 0.
 select lives_ok($$select public.set_opening_cost('00000000-0000-4000-8000-000000003b0e', 5, false)$$, 'variant e opens at cost 5');
@@ -231,6 +233,25 @@ select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0a'), 6.0000, '10 at
 select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rd'),
     '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels the receipt at 8');
 select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0a'), 5.0000, 'the 20 left average 5');
+
+-- A cancel leaves the average the item would have had without that receipt.
+insert into r values ('rf0', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0f","q":5,"c":10}]'));
+insert into r values ('rf1', pg_temp.receive(
+  '[{"v":"00000000-0000-4000-8000-000000003b0f","q":2,"c":4},{"v":"00000000-0000-4000-8000-000000003b0f","q":2,"c":8}]'));
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0f'), 8.2222, '5 at 10, 2 at 4 and 2 at 8 average 8.2222');
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rf1'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels a receipt with two lines of one item');
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0f'), 10.0000, 'the average goes back to 10');
+
+insert into r values ('rg1', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1a","q":10,"c":1}]'));
+insert into r values ('rg2', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1a","q":10,"c":10}]'));
+insert into r values ('sg', pg_temp.sell('00000000-0000-4000-8000-000000003b1a', 9));
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rg1'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels the receipt at 1 after 9 sold');
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b1a'), 10.0000,
+  'the unit left keeps the 10 paid for it, not a cost above any price paid');
+select is((select running_quantity from public.stock_movement_costs
+    where variant_id = '00000000-0000-4000-8000-000000003b1a' order by seq desc limit 1), 1.000, 'one unit is left');
 
 -- A posted receipt's extra costs cannot change, so its cancel takes out what came in.
 select throws_ok($$update public.goods_receipt_costs set additional_costs = 40
