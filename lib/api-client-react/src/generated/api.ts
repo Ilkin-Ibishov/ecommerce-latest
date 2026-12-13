@@ -77,6 +77,7 @@ import type {
   GetDashboardSummary200,
   GetDashboardSummaryParams,
   GetInboxCount200,
+  GetLossReportParams,
   GetMarginReportAliasParams,
   GetMarginReportParams,
   GetProductPrices200,
@@ -121,6 +122,7 @@ import type {
   ListUsersParams,
   ListVariantAvailability200,
   LookupProductImagesByBarcode200,
+  LossReportResponse,
   MarginReportResponse,
   MarkInboxSeenRequest,
   MergeCart200,
@@ -130,6 +132,7 @@ import type {
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
+  PostStocktakeRequest,
   ProductImportRequest,
   ProductImportResult,
   ProductPricesRequest,
@@ -151,10 +154,12 @@ import type {
   SendWhatsappSettingsTest200,
   SetOpeningCostsRequest,
   SignupOtpRequest,
+  StockItemsError,
   Stocktake,
   StocktakeDetail,
   StocktakeLine,
   StocktakeList,
+  StocktakeUncountedResponse,
   StocktakeVarianceReport,
   SuccessResponse,
   Supplier,
@@ -1861,6 +1866,91 @@ export function useGetMarginReport<TData = Awaited<ReturnType<typeof getMarginRe
 
 
 
+export const getGetLossReportUrl = (params?: GetLossReportParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/reports/losses?${stringifiedParams}` : `/api/admin/reports/losses`
+}
+
+/**
+ * Per staff member and kind, for Asia/Baku dates from..to (both included). Default this Baku week, Monday to Sunday (S4).
+ * @summary Stock control (loss) report (Owner only)
+ */
+export const getLossReport = async (params?: GetLossReportParams, options?: RequestInit): Promise<LossReportResponse> => {
+
+  return customFetch<LossReportResponse>(getGetLossReportUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLossReportQueryKey = (params?: GetLossReportParams,) => {
+    return [
+    `/api/admin/reports/losses`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetLossReportQueryOptions = <TData = Awaited<ReturnType<typeof getLossReport>>, TError = ErrorType<ErrorResponse>>(params?: GetLossReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLossReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLossReportQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLossReport>>> = ({ signal }) => getLossReport(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLossReport>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLossReportQueryResult = NonNullable<Awaited<ReturnType<typeof getLossReport>>>
+export type GetLossReportQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Stock control (loss) report (Owner only)
+ */
+
+export function useGetLossReport<TData = Awaited<ReturnType<typeof getLossReport>>, TError = ErrorType<ErrorResponse>>(
+ params?: GetLossReportParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLossReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLossReportQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getListStocktakesUrl = (params?: ListStocktakesParams,) => {
   const normalizedParams = new URLSearchParams();
 
@@ -2674,6 +2764,84 @@ export const useSetStocktakeOpeningCosts = <TError = ErrorType<ErrorResponse>,
       return useMutation(getSetStocktakeOpeningCostsMutationOptions(options));
     }
 
+export const getGetStocktakeUncountedUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/stocktakes/${id}/uncounted`
+}
+
+/**
+ * Every stock-tracked item with on hand other than 0 and no count line ("0 sayilacaq"). Empty for a partial count (S4).
+ * @summary Items a full count will set to 0 (Owner only)
+ */
+export const getStocktakeUncounted = async (id: string, options?: RequestInit): Promise<StocktakeUncountedResponse> => {
+
+  return customFetch<StocktakeUncountedResponse>(getGetStocktakeUncountedUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStocktakeUncountedQueryKey = (id: string,) => {
+    return [
+    `/api/admin/stocktakes/${id}/uncounted`
+    ] as const;
+    }
+
+
+export const getGetStocktakeUncountedQueryOptions = <TData = Awaited<ReturnType<typeof getStocktakeUncounted>>, TError = ErrorType<ErrorResponse>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStocktakeUncounted>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStocktakeUncountedQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStocktakeUncounted>>> = ({ signal }) => getStocktakeUncounted(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStocktakeUncounted>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStocktakeUncountedQueryResult = NonNullable<Awaited<ReturnType<typeof getStocktakeUncounted>>>
+export type GetStocktakeUncountedQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Items a full count will set to 0 (Owner only)
+ */
+
+export function useGetStocktakeUncounted<TData = Awaited<ReturnType<typeof getStocktakeUncounted>>, TError = ErrorType<ErrorResponse>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStocktakeUncounted>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStocktakeUncountedQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getPostStocktakeActionUrl = (id: string,) => {
 
 
@@ -2685,23 +2853,25 @@ export const getPostStocktakeActionUrl = (id: string,) => {
 /**
  * @summary Atomically post stocktake
  */
-export const postStocktakeAction = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+export const postStocktakeAction = async (id: string,
+    postStocktakeRequest?: PostStocktakeRequest, options?: RequestInit): Promise<SuccessResponse> => {
 
   return customFetch<SuccessResponse>(getPostStocktakeActionUrl(id),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      postStocktakeRequest,)
   }
 );}
 
 
 
 
-export const getPostStocktakeActionMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postStocktakeAction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postStocktakeAction>>, TError,{id: string}, TContext> => {
+export const getPostStocktakeActionMutationOptions = <TError = ErrorType<StockItemsError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postStocktakeAction>>, TError,{id: string;data?: BodyType<PostStocktakeRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postStocktakeAction>>, TError,{id: string;data?: BodyType<PostStocktakeRequest>}, TContext> => {
 
 const mutationKey = ['postStocktakeAction'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -2713,10 +2883,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postStocktakeAction>>, {id: string}> = (props) => {
-          const {id} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postStocktakeAction>>, {id: string;data?: BodyType<PostStocktakeRequest>}> = (props) => {
+          const {id,data} = props ?? {};
 
-          return  postStocktakeAction(id,requestOptions)
+          return  postStocktakeAction(id,data,requestOptions)
         }
 
 
@@ -2727,18 +2897,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PostStocktakeActionMutationResult = NonNullable<Awaited<ReturnType<typeof postStocktakeAction>>>
-
-    export type PostStocktakeActionMutationError = ErrorType<ErrorResponse>
+    export type PostStocktakeActionMutationBody = BodyType<PostStocktakeRequest> | undefined
+    export type PostStocktakeActionMutationError = ErrorType<StockItemsError>
 
     /**
  * @summary Atomically post stocktake
  */
-export const usePostStocktakeAction = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postStocktakeAction>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+export const usePostStocktakeAction = <TError = ErrorType<StockItemsError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postStocktakeAction>>, TError,{id: string;data?: BodyType<PostStocktakeRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof postStocktakeAction>>,
         TError,
-        {id: string},
+        {id: string;data?: BodyType<PostStocktakeRequest>},
         TContext
       > => {
       return useMutation(getPostStocktakeActionMutationOptions(options));
@@ -9420,7 +9590,7 @@ export const adjustStock = async (adjustStockRequest: AdjustStockRequest, option
 
 
 
-export const getAdjustStockMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getAdjustStockMutationOptions = <TError = ErrorType<StockItemsError | ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustStock>>, TError,{data: BodyType<AdjustStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof adjustStock>>, TError,{data: BodyType<AdjustStockRequest>}, TContext> => {
 
@@ -9449,12 +9619,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type AdjustStockMutationResult = NonNullable<Awaited<ReturnType<typeof adjustStock>>>
     export type AdjustStockMutationBody = BodyType<AdjustStockRequest>
-    export type AdjustStockMutationError = ErrorType<ErrorResponse>
+    export type AdjustStockMutationError = ErrorType<StockItemsError | ErrorResponse>
 
     /**
  * @summary Post one manual stock movement to the ledger
  */
-export const useAdjustStock = <TError = ErrorType<ErrorResponse>,
+export const useAdjustStock = <TError = ErrorType<StockItemsError | ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adjustStock>>, TError,{data: BodyType<AdjustStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof adjustStock>>,

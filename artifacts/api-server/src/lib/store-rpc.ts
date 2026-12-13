@@ -18,6 +18,9 @@ const STORE_AWARE: Record<string, boolean> = {
   post_pending_counter_sale: true,
   post_goods_receipt: true,
   post_stocktake: true,
+  // S4 WP3: both call assert_row_in_store or read through store_api_scope.
+  stocktake_uncounted: true,
+  get_loss_report: true,
   reverse_goods_receipt: true,
   void_counter_sale: true,
   create_reservation: true,

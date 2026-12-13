@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AdjustStockRequestReason } from './adjustStockRequestReason';
+import type { AdjustStockRequestWriteOffReason } from './adjustStockRequestWriteOffReason';
 
 /**
  * Give variant_id, or a barcode that resolves to one. quantity_delta may be left out when a barcode gives the pack size.
@@ -28,6 +29,8 @@ export interface AdjustStockRequest {
      */
   pack_count?: number;
   reason: AdjustStockRequestReason;
+  /** Required with damage_write_off; stored at the start of the note (S4). No theft code. */
+  write_off_reason?: AdjustStockRequestWriteOffReason;
   /** @maxLength 500 */
   note?: string | null;
   /**

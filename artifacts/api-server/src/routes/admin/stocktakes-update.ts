@@ -3,20 +3,23 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
-import { router, updateStocktakeSchema, paramId } from "./stocktakes-shared";
+import { router, updateStocktakeSchema, hasPostingDate, paramId } from "./stocktakes-shared";
 
-// ─── 4. Update Header (R2: posting_date owner-only) ──────────────────────────
+// ─── 4. Update Header (S4: nobody types a posting date) ─────────────────────
 router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
-  const userRole = req.userRole!;
   const id = paramId(req.params.id);
+  if (hasPostingDate(req.body)) {
+    res.status(400).json({ error: "posting_date_not_allowed", code: "ST081" });
+    return;
+  }
   const parsed = updateStocktakeSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid stocktake update" });
     return;
   }
 
-  const { title, notes, posting_date } = parsed.data;
+  const { title, notes } = parsed.data;
   const { data: st, error: stErr } = await admin
     .from("stocktakes")
     .select("status")
@@ -39,17 +42,9 @@ router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, 
     updated_at: string;
     title?: string;
     notes?: string | null;
-    posting_date?: string | null;
   } = { updated_at: new Date().toISOString() };
   if (title !== undefined) updates.title = title;
   if (notes !== undefined) updates.notes = notes ? notes.trim() || null : null;
-  if (posting_date !== undefined) {
-    if (userRole !== "admin") {
-      res.status(403).json({ error: "Forbidden: posting_date is owner-writable only" });
-      return;
-    }
-    updates.posting_date = posting_date;
-  }
 
   const { data: updated, error } = await admin
     .from("stocktakes")

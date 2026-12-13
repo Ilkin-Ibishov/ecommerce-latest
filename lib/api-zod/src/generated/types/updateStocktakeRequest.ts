@@ -6,8 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * A body with posting_date is refused (S4).
+ */
 export interface UpdateStocktakeRequest {
   title?: string;
   notes?: string | null;
-  posting_date?: string | null;
 }

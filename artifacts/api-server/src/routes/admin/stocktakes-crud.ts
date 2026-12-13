@@ -4,7 +4,16 @@ import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { escapeIlike, parsePaginationQuery, quotePostgrestValue } from "../../lib/pagination";
-import { router, RawStocktakeListRow, RawStocktakeLineRow, RawVariantTitleRow, createStocktakeSchema, paramId, pickProductTitle } from "./stocktakes-shared";
+import {
+  router,
+  RawStocktakeListRow,
+  RawStocktakeLineRow,
+  RawVariantTitleRow,
+  createStocktakeSchema,
+  hasPostingDate,
+  paramId,
+  pickProductTitle,
+} from "./stocktakes-shared";
 
 // ─── 1. List Stocktakes ───────────────────────────────────────────────────────
 router.get("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
@@ -57,13 +66,17 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
   const admin = req.admin!;
   const user = req.user!;
   const userRole = req.userRole!;
+  if (hasPostingDate(req.body)) {
+    res.status(400).json({ error: "posting_date_not_allowed", code: "ST081" });
+    return;
+  }
   const parsed = createStocktakeSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Title is required" });
     return;
   }
 
-  const { title, notes, is_opening_count, posting_date } = parsed.data;
+  const { title, notes, is_opening_count, is_full } = parsed.data;
   if (is_opening_count && userRole !== "admin") {
     res.status(403).json({ error: "Forbidden: only owners can initiate the opening count" });
     return;
@@ -74,9 +87,8 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
     notes: notes ? notes.trim() || null : null,
     status: "draft" as const,
     is_opening_count: Boolean(is_opening_count),
+    is_full: Boolean(is_full),
     created_by: user.id,
-    // R2: posting_date owner-writable only
-    ...(userRole === "admin" && posting_date ? { posting_date } : {}),
   };
 
   const { data: st, error } = await admin.from("stocktakes").insert(payload).select().single();
@@ -91,7 +103,7 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
     action: "create_stocktake",
     entityType: "stocktake",
     entityId: st.id,
-    details: { title, is_opening_count: Boolean(is_opening_count), posting_date: payload.posting_date ?? null },
+    details: { title, is_opening_count: Boolean(is_opening_count), is_full: Boolean(is_full) },
   });
   res.status(201).json(st);
 });

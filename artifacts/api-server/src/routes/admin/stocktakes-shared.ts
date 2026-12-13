@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   CreateStocktakeBody,
   UpdateStocktakeBody,
+  PostStocktakeActionBody,
   ResolveStocktakeVariantBody,
   SetStocktakeOpeningCostsBody,
 } from "@workspace/api-zod";
@@ -13,8 +14,22 @@ export const router = Router();
 export interface PostStocktakeRpcClient {
   rpc(
     fn: "post_stocktake",
-    args: { p_stocktake_id: string; p_actor_id: string | undefined },
-  ): Promise<{ error: { message: string } | null }>;
+    args: { p_stocktake_id: string; p_actor_id: string | undefined; p_confirmed_uncounted: string[] | null },
+  ): Promise<{ error: { message: string; code?: string; details?: string } | null }>;
+  rpc(
+    fn: "stocktake_uncounted",
+    args: { p_stocktake_id: string },
+  ): Promise<{
+    data: Array<{ variant_id: string; sku: string | null; on_hand: number | string }> | null;
+    error: { message: string; code?: string } | null;
+  }>;
+}
+
+export const postStocktakeSchema = PostStocktakeActionBody;
+
+/** S4 (rules §3): a stocktake takes the time it is posted, so a body that carries posting_date is refused. */
+export function hasPostingDate(body: unknown): boolean {
+  return typeof body === "object" && body !== null && Object.prototype.hasOwnProperty.call(body, "posting_date");
 }
 
 export interface RawStocktakeListRow {
@@ -23,6 +38,7 @@ export interface RawStocktakeListRow {
   title: string;
   status: "draft" | "posted" | "cancelled";
   is_opening_count: boolean;
+  is_full?: boolean;
   posting_date: string | null;
   transaction_id: string | null;
   created_by: string | null;

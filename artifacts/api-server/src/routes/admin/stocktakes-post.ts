@@ -2,7 +2,16 @@ import type { Request, Response } from "express";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
-import { router, PostStocktakeRpcClient, openingCostsSchema, paramId } from "./stocktakes-shared";
+import { sendStockItemsError } from "../../lib/stock-item-errors";
+import {
+  router,
+  PostStocktakeRpcClient,
+  RawVariantTitleRow,
+  openingCostsSchema,
+  paramId,
+  pickProductTitle,
+  postStocktakeSchema,
+} from "./stocktakes-shared";
 
 // ─── 8. Set Opening Costs (Owner-Only) ────────────────────────────────────────
 router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Request, res: Response): Promise<void> => {
@@ -92,14 +101,22 @@ router.post("/admin/stocktakes/:id/post", requireAdmin, async (req: Request, res
   const admin = req.admin!;
   const user = req.user!;
   const id = paramId(req.params.id);
+  const parsed = postStocktakeSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: "confirmed_uncounted must be a list of variant ids" });
+    return;
+  }
+  const confirmed = parsed.data.confirmed_uncounted ?? null;
 
+  // S4: a full count posts only when the owner confirmed exactly its "set to 0" list (ST082 names it).
   const rpcClient = admin as unknown as PostStocktakeRpcClient;
   const { error } = await rpcClient.rpc("post_stocktake", {
     p_stocktake_id: id,
     p_actor_id: user.id,
+    p_confirmed_uncounted: confirmed,
   });
   if (error) {
-    sendDbError(req, res, error);
+    sendStockItemsError(req, res, error);
     return;
   }
 
@@ -110,7 +127,40 @@ router.post("/admin/stocktakes/:id/post", requireAdmin, async (req: Request, res
     action: "post_stocktake",
     entityType: "stocktake",
     entityId: id,
-    details: {},
+    details: { confirmed_uncounted: confirmed ?? [] },
   });
   res.json({ success: true });
+});
+
+// ─── 10. Items a full count would set to 0 (Owner-Only, S4) ─────────────────
+router.get("/admin/stocktakes/:id/uncounted", requireAdmin, async (req: Request, res: Response): Promise<void> => {
+  const admin = req.admin!;
+  const id = paramId(req.params.id);
+  const rpcClient = admin as unknown as PostStocktakeRpcClient;
+  const { data, error } = await rpcClient.rpc("stocktake_uncounted", { p_stocktake_id: id });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  const rows = data ?? [];
+  const titles = new Map<string, string | null>();
+  if (rows.length > 0) {
+    const { data: variants, error: vErr } = await admin
+      .from("product_variants")
+      .select("id, sku, products(product_translations(lang_code, title))")
+      .in("id", rows.map((r) => r.variant_id));
+    if (vErr) {
+      sendDbError(req, res, vErr);
+      return;
+    }
+    for (const v of (variants ?? []) as unknown as RawVariantTitleRow[]) titles.set(v.id, pickProductTitle(v));
+  }
+  res.json({
+    items: rows.map((r) => ({
+      variant_id: r.variant_id,
+      sku: r.sku ?? null,
+      title: titles.get(r.variant_id) ?? null,
+      on_hand: Number(r.on_hand),
+    })),
+  });
 });
