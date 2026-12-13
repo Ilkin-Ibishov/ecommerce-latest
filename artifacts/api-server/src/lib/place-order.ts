@@ -39,8 +39,9 @@ function mapError(err: RpcError): PlaceOrderResult | null {
   if (msg.includes("coupon_unavailable")) {
     return { ok: false, status: 400, body: { error: "Coupon is no longer available" } };
   }
+  // The database text names variant ids and stock levels; the shopper only needs to know it is out of stock (AR-18).
   if (typeof err.code === "string" && /^ST\d{3}$/.test(err.code)) {
-    return { ok: false, status: 409, body: { error: "Out of stock", message: msg } };
+    return { ok: false, status: 409, body: { error: "Out of stock" } };
   }
   return null;
 }
