@@ -1,5 +1,6 @@
 -- Stock audit AR-13: a retried order reuses its order id (the API derives it from the Idempotency-Key).
--- The retry hits orders_pkey and the whole call rolls back, so stock is taken once.
+-- The retry hits orders_pkey and the whole call rolls back, so stock is held once (S4: placing holds the units;
+-- before S4 it took them out of on hand).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(3);
@@ -23,8 +24,8 @@ select throws_ok($$select public.place_order(
   '[{"product_id":"00000000-0000-4000-8000-0000000006b0","variant_id":"00000000-0000-4000-8000-0000000006b1","quantity":2,"product_price_snapshot":10,"product_title_snapshot":"T","variant_title_snapshot":"T","sku_snapshot":"RETRY-1","line_total":20}]'::jsonb
 )$$, '23505', null, 'the retry with the same order id is refused by orders_pkey');
 reset role;
-select is((select on_hand from public.product_variants where id = '00000000-0000-4000-8000-0000000006b1'), 3::numeric,
-  'stock was taken once');
+select is((select available_quantity from public.product_variant_availability where variant_id = '00000000-0000-4000-8000-0000000006b1'), 3::numeric,
+  'stock was held once');
 
 select * from finish();
 rollback;

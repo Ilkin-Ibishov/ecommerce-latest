@@ -1,4 +1,8 @@
--- Tests that decrement_order_stock and trg_apply_stock_movement still enforce ST014 reserved stock when site_settings has no row.
+-- Tests that online orders and trg_apply_stock_movement still enforce their stock checks when site_settings has no row.
+-- S4 (docs/rules/03-stock.md §3 Q2): an online order holds its units when placed (place_order, ST014 when available
+-- is short whatever allow_negative_stock says; decrement_order_stock is gone), and an online_sale movement is no
+-- longer refused by other holds (it only happens at courier assignment, for units the order already holds), so it
+-- keeps only the on-hand floor (ST001). Before S4 the online checks read the flag and the movement checked holds.
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -42,23 +46,29 @@ insert into public.reservations (id, reservation_number, variant_id, quantity, c
   ('00000000-0000-4000-8000-00000000f015', 'PGTAP-SSR-005', '00000000-0000-4000-8000-00000000f005', 4, 'Evan', '+994505555555', 'active', 200, 50, '00000000-0000-4000-8000-00000000f0b1', null),
   ('00000000-0000-4000-8000-00000000f016', 'PGTAP-SSR-006', '00000000-0000-4000-8000-00000000f006', 4, 'Frank', '+994506666666', 'active', 200, 50, '00000000-0000-4000-8000-00000000f0b1', null);
 
+create function pg_temp.place(p_order uuid, p_variant uuid, p_qty integer) returns uuid language sql as $$
+  select public.place_order(p_order, '00000000-0000-4000-8000-00000000f0b2', 'Buyer', '+994500000000', 'Baku',
+    50 * p_qty, 0, 50 * p_qty, jsonb_build_array(jsonb_build_object('product_id', '00000000-0000-4000-8000-00000000f0a0',
+    'variant_id', p_variant, 'quantity', p_qty, 'product_price_snapshot', 50, 'product_title_snapshot', 'SSR',
+    'line_total', 50 * p_qty))) $$;
+
 -- 1. Row present with allow_negative_stock = false (default)
 set local role service_role;
 select throws_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-00000000f081'::uuid, jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-00000000f001'::uuid, 'quantity', 3)))$$,
-  'ST014', null, 'default allow_negative_stock=false: decrement_order_stock for 3 raises ST014'
+  $$select pg_temp.place('00000000-0000-4000-8000-00000000f081'::uuid, '00000000-0000-4000-8000-00000000f001'::uuid, 3)$$,
+  'ST014', null, 'default allow_negative_stock=false: an order for 3 raises ST014'
 );
 reset role;
 
-select throws_ok(
-  $$insert into public.stock_movements (variant_id, quantity_delta, reason) values ('00000000-0000-4000-8000-00000000f001', -3, 'online_sale')$$,
-  'ST014', null, 'default allow_negative_stock=false: online_sale movement of -3 raises ST014'
+select lives_ok(
+  $$insert into public.stock_movements (variant_id, quantity_delta, reason) values ('00000000-0000-4000-8000-00000000f002', -3, 'online_sale')$$,
+  'default allow_negative_stock=false: online_sale movement of -3 is not refused by other holds (S4)'
 );
 
 set local role service_role;
 select lives_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-00000000f082'::uuid, jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-00000000f001'::uuid, 'quantity', 1)))$$,
-  'default allow_negative_stock=false: decrement_order_stock for 1 succeeds'
+  $$select pg_temp.place('00000000-0000-4000-8000-00000000f082'::uuid, '00000000-0000-4000-8000-00000000f001'::uuid, 1)$$,
+  'default allow_negative_stock=false: an order for 1 succeeds'
 );
 reset role;
 
@@ -71,9 +81,9 @@ select lives_ok(
 update public.site_settings set allow_negative_stock = true;
 
 set local role service_role;
-select lives_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-00000000f083'::uuid, jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-00000000f003'::uuid, 'quantity', 3)))$$,
-  'allow_negative_stock=true: decrement_order_stock for 3 succeeds'
+select throws_ok(
+  $$select pg_temp.place('00000000-0000-4000-8000-00000000f083'::uuid, '00000000-0000-4000-8000-00000000f003'::uuid, 3)$$,
+  'ST014', null, 'allow_negative_stock=true: an order for 3 still raises ST014 (S4: placing needs available whatever the flag)'
 );
 reset role;
 
@@ -93,20 +103,20 @@ select is(
 
 set local role service_role;
 select throws_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-00000000f084'::uuid, jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-00000000f005'::uuid, 'quantity', 3)))$$,
-  'ST014', null, 'site_settings missing: decrement_order_stock for 3 still raises ST014'
+  $$select pg_temp.place('00000000-0000-4000-8000-00000000f084'::uuid, '00000000-0000-4000-8000-00000000f005'::uuid, 3)$$,
+  'ST014', null, 'site_settings missing: an order for 3 still raises ST014'
 );
 reset role;
 
 select throws_ok(
-  $$insert into public.stock_movements (variant_id, quantity_delta, reason) values ('00000000-0000-4000-8000-00000000f005', -3, 'online_sale')$$,
-  'ST014', null, 'site_settings missing: online_sale movement of -3 still raises ST014'
+  $$insert into public.stock_movements (variant_id, quantity_delta, reason) values ('00000000-0000-4000-8000-00000000f006', -6, 'online_sale')$$,
+  'ST001', null, 'site_settings missing: online_sale movement below zero on hand still raises ST001'
 );
 
 set local role service_role;
 select lives_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-00000000f085'::uuid, jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-00000000f005'::uuid, 'quantity', 1)))$$,
-  'site_settings missing: decrement_order_stock for 1 succeeds'
+  $$select pg_temp.place('00000000-0000-4000-8000-00000000f085'::uuid, '00000000-0000-4000-8000-00000000f005'::uuid, 1)$$,
+  'site_settings missing: an order for 1 succeeds'
 );
 reset role;
 

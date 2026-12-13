@@ -21,10 +21,12 @@ select ok(coalesce((select reloptions from pg_class where oid = 'public.reservat
 select ok(coalesce((select reloptions from pg_class where oid = 'public.product_variant_availability'::regclass) && array['security_invoker=true', 'security_invoker=on'], false), 'product_variant_availability is security_invoker');
 
 -- Stock-changing RPCs exist, run as definer, and carry their error codes.
-select has_function('public', 'decrement_order_stock', array['uuid', 'jsonb', 'uuid'], 'decrement_order_stock exists');
-select ok((select prosecdef from pg_proc where oid = 'public.decrement_order_stock(uuid, jsonb, uuid)'::regprocedure), 'decrement_order_stock is SECURITY DEFINER');
-select ok((select prosrc from pg_proc where oid = 'public.decrement_order_stock(uuid, jsonb, uuid)'::regprocedure) ~* 'ST014', 'decrement_order_stock raises ST014');
-select ok((select prosrc from pg_proc where oid = 'public.decrement_order_stock(uuid, jsonb, uuid)'::regprocedure) ~* 'for update of pv', 'decrement_order_stock locks variant rows');
+-- S4: an online order holds its stock when placed (reserve_order_stock, called by place_order) instead of taking it
+-- out with decrement_order_stock, which is gone; the same four checks now read the new path.
+select hasnt_function('public', 'decrement_order_stock', array['uuid', 'jsonb', 'uuid'], 'decrement_order_stock is gone');
+select ok((select prosecdef from pg_proc where oid = 'public.place_order(uuid, uuid, text, text, text, numeric, numeric, numeric, jsonb, text, numeric, uuid)'::regprocedure), 'place_order is SECURITY DEFINER');
+select ok((select prosrc from pg_proc where oid = 'public.reserve_order_stock(uuid, uuid)'::regprocedure) ~* 'ST014', 'reserve_order_stock raises ST014');
+select ok((select prosrc from pg_proc where oid = 'public.reserve_order_stock(uuid, uuid)'::regprocedure) ~* 'for update', 'reserve_order_stock locks variant rows');
 select ok((select prosrc from pg_proc where oid = 'public.fulfil_reservation(uuid, uuid, numeric)'::regprocedure) ~* 'ST015', 'fulfil_reservation raises ST015');
 
 -- Stock signal RPCs return exactly the columns the API zod schemas (inventory-signals.ts) expect, in order.

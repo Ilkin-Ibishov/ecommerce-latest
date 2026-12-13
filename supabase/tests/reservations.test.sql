@@ -126,26 +126,35 @@ set local role anon;
 select throws_ok($$select * from public.reservations_view$$, '42501', null, 'C6: anon gets 42501 on reservations_view');
 reset role;
 
--- C8: decrement_order_stock refusals and acceptances
+-- C8: online order refusals and acceptances against the held units (5 on hand, 4 held, 1 available).
+-- S4: placing an order holds its units instead of taking them out (decrement_order_stock is gone), so the accepted
+-- order leaves on hand at 5, writes no movement and holds its 1 unit; the refused one leaves nothing behind.
+create function pg_temp.place_c8(p_order uuid, p_qty integer) returns uuid language sql as $$
+  select public.place_order(p_order, '00000000-0000-4000-8000-0000000000b2', 'C8 Buyer', '+994501234500', 'Baku',
+    50 * p_qty, 0, 50 * p_qty, jsonb_build_array(jsonb_build_object('product_id', '00000000-0000-4000-8000-0000000000a0',
+    'variant_id', '00000000-0000-4000-8000-000000000008', 'quantity', p_qty, 'product_price_snapshot', 50,
+    'product_title_snapshot', 'C8', 'line_total', 50 * p_qty))) $$;
 set local role service_role;
 select throws_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-000000000081'::uuid, jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000008'::uuid, 'quantity', 3)))$$,
+  $$select pg_temp.place_c8('00000000-0000-4000-8000-000000000081'::uuid, 3)$$,
   'ST014', null, 'C8: order for 3 refused with ST014'
 );
-select is((select count(*) from public.stock_movements where reference_id = '00000000-0000-4000-8000-000000000081'),
-  0::bigint, 'C8: no movement written for refused order');
+select is((select count(*) from public.orders where id = '00000000-0000-4000-8000-000000000081'),
+  0::bigint, 'C8: no order written for refused order');
 select is((select on_hand from public.product_variants where id = '00000000-0000-4000-8000-000000000008'),
   5::numeric, 'C8: on_hand remains at 5');
 select lives_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-000000000082'::uuid, jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-000000000008'::uuid, 'quantity', 1)))$$,
+  $$select pg_temp.place_c8('00000000-0000-4000-8000-000000000082'::uuid, 1)$$,
   'C8: order for 1 accepted'
 );
 select is((select on_hand from public.product_variants where id = '00000000-0000-4000-8000-000000000008'),
-  4::numeric, 'C8: on_hand is 4');
+  5::numeric, 'C8: on_hand is still 5 (the unit is held, not taken)');
 select results_eq(
-  $$select quantity_delta, reason::text, reference_type from public.stock_movements where reference_id = '00000000-0000-4000-8000-000000000082'$$,
-  $$values (-1::numeric(12,3), 'online_sale'::text, 'order'::text)$$,
-  'C8: exactly one online_sale movement of -1 for that order'
+  $$select r.quantity, r.hold_type, (select count(*) from public.stock_movements where reference_id = '00000000-0000-4000-8000-000000000082')
+    from public.reservations r join public.order_items oi on oi.id = r.order_item_id
+    where oi.order_id = '00000000-0000-4000-8000-000000000082'$$,
+  $$values (1::numeric(12,3), 'order_hold'::text, 0::bigint)$$,
+  'C8: exactly one order_hold of 1 for that order and no movement'
 );
 reset role;
 
