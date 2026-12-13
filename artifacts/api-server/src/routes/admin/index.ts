@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { platformStatus } from "../../middlewares/platformStatus";
+import { adminSaleGate } from "../../middlewares/billingGate";
 import products from "./products";
 import banners from "./banners";
 import brandsManagement from "./brands-management";
@@ -13,6 +14,9 @@ import settings from "./settings";
 import comments from "./comments";
 import usage from "./usage";
 import trial from "./trial";
+import plan from "./plan";
+import domain from "./domain";
+import onboarding from "./onboarding";
 import suppliers from "./suppliers";
 import receipts from "./receipts";
 import receiptLines from "./receipt-lines";
@@ -41,9 +45,15 @@ router.use("/admin", (req, res, next) => {
   gate(req, res, next);
 });
 
+// S15 pause gate: a paused store takes no new till sales or reservations (design note s15-plans-and-trial §6).
+router.use(adminSaleGate);
+
 // Usage route (GET only, admin_read gated) — registered before param routes
 router.use(usage);
 router.use(trial);
+router.use(plan);
+router.use(domain);
+router.use(onboarding);
 router.use(products);
 router.use(banners);
 router.use(brandsManagement);

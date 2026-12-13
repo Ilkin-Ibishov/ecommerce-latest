@@ -2059,6 +2059,172 @@ export const GetQuotaUsageResponse = zod.object({
 
 
 /**
+ * @summary Plans on offer, this store's plan state, usage and the open invoice (S15)
+ */
+export const GetStorePlanResponse = zod.object({
+  "data": zod.object({
+  "plans": zod.array(zod.object({
+  "id": zod.enum(['start', 'business', 'pro']),
+  "monthly": zod.number(),
+  "yearly": zod.number(),
+  "points": zod.number(),
+  "limits": zod.object({
+  "products": zod.number().nullable().describe('null means no product limit'),
+  "staff": zod.number()
+}),
+  "own_domain": zod.boolean()
+})),
+  "year_months_charged": zod.number().optional(),
+  "claim_grace_days": zod.number().optional(),
+  "bank_details": zod.string().nullish(),
+  "usage": zod.object({
+  "products": zod.number().optional(),
+  "staff_seats": zod.number().optional()
+}),
+  "state": zod.enum(['none', 'trial', 'paid', 'awaiting_confirmation', 'paused']),
+  "pause_reason": zod.union([zod.literal('trial_ended'),zod.literal('payment_not_found'),zod.literal('plan_ended'),zod.literal(null)]).nullish(),
+  "plan": zod.union([zod.literal('start'),zod.literal('business'),zod.literal('pro'),zod.literal(null)]).nullish(),
+  "paid_until": zod.string().nullish(),
+  "trial_ends_at": zod.string().nullish(),
+  "trial_days_left": zod.number().nullish(),
+  "limits": zod.object({
+  "products": zod.number().nullable().describe('null means no product limit'),
+  "staff": zod.number()
+}).nullish(),
+  "own_domain": zod.object({
+  "allowed": zod.boolean().optional(),
+  "until": zod.string().nullish()
+}).optional(),
+  "pending_invoice": zod.object({
+  "id": zod.string(),
+  "plan": zod.enum(['start', 'business', 'pro']),
+  "billing_interval": zod.enum(['monthly', 'yearly']),
+  "amount": zod.number(),
+  "status": zod.enum(['open', 'claimed']),
+  "claimed_at": zod.string().nullish(),
+  "claim_deadline": zod.string().nullish(),
+  "created_at": zod.string().optional()
+}).nullish()
+}).optional()
+})
+
+
+/**
+ * @summary Choose a plan; makes a bank-transfer invoice (no money moves here)
+ */
+export const ChooseStorePlanBody = zod.object({
+  "plan": zod.enum(['start', 'business', 'pro']),
+  "interval": zod.enum(['monthly', 'yearly'])
+})
+
+
+/**
+ * @summary The owner says the bank transfer was sent ("I paid")
+ */
+export const MarkStorePlanInvoicePaidParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const MarkStorePlanInvoicePaidResponse = zod.object({
+  "data": zod.object({
+  "invoice": zod.object({
+  "id": zod.string(),
+  "store_id": zod.string().optional(),
+  "plan": zod.enum(['start', 'business', 'pro']),
+  "billing_interval": zod.enum(['monthly', 'yearly']),
+  "amount": zod.number(),
+  "currency": zod.string().optional(),
+  "status": zod.enum(['open', 'claimed', 'paid', 'void', 'rejected']),
+  "claimed_at": zod.string().nullish(),
+  "decided_at": zod.string().nullish(),
+  "period_start": zod.string().nullish(),
+  "period_end": zod.string().nullish(),
+  "created_at": zod.string().optional()
+}).optional()
+}).optional()
+})
+
+
+/**
+ * @summary The store's own domain, its DNS records and whether the plan allows it (Pro only)
+ */
+export const GetOwnDomainResponse = zod.object({
+  "data": zod.object({
+  "allowed": zod.boolean(),
+  "until": zod.string().nullish(),
+  "domain": zod.object({
+  "hostname": zod.string(),
+  "www": zod.string(),
+  "txt_verified": zod.boolean(),
+  "is_primary": zod.boolean()
+}).nullish(),
+  "records": zod.array(zod.object({
+  "type": zod.enum(['A', 'CNAME', 'TXT']),
+  "name": zod.string(),
+  "value": zod.string().nullable()
+}))
+}).optional()
+})
+
+
+/**
+ * @summary Start connecting the owner's own domain; returns our TXT proof record
+ */
+export const addOwnDomainBodyHostnameMax = 253;
+
+
+
+export const AddOwnDomainBody = zod.object({
+  "hostname": zod.string().min(1).max(addOwnDomainBodyHostnameMax)
+})
+
+
+/**
+ * @summary Remove the own domain; the platform subdomain becomes the primary host again
+ */
+export const RemoveOwnDomainResponse = zod.object({
+  "data": zod.object({
+  "removed": zod.string().optional()
+}).optional()
+})
+
+
+/**
+ * @summary Check the TXT proof, add the domain to hosting and read its DNS state
+ */
+export const CheckOwnDomainResponse = zod.object({
+  "data": zod.object({
+  "status": zod.enum(['waiting_for_txt', 'hosting_not_configured', 'hosting_add_failed', 'needs_hosting_txt', 'waiting_for_dns', 'active']).optional(),
+  "domain": zod.object({
+  "hostname": zod.string(),
+  "www": zod.string(),
+  "txt_verified": zod.boolean(),
+  "is_primary": zod.boolean()
+}).optional(),
+  "records": zod.array(zod.object({
+  "type": zod.enum(['A', 'CNAME', 'TXT']),
+  "name": zod.string(),
+  "value": zod.string().nullable()
+}))
+}).optional()
+})
+
+
+/**
+ * @summary The owner's first-steps checklist (issue 260)
+ */
+export const GetOnboardingChecklistResponse = zod.object({
+  "data": zod.object({
+  "steps": zod.array(zod.object({
+  "id": zod.enum(['first_product', 'whatsapp_sender', 'delivery_methods', 'store_live']),
+  "status": zod.enum(['done', 'todo', 'not_available'])
+})),
+  "done": zod.boolean()
+}).optional()
+})
+
+
+/**
  * Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
  * @summary Inbox items for the signed-in staff member
  */

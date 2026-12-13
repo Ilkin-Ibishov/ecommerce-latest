@@ -1,0 +1,87 @@
+/**
+ * Writes to store_plan_invoices (design note s15-plans-and-trial §2, §5).
+ * Platform data: every query names the store id. Money is never collected here: an invoice is a
+ * bank-transfer request that the platform owner confirms by hand (bible §7).
+ */
+import { getAdminSupabase } from "../supabase";
+import { INVOICE_COLUMNS } from "./plan-io";
+import { planPrice, type BillingInterval, type PlanId } from "./plan-catalog";
+
+const db = () => getAdminSupabase();
+
+export class PlanWriteError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+    this.name = "PlanWriteError";
+  }
+}
+
+/** Voids the store's open (not yet "I paid") invoice, if any. A claimed invoice is left alone. */
+export async function voidOpenInvoice(storeId: string): Promise<void> {
+  const { error } = await db()
+    .from("store_plan_invoices")
+    .update({ status: "void" })
+    .eq("store_id", storeId)
+    .eq("status", "open");
+  if (error) throw new PlanWriteError(`void open invoice failed: ${error.message}`, error.code);
+}
+
+export async function createInvoice(storeId: string, plan: PlanId, interval: BillingInterval) {
+  const { data, error } = await db()
+    .from("store_plan_invoices")
+    .insert({ store_id: storeId, plan, billing_interval: interval, amount: planPrice(plan, interval), currency: "AZN" })
+    .select(INVOICE_COLUMNS)
+    .single();
+  if (error) throw new PlanWriteError(`create invoice failed: ${error.message}`, error.code);
+  return data;
+}
+
+/** The owner says the transfer was sent. Only an open invoice of this store can be claimed. */
+export async function claimInvoice(storeId: string, invoiceId: string, now: Date) {
+  const { data, error } = await db()
+    .from("store_plan_invoices")
+    .update({ status: "claimed", claimed_at: now.toISOString() })
+    .eq("id", invoiceId)
+    .eq("store_id", storeId)
+    .eq("status", "open")
+    .select(INVOICE_COLUMNS)
+    .maybeSingle();
+  if (error) throw new PlanWriteError(`claim invoice failed: ${error.message}`, error.code);
+  return data;
+}
+
+/** The platform owner confirms a transfer: the paid period is placed by confirm_plan_invoice. */
+export async function confirmInvoice(invoiceId: string, actor: string, now: Date) {
+  const { data, error } = await db().rpc("confirm_plan_invoice", {
+    p_invoice_id: invoiceId,
+    p_actor: actor,
+    p_now: now.toISOString(),
+  });
+  if (error) throw new PlanWriteError(`confirm invoice failed: ${error.message}`, error.code);
+  return data;
+}
+
+/** The platform owner found no transfer. Only an open or claimed invoice can be rejected. */
+export async function rejectInvoice(invoiceId: string, actor: string, now: Date) {
+  const { data, error } = await db()
+    .from("store_plan_invoices")
+    .update({ status: "rejected", decided_at: now.toISOString(), decided_by: actor })
+    .eq("id", invoiceId)
+    .in("status", ["open", "claimed"])
+    .select(INVOICE_COLUMNS)
+    .maybeSingle();
+  if (error) throw new PlanWriteError(`reject invoice failed: ${error.message}`, error.code);
+  return data;
+}
+
+export async function listInvoices(status: string | null) {
+  let q = db()
+    .from("store_plan_invoices")
+    .select(`${INVOICE_COLUMNS}, stores(slug)`)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (status) q = q.eq("status", status);
+  const { data, error } = await q;
+  if (error) throw new PlanWriteError(`list invoices failed: ${error.message}`, error.code);
+  return data ?? [];
+}

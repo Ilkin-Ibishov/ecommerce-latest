@@ -2452,6 +2452,221 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/plan:
+    get:
+      operationId: getStorePlan
+      tags: [settings]
+      summary: Plans on offer, this store's plan state, usage and the open invoice (S15)
+      responses:
+        "200":
+          description: Plan state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StorePlanOverview"
+
+  /admin/plan/choose:
+    post:
+      operationId: chooseStorePlan
+      tags: [settings]
+      summary: Choose a plan; makes a bank-transfer invoice (no money moves here)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChooseStorePlanRequest"
+      responses:
+        "201":
+          description: Invoice made
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      invoice:
+                        $ref: "#/components/schemas/StorePlanInvoice"
+                      bank_details:
+                        type: string
+                        nullable: true
+        "400":
+          description: Unknown plan or interval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: A claim is waiting for confirmation, or the store is over the new plan's limits
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/plan/invoices/{id}/paid:
+    post:
+      operationId: markStorePlanInvoicePaid
+      tags: [settings]
+      summary: The owner says the bank transfer was sent ("I paid")
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Invoice claimed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      invoice:
+                        $ref: "#/components/schemas/StorePlanInvoice"
+        "409":
+          description: The invoice is not open
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/domain:
+    get:
+      operationId: getOwnDomain
+      tags: [settings]
+      summary: The store's own domain, its DNS records and whether the plan allows it (Pro only)
+      responses:
+        "200":
+          description: Own domain state
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/OwnDomainState"
+    post:
+      operationId: addOwnDomain
+      tags: [settings]
+      summary: Start connecting the owner's own domain; returns our TXT proof record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddOwnDomainRequest"
+      responses:
+        "201":
+          description: Domain added, waiting for the TXT record
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/OwnDomainCheck"
+        "400":
+          description: Hostname not allowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: The plan does not include an own domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The store already has an own domain, or another store uses the hostname
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: removeOwnDomain
+      tags: [settings]
+      summary: Remove the own domain; the platform subdomain becomes the primary host again
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      removed:
+                        type: string
+        "404":
+          description: No own domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: The hosting provider refused the removal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/domain/check:
+    post:
+      operationId: checkOwnDomain
+      tags: [settings]
+      summary: Check the TXT proof, add the domain to hosting and read its DNS state
+      responses:
+        "200":
+          description: Current step
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/OwnDomainCheck"
+        "403":
+          description: The plan does not include an own domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No own domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/onboarding:
+    get:
+      operationId: getOnboardingChecklist
+      tags: [settings]
+      summary: The owner's first-steps checklist (issue 260)
+      responses:
+        "200":
+          description: Checklist
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/OnboardingChecklist"
+
   /admin/inbox:
     get:
       operationId: listInbox
@@ -4799,6 +5014,241 @@ components:
           enum: [none, active, expired]
       required:
         - state
+    PlanLimits:
+      type: object
+      properties:
+        products:
+          type: integer
+          nullable: true
+          description: null means no product limit
+        staff:
+          type: integer
+      required: [products, staff]
+    StorePlanCatalogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          enum: [start, business, pro]
+        monthly:
+          type: number
+        yearly:
+          type: number
+        points:
+          type: integer
+        limits:
+          $ref: "#/components/schemas/PlanLimits"
+        own_domain:
+          type: boolean
+      required: [id, monthly, yearly, points, limits, own_domain]
+    StorePlanInvoice:
+      type: object
+      properties:
+        id:
+          type: string
+        store_id:
+          type: string
+        plan:
+          type: string
+          enum: [start, business, pro]
+        billing_interval:
+          type: string
+          enum: [monthly, yearly]
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [open, claimed, paid, void, rejected]
+        claimed_at:
+          type: string
+          nullable: true
+        decided_at:
+          type: string
+          nullable: true
+        period_start:
+          type: string
+          nullable: true
+        period_end:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+      required: [id, plan, billing_interval, amount, status]
+    PendingPlanInvoice:
+      type: object
+      properties:
+        id:
+          type: string
+        plan:
+          type: string
+          enum: [start, business, pro]
+        billing_interval:
+          type: string
+          enum: [monthly, yearly]
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [open, claimed]
+        claimed_at:
+          type: string
+          nullable: true
+        claim_deadline:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+      required: [id, plan, billing_interval, amount, status]
+    StorePlanOverview:
+      type: object
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/StorePlanCatalogEntry"
+        year_months_charged:
+          type: integer
+        claim_grace_days:
+          type: integer
+        bank_details:
+          type: string
+          nullable: true
+        usage:
+          type: object
+          properties:
+            products:
+              type: integer
+            staff_seats:
+              type: integer
+        state:
+          type: string
+          enum: [none, trial, paid, awaiting_confirmation, paused]
+        pause_reason:
+          type: string
+          nullable: true
+          enum: [trial_ended, payment_not_found, plan_ended, null]
+        plan:
+          type: string
+          nullable: true
+          enum: [start, business, pro, null]
+        paid_until:
+          type: string
+          nullable: true
+        trial_ends_at:
+          type: string
+          nullable: true
+        trial_days_left:
+          type: integer
+          nullable: true
+        limits:
+          allOf:
+            - $ref: "#/components/schemas/PlanLimits"
+          nullable: true
+        own_domain:
+          type: object
+          properties:
+            allowed:
+              type: boolean
+            until:
+              type: string
+              nullable: true
+        pending_invoice:
+          allOf:
+            - $ref: "#/components/schemas/PendingPlanInvoice"
+          nullable: true
+      required: [plans, state, usage]
+    ChooseStorePlanRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [start, business, pro]
+        interval:
+          type: string
+          enum: [monthly, yearly]
+      required: [plan, interval]
+    AddOwnDomainRequest:
+      type: object
+      properties:
+        hostname:
+          type: string
+          minLength: 1
+          maxLength: 253
+      required: [hostname]
+    OwnDomainDnsRecord:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [A, CNAME, TXT]
+        name:
+          type: string
+        value:
+          type: string
+          nullable: true
+      required: [type, name, value]
+    OwnDomain:
+      type: object
+      properties:
+        hostname:
+          type: string
+        www:
+          type: string
+        txt_verified:
+          type: boolean
+        is_primary:
+          type: boolean
+      required: [hostname, www, txt_verified, is_primary]
+    OwnDomainState:
+      type: object
+      properties:
+        allowed:
+          type: boolean
+        until:
+          type: string
+          nullable: true
+        domain:
+          allOf:
+            - $ref: "#/components/schemas/OwnDomain"
+          nullable: true
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnDomainDnsRecord"
+      required: [allowed, records]
+    OwnDomainCheck:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [waiting_for_txt, hosting_not_configured, hosting_add_failed, needs_hosting_txt, waiting_for_dns, active]
+        domain:
+          $ref: "#/components/schemas/OwnDomain"
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnDomainDnsRecord"
+      required: [records]
+    OnboardingChecklist:
+      type: object
+      properties:
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                enum: [first_product, whatsapp_sender, delivery_methods, store_live]
+              status:
+                type: string
+                enum: [done, todo, not_available]
+            required: [id, status]
+        done:
+          type: boolean
+      required: [steps, done]
     QuotaUsage:
       type: object
       properties:

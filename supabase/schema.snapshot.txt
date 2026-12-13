@@ -457,6 +457,20 @@ column | store_domains.is_primary | boolean not null default false
 column | store_domains.store_id | uuid not null
 column | store_domains.verified_at | timestamp with time zone
 column | store_domains.verify_token | text
+column | store_plan_invoices.amount | numeric(12,2) not null
+column | store_plan_invoices.billing_interval | text not null
+column | store_plan_invoices.claimed_at | timestamp with time zone
+column | store_plan_invoices.created_at | timestamp with time zone not null default now()
+column | store_plan_invoices.currency | text not null default 'AZN'::text
+column | store_plan_invoices.decided_at | timestamp with time zone
+column | store_plan_invoices.decided_by | text
+column | store_plan_invoices.id | uuid not null default gen_random_uuid()
+column | store_plan_invoices.period_end | timestamp with time zone
+column | store_plan_invoices.period_start | timestamp with time zone
+column | store_plan_invoices.plan | text not null
+column | store_plan_invoices.status | text not null default 'open'::text
+column | store_plan_invoices.store_id | uuid not null
+column | store_plan_invoices.updated_at | timestamp with time zone not null default now()
 column | store_settings.description | text
 column | store_settings.key | text not null
 column | store_settings.store_id | uuid not null default public.default_store_id()
@@ -803,6 +817,17 @@ constraint | store_counters.store_counters_pkey | PRIMARY KEY (store_id, counter
 constraint | store_counters.store_counters_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | store_domains.store_domains_pkey | PRIMARY KEY (id)
 constraint | store_domains.store_domains_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | store_plan_invoices.store_plan_invoices_amount_check | CHECK ((amount > (0)::numeric))
+constraint | store_plan_invoices.store_plan_invoices_billing_interval_check | CHECK ((billing_interval = ANY (ARRAY['monthly'::text, 'yearly'::text])))
+constraint | store_plan_invoices.store_plan_invoices_claimed_has_time | CHECK (((status <> 'claimed'::text) OR (claimed_at IS NOT NULL)))
+constraint | store_plan_invoices.store_plan_invoices_currency_check | CHECK ((currency = 'AZN'::text))
+constraint | store_plan_invoices.store_plan_invoices_decided | CHECK (((status <> ALL (ARRAY['paid'::text, 'rejected'::text])) OR (decided_at IS NOT NULL)))
+constraint | store_plan_invoices.store_plan_invoices_paid_has_period | CHECK (((status = 'paid'::text) = ((period_start IS NOT NULL) AND (period_end IS NOT NULL))))
+constraint | store_plan_invoices.store_plan_invoices_period_order | CHECK (((period_end IS NULL) OR (period_end > period_start)))
+constraint | store_plan_invoices.store_plan_invoices_pkey | PRIMARY KEY (id)
+constraint | store_plan_invoices.store_plan_invoices_plan_check | CHECK ((plan = ANY (ARRAY['start'::text, 'business'::text, 'pro'::text])))
+constraint | store_plan_invoices.store_plan_invoices_status_check | CHECK ((status = ANY (ARRAY['open'::text, 'claimed'::text, 'paid'::text, 'void'::text, 'rejected'::text])))
+constraint | store_plan_invoices.store_plan_invoices_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | store_settings.store_settings_pkey | PRIMARY KEY (store_id, key)
 constraint | store_settings.store_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | store_signups.store_signups_pkey | PRIMARY KEY (id)
@@ -1592,6 +1617,65 @@ BEGIN
   END IF;
 
   RETURN NULL;
+END;
+$function$
+
+function | confirm_plan_invoice(p_invoice_id uuid, p_actor text, p_now timestamp with time zone) | CREATE OR REPLACE FUNCTION public.confirm_plan_invoice(p_invoice_id uuid, p_actor text, p_now timestamp with time zone)
+ RETURNS public.store_plan_invoices
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_inv public.store_plan_invoices;
+  v_store uuid;
+  v_now timestamptz := coalesce(p_now, now());
+  v_start timestamptz;
+  v_end timestamptz;
+  v_first_queued timestamptz;
+  v_rank int;
+BEGIN
+  SELECT i.store_id INTO v_store FROM public.store_plan_invoices i WHERE i.id = p_invoice_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Plan invoice not found' USING ERRCODE = 'ST150';
+  END IF;
+
+  PERFORM 1 FROM public.stores s WHERE s.id = v_store FOR UPDATE;
+  SELECT i.* INTO v_inv FROM public.store_plan_invoices i WHERE i.id = p_invoice_id FOR UPDATE;
+  IF v_inv.status NOT IN ('open', 'claimed') THEN
+    RAISE EXCEPTION 'Plan invoice is not waiting for payment' USING ERRCODE = 'ST151';
+  END IF;
+
+  v_rank := array_position(ARRAY['start', 'business', 'pro'], v_inv.plan);
+
+  SELECT max(i.period_end) INTO v_start
+  FROM public.store_plan_invoices i
+  WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_end > v_now
+    AND array_position(ARRAY['start', 'business', 'pro'], i.plan) >= v_rank;
+  v_start := coalesce(v_start, v_now);
+  v_end := v_start + CASE WHEN v_inv.billing_interval = 'yearly' THEN interval '1 year' ELSE interval '1 month' END;
+
+  SELECT min(i.period_start) INTO v_first_queued
+  FROM public.store_plan_invoices i
+  WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_start > v_now AND i.period_end > v_start
+    AND array_position(ARRAY['start', 'business', 'pro'], i.plan) < v_rank;
+  IF v_first_queued IS NOT NULL AND v_first_queued < v_end THEN
+    UPDATE public.store_plan_invoices i
+    SET period_start = i.period_start + (v_end - v_first_queued),
+        period_end = i.period_end + (v_end - v_first_queued)
+    WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_start >= v_first_queued
+      AND array_position(ARRAY['start', 'business', 'pro'], i.plan) < v_rank;
+  END IF;
+
+  UPDATE public.store_plan_invoices i
+  SET status = 'paid',
+      period_start = v_start,
+      period_end = v_end,
+      decided_at = v_now,
+      decided_by = p_actor
+  WHERE i.id = p_invoice_id
+  RETURNING i.* INTO v_inv;
+
+  RETURN v_inv;
 END;
 $function$
 
@@ -5615,6 +5699,7 @@ grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXE
 grant function | category_product_counts() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | confirm_plan_invoice(p_invoice_id uuid, p_actor text, p_now timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -5751,6 +5836,7 @@ grant relation | stocktake_resolutions | anon:DELETE, anon:INSERT, anon:MAINTAIN
 grant relation | stocktakes | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | store_counters | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_domains | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | store_plan_invoices | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_settings | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | store_signups | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | stores | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -5918,6 +6004,9 @@ index | store_counters.store_counters_pkey | CREATE UNIQUE INDEX store_counters_
 index | store_domains.idx_store_domains_hostname_lower | CREATE UNIQUE INDEX idx_store_domains_hostname_lower ON public.store_domains USING btree (lower(hostname))
 index | store_domains.idx_store_domains_one_primary | CREATE UNIQUE INDEX idx_store_domains_one_primary ON public.store_domains USING btree (store_id) WHERE is_primary
 index | store_domains.store_domains_pkey | CREATE UNIQUE INDEX store_domains_pkey ON public.store_domains USING btree (id)
+index | store_plan_invoices.idx_store_plan_invoices_one_pending | CREATE UNIQUE INDEX idx_store_plan_invoices_one_pending ON public.store_plan_invoices USING btree (store_id) WHERE (status = ANY (ARRAY['open'::text, 'claimed'::text]))
+index | store_plan_invoices.idx_store_plan_invoices_store | CREATE INDEX idx_store_plan_invoices_store ON public.store_plan_invoices USING btree (store_id, created_at)
+index | store_plan_invoices.store_plan_invoices_pkey | CREATE UNIQUE INDEX store_plan_invoices_pkey ON public.store_plan_invoices USING btree (id)
 index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (store_id, key)
 index | store_signups.idx_store_signups_phone | CREATE UNIQUE INDEX idx_store_signups_phone ON public.store_signups USING btree (phone)
 index | store_signups.idx_store_signups_store_id | CREATE INDEX idx_store_signups_store_id ON public.store_signups USING btree (store_id)
@@ -6219,6 +6308,7 @@ policy | public.stocktakes.store_api_scope | PERMISSIVE | ALL | store_api | usin
 policy | public.stocktakes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.store_counters.StoreCounters: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_domains.StoreDomains: service_role all | PERMISSIVE | ALL | service_role | using true | check true
+policy | public.store_plan_invoices.StorePlanInvoices: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_settings.Admin write store_settings | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users
   WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text))))
@@ -6344,6 +6434,7 @@ table | stocktake_resolutions | rls=true forced=false replica=d
 table | stocktakes | rls=true forced=false replica=d
 table | store_counters | rls=true forced=false replica=d
 table | store_domains | rls=true forced=false replica=d
+table | store_plan_invoices | rls=true forced=false replica=d
 table | store_settings | rls=true forced=false replica=d
 table | store_signups | rls=true forced=false replica=d
 table | stores | rls=true forced=false replica=d
@@ -6497,6 +6588,9 @@ trigger | public.stocktakes.trg_stocktakes_guard_store_id | CREATE TRIGGER trg_s
 trigger | public.stocktakes.trg_stocktakes_store_api_guard | CREATE TRIGGER trg_stocktakes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_counters.trg_store_counters_guard_store_id | CREATE TRIGGER trg_store_counters_guard_store_id BEFORE UPDATE ON public.store_counters FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_domains.trg_store_domains_guard_store_id | CREATE TRIGGER trg_store_domains_guard_store_id BEFORE UPDATE ON public.store_domains FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_plan_invoices.trg_store_plan_invoices_guard_store_id | CREATE TRIGGER trg_store_plan_invoices_guard_store_id BEFORE UPDATE ON public.store_plan_invoices FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_plan_invoices.trg_store_plan_invoices_store_api_guard | CREATE TRIGGER trg_store_plan_invoices_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_plan_invoices FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.store_plan_invoices.trg_store_plan_invoices_updated_at | CREATE TRIGGER trg_store_plan_invoices_updated_at BEFORE UPDATE ON public.store_plan_invoices FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.store_settings.trg_store_settings_guard_store_id | CREATE TRIGGER trg_store_settings_guard_store_id BEFORE UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_settings.trg_store_settings_store_api_guard | CREATE TRIGGER trg_store_settings_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_signups.trg_store_signups_guard_store_id | CREATE TRIGGER trg_store_signups_guard_store_id BEFORE UPDATE ON public.store_signups FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

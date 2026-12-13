@@ -31,7 +31,10 @@ router.post("/admin/products/import", requireAdmin, importLimiter, validate(Impo
     if (plan.createCount > 0) {
       const quota = await checkQuota(storeIdOf(req), "products", plan.createCount);
       if (!quota.allowed) {
-        res.status(quota.httpStatus).json({ error: quota.error });
+        res.status(quota.httpStatus).json({
+          error: quota.error,
+          ...(quota.reason ? { reason: quota.reason, resource: "products", limit: quota.limit, usage: quota.usage, plan: quota.plan } : {}),
+        });
         return;
       }
     }
