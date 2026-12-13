@@ -953,7 +953,7 @@ BEGIN
   END LOOP;
 
   FOR v_var IN
-    SELECT pv.*, COALESCE(vc.cost_price, 0) AS cost_price
+    SELECT pv.*, COALESCE(vc.avg_cost, vc.cost_price) AS src_cost, COALESCE(vc.cost_is_free, false) AS src_free
     FROM public.product_variants pv
     LEFT JOIN public.variant_costs vc ON vc.variant_id = pv.id
     WHERE pv.product_id = p_product_id
@@ -982,8 +982,11 @@ BEGIN
     )
     RETURNING id INTO v_new_var_id;
 
-    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-    VALUES (v_new_var_id, v_src.store_id, v_var.cost_price);
+    -- #315: the copy opens at the source's own average (4 decimals), with its free tick. A source with no
+    -- cost, or 0 without the tick, gives no cost: the owner enters it on the edit page the copy opens on.
+    IF v_var.src_cost IS NOT NULL AND NOT (v_var.src_cost = 0 AND v_var.track_stock AND NOT v_var.src_free) THEN
+      PERFORM public.set_opening_cost(v_new_var_id, v_var.src_cost, v_var.src_free);
+    END IF;
 
     INSERT INTO public.variant_option_values (variant_id, store_id, option_value_id)
     SELECT v_new_var_id, v_src.store_id, (v_opt_val_map->>(vov.option_value_id::text))::uuid
@@ -999,9 +1002,7 @@ BEGIN
       v_new_id, v_src.store_id, v_dup_sku, NULL, v_src.price, 'pcs', true, true, 0
     )
     RETURNING id INTO v_new_var_id;
-
-    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-    VALUES (v_new_var_id, v_src.store_id, 0);
+    -- #315: no source variant, so no cost to copy; the owner enters it on the edit page.
   END IF;
 
   INSERT INTO public.product_translations (product_id, store_id, lang_code, title, description)
@@ -1259,10 +1260,8 @@ BEGIN
         WHERE id = v_default_var_id;
       END IF;
 
-      -- S3: an edit never overwrites the cost; the owner changes it through correct_variant_cost.
-      INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-      VALUES (v_default_var_id, v_store_id, 0)
-      ON CONFLICT (variant_id) DO NOTHING;
+      -- S3: an edit never writes the cost. The API sets the opening cost of a variant that has none yet
+      -- (a copied product, #315) and corrects any other through correct_variant_cost.
     END IF;
 
     IF p_payload ? 'translations' THEN

@@ -24,6 +24,9 @@ export async function setOpeningCost(
 
 // Records a correction only when the cost shown (2 decimals) changes, so saving a form unchanged
 // writes nothing. The kept average has 4 decimals; the owner edits the 2-decimal figure.
+// A variant with no opening cost yet (a copied product whose source had none, #315) takes the entered
+// cost as its opening cost instead; set_opening_cost refuses (ST062) once stock moved, and then it is
+// a correction like any other.
 export async function correctCostIfChanged(
   db: DbHandle,
   variantId: string,
@@ -34,10 +37,15 @@ export async function correctCostIfChanged(
 ): Promise<{ error: CostError; corrected: boolean }> {
   const { data: current, error: readErr } = await db
     .from("variant_costs")
-    .select("cost_price")
+    .select("cost_price, opening_cost")
     .eq("variant_id", variantId)
     .maybeSingle();
   if (readErr) return { error: readErr, corrected: false };
+  if (!current || current.opening_cost === null) {
+    const { error: openErr } = await setOpeningCost(db, variantId, newCost, isFree);
+    if (!openErr) return { error: null, corrected: true };
+    if (openErr.code !== "ST062") return { error: openErr, corrected: false };
+  }
   if (current && Number(current.cost_price) === Math.round(newCost * 100) / 100) {
     return { error: null, corrected: false };
   }

@@ -101,10 +101,8 @@ BEGIN
         WHERE id = v_default_var_id;
       END IF;
 
-      -- S3: an edit never overwrites the cost; the owner changes it through correct_variant_cost.
-      INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-      VALUES (v_default_var_id, v_store_id, 0)
-      ON CONFLICT (variant_id) DO NOTHING;
+      -- S3: an edit never writes the cost. The API sets the opening cost of a variant that has none yet
+      -- (a copied product, #315) and corrects any other through correct_variant_cost.
     END IF;
 
     IF p_payload ? 'translations' THEN

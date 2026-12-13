@@ -50,11 +50,17 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    `receipt_goods_moved_out`) and the screen points to a cost correction. pgTAP covers the two-line cancel, the
    refusal after sales, a later receipt cancelled first, and two invariants (no negative average or value; the
    average of goods on hand lies between the prices paid). The API and the screen message have tests too.
+11. #315: a copied product got the source's 2-decimal cost, or cost 0 without the free tick. Fixed: each copied
+   variant opens at its source's average through `set_opening_cost`; with no source cost there is no cost row,
+   an edit writes none, and the owner's first cost on the copy becomes its opening cost (API). Tests:
+   `s3_duplicate_cost.test.sql`, `s3-duplicate-cost.integration.test.ts`.
+12. #316 and the merge of main: the stock fuzz test (#314) expected a receipt cancel after sales to pass; its
+   model now follows the Cin7 rule from its own log of outs.
 
 ## Not verified
 - No screenshots: this workspace cannot download a browser. The screens are checked by component tests
   (`s3-seller-receipt-cost.test.ts` renders the seller receipt line) and the owner should look at them at G4.
-- Concurrency (two sales at once on one variant) is S5.
+- Concurrency (two sales at once on one variant) moved to S4 with the rest of S5.
 
 ## Open items for later (not this slice)
 1. The admin forms have no field for the correction note; the API takes `cost_note`, the form sends the default
@@ -67,8 +73,9 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    cannot be recovered. Where: design note, Trade-offs.
 5. `recompute_variant_cost` stays only as a repair tool behind `inventory.allow_cost_replay`; no writer calls it.
    Where: design note.
-6. Duplicating a product copies its cost as the new product's opening cost. Where: issue #315; a separate PR
-   after #312 merges, since the fix needs `opening_cost` from #312 and the owner picks one of two behaviours.
+6. #315 (product copy cost) is fixed in this PR; see Findings. A variant made before S3 with no cost row still
+   sells at cost 0 until the owner enters one (the engine reads a missing cost as 0). Where: this file; S4 (the
+   audit's small gaps).
 7. Box lines (no variant) keep no cost: S13. The margin report still reads movement costs, not the kept line cost:
    S8. Customer returns screens: S11. Where: spec, Out of scope.
 8. A stocktake still accepts a posting date the owner sets in the past (not earlier than its counts), which §3

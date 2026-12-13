@@ -6,6 +6,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-13 | A copied product opens at its source variant's own average (free tick kept); a source with no cost, or 0 without the tick, gives a copy with no cost, which the owner enters on the edit page and which becomes the opening cost (#315). Decided by Claude under Ilkin's delegation of all v1 decisions. | `docs/rules/02-*.md`, S3 (PR #312) |
 | 2026-12-13 | A till sale held for the owner because stock was short takes its cost at the owner's approval, not when it was rung up, so goods received in between set its cost (#316). Ilkin, in chat. | `docs/rules/03-stock.md`, S3 (PR #312) |
 | 2026-12-13 | Cancelling a goods receipt follows the Cin7 rule: once any unit of an item on it has gone out after it (sold, written off, counted down), the cancel is refused and a wrong price is fixed with a cost correction. Before that, a cancel restores the average from before the receipt, all its lines of one item together. No "cost difference" record. Chosen by Ilkin from two options (Cin7, Odoo); details by Claude. | `docs/rules/03-stock.md`, S3 (PR #312) |
 | 2026-12-13 | v1 plan change: the offline till (S14) moves after v1. S5 stops being its own slice: its concurrency tests and the stock integrity check in CI go into S4, and heavy load testing comes after the pilot. The pilot runs in two shops once v1 is finished; their reviews become GitHub issues. Owner, in chat. | `docs/planning/v1-slices.md`, `docs/rules/05-counter.md` |
