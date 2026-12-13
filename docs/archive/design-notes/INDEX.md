@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-18 files. The subject column is the file's own first sentence, so a
+21 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -22,6 +22,9 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b design note — Notifications: the admin's inbox | Every name below was read in the file cited. | 17 KB |
 | [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
+| [`refactor-i18n-split.md`](refactor-i18n-split.md) | Design note: split i18n message files | `lib/i18n/messages/{az,en,ru}.ts` (~1900 lines each) become folders `az/`, `en/`, `ru/`. | 1 KB |
+| [`refactor-products-split.md`](refactor-products-split.md) | Design note: split admin/products.ts | `routes/admin/products.ts` (710 lines) becomes a thin composer. | 1 KB |
+| [`refactor-routes-split.md`](refactor-routes-split.md) | Design note: split admin stocktakes and receipts routes | Same pattern as `products-*` (see refactor-products-split.md): `<name>-shared.ts` holds the shared `Router`, types, Zod schemas and helpers; route modules regis | 1 KB |
 | [`reproducible-database-s3a.md`](reproducible-database-s3a.md) | Design note — reproducible database, slice S3a (baseline and rebuild) | Spec: `docs/tasks/reproducible-database.md` (§4 squash approved by the owner, 2026-11-29). | 17 KB |
 | [`reproducible-database-s3b.md`](reproducible-database-s3b.md) | Design note — Reproducible database S3b (a database per CI run) | Spec: `docs/tasks/reproducible-database.md` (§2 S3b, §6, §7). | 9 KB |
 | [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |

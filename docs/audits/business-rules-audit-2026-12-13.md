@@ -2,8 +2,9 @@
 
 An audit of `docs/business-rules.md` by a business manager and senior business analyst: every rule checked for
 conflicts, vague wording and missing cases, then a gap analysis against what a real gift shop with a till, a stock
-room, couriers and an online store runs into every week. Nothing here is a rule yet. Each item needs the owner's yes
-before it moves into the bible.
+room, couriers and an online store runs into every week. **Update, same day:** the owner delegated the decisions to Claude. They are now in the bible marked
+`[delegated 2026-12-13]`, with the permission list in `docs/design-notes/roles-and-permissions.md`; the owner may veto
+any of them. Only the fiscal receipt for stores other than the first shop stays open (C1).
 
 **Verdict.** The 42 decided rules are sound where they exist (stock ledger, cash close, delivery fees, returns). The
 bible covers about a third of what the business needs. The missing part is mostly where money, legal duty or staff
@@ -23,7 +24,7 @@ Medium: a regular dispute or a wrong number in a report. Low: an annoyance or a 
 
 | # | Conflict | Risk | Proposed fix |
 |---|---|---|---|
-| C1 | §5 "a plain non-fiscal receipt is enough" vs Azerbaijan's rules on cash registers (NKA, e-kassa) and POS terminals; the State Tax Service lists fines for not using them. Our receipt cannot replace a fiscal one. | High | Ask an accountant before launch. Until then the rule reads: "Our receipt is an internal record, not a fiscal receipt. The store issues its fiscal receipt on its own NKA/POS." Show that line on the receipt screen. |
+| C1 | §5 "a plain non-fiscal receipt is enough" vs Azerbaijan's rules on cash registers (NKA, e-kassa) and POS terminals; the State Tax Service lists fines for not using them. The accountant confirmed the rule for the first shop on 2026-11-13 (`docs/decisions.md`); it was never checked for other stores on the platform. | High for the platform, settled for the first shop | Ask an accountant before launch. Until then the rule reads: "Our receipt is an internal record, not a fiscal receipt. The store issues its fiscal receipt on its own NKA/POS." Show that line on the receipt screen. |
 | C2 | §1 "v1 needs no scheduled jobs" vs jobs that run today: purge-due (failing daily 12-10 to 12-12), DB backup, keep-awake, billing and metrics endpoints. | Medium | "No store-facing automation in v1 (no reminders, digests or automatic cancels). Platform maintenance jobs are allowed and listed in ops docs." |
 | C3 | §3 "the supplier module is gone from the design" vs the suppliers page and routes in code, the `return_to_supplier` stock reason and the cash note "supplier paid in cash". | Medium | Pick one: keep suppliers as an optional name list on receipts (no balances), or remove the page and routes. |
 | C4 | §2 per-seller price-change limit (#276) and §5 seller discount limit are two rules for one thing: the seller charging less than the list price. Two limits let a seller pass under both. | High | Merge into one **discount limit**: a seller may lower a sale by at most N% of its list total, counting line price changes and sale discounts together. Above N%, the owner approves on the phone. |
@@ -159,8 +160,8 @@ Ranked inside each area. **H** high, **M** medium, **L** low.
 
 In this order, because each one changes screens and data that the next ones build on:
 
-1. **Fiscal receipt (C1).** Ask an accountant whether stores need their own NKA/POS receipt and whether ours may be
-   called a receipt at all. Blocks launch to real shops.
+1. **Fiscal receipt (C1).** Settled for the first shop. Before the first outside store, ask the accountant whether
+   our receipt may stay non-fiscal with the store keeping its own fiscal duty.
 2. **Roles and one discount limit (C4, 3.1).** Who may lower a price, by how much, and who approves.
 3. **How discounts add up (3.3).** One coupon per order, no stacking on bundles, and whether a total may go below cost.
 4. **Order changes and missing items (3.2, V4).** Edits before dispatch, partial delivery and partial refusal.

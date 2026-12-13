@@ -6,6 +6,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-13 | The owner delegates the open business rules to Claude. Claude decided the 7 audit questions and the 11 proposed rules (one discount limit, 10% default; discount stacking; order edits before dispatch and partial refusal; deposits; customer data; owner recovery phone; suppliers as a name list). Recorded as `[delegated 2026-12-13]`; the owner may veto any. The fiscal receipt for stores other than the first shop stays open until the accountant answers. | `docs/business-rules.md`, `docs/design-notes/roles-and-permissions.md`, `docs/audits/business-rules-audit-2026-12-13.md` |
 | 2026-12-10 | The owner delegates standard business-logic choices to Claude ("no need to ask me"). They are recorded in the bible marked `[delegated 2026-12-10]` and count as decided. | `docs/business-rules.md` (PR #291) |
 | 2026-12-10 | Delivery works exactly as in dukanim.az: per-store delivery methods (price, free-over amount, days, cities reached, pickup), a fixed list of 73 cities, fee computed at checkout and copied onto the order. | `docs/design-notes/categories-and-delivery-methods.md` (PR #291), #259 |
 | 2026-12-10 | Every product belongs to exactly one category (main or sub). Two levels only. | same note §2 |

@@ -5,21 +5,30 @@ One file for every business rule of the product. Code and designs follow this fi
 Owner decisions with dates: `docs/decisions.md`. Gaps still to decide: `docs/audits/business-rules-audit-2026-12-13.md`. Stock invariants in depth: skill `inventory-domain`.
 
 Status of each rule: **D** decided by the owner · **B** built and verified in code · **P** proposed, needs the owner's
-yes · **O** open question. Source in brackets. `[delegated 2026-12-10]`: the owner asked Claude to settle standard
-business-logic choices without asking; these count as D.
+yes · **O** open question. Source in brackets. `[delegated 2026-12-10]` and `[delegated 2026-12-13]`: the owner asked Claude to settle these business-logic
+choices without asking; they count as D and the owner may veto any of them. Reasons: `docs/audits/business-rules-audit-2026-12-13.md`.
 
 ## 1. Stores and accounts
 - D One database, `store_id` on every row; one account and phone per store [decisions 2026-11-30].
 - D Staff sign in by phone with a one-time code (WhatsApp or Telegram). No passwords [per-store auth].
 - B Customers may order as guests. Sign-in is optional.
 - D A deleted store is soft-deleted for 30 days, then purged [decisions, store-deletion].
-- P Roles: owner (everything), seller (counter and orders, no cancel or discount beyond a limit), courier (own
-  deliveries only). Today only `admin`, `staff`, `customer` exist in code. Owner confirmed on 2026-12-09 that courier
-  role, permission matrix and owner approval are wanted; the exact permission list gets its own design note.
-- P Only the owner can cancel an order, change the plan, add or remove admins, and give a discount above a seller's limit.
-- P A courier sees only orders assigned to them; the customer's phone is hidden 24 hours after delivery.
-- D v1 features need no scheduled jobs: everything is computed when a page or request runs. Reminders, digests and
-  automatic cancels wait for a later release [owner 2026-12-09, delegated 2026-12-10].
+- D Roles: owner (everything), seller (counter, orders, stock receipts and counts within limits), courier (own
+  deliveries only). In code today `admin` = owner and `staff` = seller; courier is new. Every action and who may do
+  it: `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]].
+- D Only the owner can: cancel an order, change the plan, add or remove staff, approve a discount above the limit,
+  cancel a goods receipt, confirm a stocktake, write stock off, enter or void expenses, approve a cash difference
+  above 5 AZN, approve a seller's return, and see cost price and profit [delegated 2026-12-13].
+- D A courier sees only orders assigned to them. The customer's phone is hidden 24 hours after delivery; a return
+  pick-up is a new assignment and shows the phone again for that task only [delegated 2026-12-13].
+- D Removing a staff member ends their sessions at once; their assigned deliveries go back to the owner's list. Their
+  past sales, counts and closes keep their name [delegated 2026-12-13].
+- D Owner lock-out: the owner may add one recovery phone that can sign in as owner. If both phones are lost, the
+  platform owner changes the owner phone after checking identity (store details, last plan invoice, a call); the
+  change is logged and the old number gets a message [delegated 2026-12-13].
+- D v1 has no store-facing automation: no reminders, digests or automatic cancels; pages compute what they need
+  when they run. Platform maintenance jobs (backup, purge of deleted stores, keep-awake, billing checks) are allowed
+  [owner 2026-12-09, delegated 2026-12-10, reworded delegated 2026-12-13].
 
 ## 2. Catalog and prices
 - D Stock lives only on variants. A simple product has one variant [inventory-domain].
@@ -30,13 +39,14 @@ business-logic choices without asking; these count as D.
 - D Installment text ("X AZN per month") is hidden by default. It may be shown only when the store has a real
   installment partner [owner agreed 2026-12-09].
 - D Every product belongs to exactly one category, main or sub [owner 2026-12-10]. Two levels only (B in the API).
-- P Category rules (status, manual order, delete moves products, main page shows subcategory products, link
-  redirects): `docs/design-notes/categories-and-delivery-methods.md` §2 [design 2026-12-10, boards 38, M17].
+- D Category rules (status, manual order, delete moves products, main page shows subcategory products, link
+  redirects): `docs/design-notes/categories-and-delivery-methods.md` §2 [design 2026-12-10, boards 38, M17,
+  delegated 2026-12-13].
 - B At the counter an owner or seller may change a non-bundle line's unit price (0 or more, two decimals). The line keeps
   `list_unit_price` and `charged_unit_price` and the sale keeps the cashier; `price_mismatch` flags the difference to
   the owner only; revenue and margin use the charged price. Bundles keep their price. Online orders are always priced by
   the server [#277].
-- P A per-seller limit on price changes with owner approval comes with the roles work (#276).
+- D A seller's price changes count toward the one discount limit in §5 (#276) [delegated 2026-12-13].
 
 ## 3. Stock
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
@@ -46,11 +56,21 @@ business-logic choices without asking; these count as D.
 - D A counter sale at 0 on hand is blocked; the counter offers a one-tap "I counted, there are N" correction (a
   `stocktake_correction`) and then sells [delegated 2026-12-10].
 - B Stocktake counts are blind (the system quantity is not shown while counting).
-- P Two counters may count the same item; differences must be resolved before the stocktake is confirmed.
+- D Two counters may count the same item; differences must be resolved before the stocktake is confirmed. Each
+  counted line keeps the time it was counted; movements after that time are added to the expected quantity, so the
+  shop keeps selling while it counts [delegated 2026-12-13].
+- D A customer return goes back to stock at the cost on the original sale line. A write-off uses the current weighted
+  average cost [delegated 2026-12-13].
+- D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift. Each is a movement with that
+  reason in the note; the loss report groups by it [delegated 2026-12-13].
+- D A bundle has no stock of its own. It sells only while every part is available; its price is fixed and no coupon
+  or seller discount applies on top [delegated 2026-12-13].
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`].
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
-  receipt is never edited, only cancelled and re-entered.
-- D A supplier is optional on a goods receipt; the supplier module is gone from the design [delegated 2026-12-10].
+  receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
+  hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13].
+- D Suppliers are an optional name list (name, phone, note) used on goods receipts and returns to a supplier. No
+  balances, payments or purchase orders in v1 [delegated 2026-12-10, reworded delegated 2026-12-13].
 
 ## 4. Orders
 - D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
@@ -62,10 +82,21 @@ business-logic choices without asking; these count as D.
   `docs/design-notes/categories-and-delivery-methods.md` §1, board 39.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10].
 - D Payment is on delivery (cash or card to the courier). Online card payment is a later per-store option (#258).
-- P Unreachable customer: the order stays in the daily list with a reminder; the owner cancels manually. No
-  automatic cancel in v1 (it would need a scheduler) [owner agreed 2026-12-09].
-- P Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
-  The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09].
+- D Unreachable customer: the order stays in the daily list with a reminder; the owner cancels manually. After 3
+  logged calls without an answer it shows as "no answer". No automatic cancel in v1 [owner agreed 2026-12-09,
+  delegated 2026-12-13].
+- D Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
+  The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09, delegated 2026-12-13].
+- D Prices are fixed when the order is placed; a later price change never touches an open order. Order numbers are
+  one sequence per store and never reused [delegated 2026-12-13].
+- D Before a courier is assigned, staff may change items, quantities, address, city and method. The server
+  recomputes stock, fee and total; if the total goes up, the customer confirms by phone again. After a courier is
+  assigned the order is not edited: it is cancelled and placed again [delegated 2026-12-13].
+- D An item missing at the phone confirmation (stock was wrong): with the customer's yes the line is swapped or
+  removed; the stock gets a correction with a reason; if the customer says no, the order is cancelled [delegated 2026-12-13].
+- D Partial refusal at the door: the courier marks the refused lines, the order is delivered with those lines back
+  in stock (damaged ones written off), and the fee is charged. A full refusal collects no fee; the shop pays the
+  courier as agreed between them [delegated 2026-12-13].
 - D Pickup and post methods reuse the existing statuses (no new statuses): `courier_assigned` reads "ready" or
   "handed to post" by method, `delivered` reads "handed over" or "arrived" [delegated 2026-12-10].
 - D The owner's WhatsApp gets: new order, refusal at delivery, an item reaching its low-stock level, a cash close with
@@ -73,15 +104,32 @@ business-logic choices without asking; these count as D.
   [delegated 2026-12-10, board 30].
 
 ## 5. Counter (point of sale)
-- D A plain non-fiscal receipt is enough; no VÖEN or address fields [decisions 2026-11-13, 2026-11-28].
+- D A plain non-fiscal receipt is enough for the first shop; no VÖEN or address fields [decisions 2026-11-13,
+  2026-11-28; the accountant confirmed].
+- O For every other store, our receipt prints "Daxili satış qeydi, fiskal çek deyil" and any fiscal receipt the law
+  asks for stays the store's own duty on its own cash register or POS. Interim wording until the accountant confirms
+  it for platform stores [audit 2026-12-13 C1].
 - D No gift certificates or store credit [decisions 2026-11-18].
 - B The owner can apply `owner_discount` on a sale.
-- P A seller's discount limit (percent). Above it, the owner approves on the phone (owner 2026-12-09, board M15).
+- D One discount limit per seller: price changes and sale discounts together may lower a sale by at most 10% of its
+  list total (the owner can set 0–30% per store). Above it, or when the total falls below cost, the owner approves
+  on the phone. The owner has no limit; a sale below cost is flagged in the margin report [owner 2026-12-09, board
+  M15, merges the old price-change and discount rules, delegated 2026-12-13].
+- D Discounts add up only this way: one coupon per order; coupons work online only in v1; the counter uses the
+  discount limit; bundles take no coupon or discount on top. A percent discount is spread over the lines it covers,
+  rounded per line to 1 qəpik (half up), and the last line takes the rounding difference [delegated 2026-12-13].
+- D Coupons: percent or fixed, optional minimum order, total and per-customer uses, scope (all, category,
+  product), start and end dates; a cancelled order gives the use back [built, ORD-016; delegated 2026-12-13].
 - D No sale on credit (nisyə) in v1 [delegated 2026-12-10].
 - D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. Damaged goods do not go
   back to stock (written off at cost). Refund in cash from the box or on the card terminal; for an online order, in
   cash at the shop or through the courier. The delivery fee is refunded only when the whole order comes back. A
   seller's return needs the owner's approval. A return is never edited [delegated 2026-12-10, board 42].
+- D The 14 days are for change of mind (unused, with the receipt or order number). A faulty item is refunded,
+  repaired or exchanged under the consumer law with no 14-day limit. Engraved or personalised items and services
+  are not returned for change of mind [delegated 2026-12-13].
+- D A refund goes back the way the customer paid: card to card, cash to cash. A line bought with a coupon refunds
+  what was actually paid for it [delegated 2026-12-13].
 
 ## 6. Money
 - D Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
@@ -94,7 +142,17 @@ business-logic choices without asking; these count as D.
 - D Courier settlement counts only delivered cash orders. Card payments on the courier's terminal are not cash. The
   owner ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the courier's debt,
   an excess is not accepted. The courier can get a WhatsApp receipt [delegated 2026-12-10].
-- P Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses.
+- D Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses. Buying stock
+  is never an expense. Owner take-outs reduce cash but are not expenses [delegated 2026-12-13].
+- D Non-sale cash movements are one fixed list: expense, owner take-out, top-up, deposit in, deposit refund, courier
+  hand-over, cash refund. Expected cash uses only these [delegated 2026-12-13].
+- D One cash box per store in v1; sellers share it and the close is one count. Expected cash covers everything since
+  the last close, so a close after midnight still covers the day it belongs to [delegated 2026-12-13].
+- D Reservation deposits are paid by a recorded method and count in that day's cash or card totals. At pick-up the
+  deposit is part of the payment. A cancel before the hold date refunds it in full the way it was paid. After the
+  hold date the owner decides to refund or keep it, with a reason; the reservation slip says so [delegated 2026-12-13].
+- D Courier cash: extra cash handed over is recorded and marked for the owner to check, never kept silently. A
+  courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
 - B Profit is computed from the weighted average purchase cost. Products without a cost are excluded and the report
   says so.
 - D Card money arrives 1–3 business days after the sale; reports show it separately.
@@ -109,18 +167,31 @@ business-logic choices without asking; these count as D.
   presses "I paid". The store stays open up to 3 days while the platform owner checks the transfer in the platform
   admin and confirms it [delegated 2026-12-10, boards 40, 44].
 - D Limits count visible products and staff seats. Hidden products do not count. At the limit a dialog offers the
-  next plan or hiding products [delegated 2026-12-10, board 41].
+  next plan or hiding products [delegated 2026-12-10, board 41]. A downgrade below the shown products asks the owner
+  to hide products first [delegated 2026-12-13].
+- D "I paid" with no transfer found after 3 days: the store pauses and the admin says why. A yearly plan cancelled
+  early runs to its end with no refund. A leaving store can export products, orders and customers before the purge
+  [delegated 2026-12-13].
 - D A paused store shows a "temporarily closed" page with status 503; order tracking and policy pages stay open; the
   admin stays usable but takes no new orders. Trial end and pause are checked when a request runs, not by a
   scheduler [delegated 2026-12-10, board 41].
 
 ## 8. Language and copy
 - D Storefront in AZ, RU, EN; every new string in all three dictionaries (test enforces it).
-- P Admin uses plain words from the glossary in the admin audit; no accounting terms the owner would not use.
-- O Admin languages (AZ+RU proposed).
+- D Admin uses plain words from the glossary in the admin audit; no accounting terms the owner would not use [delegated 2026-12-13].
+- D Admin languages: AZ and RU [delegated 2026-12-13].
 
 ## 9. Design
 - D Base theme "D": one font family (Geologica), the owner picks one accent colour, the accent fills but is never text
   colour, text and prices are ink, radius 6/10/16, no card shadows [design 2026-12-09].
 - D Gift is a module, off by default. The base storefront has nothing gift-related [design 2026-12-09].
 - D Per-store-type theme packs (gift, campaign, premium) are parked.
+
+## 10. Customers and their data
+- D Order records with the customer's name, phone and address are kept as long as tax and returns need them
+  (assumed 5 years, to confirm with the accountant). On a customer's request the owner removes their name, phone and
+  address from closed orders past the return window; items and amounts stay [delegated 2026-12-13].
+- D Messages to customers are only about their own order in v1. No marketing list or offers without a separate yes
+  from the customer [delegated 2026-12-13].
+- D Reviews come only from signed-in customers with a delivered order for that product. The owner approves or hides a
+  review and never edits its text [delegated 2026-12-13].
