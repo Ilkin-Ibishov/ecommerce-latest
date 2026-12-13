@@ -78,6 +78,37 @@ describe("PlanPage", () => {
   });
 });
 
+describe("PlanPage after the audit", () => {
+  it("says a claimed transfer is being checked, and a store from before plans gets no add-domain form", async () => {
+    const none = {
+      ...paused, state: "none", pause_reason: null, limits: null, own_domain: { allowed: true, until: null },
+      pending_invoice: { ...paused.pending_invoice, status: "claimed", claimed_at: "2026-12-13T10:00:00Z" },
+    };
+    route({
+      "GET /api/admin/plan": () => ({ data: none }),
+      "GET /api/admin/domain": () => ({ data: { allowed: true, domain: null, records: [] } }),
+    });
+    render(React.createElement(PlanPage));
+    expect(await screen.findByText("Admin.Plan.invoiceClaimed")).toBeTruthy();
+    expect(screen.queryByText("Admin.Plan.paid")).toBeNull();
+    expect(await screen.findByText("Admin.Domain.proOnly")).toBeTruthy();
+    expect(screen.queryByText("Admin.Domain.add")).toBeNull();
+  });
+
+  it("reloads the plan when a choice is refused as out of date", async () => {
+    const load = vi.fn(() => ({ data: { ...paused, pending_invoice: null } }));
+    route({
+      "GET /api/admin/plan": load,
+      "GET /api/admin/domain": () => ({ data: { allowed: false, records: [] } }),
+      "POST /api/admin/plan/choose": () => { throw new AdminApiError("dup", 409, { body: { error: "invoice_pending" } }); },
+    });
+    render(React.createElement(PlanPage));
+    fireEvent.click((await screen.findAllByText("Admin.Plan.select"))[0]);
+    expect(await screen.findByText("Admin.Plan.invoicePending")).toBeTruthy();
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+  });
+});
+
 describe("OnboardingChecklist", () => {
   it("lists open steps with links and hides when everything is done", async () => {
     route({ "GET /api/admin/onboarding": () => ({ data: { done: false, steps: [

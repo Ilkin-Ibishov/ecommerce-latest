@@ -43,6 +43,12 @@ Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes
 - 11 minor, store made before plans could add an own domain: fixed, adding needs paid Pro.
 - 12 minor, two adds at once: fixed, the later row is taken back and answers 409.
 
+## Screen audit (Claude reviewer, S15 screen PR)
+- Fixed: domain status shown on load; no add form for a store from before plans; text for a claimed
+  transfer; plan and domain error codes mapped; the plan reloads after a 409; a failed domain read offers a retry.
+- Left (minor): the "store is open" step links to the plan page also when the store is coming soon; the plan
+  banner reads `/admin/plan` on each admin page change; the `reason` of `invalid_hostname` is not shown.
+
 ## Open items (not this PR)
 - #325 and #326 (audit findings 8 and 9).
 - The paused page is drawn by the SPA (`StoreHostGate`), so the browser gets status 200, not 503; the API

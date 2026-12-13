@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format-date";
 import { choosePlan, fill, loadPlan, markInvoicePaid, refusal, type Interval, type PlanId } from "@/lib/admin-plan";
 import { OwnDomainSection } from "@/components/admin/OwnDomainSection";
+import { AdminApiError } from "@/lib/admin-fetch";
 
 type T = (k: TranslationKey) => string;
 const planName = (t: T, id: string) => t(`Admin.Plan.plan_${id}` as TranslationKey);
@@ -57,10 +58,17 @@ export default function PlanPage() {
       reload();
     } catch (err) {
       const { code, body } = refusal(err);
+      const known: Record<string, TranslationKey> = {
+        claim_pending: "Admin.Plan.claimPending",
+        invoice_pending: "Admin.Plan.invoicePending",
+        invoice_not_open: "Admin.Plan.invoiceNotOpen",
+      };
       const text = code === "over_new_limit"
         ? fill(t("Admin.Plan.overLimit"), { limit: String(body.limit), usage: String(body.usage), resource: t(`Admin.Plan.resource_${String(body.resource)}` as TranslationKey) })
-        : code === "claim_pending" ? t("Admin.Plan.claimPending") : t("Admin.Plan.actionFailed");
+        : code && known[code] ? t(known[code]) : t("Admin.Plan.actionFailed");
       setMessage({ tone: "danger", text });
+      // A refusal means the page was out of date (another tab, a double press): show where things stand now.
+      if (err instanceof AdminApiError && err.status === 409) reload();
     } finally {
       setBusy(false);
     }
@@ -92,7 +100,11 @@ export default function PlanPage() {
           <h2 className="text-base font-semibold">
             {fill(t("Admin.Plan.invoiceTitle"), { plan: planName(t, pending.plan), interval: t(pending.billing_interval === "yearly" ? "Admin.Plan.perYear" : "Admin.Plan.perMonth") })}
           </h2>
-          <p className="text-sm">{t("Admin.Plan.invoiceText")}</p>
+          <p className="text-sm">
+            {pending.status === "claimed"
+              ? fill(t("Admin.Plan.invoiceClaimed"), { date: formatDate(pending.claimed_at) })
+              : t("Admin.Plan.invoiceText")}
+          </p>
           <p className="text-sm">{t("Admin.Plan.invoiceAmount")}: <Money value={pending.amount} className="font-semibold" /></p>
           <div className="text-sm">
             <p className="font-medium">{t("Admin.Plan.bankDetails")}</p>
@@ -145,7 +157,8 @@ export default function PlanPage() {
         </div>
       </section>
 
-      <OwnDomainSection allowed={!!s.own_domain?.allowed} until={s.own_domain?.until ?? null} />
+      {/* A store from before plans keeps a domain it has, but adding one needs paid Pro (the API refuses it). */}
+      <OwnDomainSection allowed={!!s.own_domain?.allowed && s.state !== "none"} until={s.own_domain?.until ?? null} />
     </div>
   );
 }

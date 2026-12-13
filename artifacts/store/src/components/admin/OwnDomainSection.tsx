@@ -23,9 +23,11 @@ export function OwnDomainSection({ allowed, until }: { allowed: boolean; until: 
   const [hostname, setHostname] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "danger" | "success" | "warning"; text: string } | null>(null);
+  const [loadError, setLoadError] = useState(false);
 
   const reload = useCallback(() => {
-    loadDomain().then((d) => { setState(d); setRecords(d.records); }, () => setState(null));
+    setLoadError(false);
+    loadDomain().then((d) => { setState(d); setRecords(d.records); }, () => setLoadError(true));
   }, []);
   useEffect(reload, [reload]);
 
@@ -44,7 +46,11 @@ export function OwnDomainSection({ allowed, until }: { allowed: boolean; until: 
     }
   };
 
-  const domain = state?.domain ?? null;
+  if (loadError) {
+    return <Notice tone="danger" title={t("Admin.Domain.loadFailed")} action={<Button size="sm" variant="outline" onClick={reload}>{t("Admin.Plan.retry")}</Button>} />;
+  }
+  if (!state) return null;
+  const domain = state.domain ?? null;
   if (!allowed && !domain) {
     return (
       <section className="space-y-2">
@@ -76,6 +82,7 @@ export function OwnDomainSection({ allowed, until }: { allowed: boolean; until: 
       ) : (
         <>
           <p className="font-medium">{domain.hostname} · {domain.www}</p>
+          <p className="text-sm">{t(domain.is_primary ? "Admin.Domain.status_active" : "Admin.Domain.notActiveYet")}</p>
           <p className="text-sm text-muted-foreground">{t("Admin.Domain.recordsHint")}</p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
