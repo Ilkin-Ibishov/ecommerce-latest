@@ -14,7 +14,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 - **A second real store is not live:** `MULTI_TENANT_ACTIVATION=1` is not set. The trial end is recorded
   (`stores.trial_ends_at`) but not enforced: no lockout, no billing.
 - **Platform landing and self-serve sign-up are built** (`artifacts/store/src/lib/landing/`,
-  `POST /api/public/signup`): placeholder brand, 19/49/99 AZN, 14-day trial. Name and domain are open (#138).
+  `POST /api/public/signup`): brand Satio, 19/49/99 AZN, 14-day trial. Domain is open (#138).
 - Product import with dry run and variants: API (#267, #271) and admin page (#270), merged. Design system M1 (#289),
   counter price change (#277), cash and expense design note (#278) and categories/delivery rules (#291) are merged.
 - v1 slices S1 and S2 (roles: courier, one owner, route-guard test) are done; next is S3 (freeze cost).
@@ -48,7 +48,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 
 ## Waiting on the owner (label `blocked:owner`)
 
-- Name and domain (#138), seller interviews (#261), demo outreach (#265).
+- Domain satio.az (#138), seller interviews (#261), demo outreach (#265).
 - Railway env vars (#136), purge-cron GitHub secrets (#135), control-plane SQL (#137). The scheduled `purge-due` run
   has failed every day from 2026-12-10 to 2026-12-12 (a manual run failed at "Call purge-due" on 2026-12-08); cause not checked.
 - The Railway trial ends about 2027-01-03: the owner buys the Hobby plan then and the API stays on Railway (decided

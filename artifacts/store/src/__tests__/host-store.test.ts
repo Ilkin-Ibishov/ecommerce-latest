@@ -4,18 +4,18 @@ import { classifyHost } from "../lib/host-store";
 import config from "../../landing/platform-config.json";
 
 describe("classifyHost", () => {
-  const d = "shopnova.example";
+  const d = "satio.example";
   it("treats apex, www, localhost, vercel.app and IPs as platform", () => {
-    for (const h of [d, `www.${d}`, "localhost", "127.0.0.1", "ecommerce-latest-six.vercel.app", "evil-shopnova.example"]) {
+    for (const h of [d, `www.${d}`, "localhost", "127.0.0.1", "ecommerce-latest-six.vercel.app", "evil-satio.example"]) {
       expect(classifyHost(h, d).kind).toBe("platform");
     }
   });
   it("treats <slug>.<domain> as a store host, case-insensitive", () => {
-    expect(classifyHost("My-Shop.ShopNova.example", d)).toEqual({ kind: "store", hostname: "my-shop.shopnova.example" });
+    expect(classifyHost("My-Shop.Satio.example", d)).toEqual({ kind: "store", hostname: "my-shop.satio.example" });
   });
   it("rejects nested and malformed labels", () => {
-    expect(classifyHost("a.b.shopnova.example", d).kind).toBe("platform");
-    expect(classifyHost("-x-.shopnova.example", d).kind).toBe("platform");
+    expect(classifyHost("a.b.satio.example", d).kind).toBe("platform");
+    expect(classifyHost("-x-.satio.example", d).kind).toBe("platform");
   });
 });
 

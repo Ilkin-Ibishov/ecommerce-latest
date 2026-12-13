@@ -28,6 +28,17 @@ describe("landing render", () => {
     expect(html).not.toContain("<b>");
     expect(html).toContain("&lt;b&gt;");
   });
+  it("shows the Satio wordmark, favicon and brand colour on landing and legal pages", async () => {
+    const { existsSync } = await import("node:fs");
+    const pages = [renderLanding("az", config), renderLanding("ru", config), renderLegal("az", "terms", config)];
+    for (const html of pages) {
+      expect(html).toContain('<img src="/landing/img/satio-wordmark.svg" alt="Satio"');
+      expect(html).toContain('href="/landing/img/favicon.svg"');
+      expect(html).toContain('<meta name="theme-color" content="#0F766E">');
+    }
+    for (const f of ["satio-wordmark.svg", "favicon.svg"]) expect(existsSync(new URL(`../../landing/img/${f}`, import.meta.url))).toBe(true);
+  });
+
   it("disables the call to action while sign-up is closed and links it when open", () => {
     expect(renderLanding("az", { ...config, signupOpen: false })).toContain('aria-disabled="true"');
     expect(renderLanding("az", { ...config, signupOpen: true, signupPath: "/signup" })).toContain('href="/signup"');
