@@ -4,12 +4,11 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-16 files. The subject column is the file's own first sentence, so a
+15 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | The Railway trial ends about 2027-01-03, and its free plan cannot keep this API running. | 5 KB |
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |

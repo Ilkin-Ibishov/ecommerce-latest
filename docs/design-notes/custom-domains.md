@@ -15,9 +15,9 @@ build. Only stores on our top plan (Pro) get it, not Start or Biznes and not dur
 ## Recommended approach
 
 The storefront stays on Vercel and the owner's domain is added to the same Vercel project through its API. The API
-host (Railway now, Render after the trial ends about 2027-01-03) does not take part: the browser calls the API at
+host (Railway; the owner keeps it on the Hobby plan after the trial ends about 2027-01-03) does not take part: the browser calls the API at
 its own address, and CORS already accepts verified domains. Only the robots and sitemap rewrites in `vercel.json`
-name the API host, and the Render runbook already changes them.
+name the API host.
 
 Vercel issues and renews a free certificate for each domain by itself once DNS points at it. Routing needs nothing
 new: every host reaches the same SPA, which asks `store-by-host` which store it is.
@@ -47,8 +47,6 @@ subdomain still works.
 | Vercel Pro (chosen; Ilkin will turn it on) | Yes, `A` record | $20 a month per developer seat | Unlimited domains (soft limit 100,000). API: 100 adds and 50 verifications an hour per team |
 | Vercel Hobby (today) | Yes | Free | 50 domains per project, and the terms allow only personal or non-commercial use, so paying shops need Pro |
 | Cloudflare Pages with Cloudflare for SaaS | Only with apex proxying, which is not in the free plan | 100 hostnames free, then $0.10 each | Owners would have to use `www`; moving the storefront means redoing the rewrites |
-
-Render's custom domain limits were not checked.
 
 ## Left to build for v1
 

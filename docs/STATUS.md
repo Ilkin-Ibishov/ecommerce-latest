@@ -47,7 +47,8 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 - Name and domain (#138), seller interviews (#261), demo outreach (#265).
 - Railway env vars (#136), purge-cron GitHub secrets (#135), control-plane SQL (#137). The scheduled `purge-due` run
   has failed every day from 2026-12-10 to 2026-12-12 (a manual run failed at "Call purge-due" on 2026-12-08); cause not checked.
-- The Railway trial ends about 2027-01-03: move the API (#172).
+- The Railway trial ends about 2027-01-03: the owner buys the Hobby plan then and the API stays on Railway (decided
+  2026-12-13; no move).
 - Carried from 2026-12-06, not re-checked: may staff record the delivery fee; `AnnouncementBar` text; three M4
   minors that need migrations; the "not selling" date floor, the SHL-010 banner; replace
   the `google-developer-knowledge` API key; the `ensure_rls` origin and the `anon`/`authenticated` grants review.
