@@ -5,6 +5,30 @@ What the system stores, area by area, and how the main jobs of a shop move throu
 Table names were read from `supabase/migrations/` on 2026-12-13. **Exists** = in the database today, **change** = exists
 but a decided rule needs new columns, **new** = needed by a decided rule and not built.
 
+Contents (grep a heading to jump):
+
+- 1. Data map
+  - Store and people
+  - Catalog
+  - Stock and purchasing
+  - Online orders and delivery
+  - Counter, money and returns
+  - Marketing and content
+  - Customer data (§10)
+- 2. Main flows
+  - F1. Online order (§4)
+  - F2. Counter sale (§5)
+  - F3. Return and refund (§5)
+  - F4. Goods in (§3)
+  - F5. Stocktake (§3)
+  - F6. Courier cash (§6)
+  - F7. Daily cash close (§6)
+  - F8. Reservation with deposit (§6)
+  - F9. Store life (§7)
+  - F10. Staff access (§1)
+  - F11. Bundle sale (§11)
+- 3. Build order this implies
+
 ## 1. Data map
 
 Every store table has `store_id` and row-level security (§1). Money is `numeric(12,2)` in AZN.
