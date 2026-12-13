@@ -5,7 +5,7 @@ export interface NeedsYouItem {
 
 export interface InboxEvent {
   id: string;
-  kind: "order_created" | "counter_sale_voided" | "counter_sale_mismatch" | "stocktake_posted";
+  kind: "order_created" | "counter_sale_voided" | "counter_sale_mismatch" | "stocktake_posted" | "till_correction";
   time: string;
   actor_id: string | null;
   actor_name: string | null;
@@ -20,6 +20,8 @@ export interface InboxEvent {
   mismatch_flags?: string[] | null;
   stocktake_number?: string | null;
   title?: string | null;
+  sku?: string | null; // till_correction: the item and the units the seller added (S4 AC 14)
+  units?: number | null;
   link?: string | null;
 }
 

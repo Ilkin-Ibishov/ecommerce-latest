@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { CartLine, Outcome } from "@/components/admin/counter/types";
 import { computeChange } from "@/components/admin/counter/counter-input";
 import { counterSaleErrorKey } from "@/components/admin/counter/counterSaleError";
+import { countsToSend } from "@/components/admin/counter/till-checks";
 
 interface SaleInput {
   lines: CartLine[];
@@ -43,13 +44,17 @@ export function useCounterSale({ lines, displayedTotal, payment, isOwner, ownerD
   const complete = async () => {
     setPending(true);
     setOutcome(null);
+    const counts = countsToSend(lines);
     try {
       const res = await adminFetch(apiUrl("/admin/counter/sales"), {
         method: "POST",
         body: JSON.stringify({
           id: saleId, sold_at: (soldAtRef.current ??= new Date().toISOString()), payment_method: payment,
           owner_discount: isOwner ? Number(ownerDiscount) || 0 : 0, displayed_total: displayedTotal,
-          lines: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id })),
+          lines: lines.map((l) => ({
+            variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id,
+            ...(counts.has(l.key) ? { counted_quantity: counts.get(l.key) } : {}),
+          })),
         }),
       });
       const data = (await res.json().catch(() => null)) ?? {};

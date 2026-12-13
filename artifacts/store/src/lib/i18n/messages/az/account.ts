@@ -170,6 +170,7 @@ Notifications: {
   eventVoid: "{name} tərəfindən #{number} nömrəli satış ləğv edildi ({reason})",
   eventMismatch: "{name} tərəfindən #{number} nömrəli satış fərqlə qeydə alındı ({flags})",
   eventStocktake: "{name} tərəfindən #{number} nömrəli sayım təsdiqləndi: {title}",
+  eventTillCorrection: "{name} kassada stoku düzəltdi: {sku} {units}",
   flagTotalMismatch: "məbləğ uyğunsuzluğu",
   flagPriceMismatch: "qiymət uyğunsuzluğu",
   flagReservationOverride: "rezervasiya dəyişikliyi",

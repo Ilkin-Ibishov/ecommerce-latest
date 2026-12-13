@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { adminFetch, adminJson, AdminApiError } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
@@ -166,7 +166,9 @@ export default function CounterSalesPage() {
       await reloadAll();
       return true;
     } catch (e) {
-      const msg = e instanceof Error && e.message ? e.message : t("Admin.Common.error");
+      // ST079: a posted sale is voided only on its Asia/Baku day; later it is undone by a return (S4 AC 15).
+      const msg = e instanceof AdminApiError && e.code === "ST079" ? t("Admin.Counter.voidDayClosed")
+        : e instanceof Error && e.message ? e.message : t("Admin.Common.error");
       onError(msg);
       return false;
     } finally {

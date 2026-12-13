@@ -1,5 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
 import type { Outcome } from "./types";
+import type { ReservedTake } from "./till-checks";
+import { ReservedTakeConfirm } from "./ReservedTakeConfirm";
 
 export function CounterCheckoutPanel({
   priced,
@@ -20,6 +22,9 @@ export function CounterCheckoutPanel({
   onViewReceipt,
   canDiscard,
   onDiscard,
+  reservedTakes = [],
+  reservedConfirmed = false,
+  onReservedConfirmedChange = () => {},
 }: {
   priced: { bundle_discount: number; total_amount: number };
   isOwner: boolean;
@@ -39,8 +44,13 @@ export function CounterCheckoutPanel({
   onViewReceipt: (saleId: string) => void;
   canDiscard?: boolean;
   onDiscard?: () => void;
+  reservedTakes?: ReservedTake[];
+  reservedConfirmed?: boolean;
+  onReservedConfirmedChange?: (confirmed: boolean) => void;
 }) {
   const { t } = useI18n();
+  // Taking reserved units waits for the seller's confirm (S4 AC 13).
+  const reservedBlocked = reservedTakes.length > 0 && !reservedConfirmed;
   return (
     <section className="space-y-3 rounded-xl border border-border p-4">
       {priced.bundle_discount > 0 && (
@@ -114,10 +124,13 @@ export function CounterCheckoutPanel({
         </div>
       )}
 
+      <ReservedTakeConfirm takes={reservedTakes} confirmed={reservedConfirmed} disabled={pending}
+        onConfirmedChange={onReservedConfirmedChange} />
+
       <button
         type="button"
         onClick={onCompleteClick}
-        disabled={!hasLines || lookupBusy || (pending && outcome?.kind !== "error")}
+        disabled={!hasLines || lookupBusy || reservedBlocked || (pending && outcome?.kind !== "error")}
         className="w-full rounded-lg bg-primary py-3 text-lg font-semibold text-primary-foreground disabled:opacity-50"
       >
         {pending && outcome?.kind === "error" ? t("Admin.Counter.resend") : t("Admin.Counter.complete")}
