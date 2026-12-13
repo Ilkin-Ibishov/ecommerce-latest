@@ -749,7 +749,10 @@ export interface RequestOtpRequest {
 export interface VerifyOtpRequest {
   /** @minLength 1 */
   phone: string;
-  /** @pattern ^\d{6}$ */
+  /**
+     * @minLength 1
+     * @pattern ^\d{6}$
+     */
   code: string;
 }
 
@@ -1239,6 +1242,439 @@ export interface UpdateReservationPriceRequest {
   agreed_price: number;
 }
 
+export interface MergeCartRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  session_id: string;
+}
+
+export interface ValidateCouponRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     * @pattern \S
+     */
+  code: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  subtotal: number;
+}
+
+export interface CreateProductCommentRequest {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     * @pattern \S
+     */
+  content: string;
+  /**
+     * @minimum 1
+     * @maximum 5
+     */
+  rating?: number;
+}
+
+export interface AddToWishlistRequest {
+  product_id: string;
+}
+
+export interface ProductPricesRequest {
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  product_ids: string[];
+}
+
+export interface CreateVariantRequest {
+  /** @maxLength 64 */
+  sku?: string | null;
+  /** @maxLength 64 */
+  barcode?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 999999999
+     */
+  initial_quantity?: number | null;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  unit_of_measure?: string;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  sort_order?: number;
+  /** @maxItems 20 */
+  option_value_ids?: string[];
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  cost_price?: number | null;
+  track_stock?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999999
+     */
+  low_stock_threshold?: number | null;
+  /**
+     * @minimum 0.001
+     * @maximum 999999
+     */
+  pack_quantity?: number;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  pack_unit?: string;
+}
+
+export interface UpdateVariantRequest {
+  /** @maxLength 64 */
+  sku?: string | null;
+  /** @maxLength 64 */
+  barcode?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  price?: number;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  unit_of_measure?: string;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  sort_order?: number;
+  is_default?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  cost_price?: number | null;
+  track_stock?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999999
+     */
+  low_stock_threshold?: number | null;
+  /**
+     * @minimum 0.001
+     * @maximum 999999
+     */
+  pack_quantity?: number;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  pack_unit?: string;
+}
+
+export type AdjustStockRequestReason = typeof AdjustStockRequestReason[keyof typeof AdjustStockRequestReason];
+
+
+export const AdjustStockRequestReason = {
+  goods_receipt: 'goods_receipt',
+  customer_return: 'customer_return',
+  return_to_supplier: 'return_to_supplier',
+  damage_write_off: 'damage_write_off',
+  stocktake_correction: 'stocktake_correction',
+  manual_adjustment: 'manual_adjustment',
+  opening_balance: 'opening_balance',
+} as const;
+
+/**
+ * Give variant_id, or a barcode that resolves to one. quantity_delta may be left out when a barcode gives the pack size.
+ */
+export interface AdjustStockRequest {
+  variant_id?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  barcode?: string;
+  /**
+     * @minimum -999999999
+     * @maximum 999999999
+     */
+  quantity_delta?: number | null;
+  /**
+     * @minimum -9999
+     * @maximum 9999
+     */
+  pack_count?: number;
+  reason: AdjustStockRequestReason;
+  /** @maxLength 500 */
+  note?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  unit_cost?: number | null;
+  posting_date?: string;
+  transaction_id?: string | null;
+  correlation_id?: string | null;
+}
+
+export interface CreatePageRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug: string;
+  /** @maxLength 200 */
+  title?: string | null;
+  /** @maxLength 50000 */
+  body?: string | null;
+  published?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  show_in_header?: boolean;
+  show_in_footer?: boolean;
+}
+
+export interface UpdatePageRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+     */
+  slug?: string;
+  /** @maxLength 200 */
+  title?: string | null;
+  /** @maxLength 50000 */
+  body?: string | null;
+  published?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999
+     */
+  sort_order?: number;
+  show_in_header?: boolean;
+  show_in_footer?: boolean;
+}
+
+/**
+ * content is also capped at 500 KB (UTF-8 bytes) by the handler.
+ */
+export interface UpsertPageTranslationRequest {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /** @maxLength 600000 */
+  content?: string | null;
+  /** @maxLength 160 */
+  meta_title?: string | null;
+  /** @maxLength 500 */
+  meta_description?: string | null;
+}
+
+export type AddProductImageRequestSource = typeof AddProductImageRequestSource[keyof typeof AddProductImageRequestSource];
+
+
+export const AddProductImageRequestSource = {
+  search: 'search',
+  barcode: 'barcode',
+  paste: 'paste',
+  upload: 'upload',
+} as const;
+
+export interface AddProductImageRequest {
+  /**
+     * @minLength 9
+     * @maxLength 2048
+     * @pattern ^https://\S+$
+     */
+  url: string;
+  /** @maxLength 300 */
+  alt_text?: string | null;
+  source?: AddProductImageRequestSource;
+}
+
+export interface ReorderProductImagesRequest {
+  /**
+     * @minItems 1
+     * @maxItems 5
+     */
+  image_ids: string[];
+}
+
+export interface SearchProductImagesRequest {
+  /**
+     * @minLength 2
+     * @maxLength 200
+     * @pattern \S.*\S
+     */
+  query: string;
+}
+
+export interface BarcodeImageLookupRequest {
+  /**
+     * @minLength 8
+     * @maxLength 14
+     * @pattern ^\d+$
+     */
+  barcode: string;
+}
+
+export interface LocalizedText200 {
+  /** @maxLength 200 */
+  az?: string;
+  /** @maxLength 200 */
+  ru?: string;
+  /** @maxLength 200 */
+  en?: string;
+}
+
+export type UpdateSiteSettingsRequestStoreName = {
+  /** @maxLength 100 */
+  az?: string;
+  /** @maxLength 100 */
+  ru?: string;
+  /** @maxLength 100 */
+  en?: string;
+};
+
+export type UpdateSiteSettingsRequestColors = {[key: string]: string};
+
+export type UpdateSiteSettingsRequestFonts = {[key: string]: string};
+
+export type UpdateSiteSettingsRequestContactSocialLinks = {
+  /**
+     * @maxLength 255
+     * @pattern ^$|^https://\S+$
+     */
+  instagram?: string;
+  /**
+     * @maxLength 255
+     * @pattern ^$|^https://\S+$
+     */
+  facebook?: string;
+  /**
+     * @maxLength 255
+     * @pattern ^$|^https://\S+$
+     */
+  telegram?: string;
+};
+
+export type UpdateSiteSettingsRequestContact = {
+  /**
+     * @maxLength 20
+     * @pattern ^[0-9+]*$
+     */
+  phone?: string;
+  /**
+     * @maxLength 254
+     * @pattern ^$|^[^\s@]+@[^\s@]+\.[^\s@]+$
+     */
+  email?: string;
+  /** @maxLength 200 */
+  address?: string;
+  social_links?: UpdateSiteSettingsRequestContactSocialLinks;
+};
+
+export type UpdateSiteSettingsRequestFooterText = {
+  /** @maxLength 500 */
+  az?: string;
+  /** @maxLength 500 */
+  ru?: string;
+  /** @maxLength 500 */
+  en?: string;
+};
+
+/**
+ * Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.
+ */
+export interface UpdateSiteSettingsRequest {
+  store_name?: UpdateSiteSettingsRequestStoreName;
+  colors?: UpdateSiteSettingsRequestColors;
+  fonts?: UpdateSiteSettingsRequestFonts;
+  /**
+     * @maxLength 2048
+     * @pattern ^(https?://|/)\S*$
+     */
+  logo_url?: string | null;
+  /**
+     * @maxLength 2048
+     * @pattern ^(https?://|/)\S*$
+     */
+  favicon_url?: string | null;
+  contact?: UpdateSiteSettingsRequestContact;
+  working_hours?: LocalizedText200;
+  footer_text?: UpdateSiteSettingsRequestFooterText;
+  allow_negative_stock?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  delivery_fee_azn?: number | null;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  free_delivery_threshold_azn?: number | null;
+}
+
+export interface SignupOtpRequest {
+  /** @pattern ^\+994\d{9}$ */
+  phone: string;
+}
+
+export interface CreateSignupRequest {
+  /** @pattern ^\+994\d{9}$ */
+  phone: string;
+  /** @pattern ^\d{6}$ */
+  code: string;
+  /**
+     * @minLength 1
+     * @maxLength 63
+     */
+  slug: string;
+  /**
+     * @minLength 2
+     * @maxLength 200
+     */
+  name: string;
+  accepted_terms?: boolean;
+}
+
+export interface AddStoreDomainRequest {
+  store_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 253
+     */
+  hostname: string;
+}
+
+export interface PurgeStoreRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  confirmation: string;
+}
+
 /**
  * Page size, 1 to 200
  */
@@ -1682,4 +2118,57 @@ export type UpdateProductPrice200 = {
   success: boolean;
   [key: string]: unknown;
  };
+
+export type MergeCart200 = {
+  merged: number;
+};
+
+export type ValidateCoupon200 = { [key: string]: unknown };
+
+export type CreateProductComment201 = {
+  id: string;
+  pending: boolean;
+};
+
+export type AddToWishlist201 = { [key: string]: unknown };
+
+export type GetProductPrices200 = { [key: string]: unknown };
+
+export type CreateVariant201 = {
+  id: string;
+};
+
+export type AdjustStock200 = {
+  success: boolean;
+  on_hand: number;
+};
+
+export type CreatePage201 = { [key: string]: unknown };
+
+export type UpdatePage200 = { [key: string]: unknown };
+
+export type UpsertPageTranslation200 = { [key: string]: unknown };
+
+export type AddProductImage201 = { [key: string]: unknown };
+
+export type ReorderProductImages200 = { [key: string]: unknown };
+
+export type SearchProductImages200 = { [key: string]: unknown };
+
+export type LookupProductImagesByBarcode200 = { [key: string]: unknown };
+
+export type UpdateSiteSettings200 = { [key: string]: unknown };
+
+export type UpdateSiteSettings400Details = {[key: string]: string};
+
+export type UpdateSiteSettings400 = {
+  error: string;
+  details?: UpdateSiteSettings400Details;
+};
+
+export type CreateSignup201 = { [key: string]: unknown };
+
+export type AddStoreDomain201 = { [key: string]: unknown };
+
+export type PurgeStore200 = { [key: string]: unknown };
 

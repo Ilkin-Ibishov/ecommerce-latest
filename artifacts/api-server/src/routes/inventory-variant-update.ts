@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { UpdateVariantBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
@@ -10,14 +11,15 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
   const user = req.user!;
   const userRole = req.userRole;
   const variantId = param(req, "id");
-  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = req.body;
+  const parsed = UpdateVariantBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;
 
   if (price !== undefined && userRole === "staff") {
     res.status(403).json({ error: "Staff are not permitted to change product prices" });
-    return;
-  }
-  if (price !== undefined && (typeof price !== "number" || !Number.isFinite(price) || price < 0)) {
-    res.status(400).json({ error: "price must be a non-negative number" });
     return;
   }
   if (is_default !== undefined && userRole === "staff") {

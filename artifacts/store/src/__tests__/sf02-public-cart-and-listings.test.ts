@@ -136,8 +136,8 @@ describe("SF-02: Public cart validation, reload notice, and price<=0 filtering",
             select: () => withStoreEq({
               in: async () => ({
                 data: [
-                  { id: "p-zero", price: 0, stock: 5, slug: "z", product_variants: [{ id: "v0", price: 0, is_default: true }] },
-                  { id: "p-ok", price: 19.99, stock: 5, slug: "ok", product_variants: [{ id: "v1", price: 19.99, is_default: true }] },
+                  { id: "00000000-0000-4000-8000-000000000001", price: 0, stock: 5, slug: "z", product_variants: [{ id: "v0", price: 0, is_default: true }] },
+                  { id: "00000000-0000-4000-8000-000000000002", price: 19.99, stock: 5, slug: "ok", product_variants: [{ id: "v1", price: 19.99, is_default: true }] },
                 ],
               }),
             }),
@@ -151,13 +151,13 @@ describe("SF-02: Public cart validation, reload notice, and price<=0 filtering",
     const layer = stack.find((l) => l.route?.path === "/products/prices" && l.route.methods.post)!;
     let status = 200;
     let body: Record<string, unknown> = {};
-    const req = { method: "POST", body: { product_ids: ["p-zero", "p-ok"] }, params: {}, query: {}, headers: {} };
+    const req = { method: "POST", body: { product_ids: ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"] }, params: {}, query: {}, headers: {} };
     const res = { status(c: number) { status = c; return this; }, json(b: Record<string, unknown>) { body = b; return this; } };
     for (const h of layer.route!.stack) {
       await h.handle(req, res, () => {});
     }
     expect(status).toBe(200);
-    expect(body).not.toHaveProperty("p-zero");
-    expect(body).toHaveProperty("p-ok");
+    expect(body).not.toHaveProperty("00000000-0000-4000-8000-000000000001");
+    expect(body).toHaveProperty("00000000-0000-4000-8000-000000000002");
   });
 });

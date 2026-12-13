@@ -1,4 +1,7 @@
 import { Router } from "express";
+import type { z } from "zod";
+import { AddToWishlistBody } from "@workspace/api-zod";
+import { validate } from "../middlewares/validate";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { param } from "../lib/param";
@@ -19,11 +22,10 @@ router.get("/wishlist", requireUser, async (req, res) => {
   return res.json(data ?? []);
 });
 
-router.post("/wishlist", requireUser, async (req, res) => {
+router.post("/wishlist", requireUser, validate(AddToWishlistBody), async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const { product_id } = req.body;
-  if (!product_id) return res.status(400).json({ error: "product_id required" });
+  const { product_id } = req.validatedBody as z.infer<typeof AddToWishlistBody>;
 
   const admin = storeDb(req);
   const { data, error } = await admin

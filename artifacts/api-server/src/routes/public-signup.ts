@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { CreateSignupBody, RequestSignupOtpBody } from "@workspace/api-zod";
 import { getAdminSupabase } from "../lib/supabase";
 import { validateAzPhone, requestOTP, verifyOTP } from "../lib/otp";
 import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
@@ -37,9 +38,18 @@ router.get("/public/signup/slug-check", authRateLimit, async (req, res): Promise
   res.json((await slugTaken(slug)) ? { available: false, reason: "taken" } : { available: true });
 });
 
+/** Same answers the checks gave before the schema: bad fields first, then the slug, then the terms. */
+function signupInputError(issues: ReadonlyArray<{ path: ReadonlyArray<string | number> }>): Record<string, string> {
+  const fields = new Set(issues.map((i) => String(i.path[0] ?? "")));
+  if (["", "phone", "code", "name"].some((f) => fields.has(f))) return { error: "Invalid input" };
+  if (fields.has("slug")) return { error: "Invalid slug", reason: "invalid" };
+  return { error: "Terms must be accepted", reason: "terms_required" };
+}
+
 router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
-  const phone = req.body?.phone;
-  if (typeof phone !== "string" || !validateAzPhone(phone)) {
+  const parsed = RequestSignupOtpBody.safeParse(req.body);
+  const phone = parsed.success ? parsed.data.phone : "";
+  if (!parsed.success || !validateAzPhone(phone)) {
     res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
     return;
   }
@@ -60,16 +70,20 @@ router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, async (req,
 });
 
 router.post("/public/signup", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
-  const { phone, code } = req.body ?? {};
-  const slug = normalizeSlug(req.body?.slug);
-  const ownerName = cleanOwnerName(req.body?.name);
   const domain = config.platformDomain?.trim().toLowerCase();
-
   if (!domain) {
     res.status(503).json({ error: "Sign-up is not configured" });
     return;
   }
-  if (typeof phone !== "string" || !validateAzPhone(phone) || typeof code !== "string" || !ownerName) {
+  const parsed = CreateSignupBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json(signupInputError(parsed.error.issues));
+    return;
+  }
+  const { phone, code, accepted_terms } = parsed.data;
+  const slug = normalizeSlug(parsed.data.slug);
+  const ownerName = cleanOwnerName(parsed.data.name);
+  if (!validateAzPhone(phone) || !ownerName) {
     res.status(400).json({ error: "Invalid input" });
     return;
   }
@@ -79,7 +93,7 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, async (req, res
     return;
   }
   // Checked before the code is consumed, so a missing tick does not burn the owner's OTP.
-  if (req.body?.accepted_terms !== true) {
+  if (accepted_terms !== true) {
     res.status(400).json({ error: "Terms must be accepted", reason: "terms_required" });
     return;
   }

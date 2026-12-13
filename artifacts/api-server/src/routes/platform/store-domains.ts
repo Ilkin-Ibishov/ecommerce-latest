@@ -4,6 +4,7 @@
  * `stores.id` of the shared database, not control-plane ids.
  */
 import { Router, type IRouter } from "express";
+import { AddStoreDomainBody } from "@workspace/api-zod";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { getAdminSupabase } from "../../lib/supabase";
 import {
@@ -28,8 +29,14 @@ router.get("/platform/store-domains", requireSuperAdmin, async (req, res): Promi
 });
 
 router.post("/platform/store-domains", requireSuperAdmin, async (req, res): Promise<void> => {
-  const storeId = String(req.body?.store_id ?? "");
-  const hostname = normalizeHostname(req.body?.hostname);
+  const parsed = AddStoreDomainBody.safeParse(req.body);
+  if (!parsed.success) {
+    const badHost = parsed.error.issues.some((i) => i.path[0] === "hostname" || i.path.length === 0);
+    res.status(400).json({ error: "Invalid input", reason: badHost ? "invalid" : "store_id" });
+    return;
+  }
+  const storeId = parsed.data.store_id;
+  const hostname = normalizeHostname(parsed.data.hostname);
   const problem = hostnameProblem(hostname, config.platformDomain);
   if (!UUID.test(storeId) || problem) { res.status(400).json({ error: "Invalid input", reason: problem ?? "store_id" }); return; }
   const { data: store } = await db().from("stores").select("id").eq("id", storeId).maybeSingle();

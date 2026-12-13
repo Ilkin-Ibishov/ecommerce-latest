@@ -40,6 +40,16 @@ tags:
     description: Staff and admin accounts, roles
   - name: products
     description: Admin product catalogue, prices, stock and images
+  - name: cart
+    description: Signed-in shopper cart
+  - name: wishlist
+    description: Signed-in shopper wishlist
+  - name: pages
+    description: Content pages and their translations
+  - name: signup
+    description: Self-serve store sign-up
+  - name: platform
+    description: Super-admin platform operations
 paths:
   /healthz:
     get:
@@ -3248,6 +3258,663 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  # ── Request-body contracts for routes that used to read req.body by hand (security fixes, 2026-12-13) ──
+  /cart/merge:
+    post:
+      operationId: mergeCart
+      tags: [cart]
+      summary: Merge the guest cart of this browser into the signed-in user's cart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MergeCartRequest"
+      responses:
+        "200":
+          description: Number of guest rows merged
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  merged:
+                    type: integer
+                required: [merged]
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /coupons/validate:
+    post:
+      operationId: validateCoupon
+      tags: [coupons]
+      summary: Check a coupon code against a cart subtotal (public, rate limited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValidateCouponRequest"
+      responses:
+        "200":
+          description: Coupon applies; returns the discount
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body, or the coupon does not apply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/{productId}/comments:
+    post:
+      operationId: createProductComment
+      tags: [comments]
+      summary: Post a product comment (held for moderation)
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductCommentRequest"
+      responses:
+        "201":
+          description: Comment stored, pending approval
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  pending:
+                    type: boolean
+                required: [id, pending]
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /wishlist:
+    post:
+      operationId: addToWishlist
+      tags: [wishlist]
+      summary: Add a product to the signed-in user's wishlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddToWishlistRequest"
+      responses:
+        "201":
+          description: Added (or already present)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /products/prices:
+    post:
+      operationId: getProductPrices
+      tags: [products]
+      summary: Current prices and availability for up to 50 cart products
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductPricesRequest"
+      responses:
+        "200":
+          description: Prices keyed by product
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/variants:
+    post:
+      operationId: createVariant
+      tags: [inventory]
+      summary: Create a product variant (admin only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVariantRequest"
+      responses:
+        "201":
+          description: Variant created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                required: [id]
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not an administrator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}:
+    patch:
+      operationId: updateVariant
+      tags: [inventory]
+      summary: Update a variant (staff may not change price or the default flag)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVariantRequest"
+      responses:
+        "200":
+          description: Variant updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Staff tried to change price or the default flag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/stock/adjust:
+    post:
+      operationId: adjustStock
+      tags: [inventory]
+      summary: Post one manual stock movement to the ledger
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustStockRequest"
+      responses:
+        "200":
+          description: Movement posted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  on_hand:
+                    type: number
+                required: [success, on_hand]
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/pages:
+    post:
+      operationId: createPage
+      tags: [pages]
+      summary: Create a content page (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePageRequest"
+      responses:
+        "201":
+          description: Page created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Slug already in use
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/pages/{id}:
+    patch:
+      operationId: updatePage
+      tags: [pages]
+      summary: Update page metadata (slug, published, order, header/footer flags)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePageRequest"
+      responses:
+        "200":
+          description: Updated page
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Page not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/pages/{id}/translations/{locale}:
+    put:
+      operationId: upsertPageTranslation
+      tags: [pages]
+      summary: Create or replace one locale of a page (HTML is sanitized; content max 500 KB)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: locale
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [az, ru, en]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertPageTranslationRequest"
+      responses:
+        "200":
+          description: Saved translation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body or locale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Page not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images:
+    post:
+      operationId: addProductImage
+      tags: [products]
+      summary: Attach an HTTPS image URL to a product (max 5 images)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddProductImageRequest"
+      responses:
+        "201":
+          description: Image attached
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body or image limit reached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Image already attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images/reorder:
+    patch:
+      operationId: reorderProductImages
+      tags: [products]
+      summary: Set the order of every image of a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderProductImagesRequest"
+      responses:
+        "200":
+          description: Images reordered
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body, or ids do not match the product's images
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images/search:
+    post:
+      operationId: searchProductImages
+      tags: [products]
+      summary: Search the web for product images
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchProductImagesRequest"
+      responses:
+        "200":
+          description: Image results
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images/barcode:
+    post:
+      operationId: lookupProductImagesByBarcode
+      tags: [products]
+      summary: Look up product images by EAN/UPC barcode
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BarcodeImageLookupRequest"
+      responses:
+        "200":
+          description: Image results
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid barcode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /site-settings:
+    patch:
+      operationId: updateSiteSettings
+      tags: [settings]
+      summary: Update storefront settings (branding, contact, delivery). Unknown keys are ignored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSiteSettingsRequest"
+      responses:
+        "200":
+          description: Saved settings row
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Validation failed; details maps field paths to messages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  details:
+                    type: object
+                    additionalProperties:
+                      type: string
+                required: [error]
+
+  /public/signup/otp:
+    post:
+      operationId: requestSignupOtp
+      tags: [signup]
+      summary: Send a sign-up code to a new owner's phone (rate limited)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupOtpRequest"
+      responses:
+        "200":
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid phone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /public/signup:
+    post:
+      operationId: createSignup
+      tags: [signup]
+      summary: Reserve a store slug for a verified phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSignupRequest"
+      responses:
+        "201":
+          description: Store reserved
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid input, slug or code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /platform/store-domains:
+    post:
+      operationId: addStoreDomain
+      tags: [platform]
+      summary: Attach a custom domain to a store (super admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddStoreDomainRequest"
+      responses:
+        "201":
+          description: Domain added; TXT record to publish
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /platform/stores/{id}/purge:
+    post:
+      operationId: purgeStore
+      tags: [platform]
+      summary: Permanently purge an offboarded store; confirmation must equal the store id
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurgeStoreRequest"
+      responses:
+        "200":
+          description: Store purged
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Missing or wrong confirmation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   parameters:
     PageLimit:
@@ -4390,6 +5057,7 @@ components:
           minLength: 1
         code:
           type: string
+          minLength: 1
           pattern: "^\\d{6}$"
       required:
         - phone
@@ -5346,3 +6014,522 @@ components:
       required:
         - agreed_price
 
+    # ── Request bodies added 2026-12-13 for routes that used to read req.body by hand ──
+    MergeCartRequest:
+      type: object
+      properties:
+        session_id:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - session_id
+
+    ValidateCouponRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 50
+          pattern: "\\S"
+        subtotal:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+      required:
+        - code
+        - subtotal
+
+    CreateProductCommentRequest:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: "\\S"
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          multipleOf: 1
+      required:
+        - content
+
+    AddToWishlistRequest:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+      required:
+        - product_id
+
+    ProductPricesRequest:
+      type: object
+      properties:
+        product_ids:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+      required:
+        - product_ids
+
+    CreateVariantRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          maxLength: 64
+          nullable: true
+        barcode:
+          type: string
+          maxLength: 64
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+        initial_quantity:
+          type: number
+          minimum: 0
+          maximum: 999999999
+          nullable: true
+        unit_of_measure:
+          type: string
+          minLength: 1
+          maxLength: 20
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          multipleOf: 1
+        option_value_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+        cost_price:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+          nullable: true
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: number
+          minimum: 0
+          maximum: 999999999
+          nullable: true
+        pack_quantity:
+          type: number
+          minimum: 0.001
+          maximum: 999999
+        pack_unit:
+          type: string
+          minLength: 1
+          maxLength: 20
+      required:
+        - price
+
+    UpdateVariantRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          maxLength: 64
+          nullable: true
+        barcode:
+          type: string
+          maxLength: 64
+          nullable: true
+        price:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+        unit_of_measure:
+          type: string
+          minLength: 1
+          maxLength: 20
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          multipleOf: 1
+        is_default:
+          type: boolean
+        cost_price:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+          nullable: true
+        track_stock:
+          type: boolean
+        low_stock_threshold:
+          type: number
+          minimum: 0
+          maximum: 999999999
+          nullable: true
+        pack_quantity:
+          type: number
+          minimum: 0.001
+          maximum: 999999
+        pack_unit:
+          type: string
+          minLength: 1
+          maxLength: 20
+
+    AdjustStockRequest:
+      type: object
+      description: Give variant_id, or a barcode that resolves to one. quantity_delta may be left out when a barcode gives the pack size.
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        barcode:
+          type: string
+          minLength: 1
+          maxLength: 64
+        quantity_delta:
+          type: number
+          minimum: -999999999
+          maximum: 999999999
+          nullable: true
+        pack_count:
+          type: number
+          minimum: -9999
+          maximum: 9999
+        reason:
+          type: string
+          enum:
+            - goods_receipt
+            - customer_return
+            - return_to_supplier
+            - damage_write_off
+            - stocktake_correction
+            - manual_adjustment
+            - opening_balance
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+        unit_cost:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+          nullable: true
+        posting_date:
+          type: string
+          format: date-time
+        transaction_id:
+          type: string
+          format: uuid
+          nullable: true
+        correlation_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+        - reason
+
+    CreatePageRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        title:
+          type: string
+          maxLength: 200
+          nullable: true
+        body:
+          type: string
+          maxLength: 50000
+          nullable: true
+        published:
+          type: boolean
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+          multipleOf: 1
+        show_in_header:
+          type: boolean
+        show_in_footer:
+          type: boolean
+      required:
+        - slug
+
+    UpdatePageRequest:
+      type: object
+      properties:
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        title:
+          type: string
+          maxLength: 200
+          nullable: true
+        body:
+          type: string
+          maxLength: 50000
+          nullable: true
+        published:
+          type: boolean
+        sort_order:
+          type: integer
+          minimum: 0
+          maximum: 999
+          multipleOf: 1
+        show_in_header:
+          type: boolean
+        show_in_footer:
+          type: boolean
+
+    UpsertPageTranslationRequest:
+      type: object
+      description: content is also capped at 500 KB (UTF-8 bytes) by the handler.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        content:
+          type: string
+          maxLength: 600000
+          nullable: true
+        meta_title:
+          type: string
+          maxLength: 160
+          nullable: true
+        meta_description:
+          type: string
+          maxLength: 500
+          nullable: true
+      required:
+        - title
+
+    AddProductImageRequest:
+      type: object
+      properties:
+        url:
+          type: string
+          minLength: 9
+          maxLength: 2048
+          pattern: "^https://\\S+$"
+        alt_text:
+          type: string
+          maxLength: 300
+          nullable: true
+        source:
+          type: string
+          enum: [search, barcode, paste, upload]
+      required:
+        - url
+
+    ReorderProductImagesRequest:
+      type: object
+      properties:
+        image_ids:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+            format: uuid
+      required:
+        - image_ids
+
+    SearchProductImagesRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 2
+          maxLength: 200
+          pattern: "\\S.*\\S"
+      required:
+        - query
+
+    BarcodeImageLookupRequest:
+      type: object
+      properties:
+        barcode:
+          type: string
+          minLength: 8
+          maxLength: 14
+          pattern: "^\\d+$"
+      required:
+        - barcode
+
+    LocalizedText200:
+      type: object
+      properties:
+        az:
+          type: string
+          maxLength: 200
+        ru:
+          type: string
+          maxLength: 200
+        en:
+          type: string
+          maxLength: 200
+
+    UpdateSiteSettingsRequest:
+      type: object
+      description: Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.
+      properties:
+        store_name:
+          type: object
+          properties:
+            az:
+              type: string
+              maxLength: 100
+            ru:
+              type: string
+              maxLength: 100
+            en:
+              type: string
+              maxLength: 100
+        colors:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 32
+        fonts:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 100
+        logo_url:
+          type: string
+          maxLength: 2048
+          pattern: "^(https?://|/)\\S*$"
+          nullable: true
+        favicon_url:
+          type: string
+          maxLength: 2048
+          pattern: "^(https?://|/)\\S*$"
+          nullable: true
+        contact:
+          type: object
+          properties:
+            phone:
+              type: string
+              maxLength: 20
+              pattern: "^[0-9+]*$"
+            email:
+              type: string
+              maxLength: 254
+              pattern: "^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+            address:
+              type: string
+              maxLength: 200
+            social_links:
+              type: object
+              properties:
+                instagram:
+                  type: string
+                  maxLength: 255
+                  pattern: "^$|^https://\\S+$"
+                facebook:
+                  type: string
+                  maxLength: 255
+                  pattern: "^$|^https://\\S+$"
+                telegram:
+                  type: string
+                  maxLength: 255
+                  pattern: "^$|^https://\\S+$"
+        working_hours:
+          $ref: "#/components/schemas/LocalizedText200"
+        footer_text:
+          type: object
+          properties:
+            az:
+              type: string
+              maxLength: 500
+            ru:
+              type: string
+              maxLength: 500
+            en:
+              type: string
+              maxLength: 500
+        allow_negative_stock:
+          type: boolean
+        delivery_fee_azn:
+          type: number
+          minimum: 0
+          maximum: 99999999.99
+          nullable: true
+        free_delivery_threshold_azn:
+          type: number
+          minimum: 0.01
+          maximum: 99999999.99
+          nullable: true
+
+    SignupOtpRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          pattern: "^\\+994\\d{9}$"
+      required:
+        - phone
+
+    CreateSignupRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          pattern: "^\\+994\\d{9}$"
+        code:
+          type: string
+          pattern: "^\\d{6}$"
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 63
+        name:
+          type: string
+          minLength: 2
+          maxLength: 200
+        accepted_terms:
+          type: boolean
+      required:
+        - phone
+        - code
+        - slug
+        - name
+
+    AddStoreDomainRequest:
+      type: object
+      properties:
+        store_id:
+          type: string
+          format: uuid
+        hostname:
+          type: string
+          minLength: 1
+          maxLength: 253
+      required:
+        - store_id
+        - hostname
+
+    PurgeStoreRequest:
+      type: object
+      properties:
+        confirmation:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - confirmation

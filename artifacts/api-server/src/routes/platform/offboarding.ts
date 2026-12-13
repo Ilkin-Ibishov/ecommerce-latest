@@ -14,6 +14,7 @@
  * All actions are audited.
  */
 import { Router, type IRouter } from "express";
+import { PurgeStoreBody } from "@workspace/api-zod";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { writePlatformAudit } from "../../lib/platform/audit";
@@ -364,11 +365,12 @@ router.post(
     }
 
     // Check purge confirmation — must match the store_id (R16.6)
-    const confirmation = req.body?.confirmation;
-    if (confirmation == null) {
+    const parsed = PurgeStoreBody.safeParse(req.body);
+    if (!parsed.success) {
       res.status(400).json({ error: "Missing 'confirmation' field — must match the target store id" });
       return;
     }
+    const { confirmation } = parsed.data;
 
     const purgeCheck = canPurge({
       confirmation: String(confirmation),
