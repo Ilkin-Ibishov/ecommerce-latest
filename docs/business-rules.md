@@ -35,6 +35,13 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Gift wrapping, messages and engraving are services: a variant with `track_stock = false`. Each store decides per
   service whether it costs money [decisions 2026-11-28].
 - D Selling below cost is allowed. There is no minimum price [owner, 2026-12-09].
+- D A cost price is required when a product or variant is created (0 or more, two decimals, entered by the owner;
+  for a service it is its fixed cost, 0 allowed). It is the opening average cost until the first goods receipt. There
+  is no "no cost" state, so no screen or report warns about a missing cost [Ilkin 2026-12-13].
+- D Price and cost may change at any time and change only what comes after. Each sale and order keeps, as made, its
+  list price, charged price, discount split, unit cost and the totals computed from them. Receipts, reports, margin,
+  refunds and the cash count read those kept figures, never today's price or cost, and no later edit rewrites a
+  past sale [Ilkin 2026-12-13].
 - D "Old price" above the price shows a discount badge; the discount percent is computed, never typed [design].
 - D Installment text ("X AZN per month") is hidden by default. It may be shown only when the store has a real
   installment partner [owner agreed 2026-12-09].
@@ -161,8 +168,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   hold date the owner decides to refund or keep it, with a reason; the reservation slip says so [delegated 2026-12-13].
 - D Courier cash: extra cash handed over is recorded and marked for the owner to check, never kept silently. A
   courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
-- B Profit is computed from the weighted average purchase cost. Products without a cost are excluded and the report
-  says so.
+- D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
+  every sale has a cost and none is left out [Ilkin 2026-12-13].
 - D Card money arrives 1–3 business days after the sale; reports show it separately.
 
 ## 7. Plans and trial
@@ -208,7 +215,7 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 Worked numbers and reasoning: `docs/design-notes/bundles.md`. All [delegated 2026-12-13] unless marked.
 - D A bundle is a product of kind "bundle" (photos, category, price, SKU, barcode), sold online and at the counter.
   It has 2–20 part lines (variant, qty 1–99), at least one stocked part, no bundle inside a bundle, no variants.
-  Parts may be services (packaging, card) with no stock and an optional fixed cost. The counter-only "minimal
+  Parts may be services (packaging, card) with no stock and a fixed cost (required, 0 allowed). The counter-only "minimal
   bundle" with a NULL price is retired.
 - D A bundle has no stock of its own. Available boxes = the smallest ⌊available part ÷ qty in box⌋ over stocked
   parts; services and made-to-order parts do not limit. Online uses available, the counter uses on hand. Boxes

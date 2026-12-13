@@ -53,7 +53,8 @@ screen offers to add the 5.00 as a "Qablaşdırma" service part so reports read 
 ## 2. Cost and margin
 
 Box cost at sale = Σ (part WAC × qty) at that moment, frozen on the sale's stock movements (as for single items).
-Service parts may carry a fixed cost the owner enters (box, ribbon); default 0; no stock.
+Service parts carry a fixed cost the owner enters when creating them (box, ribbon); required, 0 allowed; no stock.
+Every part therefore has a cost, so the box cost is never partial.
 Per-part margin = share − part cost: 8.00, 9.67, 5.00, 3.33 = 26.00. The product screen warns when the price is
 below the box cost; saving is still allowed for the owner. Later cost changes move the screen's margin, never past sales.
 

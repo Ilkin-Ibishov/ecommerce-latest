@@ -32,7 +32,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | Table | Holds | State |
 |---|---|---|
 | `stock_movements`, `stock_movement_costs` | Every quantity change, immutable, with reason and user (§3) | exists |
-| `variant_costs` | Weighted average cost per variant | exists |
+| `variant_costs` | Weighted average cost per variant | change: opening cost required on create, no unknown-cost state; existing variants without one get it entered once (§2) |
 | `goods_receipts`, `goods_receipt_lines`, `goods_receipt_costs`, `goods_receipt_line_costs` | Goods in, extra costs spread by value | exists |
 | `suppliers` | Optional name list (§3) | exists; trim to name, phone, note |
 | `stocktakes`, `stocktake_lines`, `stocktake_line_snapshots`, `stocktake_resolutions`, `stocktake_opening_costs` | Blind counts, two counters, resolutions | change: count time per line (§3) |
@@ -50,6 +50,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | Table | Holds | State |
 |---|---|---|
 | `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments | exists |
+| `order_items.product_price_snapshot`, `counter_sale_lines` prices, `stock_movement_costs.unit_cost` | Prices and unit cost kept on each sale; reports and refunds read only these (§2) | exists, keep |
 | `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |
 | `products.kind`, `is_service`, `returnable`, `service_cost`; `bundle_lines` keyed by the bundle product | Bundles as products, service parts (§11, `bundles.md`) | change |
 | `sale_line_parts` | Frozen parts of a sold box: variant, qty, list price, share, unit cost | new |
