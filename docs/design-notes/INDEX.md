@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-19 files. The subject column is the file's own first sentence, so a
+16 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -16,8 +16,6 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
-| [`multi-tenancy-t2.md`](multi-tenancy-t2.md) | Design note: multi-tenancy T2, database isolation | Basis: `docs/archive/design-notes/shared-multi-tenancy-t0.md` (spike passed, GO on `store_api`), `docs/tasks/shared-multi-tenancy.md` §4. | 9 KB |
-| [`multi-tenancy-t4-t5.md`](multi-tenancy-t4-t5.md) | Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane) | These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate). | 13 KB |
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
@@ -25,6 +23,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`seller-trial-tracking.md`](seller-trial-tracking.md) | Design note: seller free-trial tracking (#217) | Trial is promised (14 days) but nothing records when it ends. | 2 KB |
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |
-| [`store-deletion-retention.md`](store-deletion-retention.md) | Design note: per-store deletion with 30-day retention | Closes "per-store hard delete" left open in `multi-tenancy-t4-t5.md` §4 (4.4). | 4 KB |
+| [`store-deletion-retention.md`](store-deletion-retention.md) | Design note: per-store deletion with 30-day retention | Closes "per-store hard delete" left open in `docs/archive/design-notes/multi-tenancy-t4-t5.md` §4 (4.4). | 4 KB |
 | [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |
-| [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 8 KB |

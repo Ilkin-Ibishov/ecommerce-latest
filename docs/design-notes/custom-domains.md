@@ -2,7 +2,7 @@
 
 A shop owner connects a domain they own, such as `gulnar.az`, to their store. Ilkin made this a v1 feature on
 2026-12-13. This note says what already exists, the recommended approach, the owner's steps and what is left to
-build. Only stores on our top plan (Pro) get it, not Start or Biznes and not during the free trial. Rule: `docs/business-rules.md` §1. Earlier design: `multi-tenancy-t4-t5.md` §4b.
+build. Only stores on our top plan (Pro) get it, not Start or Biznes and not during the free trial. Rule: `docs/business-rules.md` §1. Earlier design: `docs/archive/design-notes/multi-tenancy-t4-t5.md` §4b.
 
 ## What exists (built in T4, PR 3)
 
