@@ -65,7 +65,7 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Store | Add or remove staff, change roles | ✓ | — | — |
 | Store | Connect or remove the shop's own domain | ✓ | — | — |
 | Store | Audit log | ✓ | — | — |
-| Customers | Remove a customer's personal data on request | ✓ | — | — |
+| Customers | Remove a customer's personal data on request (after v1; by hand in v1) | ✓ | — | — |
 
 ## 3. Owner approval on the phone
 

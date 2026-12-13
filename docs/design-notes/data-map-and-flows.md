@@ -75,7 +75,8 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 
 ### Customer data (§10)
 Personal data sits on `users`, `orders` (name, phone, address, city) and `reservations` (name, phone). A removal
-request clears those fields on closed orders past the return window and records the removal in `audit_log`.
+request clears those fields on closed orders past the return window. In v1 this is done by hand in the database;
+the admin button and its `audit_log` entry come after v1.
 
 ## 2. Main flows
 
