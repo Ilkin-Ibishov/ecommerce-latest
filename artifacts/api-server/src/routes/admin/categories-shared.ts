@@ -81,3 +81,30 @@ export async function validateParentCategory(
   }
   return null;
 }
+
+type CategoryFields = Pick<CategoryWrite, "icon_url" | "parent_id" | "translations">;
+
+/**
+ * The save function replaces the image, parent and names on every edit, so a PATCH that leaves a
+ * field out (e.g. a status toggle) must send the current value, never null or an empty list.
+ * Returns null when the category does not exist in this store.
+ */
+export async function fillOmittedCategoryFields(
+  admin: NonNullable<Express.Request["admin"]>,
+  id: string,
+  body: CategoryFields,
+): Promise<Required<CategoryFields> | null> {
+  const { data, error } = await admin
+    .from("categories")
+    .select("icon_url, parent_id, category_translations(lang_code, title)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const current = (data.category_translations ?? []) as NonNullable<CategoryWrite["translations"]>;
+  return {
+    icon_url: body.icon_url !== undefined ? body.icon_url : data.icon_url,
+    parent_id: body.parent_id !== undefined ? body.parent_id : data.parent_id,
+    translations: body.translations !== undefined ? body.translations : current,
+  };
+}

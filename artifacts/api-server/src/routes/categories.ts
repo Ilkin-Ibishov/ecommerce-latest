@@ -2,7 +2,7 @@ import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
 import { param } from "../lib/param";
-import { countVisibleProducts, loadCategories, publicCategory } from "../lib/category-reads";
+import { visibleProductCounts, loadCategories, publicCategory } from "../lib/category-reads";
 
 const router = Router();
 
@@ -41,9 +41,8 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
     categoryIds = [sub.id];
   }
 
-  const subcategories = await Promise.all(
-    subs.map(async (s) => ({ ...publicCategory(s), product_count: await countVisibleProducts(admin, s.id) })),
-  );
+  const counts = await visibleProductCounts(admin);
+  const subcategories = subs.map((s) => ({ ...publicCategory(s), product_count: counts.get(s.id) ?? 0 }));
 
   let query = admin
     .from("products")
@@ -84,19 +83,13 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
 });
 
 // GET /api/categories: the visible categories in menu order, each with its visible product count (a main
-// category's count includes its subcategories'). Rule 5: the menu leaves out a category whose count is 0.
+// category's count includes its subcategories', each product once). The storefront menu leaves out a category
+// whose count is 0 (rule 5, a screen job: docs/audits/s12-open-items.md item 4); the API lists it with 0.
 router.get("/categories", platformStatus("storefront_read"), async (req, res) => {
   const admin = storeDb(req);
-  const { rows, visible } = await loadCategories(admin);
-  const shown = rows.filter((r) => visible.has(r.id));
-  const own = new Map(await Promise.all(shown.map(async (r) => [r.id, await countVisibleProducts(admin, r.id)] as const)));
+  const [{ rows, visible }, counts] = await Promise.all([loadCategories(admin), visibleProductCounts(admin)]);
   return res.json(
-    shown.map((r) => ({
-      ...publicCategory(r),
-      product_count:
-        (own.get(r.id) ?? 0) +
-        (r.parent_id === null ? shown.filter((s) => s.parent_id === r.id).reduce((n, s) => n + (own.get(s.id) ?? 0), 0) : 0),
-    })),
+    rows.filter((r) => visible.has(r.id)).map((r) => ({ ...publicCategory(r), product_count: counts.get(r.id) ?? 0 })),
   );
 });
 

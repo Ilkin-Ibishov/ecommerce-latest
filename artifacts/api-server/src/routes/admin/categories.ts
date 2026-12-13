@@ -10,6 +10,7 @@ import { param } from "../../lib/param";
 import {
   CategoryWriteSchema,
   categoryRpcError,
+  fillOmittedCategoryFields,
   missingAzName,
   validateParentCategory,
   type CategoryWrite,
@@ -80,8 +81,19 @@ router.put("/admin/categories/reorder", requireStaffOrAdmin, validate(ReorderCat
 router.patch("/admin/categories/:id", requireStaffOrAdmin, validate(CategoryWriteSchema), async (req, res): Promise<void> => {
   const admin = req.admin!;
   const rawId = param(req, "id");
-  const { slug, icon_url, parent_id, translations, is_active, position } = req.validatedBody as CategoryWrite;
-  if (translations !== undefined && missingAzName(translations)) {
+  const body = req.validatedBody as CategoryWrite;
+  const { slug, is_active, position } = body;
+  if (!z.string().uuid().safeParse(rawId).success) {
+    res.status(404).json({ error: "Category not found" });
+    return;
+  }
+  const filled = await fillOmittedCategoryFields(admin, rawId, body);
+  if (!filled) {
+    res.status(404).json({ error: "Category not found" });
+    return;
+  }
+  const { icon_url, parent_id, translations } = filled;
+  if (missingAzName(translations)) {
     res.status(400).json({ error: AZ_NAME_REQUIRED });
     return;
   }

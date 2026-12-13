@@ -170,7 +170,8 @@ reset request.jwt.claims;
 -- 41. Grants.
 select is(has_function_privilege('anon', 'public.admin_delete_category(uuid,uuid)', 'EXECUTE')
   or has_function_privilege('authenticated', 'public.customer_can_review(uuid,uuid)', 'EXECUTE')
-  or has_function_privilege('authenticated', 'public.admin_reorder_categories(uuid,uuid[])', 'EXECUTE'),
+  or has_function_privilege('authenticated', 'public.admin_reorder_categories(uuid,uuid[])', 'EXECUTE')
+  or has_function_privilege('anon', 'public.category_product_counts()', 'EXECUTE'),
   false, 'clients cannot call the S12 functions');
 
 select * from finish();

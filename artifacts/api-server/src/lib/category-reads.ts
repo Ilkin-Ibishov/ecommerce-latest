@@ -1,5 +1,6 @@
 import type { StoreDb } from "./store-db";
 import { byPosition, visibleCategoryIds } from "./category-visibility";
+import { callAdminRpc } from "./db-error";
 
 /** One category row as the public category routes read it (S12). */
 export interface PublicCategoryRow {
@@ -23,15 +24,15 @@ export async function loadCategories(db: StoreDb): Promise<{ rows: PublicCategor
   return { rows, visible: visibleCategoryIds(rows) };
 }
 
-/** Visible products (price above 0) linked to the category, counted in the database. */
-export async function countVisibleProducts(db: StoreDb, categoryId: string): Promise<number> {
-  const { count, error } = await db
-    .from("product_categories")
-    .select("product_id, products!inner(price)", { count: "exact", head: true })
-    .eq("category_id", categoryId)
-    .gt("products.price", 0);
+/**
+ * Visible products (price above 0) per category, each product once; a main category includes its active
+ * subcategories. One database call (category_product_counts, migration 20261213232100). Missing id = 0.
+ */
+export async function visibleProductCounts(db: StoreDb): Promise<Map<string, number>> {
+  const { data, error } = await callAdminRpc(db, "category_product_counts", {});
   if (error) throw error;
-  return count ?? 0;
+  const rows = (data ?? []) as Array<{ category_id: string; product_count: number | string }>;
+  return new Map(rows.map((r) => [r.category_id, Number(r.product_count)]));
 }
 
 /** The public shape of a category: no status or old links. */

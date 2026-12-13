@@ -1,7 +1,8 @@
 -- S12: delete a category in one transaction (design note categories-and-delivery-methods.md §2 rule 11).
 -- An empty category is deleted. One that holds products needs a target category (ST203): its products move there
 -- (a product already in the target keeps one link), its size guides move there and coupons that name it name the
--- target. Its subcategories become main categories with their own products, placed last; nothing cascades to them.
+-- target. Its subcategories become main categories with their own products, placed last; nothing cascades to them. A
+-- subcategory of a hidden category stays hidden after the move, so a delete never shows anything new.
 -- Without products, coupons drop the deleted id and its size guides go with it (as before). Returns the counts for
 -- the audit row. ST201: target is the category itself. ST202: target not found in this store.
 CREATE FUNCTION public.admin_delete_category(p_category_id uuid, p_target_category_id uuid DEFAULT NULL)
@@ -12,6 +13,7 @@ CREATE FUNCTION public.admin_delete_category(p_category_id uuid, p_target_catego
 AS $function$
 DECLARE
   v_store uuid;
+  v_active boolean;
   v_products integer;
   v_subs integer;
   v_root_next integer;
@@ -19,7 +21,7 @@ BEGIN
   PERFORM public.assert_row_in_store('categories', p_category_id);
   PERFORM public.assert_row_in_store('categories', p_target_category_id);
 
-  SELECT c.store_id INTO v_store
+  SELECT c.store_id, c.is_active INTO v_store, v_active
   FROM public.categories c
   WHERE c.id = p_category_id
   FOR UPDATE;
@@ -76,7 +78,7 @@ BEGIN
     WHERE s.store_id = v_store AND s.parent_id = p_category_id
   )
   UPDATE public.categories c
-  SET parent_id = NULL, position = v_root_next + subs.rn::integer - 1
+  SET parent_id = NULL, position = v_root_next + subs.rn::integer - 1, is_active = c.is_active AND v_active
   FROM subs
   WHERE c.id = subs.id;
   GET DIAGNOSTICS v_subs = ROW_COUNT;
