@@ -7,6 +7,7 @@
  */
 import type { ProductImportRowResultAction } from './productImportRowResultAction';
 import type { ProductImportRowResultErrorsItem } from './productImportRowResultErrorsItem';
+import type { ProductImportRowResultWarningsItem } from './productImportRowResultWarningsItem';
 
 export interface ProductImportRowResult {
   row: number;
@@ -14,4 +15,6 @@ export interface ProductImportRowResult {
   action: ProductImportRowResultAction;
   errors: ProductImportRowResultErrorsItem[];
   new_categories?: string[];
+  /** The row was imported with a change (S12b, e.g. only the first of several categories was used) */
+  warnings?: ProductImportRowResultWarningsItem[];
 }

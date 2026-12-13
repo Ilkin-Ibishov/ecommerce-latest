@@ -90,7 +90,7 @@ export function applyMapping(rows: string[][], mapping: Record<number, ImportFie
 export const TEMPLATE_CSV =
   "\uFEFF" + [
     "sku,name,price,compare_at_price,cost,stock,track_stock,category,brand,description,image_urls,handle,option1_name,option1_value",
-    'TSH-001,Pambıq köynək,29.90,39.90,12,50,true,Geyim|Köynəklər,Zara,"Yumşaq, 100% pambıq",https://example.com/1.jpg,,,',
+    'TSH-001,Pambıq köynək,29.90,39.90,12,50,true,Geyim > Köynəklər,Zara,"Yumşaq, 100% pambıq",https://example.com/1.jpg,,,',
     "MUG-002,Fincan,8,,3,120,true,Mətbəx,,,,,,",
     "TEE-R,Futbolka,19,,7,10,true,Geyim,,,,tee,Rəng,Qırmızı",
     "TEE-B,,19,,7,5,true,,,,,tee,Rəng,Mavi",

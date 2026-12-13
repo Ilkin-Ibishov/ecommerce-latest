@@ -5,9 +5,12 @@
 import { callAdminRpc } from "../lib/db-error";
 import { correctCostIfChanged, IMPORT_COST_NOTE } from "../lib/inventory/variant-cost";
 import {
-  categoryKey, pickSlug, slugify,
+  pickSlug, slugify,
   type ExistingProduct, type ExistingVariant, type ImportRow, type Lang,
 } from "./product-import";
+import { buildCategoryLookup, type CategoryLookup, type CategoryRow } from "./product-import-categories";
+
+export { resolveCategories } from "./product-import-categories";
 
 type Admin = NonNullable<Express.Request["admin"]>;
 
@@ -22,13 +25,11 @@ interface VariantRow {
   } | null;
 }
 
-export interface Lookup {
+export interface Lookup extends CategoryLookup {
   bySku: Map<string, ExistingProduct>;
   /** SKUs that belong to a non-default variant (not importable as a simple product). */
   variantOnlySkus: Set<string>;
   variantsBySku: Map<string, ExistingVariant>;
-  categories: Map<string, string>; // categoryKey(title) -> category id
-  categorySlugs: Set<string>;
   productSlugs: Set<string>;
 }
 
@@ -41,7 +42,7 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
   const slugLike = bases.map((b) => `slug.like.${b}*`).join(",");
   const [variants, cats, slugs] = await Promise.all([
     admin.from("product_variants").select(VARIANT_SELECT).in("sku", skus),
-    admin.from("categories").select("id, slug, category_translations(title)"),
+    admin.from("categories").select("id, slug, parent_id, category_translations(title)"),
     bases.length ? admin.from("products").select("slug").or(slugLike) : Promise.resolve({ data: [], error: null }),
   ]);
   const error = variants.error ?? cats.error ?? slugs.error;
@@ -57,15 +58,7 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
   const bySku = new Map<string, ExistingProduct>();
   const variantOnlySkus = new Set<string>();
   const variantsBySku = new Map<string, ExistingVariant>();
-  const catIdToKeys = new Map<string, string[]>();
-  const categories = new Map<string, string>();
-  const categorySlugs = new Set<string>();
-  for (const c of (cats.data ?? []) as unknown as Array<{ id: string; slug: string; category_translations: Array<{ title: string }> }>) {
-    categorySlugs.add(c.slug);
-    const keys = c.category_translations.map((t) => categoryKey(t.title));
-    catIdToKeys.set(c.id, keys);
-    for (const k of keys) categories.set(k, c.id);
-  }
+  const { lookup: catLookup, keysById: catIdToKeys } = buildCategoryLookup((cats.data ?? []) as unknown as CategoryRow[]);
   for (const v of vrows) {
     if (!v.sku || !v.products) continue;
     if (!v.is_default) {
@@ -86,32 +79,8 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
     });
   }
   return {
-    lookup: { bySku, variantOnlySkus, variantsBySku, categories, categorySlugs, productSlugs: new Set((slugs.data ?? []).map((s) => s.slug)) },
+    lookup: { ...catLookup, bySku, variantOnlySkus, variantsBySku, productSlugs: new Set((slugs.data ?? []).map((s) => s.slug)) },
   };
-}
-
-/** Resolve category names to ids, creating the missing ones (never on a dry run). */
-export async function resolveCategories(admin: Admin, lookup: Lookup, names: string[]): Promise<{ ids: string[]; error?: unknown }> {
-  const ids: string[] = [];
-  for (const name of names) {
-    const key = categoryKey(name);
-    let id = lookup.categories.get(key);
-    if (!id) {
-      const base = slugify(name) || "category";
-      let slug = base;
-      for (let n = 2; lookup.categorySlugs.has(slug); n++) slug = `${base}-${n}`;
-      const { data, error } = await callAdminRpc(admin, "admin_save_category", {
-        p_category_id: null, p_slug: slug, p_icon_url: null, p_parent_id: null,
-        p_translations: [{ lang_code: "az", title: name }],
-      });
-      if (error || typeof data !== "string") return { ids, error: error ?? new Error("category create failed") };
-      id = data;
-      lookup.categories.set(key, id);
-      lookup.categorySlugs.add(slug);
-    }
-    if (!ids.includes(id)) ids.push(id);
-  }
-  return { ids };
 }
 
 function translations(titles: ImportRow["titles"], descs: ImportRow["descriptions"], current?: ExistingProduct) {

@@ -4180,6 +4180,7 @@ components:
             $ref: "#/components/schemas/ProductImageInput"
         category_ids:
           type: array
+          description: At most one category (S12b, one category per product); an empty list leaves the product without one
           items:
             type: string
         specs:
@@ -4281,6 +4282,17 @@ components:
           type: array
           items:
             type: string
+        warnings:
+          type: array
+          description: The row was imported with a change (S12b, e.g. only the first of several categories was used)
+          items:
+            type: object
+            required: [code, message]
+            properties:
+              code:
+                type: string
+              message:
+                type: string
     ProductImportResult:
       type: object
       required: [dry_run, summary, rows]

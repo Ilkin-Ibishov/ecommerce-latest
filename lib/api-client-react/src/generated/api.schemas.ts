@@ -96,6 +96,7 @@ export interface ProductWriteInput {
   /** At most one entry per lang_code */
   translations?: ProductTranslationInput[];
   images?: ProductImageInput[];
+  /** At most one category (S12b, one category per product); an empty list leaves the product without one */
   category_ids?: string[];
   specs?: ProductSpecInput[];
 }
@@ -165,12 +166,19 @@ export type ProductImportRowResultErrorsItem = {
   message: string;
 };
 
+export type ProductImportRowResultWarningsItem = {
+  code: string;
+  message: string;
+};
+
 export interface ProductImportRowResult {
   row: number;
   sku: string | null;
   action: ProductImportRowResultAction;
   errors: ProductImportRowResultErrorsItem[];
   new_categories?: string[];
+  /** The row was imported with a change (S12b, e.g. only the first of several categories was used) */
+  warnings?: ProductImportRowResultWarningsItem[];
 }
 
 export type ProductImportResultSummary = {

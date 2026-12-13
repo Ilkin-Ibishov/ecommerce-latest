@@ -130,11 +130,12 @@ export default function ProductImportPage() {
                 <th className="p-2">#</th><th className="p-2">SKU</th><th className="p-2">{t("Admin.ProductImport.action")}</th><th className="p-2">{t("Admin.ProductImport.details")}</th>
               </tr></thead>
               <tbody>
-                {outcome.results.filter((r) => r.action !== "unchanged").map((r) => (
+                {outcome.results.filter((r) => r.action !== "unchanged" || r.warnings?.length).map((r) => (
                   <tr key={r.row} className="border-t align-top">
                     <td className="p-2">{r.row + 1}</td><td className="p-2">{r.sku}</td><td className="p-2">{actionLabel[r.action]}</td>
                     <td className="p-2 text-destructive">{r.errors.map((e) => e.message).join("; ")}
-                      {r.new_categories?.length ? <span className="text-muted-foreground">{t("Admin.ProductImport.newCategories")}: {r.new_categories.join(", ")}</span> : null}</td>
+                      {r.new_categories?.length ? <span className="text-muted-foreground">{t("Admin.ProductImport.newCategories")}: {r.new_categories.join(", ")}</span> : null}
+                      {r.warnings?.length ? <span className="block text-muted-foreground">{t("Admin.ProductImport.oneCategory")}</span> : null}</td>
                   </tr>
                 ))}
               </tbody>

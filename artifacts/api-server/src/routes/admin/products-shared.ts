@@ -35,6 +35,8 @@ export async function validateCategoryIds(
     }
     if (!uniqueIds.includes(raw)) uniqueIds.push(raw);
   }
+  // S12b: one category per product (design note categories-and-delivery-methods.md §2 rule 2).
+  if (uniqueIds.length > 1) return "A product belongs to one category";
   const { data: existing, error } = await admin
     .from("categories")
     .select("id")

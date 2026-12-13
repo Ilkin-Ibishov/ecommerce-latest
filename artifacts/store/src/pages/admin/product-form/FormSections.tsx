@@ -99,15 +99,16 @@ export function CategoriesSection({ allCategories, categoryIds, setCategoryIds }
   const { t, locale } = useI18n();
   return (
     <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-      <h2 className="font-semibold">{t("Admin.ProductForm.categories")}</h2>
+      <h2 className="font-semibold">{t("Admin.ProductForm.category")}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {allCategories.map((cat) => {
           const title = getTranslatedField(cat.category_translations, locale, "title", cat.slug);
           const checked = categoryIds.includes(cat.id);
           return (
             <label key={cat.id} className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" checked={checked}
-                onChange={(e) => setCategoryIds((prev) => e.target.checked ? [...prev, cat.id] : prev.filter((id) => id !== cat.id))}
+              {/* S12b: one category per product. */}
+              <input type="radio" name="product-category" checked={checked}
+                onChange={() => setCategoryIds(() => [cat.id])}
                 className="w-4 h-4" />
               {title}
             </label>

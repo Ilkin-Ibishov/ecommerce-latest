@@ -2412,7 +2412,7 @@ export const CreateAdminProductBody = zod.object({
   "url": zod.string(),
   "alt_text": zod.string().nullish()
 })).optional(),
-  "category_ids": zod.array(zod.string()).optional(),
+  "category_ids": zod.array(zod.string()).optional().describe('At most one category (S12b, one category per product); an empty list leaves the product without one'),
   "specs": zod.array(zod.object({
   "spec_key": zod.string(),
   "spec_value": zod.string(),
@@ -2470,7 +2470,11 @@ export const ImportProductsResponse = zod.object({
   "code": zod.string(),
   "message": zod.string()
 })),
-  "new_categories": zod.array(zod.string()).optional()
+  "new_categories": zod.array(zod.string()).optional(),
+  "warnings": zod.array(zod.object({
+  "code": zod.string(),
+  "message": zod.string()
+})).optional().describe('The row was imported with a change (S12b, e.g. only the first of several categories was used)')
 }))
 })
 
@@ -2557,7 +2561,7 @@ export const UpdateAdminProductBody = zod.object({
   "url": zod.string(),
   "alt_text": zod.string().nullish()
 })).optional(),
-  "category_ids": zod.array(zod.string()).optional(),
+  "category_ids": zod.array(zod.string()).optional().describe('At most one category (S12b, one category per product); an empty list leaves the product without one'),
   "specs": zod.array(zod.object({
   "spec_key": zod.string(),
   "spec_value": zod.string(),
