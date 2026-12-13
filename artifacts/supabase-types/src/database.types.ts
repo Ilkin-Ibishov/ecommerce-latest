@@ -690,6 +690,7 @@ export type Database = {
           bundle_discount: number;
           cashier_id: string;
           created_at: string;
+          deposit_amount: number;
           displayed_total: number;
           id: string;
           needs_owner_reason: string | null;
@@ -716,6 +717,7 @@ export type Database = {
           bundle_discount?: number;
           cashier_id: string;
           created_at?: string;
+          deposit_amount?: number;
           displayed_total: number;
           id: string;
           needs_owner_reason?: string | null;
@@ -741,6 +743,7 @@ export type Database = {
           bundle_discount?: number;
           cashier_id?: string;
           created_at?: string;
+          deposit_amount?: number;
           displayed_total?: number;
           id?: string;
           needs_owner_reason?: string | null;
@@ -2082,6 +2085,7 @@ export type Database = {
       reservations: {
         Row: {
           agreed_price: number;
+          counter_sale_id: string | null;
           created_at: string;
           created_by: string;
           customer_name: string;
@@ -2106,6 +2110,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           agreed_price: number;
+          counter_sale_id?: string | null;
           created_at?: string;
           created_by: string;
           customer_name: string;
@@ -2129,6 +2134,7 @@ export type Database = {
         };
         Update: {
           agreed_price?: number;
+          counter_sale_id?: string | null;
           created_at?: string;
           created_by?: string;
           customer_name?: string;
@@ -2151,6 +2157,13 @@ export type Database = {
           variant_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "reservations_counter_sale_id_fkey";
+            columns: ["store_id", "counter_sale_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_sales";
+            referencedColumns: ["store_id", "id"];
+          },
           {
             foreignKeyName: "reservations_created_by_fkey";
             columns: ["store_id", "created_by"];
@@ -3540,6 +3553,7 @@ export type Database = {
         Args: {
           p_actor_id: string;
           p_final_payment?: number;
+          p_payment_method?: string;
           p_reservation_id: string;
         };
         Returns: Json;

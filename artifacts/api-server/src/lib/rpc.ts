@@ -104,18 +104,21 @@ export async function searchProducts(
 
 /**
  * Atomically record final payment and fulfil reservation via `fulfil_reservation` RPC (C2).
- * Applies final payment and creates counter_sale movement within a single database transaction.
+ * S4: the pick-up is a till sale at the agreed price (counter sale, line, payment for the final amount,
+ * counter_sale movement), written in one database transaction.
  */
 export async function fulfilReservation(
   c: DbHandle,
   reservationId: string,
   actorId: string,
   finalPayment: number = 0,
+  paymentMethod: "cash" | "card" = "cash",
 ): Promise<{ data: unknown; error: unknown }> {
   const { data, error } = await c.rpc("fulfil_reservation", {
     p_reservation_id: reservationId,
     p_actor_id: actorId,
     p_final_payment: finalPayment,
+    p_payment_method: paymentMethod,
   });
   return { data, error };
 }

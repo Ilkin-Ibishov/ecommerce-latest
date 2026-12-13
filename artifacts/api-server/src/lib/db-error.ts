@@ -63,6 +63,11 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST074: { status: 409, error: "nothing_to_waive" },
   ST075: { status: 409, error: "immutable_stock_record" },
   ST076: { status: 403, error: "owner_only" },
+  // S4 WP2: the till correction, the void day and the hold pick-up.
+  ST077: { status: 409, error: "till_correction_invalid" },
+  ST078: { status: 409, error: "till_correction_reserved" },
+  ST079: { status: 409, error: "void_day_closed" },
+  ST080: { status: 409, error: "order_hold_not_fulfillable" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {

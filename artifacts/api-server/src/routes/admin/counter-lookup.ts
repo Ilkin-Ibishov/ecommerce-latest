@@ -55,7 +55,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
       products ( product_translations ( lang_code, title ), product_images ( url, sort_order ) ),
       variant_option_values ( product_option_values ( value, product_option_types ( name ) ) )
     `).in("id", ids),
-    admin.from("product_variant_availability").select("variant_id, available_quantity").in("variant_id", ids),
+    admin.from("product_variant_availability").select("variant_id, available_quantity, reserved_quantity").in("variant_id", ids),
     admin.from("reservations").select("variant_id, reservation_number, customer_name, quantity")
       .in("variant_id", ids).eq("status", "active"),
   ]);
@@ -67,6 +67,8 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
   const available = new Map<string, number | null>(
     (avail.data ?? []).map((a) => [a.variant_id, a.available_quantity === null ? null : Number(a.available_quantity)])
   );
+  // Units held by active reservations: the till warns and asks for a confirm before a sale takes them (rule §3).
+  const reserved = new Map<string, number>((avail.data ?? []).map((a) => [a.variant_id, Number(a.reserved_quantity ?? 0)]));
   const items = (variants.data ?? []).map((v) => {
     const translations = v.products?.product_translations ?? [];
     const title = translations.find((t) => t.lang_code === "az")?.title ?? translations[0]?.title ?? v.sku ?? "";
@@ -84,6 +86,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
       price: Number(v.price),
       on_hand: Number(v.on_hand),
       available: avl,
+      reserved_quantity: reserved.get(v.id) ?? 0,
       pack_quantity: packs.get(v.id) ?? 1,
       // Staff may see who holds the unit (M2c §9); only shown where nothing is free.
       reservations: avl !== null && avl <= 0 ? (holds.data ?? []).filter((h) => h.variant_id === v.id) : [],

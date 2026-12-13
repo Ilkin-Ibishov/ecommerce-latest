@@ -25,7 +25,8 @@ function forRole(sale: Obj, role: string | undefined): Obj {
 
 router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const parsed = PostCounterSaleBody.safeParse(req.body);
-  if (!parsed.success || parsed.data.lines.some((l) => !Number.isInteger(l.quantity))) {
+  const notWhole = (n: number | undefined) => n !== undefined && !Number.isInteger(n);
+  if (!parsed.success || parsed.data.lines.some((l) => notWhole(l.quantity) || notWhole(l.counted_quantity))) {
     res.status(400).json({ error: "Invalid sale", details: parsed.success ? "quantities must be whole" : parsed.error.issues });
     return;
   }
@@ -71,10 +72,15 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
     note: body.note ?? null, displayed_total: body.displayed_total,
     bundle_discount: priced.bundle_discount, owner_discount: priced.owner_discount,
     total_amount: priced.total_amount,
-    lines: priced.lines.map((l) => ({
-      line_no: l.line_no, variant_id: l.variant_id, quantity: l.quantity,
-      charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null, net_line_total: l.net_line_total,
-    })),
+    // The seller's till correction rides on its line (rule §3); post_counter_sale checks and writes it.
+    lines: priced.lines.map((l) => {
+      const counted = body.lines[l.line_no - 1]?.counted_quantity;
+      return {
+        line_no: l.line_no, variant_id: l.variant_id, quantity: l.quantity,
+        charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null, net_line_total: l.net_line_total,
+        ...(counted === undefined ? {} : { counted_quantity: counted }),
+      };
+    }),
   };
   // Hash of the parsed request, not the priced object, so a resend hashes the same (audit A10.3).
   const hash = createHash("md5").update(JSON.stringify(body)).digest("hex");
