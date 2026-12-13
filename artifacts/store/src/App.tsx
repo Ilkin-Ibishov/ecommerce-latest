@@ -58,6 +58,7 @@ const AdminPagesPage = lazy(() => import("@/pages/admin/PagesPage"));
 const PageEditorPage = lazy(() => import("@/pages/admin/PageEditorPage"));
 const NotificationCenterPage = lazy(() => import("@/pages/admin/NotificationCenterPage"));
 const AdminReservationsPage = lazy(() => import("@/pages/admin/ReservationsPage"));
+const AdminCourierUnitsPage = lazy(() => import("@/pages/admin/CourierUnitsPage"));
 const AdminCounterPage = lazy(() => import("@/pages/admin/CounterPage"));
 const AdminCounterSalesPage = lazy(() => import("@/pages/admin/CounterSalesPage"));
 const AdminCounterReceiptPage = lazy(() => import("@/pages/admin/CounterReceiptPage"));
@@ -142,6 +143,7 @@ function AdminRoutes() {
             <Route path="/admin/inventory/reorder" component={AdminReorderPage} />
             <Route path="/admin/inventory" component={AdminInventoryPage} />
             <Route path="/admin/reservations" component={AdminReservationsPage} />
+            <Route path="/admin/courier-units" component={AdminCourierUnitsPage} />
             <Route path="/admin/counter" component={AdminCounterPage} />
             <Route path="/admin/counter/sales" component={AdminCounterSalesPage} />
             <Route path="/admin/counter/receipt/:id" component={AdminCounterReceiptPage} />

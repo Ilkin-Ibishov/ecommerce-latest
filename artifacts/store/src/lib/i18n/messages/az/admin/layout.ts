@@ -22,6 +22,7 @@ export default {
     bundles: "Dəstlər",
     reorder: "Təkrar sifariş",
     notifications: "Bildirişlər",
+    courierUnits: "Kuryerdəki məhsullar",
   },
   Layout: {
     defaultStoreName: "Mağaza",

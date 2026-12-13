@@ -24,6 +24,7 @@ const part = {
     bundles: "Bundles",
     reorder: "Reorder",
     notifications: "Notifications",
+    courierUnits: "Courier units",
   },
   Layout: {
     defaultStoreName: "Store",

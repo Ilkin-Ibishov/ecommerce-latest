@@ -24,6 +24,7 @@ const part = {
     bundles: "Наборы",
     reorder: "Повторный заказ",
     notifications: "Уведомления",
+    courierUnits: "Товары у курьера",
   },
   Layout: {
     defaultStoreName: "Магазин",
