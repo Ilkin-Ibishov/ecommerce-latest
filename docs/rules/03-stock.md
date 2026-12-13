@@ -4,7 +4,7 @@ D decided · B built · P proposed (needs the owner's yes) · O open. `[delegate
 counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
-- D On-hand never goes negative, except a sale an offline till sends late (§5). Reservations lower *available*, not *on hand*, and live in their own table.
+- D On-hand never goes negative, except a sale an offline till sends late (§5; the offline till comes after v1). Reservations lower *available*, not *on hand*, and live in their own table.
 - D No stock document is dated in the past in v1: every movement takes the time it is posted, so no cost or old
   margin is recomputed. A goods receipt's invoice date is shown for reference only [Ilkin 2026-12-13, stock audit Q1].
 - D An online order reserves its stock when it is placed; the stock leaves on hand when a courier is assigned. A

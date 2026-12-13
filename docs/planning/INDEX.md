@@ -9,4 +9,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`v1-slices.md`](v1-slices.md) | v1 slice plan: the order v1 is built in | v1 is built as 17 vertical slices in six steps; each slice runs the gates in skill `slice-cycle` and gets its own spec in `docs/tasks/` at G0. | 3 KB |
+| [`v1-slices.md`](v1-slices.md) | v1 slice plan: the order v1 is built in | v1 is built as 15 vertical slices in six steps (S5 and S14 left the plan on 2026-12-13, see below; the other numbers stay as they are); each slice runs the gate | 4 KB |

@@ -9,7 +9,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D Offline till: with no internet, cash and terminal sales go on for at most 24 hours. Receipts stay on the device
   and are sent oldest first when it is back. Returns, Borc, kartdan karta, customer search and discount codes wait
   for the server. A late sale may take stock to −1; the owner fixes it by a count [Ilkin 2026-12-13]. Only devices the owner
-  registered can sell offline, and the server, not the device, decides that a sale was made offline [Ilkin 2026-12-13, stock audit Q8].
+  registered can sell offline, and the server, not the device, decides that a sale was made offline [Ilkin 2026-12-13, stock audit Q8]. Built after v1, not in
+  v1 [Ilkin 2026-12-13, plan change].
 - D A plain non-fiscal receipt is enough for the first shop; no VÖEN or address fields [decisions 2026-11-13,
   2026-11-28; the accountant confirmed].
 - O For every other store, our receipt prints "Daxili satış qeydi, fiskal çek deyil" and any fiscal receipt the law
