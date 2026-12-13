@@ -925,11 +925,9 @@ BEGIN
   END IF;
 
   IF p_target_category_id IS NOT NULL THEN
-    INSERT INTO public.product_categories (product_id, store_id, category_id)
-    SELECT pc.product_id, pc.store_id, p_target_category_id
-    FROM public.product_categories pc
-    WHERE pc.category_id = p_category_id AND pc.store_id = v_store
-    ON CONFLICT (product_id, category_id) DO NOTHING;
+    UPDATE public.product_categories pc
+    SET category_id = p_target_category_id
+    WHERE pc.category_id = p_category_id AND pc.store_id = v_store;
 
     UPDATE public.size_guides g
     SET category_id = p_target_category_id
