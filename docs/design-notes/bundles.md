@@ -1,7 +1,8 @@
 # Bundles (gift boxes): model, rules and worked numbers
 
 Status: model set by Ilkin 2026-12-13 (the shop designs boxes and prepares them ahead; prepared boxes have their own
-stock; preparing is its own process). Details decided by Claude on delegation; the owner may veto any point. Rules
+stock; preparing is its own process). Details decided by Claude on delegation; Ilkin confirmed owner-only planning, no sale at 0 and the locked
+parts list; he may veto any other point. Rules
 live in `docs/business-rules.md` §11; this note holds the reasoning and the worked numbers.
 
 ## The model

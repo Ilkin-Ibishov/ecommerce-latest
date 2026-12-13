@@ -268,14 +268,16 @@ their own stock and their own preparing process) is Ilkin's, 2026-12-13; details
   bundle" with a NULL price is retired.
 - D The shop designs each box and prepares boxes ahead; the customer never builds one and there is no assembly at
   the till. Prepared boxes are stock of their own, sold, reserved and counted like a single item; a box at 0 is out
-  of stock [Ilkin 2026-12-13].
-- D Preparing is a batch: the owner plans N boxes and the stocked parts are reserved (all or none; the screen shows
+  of stock and cannot be sold at the till until a batch prepares more [Ilkin 2026-12-13].
+- D Preparing is a batch: only the owner plans N boxes and the stocked parts are reserved (all or none; the screen shows
   the most boxes possible). Owner or seller confirms boxes as they are finished, in several steps if needed; each
   confirm moves parts out and boxes in, at box cost = Σ part cost × qty + service costs. Parts damaged while
   preparing are written off from the reservation. Only the owner closes a batch (unused parts are released) or
-  cancels one with no box confirmed; nothing closes by itself. Box stock keeps its own weighted average cost.
+  cancels one with no box confirmed; nothing closes by itself. Box stock keeps its own weighted average cost
+  [owner-only planning confirmed by Ilkin 2026-12-13].
 - D Only the owner breaks boxes back into parts: stocked parts return at their current cost, services are used up,
-  the gap is an assembly loss. The parts list cannot change while the box has stock or an open batch.
+  the gap is an assembly loss. The parts list cannot change while the box has stock or an open batch [Ilkin
+  2026-12-13].
 - D The box price is fixed and required. For reports and refunds the price of one box is split over its parts by
   list price × qty at the moment of sale, in qəpik, largest remainder, ties to the earlier part; several boxes
   repeat the one-box split. The split, list prices and costs are frozen with the sale.
