@@ -20,5 +20,7 @@ Negative controls: the owner's token does read kept sale costs (the seller check
 `rebuild_on_hand` still runs after the replay was taken out of it; the route-guard table lists receipt post as
 seller and receipt cancel as owner (`api-server/tests/route-guard-table.ts`).
 
+Audit findings 1–6 and 8 (`s3-freeze-cost-notes.md`) each have a pgTAP case in `s3_freeze_cost.test.sql`.
+
 Local run before the PR (2026-12-13): pgTAP 50 files, 579 tests; API integration 1431 passed, 5 skipped (the
 allowed skips); serial run 25 passed; store unit 1257 passed; typecheck and `audit:invariants` clean.

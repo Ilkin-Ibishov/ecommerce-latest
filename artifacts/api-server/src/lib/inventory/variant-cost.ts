@@ -30,6 +30,7 @@ export async function correctCostIfChanged(
   newCost: number,
   note: string | null | undefined,
   actorId: string,
+  isFree = false,
 ): Promise<{ error: CostError; corrected: boolean }> {
   const { data: current, error: readErr } = await db
     .from("variant_costs")
@@ -45,6 +46,7 @@ export async function correctCostIfChanged(
     p_new_cost: newCost,
     p_note: note && note.trim() ? note.trim() : DEFAULT_COST_NOTE,
     p_actor_id: actorId,
+    p_is_free: isFree,
   });
   return { error, corrected: !error };
 }

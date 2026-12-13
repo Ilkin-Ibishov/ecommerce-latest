@@ -65,7 +65,7 @@ export async function updateVariant(admin: Admin, ex: ExistingVariant, row: Impo
     if (error) return { error };
   }
   if (row.cost !== undefined) {
-    const { error } = await correctCostIfChanged(admin, ex.variantId, row.cost, IMPORT_COST_NOTE, actorId);
+    const { error } = await correctCostIfChanged(admin, ex.variantId, row.cost, IMPORT_COST_NOTE, actorId, row.costIsFree === true);
     if (error) return { error };
   }
   if (row.stock !== undefined && ex.trackStock && row.stock !== ex.onHand) {

@@ -164,7 +164,7 @@ export async function updateProduct(admin: Admin, ex: ExistingProduct, row: Impo
   });
   if (error) return { error };
   if (row.cost !== undefined) {
-    const corrected = await correctCostIfChanged(admin, ex.variantId, row.cost, IMPORT_COST_NOTE, actorId);
+    const corrected = await correctCostIfChanged(admin, ex.variantId, row.cost, IMPORT_COST_NOTE, actorId, row.costIsFree === true);
     if (corrected.error) return { error: corrected.error };
   }
   if (row.stock !== undefined && ex.trackStock && row.stock !== ex.onHand) {

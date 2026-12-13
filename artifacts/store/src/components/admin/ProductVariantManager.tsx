@@ -58,6 +58,7 @@ export function ProductVariantManager({
   const [editBarcode, setEditBarcode] = useState("");
   const [editPrice, setEditPrice] = useState(0);
   const [editCostPrice, setEditCostPrice] = useState(0);
+  const [editCostIsFree, setEditCostIsFree] = useState(false);
   const [editTrackStock, setEditTrackStock] = useState(true);
   const [editLowThreshold, setEditLowThreshold] = useState("");
   const [editSaving, setEditSaving] = useState(false);
@@ -84,6 +85,7 @@ export function ProductVariantManager({
     setEditBarcode(v.barcode ?? "");
     setEditPrice(Number(v.price ?? 0));
     setEditCostPrice(Number(v.cost_price ?? 0));
+    setEditCostIsFree(false);
     setEditTrackStock(v.track_stock !== false);
     setEditLowThreshold(v.low_stock_threshold != null ? String(v.low_stock_threshold) : "");
     setEditError(null);
@@ -103,6 +105,7 @@ export function ProductVariantManager({
         barcode: editBarcode.trim() || null,
         price: Number(editPrice),
         cost_price: Number(editCostPrice),
+        ...(Number(editCostPrice) === 0 && editCostIsFree ? { cost_is_free: true } : {}),
         low_stock_threshold: parsedThreshold !== null && Number.isFinite(parsedThreshold) && parsedThreshold >= 0 ? parsedThreshold : null,
       };
       if (editTrackStock !== (variant.track_stock !== false)) {
@@ -299,6 +302,12 @@ export function ProductVariantManager({
                     <div>
                       <label htmlFor={`edit-cost-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.cost")}</label>
                       <input id={`edit-cost-${v.id}`} type="number" min={0} step="0.01" value={editCostPrice} onChange={(e) => setEditCostPrice(Number(e.target.value))} className="w-full px-2.5 py-1.5 text-sm rounded border border-border bg-background" />
+                      {Number(editCostPrice) === 0 && (
+                        <label className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1 cursor-pointer">
+                          <input type="checkbox" checked={editCostIsFree} onChange={(e) => setEditCostIsFree(e.target.checked)} className="rounded" />
+                          {t("Admin.Variants.costFree")}
+                        </label>
+                      )}
                     </div>
                     <div>
                       <label htmlFor={`edit-threshold-${v.id}`} className="text-xs text-muted-foreground">{t("Admin.Variants.lowThreshold")}</label>

@@ -31,6 +31,51 @@ $function$;
 REVOKE ALL ON FUNCTION public.receipt_line_landed_cost(uuid) FROM PUBLIC, anon, authenticated, store_api;
 GRANT EXECUTE ON FUNCTION public.receipt_line_landed_cost(uuid) TO service_role;
 
+-- Total cost of a receipt line with its share of the extra costs, rounded so that the receipt's lines add up to
+-- the cent: each line takes the rounded running total through it minus the rounded running total before it.
+CREATE FUNCTION public.receipt_line_landed_total(p_line_id uuid)
+RETURNS numeric
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  WITH r AS (
+    SELECT grl.receipt_id FROM public.goods_receipt_lines grl WHERE grl.id = p_line_id
+  ), lines AS (
+    SELECT l2.id, l2.sort_order, l2.quantity AS qty, l2.quantity * c2.unit_cost AS val
+    FROM public.goods_receipt_lines l2
+    JOIN public.goods_receipt_line_costs c2 ON c2.line_id = l2.id
+    WHERE l2.receipt_id = (SELECT receipt_id FROM r)
+  ), tot AS (
+    SELECT sum(val) AS value, sum(qty) AS qty FROM lines
+  ), exact AS (
+    SELECT lines.id, lines.sort_order,
+           lines.val + CASE
+             WHEN COALESCE(grc.additional_costs, 0) = 0 THEN 0
+             WHEN tot.value > 0 THEN grc.additional_costs * lines.val / tot.value
+             ELSE grc.additional_costs * lines.qty / NULLIF(tot.qty, 0)
+           END AS landed
+    FROM lines CROSS JOIN tot
+    LEFT JOIN public.goods_receipt_costs grc ON grc.receipt_id = (SELECT receipt_id FROM r)
+  ), cum AS (
+    SELECT id, landed,
+           sum(landed) OVER (ORDER BY sort_order, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS upto
+    FROM exact
+  )
+  SELECT round(upto, 2) - round(upto - landed, 2) FROM cum WHERE id = p_line_id;
+$function$;
+
+REVOKE ALL ON FUNCTION public.receipt_line_landed_total(uuid) FROM PUBLIC, anon, authenticated, store_api;
+GRANT EXECUTE ON FUNCTION public.receipt_line_landed_total(uuid) TO service_role;
+
+-- Insert order of cost rows. Every running figure is computed in this order, so "before" and "since" a movement
+-- are read from it (timestamps repeat inside one transaction).
+ALTER TABLE public.stock_movement_costs ADD COLUMN seq bigint GENERATED ALWAYS AS IDENTITY;
+CREATE INDEX idx_stock_movement_costs_variant_seq ON public.stock_movement_costs (variant_id, seq);
+COMMENT ON COLUMN public.stock_movement_costs.seq IS
+  'Order in which cost rows were written; the running average of each row follows from the rows before it.';
+
 CREATE FUNCTION public.trg_cost_stock_movement()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -46,7 +91,12 @@ DECLARE
   v_qty numeric(12,3);
   v_unknown boolean;
   v_kind text;
+  v_total numeric(12,2);
   v_orig_id uuid;
+  v_orig_seq bigint;
+  v_orig_qty numeric(12,3);
+  v_orig_total numeric(12,2);
+  v_kept numeric(12,4);
 BEGIN
   SELECT * INTO v_vc FROM public.variant_costs WHERE variant_id = NEW.variant_id FOR UPDATE;
   IF NOT FOUND THEN
@@ -63,9 +113,22 @@ BEGIN
   IF NEW.reference_type = 'goods_receipt_line' AND NEW.reason = 'goods_receipt' AND v_d > 0 THEN
     v_kind := 'in';
     v_c := COALESCE(public.receipt_line_landed_cost(NEW.reference_id::uuid), 0);
+    v_total := public.receipt_line_landed_total(NEW.reference_id::uuid);
   ELSIF NEW.reference_type = 'goods_receipt_line' AND NEW.reason = 'return_to_supplier' AND v_d < 0 THEN
+    -- A receipt cancel takes its units out at the cost they came in at, frozen on the receipt's own cost row.
     v_kind := 'remove';
-    v_c := COALESCE(public.receipt_line_landed_cost(NEW.reference_id::uuid), v_avg);
+    SELECT smc.movement_id, smc.seq, smc.unit_cost, smc.quantity_delta, smc.total_cost
+      INTO v_orig_id, v_orig_seq, v_c, v_orig_qty, v_orig_total
+    FROM public.stock_movements sm
+    JOIN public.stock_movement_costs smc ON smc.movement_id = sm.id
+    WHERE sm.reference_type = 'goods_receipt_line' AND sm.reference_id = NEW.reference_id
+      AND sm.reason = 'goods_receipt' AND sm.variant_id = NEW.variant_id AND sm.quantity_delta > 0
+    ORDER BY smc.seq DESC
+    LIMIT 1;
+    v_c := COALESCE(v_c, public.receipt_line_landed_cost(NEW.reference_id::uuid), v_avg);
+    IF v_orig_qty = -v_d THEN
+      v_total := v_orig_total;
+    END IF;
   ELSIF v_d > 0 AND NEW.correlation_id IS NOT NULL
         AND EXISTS (SELECT 1 FROM public.stock_movement_costs WHERE movement_id = NEW.correlation_id) THEN
     v_kind := 'in';
@@ -90,6 +153,22 @@ BEGIN
   ELSE
     v_kind := 'out';
     v_c := v_avg;
+    -- A sale goes out at the cost its line kept when it was rung up, so the line and its movement agree even when
+    -- the owner approves the sale later.
+    IF NEW.reason = 'counter_sale' AND NEW.transaction_id IS NOT NULL AND NEW.correlation_id IS NULL THEN
+      SELECT cslc.unit_cost INTO v_kept
+      FROM public.counter_sale_lines csl
+      JOIN public.counter_sale_line_costs cslc ON cslc.sale_id = csl.sale_id AND cslc.line_no = csl.line_no
+      WHERE csl.sale_id = NEW.transaction_id AND csl.variant_id = NEW.variant_id AND cslc.unit_cost IS NOT NULL
+      LIMIT 1;
+    ELSIF NEW.reason = 'online_sale' AND NEW.reference_type = 'order' THEN
+      SELECT oic.unit_cost INTO v_kept
+      FROM public.order_items oi
+      JOIN public.order_item_costs oic ON oic.item_id = oi.id
+      WHERE oi.order_id::text = NEW.reference_id AND oi.variant_id = NEW.variant_id AND oic.unit_cost IS NOT NULL
+      LIMIT 1;
+    END IF;
+    v_c := COALESCE(v_kept, v_avg);
   END IF;
 
   IF v_kind = 'in' THEN
@@ -105,22 +184,21 @@ BEGIN
       v_basis := v_basis + v_d;
     END IF;
   ELSIF v_kind = 'remove' THEN
-    IF v_basis + v_d > 0 THEN
-      v_avg := GREATEST(round((v_basis * v_avg + v_d * v_c) / (v_basis + v_d), 4), 0);
+    IF v_basis + v_d > 0 AND (v_orig_seq IS NULL OR EXISTS (
+      SELECT 1 FROM public.stock_movement_costs s
+      WHERE s.variant_id = NEW.variant_id AND s.quantity_delta > 0 AND s.seq > v_orig_seq
+    )) THEN
+      -- Something came in after the receipt (or its own cost row is missing): take its units out of the average at their own cost. When sales since
+      -- then left too little value for that, the average stays as it is rather than dropping towards 0.
+      IF (v_basis * v_avg + v_d * v_c) / (v_basis + v_d) > 0 THEN
+        v_avg := round((v_basis * v_avg + v_d * v_c) / (v_basis + v_d), 4);
+      END IF;
     ELSE
-      -- Nothing else is left: go back to the average before the receipt being cancelled.
-      SELECT sm.id INTO v_orig_id
-      FROM public.stock_movements sm
-      WHERE sm.reference_type = 'goods_receipt_line' AND sm.reference_id = NEW.reference_id
-        AND sm.reason = 'goods_receipt' AND sm.variant_id = NEW.variant_id
-      LIMIT 1;
+      -- Nothing came in since (or nothing else is left): go back to the average before that receipt.
       SELECT prev.running_avg_cost INTO v_avg
-      FROM public.stock_movement_costs orig
-      JOIN public.stock_movement_costs prev
-        ON prev.variant_id = orig.variant_id
-       AND (prev.posting_date, prev.created_at, prev.movement_id) < (orig.posting_date, orig.created_at, orig.movement_id)
-      WHERE orig.movement_id = v_orig_id
-      ORDER BY prev.posting_date DESC, prev.created_at DESC, prev.movement_id DESC
+      FROM public.stock_movement_costs prev
+      WHERE prev.variant_id = NEW.variant_id AND prev.seq < v_orig_seq
+      ORDER BY prev.seq DESC
       LIMIT 1;
       v_avg := COALESCE(v_avg, v_vc.opening_cost, v_vc.avg_cost, v_vc.cost_price, 0);
     END IF;
@@ -137,7 +215,8 @@ BEGIN
     movement_id, variant_id, store_id, posting_date, created_at, quantity_delta, unit_cost, total_cost,
     running_quantity, running_cost_basis_qty, running_avg_cost, has_unknown_cost_basis, computed_at
   ) VALUES (
-    NEW.id, NEW.variant_id, NEW.store_id, NEW.posting_date, NEW.created_at, v_d, v_c, round(abs(v_d) * v_c, 2),
+    NEW.id, NEW.variant_id, NEW.store_id, NEW.posting_date, NEW.created_at, v_d, v_c,
+    COALESCE(v_total, round(abs(v_d) * v_c, 2)),
     v_qty, v_basis, v_avg, v_unknown, now()
   );
 

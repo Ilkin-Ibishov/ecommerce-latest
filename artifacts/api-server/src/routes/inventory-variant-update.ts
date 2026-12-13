@@ -17,7 +17,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, cost_note, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;
+  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, cost_is_free, cost_note, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;
 
   if (price !== undefined && userRole === "staff") {
     res.status(403).json({ error: "Staff are not permitted to change product prices" });
@@ -28,7 +28,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
     return;
   }
   // A cost correction is owner only (S3 AC7).
-  if ((cost_price !== undefined || cost_note !== undefined) && userRole !== "admin") {
+  if ((cost_price !== undefined || cost_note !== undefined || cost_is_free !== undefined) && userRole !== "admin") {
     res.status(403).json({ error: "Only the owner can correct a cost" });
     return;
   }
@@ -136,7 +136,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
 
   // A changed cost is a correction: forward only, with a note, kept on a correction record (S3 AC7).
   if (typeof cost_price === "number") {
-    const corrected = await correctCostIfChanged(admin, variantId, cost_price, cost_note, user.id);
+    const corrected = await correctCostIfChanged(admin, variantId, cost_price, cost_note, user.id, cost_is_free === true);
     if (corrected.error) {
       sendDbError(req, res, corrected.error);
       return;

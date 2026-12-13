@@ -2774,6 +2774,7 @@ export const UpdateVariantBody = zod.object({
   "sort_order": zod.number().min(updateVariantBodySortOrderMin).max(updateVariantBodySortOrderMax).multipleOf(updateVariantBodySortOrderMultipleOf).optional(),
   "is_default": zod.boolean().optional(),
   "cost_price": zod.number().min(updateVariantBodyCostPriceMin).max(updateVariantBodyCostPriceMax).nullish(),
+  "cost_is_free": zod.boolean().optional().describe('The \"pulsuz\" tick. Required to correct a stock-tracked item\'s cost to 0.'),
   "cost_note": zod.string().max(updateVariantBodyCostNoteMax).optional().describe('Why the owner corrects the cost. Kept on the correction record.'),
   "track_stock": zod.boolean().optional(),
   "low_stock_threshold": zod.number().min(updateVariantBodyLowStockThresholdMin).max(updateVariantBodyLowStockThresholdMax).nullish(),

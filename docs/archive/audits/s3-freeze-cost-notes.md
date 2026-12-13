@@ -14,7 +14,9 @@ service cost 0, seller confirms but cannot cancel) are in `docs/rules/03-stock.m
 - Sale-line cost lives in owner-only tables (`counter_sale_line_costs`, `order_item_costs`), not in columns on the
   line tables: a seller's token reads those tables directly (invariant `no-cost-column-on-staff-tables`). The
   spec's "the line keeps `unit_cost`" is met by the side row.
-- A line keeps the average at the moment it is rung up, also for a line held for the owner (`needs_owner`).
+- A line keeps the average at the moment it is rung up, also for a line held for the owner (`needs_owner`), and
+  its movement goes out at that same kept cost when the owner posts it later (the spec's AC2 says "posted"; the
+  rule in §3 says "rung up"; line and movement now agree on "rung up"). Owner to confirm at G4.
 - A cost edit from the product form or the variant form is a correction with the note "Cost edited in the product
   form"; an import update uses "Product import". Saving the same cost (to 2 decimals) writes no correction.
 - Errors for a negative cost and a correction without a note use ST018 (400), not 22023 (which the API answered
@@ -22,9 +24,22 @@ service cost 0, seller confirms but cannot cancel) are in `docs/rules/03-stock.m
 - `artifacts/supabase-types/src/database.types.ts` was regenerated from the local database; it also picks up
   drift that was already on main (messaging credentials, store signups, reservation keys).
 
+## Audit (auditor agent, 2026-12-13) and fixes
+Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_freeze_cost.test.sql`.
+1. Blocker: a receipt cancel after sales could take the average to 0. Fixed: the cancel takes units out at the
+   receipt's frozen cost; with nothing in since, the average goes back to before that receipt; a weighted result
+   of 0 or less keeps the current average. Cost rows get an insert order (`seq`) for "before" and "since".
+2. A posted receipt's extra costs could be edited. Fixed: `goods_receipt_costs` is draft-only (55000).
+3. A parked sale's line kept the ring-up cost but its movement took the cost at posting. Fixed: see Assumptions.
+4. Extra costs did not add up to the cent. Fixed: `receipt_line_landed_total` rounds the running total.
+5. A correction to 0 skipped the free tick. Fixed: ST061, `cost_is_free` on the variant update API and form.
+6. `set_opening_cost` could be called again on a variant without movements. Fixed: it is set once (ST062).
+7. A stocktake can still carry a past posting date: open item 8 (S4).
+8. A correction and a sale could interleave. Fixed: the correction locks the variant row like a sale does.
+
 ## Not verified
-- No screenshot of the new cost field and "Pulsuz" tick in the product and variant forms; checked by unit tests
-  and code review.
+- Screenshots of the cost field were taken locally after the fixes (owner product form, owner variant form,
+  seller receipt line); see the report on PR #312.
 - Concurrency (two sales at once on one variant) is S5.
 
 ## Open items for later (not this slice)
@@ -45,3 +60,6 @@ service cost 0, seller confirms but cannot cancel) are in `docs/rules/03-stock.m
    ("no stock document is dated in the past") does not allow. Cost is not affected, because each movement's cost
    is computed once when it is inserted, from the state at that moment. Where: this file; S4 (count timing).
 9. Issue #301 (low-stock signals per store) was closed in S1; nothing of it is left in S3.
+10. The repair tool `recompute_variant_cost` still rounds each row's total on its own (it does not use
+    `receipt_line_landed_total`); it only runs by hand. Where: this file.
+11. `set_opening_cost` checks no role: anyone who may create a variant sets its first cost once. Where: this file.

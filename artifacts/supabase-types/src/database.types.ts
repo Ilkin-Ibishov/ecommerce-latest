@@ -2296,6 +2296,7 @@ export type Database = {
           running_avg_cost: number;
           running_cost_basis_qty: number;
           running_quantity: number;
+          seq: number;
           store_id: string;
           total_cost: number;
           unit_cost: number;
@@ -2312,6 +2313,7 @@ export type Database = {
           running_avg_cost: number;
           running_cost_basis_qty: number;
           running_quantity: number;
+          seq?: never;
           store_id?: string;
           total_cost: number;
           unit_cost: number;
@@ -2327,6 +2329,7 @@ export type Database = {
           running_avg_cost?: number;
           running_cost_basis_qty?: number;
           running_quantity?: number;
+          seq?: never;
           store_id?: string;
           total_cost?: number;
           unit_cost?: number;
@@ -3429,6 +3432,7 @@ export type Database = {
       correct_variant_cost: {
         Args: {
           p_actor_id: string;
+          p_is_free?: boolean;
           p_new_cost: number;
           p_note: string;
           p_variant_id: string;
@@ -3638,6 +3642,10 @@ export type Database = {
         }[];
       };
       receipt_line_landed_cost: {
+        Args: { p_line_id: string };
+        Returns: number;
+      };
+      receipt_line_landed_total: {
         Args: { p_line_id: string };
         Returns: number;
       };

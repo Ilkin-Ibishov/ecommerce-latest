@@ -3,7 +3,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(56);
+select plan(73);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -208,6 +208,64 @@ select results_eq($$select sm.variant_id, smc.unit_cost from public.stock_moveme
     where g.id = (select id from r where name = 'r7') order by 1$$,
   $$values ('00000000-0000-4000-8000-000000003b07'::uuid, 3.6000::numeric), ('00000000-0000-4000-8000-000000003b08'::uuid, 16.8000::numeric)$$,
   'each line carries its share of the extra costs');
+
+-- Audit findings (fixed before merge).
+insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
+select ('00000000-0000-4000-8000-000000003b0' || c)::uuid, '00000000-0000-4000-8000-000000003b00', 'S3-V' || c, 20, false, true
+from unnest(array['a', 'b', 'c', 'd', 'e']) c;
+
+-- A cancel after sales goes back to the average before that receipt, never to 0.
+select lives_ok($$select public.set_opening_cost('00000000-0000-4000-8000-000000003b0e', 5, false)$$, 'variant e opens at cost 5');
+insert into r values ('ra', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0e","q":10,"c":5}]'));
+insert into r values ('rb', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0e","q":10,"c":15}]'));
+insert into r values ('sb', pg_temp.sell('00000000-0000-4000-8000-000000003b0e', 8));
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rb'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels the receipt at 15 after 8 sold');
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0e'), 5.0000, 'the average goes back to 5, not 0');
+
+-- When something came in after the cancelled receipt, its units come out of the average at their own cost.
+insert into r values ('rc', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0a","q":10,"c":4}]'));
+insert into r values ('rd', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0a","q":10,"c":8}]'));
+insert into r values ('re', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0a","q":10,"c":6}]'));
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0a'), 6.0000, '10 at 4, 10 at 8 and 10 at 6 average 6');
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'rd'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the owner cancels the receipt at 8');
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0a'), 5.0000, 'the 20 left average 5');
+
+-- A posted receipt's extra costs cannot change, so its cancel takes out what came in.
+select throws_ok($$update public.goods_receipt_costs set additional_costs = 40
+    where receipt_id = (select id from r where name = 'r7')$$, '55000', null,
+  'extra costs of a posted receipt cannot be changed');
+
+-- A sale the owner approves later goes out at the cost its line kept when it was rung up.
+insert into r values ('rf', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0b","q":2,"c":5}]'));
+insert into r values ('sf', pg_temp.sell('00000000-0000-4000-8000-000000003b0b', 3));
+select is((select status from public.counter_sales where id = (select id from r where name = 'sf')), 'needs_owner',
+  'a sale of more than is on hand waits for the owner');
+insert into r values ('rg', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0b","q":10,"c":20}]'));
+select is(pg_temp.line_cost((select id from r where name = 'sf')), 5.0000, 'its line keeps 5 from when it was rung up');
+select lives_ok($$select public.post_pending_counter_sale((select id from r where name = 'sf'),
+    '00000000-0000-4000-8000-000000003a01')$$, 'the owner posts it after a receipt at 20');
+select is(pg_temp.mv_cost((select id from r where name = 'sf')), 5.0000, 'its movement goes out at 5 too');
+
+-- A receipt's cost rows add up to the cent.
+insert into r values ('rh', pg_temp.receive(
+  '[{"v":"00000000-0000-4000-8000-000000003b0c","q":1,"c":1,"o":1},{"v":"00000000-0000-4000-8000-000000003b0c","q":1,"c":1,"o":2},{"v":"00000000-0000-4000-8000-000000003b0c","q":1,"c":1,"o":3}]', 0.10));
+select is((select sum(smc.total_cost) from public.stock_movement_costs smc
+           join public.stock_movements sm on sm.id = smc.movement_id
+           join public.goods_receipts g on g.transaction_id = sm.transaction_id
+           where g.id = (select id from r where name = 'rh')), 3.10::numeric,
+  'three lines of 1 with 0.10 extra add up to 3.10');
+
+-- A correction to 0 needs the free tick; the opening cost is set only once.
+select lives_ok($$select public.set_opening_cost('00000000-0000-4000-8000-000000003b0d', 5, false)$$, 'variant d opens at cost 5');
+select throws_ok($$select public.set_opening_cost('00000000-0000-4000-8000-000000003b0d', 6, false)$$, 'ST062', null,
+  'the opening cost cannot be set a second time');
+select throws_ok($$select public.correct_variant_cost('00000000-0000-4000-8000-000000003b0d', 0, 'free sample',
+    '00000000-0000-4000-8000-000000003a01')$$, 'ST061', null, 'a correction to 0 without the free tick is refused');
+select lives_ok($$select public.correct_variant_cost('00000000-0000-4000-8000-000000003b0d', 0, 'free sample',
+    '00000000-0000-4000-8000-000000003a01', true)$$, 'a correction to 0 with the free tick is saved');
+select is((select cost_is_free from public.variant_costs where variant_id = '00000000-0000-4000-8000-000000003b0d'), true, 'and keeps the tick');
 
 -- AC10: units sold below zero keep the old average; the average restarts at the receipt cost.
 update public.site_settings set allow_negative_stock = true where store_id = '00000000-0000-4000-8000-000000000001';
