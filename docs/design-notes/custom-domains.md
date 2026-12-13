@@ -2,7 +2,7 @@
 
 A shop owner connects a domain they own, such as `gulnar.az`, to their store. Ilkin made this a v1 feature on
 2026-12-13. This note says what already exists, the recommended approach, the owner's steps and what is left to
-build. Rule: `docs/business-rules.md` §1. Earlier design: `multi-tenancy-t4-t5.md` §4b.
+build. Only stores on a paid plan get it, not during the free trial. Rule: `docs/business-rules.md` §1. Earlier design: `multi-tenancy-t4-t5.md` §4b.
 
 ## What exists (built in T4, PR 3)
 
@@ -44,7 +44,7 @@ subdomain still works.
 
 | Option | `gulnar.az` without www | Cost | Notes |
 |---|---|---|---|
-| Vercel Pro (recommended) | Yes, `A` record | $20 a month per developer seat | Unlimited domains (soft limit 100,000). API: 100 adds and 50 verifications an hour per team |
+| Vercel Pro (chosen; Ilkin will turn it on) | Yes, `A` record | $20 a month per developer seat | Unlimited domains (soft limit 100,000). API: 100 adds and 50 verifications an hour per team |
 | Vercel Hobby (today) | Yes | Free | 50 domains per project, and the terms allow only personal or non-commercial use, so paying shops need Pro |
 | Cloudflare Pages with Cloudflare for SaaS | Only with apex proxying, which is not in the free plan | 100 hostnames free, then $0.10 each | Owners would have to use `www`; moving the storefront means redoing the rewrites |
 
@@ -53,7 +53,8 @@ Render's custom domain limits were not checked.
 ## Left to build for v1
 
 1. Owner routes under `/api/admin/domain`, owner only, reusing `lib/custom-domain.ts`: one domain and its `www` per
-   store.
+   store, refused while the store is on its trial. One Vercel Pro account covers every store's domain; traffic over
+   Pro's included usage is billed extra.
 2. Read the DNS values from the Vercel config call and the `verification` list from the add call, and handle
    `verified: false` (today it is ignored).
 3. Add the `www` pair with a Vercel redirect to the primary.

@@ -13,9 +13,9 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Staff sign in by phone with a one-time code (WhatsApp or Telegram). No passwords [per-store auth].
 - B Customers may order as guests. Sign-in is optional.
 - D A deleted store is soft-deleted for 30 days, then purged [decisions, store-deletion].
-- D A store can use its own domain in v1, on every plan; only the owner adds or removes it, in admin. It works once
-  our TXT check passes and the certificate is issued; the platform subdomain keeps working. A domain belongs to one
-  store [Ilkin 2026-12-13; every plan proposed by Claude]. Steps and hosting: `docs/design-notes/custom-domains.md`.
+- D A store can use its own domain in v1, on a paid plan only, not during the free trial; only the owner adds or
+  removes it, in admin. It works once our TXT check passes and the certificate is issued; the platform subdomain
+  keeps working. A domain belongs to one store [Ilkin 2026-12-13]. Steps and hosting: `docs/design-notes/custom-domains.md`.
 - D Roles: owner (everything), seller (counter, orders, stock receipts and counts within limits), courier (own
   deliveries only). In code today `admin` = owner and `staff` = seller; courier is new. Every action and who may do
   it: `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]].
