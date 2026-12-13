@@ -1483,6 +1483,8 @@ DECLARE
   v_res_number text;
   v_res public.reservations%ROWTYPE;
 BEGIN
+  -- Stock audit AR-18: the variant must belong to the caller's store before it is read or locked.
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
   END IF;
@@ -1521,8 +1523,7 @@ BEGIN
   SELECT COALESCE(SUM(r.quantity), 0) INTO v_reserved
   FROM public.reservations AS r
   WHERE r.variant_id = p_variant_id
-    AND r.status = 'active'
-    AND (r.expires_at IS NULL OR r.expires_at > now());
+    AND r.status = 'active';
 
   v_available := v_on_hand - v_reserved;
   IF v_available < p_quantity THEN
@@ -1580,7 +1581,12 @@ DECLARE
   v_allow_negative boolean := false;
   v_track_stock boolean;
   v_rec record;
+  v_store_id uuid;
 BEGIN
+  -- Stock audit AR-18: every id must belong to the caller's store before any row is read or locked.
+  PERFORM public.assert_rows_in_store('product_variants', ARRAY(SELECT (e->>'variant_id')::uuid FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) e WHERE (e->>'variant_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
+  PERFORM public.assert_rows_in_store('products', ARRAY(SELECT (e->>'variant_id')::uuid FROM jsonb_array_elements(COALESCE(p_lines, '[]'::jsonb)) e WHERE (e->>'variant_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
+  PERFORM public.assert_row_in_store('orders', p_order_id);
   IF EXISTS (
     SELECT 1 FROM jsonb_array_elements(p_lines) elem
     WHERE COALESCE(
@@ -1590,7 +1596,10 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'ST002';
   END IF;
-  v_allow_negative := COALESCE((SELECT ss.allow_negative_stock FROM public.site_settings ss LIMIT 1), false);
+  SELECT o.store_id INTO v_store_id FROM public.orders o WHERE o.id = p_order_id;
+  v_store_id := COALESCE(v_store_id, public.default_store_id());
+  v_allow_negative := COALESCE(
+    (SELECT ss.allow_negative_stock FROM public.site_settings ss WHERE ss.store_id = v_store_id), false);
   FOR v_rec IN
     WITH aggregated AS (
       SELECT
@@ -1612,8 +1621,7 @@ BEGIN
       SELECT COALESCE(SUM(quantity), 0) INTO v_reserved
       FROM public.reservations
       WHERE variant_id = v_rec.variant_id
-        AND status = 'active'
-        AND (expires_at IS NULL OR expires_at > now());
+        AND status = 'active';
       v_available := v_rec.on_hand - v_reserved;
       IF NOT v_allow_negative AND v_available < v_rec.req_qty THEN
         RAISE EXCEPTION 'Insufficient available stock for variant % (available: %, requested: %)',
@@ -1631,9 +1639,10 @@ BEGIN
     SELECT track_stock INTO v_track_stock FROM public.product_variants WHERE id = v_variant_id;
     IF v_track_stock THEN
       INSERT INTO public.stock_movements (
-        variant_id, quantity_delta, reason, reference_type, reference_id, actor_id
+        variant_id, quantity_delta, reason, reference_type, reference_id, actor_id, store_id
       ) VALUES (
-        v_variant_id, -v_qty, 'online_sale', 'order', p_order_id::text, p_actor_id
+        v_variant_id, -v_qty, 'online_sale', 'order', p_order_id::text, p_actor_id,
+        v_store_id
       );
     END IF;
   END LOOP;
@@ -1790,6 +1799,8 @@ DECLARE
   v_new_paid numeric(10,2);
   v_shortfall numeric(10,2);
 BEGIN
+  -- Stock audit AR-18: the reservation must belong to the caller's store.
+  PERFORM public.assert_row_in_store('reservations', p_reservation_id);
   -- 1. Lock reservation row FOR UPDATE
   SELECT * INTO v_res
   FROM public.reservations
@@ -2127,7 +2138,7 @@ BEGIN
     LEFT JOIN (
       SELECT res.variant_id, SUM(res.quantity) AS reserved
       FROM public.reservations res
-      WHERE res.status = 'active' AND (res.expires_at IS NULL OR res.expires_at > now())
+      WHERE res.status = 'active'
       GROUP BY res.variant_id
     ) r ON r.variant_id = pv.id
     WHERE pv.track_stock = true
@@ -2411,7 +2422,7 @@ BEGIN
     LEFT JOIN (
       SELECT res.variant_id, SUM(res.quantity) AS reserved
       FROM public.reservations res
-      WHERE res.status = 'active' AND (res.expires_at IS NULL OR res.expires_at > now())
+      WHERE res.status = 'active'
       GROUP BY res.variant_id
     ) r ON r.variant_id = pv.id
     WHERE pv.track_stock = true
@@ -2711,6 +2722,9 @@ DECLARE
   v_locked integer;
   v_var record;
 BEGIN
+  -- Stock audit AR-18: the sale id and every line's variant must belong to the caller's store before any read.
+  PERFORM public.assert_row_in_store('counter_sales', v_id);
+  PERFORM public.assert_rows_in_store('product_variants', ARRAY(SELECT (e->>'variant_id')::uuid FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_sale->'lines') = 'array' THEN p_sale->'lines' ELSE '[]'::jsonb END) e WHERE (e->>'variant_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
   SELECT payload_hash INTO v_existing_hash FROM public.counter_sales WHERE id = v_id;
   IF FOUND THEN
     IF v_existing_hash <> p_payload_hash THEN
@@ -2776,7 +2790,7 @@ BEGIN
   ) s ON s.variant_id = l.variant_id
   LEFT JOIN (
     SELECT variant_id, sum(quantity) AS reserved FROM public.reservations
-    WHERE status = 'active' AND (expires_at IS NULL OR expires_at > now())
+    WHERE status = 'active'
     GROUP BY variant_id
   ) r ON r.variant_id = l.variant_id;
   BEGIN
@@ -2815,6 +2829,8 @@ DECLARE
   v_tx_id uuid := gen_random_uuid();
   v_var record;
 BEGIN
+  -- Stock audit AR-18: the receipt must belong to the caller's store.
+  PERFORM public.assert_row_in_store('goods_receipts', p_receipt_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor ID is required to attribute movements' USING ERRCODE = 'ST007';
   END IF;
@@ -2900,6 +2916,8 @@ DECLARE
   v_posting timestamptz;
   v_var record;
 BEGIN
+  -- Stock audit AR-18: the sale must belong to the caller's store.
+  PERFORM public.assert_row_in_store('counter_sales', p_id);
   SELECT status, posting_date INTO v_status, v_posting
   FROM public.counter_sales WHERE id = p_id FOR UPDATE;
   IF NOT FOUND THEN
@@ -2960,6 +2978,8 @@ DECLARE
   v_stale_variant uuid;
   v_effective_posting timestamptz;
 BEGIN
+  -- Stock audit AR-18: the stocktake must belong to the caller's store.
+  PERFORM public.assert_row_in_store('stocktakes', p_stocktake_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor ID is required for stocktake posting' USING ERRCODE = 'ST007';
   END IF;
@@ -3560,6 +3580,8 @@ DECLARE
   v_res public.reservations%ROWTYPE;
   v_new_paid numeric(10,2);
 BEGIN
+  -- Stock audit AR-18: the reservation must belong to the caller's store.
+  PERFORM public.assert_row_in_store('reservations', p_reservation_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
   END IF;
@@ -3571,9 +3593,9 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Reservation not found: %', p_reservation_id USING ERRCODE = 'ST016';
   END IF;
-  IF v_res.status <> 'active' OR (v_res.expires_at IS NOT NULL AND v_res.expires_at <= now()) THEN
+  IF v_res.status <> 'active' THEN
     RAISE EXCEPTION 'Cannot record payment for reservation in % status',
-      CASE WHEN v_res.status = 'active' THEN 'expired' ELSE v_res.status END
+      v_res.status
       USING ERRCODE = 'ST017';
   END IF;
 
@@ -3651,6 +3673,8 @@ DECLARE
   v_rev_tx_id uuid := gen_random_uuid();
   v_var record;
 BEGIN
+  -- Stock audit AR-18: the receipt must belong to the caller's store.
+  PERFORM public.assert_row_in_store('goods_receipts', p_receipt_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor ID is required to attribute movements' USING ERRCODE = 'ST007';
   END IF;
@@ -4133,13 +4157,12 @@ BEGIN
     RAISE EXCEPTION 'Stock movements cannot be created for non-tracked variant %', NEW.variant_id
       USING ERRCODE = 'ST030';
   END IF;
-  v_allow_negative := COALESCE((SELECT ss.allow_negative_stock FROM public.site_settings ss LIMIT 1), false);
+  v_allow_negative := COALESCE((SELECT ss.allow_negative_stock FROM public.site_settings ss WHERE ss.store_id = NEW.store_id), false);
   IF NEW.reason = 'online_sale' AND NOT v_allow_negative THEN
     SELECT COALESCE(SUM(quantity), 0) INTO v_reserved
     FROM public.reservations
     WHERE variant_id = NEW.variant_id
-      AND status = 'active'
-      AND (expires_at IS NULL OR expires_at > now());
+      AND status = 'active';
     IF (SELECT on_hand FROM public.product_variants WHERE id = NEW.variant_id) + NEW.quantity_delta < v_reserved THEN
       RAISE EXCEPTION 'Insufficient available stock for variant % (available: %, requested: %)',
         NEW.variant_id,
@@ -4217,6 +4240,76 @@ function | trg_counter_sale_payments_immutable() | CREATE OR REPLACE FUNCTION pu
 AS $function$
 BEGIN
   RAISE EXCEPTION 'counter_sale_payments is immutable: updates and deletes are forbidden' USING ERRCODE = '2BP01';
+END;
+$function$
+
+function | trg_guard_counter_sale_line_change() | CREATE OR REPLACE FUNCTION public.trg_guard_counter_sale_line_change()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    RAISE EXCEPTION 'counter_sale_lines are immutable: deletes are forbidden' USING ERRCODE = '55000';
+  END IF;
+  IF (pg_catalog.to_jsonb(NEW) - 'posted_after_count') IS DISTINCT FROM (pg_catalog.to_jsonb(OLD) - 'posted_after_count') THEN
+    RAISE EXCEPTION 'counter_sale_lines are immutable: only posted_after_count may change' USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | trg_guard_document_header_update() | CREATE OR REPLACE FUNCTION public.trg_guard_document_header_update()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_changed text[];
+  v_allowed text[];
+  v_step text := OLD.status || '->' || NEW.status;
+BEGIN
+  SELECT coalesce(pg_catalog.array_agg(n.key), '{}')
+  INTO v_changed
+  FROM pg_catalog.jsonb_each(pg_catalog.to_jsonb(NEW)) AS n
+  WHERE n.value IS DISTINCT FROM (pg_catalog.to_jsonb(OLD) -> n.key);
+
+  IF pg_catalog.cardinality(v_changed) = 0 THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_TABLE_NAME = 'goods_receipts' THEN
+    IF v_step IN ('draft->draft', 'draft->posted') THEN
+      RETURN NEW;
+    ELSIF v_step = 'posted->reversed' THEN
+      v_allowed := ARRAY['status', 'updated_at'];
+    END IF;
+  ELSIF TG_TABLE_NAME = 'stocktakes' THEN
+    IF v_step IN ('draft->draft', 'draft->posted', 'draft->cancelled') THEN
+      RETURN NEW;
+    END IF;
+  ELSIF TG_TABLE_NAME = 'counter_sales' THEN
+    IF v_step IN ('posted->voided', 'needs_owner->voided') THEN
+      v_allowed := ARRAY['status', 'voided_by', 'voided_at', 'void_reason'];
+    ELSIF v_step = 'needs_owner->posted' THEN
+      v_allowed := ARRAY['status', 'resolved_by', 'resolved_at'];
+    ELSIF v_step = 'posted->needs_owner' AND NOT EXISTS (
+      SELECT 1 FROM public.stock_movements AS sm
+      WHERE sm.reference_type = 'counter_sale' AND sm.reference_id = OLD.id::text
+    ) THEN
+      v_allowed := ARRAY['status', 'needs_owner_reason'];
+    END IF;
+  ELSE
+    RAISE EXCEPTION 'Unexpected table % for trg_guard_document_header_update', TG_TABLE_NAME
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF v_allowed IS NULL OR NOT (v_changed <@ v_allowed) THEN
+    RAISE EXCEPTION 'Cannot change % % from status % to %: posted documents are immutable (changed: %)',
+      TG_TABLE_NAME, OLD.id, OLD.status, NEW.status, pg_catalog.array_to_string(v_changed, ', ')
+      USING ERRCODE = '55000';
+  END IF;
+  RETURN NEW;
 END;
 $function$
 
@@ -4506,6 +4599,8 @@ AS $function$
 DECLARE
   v_res public.reservations%ROWTYPE;
 BEGIN
+  -- Stock audit AR-18: the reservation must belong to the caller's store.
+  PERFORM public.assert_row_in_store('reservations', p_reservation_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
   END IF;
@@ -4517,9 +4612,9 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Reservation not found: %', p_reservation_id USING ERRCODE = 'ST016';
   END IF;
-  IF v_res.status <> 'active' OR (v_res.expires_at IS NOT NULL AND v_res.expires_at <= now()) THEN
+  IF v_res.status <> 'active' THEN
     RAISE EXCEPTION 'Cannot update price for reservation in % status',
-      CASE WHEN v_res.status = 'active' THEN 'expired' ELSE v_res.status END
+      v_res.status
       USING ERRCODE = 'ST017';
   END IF;
   IF p_agreed_price < v_res.paid_amount THEN
@@ -4647,6 +4742,8 @@ DECLARE
   v_posting timestamptz;
   v_var record;
 BEGIN
+  -- Stock audit AR-18: the sale must belong to the caller's store.
+  PERFORM public.assert_row_in_store('counter_sales', p_id);
   IF p_reason IS NULL OR char_length(trim(p_reason)) = 0 THEN
     RAISE EXCEPTION 'A void needs a reason' USING ERRCODE = 'ST026';
   END IF;
@@ -4744,8 +4841,8 @@ grant function | post_pending_counter_sale(p_id uuid, p_session_user uuid) | pos
 grant function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
-grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
@@ -4760,6 +4857,8 @@ grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeri
 grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_guard_counter_sale_line_change() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_guard_document_header_update() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_staff_price_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -5427,12 +5526,14 @@ trigger | public.category_translations.trg_category_translations_guard_store_id 
 trigger | public.category_translations.trg_category_translations_store_api_guard | CREATE TRIGGER trg_category_translations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.comments.trg_comments_guard_store_id | CREATE TRIGGER trg_comments_guard_store_id BEFORE UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.comments.trg_comments_store_api_guard | CREATE TRIGGER trg_comments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_sale_lines.counter_sale_lines_guard_change | CREATE TRIGGER counter_sale_lines_guard_change BEFORE DELETE OR UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_counter_sale_line_change() enabled=O
 trigger | public.counter_sale_lines.trg_counter_sale_lines_guard_store_id | CREATE TRIGGER trg_counter_sale_lines_guard_store_id BEFORE UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_lines.trg_counter_sale_lines_store_api_guard | CREATE TRIGGER trg_counter_sale_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_payments.counter_sale_payments_no_update_delete | CREATE TRIGGER counter_sale_payments_no_update_delete BEFORE DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_payments_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_guard_store_id | CREATE TRIGGER trg_counter_sale_payments_guard_store_id BEFORE UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_store_api_guard | CREATE TRIGGER trg_counter_sale_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_payments.trg_counter_sale_payments_sum | CREATE CONSTRAINT TRIGGER trg_counter_sale_payments_sum AFTER INSERT OR DELETE OR UPDATE ON public.counter_sale_payments DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sale_payments_sum() enabled=O
+trigger | public.counter_sales.counter_sales_guard_header_update | CREATE TRIGGER counter_sales_guard_header_update BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_header_update() enabled=O
 trigger | public.counter_sales.trg_counter_sales_guard_store_id | CREATE TRIGGER trg_counter_sales_guard_store_id BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sales.trg_counter_sales_has_payments | CREATE CONSTRAINT TRIGGER trg_counter_sales_has_payments AFTER INSERT OR UPDATE OF total_amount ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sales_has_payments() enabled=O
 trigger | public.counter_sales.trg_counter_sales_store_api_guard | CREATE TRIGGER trg_counter_sales_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -5448,6 +5549,7 @@ trigger | public.goods_receipt_line_costs.trg_goods_receipt_line_costs_store_api
 trigger | public.goods_receipt_lines.goods_receipt_lines_guard_draft | CREATE TRIGGER goods_receipt_lines_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
 trigger | public.goods_receipt_lines.trg_goods_receipt_lines_guard_store_id | CREATE TRIGGER trg_goods_receipt_lines_guard_store_id BEFORE UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipt_lines.trg_goods_receipt_lines_store_api_guard | CREATE TRIGGER trg_goods_receipt_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.goods_receipts.goods_receipts_guard_header_update | CREATE TRIGGER goods_receipts_guard_header_update BEFORE UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_header_update() enabled=O
 trigger | public.goods_receipts.goods_receipts_guard_non_draft_delete | CREATE TRIGGER goods_receipts_guard_non_draft_delete BEFORE DELETE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
 trigger | public.goods_receipts.trg_goods_receipts_guard_store_id | CREATE TRIGGER trg_goods_receipts_guard_store_id BEFORE UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipts.trg_goods_receipts_store_api_guard | CREATE TRIGGER trg_goods_receipts_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -5524,6 +5626,7 @@ trigger | public.stocktake_opening_costs.trg_stocktake_opening_costs_guard_store
 trigger | public.stocktake_opening_costs.trg_stocktake_opening_costs_store_api_guard | CREATE TRIGGER trg_stocktake_opening_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_opening_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stocktake_resolutions.trg_stocktake_resolutions_guard_store_id | CREATE TRIGGER trg_stocktake_resolutions_guard_store_id BEFORE UPDATE ON public.stocktake_resolutions FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stocktake_resolutions.trg_stocktake_resolutions_store_api_guard | CREATE TRIGGER trg_stocktake_resolutions_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktake_resolutions FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.stocktakes.stocktakes_guard_header_update | CREATE TRIGGER stocktakes_guard_header_update BEFORE UPDATE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_header_update() enabled=O
 trigger | public.stocktakes.stocktakes_guard_non_draft_delete | CREATE TRIGGER stocktakes_guard_non_draft_delete BEFORE DELETE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_non_draft_document_delete() enabled=O
 trigger | public.stocktakes.trg_stocktakes_guard_store_id | CREATE TRIGGER trg_stocktakes_guard_store_id BEFORE UPDATE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stocktakes.trg_stocktakes_store_api_guard | CREATE TRIGGER trg_stocktakes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stocktakes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -5569,7 +5672,7 @@ view | product_variant_availability | security_invoker=true
      LEFT JOIN ( SELECT reservations.variant_id,
             sum(reservations.quantity) AS active_reserved
            FROM public.reservations
-          WHERE ((reservations.status = 'active'::text) AND ((reservations.expires_at IS NULL) OR (reservations.expires_at > now())))
+          WHERE (reservations.status = 'active'::text)
           GROUP BY reservations.variant_id) r ON ((r.variant_id = pv.id)));
 view | product_variant_public_availability | security_invoker=true
  SELECT variant_id,
