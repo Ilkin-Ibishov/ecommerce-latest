@@ -6,6 +6,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-13 | A store-wide cap on all open customer debt is in v1: above it every new debt needs the owner's approval. Set by Ilkin; the 1000 AZN default, the off switch and 0 meaning owner approval for every debt are Claude's. | `docs/business-rules.md` §5, `docs/design-notes/roles-and-permissions.md`, `docs/design-notes/data-map-and-flows.md` |
 | 2026-12-13 | Stock audit: Ilkin accepted all 16 recommendations (Q1–Q16), each now a rule tagged `stock audit Qn`. The label printer (Q15) stays open. | `docs/business-rules.md` §1–§5, §7, `docs/audits/stock-audit-open-items.md` |
 | 2026-12-13 | Debt (nisyə) limit 100 AZN confirmed as the default and adjustable by the owner; the per-customer override, lowered limits, overdue after 30 days and logging are Claude's analysis. A store-wide cap is open. | `docs/business-rules.md` §5 |
 | 2026-12-13 | No in-app customer data removal in v1: a request is handled by hand in the database (name, phone and address cleared, orders kept without them). The admin button comes after v1. | `docs/business-rules.md` §10 |
