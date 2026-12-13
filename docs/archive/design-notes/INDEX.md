@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-24 files. The subject column is the file's own first sentence, so a
+27 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -21,6 +21,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m3-counter-sale.md`](m3-counter-sale.md) | M3a Design Note: Counter Sale, Scan-or-Search, Bundles, Void | Spec: `docs/tasks/warehouse-m3-counter-sale.md`. | 26 KB |
 | [`m4-stock-signals.md`](m4-stock-signals.md) | M4 Design Note: Stock Signals (Low Stock, Reorder Suggestions, Dead Stock) | This revision directly addresses the audit findings from `docs/audits/m4-architect-audit.md` and the instructions in `prompts/m4-design-revision.md`. | 54 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b design note — Notifications: the admin's inbox | Every name below was read in the file cited. | 17 KB |
+| [`multi-tenancy-t2.md`](multi-tenancy-t2.md) | Design note: multi-tenancy T2, database isolation | Basis: `docs/archive/design-notes/shared-multi-tenancy-t0.md` (spike passed, GO on `store_api`), `docs/tasks/shared-multi-tenancy.md` §4. | 9 KB |
+| [`multi-tenancy-t4-t5.md`](multi-tenancy-t4-t5.md) | Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane) | These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate). | 13 KB |
 | [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
@@ -33,3 +35,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |
 | [`shared-multi-tenancy-t1.md`](shared-multi-tenancy-t1.md) | Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill) | Spec: `docs/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`. | 7 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Design note: staff provisioning | One proposal beyond the spec: **the role change and its audit line are one database call**, a function `set_user_role`, instead of an update followed by the fir | 17 KB |
+| [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 8 KB |

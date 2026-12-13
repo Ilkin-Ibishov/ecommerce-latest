@@ -1,7 +1,7 @@
 # Design note: per-store deletion with 30-day retention
 
 Status: approved by the owner's standing delegation (2026-12-06, "decide and continue"). Written 2026-12-07.
-Closes "per-store hard delete" left open in `multi-tenancy-t4-t5.md` §4 (4.4).
+Closes "per-store hard delete" left open in `docs/archive/design-notes/multi-tenancy-t4-t5.md` §4 (4.4).
 
 ## Decision (owner delegated, coordinator recorded)
 A cancelled store is **soft-deleted** first: storefront off, admin blocked, data kept 30 days, export available
