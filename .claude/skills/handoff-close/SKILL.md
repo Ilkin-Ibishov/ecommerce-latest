@@ -22,7 +22,8 @@ procedure.
 4. **Keep current** in STATUS.md: the open-branch table, the waiting-on-the-owner list, the open
    defects, the business blockers. Update them in place; never append a second copy.
 5. **Durable process goes to `docs/agent-workflow.md`**, never into STATUS.md. A lesson worth
-   keeping after this session is archived is process, not status.
+   keeping after this session is archived is process, not status. A tool or environment trap goes to
+   `docs/knowledgebase/agent-ops-gotchas.md`.
 6. **Get it onto `main` the same day**, through its own PR (never a direct commit). A handoff that
    is not on `main` gets lost: one sat unmerged on its own branch and the next session nearly
    started from a session-old STATUS.md.
