@@ -53,6 +53,9 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Catalog | Change list prices | ✓ | — | — |
 | Catalog | Create or edit a bundle (parts, price) | ✓ | — | — |
 | Counter | Sell a bundle (never below its price) | ✓ | ✓ | — |
+| Stock | Plan, close or cancel a box preparing batch | ✓ | — | — |
+| Stock | Confirm prepared boxes, record a part damaged while preparing | ✓ | ✓ | — |
+| Stock | Break boxes back into parts | ✓ | — | — |
 | Catalog | See cost price | ✓ | — | — |
 | Marketing | Coupons, banners, pages | ✓ | — | — |
 | Marketing | Approve or hide reviews | ✓ | ✓ | — |

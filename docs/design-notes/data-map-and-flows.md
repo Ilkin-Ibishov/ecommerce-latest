@@ -56,6 +56,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |
 | `products.kind`, `is_service`, `returnable`, `service_cost`; `bundle_lines` keyed by the bundle product | Bundles as products, service parts (§11, `bundles.md`) | change |
 | `sale_line_parts` | Frozen parts of a sold box: variant, qty, list price, share, unit cost | new |
+| `assembly_batches`, `assembly_batch_reservations`; movement reasons `assembly_consume`, `assembly_produce`, `assembly_break` | Box preparing batches: planned, confirmed, lost, ready by, who; reserved parts (§11) | new |
 | `returns`, `return_lines` | Returns from counter or online, reason per line, refund method (§5) | new (board 42) |
 | `cash_closes` | Daily blind count by denomination, expected, difference, who (§6) | new |
 | `cash_movements` | The fixed list of non-sale cash in and out (§6) | new |
@@ -150,10 +151,12 @@ request clears those fields on closed orders past the return window and records 
    changes the number, logged.
 
 ### F11. Bundle sale (§11)
-1. Customer or seller picks a box; availability is the scarcest stocked part.
-2. On sale or order: freeze parts, list prices, costs and the one-box split in `sale_line_parts`; reserve or deduct
-   each part with the same atomic multi-item call as single items.
-3. Return, refusal or missing part works on `sale_line_parts` shares, never on today's prices.
+1. Owner plans a batch of N boxes; stocked parts are reserved, all or none.
+2. Owner or seller confirms finished boxes in steps; each confirm moves parts out and boxes in at summed cost; damaged
+   parts are written off from the reservation. The owner closes the batch and the rest is released.
+3. A box sells, reserves and counts like a single item. On sale: freeze the box cost, parts, list prices and the
+   one-box split in `sale_line_parts`.
+4. Whole box back unopened or refused whole: box stock. Partial return or refusal: parts at their shares, to part stock.
 
 ## 3. Build order this implies
 
