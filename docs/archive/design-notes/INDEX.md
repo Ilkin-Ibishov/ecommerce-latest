@@ -4,11 +4,12 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-21 files. The subject column is the file's own first sentence, so a
+24 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
@@ -20,6 +21,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m3-counter-sale.md`](m3-counter-sale.md) | M3a Design Note: Counter Sale, Scan-or-Search, Bundles, Void | Spec: `docs/tasks/warehouse-m3-counter-sale.md`. | 26 KB |
 | [`m4-stock-signals.md`](m4-stock-signals.md) | M4 Design Note: Stock Signals (Low Stock, Reorder Suggestions, Dead Stock) | This revision directly addresses the audit findings from `docs/audits/m4-architect-audit.md` and the instructions in `prompts/m4-design-revision.md`. | 54 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b design note — Notifications: the admin's inbox | Every name below was read in the file cited. | 17 KB |
+| [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
 | [`refactor-i18n-split.md`](refactor-i18n-split.md) | Design note: split i18n message files | `lib/i18n/messages/{az,en,ru}.ts` (~1900 lines each) become folders `az/`, `en/`, `ru/`. | 1 KB |
@@ -27,6 +29,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`refactor-routes-split.md`](refactor-routes-split.md) | Design note: split admin stocktakes and receipts routes | Same pattern as `products-*` (see refactor-products-split.md): `<name>-shared.ts` holds the shared `Router`, types, Zod schemas and helpers; route modules regis | 1 KB |
 | [`reproducible-database-s3a.md`](reproducible-database-s3a.md) | Design note — reproducible database, slice S3a (baseline and rebuild) | Spec: `docs/tasks/reproducible-database.md` (§4 squash approved by the owner, 2026-11-29). | 17 KB |
 | [`reproducible-database-s3b.md`](reproducible-database-s3b.md) | Design note — Reproducible database S3b (a database per CI run) | Spec: `docs/tasks/reproducible-database.md` (§2 S3b, §6, §7). | 9 KB |
+| [`rls-initplan-208.md`](rls-initplan-208.md) | RLS initplan for store policies (#208) | `store_api_scope` policy is `store_id = current_store_id()`. | 2 KB |
 | [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |
 | [`shared-multi-tenancy-t1.md`](shared-multi-tenancy-t1.md) | Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill) | Spec: `docs/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`. | 7 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Design note: staff provisioning | One proposal beyond the spec: **the role change and its audit line are one database call**, a function `set_user_role`, instead of an update followed by the fir | 17 KB |
