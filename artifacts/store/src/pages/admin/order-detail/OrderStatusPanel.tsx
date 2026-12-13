@@ -1,9 +1,10 @@
 import { useI18n } from "@/lib/i18n/context";
 import { getStatusLabelFactory } from "./status-label";
+import { RefusedLinesInput } from "./RefusedLinesInput";
 
 export function OrderStatusPanel({
   order, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
-  selectableStatuses, isTerminalStatus, willRestockOnSave, handleSaveFee, handleSaveStatus,
+  selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, refused, setRefused,
 }: {
   order: any;
   newStatus: string;
@@ -16,18 +17,21 @@ export function OrderStatusPanel({
   feeSaved: boolean;
   selectableStatuses: string[];
   isTerminalStatus: boolean;
-  willRestockOnSave: boolean;
+  /** S4: what the status change does to stock (restock, release holds, units with the courier), or null. */
+  stockNoticeKey: string | null;
   handleSaveFee: () => void;
   handleSaveStatus: () => void;
+  refused: Record<string, string>;
+  setRefused: (next: Record<string, string>) => void;
 }) {
   const { t } = useI18n();
   const getStatusLabel = getStatusLabelFactory(t);
   return (
       <div className="bg-card border border-border rounded-xl p-5 space-y-4 no-print">
         <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionUpdateStatus")}</h2>
-        {willRestockOnSave && (
+        {stockNoticeKey && (
           <div className="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg">
-            ⚠ {t("Admin.OrderDetail.cancelWarning")}
+            ⚠ {t(stockNoticeKey)}
           </div>
         )}
 
@@ -78,6 +82,9 @@ export function OrderStatusPanel({
             {saving ? t("Admin.Common.saving") : saved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.saveStatus")}
           </button>
         </div>
+        {newStatus === "delivered" && newStatus !== order.status && (
+          <RefusedLinesInput items={order.order_items ?? []} refused={refused} setRefused={setRefused} disabled={saving} />
+        )}
         <p className="text-xs text-muted-foreground">{t("Admin.OrderDetail.whatsappAutoNotice")}</p>
       </div>
   );

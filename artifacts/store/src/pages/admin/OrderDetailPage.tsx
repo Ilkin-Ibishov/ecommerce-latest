@@ -1,7 +1,8 @@
 import { Link } from "wouter";
 import { Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { getAllowedNextStatuses, RESTOCK_STATUSES } from "@/lib/order-status";
+import { getAllowedNextStatuses } from "@/lib/order-status";
+import { orderStockNoticeKey } from "./order-detail/stock-notice";
 import { STATUS_COLORS } from "./order-detail/constants";
 import { getStatusLabelFactory } from "./order-detail/status-label";
 import { useOrderDetail } from "./order-detail/useOrderDetail";
@@ -17,7 +18,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes,
+    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
   } = useOrderDetail(id);
   const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError });
 
@@ -48,9 +49,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const allowedNextStatuses = getAllowedNextStatuses(order.status);
   const selectableStatuses = [order.status, ...allowedNextStatuses];
   const isTerminalStatus = allowedNextStatuses.length === 0;
-  const willRestockOnSave =
-    newStatus !== order.status &&
-    (RESTOCK_STATUSES as readonly string[]).includes(newStatus);
+  const stockNoticeKey = orderStockNoticeKey(order, newStatus);
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -92,7 +91,9 @@ export default function OrderDetailPage({ id }: { id: string }) {
         feeSaved={feeSaved}
         selectableStatuses={selectableStatuses}
         isTerminalStatus={isTerminalStatus}
-        willRestockOnSave={willRestockOnSave}
+        stockNoticeKey={stockNoticeKey}
+        refused={refused}
+        setRefused={setRefused}
         handleSaveFee={handleSaveFee}
         handleSaveStatus={handleSaveStatus}
       />
