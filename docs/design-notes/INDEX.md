@@ -4,17 +4,16 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-16 files. The subject column is the file's own first sentence, so a
+15 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | The Railway trial ends about 2027-01-03, and its free plan cannot keep this API running. | 5 KB |
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
-| [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
+| [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 13 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |

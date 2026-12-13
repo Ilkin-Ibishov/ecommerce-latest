@@ -1,9 +1,6 @@
 ---
 name: slice-cycle
-description: >-
-  Use when starting, building or closing a v1 slice (S0–S16 in docs/planning/v1-slices.md), when a business
-  gap turns up mid-build, or when asked which role does what. Gives the gates, the file each role hands on,
-  the gap log and the definition of done.
+description: Gates, hand-off files per role, gap log and definition of done for v1 slices (S0–S16, docs/planning/v1-slices.md). Use when starting, building or closing a slice, when a business gap appears mid-build, or to see who does what.
 ---
 
 # The slice cycle

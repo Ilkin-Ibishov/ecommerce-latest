@@ -1,8 +1,6 @@
 ---
 name: inventory-domain
-description: >-
-  Use when working on stock, quantities, variants, the movement ledger, reservations, bundles,
-  stocktakes or anything that changes how much of something exists.
+description: Stock invariants in depth. Use when working on stock, quantities, variants, the movement ledger, reservations, bundles, stocktakes or anything that changes how much of something exists.
 ---
 
 # Inventory domain rules

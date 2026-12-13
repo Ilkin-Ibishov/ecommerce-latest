@@ -2,3 +2,7 @@
 # Finished-phase records and superseded handoffs, not live guidance. Search them by passing the
 # path explicitly (`rg term docs/archive`), or start from docs/archive/*/INDEX.md.
 docs/archive/
+# Generated API client and Zod schemas (~460 KB). Never edit them; regenerate with skill `openapi-codegen`.
+# The source of truth is lib/api-spec/openapi.yaml, which stays searchable.
+lib/api-client-react/src/generated/
+lib/api-zod/src/generated/

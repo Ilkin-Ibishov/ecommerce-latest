@@ -1,0 +1,55 @@
+# §6. Money
+
+Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
+Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+
+- D Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
+  amount only after entering the count. On a difference the screen asks for a recount, then a reason. A seller's
+  difference over 5 AZN needs the owner's approval. The closer picks how much stays in the box for tomorrow; the rest
+  is recorded as taken out, with who took it. A closed day is not edited [delegated 2026-12-10, research: Shopify,
+  Lightspeed and KORONA cash-handling guides; board 32, M13].
+- D Expected cash = opening amount (counted when the box opens) + cash sales + cash from couriers + debt repaid in
+  cash − cash refunds − expenses and take-outs recorded during the day. Every non-sale cash movement needs a reason and a name.
+- D Courier settlement counts only delivered cash orders. Card payments on the courier's terminal are not cash. The
+  owner or a seller ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the
+  courier's debt, an excess is not accepted. The courier can get a WhatsApp receipt [delegated 2026-12-10; seller
+  Ilkin 2026-12-13, persona review].
+- D When a seller accepts the hand-over, the cash goes into the box and expected cash at once, and the hand-over shows
+  "waiting for the owner" until the owner confirms it. The owner confirms, or reopens it with a reason; a reopened
+  hand-over is corrected by a new entry, never edited. Proposal from the persona review, used as the default until
+  Ilkin says otherwise [Ilkin agreed a seller can accept 2026-12-13; owner check proposed by Claude].
+- D Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses. Buying stock
+  is never an expense. Owner take-outs reduce cash but are not expenses [delegated 2026-12-13]. Every expense
+  records whether it was paid in cash or from the bank [Ilkin 2026-12-13, money page].
+- D Non-sale cash movements are one fixed list: expense, owner take-out, top-up, deposit in, deposit refund, courier
+  hand-over, cash refund, debt repayment. Expected cash uses only these [delegated 2026-12-13].
+- D One cash box per store in v1; sellers share it and the close is one count. Expected cash covers everything since
+  the last close, so a close after midnight still covers the day it belongs to [delegated 2026-12-13].
+- D Reservation deposits are paid by a recorded method and count in that day's cash or card totals. At pick-up the
+  deposit is part of the payment. A cancel before the hold date refunds it in full the way it was paid. After the
+  hold date the owner decides to refund or keep it, with a reason; the reservation slip says so [delegated 2026-12-13].
+- D Courier cash: extra cash handed over is recorded and marked for the owner to check, never kept silently. A
+  courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
+- D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
+  every sale has a cost and none is left out [Ilkin 2026-12-13].
+- D Card money arrives 1–3 business days after the sale. Each store has one bank balance, tracked the way the till
+  tracks cash. The owner enters a starting balance once and sets the bank commission rate in Settings
+  [Ilkin 2026-12-13, money page].
+- D Expected bank balance = starting balance + card sales (counter, courier terminal, card deposits) + kartdan karta
+  received (counter, prepaid orders, debt repayments) − card and kartdan karta refunds − expenses paid from the bank −
+  owner transfers out − estimated commission [Ilkin 2026-12-13, money page; card refunds and deposits added by
+  Claude to match §5 and the deposit rule; kartdan karta Ilkin 2026-12-13, persona review].
+- D Kartdan karta money is its own method with its own box on the money page (sum per day) and its own refund path. It
+  goes into the bank balance like card sales, but it arrives at once, so it is never "in transit", and it carries no
+  commission. Settings name the receiving card in words only (for example "Birbank, owner"); no card number is
+  stored. If transfers land on a different account from the terminal payouts, v1 still keeps one bank balance and the
+  balance check shows the gap; a second balance is a later option [Ilkin 2026-12-13, persona review; one balance by Claude].
+- D Card sales show as "in transit" per day until the owner marks that day's payout received and types the amount
+  that arrived; the difference from the day's card sales is recorded as commission. Opening a day lists its receipts.
+  Default: the bank pays one sum per day. Open question, Ilkin does not know yet: check a bank statement for one
+  transfer per day or one per payment. If it is per payment, the owner ticks the payments each transfer covers
+  (several at once allowed) and types the amount; the difference is still commission, and unticked payments stay in
+  transit [Ilkin 2026-12-13, money page; per-payment handling by Claude].
+- D From time to time the owner types the real balance from the bank app. On a difference they pick a reason, as in
+  a cash count: in transit, commission difference, unrecorded expense or unknown. Checks are kept, never edited
+  [Ilkin 2026-12-13, money page].

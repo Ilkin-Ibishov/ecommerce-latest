@@ -1,10 +1,6 @@
 ---
 name: ledger-test-design
-description: >-
-  Use when designing tests for the stock ledger or inventory, before refactoring the order, cart
-  or stock paths, or when writing a property, conformance, concurrency, exploration or
-  preservation test. Gives the required inventory coverage, the test-file suffixes and the
-  refactor discipline.
+description: Required inventory test coverage, test-file suffixes and refactor discipline. Use when designing stock-ledger tests, before refactoring order, cart or stock paths, or for property, conformance, concurrency, exploration or preservation tests.
 ---
 
 # Designing ledger and refactor tests

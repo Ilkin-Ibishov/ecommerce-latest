@@ -6,7 +6,7 @@ Created 2026-12-04 for the owner to test the app visually. It is not production:
 | Part | Where | Plan |
 |---|---|---|
 | Storefront and admin | Vercel project `ecommerce-latest`, https://ecommerce-latest-six.vercel.app | Hobby (free) |
-| API | Railway project `ecommerce-test`, service `api`, https://api-production-2c05c05d.up.railway.app | Trial until about 2027-01-03, then Free |
+| API | Railway project `ecommerce-test`, service `api`, https://api-production-2c05c05d.up.railway.app | Trial until about 2027-01-03, then Hobby (owner's decision, 2026-12-13) |
 | Database | Supabase project `jcvsnoiacrknzejouxah` (the CI test project) | Free; pauses after 7 days without activity |
 
 The Railway project is in the owner's workspace "Ilkin Ateshgah's Projects". Railway restricted the workspace

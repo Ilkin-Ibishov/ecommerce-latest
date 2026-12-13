@@ -1,0 +1,42 @@
+# §4. Orders
+
+Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
+Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+
+- D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
+  refused_at_delivery as exits. Allowed transitions are in `order-status.ts` and `set_order_status`.
+- D The shop confirms every online order by phone before dispatch. The customer is told it will be confirmed "as soon
+  as possible", with no time named [Ilkin 2026-12-13].
+- D An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no
+  confirmation call [Ilkin 2026-12-13].
+- D Delivery works exactly as in dukanim.az: the store lists delivery methods (price, free-over amount, days, cities
+  reached, pickup flag); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
+  is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259, not built]. Details:
+  `docs/design-notes/categories-and-delivery-methods.md` §1, board 39.
+- D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
+  never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
+- D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
+  karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
+  the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a
+  new order status, so the status list stays as above. A refused or cancelled prepaid order is refunded by transfer
+  back [Ilkin 2026-12-13, persona review; mark instead of status by Claude]. Online card payment is a later per-store option (#258).
+- D Unreachable customer: the order stays in the daily list with a reminder; the owner cancels manually. After 3
+  logged calls without an answer it shows as "no answer" and stays waiting until the owner cancels it. No automatic
+  cancel, however long it waits [owner agreed 2026-12-09, delegated 2026-12-13; Ilkin 2026-12-13, persona review].
+- D Gift orders: recipient, card text and "hide prices on the packing slip" exist only when the Gift module is on.
+  The "remind me next year" feature is cut from v1 [owner agreed 2026-12-09, delegated 2026-12-13].
+- D Prices are fixed when the order is placed; a later price change never touches an open order. Order numbers are
+  one sequence per store and never reused [delegated 2026-12-13].
+- D Before a courier is assigned, staff may change items, quantities, address, city and method. The server
+  recomputes stock, fee and total; if the total goes up, the customer confirms by phone again. After a courier is
+  assigned the order is not edited: it is cancelled and placed again [delegated 2026-12-13].
+- D An item missing at the phone confirmation (stock was wrong): with the customer's yes the line is swapped or
+  removed; the stock gets a correction with a reason; if the customer says no, the order is cancelled [delegated 2026-12-13].
+- D Partial refusal at the door: the courier marks the refused lines, the order is delivered and those lines go back
+  in stock when the shop receives them (damaged ones written off; §3), and the fee is charged. A full refusal collects no fee; the shop pays the
+  courier as agreed between them [delegated 2026-12-13].
+- D Pickup and post methods reuse the existing statuses (no new statuses): `courier_assigned` reads "ready" or
+  "handed to post" by method, `delivered` reads "handed over" or "arrived" [delegated 2026-12-10].
+- D The owner's WhatsApp gets: new order, refusal at delivery, an item reaching its low-stock level, a cash close with
+  a difference, a staff approval request (always on). Each is a switch in Settings; no daily digests
+  [delegated 2026-12-10, board 30].

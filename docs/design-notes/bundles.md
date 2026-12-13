@@ -5,6 +5,21 @@ stock; preparing is its own process). Details decided by Claude on delegation; I
 parts list; he may veto any other point. Rules
 live in `docs/business-rules.md` §11; this note holds the reasoning and the worked numbers.
 
+Contents (grep a heading to jump):
+
+- The model
+- Running example: "Yeni il qutusu", price 65.00
+- 1. Preparing boxes (assembly batch)
+- 2. Breaking boxes back into parts
+- 3. Revenue split (reports, partial returns, partial refusals)
+- 4. Discounts, coupons, above-standard price
+- 5. Returns and refusals
+- 6. Changes to parts and boxes
+- 7. Counter, receipts, stocktake, reports
+- Concurrency
+- Data changes
+- Riskiest calculations to test first
+
 ## The model
 
 A bundle is a product of kind "bundle" (photos, category, price, SKU, barcode) with a fixed recipe of parts, sold

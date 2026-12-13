@@ -1,9 +1,6 @@
 ---
 name: builder-round-accept
-description: >-
-  Use before declaring a builder round, an agent run or a fix branch done — the mechanical
-  acceptance checklist run against the diff, never against the agent's own notes. Also use when
-  reviewing a branch another agent produced, or when asked whether a round can be merged.
+description: Acceptance checklist run against the diff, never the agent's own notes. Use before calling a builder round, agent run or fix branch done, when reviewing another agent's branch, or when asked if a round can merge.
 ---
 
 # Accepting a builder round

@@ -5,6 +5,14 @@ CLI. The account has several Supabase projects; **most have nothing to do with t
 assume a plausibly-named project is the right target — check its actual tables and migration
 history before touching it.
 
+Contents (grep a heading to jump):
+
+- `ecommerce-warehouse` (ref `jcvsnoiacrknzejouxah`, org `xundotbndahfycorpuvt`, ap-south-1, Postgres 17)
+- Getting this project's own service-role key
+- What the harness blocks on this project (verified 2026-11-10)
+- Production: there is none (verified 2026-11-11)
+- Other projects seen in this account
+
 ## `ecommerce-warehouse` (ref `jcvsnoiacrknzejouxah`, org `xundotbndahfycorpuvt`, ap-south-1, Postgres 17)
 
 The one project that's actually related to this codebase. This is the project all three

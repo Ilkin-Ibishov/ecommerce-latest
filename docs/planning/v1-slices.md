@@ -34,8 +34,8 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 The pilot in the owner's friend's shop can start after S8.
 
 ## Not in a slice
-- The Railway trial ends about 2027-01-03 (`docs/STATUS.md`): the API move (#172) runs as its own task in
-  December.
+- The Railway trial ends about 2027-01-03: the API stays on Railway and the owner buys the Hobby plan then
+  (`docs/decisions.md`, 2026-12-13). No move.
 
 ## After v1
 Gaps the BA ruled can wait (skill `slice-cycle`). None yet.

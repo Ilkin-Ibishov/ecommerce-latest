@@ -1,9 +1,6 @@
 ---
 name: handoff-close
-description: >-
-  Use when ending a session on this repository, writing a handoff, or updating docs/STATUS.md —
-  the close-out that keeps STATUS.md under 5 KB and puts the handoff where the next session will
-  find it. Also use when asked to wrap up, write the status, or hand off to a new session.
+description: Session close-out that keeps docs/STATUS.md under 5 KB and puts the handoff where the next session finds it. Use when ending a session, writing a handoff or status, wrapping up, or updating STATUS.md.
 ---
 
 # Closing a session
@@ -22,7 +19,8 @@ procedure.
 4. **Keep current** in STATUS.md: the open-branch table, the waiting-on-the-owner list, the open
    defects, the business blockers. Update them in place; never append a second copy.
 5. **Durable process goes to `docs/agent-workflow.md`**, never into STATUS.md. A lesson worth
-   keeping after this session is archived is process, not status.
+   keeping after this session is archived is process, not status. A tool or environment trap goes to
+   `docs/knowledgebase/agent-ops-gotchas.md`.
 6. **Get it onto `main` the same day**, through its own PR (never a direct commit). A handoff that
    is not on `main` gets lost: one sat unmerged on its own branch and the next session nearly
    started from a session-old STATUS.md.

@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-61 files. The subject column is the file's own first sentence, so a
+62 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -21,6 +21,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`chore-counter-sale-payments-notes.md`](chore-counter-sale-payments-notes.md) | Implementation Notes — Chore `counter_sale_payments` Fix Round | `database.types.ts` was **not regenerated**. | 5 KB |
 | [`chore-e2e-round10-fixes-notes.md`](chore-e2e-round10-fixes-notes.md) | Chore E2E Round 10 Fixes — Implementation Notes | Round 10 of the `integration-e2e` CI job (run 42396485221, branch `claude/davam-840a9f`) saw `unit` and `api-integration` fully green for the first time. | 8 KB |
 | [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. Prompt: `prompts/delivery-cost-fix-1.md`. | 20 KB |
+| [`docs-slim-2026-12-13-trace.md`](docs-slim-2026-12-13-trace.md) | Docs slim-down 2026-12-13: rule trace | Record for the PR that split the business rules and slimmed agent context. | 5 KB |
 | [`fix-agy-launcher-notes.md`](fix-agy-launcher-notes.md) | fix/agy-launcher notes | `scripts/agent/run-agent.cmd` had two out-of-date defaults and no MCP block. | 4 KB |
 | [`fix-counter-sale-confirmation-round-1-notes.md`](fix-counter-sale-confirmation-round-1-notes.md) | Audit Notes — fix/counter-sale-confirmation Round 1 | None. None. None. None. | 49 KB |
 | [`fix-counter-sale-confirmation-round-2-audit.md`](fix-counter-sale-confirmation-round-2-audit.md) | Re-audit — fix/counter-sale-confirmation, round 2 | Date: 2026-11-16. Branch tip audited: `1be07df`. | 7 KB |

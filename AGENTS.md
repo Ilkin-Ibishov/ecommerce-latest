@@ -2,9 +2,9 @@
 
 These are the house rules for every agent session. This file is always in context, so keep it short. Each scoped
 `AGENTS.md` (`artifacts/store`, `artifacts/api-server`, `supabase`) loads when you work in that folder, through the
-one-line `CLAUDE.md` beside it. Skills are in
-`.claude/skills/` and subagents in `.claude/agents/`. Current state: `docs/STATUS.md`. Owner decisions:
-`docs/decisions.md`. Business rules (the bible): `docs/business-rules.md`. Process: `docs/agent-workflow.md`.
+one-line `CLAUDE.md` beside it. Skills are in `.claude/skills/` and subagents in `.claude/agents/`. Current state:
+`docs/STATUS.md`. Owner decisions: `docs/decisions.md`. Business rules (the bible): `docs/business-rules.md`, an index
+of one file per section in `docs/rules/`. Process: `docs/agent-workflow.md`.
 
 ## Stack
 pnpm workspaces · Node 24 · TypeScript 5.9 · Express 5 API · React + wouter storefront/admin ·
@@ -24,6 +24,8 @@ Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, g
 - **Phase work** (a spec in `docs/tasks/`, or any architectural change): read the spec, write
   `docs/design-notes/<phase>.md`, commit it and **stop for review**. Implement in small commits only after
   approval. Never skip this design-note step.
+- **v1 slices** (a row in `docs/planning/v1-slices.md`): follow skill `slice-cycle` (gates G0–G5, `ba` and `qa`
+  agents, gap log). The owner signs off at G1 (design) and G4 (demo).
 - **Simple tasks** (a bug fix, a test fix, a docs fix): fix it directly.
 - Suggest a better approach than the spec in the design note, with the trade-off. Never deviate silently.
 - AGY (Gemini) builds the phase code. Its tiers: `flash` by default, `pro` only for SQL, money, the ledger and auth.

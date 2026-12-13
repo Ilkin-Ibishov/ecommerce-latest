@@ -30,7 +30,7 @@ const TARGETS = [
   { dir: 'docs/archive/design-notes', what: `Design notes of merged phases. ${ARCHIVED}` },
   { dir: 'docs/archive/audits', what: `Reviews and agent notes of merged phases. ${ARCHIVED}` },
   { dir: 'docs/archive/admin-panel', what: `Admin panel findings that are fixed, with the fix rounds' notes and plan. ${ARCHIVED}` },
-  { dir: 'docs/archive/planning', what: `Storefront roadmap, UI/UX plan and competitor snapshot from May–June 2026; most items shipped. ${ARCHIVED}` },
+  { dir: 'docs/archive/planning', what: `Superseded plans: storefront roadmap, UI/UX plan and competitor snapshot (May–June 2026) and the self-serve store plan (superseded 2026-12-09). ${ARCHIVED}` },
 ];
 
 const SKIP = new Set(['INDEX.md', 'README.md']);
