@@ -1,6 +1,7 @@
 # v1 slice plan: the order v1 is built in
 
-v1 is built as 17 vertical slices in six steps; each slice runs the gates in skill `slice-cycle` and gets its
+v1 is built as 15 vertical slices in six steps (S5 and S14 left the plan on 2026-12-13, see below; the other
+numbers stay as they are); each slice runs the gates in skill `slice-cycle` and gets its
 own spec in `docs/tasks/` at G0. Written 2026-12-13 at the owner's request; the owner approved the plan and
 asked for S0 the same day. Phase 1 holds every stock and cost gap from the 2026-12-13 stock audit, because
 the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit's first fixes and decisions).
@@ -12,11 +13,11 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | S1 | Safety fixes (done) | per-store negative-stock setting, closed adjust endpoint, hold expiry, immutable posted documents, order idempotency, store checks (#297); server-only stock writers (#303); low-stock signals per store (#301) | S0 |
 | S2 | Roles in the database (done) | courier role, one owner per store, cost and stock hidden from couriers, a route-guard test for every admin route, sellers see only their own till sales (`docs/archive/tasks/s2-roles.md`) | S1 |
 | S3 | Freeze cost (done) | opening cost, cost on each sale line, one RPC for all movements, cost correction, receipt cancel, extra costs into cost, cost of negative stock (`docs/archive/tasks/s3-freeze-cost.md`) | S2 |
-| S4 | Stock flows | online order reserves and leaves stock at courier hand-over, courier refusal, till sale cancel, zero stock at the till, count timing, theft and loss report, the audit's small gaps | S3 |
-| S5 | Proof under load | concurrency tests on real Postgres, stock integrity check in CI | S4 |
+| S4 | Stock flows | online order reserves and leaves stock at courier hand-over, courier refusal, till sale cancel, zero stock at the till, count timing, theft and loss report, the audit's small gaps; from S5: concurrency tests on real Postgres (two sales of the last unit at once, till sale against online order, lock order) and the stock integrity check `verify_stock_integrity` in CI | S3 |
+| ~~S5~~ | ~~Proof under load~~ | merged into S4 on 2026-12-13; heavy load testing comes after the pilot | — |
 | P | Design system (in parallel) | Satio tokens, theme, core components (#282) | S0 |
 | **Phase 2** | **Daily money** | | |
-| S6 | Till payments | cash, card, card to card, debt with its limit, split payment, line price edit | S5, P |
+| S6 | Till payments | cash, card, card to card, debt with its limit, split payment, line price edit | S4, P |
 | S7 | Till close and courier hand-over | blind count, differences over 5 AZN to the owner, courier cash (#280) | S6 |
 | S8 | Bank, expenses, profit | money page, fees, expenses (#279) | S7 |
 | **Phase 3** | **Orders and delivery** | | |
@@ -26,16 +27,21 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | **Phase 4** | **Catalog and storefront** | | |
 | S12 | Catalog and storefront | categories, reviews with approval, product import (#270), storefront redesign (#283, #284) | P |
 | S13 | Gift boxes | prepared boxes in batches (bible §11) | S3, S6 |
-| S14 | Offline till | 24 hours offline, sync oldest first | S6, S5 |
+| ~~S14~~ | ~~Offline till~~ | moved after v1 on 2026-12-13 | — |
 | **Phase 5** | **Platform and launch** | | |
 | S15 | Plans and onboarding | trial, plan choice, own domain on Pro (#260, bible §7) | P |
 | S16 | Launch gate | smoke test on a real subdomain, store isolation check, production setup (#168, #229, #230) | all |
 
-The pilot in the owner's friend's shop can start after S8.
+The pilot runs in two shops once v1 is finished. The owner passes on their reviews, and each fix they need
+becomes a GitHub issue (owner, 2026-12-13).
 
 ## Not in a slice
 - The Railway trial ends about 2027-01-03: the API stays on Railway and the owner buys the Hobby plan then
   (`docs/decisions.md`, 2026-12-13). No move.
 
 ## After v1
-Gaps the BA ruled can wait (skill `slice-cycle`). None yet.
+- Offline till (was S14): 24 hours offline, sync oldest first; the rule stays in `docs/rules/05-counter.md` (owner,
+  2026-12-13).
+- Heavy load testing (was part of S5): after the pilot (owner, 2026-12-13).
+
+Gaps the BA ruled can wait (skill `slice-cycle`): none yet.
