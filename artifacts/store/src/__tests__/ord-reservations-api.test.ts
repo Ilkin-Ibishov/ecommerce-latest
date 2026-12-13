@@ -36,6 +36,7 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
         const chain: Record<string, unknown> = {
           select: () => chain,
           eq: () => chain,
+          neq: () => chain, // S4: the holds list leaves out order holds
           or: () => chain,
           order: () => chain,
           range: () => chain,

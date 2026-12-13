@@ -33,7 +33,9 @@ router.get("/admin/reservations", requireStaffOrAdmin, async (req: Request, res:
       )
     `,
       { count: "exact" },
-    );
+    )
+    // S4: an order's holds belong to the order; the holds list shows the shop's own holds only.
+    .neq("hold_type", "order_hold");
 
   if (typeof variant_id === "string" && variant_id) {
     query = query.eq("variant_id", variant_id);

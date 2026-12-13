@@ -32,7 +32,7 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
         return { delete: () => ({ eq: () => ({ eq: () => ({ select: () => ({ maybeSingle: async () => mocks.couponDeleteResult }) }) }) }) };
       }
       if (table === "reservations_view") {
-        // Mirrors the route's PostgREST chain: .or(threshold filter).order().order().range()
+        // Mirrors the route's PostgREST chain: .neq(hold type).or(threshold filter).order().order().range()
         let rows = mocks.agedRows;
         const chain = {
           or: (filter: string) => {
@@ -41,6 +41,7 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
             return chain;
           },
           eq: () => chain, // store_id filter
+          neq: () => chain, // S4: the aged list leaves out order holds
           order: () => chain,
           range: async () => ({ data: rows, count: rows.length, error: null }),
         };

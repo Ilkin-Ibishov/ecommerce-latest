@@ -68,6 +68,7 @@ function makeChain(result: { data?: unknown; count?: number; error?: unknown }, 
     select: () => chain,
     eq: (...a: unknown[]) => { spies?.eq?.push(a); return chain; },
     or: (...a: unknown[]) => { spies?.or?.push(a); return chain; },
+    neq: () => chain, // S4: the holds lists leave out order holds
     ilike: () => chain,
     gte: () => chain,
     lte: () => chain,
