@@ -1,0 +1,41 @@
+# v1 slice plan: the order v1 is built in
+
+v1 is built as 17 vertical slices in six steps; each slice runs the gates in skill `slice-cycle` and gets its
+own spec in `docs/tasks/` at G0. Written 2026-12-13 at the owner's request; the owner approved the plan and
+asked for S0 the same day. Phase 1 holds every stock and cost gap from the 2026-12-13 stock audit, because
+the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit's first fixes and decisions).
+
+| # | Slice | Holds | After |
+|---|---|---|---|
+| S0 | Process in the repo | agents `ba`, `qa`, skill `slice-cycle`, this plan; PR #293 (agent context) | — |
+| **Phase 1** | **Stock and cost foundation** | | |
+| S1 | Safety fixes | per-store negative-stock setting, closed adjust endpoint, hold expiry, immutable posted documents, order idempotency, store checks (#297) | S0 |
+| S2 | Roles in the database | owner, seller, courier and their permission checks; sellers never see cost (bible §1) | S1 |
+| S3 | Freeze cost | opening cost, cost on each sale line, one RPC for all movements, cost correction, receipt cancel, extra costs into cost, cost of negative stock | S2 |
+| S4 | Stock flows | online order reserves and leaves stock at courier hand-over, courier refusal, till sale cancel, zero stock at the till, count timing, theft and loss report, the audit's small gaps | S3 |
+| S5 | Proof under load | concurrency tests on real Postgres, stock integrity check in CI | S4 |
+| P | Design system (in parallel) | Satio tokens, theme, core components (#282) | S0 |
+| **Phase 2** | **Daily money** | | |
+| S6 | Till payments | cash, card, card to card, debt with its limit, split payment, line price edit | S5, P |
+| S7 | Till close and courier hand-over | blind count, differences over 5 AZN to the owner, courier cash (#280) | S6 |
+| S8 | Bank, expenses, profit | money page, fees, expenses (#279) | S7 |
+| **Phase 3** | **Orders and delivery** | | |
+| S9 | Manual orders | phone and WhatsApp orders, call note, "paid by transfer", edits before dispatch | S4 |
+| S10 | Delivery | methods, cities, courier assignment and the courier's own screen (#259) | S9, S2 |
+| S11 | Returns | returns and refunds by payment method (bible §4) | S6, S10 |
+| **Phase 4** | **Catalog and storefront** | | |
+| S12 | Catalog and storefront | categories, reviews with approval, product import (#270), storefront redesign (#283, #284) | P |
+| S13 | Gift boxes | prepared boxes in batches (bible §11) | S3, S6 |
+| S14 | Offline till | 24 hours offline, sync oldest first | S6, S5 |
+| **Phase 5** | **Platform and launch** | | |
+| S15 | Plans and onboarding | trial, plan choice, own domain on Pro (#260, bible §7) | P |
+| S16 | Launch gate | smoke test on a real subdomain, store isolation check, production setup (#168, #229, #230) | all |
+
+The pilot in the owner's friend's shop can start after S8.
+
+## Not in a slice
+- The Railway trial ends about 2027-01-03 (`docs/STATUS.md`): the API move (#172) runs as its own task in
+  December.
+
+## After v1
+Gaps the BA ruled can wait (skill `slice-cycle`). None yet.

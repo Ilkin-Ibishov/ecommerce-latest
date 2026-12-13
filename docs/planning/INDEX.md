@@ -4,9 +4,10 @@
 
 Business plans for the owner: what to build and in what order, with the gates between phases. Not specs; each phase still gets one in docs/tasks/.
 
-1 file. The subject column is the file's own first sentence, so a
+2 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`self-serve-store-creation.md`](self-serve-store-creation.md) | Business plan: "Create your own store" — the platform homepage and tenant sign-up | Superseded on 2026-12-09 for what is built: the landing and self-serve sign-up shipped (#88, #165), with prices and limits in `docs/design-notes/self-serve-signup-pricing.md`. | 11 KB |
+| [`v1-slices.md`](v1-slices.md) | v1 slice plan: the order v1 is built in | v1 is built as 17 vertical slices in six steps; each slice runs the gates in skill `slice-cycle` and gets its own spec in `docs/tasks/` at G0. | 3 KB |
