@@ -109,8 +109,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   v1: goods that arrived short are recorded with "Az gəldi" (received less) instead [Ilkin 2026-12-13, stock audit Q12].
 - D "Running out" ("bitir") has one meaning: a forecast from recent sales, with an optional manual minimum per item
   on top [Ilkin 2026-12-13, stock audit Q14].
-- D Labels: A4 sticker sheets first, no special printer needed [Ilkin 2026-12-13, stock audit Q15].
-- O Which label printer the shop uses, if any (Ilkin to answer) [Ilkin 2026-12-13, stock audit Q15].
+- D Labels: A4 sticker sheets first, no special printer needed [Ilkin 2026-12-13, stock audit Q15]. Which printer the
+  shop uses is open (O, Ilkin).
 - D No suppliers in v1: a goods receipt names no supplier and there are no returns to a supplier. Suppliers come
   after v1 [Ilkin 2026-12-13].
 
