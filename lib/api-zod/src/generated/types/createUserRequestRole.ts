@@ -11,5 +11,5 @@ export type CreateUserRequestRole = typeof CreateUserRequestRole[keyof typeof Cr
 
 export const CreateUserRequestRole = {
   staff: 'staff',
-  admin: 'admin',
+  courier: 'courier',
 } as const;

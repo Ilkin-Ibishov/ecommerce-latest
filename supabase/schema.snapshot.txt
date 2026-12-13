@@ -776,7 +776,7 @@ constraint | suppliers.suppliers_store_id_fkey | FOREIGN KEY (store_id) REFERENC
 constraint | suppliers.suppliers_store_id_id_key | UNIQUE (store_id, id)
 constraint | users.users_id_fkey | FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint | users.users_pkey | PRIMARY KEY (id)
-constraint | users.users_role_check | CHECK ((role = ANY (ARRAY['customer'::text, 'staff'::text, 'admin'::text])))
+constraint | users.users_role_check | CHECK ((role = ANY (ARRAY['customer'::text, 'staff'::text, 'courier'::text, 'admin'::text])))
 constraint | users.users_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | users.users_store_id_id_key | UNIQUE (store_id, id)
 constraint | users.users_store_phone_key | UNIQUE (store_id, phone)
@@ -4055,6 +4055,10 @@ DECLARE
   v_old_role text;
   v_store uuid;
 BEGIN
+  IF p_role IS NULL OR p_role NOT IN ('customer', 'staff', 'courier', 'admin') THEN
+    RAISE EXCEPTION 'Unknown role' USING ERRCODE = 'ST045';
+  END IF;
+
   SELECT role, store_id INTO v_old_role, v_store
   FROM public.users
   WHERE id = p_user
@@ -4066,6 +4070,20 @@ BEGIN
 
   IF v_old_role = p_role THEN
     RETURN v_old_role;
+  END IF;
+
+  IF v_old_role = 'admin' THEN
+    RAISE EXCEPTION 'The owner role cannot be changed here' USING ERRCODE = 'ST043';
+  END IF;
+
+  IF p_role = 'admin' THEN
+    PERFORM pg_advisory_xact_lock(hashtext('users.owner:' || coalesce(v_store::text, '')));
+    IF EXISTS (
+      SELECT 1 FROM public.users u
+      WHERE u.role = 'admin' AND u.id <> p_user AND u.store_id IS NOT DISTINCT FROM v_store
+    ) THEN
+      RAISE EXCEPTION 'This store already has an owner' USING ERRCODE = 'ST044';
+    END IF;
   END IF;
 
   UPDATE public.users

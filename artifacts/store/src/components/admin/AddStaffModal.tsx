@@ -27,7 +27,7 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
   const { t } = useI18n();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<"staff" | "admin">("staff");
+  const [role, setRole] = useState<"staff" | "courier">("staff");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fullNameId = useId();
@@ -105,11 +105,11 @@ export function AddStaffModal({ open, onClose, onCreated }: Props) {
             <select
               id={roleId}
               value={role}
-              onChange={(e) => setRole(e.target.value as "staff" | "admin")}
+              onChange={(e) => setRole(e.target.value as "staff" | "courier")}
               className="w-full px-3 py-2 text-sm rounded-lg border border-input bg-background focus:outline-none focus:ring-1 focus:ring-ring"
             >
               <option value="staff">{t("Admin.Users.roleStaff")}</option>
-              <option value="admin">{t("Admin.Users.roleAdmin")}</option>
+              <option value="courier">{t("Admin.Users.roleCourier")}</option>
             </select>
           </div>
           <DialogFooter className="pt-2 gap-2">

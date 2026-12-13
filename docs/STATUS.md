@@ -17,6 +17,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
   `POST /api/public/signup`): placeholder brand, 19/49/99 AZN, 14-day trial. Name and domain are open (#138).
 - Product import with dry run and variants: API (#267, #271) and admin page (#270), merged. Design system M1 (#289),
   counter price change (#277), cash and expense design note (#278) and categories/delivery rules (#291) are merged.
+- v1 slices S1 and S2 (roles: courier, one owner, route-guard test) are done; next is S3 (freeze cost).
 - 2026-12-13 merges: stock safety fixes (#297), stock audit decisions (#298, #304), debt cap (#296), v1 slice
   cycle with `ba`/`qa` agents (#299), rules split into `docs/rules/` and Render removed (#300).
 - Sentry and structured logs, off without a DSN (#214). Daily encrypted DB backup (#177).

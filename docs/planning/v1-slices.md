@@ -10,7 +10,7 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | S0 | Process in the repo | agents `ba`, `qa`, skill `slice-cycle`, this plan; PR #293 (agent context) | — |
 | **Phase 1** | **Stock and cost foundation** | | |
 | S1 | Safety fixes (done) | per-store negative-stock setting, closed adjust endpoint, hold expiry, immutable posted documents, order idempotency, store checks (#297); server-only stock writers (#303); low-stock signals per store (#301) | S0 |
-| S2 | Roles in the database | owner, seller, courier and their permission checks; sellers never see cost (bible §1) | S1 |
+| S2 | Roles in the database (done) | courier role, one owner per store, cost and stock hidden from couriers, a route-guard test for every admin route, sellers see only their own till sales (`docs/archive/tasks/s2-roles.md`) | S1 |
 | S3 | Freeze cost | opening cost, cost on each sale line, one RPC for all movements, cost correction, receipt cancel, extra costs into cost, cost of negative stock | S2 |
 | S4 | Stock flows | online order reserves and leaves stock at courier hand-over, courier refusal, till sale cancel, zero stock at the till, count timing, theft and loss report, the audit's small gaps | S3 |
 | S5 | Proof under load | concurrency tests on real Postgres, stock integrity check in CI | S4 |

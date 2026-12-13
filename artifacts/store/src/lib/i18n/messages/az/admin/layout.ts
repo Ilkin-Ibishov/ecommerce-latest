@@ -36,6 +36,8 @@ export default {
     mobileAdmin: "Admin",
     notAvailable: "Bu bölmə yalnız adminlər üçündür",
     notAvailableDescription: "Sizin bu səhifəyə daxil olmaq üçün icazəniz yoxdur.",
+    courierTitle: "Kuryer hesabı",
+    courierDescription: "Çatdırılmalarınız tezliklə burada görünəcək.",
     openMenu: "Menyunu aç",
     closeMenu: "Menyunu bağla",
     skipToContent: "Məzmuna keç",

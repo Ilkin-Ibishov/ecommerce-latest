@@ -8,7 +8,7 @@ interface MockUser {
   id: string;
   phone: string;
   full_name: string | null;
-  role: "customer" | "staff" | "admin";
+  role: "customer" | "staff" | "courier" | "admin";
   created_at?: string;
 }
 
@@ -28,6 +28,8 @@ const h = vi.hoisted(() => {
     rpcCalls: [] as RpcCall[],
     // Set to an id: createUser fails as "already registered" and the phone lookup finds this auth user.
     existingAuthUserId: null as string | null,
+    // Set to make set_user_role fail with this error (a race the route's own checks cannot see).
+    forceRpcError: null as { code: string; message: string } | null,
   };
 
   function reset() {
@@ -37,6 +39,7 @@ const h = vi.hoisted(() => {
     state.authCreated.length = 0;
     state.rpcCalls.length = 0;
     state.existingAuthUserId = null;
+    state.forceRpcError = null;
     state.users.set(ACTOR_ID, {
       id: ACTOR_ID,
       phone: "+994509990001",
@@ -162,8 +165,9 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
       rpc: (fn: string, args: Record<string, unknown>) => {
         h.state.rpcCalls.push({ fn, args });
         if (fn === "set_user_role") {
+          if (h.state.forceRpcError) return Promise.resolve({ data: null, error: h.state.forceRpcError });
           const targetId = args.p_user as string;
-          const targetRole = args.p_role as "customer" | "staff" | "admin";
+          const targetRole = args.p_role as MockUser["role"];
           const u = h.state.users.get(targetId);
           if (!u) {
             return Promise.resolve({ data: null, error: { message: "User not found", code: "ST041" } });
@@ -297,7 +301,7 @@ describe("Admin Users & Staff Management API", () => {
       const res = await fetch(`${baseUrl}/admin/users/${bypassUserId}/role`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role: "admin" }),
+        body: JSON.stringify({ role: "courier" }),
       });
       expect(res.status).toBe(400);
       const body = (await res.json()) as { error: string };
@@ -478,6 +482,90 @@ describe("Admin Users & Staff Management API", () => {
 
       const setRoleCall = h.state.rpcCalls.find((c) => c.fn === "set_user_role");
       expect(setRoleCall).toBeUndefined();
+    });
+  });
+
+  // S2: couriers, and one owner per store (docs/tasks/s2-roles.md, criterion 7).
+  describe("Courier role and one owner", () => {
+    it("adds a new courier by phone", async () => {
+      const res = await fetch(`${baseUrl}/admin/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: "+994 50 222 33 44", full_name: "Kamran", role: "courier" }),
+      });
+      expect(res.status).toBe(201);
+      expect(((await res.json()) as { user: MockUser }).user.role).toBe("courier");
+      expect(h.state.rpcCalls.find((c) => c.fn === "set_user_role")?.args.p_role).toBe("courier");
+    });
+
+    it("refuses to add an owner by phone", async () => {
+      const res = await fetch(`${baseUrl}/admin/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: "+994502223345", role: "admin" }),
+      });
+      expect(res.status).toBe(400);
+      expect(h.state.authCreated).toHaveLength(0);
+      expect(h.state.rpcCalls.some((c) => c.fn === "set_user_role")).toBe(false);
+    });
+
+    it("treats an existing courier as already staff", async () => {
+      const courierId = randomUUID();
+      h.state.users.set(courierId, { id: courierId, phone: "+994502223346", full_name: "Courier", role: "courier" });
+      const res = await fetch(`${baseUrl}/admin/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: "+994502223346", role: "staff" }),
+      });
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as { error: string }).error).toBe("already_staff");
+    });
+
+    it("changes a seller to a courier", async () => {
+      const staffId = randomUUID();
+      h.state.users.set(staffId, { id: staffId, phone: "+994502223347", full_name: "Seller", role: "staff" });
+      const res = await fetch(`${baseUrl}/admin/users/${staffId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "courier" }),
+      });
+      expect(res.status).toBe(200);
+      expect((await res.json()) as { old_role: string; new_role: string }).toMatchObject({ old_role: "staff", new_role: "courier" });
+      expect(h.state.users.get(staffId)?.role).toBe("courier");
+    });
+
+    it("refuses to make anyone an owner through a role change", async () => {
+      const staffId = randomUUID();
+      h.state.users.set(staffId, { id: staffId, phone: "+994502223348", full_name: "Seller", role: "staff" });
+      const res = await fetch(`${baseUrl}/admin/users/${staffId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "admin" }),
+      });
+      expect(res.status).toBe(400);
+      expect(h.state.users.get(staffId)?.role).toBe("staff");
+      expect(h.state.rpcCalls.some((c) => c.fn === "set_user_role")).toBe(false);
+    });
+
+    it("maps the database's owner guards to stable errors", async () => {
+      const staffId = randomUUID();
+      h.state.users.set(staffId, { id: staffId, phone: "+994502223349", full_name: "Seller", role: "staff" });
+      const patch = () =>
+        fetch(`${baseUrl}/admin/users/${staffId}/role`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: "customer" }),
+        });
+
+      h.state.forceRpcError = { code: "ST043", message: "The owner role cannot be changed here" };
+      let res = await patch();
+      expect(res.status).toBe(403);
+      expect(((await res.json()) as { error: string }).error).toBe("cannot_demote_admin");
+
+      h.state.forceRpcError = { code: "ST044", message: "This store already has an owner" };
+      res = await patch();
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as { error: string }).error).toBe("store_has_owner");
     });
   });
 });

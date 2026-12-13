@@ -7,7 +7,7 @@ import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 import { isStaffAllowedAdminPath } from "./admin-layout/nav";
 import { useAdminSession } from "./admin-layout/useAdminSession";
 import { AdminSidebar } from "./admin-layout/AdminSidebar";
-import { AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminSignInScreen } from "./admin-layout/AuthScreens";
+import { AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen } from "./admin-layout/AuthScreens";
 
 import { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale } from "@/lib/admin-locale";
 export { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale };
@@ -141,6 +141,8 @@ function AdminLayoutInner({
   if (authStatus === "not_staff") return (
     <AdminNotStaffScreen bootstrapAvailable={bootstrapAvailable} onSignOut={() => void handleSignOut(null)} />
   );
+
+  if (authStatus === "courier") return <AdminCourierScreen onSignOut={() => void handleSignOut(null)} />;
 
   if (!authed) return (
     <AdminSignInScreen

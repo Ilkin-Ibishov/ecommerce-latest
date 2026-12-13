@@ -1,27 +1,32 @@
 import { Link } from "wouter";
-import { ShieldCheck, UserCheck, User } from "lucide-react";
+import { ShieldCheck, UserCheck, User, Truck } from "lucide-react";
 import type { Column } from "@/components/admin/DataTable";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDate } from "@/lib/format-date";
+
+// "admin" is the store owner (one per store, never given here), "staff" a seller.
+export type StoreRole = "admin" | "staff" | "courier" | "customer";
+// The roles the owner can give.
+export type AssignableRole = Exclude<StoreRole, "admin">;
 
 export interface AdminUser {
   id: string;
   phone: string;
   full_name: string | null;
-  role: "admin" | "staff" | "customer";
+  role: StoreRole;
   created_at: string;
   order_count: number;
 }
 
 export interface UserRoleControlProps {
   userId: string;
-  role: "admin" | "staff" | "customer";
+  role: StoreRole;
   callerId: string | null;
   saving: boolean;
-  onChangeRole: (newRole: "admin" | "staff" | "customer") => void;
+  onChangeRole: (newRole: AssignableRole) => void;
 }
 
-export function UserRoleBadge({ role }: { role: "admin" | "staff" | "customer" }) {
+export function UserRoleBadge({ role }: { role: StoreRole }) {
   const { t } = useI18n();
   return (
     <span
@@ -30,6 +35,8 @@ export function UserRoleBadge({ role }: { role: "admin" | "staff" | "customer" }
           ? "bg-purple-500/20 text-purple-400"
           : role === "staff"
           ? "bg-blue-500/20 text-blue-400"
+          : role === "courier"
+          ? "bg-amber-500/20 text-amber-500"
           : "bg-muted text-muted-foreground"
       }`}
     >
@@ -37,6 +44,8 @@ export function UserRoleBadge({ role }: { role: "admin" | "staff" | "customer" }
         <ShieldCheck size={13} className="shrink-0" />
       ) : role === "staff" ? (
         <UserCheck size={13} className="shrink-0" />
+      ) : role === "courier" ? (
+        <Truck size={13} className="shrink-0" />
       ) : (
         <User size={13} className="shrink-0" />
       )}
@@ -44,6 +53,8 @@ export function UserRoleBadge({ role }: { role: "admin" | "staff" | "customer" }
         ? t("Admin.Users.roleAdmin")
         : role === "staff"
         ? t("Admin.Users.roleStaff")
+        : role === "courier"
+        ? t("Admin.Users.roleCourier")
         : t("Admin.Users.roleCustomer")}
     </span>
   );
@@ -72,13 +83,15 @@ export function UserRoleControl({
               ? t("Admin.Users.error.cannot_demote_admin")
               : undefined
         }
-        onChange={(e) => onChangeRole(e.target.value as "admin" | "staff" | "customer")}
+        onChange={(e) => onChangeRole(e.target.value as AssignableRole)}
         className="px-2.5 py-1 rounded-lg text-xs font-medium border border-border bg-card text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={t("Admin.Users.changeRole")}
       >
         <option value="customer">{t("Admin.Users.roleCustomer")}</option>
         <option value="staff">{t("Admin.Users.roleStaff")}</option>
-        <option value="admin">{t("Admin.Users.roleAdmin")}</option>
+        <option value="courier">{t("Admin.Users.roleCourier")}</option>
+        {/* One owner per store: the owner's row shows the role, nobody else can be given it. */}
+        {role === "admin" && <option value="admin" disabled>{t("Admin.Users.roleAdmin")}</option>}
       </select>
       {isSelf && (
         <span
@@ -96,9 +109,9 @@ export function UserRoleControl({
 export function createUsersColumns(opts: {
   t: (k: any) => string;
   callerId: string | null;
-  roleOverrides: Record<string, "admin" | "staff" | "customer">;
+  roleOverrides: Record<string, StoreRole>;
   roleSaving: string | null;
-  onRoleChange: (u: AdminUser, r: "admin" | "staff" | "customer") => void;
+  onRoleChange: (u: AdminUser, r: AssignableRole) => void;
 }): Column<AdminUser>[] {
   const { t, callerId, roleOverrides, roleSaving, onRoleChange } = opts;
   return [

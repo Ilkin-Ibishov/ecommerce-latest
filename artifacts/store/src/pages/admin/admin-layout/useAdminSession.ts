@@ -7,7 +7,7 @@ import { adminFetch, ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
 import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
 
-export type AuthStatus = "checking" | "authed" | "unauthenticated" | "not_staff" | "error";
+export type AuthStatus = "checking" | "authed" | "unauthenticated" | "not_staff" | "courier" | "error";
 
 export function useAdminSession() {
   const { t } = useI18n();
@@ -87,6 +87,11 @@ export function useAdminSession() {
         setUserRole(data.role);
         setUserId(user.id ?? null);
         setAuthStatus("authed");
+      } else if (data?.role === "courier") {
+        // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
+        setUserRole(data.role);
+        setUserId(user.id ?? null);
+        setAuthStatus("courier");
       } else {
         setUserRole(data?.role ?? null);
         setUserId(user.id ?? null);

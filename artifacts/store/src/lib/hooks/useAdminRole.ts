@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-export type AdminUserRole = "admin" | "staff" | "customer" | null;
+export type AdminUserRole = "admin" | "staff" | "courier" | "customer" | null;
 
 export interface AdminRoleState {
   role: AdminUserRole;

@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Truck } from "lucide-react";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { useI18n } from "@/lib/i18n/context";
 
@@ -67,6 +67,29 @@ export function AdminNotStaffScreen({ bootstrapAvailable, onSignOut }: { bootstr
             {t("Admin.Layout.returnToStore")}
           </Link>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// A courier has no admin screens yet; their deliveries screen comes with delivery (slice S10).
+export function AdminCourierScreen({ onSignOut }: { onSignOut: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="admin-theme min-h-screen flex items-center justify-center bg-background text-foreground">
+      <div className="text-center max-w-sm mx-auto px-4" data-testid="admin-courier-screen">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-amber-500/10 mb-4">
+          <Truck size={28} className="text-amber-500" />
+        </div>
+        <h1 className="text-2xl font-bold mb-2">{t("Admin.Layout.courierTitle")}</h1>
+        <p className="text-muted-foreground mb-6">{t("Admin.Layout.courierDescription")}</p>
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:bg-primary/90 transition"
+        >
+          {t("Admin.Layout.signOut")}
+        </button>
       </div>
     </div>
   );
