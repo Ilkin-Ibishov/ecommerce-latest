@@ -52,8 +52,9 @@ Claude for the owner; counts as D, the owner may veto. Source in brackets. Index
   (cash, card terminal or kartdan karta), who took it. Part payments are allowed and pay the oldest debt first. Only
   the owner can write a debt off, with a reason; the write-off shows as a loss in reports and the sale stays as it
   was. No reminders are sent (§1, no automation) [Claude, on Ilkin's yes to the persona's proposal].
-- D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. Damaged goods do not go
-  back to stock (written off at cost). Refund in cash from the box, on the card terminal or by kartdan karta; for an online
+- D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. A broken item's reason is "faulty"
+  (a defect it came with) or "damaged" (broken after the sale); neither goes back to stock (written off at cost),
+  and the loss report shows the two apart so a product that keeps coming back faulty is visible [delegated 2026-12-13, stock audit follow-up]. Refund in cash from the box, on the card terminal or by kartdan karta; for an online
   order, in cash at the shop, through the courier or by kartdan karta. The delivery fee is refunded only when the whole order comes back. A
   seller's return needs the owner's approval. A return is never edited [delegated 2026-12-10, board 42]. An
   exchange where no money goes out needs no approval [Ilkin 2026-12-13, stock audit Q10].

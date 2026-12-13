@@ -10,8 +10,10 @@ Claude for the owner; counts as D, the owner may veto. Source in brackets. Index
 - D A cost price is required when a product or variant is created (0 or more, two decimals, entered by the owner;
   for a service it is its fixed cost, 0 allowed). It is the opening average cost until the first goods receipt. There
   is no "no cost" state, so no screen or report warns about a missing cost [Ilkin 2026-12-13].
-- D At go-live, a product brought in with cost 0 needs an explicit choice: a "pulsuz" (free) tick, or a cost
-  estimated as a percent of its price, so the margin report is not wrong from the first day [Ilkin 2026-12-13, stock audit Q7].
+- D Opening cost (the purchase cost of goods already on the shelf when the shop starts, entered at import or at the
+  first stock-in) is required and entered by the owner. There is no estimate and no default: an import row without
+  a cost is refused. Cost 0 is allowed only with an explicit "pulsuz" (free) tick on that product, for goods that
+  really cost nothing, such as a supplier's gift or a sample [Ilkin 2026-12-13, stock audit Q7 and its follow-up].
 - D A hidden product is off the storefront but can still be sold at the counter [Ilkin 2026-12-13, stock audit Q11].
 - D Price and cost may change at any time and change only what comes after. Each sale and order keeps, as made, its
   list price, charged price, discount split, unit cost and the totals computed from them. Receipts, reports, margin,

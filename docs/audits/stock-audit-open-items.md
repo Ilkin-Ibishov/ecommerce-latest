@@ -30,5 +30,5 @@ has no store filter; `set_product_stock_safe` is executable by anon and authenti
 - Design (canvas, parallel): #25–#30, remove Menecer and Anbardar (Q16), one "bitir" (Q14).
 
 ## Open
-Q15 printer. Write-off reasons for personal use and decor; faulty vs damaged returns; box recipe changes and
-perishable parts; open box batches during a count; whole pieces only in v1 (proposed).
+None. The follow-up questions (printer, opening cost, write-off reasons, faulty vs damaged, box returns and
+perishable parts, open batches in a count, whole units) were settled on 2026-12-13; see `docs/decisions.md`.
