@@ -66,3 +66,19 @@ Added: the `slice-cycle` pointer (from branch `claude/slice-cycle-pointer`) unde
   `telegram-staff-otp`) and the active `shared-multi-tenancy` stay in `docs/tasks/`. They are owner-requested future
   or open work, live design notes cite them, and `docs/archive/` is for finished work.
 - No contents list in `docs/tasks/warehouse-roadmap.md`: specs under `docs/tasks/` are not edited by agents.
+
+## Round 2 (2026-12-13, after #300 and #304)
+
+| Change | Rules affected | Check |
+|---|---|---|
+| Six design notes of built phases moved to `docs/archive/design-notes/` (store-deletion-retention, seller-trial-tracking, self-serve-signup-pricing, per-store-auth-whatsapp, product-import, session-and-order-atomicity) | none: moved whole | links updated; code comments name them by file name |
+| Legend in all 11 `docs/rules/` files shortened ("Status:" and bold dropped; "settled by Claude" → "Claude decided") | none | same four letters, same veto clause |
+| §1 tightened (own domain, roles, owner-only list, automation) | 12 bullets, statuses D,D,B,D×9 unchanged | every source tag kept; facts checked bullet by bullet |
+| `testing-tiers` description said env-validation needs Supabase | fixed: it runs offline in `test:unit` | `package.json` `test:unit` |
+| `session-start` said 33 audit rules | count dropped (35 today; it drifts) | `scripts/audit/rules/` |
+| `decisions.md`: 2026-11-28 "M3b offline till dropped" and the first debt row's "store-wide cap is open" | marked superseded by the later 2026-12-13 rows | text otherwise unchanged |
+| `STATUS.md`: stale `main` SHA and open PR list | refreshed from `pnpm run status:facts` | — |
+
+Considered and not done: rewording the other rule sections, skills, agents and scoped AGENTS.md. They are already
+terse; a trial on §1 saved under 4% and every rewrite risks a change of meaning. `decisions.md` keeps its rows
+as a dated log: replacing them with pointers would lose what was decided when.

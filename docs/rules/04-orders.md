@@ -1,7 +1,7 @@
 # §4. Orders
 
-Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
-Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
+counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
   refused_at_delivery as exits. Allowed transitions are in `order-status.ts` and `set_order_status`.

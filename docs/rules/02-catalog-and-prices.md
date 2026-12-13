@@ -1,7 +1,7 @@
 # §2. Catalog and prices
 
-Status: **D** decided · **B** built · **P** proposed, needs the owner's yes · **O** open. `[delegated …]` = settled by
-Claude for the owner; counts as D, the owner may veto. Source in brackets. Index: `docs/business-rules.md`.
+D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
+counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D Stock lives only on variants. A simple product has one variant [inventory-domain].
 - D Gift wrapping, messages and engraving are services: a variant with `track_stock = false`. Each store decides per
