@@ -57,7 +57,10 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | `returns`, `return_lines` | Returns from counter or online, reason per line, refund method (§5) | new (board 42) |
 | `cash_closes` | Daily blind count by denomination, expected, difference, who (§6) | new |
 | `cash_movements` | The fixed list of non-sale cash in and out (§6) | new |
-| `expenses` | Owner expenses by category; void, never delete (§6, #279) | new |
+| `expenses` | Owner expenses by category, paid from cash or bank; void, never delete (§6, #279) | new |
+| `store_settings.bank_opening_balance`, `bank_commission_pct` | Starting bank balance, commission rate (§6) | change |
+| `bank_payouts` | Per day: card sales, amount received, commission, received by and when (§6) | new |
+| `bank_balance_checks` | Balance typed from the bank app, expected, difference, reason, who (§6) | new |
 
 ### Marketing and content
 | Table | Holds | State |

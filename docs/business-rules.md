@@ -158,7 +158,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   owner ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the courier's debt,
   an excess is not accepted. The courier can get a WhatsApp receipt [delegated 2026-12-10].
 - D Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses. Buying stock
-  is never an expense. Owner take-outs reduce cash but are not expenses [delegated 2026-12-13].
+  is never an expense. Owner take-outs reduce cash but are not expenses [delegated 2026-12-13]. Every expense
+  records whether it was paid in cash or from the bank [Ilkin 2026-12-13, money page].
 - D Non-sale cash movements are one fixed list: expense, owner take-out, top-up, deposit in, deposit refund, courier
   hand-over, cash refund. Expected cash uses only these [delegated 2026-12-13].
 - D One cash box per store in v1; sellers share it and the close is one count. Expected cash covers everything since
@@ -170,7 +171,19 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
-- D Card money arrives 1–3 business days after the sale; reports show it separately.
+- D Card money arrives 1–3 business days after the sale. Each store has one bank balance, tracked the way the till
+  tracks cash. The owner enters a starting balance once and sets the bank commission rate in Settings
+  [Ilkin 2026-12-13, money page].
+- D Expected bank balance = starting balance + card sales (counter, courier terminal, card deposits) − card refunds −
+  expenses paid from the bank − owner transfers out − estimated commission [Ilkin 2026-12-13, money page; card
+  refunds and deposits added by Claude to match §5 and the deposit rule].
+- D Card sales show as "in transit" per day until the owner marks that day's payout received and types the amount
+  that arrived; the difference from the day's card sales is recorded as commission. Opening a day lists its receipts.
+  Assumed: the bank pays one sum per day, not one transfer per payment (open question for Ilkin)
+  [Ilkin 2026-12-13, money page].
+- D From time to time the owner types the real balance from the bank app. On a difference they pick a reason, as in
+  a cash count: in transit, commission difference, unrecorded expense or unknown. Checks are kept, never edited
+  [Ilkin 2026-12-13, money page].
 
 ## 7. Plans and trial
 - D Plans 19 / 49 / 99 AZN per month [PR 165]. Trial and billing are not built yet (#260, #232).
