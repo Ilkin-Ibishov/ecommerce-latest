@@ -20,6 +20,8 @@ Each PR stays small and has its own tests. The landing is a new folder and touch
 reserved slugs. All values are **placeholders**: brand "ShopNova", domain `shopnova.example`, plans 49/99/179 AZN
 from `self-serve-store-creation.md` §5. While no domain exists the platform host is the Vercel URL and stores are
 reached by `?store=<slug>` on it (no wildcard on `*.vercel.app`). Changing a value means editing this file only.
+Update 2026-12-13: the brand is now Satio, in `landing/platform-config.json`, with its wordmark and favicon in `landing/img`
+(see `docs/decisions.md`); the domain is still open.
 
 ## 3. The blocker: instant sign-up versus the approved security order
 

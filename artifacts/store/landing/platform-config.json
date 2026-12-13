@@ -1,6 +1,6 @@
 {
-  "_note": "Placeholder values. Change brand, domain and prices here only.",
-  "brand": "ShopNova",
+  "_note": "Brand is Satio (chosen 2026-12-13); its wordmark and favicon are files in landing/img. Domain is still the test domain until satio.az is bought.",
+  "brand": "Satio",
   "domain": "ilk-electronics.xyz",
   "contactWhatsapp": "",
   "signupPath": "#start",
