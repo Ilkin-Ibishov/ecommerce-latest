@@ -1,0 +1,39 @@
+import { describe, it, expect } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+
+// S4 AC 25: the schema replay job runs verify_stock_integrity after the pgTAP tests and after the API tests, and
+// fails on any row. The job itself is proven only by a CI run; this keeps the wiring from being dropped.
+const root = path.resolve(import.meta.dirname, "../../../../");
+const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
+
+describe("verify_stock_integrity in CI (S4 AC 25)", () => {
+  const rebuild = read("scripts/db/rebuild.mjs");
+  const sql = read("scripts/db/verify-integrity.sql");
+  const workflow = read(".github/workflows/schema-replay.yml");
+
+  it("rebuild.mjs runs the check after the pgTAP tests and after the API tests", () => {
+    const tests = rebuild.indexOf("runCli(STORE_TEST)");
+    const afterTests = rebuild.indexOf('verifyIntegrity("ecommerce-latest", "the pgTAP tests")');
+    const api = rebuild.indexOf("await runApiTests(storeEnv)");
+    const afterApi = rebuild.indexOf('verifyIntegrity("ecommerce-latest", "the API tests")');
+    expect(tests).toBeGreaterThan(-1);
+    expect(afterTests).toBeGreaterThan(tests);
+    expect(api).toBeGreaterThan(-1);
+    expect(afterApi).toBeGreaterThan(api);
+    expect(rebuild).toContain('fs.readFileSync("scripts/db/verify-integrity.sql")');
+    expect(rebuild).toMatch(/if \(r\.status !== 0\) throw new Error\(`verify_stock_integrity failed/);
+  });
+
+  it("the SQL checks every store under store_api claims and raises on a row", () => {
+    expect(sql).toMatch(/FOR v_store IN SELECT s\.id FROM public\.stores s/);
+    expect(sql).toMatch(/json_build_object\('role', 'store_api', 'store_id', v_store\.id\)/);
+    expect(sql).toMatch(/FROM public\.verify_stock_integrity\(\)/);
+    expect(sql).toMatch(/IF v_total > 0 THEN\s+RAISE EXCEPTION/);
+  });
+
+  it("the schema replay job runs the full rebuild, API tests included", () => {
+    expect(workflow).toMatch(/run: pnpm db:rebuild --check\s*$/m);
+    expect(workflow).not.toMatch(/db:rebuild[^\n]*--skip-api/);
+  });
+});
