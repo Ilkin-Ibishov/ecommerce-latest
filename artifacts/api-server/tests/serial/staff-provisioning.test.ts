@@ -20,6 +20,7 @@ const db = createClient<Database>(process.env.SUPABASE_URL!, process.env.SUPABAS
 
 let adminSession: AuthSession;
 let actorId: string;
+let actorStoreId: string;
 let adminIdsBefore: string[] = [];
 
 async function createUser(phone: string, fullName: string): Promise<string> {
@@ -35,8 +36,9 @@ async function setRole(userId: string, role: "customer" | "staff" | "admin"): Pr
   if (error) throw new Error(`set_user_role: ${error.message}`);
 }
 
+// The owner check is per store (#309), so these tests look at the admins of the actor's own store.
 async function adminIds(): Promise<string[]> {
-  const { data, error } = await db.from("users").select("id").eq("role", "admin");
+  const { data, error } = await db.from("users").select("id").eq("role", "admin").eq("store_id", actorStoreId);
   if (error) throw new Error(error.message);
   return (data ?? []).map((u) => u.id);
 }
@@ -52,6 +54,9 @@ describe("Staff provisioning serial integration suite", () => {
   beforeAll(async () => {
     adminSession = await loginTestUser(ORIGIN, "+994550000001");
     actorId = adminSession.userId;
+    const { data: actorRow, error: actorErr } = await db.from("users").select("store_id").eq("id", actorId).single();
+    if (actorErr) throw new Error(actorErr.message);
+    actorStoreId = actorRow.store_id;
     adminIdsBefore = await adminIds();
     expect(adminIdsBefore).toContain(actorId);
   });
@@ -145,7 +150,7 @@ describe("Staff provisioning serial integration suite", () => {
   it("demoting the only admin is refused by the database trigger ST040 for service role", async () => {
     // One service-role statement that would leave zero admins: the AFTER trigger raises and the
     // whole statement rolls back, so nothing changes.
-    const { error } = await db.from("users").update({ role: "customer" }).eq("role", "admin");
+    const { error } = await db.from("users").update({ role: "customer" }).eq("role", "admin").eq("store_id", actorStoreId);
     expect(error?.code).toBe("ST040");
     expect((await adminIds()).sort()).toEqual([...adminIdsBefore].sort());
   });
