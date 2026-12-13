@@ -179,8 +179,10 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   refunds and deposits added by Claude to match §5 and the deposit rule].
 - D Card sales show as "in transit" per day until the owner marks that day's payout received and types the amount
   that arrived; the difference from the day's card sales is recorded as commission. Opening a day lists its receipts.
-  Assumed: the bank pays one sum per day, not one transfer per payment (open question for Ilkin)
-  [Ilkin 2026-12-13, money page].
+  Default: the bank pays one sum per day. Open question, Ilkin does not know yet: check a bank statement for one
+  transfer per day or one per payment. If it is per payment, the owner ticks the payments each transfer covers
+  (several at once allowed) and types the amount; the difference is still commission, and unticked payments stay in
+  transit [Ilkin 2026-12-13, money page; per-payment handling by Claude].
 - D From time to time the owner types the real balance from the bank app. On a difference they pick a reason, as in
   a cash count: in transit, commission difference, unrecorded expense or unknown. Checks are kept, never edited
   [Ilkin 2026-12-13, money page].
