@@ -142,6 +142,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     if (!translations.some((tr) => tr.title.trim())) {
       nextErrors.title = t("Admin.ProductForm.validationError");
     }
+    // S12b: every product, new or edited, belongs to one category.
+    if (categoryIds.length === 0) nextErrors.category = t("Admin.ProductForm.categoryRequired");
     // S3: a new product needs its opening cost; 0 needs the free tick.
     const parsedCost = Number(costInput.trim());
     if (!productId) {
@@ -152,7 +154,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       setError(Object.values(nextErrors)[0] ?? t("Admin.ProductForm.validationError"));
-      const firstKey = (["slug", "price", "originalPrice", "cost", "title"] as const).find((k) => nextErrors[k]);
+      const firstKey = (["slug", "price", "originalPrice", "cost", "title", "category"] as const).find((k) => nextErrors[k]);
       if (firstKey) {
         document.getElementById(`${formIdPrefix}-${firstKey}`)?.focus();
       }
@@ -268,9 +270,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         <NewProductImages images={images} setImages={setImages} setError={setError} />
       )}
 
-      {allCategories.length > 0 && (
-        <CategoriesSection allCategories={allCategories} categoryIds={categoryIds} setCategoryIds={setCategoryIds} />
-      )}
+      <CategoriesSection allCategories={allCategories} categoryIds={categoryIds} setCategoryIds={setCategoryIds}
+        formIdPrefix={formIdPrefix} error={fieldErrors.category} />
 
       <div className="flex gap-3">
         <button onClick={handleSave} disabled={saving}

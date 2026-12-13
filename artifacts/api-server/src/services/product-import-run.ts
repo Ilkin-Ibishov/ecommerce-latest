@@ -1,14 +1,15 @@
 /** Plans and applies one import request (#257): simple products and handle groups (variants). */
 import { mapDbError } from "../lib/db-error";
 import {
-  categoryKey, decideAction, decideVariantAction, normalizeRow, validateGroup,
+  decideAction, decideVariantAction, normalizeRow, validateGroup,
   type ImportRow, type RowAction, type RowIssue,
 } from "./product-import";
 import { createProduct, loadLookup, resolveCategories, updateProduct, type Lookup } from "./product-import-db";
+import { isNewCategory } from "./product-import-categories";
 import { attachOptions, createVariant, defaultVariantId, ensureOptions, updateVariant } from "../lib/inventory/product-import-variants";
 
 type Admin = NonNullable<Express.Request["admin"]>;
-export interface RowResult { row: number; sku: string | null; action: RowAction | "error"; errors: RowIssue[]; new_categories?: string[] }
+export interface RowResult { row: number; sku: string | null; action: RowAction | "error"; errors: RowIssue[]; new_categories?: string[]; warnings?: RowIssue[] }
 interface Item { idx: number; row: ImportRow; action: RowAction }
 export interface Plan { results: RowResult[]; lookup: Lookup; units: Item[][]; createCount: number }
 
@@ -80,8 +81,15 @@ export async function planImport(admin: Admin, rawRows: Array<Record<string, unk
   }
 
   for (const unit of units) {
-    const missing = unit[0].row.categories.filter((c) => !lookup.categories.has(categoryKey(c)));
-    if (missing.length) results[unit[0].idx].new_categories = missing;
+    const head = unit[0];
+    const missing = head.row.categories.filter((c) => isNewCategory(lookup, c));
+    if (missing.length) results[head.idx].new_categories = missing;
+    if (head.row.extraCategories?.length) {
+      results[head.idx].warnings = [{
+        code: "extra_categories_ignored",
+        message: `a product has one category: used "${head.row.categories[0]}", ignored ${head.row.extraCategories.map((c) => `"${c}"`).join(", ")}`,
+      }];
+    }
   }
   const createCount = units.filter((u) => u[0].action === "create").length; // plan quota counts products, not variants
   return { plan: { results, lookup, units, createCount } };

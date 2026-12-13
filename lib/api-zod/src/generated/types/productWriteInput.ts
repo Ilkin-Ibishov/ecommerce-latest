@@ -65,6 +65,7 @@ export interface ProductWriteInput {
   /** At most one entry per lang_code */
   translations?: ProductTranslationInput[];
   images?: ProductImageInput[];
+  /** At most one category (S12b, one category per product); an empty list leaves the product without one */
   category_ids?: string[];
   specs?: ProductSpecInput[];
 }

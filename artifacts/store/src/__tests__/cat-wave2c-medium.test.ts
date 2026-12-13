@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     from: (table: string) => {
       if (table === "categories") {
-        return { select: () => ({ is: () => ({ order: async () => ({ data: mocks.supabaseData.categories, error: mocks.supabaseData.categoriesError }) }), order: async () => ({ data: [], error: null }) }) };
+        return { select: () => ({ is: () => ({ order: async () => ({ data: mocks.supabaseData.categories, error: mocks.supabaseData.categoriesError }) }), order: async () => ({ data: mocks.supabaseData.categories, error: null }) }) };
       }
       if (table === "products") {
         return { select: () => ({ eq: () => ({ single: async () => ({ data: mocks.supabaseData.product, error: null }) }), order: async () => ({ data: [mocks.supabaseData.product].filter(Boolean), error: null }) }) };
@@ -115,6 +115,18 @@ describe("Wave 2C Medium CAT fixes", () => {
     expect(screen.getByText("7")).toBeTruthy();
   });
 
+  it("S12b: ProductFormPage with no categories links to the Categories page and blocks the save", async () => {
+    render(React.createElement(ProductFormPage));
+    expect((await screen.findByRole("link", { name: "Admin.ProductForm.addCategory" })).getAttribute("href")).toBe("/admin/categories");
+    fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelSlug"), { target: { value: "valid-slug" } });
+    fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelTitle"), { target: { value: "Item" } });
+    fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelPrice"), { target: { value: "50" } });
+    fireEvent.change(screen.getByLabelText(/Cost price \(opening average\)/), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Admin.ProductForm.saveProduct" }));
+    expect((await screen.findAllByText("Admin.ProductForm.categoryRequired")).length).toBeGreaterThan(0);
+    expect(mocks.adminJsonSpy).not.toHaveBeenCalled();
+  });
+
   it("CAT-015 & CAT-016: ProductFormPage read-only variant stock, client validation, and API slug/price checks", async () => {
     mocks.supabaseData.product = {
       id: "p-1", slug: "lamp", sku: "L1", price: 50, stock: 99, sort_order: 0, is_featured: false, is_on_sale: false, is_deal_of_day: false, brand: null, original_price: null,
@@ -126,6 +138,7 @@ describe("Wave 2C Medium CAT fixes", () => {
     expect(screen.getByRole("link", { name: "Admin.Nav.inventory" }).getAttribute("href")).toBe("/admin/inventory");
     cleanup();
 
+    mocks.supabaseData.categories = [{ id: "c-1", slug: "lamps", parent_id: null, category_translations: [{ lang_code: "az", title: "Lamps" }] }];
     render(React.createElement(ProductFormPage));
     expect(screen.getByLabelText("Opening stock")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelSlug"), { target: { value: "valid-slug" } });
@@ -141,6 +154,8 @@ describe("Wave 2C Medium CAT fixes", () => {
     expect(mocks.adminJsonSpy).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelOriginalPrice"), { target: { value: "" } });
+    // S12b: a product needs its one category before it is sent.
+    fireEvent.click(screen.getByLabelText("Lamps"));
     // S3: a new product needs its opening cost before it is sent.
     fireEvent.change(screen.getByLabelText(/Cost price \(opening average\)/), { target: { value: "20" } });
     mocks.adminJsonSpy.mockRejectedValueOnce(new AdminApiError("conflict", 409, { code: "products_slug_key" }));

@@ -159,6 +159,7 @@ export * from './productImportResultSummary';
 export * from './productImportRowResult';
 export * from './productImportRowResultAction';
 export * from './productImportRowResultErrorsItem';
+export * from './productImportRowResultWarningsItem';
 export * from './productPricesRequest';
 export * from './productScanDetail';
 export * from './productSpecInput';

@@ -43,7 +43,6 @@ beforeAll(async () => {
   expect(products.error).toBeNull();
   const links = await db.from("product_categories").insert([
     { product_id: ids.p1, category_id: ids.main },
-    { product_id: ids.p1, category_id: ids.sub }, // in the main category and its subcategory: counts once
     { product_id: ids.p2, category_id: ids.sub },
     { product_id: ids.p3, category_id: ids.main },
   ]);
@@ -67,12 +66,12 @@ describe("S12 category pages", () => {
     const body = (await res.json()) as { total: number; products: { id: string }[]; subcategories: { slug: string; product_count: number }[] };
     expect(body.total).toBe(2);
     expect(body.products.map((p) => p.id).sort()).toEqual([ids.p1, ids.p2].sort());
-    expect(body.subcategories).toEqual([expect.objectContaining({ slug: slug("sub"), product_count: 2 })]);
+    expect(body.subcategories).toEqual([expect.objectContaining({ slug: slug("sub"), product_count: 1 })]);
   });
 
   it("sub narrows the page to one subcategory", async () => {
     const body = (await (await get(`/categories/${slug("main")}/products?sub=${slug("sub")}`)).json()) as { total: number };
-    expect(body.total).toBe(2);
+    expect(body.total).toBe(1);
     expect((await get(`/categories/${slug("main")}/products?sub=nope-${run}`)).status).toBe(404);
   });
 
@@ -87,11 +86,11 @@ describe("S12 category pages", () => {
     expect(res.headers.get("location")).toBe(`/api/categories/${slug("main")}/products?page=1`);
   });
 
-  it("the list leaves hidden categories out and counts each product once per main category", async () => {
+  it("the list leaves hidden categories out and counts a main category with its subcategories", async () => {
     const list = (await (await get("/categories")).json()) as { slug: string; product_count: number }[];
     const bySlug = new Map(list.map((c) => [c.slug, c.product_count]));
     expect(bySlug.get(slug("main"))).toBe(2);
-    expect(bySlug.get(slug("sub"))).toBe(2);
+    expect(bySlug.get(slug("sub"))).toBe(1);
     expect(bySlug.has(slug("hidden"))).toBe(false);
     expect(bySlug.has(slug("hidden-sub"))).toBe(false);
   });

@@ -55,6 +55,7 @@ export type FormFieldErrors = {
   sku?: string;
   title?: string;
   cost?: string;
+  category?: string;
 };
 
 export interface ImageItem { url: string; alt_text: string }

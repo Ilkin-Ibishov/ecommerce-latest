@@ -3,13 +3,14 @@
 What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). Each item has
 its place; nothing here waits on an owner question unless it says so.
 
-1. **S12b, after #312 merges:** one category per product (design note §2 rule 2). Unique index on
-   `product_categories(product_id)`, collapse the 3 products on the test project that have more than one category
-   (keep the first), import uses the first category of a cell and warns (#270), product form sends one category.
-   Products without a category (7492 on the test project) stay allowed until the owner assigns them; the admin
-   shows the count (rule 2 data note).
-2. **S12b:** sellers create and edit products (roles table §2) without seeing cost or changing list prices. Waits
-   for #312, which changes the product write routes.
+1. **Done in S12b:** one category per product (database, API, product form, import with `Main > Sub` and a warning
+   for extra categories). Still open: the admin shows the count of products without a category (7492 on the test
+   project), part of item 3, and the product form lists subcategories by their own name, not as "Main > Sub"
+   (the form's category read has no parent; part of item 3). S12b audit: a store with no categories now sees an
+   empty state with a link to the Categories page; a plain name in the import goes to a main category first.
+2. **Sellers create and edit products** (roles table §2) without seeing cost or changing list prices. Not done in
+   S12: it changes who may call every product route and what the product reads hide, so it needs its own slice
+   with the roles owner (S2 follow-up).
 3. **Admin screens:** category order (drag), Aktiv/Gizli switch, delete with a "move products to" picker (the API
    answers 409 until it exists), missing-translation flags (rule 8), 800×800 image check (rule 9), review
    moderation tabs (waiting, approved, hidden) using `GET /admin/comments`. Today `CommentsPage` reads reviews
@@ -21,4 +22,5 @@ its place; nothing here waits on an owner question unless it says so.
    table read allows staff); the menu should read `GET /categories`. The store's own category tree query (`lib/queries/categories.ts`) still
    orders by id. Slice P merged (#318), so these can use its components; shop screens keep their current look.
 5. **Storefront redesign** (#283, #284): unblocked by P (#318).
-6. **Dashboard "top categories" and related products** read `product_categories`; revisit with item 1.
+6. **Dashboard "top categories" and related products** read `product_categories`; with one link per product they
+   count each product once, so no change is needed.

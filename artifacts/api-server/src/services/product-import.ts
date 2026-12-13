@@ -2,6 +2,8 @@
  * Pure helpers for the product import (#257): row normalisation, validation and the
  * create/update/unchanged decision. No database access here, so it is unit-testable.
  */
+import { categoryCellKey, categoryKey, categoryPath } from "./import-category-cell";
+
 export const MAX_IMPORT_ROWS = 200;
 
 export type RawRow = Record<string, unknown>;
@@ -16,7 +18,10 @@ export interface ImportRow {
   costIsFree?: boolean;
   stock?: number;
   trackStock?: boolean;
+  /** At most one category (S12b): "Main" or "Main > Sub". */
   categories: string[];
+  /** Further categories of the cell, dropped with a warning (design note §2 rule 12). */
+  extraCategories?: string[];
   /** Rows sharing a handle are variants of one product; the first row carries the product fields. */
   handle?: string;
   options: Array<{ name: string; value: string }>;
@@ -97,7 +102,10 @@ export function normalizeRow(raw: RawRow): { row?: ImportRow; errors: RowIssue[]
     if (t) titles[lang] = t;
     if (d) descriptions[lang] = d;
   }
-  const categories = (text(raw.category, 1000) ?? "").split("|").map((c) => c.trim()).filter(Boolean);
+  const cell = (text(raw.category, 1000) ?? "").split("|").map((c) => c.trim()).filter(Boolean);
+  const categories = cell.slice(0, 1);
+  const extraCategories = cell.slice(1);
+  if (categories[0] && !categoryPath(categories[0])) bad("category_invalid", "category is a name or \"Main > Sub\", two levels at most");
   const urls = (text(raw.image_urls, 4000) ?? "").split(/[\s|]+/).filter(Boolean);
   if (urls.some((u) => !/^https?:\/\//i.test(u))) bad("image_urls_invalid", "image_urls must be http(s) URLs separated by | or spaces");
   if (new Set(urls).size !== urls.length) bad("image_urls_invalid", "image_urls contains duplicates");
@@ -118,7 +126,7 @@ export function normalizeRow(raw: RawRow): { row?: ImportRow; errors: RowIssue[]
     errors,
     row: {
       sku, name: titles.az, price, compareAtPrice: compare ?? null, cost, costIsFree, stock, trackStock,
-      categories, handle: options.length ? handle : undefined, options, brand: text(raw.brand, 100) ?? null, imageUrls: urls.length ? urls : undefined, titles, descriptions,
+      categories, ...(extraCategories.length ? { extraCategories } : {}), handle: options.length ? handle : undefined, options, brand: text(raw.brand, 100) ?? null, imageUrls: urls.length ? urls : undefined, titles, descriptions,
     },
   };
 }
@@ -144,9 +152,7 @@ export interface ExistingProduct {
   imageUrls: string[];
 }
 
-export function categoryKey(name: string): string {
-  return name.trim().toLocaleLowerCase("az");
-}
+export { categoryKey, categoryPath, categoryCellKey };
 
 export type RowAction = "create" | "update" | "unchanged";
 
@@ -164,6 +170,7 @@ export function decideAction(row: ImportRow, existing: ExistingProduct | undefin
     const errors: RowIssue[] = [];
     if (!row.name) errors.push({ code: "name_required", message: "name is required for a new product" });
     if (row.price === undefined) errors.push({ code: "price_required", message: "price is required for a new product" });
+    if (row.categories.length === 0) errors.push({ code: "category_required", message: "category is required for a new product" });
     errors.push(...openingCostIssues(row));
     return { action: "create", errors };
   }
@@ -173,7 +180,7 @@ export function decideAction(row: ImportRow, existing: ExistingProduct | undefin
     (row.cost !== undefined && row.cost !== (existing.cost ?? 0)) ||
     (row.brand != null && row.brand !== existing.brand) ||
     (row.stock !== undefined && existing.trackStock && row.stock !== existing.onHand) ||
-    (row.categories.length > 0 && !row.categories.every((c) => existing.categoryKeys.includes(categoryKey(c)))) ||
+    (row.categories.length > 0 && !row.categories.every((c) => existing.categoryKeys.includes(categoryCellKey(c)))) ||
     (row.imageUrls !== undefined && row.imageUrls.join("|") !== existing.imageUrls.join("|")) ||
     (Object.entries(row.titles) as [Lang, string][]).some(([l, t]) => existing.titles[l] !== t) ||
     (Object.entries(row.descriptions) as [Lang, string][]).some(([l, d]) => existing.descriptions[l] !== d);
