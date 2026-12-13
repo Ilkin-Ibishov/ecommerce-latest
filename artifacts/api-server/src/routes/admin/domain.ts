@@ -7,6 +7,7 @@
  * Nothing checks in the background: the owner presses Check again ("nothing runs by itself").
  */
 import { Router, type IRouter, type Request, type Response } from "express";
+import { AddOwnDomainBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
 import { config } from "../../lib/config";
@@ -44,7 +45,12 @@ router.get("/admin/domain", requireAdmin, async (req: Request, res: Response): P
 router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
     if (!(await planAllows(req, res))) return;
-    const hostname = apexOf(normalizeHostname((req.body as { hostname?: unknown } | undefined)?.hostname));
+    const parsed = AddOwnDomainBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "invalid_hostname", reason: "invalid" });
+      return;
+    }
+    const hostname = apexOf(normalizeHostname(parsed.data.hostname));
     const problem = hostnameProblem(hostname, config.platformDomain);
     if (problem) {
       res.status(400).json({ error: "invalid_hostname", reason: problem });

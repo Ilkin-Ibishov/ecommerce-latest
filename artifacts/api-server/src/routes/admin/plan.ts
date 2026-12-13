@@ -6,7 +6,7 @@
  * No money moves here. The platform owner confirms the transfer by hand.
  */
 import { Router, type IRouter, type Request, type Response } from "express";
-import { z } from "zod";
+import { ChooseStorePlanBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
 import { param } from "../../lib/param";
@@ -20,7 +20,6 @@ import { claimInvoice, createInvoice, voidOpenInvoice } from "../../lib/platform
 const router: IRouter = Router();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const ChooseBody = z.object({ plan: z.enum(["start", "business", "pro"]), interval: z.enum(["monthly", "yearly"]) });
 
 const catalog = () =>
   PLAN_IDS.map((id) => ({
@@ -56,7 +55,7 @@ router.get("/admin/plan", requireAdmin, async (req: Request, res: Response): Pro
 });
 
 router.post("/admin/plan/choose", requireAdmin, async (req: Request, res: Response): Promise<void> => {
-  const parsed = ChooseBody.safeParse(req.body);
+  const parsed = ChooseStorePlanBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "invalid_plan" });
     return;
