@@ -1,10 +1,11 @@
 /**
  * Tenant tables included in a per-store export, with their primary keys for stable paging.
  * Generated from supabase/schema.snapshot.txt; tests/store-export-tables.test.ts fails when it drifts.
- * Excluded on purpose: platform tables (stores, store_counters, store_domains, store_signups) and
+ * Excluded on purpose: platform tables (stores, store_counters, store_domains, store_signups,
+ * store_plan_invoices: the platform's billing record of the store, not the store's own data) and
  * messaging_credentials (encrypted provider tokens never leave the database).
  */
-export const EXPORT_EXCLUDED = ["stores", "store_counters", "store_domains", "store_signups", "messaging_credentials"] as const;
+export const EXPORT_EXCLUDED = ["stores", "store_counters", "store_domains", "store_signups", "store_plan_invoices", "messaging_credentials"] as const;
 
 export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["admin_inbox_seen", ["user_id"]],
