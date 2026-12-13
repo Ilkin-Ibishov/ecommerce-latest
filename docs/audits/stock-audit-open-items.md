@@ -21,11 +21,11 @@ only by the server (#302, PR #303); `get_low_stock_signals` filters by store (#3
 
 ## After the 9 gaps
 - Cost: #17 extra costs · #16 receipt cancel restores cost · #21 cost after negative stock · 4-decimal cost.
-- Proof: Postgres concurrency tests, lock order, integrity check in CI.
+- Proof (in S4 since 2026-12-13): Postgres concurrency tests, lock order, integrity check in CI.
 - Flows: #14 reserved-unit warning · #15 hold pick-up as a sale · line discount split · four payment methods ·
   margin from sale documents · per-store numbering.
 - Roles: owner, seller, courier in the database; append-only audit log.
-- Features: returns and exchanges (Q10) · boxes (#10) · offline till (#20, Q8) · variant swap (#22) · loss report
+- Features: returns and exchanges (Q10) · boxes (#10) · offline till (#20, Q8; after v1) · variant swap (#22) · loss report
   (#24) · labels (Q15).
 - Design (canvas, parallel): #25–#30, remove Menecer and Anbardar (Q16), one "bitir" (Q14).
 
