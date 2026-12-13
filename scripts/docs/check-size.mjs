@@ -14,7 +14,7 @@ const files = execSync('git ls-files "*.md"', { cwd: ROOT, encoding: 'utf8' })
   .split('\n').filter((f) => f && !f.startsWith('docs/archive/'));
 const size = (f) => statSync(path.join(ROOT, f)).size;
 
-const TOTAL_BUDGET = 365_000; // 350 KB until 2026-12-13; raised for the slice process (S0)
+const TOTAL_BUDGET = 350_000;
 const perFile = [
   { test: (f) => f === 'AGENTS.md' || f === 'docs/STATUS.md', max: 5_000, why: 'loaded in every session' },
   { test: (f) => /(^|\/)AGENTS\.md$/.test(f), max: 4_000, why: 'loaded when its folder is touched' },
