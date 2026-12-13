@@ -508,6 +508,46 @@ export type Database = {
           },
         ];
       };
+      counter_sale_line_costs: {
+        Row: {
+          created_at: string;
+          line_no: number;
+          sale_id: string;
+          store_id: string;
+          unit_cost: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          line_no: number;
+          sale_id: string;
+          store_id?: string;
+          unit_cost?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          line_no?: number;
+          sale_id?: string;
+          store_id?: string;
+          unit_cost?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_sale_line_costs_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counter_sale_line_costs_store_id_sale_id_line_no_fkey";
+            columns: ["store_id", "sale_id", "line_no"];
+            isOneToOne: false;
+            referencedRelation: "counter_sale_lines";
+            referencedColumns: ["store_id", "sale_id", "line_no"];
+          },
+        ];
+      };
       counter_sale_lines: {
         Row: {
           bundle_id: string | null;
@@ -1069,6 +1109,70 @@ export type Database = {
           },
         ];
       };
+      messaging_credentials: {
+        Row: {
+          instance_id: string;
+          key_version: number;
+          last_checked_at: string | null;
+          provider: string;
+          sender_phone: string | null;
+          status: string;
+          store_id: string;
+          token_ciphertext: string;
+          token_iv: string;
+          token_last4: string;
+          token_tag: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          instance_id: string;
+          key_version: number;
+          last_checked_at?: string | null;
+          provider: string;
+          sender_phone?: string | null;
+          status: string;
+          store_id: string;
+          token_ciphertext: string;
+          token_iv: string;
+          token_last4: string;
+          token_tag: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          instance_id?: string;
+          key_version?: number;
+          last_checked_at?: string | null;
+          provider?: string;
+          sender_phone?: string | null;
+          status?: string;
+          store_id?: string;
+          token_ciphertext?: string;
+          token_iv?: string;
+          token_last4?: string;
+          token_tag?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "messaging_credentials_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "messaging_credentials_store_id_updated_by_fkey";
+            columns: ["store_id", "updated_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
       notifications: {
         Row: {
           attempts: number;
@@ -1167,6 +1271,43 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "stores";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      order_item_costs: {
+        Row: {
+          created_at: string;
+          item_id: string;
+          store_id: string;
+          unit_cost: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          item_id: string;
+          store_id?: string;
+          unit_cost?: number | null;
+        };
+        Update: {
+          created_at?: string;
+          item_id?: string;
+          store_id?: string;
+          unit_cost?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "order_item_costs_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "order_item_costs_store_id_item_id_fkey";
+            columns: ["store_id", "item_id"];
+            isOneToOne: false;
+            referencedRelation: "order_items";
+            referencedColumns: ["store_id", "id"];
           },
         ];
       };
@@ -2627,6 +2768,7 @@ export type Database = {
           is_primary: boolean;
           store_id: string;
           verified_at: string | null;
+          verify_token: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -2636,6 +2778,7 @@ export type Database = {
           is_primary?: boolean;
           store_id: string;
           verified_at?: string | null;
+          verify_token?: string | null;
         };
         Update: {
           created_at?: string;
@@ -2644,6 +2787,7 @@ export type Database = {
           is_primary?: boolean;
           store_id?: string;
           verified_at?: string | null;
+          verify_token?: string | null;
         };
         Relationships: [
           {
@@ -2681,6 +2825,45 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "store_settings_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      store_signups: {
+        Row: {
+          created_at: string;
+          id: string;
+          owner_name: string;
+          phone: string;
+          store_id: string;
+          terms_accepted_at: string | null;
+          terms_version: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          owner_name: string;
+          phone: string;
+          store_id: string;
+          terms_accepted_at?: string | null;
+          terms_version?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          owner_name?: string;
+          phone?: string;
+          store_id?: string;
+          terms_accepted_at?: string | null;
+          terms_version?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "store_signups_store_id_fkey";
             columns: ["store_id"];
             isOneToOne: false;
             referencedRelation: "stores";
@@ -2858,25 +3041,96 @@ export type Database = {
           },
         ];
       };
+      variant_cost_corrections: {
+        Row: {
+          actor_id: string;
+          created_at: string;
+          id: string;
+          new_cost: number;
+          note: string;
+          old_cost: number;
+          store_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          created_at?: string;
+          id?: string;
+          new_cost: number;
+          note: string;
+          old_cost: number;
+          store_id?: string;
+          variant_id: string;
+        };
+        Update: {
+          actor_id?: string;
+          created_at?: string;
+          id?: string;
+          new_cost?: number;
+          note?: string;
+          old_cost?: number;
+          store_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "variant_cost_corrections_store_id_actor_id_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "variant_cost_corrections_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "variant_cost_corrections_store_id_variant_id_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
       variant_costs: {
         Row: {
+          avg_cost: number | null;
+          basis_qty: number;
+          cost_is_free: boolean;
           cost_price: number;
+          has_unknown_cost_basis: boolean;
           opening_cost: number | null;
+          running_qty: number;
           store_id: string;
           updated_at: string;
           variant_id: string;
         };
         ComputedFields: never;
         Insert: {
+          avg_cost?: number | null;
+          basis_qty?: number;
+          cost_is_free?: boolean;
           cost_price?: number;
+          has_unknown_cost_basis?: boolean;
           opening_cost?: number | null;
+          running_qty?: number;
           store_id?: string;
           updated_at?: string;
           variant_id: string;
         };
         Update: {
+          avg_cost?: number | null;
+          basis_qty?: number;
+          cost_is_free?: boolean;
           cost_price?: number;
+          has_unknown_cost_basis?: boolean;
           opening_cost?: number | null;
+          running_qty?: number;
           store_id?: string;
           updated_at?: string;
           variant_id?: string;
@@ -3006,8 +3260,8 @@ export type Database = {
       product_variant_public_availability: {
         Row: {
           available_quantity: number | null;
-          product_id: string;
-          variant_id: string;
+          product_id: string | null;
+          variant_id: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -3033,6 +3287,7 @@ export type Database = {
           released_by: string | null;
           reservation_number: string;
           status: string;
+          store_id: string;
           updated_at: string;
           variant_id: string;
         };
@@ -3057,6 +3312,7 @@ export type Database = {
           released_by?: string | null;
           reservation_number?: string | null;
           status?: string | null;
+          store_id?: string | null;
           updated_at?: string | null;
           variant_id?: string | null;
         };
@@ -3080,13 +3336,54 @@ export type Database = {
           released_by?: string | null;
           reservation_number?: string | null;
           status?: string | null;
+          store_id?: string | null;
           updated_at?: string | null;
           variant_id?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "reservations_created_by_fkey";
+            columns: ["store_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "reservations_fulfilled_by_fkey";
+            columns: ["store_id", "fulfilled_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "reservations_released_by_fkey";
+            columns: ["store_id", "released_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "reservations_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
       };
     };
     Functions: {
+      add_store_isolation: {
+        Args: { p_append_only?: boolean; p_table: unknown };
+        Returns: undefined;
+      };
       admin_duplicate_product: {
         Args: { p_product_id: string };
         Returns: string;
@@ -3117,8 +3414,25 @@ export type Database = {
         Args: { p_actor_id: string; p_payload: Json; p_product_id: string };
         Returns: string;
       };
+      assert_row_in_store: {
+        Args: { p_id: string; p_table: string };
+        Returns: undefined;
+      };
+      assert_rows_in_store: {
+        Args: { p_ids: string[]; p_table: string };
+        Returns: undefined;
+      };
       consume_otp_attempt: {
-        Args: { p_code_hash: string; p_phone: string };
+        Args: { p_code_hash: string; p_phone: string; p_store_id: string };
+        Returns: Json;
+      };
+      correct_variant_cost: {
+        Args: {
+          p_actor_id: string;
+          p_new_cost: number;
+          p_note: string;
+          p_variant_id: string;
+        };
         Returns: Json;
       };
       counter_sale_json: { Args: { p_id: string }; Returns: Json };
@@ -3138,6 +3452,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      current_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       decrement_order_stock: {
         Args: { p_actor_id?: string; p_lines: Json; p_order_id: string };
         Returns: undefined;
@@ -3150,6 +3465,11 @@ export type Database = {
           p_reference_id?: string;
         };
         Returns: undefined;
+      };
+      default_store_id: { Args: Record<PropertyKey, never>; Returns: string };
+      find_auth_user_id_by_email: {
+        Args: { p_email: string };
+        Returns: string;
       };
       find_auth_user_id_by_phone: {
         Args: { p_phone: string };
@@ -3257,6 +3577,7 @@ export type Database = {
         Args: { p_from: string; p_to: string };
         Returns: Json;
       };
+      header_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       increment_stock: {
         Args: {
           p_actor_id?: string;
@@ -3267,6 +3588,8 @@ export type Database = {
         Returns: undefined;
       };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_store_admin: { Args: { p_store_id: string }; Returns: boolean };
+      jwt_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       next_store_counter: {
         Args: { p_counter_key: string; p_store_id: string };
         Returns: number;
@@ -3304,6 +3627,7 @@ export type Database = {
         Args: { p_actor_id: string; p_stocktake_id: string };
         Returns: undefined;
       };
+      purge_store_data: { Args: { p_store_id: string }; Returns: Json };
       rebuild_on_hand: {
         Args: { p_variant_id: string };
         Returns: {
@@ -3312,6 +3636,10 @@ export type Database = {
           repaired_on_hand: number;
           variant_id: string;
         }[];
+      };
+      receipt_line_landed_cost: {
+        Args: { p_line_id: string };
+        Returns: number;
       };
       recompute_variant_cost: {
         Args: { p_from_date?: string; p_variant_id: string };
@@ -3331,6 +3659,7 @@ export type Database = {
           p_cooldown_seconds?: number;
           p_max_per_hour?: number;
           p_phone: string;
+          p_store_id: string;
           p_ttl_minutes?: number;
         };
         Returns: Json;
@@ -3349,6 +3678,10 @@ export type Database = {
           slug: string;
           title: string;
         }[];
+      };
+      set_opening_cost: {
+        Args: { p_cost: number; p_is_free?: boolean; p_variant_id: string };
+        Returns: undefined;
       };
       set_order_delivery_fee: {
         Args: { p_actor: string; p_fee: number; p_order: string };
