@@ -6,4 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CounterLookup200 = { [key: string]: unknown };
+export type CounterLookupItemOptionsItem = {
+  name: string;
+  value: string;
+};

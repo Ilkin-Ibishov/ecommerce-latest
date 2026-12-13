@@ -1125,9 +1125,11 @@ export const FulfilReservationParams = zod.object({
 })
 
 export const fulfilReservationBodyFinalPaymentDefault = 0;
+export const fulfilReservationBodyPaymentMethodDefault = `cash`;
 
 export const FulfilReservationBody = zod.object({
-  "final_payment": zod.number().default(fulfilReservationBodyFinalPaymentDefault)
+  "final_payment": zod.number().default(fulfilReservationBodyFinalPaymentDefault),
+  "payment_method": zod.enum(['cash', 'card']).default(fulfilReservationBodyPaymentMethodDefault).describe('How the final payment is paid at pick-up. The deposit paid before is not a payment of this day.')
 })
 
 export const FulfilReservationResponse = zod.object({
@@ -1246,7 +1248,30 @@ export const CounterLookupQueryParams = zod.object({
   "q": zod.coerce.string().min(1).max(counterLookupQueryQMax)
 })
 
-export const CounterLookupResponse = zod.record(zod.string(), zod.unknown())
+export const CounterLookupResponse = zod.object({
+  "matched_by": zod.enum(['barcode', 'search']),
+  "items": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "sku": zod.string().nullable(),
+  "title": zod.string(),
+  "image": zod.string().nullable(),
+  "options": zod.array(zod.object({
+  "name": zod.string(),
+  "value": zod.string()
+})),
+  "price": zod.number(),
+  "on_hand": zod.number(),
+  "available": zod.number().nullable().describe('On hand less active reservations, never below 0; null for an item that tracks no stock.'),
+  "reserved_quantity": zod.number().describe('Units held by active reservations; the till warns before a sale takes them (rule §3).'),
+  "pack_quantity": zod.number(),
+  "reservations": zod.array(zod.object({
+  "variant_id": zod.string().uuid().optional(),
+  "reservation_number": zod.string(),
+  "customer_name": zod.string(),
+  "quantity": zod.number()
+}))
+}))
+})
 
 
 /**
@@ -1296,6 +1321,8 @@ export const postCounterSaleBodyLinesItemQuantityMax = 10000;
 
 export const postCounterSaleBodyLinesItemChargedUnitPriceMin = 0;
 
+export const postCounterSaleBodyLinesItemCountedQuantityMax = 10000;
+
 export const postCounterSaleBodyLinesMax = 200;
 
 
@@ -1311,7 +1338,8 @@ export const PostCounterSaleBody = zod.object({
   "variant_id": zod.string().uuid(),
   "quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemQuantityMax),
   "charged_unit_price": zod.number().min(postCounterSaleBodyLinesItemChargedUnitPriceMin),
-  "bundle_id": zod.string().uuid().nullish()
+  "bundle_id": zod.string().uuid().nullish(),
+  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).')
 })).min(1).max(postCounterSaleBodyLinesMax)
 })
 
@@ -2059,10 +2087,37 @@ export const GetQuotaUsageResponse = zod.object({
 
 
 /**
- * Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+ * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
-export const ListInboxResponse = zod.record(zod.string(), zod.unknown())
+export const ListInboxResponse = zod.object({
+  "needs_you": zod.array(zod.object({
+  "key": zod.string(),
+  "count": zod.number()
+})),
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['order_created', 'counter_sale_voided', 'counter_sale_mismatch', 'stocktake_posted', 'till_correction']),
+  "time": zod.string(),
+  "actor_id": zod.string().nullable(),
+  "actor_name": zod.string().nullable(),
+  "unread": zod.boolean(),
+  "order_id": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "void_reason": zod.string().nullish(),
+  "total_mismatch": zod.boolean().nullish(),
+  "price_mismatch": zod.boolean().nullish(),
+  "reservation_override": zod.boolean().nullish(),
+  "mismatch_flags": zod.array(zod.string()).nullish(),
+  "stocktake_number": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "link": zod.string().nullish(),
+  "sku": zod.string().nullish().describe('till_correction only, the corrected item.'),
+  "units": zod.number().nullish().describe('till_correction only, the units the seller added (N less on hand).')
+})).nullable(),
+  "seen_at": zod.string().nullable()
+})
 
 
 /**

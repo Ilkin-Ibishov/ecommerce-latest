@@ -47,8 +47,8 @@ import type {
   CategoryDeleteResponse,
   CategoryInput,
   CategoryReorderInput,
-  CounterLookup200,
   CounterLookupParams,
+  CounterLookupResult,
   CouponInput,
   CouponList,
   CouponPatch,
@@ -92,6 +92,7 @@ import type {
   GoodsReceiptReverseInput,
   HealthStatus,
   IdResponse,
+  InboxResponse,
   InventorySignalsSummary,
   ListAdminCommentsParams,
   ListAdminProductsParams,
@@ -108,7 +109,6 @@ import type {
   ListDeadStockSignals200,
   ListDeadStockSignalsParams,
   ListGoodsReceiptsParams,
-  ListInbox200,
   ListLowStockSignals200,
   ListLowStockSignalsParams,
   ListOrderNotifications200Item,
@@ -3296,9 +3296,9 @@ export const getCounterLookupUrl = (params: CounterLookupParams,) => {
 /**
  * @summary Find variants by exact barcode, else by name or SKU (staff)
  */
-export const counterLookup = async (params: CounterLookupParams, options?: RequestInit): Promise<CounterLookup200> => {
+export const counterLookup = async (params: CounterLookupParams, options?: RequestInit): Promise<CounterLookupResult> => {
 
-  return customFetch<CounterLookup200>(getCounterLookupUrl(params),
+  return customFetch<CounterLookupResult>(getCounterLookupUrl(params),
   {
     ...options,
     method: 'GET'
@@ -6563,12 +6563,12 @@ export const getListInboxUrl = () => {
 }
 
 /**
- * Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+ * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
-export const listInbox = async ( options?: RequestInit): Promise<ListInbox200> => {
+export const listInbox = async ( options?: RequestInit): Promise<InboxResponse> => {
 
-  return customFetch<ListInbox200>(getListInboxUrl(),
+  return customFetch<InboxResponse>(getListInboxUrl(),
   {
     ...options,
     method: 'GET'

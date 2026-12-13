@@ -1242,8 +1242,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CounterLookupResult"
         "400":
           description: Invalid request
           content:
@@ -2457,15 +2456,14 @@ paths:
       operationId: listInbox
       tags: [settings]
       summary: Inbox items for the signed-in staff member
-      description: Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+      description: Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
       responses:
         "200":
           description: Inbox payload
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/InboxResponse"
 
   /admin/inbox/count:
     get:
@@ -5471,8 +5469,164 @@ components:
                 type: string
                 format: uuid
                 nullable: true
+              counted_quantity:
+                type: integer
+                minimum: 1
+                maximum: 10000
+                description: >-
+                  The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above
+                  on hand and at most the cart's quantity of the item, once per item, and the item must have no
+                  active reservation (409 till_correction_invalid / till_correction_reserved).
             required: [variant_id, quantity, charged_unit_price]
       required: [id, sold_at, payment_method, displayed_total, lines]
+    CounterLookupItem:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          nullable: true
+        title:
+          type: string
+        image:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              value:
+                type: string
+            required: [name, value]
+        price:
+          type: number
+        on_hand:
+          type: number
+        available:
+          type: number
+          nullable: true
+          description: On hand less active reservations, never below 0; null for an item that tracks no stock.
+        reserved_quantity:
+          type: number
+          description: Units held by active reservations; the till warns before a sale takes them (rule §3).
+        pack_quantity:
+          type: number
+        reservations:
+          type: array
+          items:
+            type: object
+            properties:
+              variant_id:
+                type: string
+                format: uuid
+              reservation_number:
+                type: string
+              customer_name:
+                type: string
+              quantity:
+                type: number
+            required: [reservation_number, customer_name, quantity]
+      required: [variant_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
+    CounterLookupResult:
+      type: object
+      properties:
+        matched_by:
+          type: string
+          enum: [barcode, search]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterLookupItem"
+      required: [matched_by, items]
+    InboxEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction]
+        time:
+          type: string
+        actor_id:
+          type: string
+          nullable: true
+        actor_name:
+          type: string
+          nullable: true
+        unread:
+          type: boolean
+        order_id:
+          type: string
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+        sale_number:
+          type: integer
+          nullable: true
+        void_reason:
+          type: string
+          nullable: true
+        total_mismatch:
+          type: boolean
+          nullable: true
+        price_mismatch:
+          type: boolean
+          nullable: true
+        reservation_override:
+          type: boolean
+          nullable: true
+        mismatch_flags:
+          type: array
+          nullable: true
+          items:
+            type: string
+        stocktake_number:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        link:
+          type: string
+          nullable: true
+        sku:
+          type: string
+          nullable: true
+          description: till_correction only, the corrected item.
+        units:
+          type: number
+          nullable: true
+          description: till_correction only, the units the seller added (N less on hand).
+      required: [id, kind, time, actor_id, actor_name, unread]
+    InboxResponse:
+      type: object
+      properties:
+        needs_you:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              count:
+                type: integer
+            required: [key, count]
+        events:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/InboxEvent"
+        seen_at:
+          type: string
+          nullable: true
+      required: [needs_you, events, seen_at]
     VoidCounterSaleRequest:
       type: object
       properties:
@@ -6474,6 +6628,11 @@ components:
         final_payment:
           type: number
           default: 0
+        payment_method:
+          type: string
+          enum: [cash, card]
+          default: cash
+          description: How the final payment is paid at pick-up. The deposit paid before is not a payment of this day.
 
     ReleaseReservationRequest:
       type: object

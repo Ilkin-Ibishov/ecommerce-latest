@@ -5,7 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FulfilReservationRequestPaymentMethod } from './fulfilReservationRequestPaymentMethod';
 
 export interface FulfilReservationRequest {
   final_payment?: number;
+  /** How the final payment is paid at pick-up. The deposit paid before is not a payment of this day. */
+  payment_method?: FulfilReservationRequestPaymentMethod;
 }

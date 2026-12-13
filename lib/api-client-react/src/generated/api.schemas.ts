@@ -823,6 +823,12 @@ export type PostCounterSaleRequestLinesItem = {
   /** @minimum 0 */
   charged_unit_price: number;
   bundle_id?: string | null;
+  /**
+     * The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above on hand and at most the cart's quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid / till_correction_reserved).
+     * @minimum 1
+     * @maximum 10000
+     */
+  counted_quantity?: number;
 };
 
 export interface PostCounterSaleRequest {
@@ -840,6 +846,93 @@ export interface PostCounterSaleRequest {
      * @maxItems 200
      */
   lines: PostCounterSaleRequestLinesItem[];
+}
+
+export type CounterLookupItemOptionsItem = {
+  name: string;
+  value: string;
+};
+
+export type CounterLookupItemReservationsItem = {
+  variant_id?: string;
+  reservation_number: string;
+  customer_name: string;
+  quantity: number;
+};
+
+export interface CounterLookupItem {
+  variant_id: string;
+  sku: string | null;
+  title: string;
+  image: string | null;
+  options: CounterLookupItemOptionsItem[];
+  price: number;
+  on_hand: number;
+  /** On hand less active reservations, never below 0; null for an item that tracks no stock. */
+  available: number | null;
+  /** Units held by active reservations; the till warns before a sale takes them (rule §3). */
+  reserved_quantity: number;
+  pack_quantity: number;
+  reservations: CounterLookupItemReservationsItem[];
+}
+
+export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[keyof typeof CounterLookupResultMatchedBy];
+
+
+export const CounterLookupResultMatchedBy = {
+  barcode: 'barcode',
+  search: 'search',
+} as const;
+
+export interface CounterLookupResult {
+  matched_by: CounterLookupResultMatchedBy;
+  items: CounterLookupItem[];
+}
+
+export type InboxEventKind = typeof InboxEventKind[keyof typeof InboxEventKind];
+
+
+export const InboxEventKind = {
+  order_created: 'order_created',
+  counter_sale_voided: 'counter_sale_voided',
+  counter_sale_mismatch: 'counter_sale_mismatch',
+  stocktake_posted: 'stocktake_posted',
+  till_correction: 'till_correction',
+} as const;
+
+export interface InboxEvent {
+  id: string;
+  kind: InboxEventKind;
+  time: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  unread: boolean;
+  order_id?: string | null;
+  customer_name?: string | null;
+  sale_number?: number | null;
+  void_reason?: string | null;
+  total_mismatch?: boolean | null;
+  price_mismatch?: boolean | null;
+  reservation_override?: boolean | null;
+  mismatch_flags?: string[] | null;
+  stocktake_number?: string | null;
+  title?: string | null;
+  link?: string | null;
+  /** till_correction only, the corrected item. */
+  sku?: string | null;
+  /** till_correction only, the units the seller added (N less on hand). */
+  units?: number | null;
+}
+
+export type InboxResponseNeedsYouItem = {
+  key: string;
+  count: number;
+};
+
+export interface InboxResponse {
+  needs_you: InboxResponseNeedsYouItem[];
+  events: InboxEvent[] | null;
+  seen_at: string | null;
 }
 
 export interface VoidCounterSaleRequest {
@@ -1365,8 +1458,21 @@ export interface RecordReservationPaymentRequest {
   amount: number;
 }
 
+/**
+ * How the final payment is paid at pick-up. The deposit paid before is not a payment of this day.
+ */
+export type FulfilReservationRequestPaymentMethod = typeof FulfilReservationRequestPaymentMethod[keyof typeof FulfilReservationRequestPaymentMethod];
+
+
+export const FulfilReservationRequestPaymentMethod = {
+  cash: 'cash',
+  card: 'card',
+} as const;
+
 export interface FulfilReservationRequest {
   final_payment?: number;
+  /** How the final payment is paid at pick-up. The deposit paid before is not a payment of this day. */
+  payment_method?: FulfilReservationRequestPaymentMethod;
 }
 
 export interface ReleaseReservationRequest {
@@ -1975,8 +2081,6 @@ export type CounterLookupParams = {
 q: string;
 };
 
-export type CounterLookup200 = { [key: string]: unknown };
-
 export type ListCounterBundles200Item = { [key: string]: unknown };
 
 export type ListCounterSalesParams = {
@@ -2126,8 +2230,6 @@ export type GetQuotaUsage200Data = {[key: string]: QuotaUsage};
 export type GetQuotaUsage200 = {
   data?: GetQuotaUsage200Data;
 };
-
-export type ListInbox200 = { [key: string]: unknown };
 
 export type GetInboxCount200 = {
   count: number;
