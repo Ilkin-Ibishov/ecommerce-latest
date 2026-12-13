@@ -1,19 +1,23 @@
 import type { Request, Response } from "express";
+import { randomUUID } from "node:crypto";
 import { AdjustStockBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
+import { ownerOnly } from "../middlewares/requireStaffOrAdmin";
 import { sendDbError } from "../lib/db-error";
-import { resolveAdjustTarget, VALID_REASONS, ADMIN_ONLY_REASONS } from "../services/stock-adjust";
+import { resolveAdjustTarget, VALID_REASONS } from "../services/stock-adjust";
 
 // ─── 4. Stock Adjustment via Movement Ledger ──────────────────
-router.post("/admin/stock/adjust", requireStaffOrAdmin, async (req: Request, res: Response) => {
+// Owner only. A manual correction or a write-off; receipts, returns, stocktakes and sales have their own documents.
+// posting_date, transaction_id and correlation_id from the client are ignored: the database sets them, so a
+// movement cannot be backdated or attached to another document's transaction.
+router.post("/admin/stock/adjust", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response) => {
   const admin = req.admin!;
   const user = req.user!;
-  const userRole = req.userRole;
   const parsed = AdjustStockBody.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: parsed.error.message });
   const body = parsed.data;
-  const { reason, note, posting_date, transaction_id, correlation_id } = body;
+  const { reason, note } = body;
   const target = await resolveAdjustTarget(admin as any, body);
   if (!target.ok) return res.status(target.status).json(target.body);
   const variant_id = target.variantId;
@@ -27,25 +31,19 @@ router.post("/admin/stock/adjust", requireStaffOrAdmin, async (req: Request, res
     return res.status(400).json({ error: `Invalid reason. Allowed: ${VALID_REASONS.join(", ")}` });
   }
 
-  // F5: Restrict opening_balance and stocktake_correction to admin role only
-  if (ADMIN_ONLY_REASONS.includes(reason) && userRole !== "admin") {
-    return res.status(403).json({
-      error: `Reason '${reason}' is reserved for administrator role only`,
-    });
+  if (reason === "damage_write_off" && quantity_delta > 0) {
+    return res.status(400).json({ error: "A write-off takes stock off: quantity_delta must be negative" });
   }
 
-  // A1, A2: Set posting_date, transaction_id, correlation_id on movement row
   const movementRow: Record<string, unknown> = {
     variant_id,
     quantity_delta,
     reason,
     reference_type: "manual",
+    transaction_id: randomUUID(),
     actor_id: user.id,
     note: note || null,
-      };
-  if (posting_date) movementRow.posting_date = posting_date;
-  if (transaction_id) movementRow.transaction_id = transaction_id;
-  if (correlation_id) movementRow.correlation_id = correlation_id;
+  };
 
   const { error } = await (admin as any).from("stock_movements").insert(movementRow);
 
