@@ -1,9 +1,6 @@
 ---
 name: locale-key-add
-description: >-
-  Use when adding, renaming or removing a UI string in artifacts/store — a t() key, a labelKey,
-  any user-visible label — and when an E2E assertion names a literal that a change is about to
-  turn into a t() call. This project shipped the same class of bug twice.
+description: Steps for UI strings in artifacts/store. Use when adding, renaming or removing a t() key, labelKey or visible label, or when an E2E assertion names a literal about to become a t() call. This bug shipped twice.
 ---
 
 # Adding a locale key

@@ -1,6 +1,7 @@
 # Move the API off Railway to a free host (issue #172)
 
-Status: proposal, not cut over. Railway stays live until the owner runs the cutover below.
+Status: dropped 2026-12-13. The owner stays on Railway and buys the Hobby plan when the trial ends (`docs/decisions.md`).
+Kept as a record only; nothing below was cut over.
 
 ## Why
 The Railway trial ends about 2027-01-03, and its free plan cannot keep this API running. The owner will not spend

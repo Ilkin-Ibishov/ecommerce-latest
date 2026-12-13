@@ -1,6 +1,6 @@
 ---
 name: doc-finder
-description: Given a question, returns the 2-3 relevant paths from docs/ (including docs/archive/) with a short summary of each. Use instead of globbing or reading whole audit files.
+description: Given a question, returns the 2-3 relevant paths in docs/ (archive included) with a short summary of each. Use instead of globbing or reading whole audit files.
 model: haiku
 tools: Read, Grep, Glob, Bash
 ---
@@ -17,6 +17,7 @@ paste.
 |---|---|
 | `docs/tasks`, `docs/design-notes`, `docs/audits`, `docs/tests/admin-panel` | live: specs, proposals, reviews and findings for work still open |
 | `docs/decisions.md` | the owner's decisions, one line each |
+| `docs/business-rules.md`, `docs/rules/` | the business rules: an index and one file per section (§1–§11) |
 | `docs/archive/{tasks,design-notes,audits,planning,admin-panel}` | the same for merged phases and fixed admin findings |
 | commit `e652571` | launch prompts and superseded handoffs, deleted from the tree: `git show e652571:docs/archive/status/<file>.md` (or `prompts/`, `docs/archive/prompts/`) |
 | `docs/knowledgebase` | cross-cutting operational lessons; has its own README index |

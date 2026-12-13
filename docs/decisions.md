@@ -6,6 +6,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-13 | The API stays on Railway. The owner buys the Hobby plan when the trial ends (about 2027-01-03); no move to a free host. Owner, in chat. | `docs/knowledgebase/test-deployment.md`, `docs/STATUS.md` |
 | 2026-12-13 | A store-wide cap on all open customer debt is in v1: above it every new debt needs the owner's approval. Set by Ilkin; the 1000 AZN default, the off switch and 0 meaning owner approval for every debt are Claude's. | `docs/business-rules.md` §5, `docs/design-notes/roles-and-permissions.md`, `docs/design-notes/data-map-and-flows.md` |
 | 2026-12-13 | Stock audit: Ilkin accepted all 16 recommendations (Q1–Q16), each now a rule tagged `stock audit Qn`. The label printer (Q15) stays open. | `docs/business-rules.md` §1–§5, §7, `docs/audits/stock-audit-open-items.md` |
 | 2026-12-13 | Debt (nisyə) limit 100 AZN confirmed as the default and adjustable by the owner; the per-customer override, lowered limits, overdue after 30 days and logging are Claude's analysis. A store-wide cap is open. | `docs/business-rules.md` §5 |
@@ -32,7 +33,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 | 2026-12-09 | No multi-location (several branches or separate warehouses inside one store) in the first release. Plans are limited by stores, products and staff, not locations. | `docs/tasks/warehouse-roadmap.md` (multi-location row) |
 | 2026-12-08 | *Superseded 2026-12-13.* Validation source of truth is local zod schemas in the API (41 files use them, 8 use generated `@workspace/api-zod`). OpenAPI describes only the public storefront endpoints that the frontend hooks use; do not mirror the admin API into it. No mass migration; move a route to generated zod only when its OpenAPI entry changes. Decided by the CTO under Ilkin's delegation (#151). | `artifacts/api-server`, `lib/api-spec` |
 | 2026-11-30 | Shared multi-tenancy (one database, `store_id` on rows) before the first production store. Do not use the project-per-store model. Each store gets its own account and phone. Launch is later as a result. | `docs/tasks/shared-multi-tenancy.md` §4, §10.1–3 |
-| 2026-11-30 | Order: rebuildable database → shared multi-tenancy → first production store → "Create your own store" homepage. Sign-up may keep a manual approval step at first. | `docs/planning/self-serve-store-creation.md` |
+| 2026-11-30 | Order: rebuildable database → shared multi-tenancy → first production store → "Create your own store" homepage. Sign-up may keep a manual approval step at first. | `docs/archive/planning/self-serve-store-creation.md` |
 | 2026-11-29 | Squash migrations to a pulled baseline (reproducible database §4). | `supabase/migrations/` |
 | 2026-11-28 | Gift wrapping, gift messages and engraving: build them for both shops. Each shop decides per service whether it costs money. Each is a `track_stock = false` variant. | Needs the `track_stock` fixes first |
 | 2026-11-28 | The second shop's internet is reliable. M3b (offline till queue) stays dropped for both shops. | — |

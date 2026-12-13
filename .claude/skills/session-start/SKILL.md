@@ -1,9 +1,6 @@
 ---
 name: session-start
-description: >-
-  Use at the start of a session on this repository, or when asked to pick up where the last
-  session stopped, continue the handoff, or act as architect/orchestrator. Gives the role, the
-  read-first order, and the rules this project learned the hard way.
+description: The role, the read-first order and the rules this project learned the hard way. Use at the start of a session, to pick up the last handoff, or when acting as architect or orchestrator.
 ---
 
 # Session start: the orchestrator role

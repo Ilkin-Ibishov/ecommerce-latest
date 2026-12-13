@@ -1,9 +1,6 @@
 ---
 name: e2e-diagnose
-description: >-
-  Use when a Playwright E2E test or a CI run fails and the reason is not obvious from the
-  assertion text — a selector that does not match, a flaky-looking timeout, a page that looks
-  right in the diff. Gets the accessibility tree at the moment of failure instead of guessing.
+description: "Gets the accessibility tree at the moment a Playwright E2E or CI test fails. Use when the reason is not obvious from the assertion: a selector that misses, a flaky-looking timeout, a page that looks right in the diff."
 ---
 
 # Diagnosing an E2E failure

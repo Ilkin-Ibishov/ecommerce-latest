@@ -1,6 +1,6 @@
 ---
 name: ci-triage
-description: Given a CI run id, returns the failing assertion, its file:line, and the accessibility tree at the moment of failure. Use instead of reading --log-failed yourself; one run's log was ~40 KB of ANSI-escaped output for six useful lines.
+description: "Given a CI run id, returns the failing assertion, its file:line and the accessibility tree at failure. Use instead of reading --log-failed yourself (one log was ~40 KB of ANSI output for six useful lines)."
 model: haiku
 tools: Bash, Read, Grep, Glob
 ---

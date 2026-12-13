@@ -11,6 +11,8 @@ dated entry — this is a reference, not a log.
 
 ## Index
 
+- [agent-ops-gotchas.md](agent-ops-gotchas.md): git, CI, permission-check and Windows traps for agent sessions
+  (moved from `docs/agent-workflow.md`).
 - [local-dev-environment.md](local-dev-environment.md) — running the app locally on Windows: known
   install/build quirks and the fixes.
 - [ci-testing-gotchas.md](ci-testing-gotchas.md) — unchecked Supabase client errors,

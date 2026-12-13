@@ -1,8 +1,6 @@
 ---
 name: openapi-codegen
-description: >-
-  Use this skill whenever modifying OpenAPI specifications, updating backend endpoint contracts,
-  or regenerating frontend API hooks and Zod schemas with Orval.
+description: Regenerates the frontend API hooks and Zod schemas with Orval from lib/api-spec/openapi.yaml. Use when changing the OpenAPI spec or a backend endpoint contract.
 ---
 
 # OpenAPI Codegen Workflow
