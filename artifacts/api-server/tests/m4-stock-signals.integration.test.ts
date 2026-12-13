@@ -302,17 +302,27 @@ describe("Phase M4 Stock Signals Integration Tests", () => {
     const varId = await createVariant(db, { track: true, onHand: 10, actor: actorId });
     const orderId = randomUUID();
 
-    const { error: decErr } = await (db as any).rpc("decrement_order_stock", {
-      p_order_id: orderId,
-      p_lines: [{ variant_id: varId, quantity: 5 }],
-      p_actor_id: actorId,
+    // S4: the order's units leave at courier assignment (decrement_order_stock is gone); a cancel at
+    // courier_assigned leaves them with the courier until the shop receives them back (customer_return).
+    const { data: vRow, error: vRowErr } = await db.from("product_variants").select("product_id").eq("id", varId).single();
+    expect(vRowErr).toBeNull();
+    const { error: placeErr } = await rpcDb.rpc("place_order", {
+      p_order_id: orderId, p_user_id: actorId, p_customer_name: "Test", p_customer_phone: "+994501234567",
+      p_delivery_address: "Baku", p_subtotal: 50, p_discount: 0, p_total: 55, p_delivery_fee: 5,
+      p_items: [{ product_id: vRow!.product_id, variant_id: varId, quantity: 5, product_price_snapshot: 10,
+        product_title_snapshot: "Signals", line_total: 50 }],
     });
-    expect(decErr).toBeNull();
-
-    const { error: incErr } = await (db as any).rpc("increment_stock", {
-      p_product_id: varId,
-      p_qty: 5,
-      p_reference_id: orderId,
+    expect(placeErr).toBeNull();
+    for (const status of ["phone_verified", "courier_assigned", "cancelled"]) {
+      const { error } = await rpcDb.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+      expect(error).toBeNull();
+    }
+    const { data: item, error: itemErr } = await db.from("order_items").select("id").eq("order_id", orderId).single();
+    expect(itemErr).toBeNull();
+    const { error: incErr } = await rpcDb.rpc("receive_courier_units", {
+      p_item_id: item!.id,
+      p_quantity: 5,
+      p_actor_id: actorId,
     });
     expect(incErr).toBeNull();
 

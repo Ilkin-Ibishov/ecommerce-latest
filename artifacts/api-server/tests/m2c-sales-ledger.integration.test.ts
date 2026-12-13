@@ -18,6 +18,7 @@ const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_
 
 let actorId: string;
 let variantId: string;
+let productId: string;
 let reservationId: string;
 
 async function costRowFor(reference: string, reason: string) {
@@ -45,6 +46,7 @@ beforeAll(async () => {
     .select("id")
     .single();
   if (prodErr || !product) throw new Error(`product: ${prodErr?.message}`);
+  productId = product.id;
   // Ledger rows are append-only, so this product stays in the test project for good.
   // A translation keeps it harmless to storefront E2E tests that list it.
   await db.from("product_translations").insert({ product_id: product.id, lang_code: "az", title: "M2c Satış Test Məhsulu" });
@@ -91,12 +93,22 @@ describe("M2c sales against the live ledger", () => {
     expect(await costRowFor(reservationId, "counter_sale")).toHaveLength(1);
   });
 
-  it("decrement_order_stock values the online sale", async () => {
+  // S4: an online order holds its units when placed and its online_sale is written at courier assignment
+  // (decrement_order_stock is gone), so the order is placed and walked to courier_assigned.
+  it("courier assignment values the online sale", async () => {
     const orderId = randomUUID();
-    const { error } = await db.rpc("decrement_order_stock", {
-      p_order_id: orderId, p_lines: [{ variant_id: variantId, quantity: 1 }], p_actor_id: actorId,
+    const { error: placeErr } = await db.rpc("place_order", {
+      p_order_id: orderId, p_user_id: actorId, p_customer_name: "Test", p_customer_phone: "+994000000000",
+      p_delivery_address: "Baku", p_subtotal: 10, p_discount: 0, p_total: 15,
+      p_items: [{ product_id: productId, variant_id: variantId, quantity: 1, product_price_snapshot: 10,
+        product_title_snapshot: "M2c", line_total: 10 }],
+      p_notes: null, p_delivery_fee: 5, p_coupon_id: null,
     });
-    expect(error).toBeNull();
+    expect(placeErr).toBeNull();
+    for (const status of ["phone_verified", "courier_assigned"]) {
+      const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+      expect(error).toBeNull();
+    }
     expect(await costRowFor(orderId, "online_sale")).toHaveLength(1);
   });
 });
