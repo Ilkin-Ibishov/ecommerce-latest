@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-36 files. The subject column is the file's own first sentence, so a
+37 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -26,6 +26,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`multi-tenancy-t4-t5.md`](multi-tenancy-t4-t5.md) | Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane) | These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate). | 13 KB |
 | [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
+| [`p-design-system-base.md`](p-design-system-base.md) | Design note: slice P, design system base | Spec: `docs/archive/tasks/p-design-system-base.md`. | 3 KB |
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |

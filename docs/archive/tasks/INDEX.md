@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-21 files. The subject column is the file's own first sentence, so a
+22 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -15,6 +15,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Delivery cost when the amount is not known at checkout | Spec, 2026-11-18. Written by the architect after the owner's decision of the same day: the delivery amount is not a fixed number, it varies by region, and the s | 17 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Delivery fee: a setting the shop owns | Spec, 2026-11-15. Written by the architect after the owner's decision of the same day: a delivery fee can exist, and it must be something each shop can change or switch off. | 9 KB |
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox | Spec, 2026-11-15. Written by the architect after the owner asked for a notification system in the product (recorded in `docs/archive/audits/m4-design-note-review.md`, "Owner's decision on D1"). | 10 KB |
+| [`p-design-system-base.md`](p-design-system-base.md) | Slice P: design system base | Plan row: `docs/planning/v1-slices.md` P. | 3 KB |
 | [`reproducible-database.md`](reproducible-database.md) | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |
 | [`s2-roles.md`](s2-roles.md) | Slice S2: roles in the database | Plan row: `docs/planning/v1-slices.md` S2. | 5 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | Slice S3: freeze cost | Plan row: `docs/planning/v1-slices.md` S3. | 6 KB |
