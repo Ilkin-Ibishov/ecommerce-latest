@@ -3,7 +3,7 @@
 -- Variant ids use the prefix 00000000-0000-4000-8000-000000042. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(52);
+select plan(53);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000042a01', 's4c-owner@example.invalid'),
@@ -181,6 +181,8 @@ reset request.jwt.claims;
 select is_empty($$select pv.id from public.product_variants pv where pv.id::text like '00000000-0000-4000-8000-000000042b%'
   and pv.on_hand <> coalesce((select sum(quantity_delta) from public.stock_movements sm where sm.variant_id = pv.id), 0)$$,
   'on hand equals the ledger');
+select is((select count(*)::int from public.verify_stock_integrity() where variant_id::text like '00000000-0000-4000-8000-000000042b%'),
+  0, 'the stock integrity check finds nothing');
 
 select * from finish();
 rollback;
