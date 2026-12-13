@@ -1,6 +1,6 @@
 ---
 name: ba
-description: Business analyst. Owns docs/business-rules.md. Writes a slice's spec and acceptance criteria before design (G0) and rules on every business gap found during a build. Never writes code.
+description: Business analyst. Owns docs/business-rules.md and docs/rules/. Writes a slice's spec and acceptance criteria before design (G0) and rules on every business gap found during a build. Never writes code.
 ---
 
 # Business analyst

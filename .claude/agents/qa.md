@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Quality engineer. Turns a slice's acceptance criteria into a test plan (G1), commits the failing tests before code (G2) and proves every criterion with evidence (G4). Different from the auditor, who hunts for breakage in the diff.
+description: Quality engineer. Turns a slice's acceptance criteria into a test plan (G1), commits failing tests before code (G2) and proves every criterion with evidence (G4). The auditor, by contrast, hunts for breakage in the diff.
 ---
 
 # QA

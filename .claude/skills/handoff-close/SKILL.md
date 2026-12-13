@@ -1,9 +1,6 @@
 ---
 name: handoff-close
-description: >-
-  Use when ending a session on this repository, writing a handoff, or updating docs/STATUS.md —
-  the close-out that keeps STATUS.md under 5 KB and puts the handoff where the next session will
-  find it. Also use when asked to wrap up, write the status, or hand off to a new session.
+description: Session close-out that keeps docs/STATUS.md under 5 KB and puts the handoff where the next session finds it. Use when ending a session, writing a handoff or status, wrapping up, or updating STATUS.md.
 ---
 
 # Closing a session
