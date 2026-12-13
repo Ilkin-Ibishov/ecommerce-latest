@@ -1,6 +1,7 @@
 ---
 name: doc-finder
 description: Given a question, returns the 2-3 relevant paths from docs/ (including docs/archive/) with a short summary of each. Use instead of globbing or reading whole audit files.
+model: haiku
 tools: Read, Grep, Glob, Bash
 ---
 

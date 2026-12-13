@@ -1,0 +1,34 @@
+# Stock audit 2026-12-13: open items in order
+
+Every gap from the stock audit ("Stok idarəetməsi: tam audit" Claude Doc), by its number there, in fix order.
+Rules for Q1–Q16 are in `docs/business-rules.md`.
+
+## Phase 1: PR #297
+#3 negative-stock flag per store · #6 adjust endpoint owner-only · #13 no silent hold expiry · #18 posted documents
+immutable · #19 idempotency · store checks in stock functions. Found, not fixed: `get_low_stock_signals` threshold
+has no store filter; `set_product_stock_safe` is executable by anon and authenticated.
+
+## v1 first slice: the 9 business gaps (Ilkin 2026-12-13)
+1. #1 `unit_cost` frozen on sale lines, cost as movement input, forward-dated only (Q1).
+2. #2 Opening cost kept; 0 only by an explicit "pulsuz" tick (Q7, #23).
+3. #4 Owner cost correction, "Az gəldi", sanity check on entered cost (Q12).
+4. #5 Online order reserves, stock leaves at courier assignment (Q2, Q9, Q13).
+5. #6 All stock changes through one RPC; side doors closed; `verify_stock_integrity` (Q4).
+6. #7 Courier returns received at the shop; unreturned items owed (Q6).
+7. #8 Counter sale void: owner, same day, reason.
+8. #9 Seller screens without cost or margin (Q3).
+9. #11, #12 Till at 0 capped and refused on reserved units; stocktake timing, "0 sayılacaq" (Q5).
+
+## After the first slice
+- Cost: #17 extra costs · #16 receipt cancel restores cost · #21 cost after negative stock · 4-decimal cost.
+- Proof: Postgres concurrency tests, lock order, integrity check in CI.
+- Flows: #14 reserved-unit warning · #15 hold pick-up as a sale · line discount split · four payment methods ·
+  margin from sale documents · per-store numbering.
+- Roles: owner, seller, courier in the database; append-only audit log.
+- Features: returns and exchanges (Q10) · boxes (#10) · offline till (#20, Q8) · variant swap (#22) · loss report
+  (#24) · labels (Q15).
+- Design (canvas, parallel): #25–#30, remove Menecer and Anbardar (Q16), one "bitir" (Q14).
+
+## Open
+Q15 printer. Write-off reasons for personal use and decor; faulty vs damaged returns; box recipe changes and
+perishable parts; open box batches during a count; whole pieces only in v1 (proposed).

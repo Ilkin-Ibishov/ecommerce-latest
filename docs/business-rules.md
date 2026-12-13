@@ -18,7 +18,11 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   keeps working. A domain belongs to one store [Ilkin 2026-12-13]. Steps and hosting: `docs/design-notes/custom-domains.md`.
 - D Roles: owner (everything), seller (counter, orders, stock receipts and counts within limits), courier (own
   deliveries only). In code today `admin` = owner and `staff` = seller; courier is new. Every action and who may do
-  it: `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]].
+  it: `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]]. No manager
+  ("Menecer") or warehouse ("Anbardar") role in v1 [Ilkin 2026-12-13, stock audit Q16].
+- D A seller types a goods receipt's invoice cost but never sees average cost or margin; for a seller, cost fields
+  are write-only [Ilkin 2026-12-13, stock audit Q3]. A seller makes no minus stock correction outside a stocktake: they send the owner a
+  request [Ilkin 2026-12-13, stock audit Q4]. A seller cannot release an order's stock reservation [Ilkin 2026-12-13, stock audit Q9].
 - D Only the owner can: cancel an order, change the plan, add or remove staff, approve a discount above the limit,
   cancel a goods receipt, confirm a stocktake, write stock off, enter or void expenses, approve a cash difference
   above 5 AZN, approve a seller's return, approve a debt over the limit, write a debt off, confirm a courier
@@ -44,6 +48,9 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D A cost price is required when a product or variant is created (0 or more, two decimals, entered by the owner;
   for a service it is its fixed cost, 0 allowed). It is the opening average cost until the first goods receipt. There
   is no "no cost" state, so no screen or report warns about a missing cost [Ilkin 2026-12-13].
+- D At go-live, a product brought in with cost 0 needs an explicit choice: a "pulsuz" (free) tick, or a cost
+  estimated as a percent of its price, so the margin report is not wrong from the first day [Ilkin 2026-12-13, stock audit Q7].
+- D A hidden product is off the storefront but can still be sold at the counter [Ilkin 2026-12-13, stock audit Q11].
 - D Price and cost may change at any time and change only what comes after. Each sale and order keeps, as made, its
   list price, charged price, discount split, unit cost and the totals computed from them. Receipts, reports, margin,
   refunds and the cash count read those kept figures, never today's price or cost, and no later edit rewrites a
@@ -73,11 +80,18 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 ## 3. Stock
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
 - D On-hand never goes negative, except a sale an offline till sends late (§5). Reservations lower *available*, not *on hand*, and live in their own table.
+- D No stock document is dated in the past in v1: every movement takes the time it is posted, so no cost or old
+  margin is recomputed. A goods receipt's invoice date is shown for reference only [Ilkin 2026-12-13, stock audit Q1].
+- D An online order reserves its stock when it is placed; the stock leaves on hand when a courier is assigned. A
+  cancel before that only releases the reservation [Ilkin 2026-12-13, stock audit Q2]. No pre-order reservations for items not in stock
+  in v1 [Ilkin 2026-12-13, stock audit Q13].
 - B Online orders check available stock. The counter bypasses the reservation check (the item is in the customer's
   hand) but not the on-hand floor.
 - D A counter sale at 0 on hand is blocked; the counter offers a one-tap "I counted, there are N" correction (a
   `stocktake_correction`) and then sells [delegated 2026-12-10].
 - B Stocktake counts are blind (the system quantity is not shown while counting).
+- D A full stocktake shows every item nobody counted as a "0 sayılacaq" (will be set to 0) list, and the owner
+  confirms that list explicitly before the stocktake is posted [Ilkin 2026-12-13, stock audit Q5].
 - D Two counters may count the same item; differences must be resolved before the stocktake is confirmed. Each
   counted line keeps the time it was counted; movements after that time are added to the expected quantity, so the
   shop keeps selling while it counts [delegated 2026-12-13].
@@ -86,10 +100,17 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift. Each is a movement with that
   reason in the note; the loss report groups by it [delegated 2026-12-13].
 - D Bundle stock, price and returns: see §11.
-- D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`].
+- D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`]. Goods a courier had go back
+  to stock when the shop receives them, not at the door. For an item the courier does not bring back, the courier
+  owes its line price; the owner may waive it [Ilkin 2026-12-13, stock audit Q6].
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
   receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
-  hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13].
+  hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13]. No partial cancel in
+  v1: goods that arrived short are recorded with "Az gəldi" (received less) instead [Ilkin 2026-12-13, stock audit Q12].
+- D "Running out" ("bitir") has one meaning: a forecast from recent sales, with an optional manual minimum per item
+  on top [Ilkin 2026-12-13, stock audit Q14].
+- D Labels: A4 sticker sheets first, no special printer needed [Ilkin 2026-12-13, stock audit Q15]. Which printer the
+  shop uses is open (O, Ilkin).
 - D No suppliers in v1: a goods receipt names no supplier and there are no returns to a supplier. Suppliers come
   after v1 [Ilkin 2026-12-13].
 
@@ -123,8 +144,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   assigned the order is not edited: it is cancelled and placed again [delegated 2026-12-13].
 - D An item missing at the phone confirmation (stock was wrong): with the customer's yes the line is swapped or
   removed; the stock gets a correction with a reason; if the customer says no, the order is cancelled [delegated 2026-12-13].
-- D Partial refusal at the door: the courier marks the refused lines, the order is delivered with those lines back
-  in stock (damaged ones written off), and the fee is charged. A full refusal collects no fee; the shop pays the
+- D Partial refusal at the door: the courier marks the refused lines, the order is delivered and those lines go back
+  in stock when the shop receives them (damaged ones written off; §3), and the fee is charged. A full refusal collects no fee; the shop pays the
   courier as agreed between them [delegated 2026-12-13].
 - D Pickup and post methods reuse the existing statuses (no new statuses): `courier_assigned` reads "ready" or
   "handed to post" by method, `delivered` reads "handed over" or "arrived" [delegated 2026-12-10].
@@ -138,7 +159,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   [Ilkin 2026-12-13, persona review; "Other" dropped by Claude].
 - D Offline till: with no internet, cash and terminal sales go on for at most 24 hours. Receipts stay on the device
   and are sent oldest first when it is back. Returns, Borc, kartdan karta, customer search and discount codes wait
-  for the server. A late sale may take stock to −1; the owner fixes it by a count [Ilkin 2026-12-13].
+  for the server. A late sale may take stock to −1; the owner fixes it by a count [Ilkin 2026-12-13]. Only devices the owner
+  registered can sell offline, and the server, not the device, decides that a sale was made offline [Ilkin 2026-12-13, stock audit Q8].
 - D A plain non-fiscal receipt is enough for the first shop; no VÖEN or address fields [decisions 2026-11-13,
   2026-11-28; the accountant confirmed].
 - O For every other store, our receipt prints "Daxili satış qeydi, fiskal çek deyil" and any fiscal receipt the law
@@ -184,7 +206,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. Damaged goods do not go
   back to stock (written off at cost). Refund in cash from the box, on the card terminal or by kartdan karta; for an online
   order, in cash at the shop, through the courier or by kartdan karta. The delivery fee is refunded only when the whole order comes back. A
-  seller's return needs the owner's approval. A return is never edited [delegated 2026-12-10, board 42].
+  seller's return needs the owner's approval. A return is never edited [delegated 2026-12-10, board 42]. An
+  exchange where no money goes out needs no approval [Ilkin 2026-12-13, stock audit Q10].
 - D The 14 days are for change of mind (unused, with the receipt or order number). A faulty item is refunded,
   repaired or exchanged under the consumer law with no 14-day limit. Engraved or personalised items and services
   are not returned for change of mind [delegated 2026-12-13].
@@ -254,7 +277,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Billing is manual in v1: the owner picks a plan, gets an invoice with the bank details and pays by transfer, then
   presses "I paid". The store stays open up to 3 days while the platform owner checks the transfer in the platform
   admin and confirms it [delegated 2026-12-10, boards 40, 44].
-- D Limits count visible products and staff seats. Hidden products do not count. At the limit a dialog offers the
+- D Limits count visible products and staff seats. A hidden product counts while it has stock and stops counting
+  at 0 [Ilkin 2026-12-13, stock audit Q11], so hiding frees a slot only for an item with no stock. At the limit a dialog offers the
   next plan or hiding products [delegated 2026-12-10, board 41]. A downgrade below the shown products asks the owner
   to hide products first [delegated 2026-12-13].
 - D "I paid" with no transfer found after 3 days: the store pauses and the admin says why. A yearly plan cancelled
