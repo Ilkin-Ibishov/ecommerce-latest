@@ -1,3 +1,4 @@
+import { ReorderProductImagesBody } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { router, paramStr, productExists } from "./product-images-shared";
 import { ownedStoragePath } from "../lib/storage-path";
@@ -23,12 +24,12 @@ router.patch("/admin/products/:id/images/reorder", requireAdmin, async (req, res
     return;
   }
 
-  const { image_ids } = req.body;
-
-  if (!Array.isArray(image_ids) || image_ids.length === 0) {
-    res.status(400).json({ error: "image_ids array is required" });
+  const parsed = ReorderProductImagesBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
+  const { image_ids } = parsed.data;
 
   // Fetch all current images for the product
   const { data: currentImages, error: fetchError } = await ctx.admin

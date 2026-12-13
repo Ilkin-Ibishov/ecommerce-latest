@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { z } from "zod";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { validate } from "../middlewares/validate";
@@ -24,7 +25,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     coupon_code,
     displayed_total,
     displayed_delivery_fee,
-  } = req.body;
+  } = req.validatedBody as z.infer<typeof OrderBodySchema>;
 
   const admin = storeDb(req);
   const quoted = await quoteOrder(admin, {

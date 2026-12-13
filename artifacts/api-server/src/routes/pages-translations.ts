@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { UpsertPageTranslationBody } from "@workspace/api-zod";
 import type { Database } from "@workspace/supabase-types";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
@@ -36,33 +37,17 @@ router.put("/admin/pages/:id/translations/:locale", requireAdmin, async (req, re
     return;
   }
 
-  const { title, content, meta_title, meta_description } = req.body;
-
-  // Validate title (required, max 200 chars)
-  if (typeof title !== "string" || title.length === 0) {
-    res.status(400).json({ error: "Title is required" });
+  const parsed = UpsertPageTranslationBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
-  if (title.length > 200) {
-    res.status(400).json({ error: "Title must be at most 200 characters" });
-    return;
-  }
+  // Title and meta lengths are checked by the schema; the byte limit below stays here.
+  const { title, content, meta_title, meta_description } = parsed.data;
 
   // Validate content size (max 500 KB)
   if (content != null && typeof content === "string" && Buffer.byteLength(content, "utf-8") > 500 * 1024) {
     res.status(400).json({ error: "Content must not exceed 500 KB" });
-    return;
-  }
-
-  // Validate meta_title (max 160 chars)
-  if (meta_title != null && typeof meta_title === "string" && meta_title.length > 160) {
-    res.status(400).json({ error: "meta_title must be at most 160 characters" });
-    return;
-  }
-
-  // Validate meta_description (max 500 chars)
-  if (meta_description != null && typeof meta_description === "string" && meta_description.length > 500) {
-    res.status(400).json({ error: "meta_description must be at most 500 characters" });
     return;
   }
 

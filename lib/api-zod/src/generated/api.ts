@@ -116,12 +116,14 @@ export const RequestOtpResponse = zod.object({
  * @summary Verify a one-time login code
  */
 
+
+
 export const verifyOtpBodyCodeRegExp = new RegExp('^\\d{6}$');
 
 
 export const VerifyOtpBody = zod.object({
   "phone": zod.string().min(1),
-  "code": zod.string().regex(verifyOtpBodyCodeRegExp)
+  "code": zod.string().min(1).regex(verifyOtpBodyCodeRegExp)
 })
 
 
@@ -2584,5 +2586,569 @@ export const UploadProductImageBody = zod.object({
 export const UploadProductImageResponse = zod.object({
   "url": zod.string()
 })
+
+
+/**
+ * @summary Merge the guest cart of this browser into the signed-in user's cart
+ */
+export const mergeCartBodySessionIdMax = 100;
+
+
+
+export const MergeCartBody = zod.object({
+  "session_id": zod.string().min(1).max(mergeCartBodySessionIdMax)
+})
+
+export const MergeCartResponse = zod.object({
+  "merged": zod.number()
+})
+
+
+/**
+ * @summary Check a coupon code against a cart subtotal (public, rate limited)
+ */
+export const validateCouponBodyCodeMax = 50;
+
+
+export const validateCouponBodyCodeRegExp = new RegExp('\\S');
+export const validateCouponBodySubtotalMin = 0;
+export const validateCouponBodySubtotalMax = 99999999.99;
+
+
+
+export const ValidateCouponBody = zod.object({
+  "code": zod.string().min(1).max(validateCouponBodyCodeMax).regex(validateCouponBodyCodeRegExp),
+  "subtotal": zod.number().min(validateCouponBodySubtotalMin).max(validateCouponBodySubtotalMax)
+})
+
+export const ValidateCouponResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Post a product comment (held for moderation)
+ */
+export const CreateProductCommentParams = zod.object({
+  "productId": zod.coerce.string()
+})
+
+export const createProductCommentBodyContentMax = 2000;
+
+
+export const createProductCommentBodyContentRegExp = new RegExp('\\S');
+export const createProductCommentBodyRatingMax = 5;
+export const createProductCommentBodyRatingMultipleOf = 1;
+
+
+
+export const CreateProductCommentBody = zod.object({
+  "content": zod.string().min(1).max(createProductCommentBodyContentMax).regex(createProductCommentBodyContentRegExp),
+  "rating": zod.number().min(1).max(createProductCommentBodyRatingMax).multipleOf(createProductCommentBodyRatingMultipleOf).optional()
+})
+
+
+/**
+ * @summary Add a product to the signed-in user's wishlist
+ */
+export const AddToWishlistBody = zod.object({
+  "product_id": zod.string().uuid()
+})
+
+
+/**
+ * @summary Current prices and availability for up to 50 cart products
+ */
+export const getProductPricesBodyProductIdsMax = 50;
+
+
+
+export const GetProductPricesBody = zod.object({
+  "product_ids": zod.array(zod.string().uuid()).min(1).max(getProductPricesBodyProductIdsMax)
+})
+
+export const GetProductPricesResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Create a product variant (admin only)
+ */
+export const CreateVariantParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const createVariantBodySkuMax = 64;
+
+export const createVariantBodyBarcodeMax = 64;
+
+export const createVariantBodyPriceMin = 0;
+export const createVariantBodyPriceMax = 99999999.99;
+
+export const createVariantBodyInitialQuantityMin = 0;
+export const createVariantBodyInitialQuantityMax = 999999999;
+
+export const createVariantBodyUnitOfMeasureMax = 20;
+
+export const createVariantBodySortOrderMin = 0;
+export const createVariantBodySortOrderMax = 9999;
+export const createVariantBodySortOrderMultipleOf = 1;
+
+export const createVariantBodyOptionValueIdsMax = 20;
+
+export const createVariantBodyCostPriceMin = 0;
+export const createVariantBodyCostPriceMax = 99999999.99;
+
+export const createVariantBodyLowStockThresholdMin = 0;
+export const createVariantBodyLowStockThresholdMax = 999999999;
+
+export const createVariantBodyPackQuantityMin = 0.001;
+export const createVariantBodyPackQuantityMax = 999999;
+
+export const createVariantBodyPackUnitMax = 20;
+
+
+
+export const CreateVariantBody = zod.object({
+  "sku": zod.string().max(createVariantBodySkuMax).nullish(),
+  "barcode": zod.string().max(createVariantBodyBarcodeMax).nullish(),
+  "price": zod.number().min(createVariantBodyPriceMin).max(createVariantBodyPriceMax),
+  "initial_quantity": zod.number().min(createVariantBodyInitialQuantityMin).max(createVariantBodyInitialQuantityMax).nullish(),
+  "unit_of_measure": zod.string().min(1).max(createVariantBodyUnitOfMeasureMax).optional(),
+  "sort_order": zod.number().min(createVariantBodySortOrderMin).max(createVariantBodySortOrderMax).multipleOf(createVariantBodySortOrderMultipleOf).optional(),
+  "option_value_ids": zod.array(zod.string().uuid()).max(createVariantBodyOptionValueIdsMax).optional(),
+  "cost_price": zod.number().min(createVariantBodyCostPriceMin).max(createVariantBodyCostPriceMax).nullish(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(createVariantBodyLowStockThresholdMin).max(createVariantBodyLowStockThresholdMax).nullish(),
+  "pack_quantity": zod.number().min(createVariantBodyPackQuantityMin).max(createVariantBodyPackQuantityMax).optional(),
+  "pack_unit": zod.string().min(1).max(createVariantBodyPackUnitMax).optional()
+})
+
+
+/**
+ * @summary Update a variant (staff may not change price or the default flag)
+ */
+export const UpdateVariantParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateVariantBodySkuMax = 64;
+
+export const updateVariantBodyBarcodeMax = 64;
+
+export const updateVariantBodyPriceMin = 0;
+export const updateVariantBodyPriceMax = 99999999.99;
+
+export const updateVariantBodyUnitOfMeasureMax = 20;
+
+export const updateVariantBodySortOrderMin = 0;
+export const updateVariantBodySortOrderMax = 9999;
+export const updateVariantBodySortOrderMultipleOf = 1;
+
+export const updateVariantBodyCostPriceMin = 0;
+export const updateVariantBodyCostPriceMax = 99999999.99;
+
+export const updateVariantBodyLowStockThresholdMin = 0;
+export const updateVariantBodyLowStockThresholdMax = 999999999;
+
+export const updateVariantBodyPackQuantityMin = 0.001;
+export const updateVariantBodyPackQuantityMax = 999999;
+
+export const updateVariantBodyPackUnitMax = 20;
+
+
+
+export const UpdateVariantBody = zod.object({
+  "sku": zod.string().max(updateVariantBodySkuMax).nullish(),
+  "barcode": zod.string().max(updateVariantBodyBarcodeMax).nullish(),
+  "price": zod.number().min(updateVariantBodyPriceMin).max(updateVariantBodyPriceMax).optional(),
+  "unit_of_measure": zod.string().min(1).max(updateVariantBodyUnitOfMeasureMax).optional(),
+  "sort_order": zod.number().min(updateVariantBodySortOrderMin).max(updateVariantBodySortOrderMax).multipleOf(updateVariantBodySortOrderMultipleOf).optional(),
+  "is_default": zod.boolean().optional(),
+  "cost_price": zod.number().min(updateVariantBodyCostPriceMin).max(updateVariantBodyCostPriceMax).nullish(),
+  "track_stock": zod.boolean().optional(),
+  "low_stock_threshold": zod.number().min(updateVariantBodyLowStockThresholdMin).max(updateVariantBodyLowStockThresholdMax).nullish(),
+  "pack_quantity": zod.number().min(updateVariantBodyPackQuantityMin).max(updateVariantBodyPackQuantityMax).optional(),
+  "pack_unit": zod.string().min(1).max(updateVariantBodyPackUnitMax).optional()
+})
+
+export const UpdateVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Post one manual stock movement to the ledger
+ */
+export const adjustStockBodyBarcodeMax = 64;
+
+export const adjustStockBodyQuantityDeltaMin = -999999999;
+export const adjustStockBodyQuantityDeltaMax = 999999999;
+
+export const adjustStockBodyPackCountMin = -9999;
+export const adjustStockBodyPackCountMax = 9999;
+
+export const adjustStockBodyNoteMax = 500;
+
+export const adjustStockBodyUnitCostMin = 0;
+export const adjustStockBodyUnitCostMax = 99999999.99;
+
+
+
+export const AdjustStockBody = zod.object({
+  "variant_id": zod.string().uuid().optional(),
+  "barcode": zod.string().min(1).max(adjustStockBodyBarcodeMax).optional(),
+  "quantity_delta": zod.number().min(adjustStockBodyQuantityDeltaMin).max(adjustStockBodyQuantityDeltaMax).nullish(),
+  "pack_count": zod.number().min(adjustStockBodyPackCountMin).max(adjustStockBodyPackCountMax).optional(),
+  "reason": zod.enum(['goods_receipt', 'customer_return', 'return_to_supplier', 'damage_write_off', 'stocktake_correction', 'manual_adjustment', 'opening_balance']),
+  "note": zod.string().max(adjustStockBodyNoteMax).nullish(),
+  "unit_cost": zod.number().min(adjustStockBodyUnitCostMin).max(adjustStockBodyUnitCostMax).nullish(),
+  "posting_date": zod.coerce.date().optional(),
+  "transaction_id": zod.string().uuid().nullish(),
+  "correlation_id": zod.string().uuid().nullish()
+}).describe('Give variant_id, or a barcode that resolves to one. quantity_delta may be left out when a barcode gives the pack size.')
+
+export const AdjustStockResponse = zod.object({
+  "success": zod.boolean(),
+  "on_hand": zod.number()
+})
+
+
+/**
+ * @summary Create a content page (admin only)
+ */
+export const createPageBodySlugMax = 100;
+
+
+export const createPageBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const createPageBodyTitleMax = 200;
+
+export const createPageBodyBodyMax = 50000;
+
+export const createPageBodySortOrderMin = 0;
+export const createPageBodySortOrderMax = 999;
+export const createPageBodySortOrderMultipleOf = 1;
+
+
+
+export const CreatePageBody = zod.object({
+  "slug": zod.string().min(1).max(createPageBodySlugMax).regex(createPageBodySlugRegExp),
+  "title": zod.string().max(createPageBodyTitleMax).nullish(),
+  "body": zod.string().max(createPageBodyBodyMax).nullish(),
+  "published": zod.boolean().optional(),
+  "sort_order": zod.number().min(createPageBodySortOrderMin).max(createPageBodySortOrderMax).multipleOf(createPageBodySortOrderMultipleOf).optional(),
+  "show_in_header": zod.boolean().optional(),
+  "show_in_footer": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Update page metadata (slug, published, order, header/footer flags)
+ */
+export const UpdatePageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updatePageBodySlugMax = 100;
+
+
+export const updatePageBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
+export const updatePageBodyTitleMax = 200;
+
+export const updatePageBodyBodyMax = 50000;
+
+export const updatePageBodySortOrderMin = 0;
+export const updatePageBodySortOrderMax = 999;
+export const updatePageBodySortOrderMultipleOf = 1;
+
+
+
+export const UpdatePageBody = zod.object({
+  "slug": zod.string().min(1).max(updatePageBodySlugMax).regex(updatePageBodySlugRegExp).optional(),
+  "title": zod.string().max(updatePageBodyTitleMax).nullish(),
+  "body": zod.string().max(updatePageBodyBodyMax).nullish(),
+  "published": zod.boolean().optional(),
+  "sort_order": zod.number().min(updatePageBodySortOrderMin).max(updatePageBodySortOrderMax).multipleOf(updatePageBodySortOrderMultipleOf).optional(),
+  "show_in_header": zod.boolean().optional(),
+  "show_in_footer": zod.boolean().optional()
+})
+
+export const UpdatePageResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Create or replace one locale of a page (HTML is sanitized; content max 500 KB)
+ */
+export const UpsertPageTranslationParams = zod.object({
+  "id": zod.coerce.string(),
+  "locale": zod.enum(['az', 'ru', 'en'])
+})
+
+export const upsertPageTranslationBodyTitleMax = 200;
+
+export const upsertPageTranslationBodyContentMax = 600000;
+
+export const upsertPageTranslationBodyMetaTitleMax = 160;
+
+export const upsertPageTranslationBodyMetaDescriptionMax = 500;
+
+
+
+export const UpsertPageTranslationBody = zod.object({
+  "title": zod.string().min(1).max(upsertPageTranslationBodyTitleMax),
+  "content": zod.string().max(upsertPageTranslationBodyContentMax).nullish(),
+  "meta_title": zod.string().max(upsertPageTranslationBodyMetaTitleMax).nullish(),
+  "meta_description": zod.string().max(upsertPageTranslationBodyMetaDescriptionMax).nullish()
+}).describe('content is also capped at 500 KB (UTF-8 bytes) by the handler.')
+
+export const UpsertPageTranslationResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Attach an HTTPS image URL to a product (max 5 images)
+ */
+export const AddProductImageParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const addProductImageBodyUrlMin = 9;
+export const addProductImageBodyUrlMax = 2048;
+
+
+export const addProductImageBodyUrlRegExp = new RegExp('^https:\/\/\\S+$');
+export const addProductImageBodyAltTextMax = 300;
+
+
+
+export const AddProductImageBody = zod.object({
+  "url": zod.string().min(addProductImageBodyUrlMin).max(addProductImageBodyUrlMax).regex(addProductImageBodyUrlRegExp),
+  "alt_text": zod.string().max(addProductImageBodyAltTextMax).nullish(),
+  "source": zod.enum(['search', 'barcode', 'paste', 'upload']).optional()
+})
+
+
+/**
+ * @summary Set the order of every image of a product
+ */
+export const ReorderProductImagesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reorderProductImagesBodyImageIdsMax = 5;
+
+
+
+export const ReorderProductImagesBody = zod.object({
+  "image_ids": zod.array(zod.string().uuid()).min(1).max(reorderProductImagesBodyImageIdsMax)
+})
+
+export const ReorderProductImagesResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Search the web for product images
+ */
+export const SearchProductImagesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const searchProductImagesBodyQueryMin = 2;
+export const searchProductImagesBodyQueryMax = 200;
+
+
+export const searchProductImagesBodyQueryRegExp = new RegExp('\\S.\*\\S');
+
+
+export const SearchProductImagesBody = zod.object({
+  "query": zod.string().min(searchProductImagesBodyQueryMin).max(searchProductImagesBodyQueryMax).regex(searchProductImagesBodyQueryRegExp)
+})
+
+export const SearchProductImagesResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Look up product images by EAN/UPC barcode
+ */
+export const LookupProductImagesByBarcodeParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const lookupProductImagesByBarcodeBodyBarcodeMin = 8;
+export const lookupProductImagesByBarcodeBodyBarcodeMax = 14;
+
+
+export const lookupProductImagesByBarcodeBodyBarcodeRegExp = new RegExp('^\\d+$');
+
+
+export const LookupProductImagesByBarcodeBody = zod.object({
+  "barcode": zod.string().min(lookupProductImagesByBarcodeBodyBarcodeMin).max(lookupProductImagesByBarcodeBodyBarcodeMax).regex(lookupProductImagesByBarcodeBodyBarcodeRegExp)
+})
+
+export const LookupProductImagesByBarcodeResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Update storefront settings (branding, contact, delivery). Unknown keys are ignored.
+ */
+export const updateSiteSettingsBodyStoreNameAzMax = 100;
+
+export const updateSiteSettingsBodyStoreNameRuMax = 100;
+
+export const updateSiteSettingsBodyStoreNameEnMax = 100;
+
+export const updateSiteSettingsBodyColorsMaxOne = 32;
+
+export const updateSiteSettingsBodyFontsMaxOne = 100;
+
+export const updateSiteSettingsBodyLogoUrlMax = 2048;
+
+
+export const updateSiteSettingsBodyLogoUrlRegExp = new RegExp('^(https?:\/\/|\/)\\S\*$');
+export const updateSiteSettingsBodyFaviconUrlMax = 2048;
+
+
+export const updateSiteSettingsBodyFaviconUrlRegExp = new RegExp('^(https?:\/\/|\/)\\S\*$');
+export const updateSiteSettingsBodyContactPhoneMax = 20;
+
+
+export const updateSiteSettingsBodyContactPhoneRegExp = new RegExp('^[0-9+]\*$');
+export const updateSiteSettingsBodyContactEmailMax = 254;
+
+
+export const updateSiteSettingsBodyContactEmailRegExp = new RegExp('^$|^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+export const updateSiteSettingsBodyContactAddressMax = 200;
+
+export const updateSiteSettingsBodyContactSocialLinksInstagramMax = 255;
+
+
+export const updateSiteSettingsBodyContactSocialLinksInstagramRegExp = new RegExp('^$|^https:\/\/\\S+$');
+export const updateSiteSettingsBodyContactSocialLinksFacebookMax = 255;
+
+
+export const updateSiteSettingsBodyContactSocialLinksFacebookRegExp = new RegExp('^$|^https:\/\/\\S+$');
+export const updateSiteSettingsBodyContactSocialLinksTelegramMax = 255;
+
+
+export const updateSiteSettingsBodyContactSocialLinksTelegramRegExp = new RegExp('^$|^https:\/\/\\S+$');
+export const updateSiteSettingsBodyWorkingHoursAzMax = 200;
+
+export const updateSiteSettingsBodyWorkingHoursRuMax = 200;
+
+export const updateSiteSettingsBodyWorkingHoursEnMax = 200;
+
+export const updateSiteSettingsBodyFooterTextAzMax = 500;
+
+export const updateSiteSettingsBodyFooterTextRuMax = 500;
+
+export const updateSiteSettingsBodyFooterTextEnMax = 500;
+
+export const updateSiteSettingsBodyDeliveryFeeAznMin = 0;
+export const updateSiteSettingsBodyDeliveryFeeAznMax = 99999999.99;
+
+export const updateSiteSettingsBodyFreeDeliveryThresholdAznMin = 0.01;
+export const updateSiteSettingsBodyFreeDeliveryThresholdAznMax = 99999999.99;
+
+
+
+export const UpdateSiteSettingsBody = zod.object({
+  "store_name": zod.object({
+  "az": zod.string().max(updateSiteSettingsBodyStoreNameAzMax).optional(),
+  "ru": zod.string().max(updateSiteSettingsBodyStoreNameRuMax).optional(),
+  "en": zod.string().max(updateSiteSettingsBodyStoreNameEnMax).optional()
+}).optional(),
+  "colors": zod.record(zod.string(), zod.string().max(updateSiteSettingsBodyColorsMaxOne)).optional(),
+  "fonts": zod.record(zod.string(), zod.string().max(updateSiteSettingsBodyFontsMaxOne)).optional(),
+  "logo_url": zod.string().max(updateSiteSettingsBodyLogoUrlMax).regex(updateSiteSettingsBodyLogoUrlRegExp).nullish(),
+  "favicon_url": zod.string().max(updateSiteSettingsBodyFaviconUrlMax).regex(updateSiteSettingsBodyFaviconUrlRegExp).nullish(),
+  "contact": zod.object({
+  "phone": zod.string().max(updateSiteSettingsBodyContactPhoneMax).regex(updateSiteSettingsBodyContactPhoneRegExp).optional(),
+  "email": zod.string().max(updateSiteSettingsBodyContactEmailMax).regex(updateSiteSettingsBodyContactEmailRegExp).optional(),
+  "address": zod.string().max(updateSiteSettingsBodyContactAddressMax).optional(),
+  "social_links": zod.object({
+  "instagram": zod.string().max(updateSiteSettingsBodyContactSocialLinksInstagramMax).regex(updateSiteSettingsBodyContactSocialLinksInstagramRegExp).optional(),
+  "facebook": zod.string().max(updateSiteSettingsBodyContactSocialLinksFacebookMax).regex(updateSiteSettingsBodyContactSocialLinksFacebookRegExp).optional(),
+  "telegram": zod.string().max(updateSiteSettingsBodyContactSocialLinksTelegramMax).regex(updateSiteSettingsBodyContactSocialLinksTelegramRegExp).optional()
+}).optional()
+}).optional(),
+  "working_hours": zod.object({
+  "az": zod.string().max(updateSiteSettingsBodyWorkingHoursAzMax).optional(),
+  "ru": zod.string().max(updateSiteSettingsBodyWorkingHoursRuMax).optional(),
+  "en": zod.string().max(updateSiteSettingsBodyWorkingHoursEnMax).optional()
+}).optional(),
+  "footer_text": zod.object({
+  "az": zod.string().max(updateSiteSettingsBodyFooterTextAzMax).optional(),
+  "ru": zod.string().max(updateSiteSettingsBodyFooterTextRuMax).optional(),
+  "en": zod.string().max(updateSiteSettingsBodyFooterTextEnMax).optional()
+}).optional(),
+  "allow_negative_stock": zod.boolean().optional(),
+  "delivery_fee_azn": zod.number().min(updateSiteSettingsBodyDeliveryFeeAznMin).max(updateSiteSettingsBodyDeliveryFeeAznMax).nullish(),
+  "free_delivery_threshold_azn": zod.number().min(updateSiteSettingsBodyFreeDeliveryThresholdAznMin).max(updateSiteSettingsBodyFreeDeliveryThresholdAznMax).nullish()
+}).describe('Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.')
+
+export const UpdateSiteSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Send a sign-up code to a new owner's phone (rate limited)
+ */
+export const requestSignupOtpBodyPhoneRegExp = new RegExp('^\\+994\\d{9}$');
+
+
+export const RequestSignupOtpBody = zod.object({
+  "phone": zod.string().regex(requestSignupOtpBodyPhoneRegExp)
+})
+
+export const RequestSignupOtpResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Reserve a store slug for a verified phone
+ */
+export const createSignupBodyPhoneRegExp = new RegExp('^\\+994\\d{9}$');
+export const createSignupBodyCodeRegExp = new RegExp('^\\d{6}$');
+export const createSignupBodySlugMax = 63;
+
+export const createSignupBodyNameMin = 2;
+export const createSignupBodyNameMax = 200;
+
+
+
+export const CreateSignupBody = zod.object({
+  "phone": zod.string().regex(createSignupBodyPhoneRegExp),
+  "code": zod.string().regex(createSignupBodyCodeRegExp),
+  "slug": zod.string().min(1).max(createSignupBodySlugMax),
+  "name": zod.string().min(createSignupBodyNameMin).max(createSignupBodyNameMax),
+  "accepted_terms": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Attach a custom domain to a store (super admin)
+ */
+export const addStoreDomainBodyHostnameMax = 253;
+
+
+
+export const AddStoreDomainBody = zod.object({
+  "store_id": zod.string().uuid(),
+  "hostname": zod.string().min(1).max(addStoreDomainBodyHostnameMax)
+})
+
+
+/**
+ * @summary Permanently purge an offboarded store; confirmation must equal the store id
+ */
+export const PurgeStoreParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const purgeStoreBodyConfirmationMax = 100;
+
+
+
+export const PurgeStoreBody = zod.object({
+  "confirmation": zod.string().min(1).max(purgeStoreBodyConfirmationMax)
+})
+
+export const PurgeStoreResponse = zod.record(zod.string(), zod.unknown())
 
 

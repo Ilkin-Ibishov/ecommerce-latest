@@ -1,3 +1,4 @@
+import { LookupProductImagesByBarcodeBody, SearchProductImagesBody } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { searchImages, isSearchCooldownActive } from "../lib/image-search";
 import { validateBarcode, lookupBarcode } from "../lib/barcode-lookup";
@@ -24,18 +25,12 @@ router.post("/admin/products/:id/images/search", requireAdmin, async (req, res):
     return;
   }
 
-  const { query } = req.body;
-
-  // Validate query
-  if (typeof query !== "string" || query.trim().length < 2) {
-    res.status(400).json({ error: "Search query must be at least 2 characters" });
+  const parsed = SearchProductImagesBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
-
-  if (query.length > 200) {
-    res.status(400).json({ error: "Search query is too long" });
-    return;
-  }
+  const { query } = parsed.data;
 
   // Check cooldown
   if (isSearchCooldownActive()) {
@@ -68,10 +63,15 @@ router.post("/admin/products/:id/images/barcode", requireAdmin, async (req, res)
     return;
   }
 
-  const { barcode } = req.body;
+  const parsed = LookupProductImagesByBarcodeBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { barcode } = parsed.data;
 
-  // Validate barcode format
-  if (typeof barcode !== "string" || !validateBarcode(barcode)) {
+  // The schema checks digits and length; validateBarcode also checks the EAN/UPC check digit.
+  if (!validateBarcode(barcode)) {
     res.status(400).json({ error: "Invalid barcode format" });
     return;
   }

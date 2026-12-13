@@ -28,11 +28,11 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
     return;
   }
 
-  const rawBody =
-    req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>) : null;
+  // Only the secret is read here, so a bad body still gets 403 and not a schema error.
+  const secretField = BootstrapAdminBodySchema.pick({ secret: true }).safeParse(req.body ?? {});
   const providedSecret =
     req.get("x-bootstrap-secret") ||
-    (typeof rawBody?.secret === "string" ? rawBody.secret : "");
+    (secretField.success ? secretField.data.secret ?? "" : "");
 
   // Constant-time comparison to prevent timing attacks
   const secretBuffer = Buffer.from(bootstrapSecret, "utf8");

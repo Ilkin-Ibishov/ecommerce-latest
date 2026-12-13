@@ -1,4 +1,7 @@
 import { Router } from "express";
+import type { z } from "zod";
+import { GetProductPricesBody } from "@workspace/api-zod";
+import { validate } from "../middlewares/validate";
 import { storeDb } from "../lib/store-db";
 import { sendDbError } from "../lib/db-error";
 import { platformStatus } from "../middlewares/platformStatus";
@@ -44,16 +47,8 @@ router.get("/products/brands", platformStatus("storefront_read"), async (req, re
 });
 
 // POST /api/products/prices — bulk price check for cart items (storefront_read gated)
-router.post("/products/prices", platformStatus("storefront_read"), async (req, res) => {
-  const { product_ids } = req.body;
-  if (!Array.isArray(product_ids) || product_ids.length === 0) {
-    res.status(400).json({ error: "product_ids array is required" });
-    return;
-  }
-  if (product_ids.length > 50) {
-    res.status(400).json({ error: "Maximum 50 products per request" });
-    return;
-  }
+router.post("/products/prices", platformStatus("storefront_read"), validate(GetProductPricesBody), async (req, res) => {
+  const { product_ids } = req.validatedBody as z.infer<typeof GetProductPricesBody>;
 
   const admin = storeDb(req);
   const { data } = await admin
