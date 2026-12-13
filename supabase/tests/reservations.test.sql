@@ -166,18 +166,20 @@ select throws_ok(
 );
 select is((select status from public.reservations where id = '00000000-0000-4000-8000-000000000019'),
   'active', 'C9: reservation stays active');
-select is((select count(*) from public.stock_movements where reference_type = 'reservation' and reference_id = '00000000-0000-4000-8000-000000000019'),
-  0::bigint, 'C9: no movement refers to failed reservation');
+select is((select count(*) from public.stock_movements where variant_id = '00000000-0000-4000-8000-000000000009' and reason = 'counter_sale'),
+  0::bigint, 'C9: the failed pick-up writes no sale movement');
 select lives_ok(
   $$select public.fulfil_reservation('00000000-0000-4000-8000-000000000019'::uuid, '00000000-0000-4000-8000-0000000000b1'::uuid, 30)$$,
   'C9: fulfil_reservation with full payment succeeds'
 );
 select is((select status from public.reservations where id = '00000000-0000-4000-8000-000000000019'),
   'fulfilled', 'C9: reservation status becomes fulfilled');
+-- S4 (rule §5): a pick-up is a till sale, so its movement sits on the counter sale the hold links to.
 select results_eq(
-  $$select quantity_delta, reason::text, reference_type from public.stock_movements where reference_type = 'reservation' and reference_id = '00000000-0000-4000-8000-000000000019'$$,
-  $$values (-1::numeric(12,3), 'counter_sale'::text, 'reservation'::text)$$,
-  'C9: exactly one counter_sale movement whose reference_type is reservation and quantity is -1'
+  $$select sm.quantity_delta, sm.reason::text, sm.reference_type from public.stock_movements sm
+    join public.reservations r on r.counter_sale_id = sm.transaction_id where r.id = '00000000-0000-4000-8000-000000000019'$$,
+  $$values (-1::numeric(12,3), 'counter_sale'::text, 'counter_sale'::text)$$,
+  'C9: exactly one counter_sale movement of -1, on the counter sale the hold links to'
 );
 reset role;
 

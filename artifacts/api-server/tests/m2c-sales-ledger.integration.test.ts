@@ -88,9 +88,11 @@ describe("M2c sales against the live ledger", () => {
     });
     expect(error).toBeNull();
 
-    const { data: res } = await db.from("reservations").select("status, paid_amount").eq("id", reservationId).single();
+    const { data: res } = await db.from("reservations").select("status, paid_amount, counter_sale_id").eq("id", reservationId).single();
     expect(res).toMatchObject({ status: "fulfilled", paid_amount: 10 });
-    expect(await costRowFor(reservationId, "counter_sale")).toHaveLength(1);
+    // S4 (rule §5): the pick-up is a till sale, so its movement sits on the counter sale the hold links to.
+    expect(res?.counter_sale_id).toEqual(expect.any(String));
+    expect(await costRowFor(res!.counter_sale_id, "counter_sale")).toHaveLength(1);
   });
 
   // S4: an online order holds its units when placed and its online_sale is written at courier assignment

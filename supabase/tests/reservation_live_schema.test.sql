@@ -27,7 +27,7 @@ select hasnt_function('public', 'decrement_order_stock', array['uuid', 'jsonb', 
 select ok((select prosecdef from pg_proc where oid = 'public.place_order(uuid, uuid, text, text, text, numeric, numeric, numeric, jsonb, text, numeric, uuid)'::regprocedure), 'place_order is SECURITY DEFINER');
 select ok((select prosrc from pg_proc where oid = 'public.reserve_order_stock(uuid, uuid)'::regprocedure) ~* 'ST014', 'reserve_order_stock raises ST014');
 select ok((select prosrc from pg_proc where oid = 'public.reserve_order_stock(uuid, uuid)'::regprocedure) ~* 'for update', 'reserve_order_stock locks variant rows');
-select ok((select prosrc from pg_proc where oid = 'public.fulfil_reservation(uuid, uuid, numeric)'::regprocedure) ~* 'ST015', 'fulfil_reservation raises ST015');
+select ok((select prosrc from pg_proc where oid = 'public.fulfil_reservation(uuid, uuid, numeric, text)'::regprocedure) ~* 'ST015', 'fulfil_reservation raises ST015');
 
 -- Stock signal RPCs return exactly the columns the API zod schemas (inventory-signals.ts) expect, in order.
 select is((select proargnames[3:] from pg_proc where oid = 'public.get_low_stock_signals(text, text)'::regprocedure)::text[],
