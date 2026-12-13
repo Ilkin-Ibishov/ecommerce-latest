@@ -44,7 +44,7 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   delegated 2026-12-13].
 - B At the counter an owner or seller may change a non-bundle line's unit price (0 or more, two decimals). The line keeps
   `list_unit_price` and `charged_unit_price` and the sale keeps the cashier; `price_mismatch` flags the difference to
-  the owner only; revenue and margin use the charged price. Bundles keep their price. Online orders are always priced by
+  the owner only; revenue and margin use the charged price. Bundles: see §11. Online orders are always priced by
   the server [#277].
 - D A seller's price changes count toward the one discount limit in §5 (#276) [delegated 2026-12-13].
 - D Each product has a standard (list) price. At the counter the seller enters the price actually charged, which may
@@ -72,8 +72,7 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   average cost [delegated 2026-12-13].
 - D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift. Each is a movement with that
   reason in the note; the loss report groups by it [delegated 2026-12-13].
-- D A bundle has no stock of its own. It sells only while every part is available; its price is fixed and no coupon
-  or seller discount applies on top [delegated 2026-12-13].
+- D Bundle stock, price and returns: see §11.
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`].
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
   receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
@@ -204,3 +203,31 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   from the customer [delegated 2026-12-13].
 - D Reviews come only from signed-in customers with a delivered order for that product. The owner approves or hides a
   review and never edits its text [delegated 2026-12-13].
+
+## 11. Bundles (gift boxes)
+Worked numbers and reasoning: `docs/design-notes/bundles.md`. All [delegated 2026-12-13] unless marked.
+- D A bundle is a product of kind "bundle" (photos, category, price, SKU, barcode), sold online and at the counter.
+  It has 2–20 part lines (variant, qty 1–99), at least one stocked part, no bundle inside a bundle, no variants.
+  Parts may be services (packaging, card) with no stock and an optional fixed cost. The counter-only "minimal
+  bundle" with a NULL price is retired.
+- D A bundle has no stock of its own. Available boxes = the smallest ⌊available part ÷ qty in box⌋ over stocked
+  parts; services and made-to-order parts do not limit. Online uses available, the counter uses on hand. Boxes
+  assembled ahead are still counted as parts.
+- D The box price is fixed and required. For reports and refunds the price of one box is split over its parts by
+  list price × qty at the moment of sale, in qəpik, largest remainder, ties to the earlier part; several boxes
+  repeat the one-box split. The split, list prices and costs are frozen with the sale.
+- D Box cost = Σ part cost × qty at the sale. The product screen warns when the price is below cost or above the
+  parts' sum (it offers a packaging service part for the difference).
+- D Coupons skip bundle lines; a minimum order counts the whole cart; a fixed coupon is capped at the other lines.
+  Sellers never sell a box below its price; the owner's sale discount spreads over all lines after the box split.
+  Above-standard selling applies to the box as one line, and the split uses the price actually charged.
+- D Faulty goods: full refund. Change of mind: refund the shares of returnable parts only (services, personalised
+  and made-to-order parts stay). A part line with qty > 1 refunds its share per unit rounded half up; the last unit
+  takes what is left. Returned parts go back to their own stock.
+- D At the door the courier can refuse a whole box or single parts; the amount removed is the share. A part missing
+  at confirmation: swap it at the same box price, remove it and lower the price by its share, or remove the box.
+- D A part hidden or archived hides its boxes and tells the owner; a variant in an active box cannot be deleted.
+  Edits to a box change future sales only. Part price changes recompute "bought separately" and the saving badge.
+- D The till adds a box by barcode or search as one line, parts listed under it; loose parts are not turned into a
+  box. Receipts print the box with its price and the parts without prices. Stocktake has "assembled boxes on the
+  shelf" per bundle, adding N × parts to the count. Reports show boxes as their own row.

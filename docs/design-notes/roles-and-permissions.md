@@ -47,6 +47,8 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Stock | One-tap correction at the counter when on hand is 0 | ✓ | ✓ (logged) | — |
 | Catalog | Products, categories, bundles: create and edit | ✓ | ✓ | — |
 | Catalog | Change list prices | ✓ | — | — |
+| Catalog | Create or edit a bundle (parts, price) | ✓ | — | — |
+| Counter | Sell a bundle (never below its price) | ✓ | ✓ | — |
 | Catalog | See cost price | ✓ | — | — |
 | Marketing | Coupons, banners, pages | ✓ | — | — |
 | Marketing | Approve or hide reviews | ✓ | ✓ | — |

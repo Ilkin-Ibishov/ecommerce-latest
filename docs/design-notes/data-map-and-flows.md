@@ -26,7 +26,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | `product_variants`, `product_option_types`, `product_option_values`, `variant_option_values`, `variant_barcodes` | Sellable variants; stock lives here (§2) | exists |
 | `categories`, `category_translations` | Two-level categories | change: `position`, `is_active` (§2) |
 | `product_categories` | Product to category link | change: replace with `products.category_id` (§2) |
-| `brand_entries`, `bundles`, `bundle_lines` | Brands; bundles built from variants (§3) | exists |
+| `brand_entries`, `bundles`, `bundle_lines` | Brands; counter-only bundles today, to become bundle products (§11) | change |
 
 ### Stock and purchasing
 | Table | Holds | State |
@@ -51,6 +51,8 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 |---|---|---|
 | `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments | exists |
 | `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |
+| `products.kind`, `is_service`, `returnable`, `service_cost`; `bundle_lines` keyed by the bundle product | Bundles as products, service parts (§11, `bundles.md`) | change |
+| `sale_line_parts` | Frozen parts of a sold box: variant, qty, list price, share, unit cost | new |
 | `returns`, `return_lines` | Returns from counter or online, reason per line, refund method (§5) | new (board 42) |
 | `cash_closes` | Daily blind count by denomination, expected, difference, who (§6) | new |
 | `cash_movements` | The fixed list of non-sale cash in and out (§6) | new |
@@ -138,7 +140,13 @@ request clears those fields on closed orders past the return window and records 
 3. Owner lost their phone: the recovery phone signs in; if both are lost, the platform owner checks identity and
    changes the number, logged.
 
+### F11. Bundle sale (§11)
+1. Customer or seller picks a box; availability is the scarcest stocked part.
+2. On sale or order: freeze parts, list prices, costs and the one-box split in `sale_line_parts`; reserve or deduct
+   each part with the same atomic multi-item call as single items.
+3. Return, refusal or missing part works on `sale_line_parts` shares, never on today's prices.
+
 ## 3. Build order this implies
 
 Roles and approvals first (they gate F2, F3 and F7), then delivery methods (#259) and order edits (F1), then returns,
-cash close and expenses together (F3, F7, they share the cash movement list), then courier cash (F6).
+cash close and expenses together (F3, F7, they share the cash movement list), then courier cash (F6). Bundles as products (F11) come after returns, since refunds depend on the frozen split.
