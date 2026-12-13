@@ -158,9 +158,19 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Credit sale (nisyə) is in v1 as a simple payment method, "Borc", at the counter only (not online). A debt sale
   needs the customer's name and phone; part of a sale may be paid and the rest left as debt. The debt adds up on the
   customer card, and a debts page lists who owes how much and since when, oldest first. [Ilkin 2026-12-13, persona review]
-- D Debt limit: one per store, per customer (default 100 AZN, the owner sets 0 to turn "Borc" off). A seller may give
-  debt up to the limit; above it the owner approves on the phone, as for the discount limit. The owner has no limit
-  [Claude, on Ilkin's yes to the persona's proposal].
+- D Debt limit, per customer: the store default is 100 AZN; the owner changes it in settings, and 0 turns "Borc" off
+  [Ilkin 2026-12-13]. The owner may also set one customer's own limit, higher or lower (0 blocks debt for that
+  customer); it replaces the default for them. The check is the customer's balance after the sale: a seller may give
+  debt up to the limit, above it the owner approves on the phone, as for the discount limit. The owner has no limit.
+- D Lowering a limit never changes a debt already given: the customer keeps their balance and repays as before, but
+  gets no new debt until the balance is under the new limit. Repayments are always accepted.
+- D A debt unpaid for more than 30 days (the owner changes the number) shows as overdue on the debts page and the
+  customer card. A customer with an overdue debt gets no new debt from a seller, only with the owner's approval.
+  This is shown when the page opens; no job runs and nothing is sent.
+- D Only the owner changes the default, a customer's limit or the overdue days. Every change is logged with the old
+  and new value, who and when [limit rules Claude 2026-12-13, analysed at Ilkin's ask].
+- O A cap on all open debt in the store together (when reached, every new debt needs the owner). Claude's
+  recommendation: not in v1; the debts page shows the total open debt at the top. Ilkin to decide.
 - D A debt sale is revenue and profit on the day of the sale, and its stock leaves then. Its unpaid part is not in
   expected cash or the bank balance until it is paid. Repayment is recorded on the customer card: amount, method
   (cash, card terminal or kartdan karta), who took it. Part payments are allowed and pay the oldest debt first. Only

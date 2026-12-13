@@ -21,7 +21,8 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Area | Action | Owner | Seller | Courier |
 |---|---|---|---|---|
 | Counter | Sell, take cash, card or kartdan karta | ✓ | ✓ | — |
-| Counter | Sell on debt (Borc) | ✓ | ◐ up to the per-customer debt limit, above it the owner approves | — |
+| Counter | Sell on debt (Borc) | ✓ | ◐ up to the customer's debt limit and with no overdue debt; otherwise the owner approves | — |
+| Counter | Change the default debt limit, one customer's limit or the overdue days | ✓ | — | — |
 | Customers | Take a debt repayment | ✓ | ✓ | — |
 | Customers | Write a debt off | ✓ | — | — |
 | Counter | Change a line price or give a sale discount | ✓ | ◐ within the discount limit | — |
