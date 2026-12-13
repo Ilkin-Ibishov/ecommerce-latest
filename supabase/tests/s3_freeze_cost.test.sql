@@ -334,8 +334,16 @@ select results_eq($$select avg_cost, basis_qty, running_qty from public.variant_
   'the receipt restarts the average at 8 for the 8 on hand');
 select is(pg_temp.line_cost((select id from r where name = 's9')), 5.0000, 'the sale below zero still keeps 5');
 
-select is((select count(*) from public.verify_stock_integrity()
-           where variant_id::text like '00000000-0000-4000-8000-000000003b0%'), 0::bigint,
+-- verify_stock_integrity runs as store_api and reads one store: check under the default store's claims (S4 AC 25).
+create function pg_temp.integrity_rows(p_prefix text) returns integer language plpgsql as $$
+declare v_old text := current_setting('request.jwt.claims', true); v_n integer;
+begin
+  perform set_config('request.jwt.claims', '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}', true);
+  select count(*)::int into v_n from public.verify_stock_integrity() i where i.variant_id::text like p_prefix || '%';
+  perform set_config('request.jwt.claims', coalesce(v_old, ''), true);
+  return v_n;
+end $$;
+select is(pg_temp.integrity_rows('00000000-0000-4000-8000-000000003b0'), 0,
   'the integrity check finds nothing wrong');
 
 -- AC11 / §1: a seller's own token reads no kept sale cost; the owner's does.

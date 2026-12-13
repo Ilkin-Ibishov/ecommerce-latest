@@ -181,8 +181,16 @@ reset request.jwt.claims;
 select is_empty($$select pv.id from public.product_variants pv where pv.id::text like '00000000-0000-4000-8000-000000042b%'
   and pv.on_hand <> coalesce((select sum(quantity_delta) from public.stock_movements sm where sm.variant_id = pv.id), 0)$$,
   'on hand equals the ledger');
-select is((select count(*)::int from public.verify_stock_integrity() where variant_id::text like '00000000-0000-4000-8000-000000042b%'),
-  0, 'the stock integrity check finds nothing');
+-- verify_stock_integrity runs as store_api and reads one store: check under the default store's claims (S4 AC 25).
+create function pg_temp.integrity_rows(p_prefix text) returns integer language plpgsql as $$
+declare v_old text := current_setting('request.jwt.claims', true); v_n integer;
+begin
+  perform set_config('request.jwt.claims', '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}', true);
+  select count(*)::int into v_n from public.verify_stock_integrity() i where i.variant_id::text like p_prefix || '%';
+  perform set_config('request.jwt.claims', coalesce(v_old, ''), true);
+  return v_n;
+end $$;
+select is(pg_temp.integrity_rows('00000000-0000-4000-8000-000000042b'), 0, 'the stock integrity check finds nothing');
 
 select * from finish();
 rollback;

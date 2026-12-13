@@ -133,8 +133,16 @@ select is_empty($$select sm.id from public.stock_movements sm where sm.variant_i
   and not exists (select 1 from public.stock_movement_costs c where c.movement_id = sm.id)$$, 'every movement is valued');
 select is_empty($$select v from (select ('00000000-0000-4000-8000-000000041b0' || n)::uuid v from generate_series(1, 9) n) s
   where pg_temp.avail(v) < 0$$, 'no order step leaves available below 0');
-select is((select count(*)::int from public.verify_stock_integrity() where variant_id::text like '00000000-0000-4000-8000-000000041b%'),
-  0, 'the stock integrity check finds nothing');
+-- verify_stock_integrity runs as store_api and reads one store: check under the default store's claims (S4 AC 25).
+create function pg_temp.integrity_rows(p_prefix text) returns integer language plpgsql as $$
+declare v_old text := current_setting('request.jwt.claims', true); v_n integer;
+begin
+  perform set_config('request.jwt.claims', '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}', true);
+  select count(*)::int into v_n from public.verify_stock_integrity() i where i.variant_id::text like p_prefix || '%';
+  perform set_config('request.jwt.claims', coalesce(v_old, ''), true);
+  return v_n;
+end $$;
+select is(pg_temp.integrity_rows('00000000-0000-4000-8000-000000041b'), 0, 'the stock integrity check finds nothing');
 
 select * from finish();
 rollback;
