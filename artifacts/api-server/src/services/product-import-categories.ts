@@ -12,6 +12,7 @@ export interface CategoryRow {
   id: string;
   slug: string;
   parent_id: string | null;
+  position?: number | null;
   category_translations: Array<{ title: string }>;
 }
 
@@ -30,7 +31,12 @@ export function buildCategoryLookup(rows: CategoryRow[]): { lookup: CategoryLook
   const categorySlugs = new Set<string>();
   const nameKeys = new Map(rows.map((c) => [c.id, c.category_translations.map((t) => categoryKey(t.title))]));
   const keysById = new Map<string, string[]>();
-  for (const c of rows) {
+  // A plain name that several categories share goes to a main category first, then by position and slug.
+  const ordered = [...rows].sort((a, b) =>
+    Number(a.parent_id !== null) - Number(b.parent_id !== null)
+    || (a.position ?? 0) - (b.position ?? 0)
+    || a.slug.localeCompare(b.slug));
+  for (const c of ordered) {
     categorySlugs.add(c.slug);
     const own = nameKeys.get(c.id) ?? [];
     const paths = c.parent_id ? (nameKeys.get(c.parent_id) ?? []).flatMap((p) => own.map((k) => `${p}>${k}`)) : [];
@@ -84,5 +90,7 @@ export async function resolveCategories(admin: Admin, lookup: CategoryLookup, ce
   const sub = await createCategory(admin, lookup, path.sub, mainId);
   if (sub.error || !sub.id) return { ids: [], error: sub.error };
   lookup.categories.set(key, sub.id);
+  const subKey = categoryKey(path.sub);
+  if (!lookup.categories.has(subKey)) lookup.categories.set(subKey, sub.id);
   return { ids: [sub.id] };
 }

@@ -154,7 +154,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       setError(Object.values(nextErrors)[0] ?? t("Admin.ProductForm.validationError"));
-      const firstKey = (["slug", "price", "originalPrice", "cost", "title"] as const).find((k) => nextErrors[k]);
+      const firstKey = (["slug", "price", "originalPrice", "cost", "title", "category"] as const).find((k) => nextErrors[k]);
       if (firstKey) {
         document.getElementById(`${formIdPrefix}-${firstKey}`)?.focus();
       }
@@ -270,9 +270,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         <NewProductImages images={images} setImages={setImages} setError={setError} />
       )}
 
-      {allCategories.length > 0 && (
-        <CategoriesSection allCategories={allCategories} categoryIds={categoryIds} setCategoryIds={setCategoryIds} />
-      )}
+      <CategoriesSection allCategories={allCategories} categoryIds={categoryIds} setCategoryIds={setCategoryIds}
+        formIdPrefix={formIdPrefix} error={fieldErrors.category} />
 
       <div className="flex gap-3">
         <button onClick={handleSave} disabled={saving}

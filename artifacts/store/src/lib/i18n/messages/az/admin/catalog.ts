@@ -135,6 +135,8 @@ export default {
     categories: "Kateqoriyalar",
     category: "Kateqoriya",
     categoryRequired: "Kateqoriya seçin.",
+    noCategories: "Hələ kateqoriya yoxdur.",
+    addCategory: "Kateqoriya əlavə et",
     saveProduct: "Məhsulu yadda saxla",
     validationError: "Slug və ən azı bir başlıq daxil edin.",
     invalidPrice: "Qiymət 0-dan böyük olmalıdır.",

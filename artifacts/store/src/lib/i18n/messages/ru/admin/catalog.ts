@@ -137,6 +137,8 @@ const part = {
     categories: "Категории",
     category: "Категория",
     categoryRequired: "Выберите категорию.",
+    noCategories: "Категорий пока нет.",
+    addCategory: "Добавить категорию",
     saveProduct: "Сохранить товар",
     validationError: "Заполните slug и хотя бы одно название.",
     invalidPrice: "Цена должна быть больше 0.",

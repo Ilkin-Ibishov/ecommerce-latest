@@ -137,6 +137,8 @@ const part = {
     categories: "Categories",
     category: "Category",
     categoryRequired: "Choose a category.",
+    noCategories: "No categories yet.",
+    addCategory: "Add a category",
     saveProduct: "Save Product",
     validationError: "Please fill in slug and at least one title.",
     invalidPrice: "Price must be greater than 0.",

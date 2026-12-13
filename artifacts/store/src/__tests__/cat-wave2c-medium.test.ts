@@ -115,6 +115,18 @@ describe("Wave 2C Medium CAT fixes", () => {
     expect(screen.getByText("7")).toBeTruthy();
   });
 
+  it("S12b: ProductFormPage with no categories links to the Categories page and blocks the save", async () => {
+    render(React.createElement(ProductFormPage));
+    expect((await screen.findByRole("link", { name: "Admin.ProductForm.addCategory" })).getAttribute("href")).toBe("/admin/categories");
+    fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelSlug"), { target: { value: "valid-slug" } });
+    fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelTitle"), { target: { value: "Item" } });
+    fireEvent.change(screen.getByLabelText("Admin.ProductForm.labelPrice"), { target: { value: "50" } });
+    fireEvent.change(screen.getByLabelText(/Cost price \(opening average\)/), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Admin.ProductForm.saveProduct" }));
+    expect((await screen.findAllByText("Admin.ProductForm.categoryRequired")).length).toBeGreaterThan(0);
+    expect(mocks.adminJsonSpy).not.toHaveBeenCalled();
+  });
+
   it("CAT-015 & CAT-016: ProductFormPage read-only variant stock, client validation, and API slug/price checks", async () => {
     mocks.supabaseData.product = {
       id: "p-1", slug: "lamp", sku: "L1", price: 50, stock: 99, sort_order: 0, is_featured: false, is_on_sale: false, is_deal_of_day: false, brand: null, original_price: null,

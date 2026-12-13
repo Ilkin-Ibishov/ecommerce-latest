@@ -5850,6 +5850,7 @@ index | pages.pages_pkey | CREATE UNIQUE INDEX pages_pkey ON public.pages USING 
 index | pages.pages_store_id_id_key | CREATE UNIQUE INDEX pages_store_id_id_key ON public.pages USING btree (store_id, id)
 index | pages.pages_store_slug_key | CREATE UNIQUE INDEX pages_store_slug_key ON public.pages USING btree (store_id, slug)
 index | payment_methods.payment_methods_pkey | CREATE UNIQUE INDEX payment_methods_pkey ON public.payment_methods USING btree (store_id, code)
+index | product_categories.product_categories_one_per_product | CREATE UNIQUE INDEX product_categories_one_per_product ON public.product_categories USING btree (store_id, product_id)
 index | product_categories.product_categories_pkey | CREATE UNIQUE INDEX product_categories_pkey ON public.product_categories USING btree (product_id, category_id)
 index | product_images.idx_product_images_url | CREATE UNIQUE INDEX idx_product_images_url ON public.product_images USING btree (product_id, url)
 index | product_images.product_images_pkey | CREATE UNIQUE INDEX product_images_pkey ON public.product_images USING btree (id)

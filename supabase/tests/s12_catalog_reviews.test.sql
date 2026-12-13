@@ -29,7 +29,6 @@ insert into public.product_variants (id, product_id, price, is_default) values
 insert into public.product_categories (product_id, category_id) values
   ('00000000-0000-4000-8000-0000000012d1', '00000000-0000-4000-8000-0000000012c1'),
   ('00000000-0000-4000-8000-0000000012d3', '00000000-0000-4000-8000-0000000012c1'),
-  ('00000000-0000-4000-8000-0000000012d3', '00000000-0000-4000-8000-0000000012c2'),
   ('00000000-0000-4000-8000-0000000012d2', '00000000-0000-4000-8000-0000000012c3');
 insert into public.coupons (code, discount_type, discount_value, scope, scope_ids) values
   ('S12CAT', 'percentage', 10, 'category', array['00000000-0000-4000-8000-0000000012c1'::uuid]);
@@ -114,7 +113,7 @@ reset request.jwt.claims;
 -- 28-31. What the delete left behind.
 select is((select array_agg(category_id::text order by category_id) from public.product_categories
   where product_id = '00000000-0000-4000-8000-0000000012d3'), array['00000000-0000-4000-8000-0000000012c2'],
-  'a product already in the target keeps one link');
+  'a moved product has one link, to the target');
 select is((select category_id from public.product_categories where product_id = '00000000-0000-4000-8000-0000000012d1'),
   '00000000-0000-4000-8000-0000000012c2'::uuid, 'products move to the target');
 select is((select parent_id from public.categories where id = '00000000-0000-4000-8000-0000000012c3'), null,

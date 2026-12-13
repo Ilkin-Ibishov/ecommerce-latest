@@ -42,7 +42,7 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
   const slugLike = bases.map((b) => `slug.like.${b}*`).join(",");
   const [variants, cats, slugs] = await Promise.all([
     admin.from("product_variants").select(VARIANT_SELECT).in("sku", skus),
-    admin.from("categories").select("id, slug, parent_id, category_translations(title)"),
+    admin.from("categories").select("id, slug, parent_id, position, category_translations(title)"),
     bases.length ? admin.from("products").select("slug").or(slugLike) : Promise.resolve({ data: [], error: null }),
   ]);
   const error = variants.error ?? cats.error ?? slugs.error;

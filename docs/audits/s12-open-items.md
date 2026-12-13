@@ -5,7 +5,9 @@ its place; nothing here waits on an owner question unless it says so.
 
 1. **Done in S12b:** one category per product (database, API, product form, import with `Main > Sub` and a warning
    for extra categories). Still open: the admin shows the count of products without a category (7492 on the test
-   project), part of item 3.
+   project), part of item 3, and the product form lists subcategories by their own name, not as "Main > Sub"
+   (the form's category read has no parent; part of item 3). S12b audit: a store with no categories now sees an
+   empty state with a link to the Categories page; a plain name in the import goes to a main category first.
 2. **Sellers create and edit products** (roles table §2) without seeing cost or changing list prices. Not done in
    S12: it changes who may call every product route and what the product reads hide, so it needs its own slice
    with the roles owner (S2 follow-up).
