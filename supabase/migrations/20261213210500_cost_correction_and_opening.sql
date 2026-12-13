@@ -63,10 +63,10 @@ BEGIN
     RAISE EXCEPTION 'A cost is required' USING ERRCODE = 'ST060';
   END IF;
   IF p_new_cost < 0 THEN
-    RAISE EXCEPTION 'A cost cannot be negative' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'A cost cannot be negative' USING ERRCODE = 'ST018';
   END IF;
   IF p_note IS NULL OR length(btrim(p_note)) = 0 THEN
-    RAISE EXCEPTION 'A correction needs a note' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'A correction needs a note' USING ERRCODE = 'ST018';
   END IF;
 
   INSERT INTO public.variant_costs (variant_id, store_id) VALUES (p_variant_id, v_store)
@@ -113,7 +113,7 @@ BEGIN
     RAISE EXCEPTION 'A cost price is required' USING ERRCODE = 'ST060';
   END IF;
   IF p_cost < 0 THEN
-    RAISE EXCEPTION 'A cost cannot be negative' USING ERRCODE = '22023';
+    RAISE EXCEPTION 'A cost cannot be negative' USING ERRCODE = 'ST018';
   END IF;
   IF p_cost = 0 AND v_track AND NOT COALESCE(p_is_free, false) THEN
     RAISE EXCEPTION 'Cost 0 needs the free tick' USING ERRCODE = 'ST061';

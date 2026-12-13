@@ -29,6 +29,7 @@ AS $function$
 $function$;
 
 REVOKE ALL ON FUNCTION public.receipt_line_landed_cost(uuid) FROM PUBLIC, anon, authenticated, store_api;
+GRANT EXECUTE ON FUNCTION public.receipt_line_landed_cost(uuid) TO service_role;
 
 CREATE FUNCTION public.trg_cost_stock_movement()
 RETURNS trigger
@@ -77,9 +78,10 @@ BEGIN
     END IF;
   ELSIF NEW.reason = 'customer_return' AND NEW.reference_type = 'order' AND v_d > 0 THEN
     v_kind := 'in';
-    SELECT oi.unit_cost INTO v_c
+    SELECT oic.unit_cost INTO v_c
     FROM public.order_items oi
-    WHERE oi.order_id::text = NEW.reference_id AND oi.variant_id = NEW.variant_id AND oi.unit_cost IS NOT NULL
+    JOIN public.order_item_costs oic ON oic.item_id = oi.id
+    WHERE oi.order_id::text = NEW.reference_id AND oi.variant_id = NEW.variant_id AND oic.unit_cost IS NOT NULL
     LIMIT 1;
     v_c := COALESCE(v_c, v_avg);
   ELSIF v_d > 0 THEN

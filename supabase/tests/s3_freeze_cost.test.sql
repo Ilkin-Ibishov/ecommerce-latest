@@ -3,7 +3,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select plan(56);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -58,15 +58,15 @@ end $$;
 create function pg_temp.avg_of(p_variant uuid) returns numeric language sql as $$
   select avg_cost from public.variant_costs where variant_id = p_variant $$;
 create function pg_temp.line_cost(p_sale uuid) returns numeric language sql as $$
-  select unit_cost from public.counter_sale_lines where sale_id = p_sale $$;
+  select unit_cost from public.counter_sale_line_costs where sale_id = p_sale $$;
 create function pg_temp.mv_cost(p_sale uuid) returns numeric language sql as $$
   select smc.unit_cost from public.stock_movement_costs smc
   join public.stock_movements sm on sm.id = smc.movement_id
   where sm.transaction_id = p_sale and sm.quantity_delta < 0 $$;
 
 -- Schema of the slice.
-select has_column('public', 'counter_sale_lines', 'unit_cost', 'counter sale lines keep a unit cost');
-select has_column('public', 'order_items', 'unit_cost', 'order lines keep a unit cost');
+select has_table('public', 'counter_sale_line_costs', 'counter sale lines keep a unit cost beside them');
+select hasnt_column('public', 'counter_sale_lines', 'unit_cost', 'a seller-readable line table holds no cost');
 select has_column('public', 'variant_costs', 'avg_cost', 'the running average is kept at 4 decimals');
 select has_table('public', 'variant_cost_corrections', 'owner cost corrections are recorded');
 
@@ -117,7 +117,7 @@ select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b01'), 7.9000, '18 at
 select is(pg_temp.line_cost((select id from r where name = 's1')), 7.0000, 'a later receipt leaves the sale line at 7');
 select is(pg_temp.mv_cost((select id from r where name = 's1')), 7.0000, 'and leaves its movement cost row at 7');
 select throws_ok(
-  $$update public.counter_sale_lines set unit_cost = 1 where sale_id = (select id from r where name = 's1')$$,
+  $$update public.counter_sale_line_costs set unit_cost = 1 where sale_id = (select id from r where name = 's1')$$,
   'ST062', null, 'a kept line cost cannot be changed');
 
 -- AC7: the owner corrects the cost forward only; a seller cannot.
@@ -141,21 +141,25 @@ select is((select smc.unit_cost from public.stock_movement_costs smc join public
            where sm.transaction_id = (select id from r where name = 's2') and sm.quantity_delta > 0),
   9.0000, 'the void brings the unit back at 9');
 
--- An online order line keeps the average too; a cost written by the caller is ignored.
+-- An online order line keeps the average too, in its own owner-only table.
 insert into public.orders (id, user_id, customer_name, customer_phone, delivery_address, subtotal_azn, total_azn)
 values ('00000000-0000-4000-8000-000000003c01', '00000000-0000-4000-8000-000000003a01', 'S3', '000', 'x', 20, 20);
 insert into public.order_items (order_id, product_id, variant_id, quantity, product_price_snapshot,
-  product_title_snapshot, line_total, unit_cost)
+  product_title_snapshot, line_total)
 values ('00000000-0000-4000-8000-000000003c01', '00000000-0000-4000-8000-000000003b00',
-  '00000000-0000-4000-8000-000000003b01', 1, 20, 'S3', 20, 0.01);
-select is((select unit_cost from public.order_items where order_id = '00000000-0000-4000-8000-000000003c01'),
-  9.0000, 'an order line keeps the average, not a cost the caller wrote');
-select throws_ok($$update public.order_items set unit_cost = 1 where order_id = '00000000-0000-4000-8000-000000003c01'$$,
+  '00000000-0000-4000-8000-000000003b01', 1, 20, 'S3', 20);
+select is((select oic.unit_cost from public.order_item_costs oic join public.order_items oi on oi.id = oic.item_id
+           where oi.order_id = '00000000-0000-4000-8000-000000003c01'),
+  9.0000, 'an order line keeps the average');
+select throws_ok($$update public.order_item_costs set unit_cost = 1 where item_id in
+    (select id from public.order_items where order_id = '00000000-0000-4000-8000-000000003c01')$$,
   'ST062', null, 'a kept order line cost cannot be changed');
 
 -- A service (no stock) line keeps the variant's cost.
 select lives_ok($$select pg_temp.sell('00000000-0000-4000-8000-000000003b00', 1)$$, 'a service is sold');
-select is((select csl.unit_cost from public.counter_sale_lines csl where csl.variant_id = '00000000-0000-4000-8000-000000003b00'),
+select is((select c.unit_cost from public.counter_sale_line_costs c join public.counter_sale_lines csl
+             on csl.sale_id = c.sale_id and csl.line_no = c.line_no
+           where csl.variant_id = '00000000-0000-4000-8000-000000003b00'),
   0.0000, 'the service line keeps the service cost');
 
 -- AC4 and AC6: one cost row per movement, written once, and no one writes the cost tables directly.
@@ -168,7 +172,7 @@ select throws_ok($$update public.stock_movement_costs set unit_cost = 1
 select throws_ok($$delete from public.stock_movement_costs where variant_id = '00000000-0000-4000-8000-000000003b01'$$,
   'ST062', null, 'a cost row cannot be deleted');
 select is((select count(*) from (values ('anon'), ('authenticated'), ('store_api')) r(role),
-           (values ('stock_movement_costs'), ('variant_costs')) t(tbl),
+           (values ('stock_movement_costs'), ('variant_costs'), ('counter_sale_line_costs'), ('order_item_costs')) t(tbl),
            (values ('INSERT'), ('UPDATE'), ('DELETE')) p(priv)
            where has_table_privilege(r.role, 'public.' || t.tbl, p.priv)),
   0::bigint, 'anon, authenticated and store_api cannot write the cost tables');
@@ -221,6 +225,16 @@ select is(pg_temp.line_cost((select id from r where name = 's9')), 5.0000, 'the 
 select is((select count(*) from public.verify_stock_integrity()
            where variant_id::text like '00000000-0000-4000-8000-000000003b0%'), 0::bigint,
   'the integrity check finds nothing wrong');
+
+-- AC11 / §1: a seller's own token reads no kept sale cost; the owner's does.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000003a02","role":"authenticated"}';
+select is((select count(*) from public.counter_sale_line_costs) + (select count(*) from public.order_item_costs),
+  0::bigint, 'a seller reads no kept sale cost');
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-000000003a01","role":"authenticated"}';
+select cmp_ok((select count(*) from public.counter_sale_line_costs), '>', 0::bigint, 'the owner reads the kept sale costs');
+reset role;
+reset request.jwt.claims;
 
 select * from finish();
 rollback;
