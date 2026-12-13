@@ -32,6 +32,9 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
+- D Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)
+  and marks card money received. A seller sees only "Close the till" and their own sales, so the blind count holds
+  [money page 2026-12-13: Ilkin picked direction A, which hides the page from sellers].
 - D Card money arrives 1–3 business days after the sale. Each store has one bank balance, tracked the way the till
   tracks cash. The owner enters a starting balance once and sets the bank commission rate in Settings
   [Ilkin 2026-12-13, money page].

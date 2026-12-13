@@ -35,6 +35,8 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Cash | Owner take-out or top-up | ✓ | — | — |
 | Cash | Enter or void an expense | ✓ | — | — |
 | Cash | Settle courier cash | ✓ | ◐ accepts, the owner confirms | — |
+| Cash | See the money page (sales totals, profit, cash box, bank balance, card money in transit) | ✓ | — (sees only "Close the till" and their own sales) | — |
+| Cash | Mark card money received, check the bank balance | ✓ | — | — |
 | Orders | See all orders | ✓ | ✓ | own assigned only |
 | Orders | Confirm by phone, log a call | ✓ | ✓ | — |
 | Orders | Mark an order "paid, transfer" | ✓ | ✓ | — |
