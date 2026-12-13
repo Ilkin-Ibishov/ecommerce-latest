@@ -1,13 +1,15 @@
 import { Router } from "express";
+import type { z } from "zod";
+import { ValidateCouponBody } from "@workspace/api-zod";
+import { validate } from "../middlewares/validate";
 import { storeDb } from "../lib/store-db";
 import { calculateDiscount } from "../lib/coupon-calc";
 import { couponValidateRateLimit } from "../middlewares/rateLimits";
 
 const router = Router();
 
-router.post("/coupons/validate", couponValidateRateLimit, async (req, res) => {
-  const { code, subtotal } = req.body;
-  if (!code) return res.status(400).json({ error: "Coupon code is required" });
+router.post("/coupons/validate", couponValidateRateLimit, validate(ValidateCouponBody), async (req, res) => {
+  const { code, subtotal } = req.validatedBody as z.infer<typeof ValidateCouponBody>;
 
   const admin = storeDb(req);
   const { data: coupon } = await admin

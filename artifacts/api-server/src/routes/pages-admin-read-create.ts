@@ -1,7 +1,10 @@
+import type { z } from "zod";
 import type { Database } from "@workspace/supabase-types";
+import { CreatePageBody } from "@workspace/api-zod";
+import { validate } from "../middlewares/validate";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
-import { router, SLUG_REGEX } from "./pages-shared";
+import { router } from "./pages-shared";
 import { param } from "../lib/param";
 import { sendInternalError } from "../lib/db-error";
 
@@ -69,45 +72,11 @@ router.get("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => 
  * Admin-only — create a new page.
  * Validates slug format, uniqueness, title length, body length, and sort_order range.
  */
-router.post("/admin/pages", requireAdmin, async (req, res): Promise<void> => {
+router.post("/admin/pages", requireAdmin, validate(CreatePageBody), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
-  const { slug, title, body, published, sort_order, show_in_header, show_in_footer } = req.body;
-
-  // Validate slug
-  if (typeof slug !== "string" || slug.length === 0) {
-    res.status(400).json({ error: "Slug is required" });
-    return;
-  }
-  if (slug.length > 100) {
-    res.status(400).json({ error: "Slug must be at most 100 characters" });
-    return;
-  }
-  if (!SLUG_REGEX.test(slug)) {
-    res.status(400).json({ error: "Slug must match pattern: lowercase alphanumeric segments separated by hyphens" });
-    return;
-  }
-
-  // Validate title if provided
-  if (title != null && typeof title === "string" && title.length > 200) {
-    res.status(400).json({ error: "Title must be at most 200 characters" });
-    return;
-  }
-
-  // Validate body if provided
-  if (body != null && typeof body === "string" && body.length > 50000) {
-    res.status(400).json({ error: "Body must be at most 50,000 characters" });
-    return;
-  }
-
-  // Validate sort_order if provided
-  if (sort_order != null) {
-    const order = Number(sort_order);
-    if (!Number.isInteger(order) || order < 0 || order > 999) {
-      res.status(400).json({ error: "sort_order must be an integer between 0 and 999" });
-      return;
-    }
-  }
+  // Slug format, title/body length and sort_order range are checked by CreatePageBody.
+  const { slug, published, sort_order, show_in_header, show_in_footer } = req.validatedBody as z.infer<typeof CreatePageBody>;
 
   // Check slug uniqueness
   const { data: existing } = await ctx.admin

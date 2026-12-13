@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { RequestOtpBody } from "@workspace/api-zod";
 import { randomInt } from "crypto";
 import { DEFAULT_STORE_ID } from "../lib/request-store";
 import { devInjectOTP, devGetLastOTP, validateAzPhone } from "../lib/otp";
@@ -13,7 +14,8 @@ const router = Router();
 // Body: { phone: string }
 // Response: { code: string }  — the 6-digit OTP code ready to be verified
 router.post("/dev/mock-otp", (req, res) => {
-  const { phone } = req.body as { phone?: string };
+  const parsed = RequestOtpBody.safeParse(req.body);
+  const phone = parsed.success ? parsed.data.phone : "";
   if (!phone || !validateAzPhone(phone)) {
     return res.status(400).json({ error: "Valid Azerbaijan phone required (+994XXXXXXXXX)" });
   }

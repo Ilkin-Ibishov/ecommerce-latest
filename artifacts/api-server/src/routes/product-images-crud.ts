@@ -1,3 +1,4 @@
+import { AddProductImageBody } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { router, MAX_IMAGES_PER_PRODUCT, paramStr, productExists, getImageCount, getNextSortOrder } from "./product-images-shared";
 
@@ -51,29 +52,14 @@ router.post("/admin/products/:id/images", requireAdmin, async (req, res): Promis
     return;
   }
 
-  const { url, alt_text, source } = req.body;
-
-  // Validate URL
-  if (typeof url !== "string" || url.trim().length === 0) {
-    res.status(400).json({ error: "URL is required" });
+  // AddProductImageBody allows only https:// URLs (so no data: or blob: URIs) and the four known sources.
+  const parsed = AddProductImageBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
-
-  // Reject data URIs and blob URLs
-  if (url.startsWith("data:") || url.startsWith("blob:")) {
-    res.status(400).json({ error: "Data URIs and blob URLs are not supported" });
-    return;
-  }
-
-  // HTTPS-only
-  if (!url.startsWith("https://")) {
-    res.status(400).json({ error: "Only HTTPS image URLs are accepted" });
-    return;
-  }
-
-  // Validate source
-  const validSources = ["search", "barcode", "paste", "upload"];
-  const resolvedSource = validSources.includes(source) ? source : "paste";
+  const { url, alt_text, source } = parsed.data;
+  const resolvedSource = source ?? "paste";
 
   // Max images constraint
   const currentCount = await getImageCount(ctx.admin, productId);

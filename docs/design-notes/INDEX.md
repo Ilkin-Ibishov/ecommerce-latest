@@ -4,26 +4,24 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-21 files. The subject column is the file's own first sentence, so a
+19 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | The Railway trial ends about 2027-01-03, and its free plan cannot keep this API running. | 5 KB |
+| [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
+| [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
+| [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 12 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`multi-tenancy-t2.md`](multi-tenancy-t2.md) | Design note: multi-tenancy T2, database isolation | Basis: `docs/archive/design-notes/shared-multi-tenancy-t0.md` (spike passed, GO on `store_api`), `docs/tasks/shared-multi-tenancy.md` §4. | 9 KB |
 | [`multi-tenancy-t4-t5.md`](multi-tenancy-t4-t5.md) | Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane) | These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate). | 13 KB |
-| [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
-| [`refactor-i18n-split.md`](refactor-i18n-split.md) | Design note: split i18n message files | `lib/i18n/messages/{az,en,ru}.ts` (~1900 lines each) become folders `az/`, `en/`, `ru/`. | 1 KB |
-| [`refactor-products-split.md`](refactor-products-split.md) | Design note: split admin/products.ts | `routes/admin/products.ts` (710 lines) becomes a thin composer. | 1 KB |
-| [`refactor-routes-split.md`](refactor-routes-split.md) | Design note: split admin stocktakes and receipts routes | Same pattern as `products-*` (see refactor-products-split.md): `<name>-shared.ts` holds the shared `Router`, types, Zod schemas and helpers; route modules regis | 1 KB |
-| [`rls-initplan-208.md`](rls-initplan-208.md) | RLS initplan for store policies (#208) | `store_api_scope` policy is `store_id = current_store_id()`. | 2 KB |
+| [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276) | Who may do what in a store's admin. | 5 KB |
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`seller-trial-tracking.md`](seller-trial-tracking.md) | Design note: seller free-trial tracking (#217) | Trial is promised (14 days) but nothing records when it ends. | 2 KB |
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |

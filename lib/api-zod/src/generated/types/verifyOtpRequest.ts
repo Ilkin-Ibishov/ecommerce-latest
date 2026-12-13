@@ -9,6 +9,9 @@
 export interface VerifyOtpRequest {
   /** @minLength 1 */
   phone: string;
-  /** @pattern ^\d{6}$ */
+  /**
+     * @minLength 1
+     * @pattern ^\d{6}$
+     */
   code: string;
 }

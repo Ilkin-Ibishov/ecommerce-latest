@@ -1,7 +1,10 @@
+import type { z } from "zod";
 import type { Database, Json } from "@workspace/supabase-types";
+import { UpdatePageBody } from "@workspace/api-zod";
+import { validate } from "../middlewares/validate";
 import { requireAdmin } from "../middlewares/requireAdmin";
 import { writeAudit } from "../lib/audit";
-import { router, SLUG_REGEX } from "./pages-shared";
+import { router } from "./pages-shared";
 import { param } from "../lib/param";
 
 /**
@@ -9,9 +12,10 @@ import { param } from "../lib/param";
  * Admin-only — update page metadata (published, sort_order, show_in_header, show_in_footer, slug).
  * Updates updated_at via DB trigger.
  */
-router.patch("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> => {
+router.patch("/admin/pages/:id", requireAdmin, validate(UpdatePageBody), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
+  const body = req.validatedBody as z.infer<typeof UpdatePageBody>;
   const rawId = param(req, "id");
   const id = rawId;
 
@@ -31,20 +35,9 @@ router.patch("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> =
   const changes: Record<string, Json | undefined> = {};
 
   // Handle slug update
-  if (req.body.slug != null) {
-    const slug = req.body.slug;
-    if (typeof slug !== "string" || slug.length === 0) {
-      res.status(400).json({ error: "Slug is required" });
-      return;
-    }
-    if (slug.length > 100) {
-      res.status(400).json({ error: "Slug must be at most 100 characters" });
-      return;
-    }
-    if (!SLUG_REGEX.test(slug)) {
-      res.status(400).json({ error: "Slug must match pattern: lowercase alphanumeric segments separated by hyphens" });
-      return;
-    }
+  // Format, length and range checks live in UpdatePageBody.
+  if (body.slug != null) {
+    const slug = body.slug;
 
     // Check uniqueness if slug is changing
     if (slug !== existingPage.slug) {
@@ -65,48 +58,27 @@ router.patch("/admin/pages/:id", requireAdmin, async (req, res): Promise<void> =
   }
 
   // Handle published
-  if (req.body.published != null) {
-    updates.published = req.body.published === true;
+  if (body.published != null) {
+    updates.published = body.published === true;
     changes.published = updates.published;
   }
 
   // Handle sort_order
-  if (req.body.sort_order != null) {
-    const order = Number(req.body.sort_order);
-    if (!Number.isInteger(order) || order < 0 || order > 999) {
-      res.status(400).json({ error: "sort_order must be an integer between 0 and 999" });
-      return;
-    }
-    updates.sort_order = order;
-    changes.sort_order = order;
+  if (body.sort_order != null) {
+    updates.sort_order = body.sort_order;
+    changes.sort_order = body.sort_order;
   }
 
   // Handle show_in_header
-  if (req.body.show_in_header != null) {
-    updates.show_in_header = req.body.show_in_header === true;
+  if (body.show_in_header != null) {
+    updates.show_in_header = body.show_in_header === true;
     changes.show_in_header = updates.show_in_header;
   }
 
   // Handle show_in_footer
-  if (req.body.show_in_footer != null) {
-    updates.show_in_footer = req.body.show_in_footer === true;
+  if (body.show_in_footer != null) {
+    updates.show_in_footer = body.show_in_footer === true;
     changes.show_in_footer = updates.show_in_footer;
-  }
-
-  // Handle title validation (if passed for metadata purposes)
-  if (req.body.title != null) {
-    if (typeof req.body.title === "string" && req.body.title.length > 200) {
-      res.status(400).json({ error: "Title must be at most 200 characters" });
-      return;
-    }
-  }
-
-  // Handle body validation (if passed for metadata purposes)
-  if (req.body.body != null) {
-    if (typeof req.body.body === "string" && req.body.body.length > 50000) {
-      res.status(400).json({ error: "Body must be at most 50,000 characters" });
-      return;
-    }
   }
 
   if (Object.keys(updates).length === 0) {

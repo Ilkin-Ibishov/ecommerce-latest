@@ -1,4 +1,7 @@
 import { Router } from "express";
+import type { z } from "zod";
+import { MergeCartBody } from "@workspace/api-zod";
+import { validate } from "../middlewares/validate";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
 import { mergeGuestCart, type CartEntry } from "../lib/cart-merge";
@@ -9,11 +12,10 @@ function toCartEntry(item: { product_id: string; quantity: number }): CartEntry 
   return { product_id: item.product_id, quantity: item.quantity };
 }
 
-router.post("/cart/merge", requireUser, async (req, res) => {
+router.post("/cart/merge", requireUser, validate(MergeCartBody), async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const { session_id } = req.body;
-  if (!session_id) return res.status(400).json({ error: "session_id required" });
+  const { session_id } = req.validatedBody as z.infer<typeof MergeCartBody>;
 
   const admin = storeDb(req);
 
