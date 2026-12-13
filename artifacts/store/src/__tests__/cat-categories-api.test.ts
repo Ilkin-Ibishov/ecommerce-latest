@@ -53,16 +53,60 @@ describe("API-006 / API-007 (CAT): categories error checks and pre-validation", 
         rpcCalls.push({ fn, params });
         return { data: null, error: { code: "ST016", message: "Category not found" } };
       },
+      // The row read for the omitted image and parent finds it; the save then reports it gone (deleted meanwhile).
       from: (table: string) => {
-        throw new Error(`Unexpected direct table mutation: ${table}`);
+        if (table !== "categories") throw new Error(`Unexpected direct table mutation: ${table}`);
+        return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { icon_url: null, parent_id: null, category_translations: [] }, error: null }) }) }) };
       },
     };
     const res = await invoke("PATCH", "/admin/categories/:id", {
-      params: { id: "missing-cat" },
+      params: { id: "33333333-3333-4333-8333-333333333333" },
       body: { slug: "phones", translations: [{ lang_code: "az", title: "Telefon" }] },
     });
     expect(res.status).toBe(404);
     expect(rpcCalls[0]?.fn).toBe("admin_save_category");
+  });
+
+  it("PATCH /admin/categories/:id with only the status keeps the image, parent and names", async () => {
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
+    const current = {
+      icon_url: "https://img.example/x.png",
+      parent_id: "44444444-4444-4444-8444-444444444444",
+      category_translations: [{ lang_code: "az", title: "Telefon" }],
+    };
+    mocks.mockAdmin = {
+      rpc: async (fn: string, params: Record<string, unknown>) => {
+        rpcCalls.push({ fn, params });
+        return { data: "ok", error: null };
+      },
+      from: (table: string) => {
+        if (table === "audit_log") return { insert: async () => ({ error: null }) };
+        if (table !== "categories") throw new Error(`Unexpected table: ${table}`);
+        return {
+          select: () => ({
+            eq: (_col: string, value: string) => ({
+              // The parent lookup reads the parent row (a main category); the first read is the edited one.
+              maybeSingle: async () => ({
+                data: value === current.parent_id ? { id: value, parent_id: null } : current,
+                error: null,
+              }),
+              limit: async () => ({ data: [], error: null }),
+            }),
+          }),
+        };
+      },
+    };
+    const res = await invoke("PATCH", "/admin/categories/:id", {
+      params: { id: "33333333-3333-4333-8333-333333333333" },
+      body: { slug: "phones", is_active: false },
+    });
+    expect(res.status).toBe(200);
+    expect(rpcCalls[0]?.params).toMatchObject({
+      p_icon_url: current.icon_url,
+      p_parent_id: current.parent_id,
+      p_translations: current.category_translations,
+      p_is_active: false,
+    });
   });
 
   it("PATCH /admin/categories/:id rejects invalid or duplicate lang_code with 400 before deleting translations", async () => {

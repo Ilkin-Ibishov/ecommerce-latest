@@ -55,7 +55,10 @@ column | cart_items.variant_id | uuid
 column | categories.created_at | timestamp with time zone not null default now()
 column | categories.icon_url | text
 column | categories.id | uuid not null default gen_random_uuid()
+column | categories.is_active | boolean not null default true
 column | categories.parent_id | uuid
+column | categories.position | integer not null default 0
+column | categories.previous_slugs | text[] not null default '{}'::text[]
 column | categories.slug | text not null
 column | categories.store_id | uuid not null default public.default_store_id()
 column | category_translations.category_id | uuid not null
@@ -67,6 +70,8 @@ column | comments.approved | boolean not null default false
 column | comments.content | text not null
 column | comments.created_at | timestamp with time zone not null default now()
 column | comments.id | uuid not null default gen_random_uuid()
+column | comments.moderated_at | timestamp with time zone
+column | comments.moderated_by | uuid
 column | comments.product_id | uuid not null
 column | comments.rating | integer
 column | comments.store_id | uuid not null default public.default_store_id()
@@ -554,6 +559,7 @@ constraint | cart_items.cart_items_user_id_fkey | FOREIGN KEY (store_id, user_id
 constraint | cart_items.cart_items_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
 constraint | categories.categories_parent_id_fkey | FOREIGN KEY (store_id, parent_id) REFERENCES public.categories(store_id, id) ON DELETE SET NULL (parent_id)
 constraint | categories.categories_pkey | PRIMARY KEY (id)
+constraint | categories.categories_position_check | CHECK (("position" >= 0))
 constraint | categories.categories_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | categories.categories_store_id_id_key | UNIQUE (store_id, id)
 constraint | categories.categories_store_slug_key | UNIQUE (store_id, slug)
@@ -874,6 +880,90 @@ begin
 end;
 $function$
 
+function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | CREATE OR REPLACE FUNCTION public.admin_delete_category(p_category_id uuid, p_target_category_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_active boolean;
+  v_products integer;
+  v_subs integer;
+  v_root_next integer;
+BEGIN
+  PERFORM public.assert_row_in_store('categories', p_category_id);
+  PERFORM public.assert_row_in_store('categories', p_target_category_id);
+
+  SELECT c.store_id, c.is_active INTO v_store, v_active
+  FROM public.categories c
+  WHERE c.id = p_category_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Category not found' USING ERRCODE = 'ST016';
+  END IF;
+
+  IF p_target_category_id IS NOT NULL THEN
+    IF p_target_category_id = p_category_id THEN
+      RAISE EXCEPTION 'A category cannot move its products to itself' USING ERRCODE = 'ST201';
+    END IF;
+    PERFORM 1 FROM public.categories t
+    WHERE t.id = p_target_category_id AND t.store_id = v_store
+    FOR UPDATE;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Target category not found' USING ERRCODE = 'ST202';
+    END IF;
+  END IF;
+
+  SELECT count(*)::integer INTO v_products
+  FROM public.product_categories pc
+  WHERE pc.category_id = p_category_id AND pc.store_id = v_store;
+
+  IF v_products > 0 AND p_target_category_id IS NULL THEN
+    RAISE EXCEPTION 'Pick a category to move its products to' USING ERRCODE = 'ST203';
+  END IF;
+
+  IF p_target_category_id IS NOT NULL THEN
+    INSERT INTO public.product_categories (product_id, store_id, category_id)
+    SELECT pc.product_id, pc.store_id, p_target_category_id
+    FROM public.product_categories pc
+    WHERE pc.category_id = p_category_id AND pc.store_id = v_store
+    ON CONFLICT (product_id, category_id) DO NOTHING;
+
+    UPDATE public.size_guides g
+    SET category_id = p_target_category_id
+    WHERE g.category_id = p_category_id AND g.store_id = v_store;
+  END IF;
+
+  UPDATE public.coupons cp
+  SET scope_ids = CASE
+    WHEN p_target_category_id IS NULL THEN array_remove(cp.scope_ids, p_category_id)
+    ELSE ARRAY(SELECT DISTINCT x FROM unnest(array_replace(cp.scope_ids, p_category_id, p_target_category_id)) AS x)
+  END
+  WHERE cp.store_id = v_store AND p_category_id = ANY (cp.scope_ids);
+
+  SELECT COALESCE(max(r.position) + 1, 0) INTO v_root_next
+  FROM public.categories r
+  WHERE r.store_id = v_store AND r.parent_id IS NULL;
+
+  WITH subs AS (
+    SELECT s.id, row_number() OVER (ORDER BY s.position, s.slug, s.id) AS rn
+    FROM public.categories s
+    WHERE s.store_id = v_store AND s.parent_id = p_category_id
+  )
+  UPDATE public.categories c
+  SET parent_id = NULL, position = v_root_next + subs.rn::integer - 1, is_active = c.is_active AND v_active
+  FROM subs
+  WHERE c.id = subs.id;
+  GET DIAGNOSTICS v_subs = ROW_COUNT;
+
+  DELETE FROM public.categories c WHERE c.id = p_category_id AND c.store_id = v_store;
+
+  RETURN jsonb_build_object('moved_products', v_products, 'promoted_subcategories', v_subs);
+END;
+$function$
+
 function | admin_duplicate_product(p_product_id uuid) | CREATE OR REPLACE FUNCTION public.admin_duplicate_product(p_product_id uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -1078,6 +1168,40 @@ BEGIN
 END;
 $function$
 
+function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | CREATE OR REPLACE FUNCTION public.admin_reorder_categories(p_parent_id uuid, p_ids uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.current_store_id();
+  v_siblings uuid[];
+BEGIN
+  IF v_store IS NULL THEN
+    RAISE EXCEPTION 'No store in this request' USING ERRCODE = '42501';
+  END IF;
+  PERFORM public.assert_row_in_store('categories', p_parent_id);
+  PERFORM public.assert_rows_in_store('categories', p_ids);
+
+  SELECT COALESCE(array_agg(c.id ORDER BY c.id), '{}'::uuid[]) INTO v_siblings
+  FROM public.categories c
+  WHERE c.store_id = v_store AND c.parent_id IS NOT DISTINCT FROM p_parent_id;
+
+  IF p_ids IS NULL
+     OR cardinality(p_ids) <> cardinality(v_siblings)
+     OR (SELECT count(DISTINCT x) FROM unnest(p_ids) AS x) <> cardinality(v_siblings)
+     OR EXISTS (SELECT 1 FROM unnest(p_ids) AS x WHERE x IS NULL OR NOT (x = ANY (v_siblings))) THEN
+    RAISE EXCEPTION 'The order must list every category under this parent once' USING ERRCODE = 'ST200';
+  END IF;
+
+  UPDATE public.categories c
+  SET position = (o.ord - 1)::integer
+  FROM unnest(p_ids) WITH ORDINALITY AS o(id, ord)
+  WHERE c.id = o.id AND c.store_id = v_store;
+END;
+$function$
+
 function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | CREATE OR REPLACE FUNCTION public.admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -1117,7 +1241,7 @@ BEGIN
 END;
 $function$
 
-function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb) | CREATE OR REPLACE FUNCTION public.admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb)
+function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | CREATE OR REPLACE FUNCTION public.admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean DEFAULT NULL::boolean, p_position integer DEFAULT NULL::integer)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -1126,31 +1250,64 @@ AS $function$
 DECLARE
   v_id uuid;
   v_store_id uuid;
+  v_old_slug text;
+  v_old_parent uuid;
 BEGIN
   PERFORM public.assert_row_in_store('categories', p_category_id);
   PERFORM public.assert_row_in_store('categories', p_parent_id);
   IF p_category_id IS NOT NULL AND p_parent_id = p_category_id THEN
     RAISE EXCEPTION 'Category cannot be its own parent' USING ERRCODE = 'ST018';
   END IF;
+  IF p_position IS NOT NULL AND p_position < 0 THEN
+    RAISE EXCEPTION 'Position must be 0 or more' USING ERRCODE = 'ST018';
+  END IF;
 
   IF p_category_id IS NULL THEN
-    INSERT INTO public.categories (slug, icon_url, parent_id)
-    VALUES (p_slug, p_icon_url, p_parent_id)
-    RETURNING id, store_id INTO v_id, v_store_id;
-  ELSE
-    UPDATE public.categories
-    SET slug = p_slug,
-        icon_url = p_icon_url,
-        parent_id = p_parent_id
-    WHERE id = p_category_id
+    INSERT INTO public.categories (slug, icon_url, parent_id, is_active)
+    VALUES (p_slug, p_icon_url, p_parent_id, COALESCE(p_is_active, true))
     RETURNING id, store_id INTO v_id, v_store_id;
 
-    IF v_id IS NULL THEN
+    UPDATE public.categories c
+    SET position = COALESCE(p_position, (
+      SELECT COALESCE(max(s.position) + 1, 0) FROM public.categories s
+      WHERE s.store_id = v_store_id AND s.parent_id IS NOT DISTINCT FROM p_parent_id AND s.id <> v_id))
+    WHERE c.id = v_id;
+  ELSE
+    SELECT c.slug, c.parent_id, c.store_id INTO v_old_slug, v_old_parent, v_store_id
+    FROM public.categories c
+    WHERE c.id = p_category_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
       RAISE EXCEPTION 'Category not found' USING ERRCODE = 'ST016';
     END IF;
 
+    UPDATE public.categories c
+    SET slug = p_slug,
+        icon_url = p_icon_url,
+        parent_id = p_parent_id,
+        is_active = COALESCE(p_is_active, c.is_active),
+        position = CASE
+          WHEN p_position IS NOT NULL THEN p_position
+          WHEN p_parent_id IS DISTINCT FROM v_old_parent THEN (
+            SELECT COALESCE(max(s.position) + 1, 0) FROM public.categories s
+            WHERE s.store_id = v_store_id AND s.parent_id IS NOT DISTINCT FROM p_parent_id AND s.id <> c.id)
+          ELSE c.position
+        END,
+        previous_slugs = CASE
+          WHEN v_old_slug IS DISTINCT FROM p_slug
+            THEN array_append(array_remove(array_remove(c.previous_slugs, v_old_slug), p_slug), v_old_slug)
+          ELSE c.previous_slugs
+        END
+    WHERE c.id = p_category_id
+    RETURNING c.id INTO v_id;
+
     DELETE FROM public.category_translations WHERE category_id = v_id;
   END IF;
+
+  UPDATE public.categories o
+  SET previous_slugs = array_remove(o.previous_slugs, p_slug)
+  WHERE o.store_id = v_store_id AND o.id <> v_id AND p_slug = ANY (o.previous_slugs);
 
   INSERT INTO public.category_translations (category_id, store_id, lang_code, title)
   SELECT v_id, v_store_id, tr->>'lang_code', tr->>'title'
@@ -1366,6 +1523,22 @@ begin
     raise exception 'row belongs to another store' using errcode = '42501';
   end if;
 end;
+$function$
+
+function | category_product_counts() | CREATE OR REPLACE FUNCTION public.category_product_counts()
+ RETURNS TABLE(category_id uuid, product_count bigint)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select c.id, count(distinct pc.product_id)
+  from public.categories c
+  join public.categories m
+    on m.store_id = c.store_id and (m.id = c.id or (m.parent_id = c.id and m.is_active))
+  join public.product_categories pc on pc.store_id = m.store_id and pc.category_id = m.id
+  join public.products p on p.store_id = pc.store_id and p.id = pc.product_id and p.price > 0
+  where c.store_id = public.current_store_id()
+  group by c.id
 $function$
 
 function | chk_counter_sale_payments_sum() | CREATE OR REPLACE FUNCTION public.chk_counter_sale_payments_sum()
@@ -1658,6 +1831,31 @@ AS $function$
   from (
     select coalesce((nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role', 'anon') as role
   ) r
+$function$
+
+function | customer_can_review(p_user_id uuid, p_product_id uuid) | CREATE OR REPLACE FUNCTION public.customer_can_review(p_user_id uuid, p_product_id uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select case
+    when exists (
+      select 1 from public.comments cm
+      where cm.store_id = public.current_store_id() and cm.user_id = p_user_id and cm.product_id = p_product_id
+    ) then 'already_reviewed'
+    when exists (
+      select 1
+      from public.orders o
+      join public.order_items oi on oi.order_id = o.id and oi.store_id = o.store_id
+      left join public.product_variants pv on pv.id = oi.variant_id and pv.store_id = oi.store_id
+      where o.store_id = public.current_store_id()
+        and o.user_id = p_user_id
+        and o.status = 'delivered'::public.order_status
+        and (oi.product_id = p_product_id or pv.product_id = p_product_id)
+    ) then 'ok'
+    else 'no_delivered_order'
+  end
 $function$
 
 function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid DEFAULT NULL::uuid)
@@ -3300,6 +3498,20 @@ BEGIN
 END;
 $function$
 
+function | private.category_is_visible(p_category_id uuid) | CREATE OR REPLACE FUNCTION private.category_is_visible(p_category_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select coalesce((
+    select c.is_active and (p.id is null or p.is_active)
+    from public.categories c
+    left join public.categories p on p.id = c.parent_id and p.store_id = c.store_id
+    where c.id = p_category_id
+  ), false)
+$function$
+
 function | private.public_variant_availability() | CREATE OR REPLACE FUNCTION private.public_variant_availability()
  RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
  LANGUAGE sql
@@ -4540,6 +4752,35 @@ BEGIN
 END;
 $function$
 
+function | trg_comments_never_edited() | CREATE OR REPLACE FUNCTION public.trg_comments_never_edited()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF tg_op = 'INSERT' THEN
+    IF new.approved OR new.moderated_at IS NOT NULL OR new.moderated_by IS NOT NULL THEN
+      RAISE EXCEPTION 'A new review waits for approval' USING ERRCODE = 'ST205';
+    END IF;
+    RETURN new;
+  END IF;
+  IF new.content IS DISTINCT FROM old.content
+     OR new.rating IS DISTINCT FROM old.rating
+     OR new.user_id IS DISTINCT FROM old.user_id
+     OR new.product_id IS DISTINCT FROM old.product_id
+     OR new.store_id IS DISTINCT FROM old.store_id
+     OR new.created_at IS DISTINCT FROM old.created_at THEN
+    RAISE EXCEPTION 'A review is never edited' USING ERRCODE = 'ST204';
+  END IF;
+  -- A change of approved is a moderation: record when and by whom even when the writer did not.
+  IF new.approved IS DISTINCT FROM old.approved AND new.moderated_at IS NOT DISTINCT FROM old.moderated_at THEN
+    new.moderated_at := now();
+    new.moderated_by := COALESCE(auth.uid(), new.moderated_by);
+  END IF;
+  RETURN new;
+END;
+$function$
+
 function | trg_cost_stock_movement() | CREATE OR REPLACE FUNCTION public.trg_cost_stock_movement()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5364,13 +5605,16 @@ $function$
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
+grant function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assert_row_in_store(p_table text, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | category_product_counts() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
@@ -5378,6 +5622,7 @@ grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_n
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | customer_can_review(p_user_id uuid, p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | decrement_order_stock(p_order_id uuid, p_lines jsonb, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | decrement_stock_safe(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | default_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -5406,6 +5651,7 @@ grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_pending_counter_sale(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | private.category_is_visible(p_category_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -5427,6 +5673,7 @@ grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgre
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_comments_never_edited() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_cost_stock_movement() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_counter_sale_line_change() | postgres:EXECUTE, service_role:EXECUTE
@@ -5461,7 +5708,7 @@ grant relation | bundles | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFEREN
 grant relation | cart_items | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | categories | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | category_translations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | comments | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | comments | anon:DELETE, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | counter_sale_line_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sale_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | counter_sale_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -5538,12 +5785,16 @@ index | cart_items.cart_items_pkey | CREATE UNIQUE INDEX cart_items_pkey ON publ
 index | cart_items.cart_items_session_idx | CREATE INDEX cart_items_session_idx ON public.cart_items USING btree (session_id) WHERE (session_id IS NOT NULL)
 index | cart_items.cart_items_user_idx | CREATE INDEX cart_items_user_idx ON public.cart_items USING btree (user_id) WHERE (user_id IS NOT NULL)
 index | categories.categories_pkey | CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)
+index | categories.categories_previous_slugs_idx | CREATE INDEX categories_previous_slugs_idx ON public.categories USING gin (previous_slugs)
 index | categories.categories_store_id_id_key | CREATE UNIQUE INDEX categories_store_id_id_key ON public.categories USING btree (store_id, id)
+index | categories.categories_store_parent_position_idx | CREATE INDEX categories_store_parent_position_idx ON public.categories USING btree (store_id, parent_id, "position")
 index | categories.categories_store_slug_key | CREATE UNIQUE INDEX categories_store_slug_key ON public.categories USING btree (store_id, slug)
 index | category_translations.category_translations_category_id_lang_code_key | CREATE UNIQUE INDEX category_translations_category_id_lang_code_key ON public.category_translations USING btree (category_id, lang_code)
 index | category_translations.category_translations_pkey | CREATE UNIQUE INDEX category_translations_pkey ON public.category_translations USING btree (id)
+index | comments.comments_one_per_customer_product | CREATE UNIQUE INDEX comments_one_per_customer_product ON public.comments USING btree (store_id, user_id, product_id)
 index | comments.comments_pkey | CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (id)
 index | comments.comments_product_idx | CREATE INDEX comments_product_idx ON public.comments USING btree (product_id, approved)
+index | comments.comments_store_waiting_idx | CREATE INDEX comments_store_waiting_idx ON public.comments USING btree (store_id, created_at) WHERE (moderated_at IS NULL)
 index | counter_sale_line_costs.counter_sale_line_costs_pkey | CREATE UNIQUE INDEX counter_sale_line_costs_pkey ON public.counter_sale_line_costs USING btree (sale_id, line_no)
 index | counter_sale_line_costs.idx_counter_sale_line_costs_store | CREATE INDEX idx_counter_sale_line_costs_store ON public.counter_sale_line_costs USING btree (store_id)
 index | counter_sale_lines.counter_sale_lines_pkey | CREATE UNIQUE INDEX counter_sale_lines_pkey ON public.counter_sale_lines USING btree (sale_id, line_no)
@@ -5717,7 +5968,9 @@ policy | public.cart_items.store_isolation | RESTRICTIVE | ALL | anon,authentica
 policy | public.categories.Categories: admin write | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
-policy | public.categories.Categories: public read | PERMISSIVE | SELECT | public | using true
+policy | public.categories.Categories: public read | PERMISSIVE | SELECT | public | using (private.category_is_visible(id) OR (EXISTS ( SELECT 1
+   FROM public.users u
+  WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text]))))))
 policy | public.categories.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.categories.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.category_translations.CatTrans: admin write | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
@@ -5729,7 +5982,6 @@ policy | public.category_translations.store_isolation | RESTRICTIVE | ALL | anon
 policy | public.comments.Comments: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
-policy | public.comments.Comments: own insert | PERMISSIVE | INSERT | public | check ((auth.uid() = user_id) AND (approved = false))
 policy | public.comments.comments_public_read | PERMISSIVE | SELECT | public | using ((approved = true) OR (user_id = auth.uid()) OR (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text)))))
@@ -6127,6 +6379,7 @@ trigger | public.categories.trg_categories_store_api_guard | CREATE TRIGGER trg_
 trigger | public.category_translations.trg_category_translations_guard_store_id | CREATE TRIGGER trg_category_translations_guard_store_id BEFORE UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.category_translations.trg_category_translations_store_api_guard | CREATE TRIGGER trg_category_translations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.comments.trg_comments_guard_store_id | CREATE TRIGGER trg_comments_guard_store_id BEFORE UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.comments.trg_comments_never_edited | CREATE TRIGGER trg_comments_never_edited BEFORE INSERT OR UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_comments_never_edited() enabled=O
 trigger | public.comments.trg_comments_store_api_guard | CREATE TRIGGER trg_comments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_append_only | CREATE TRIGGER trg_counter_sale_line_costs_append_only BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_cost_immutable() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_guard_store_id | CREATE TRIGGER trg_counter_sale_line_costs_guard_store_id BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

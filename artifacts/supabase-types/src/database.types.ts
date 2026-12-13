@@ -374,7 +374,10 @@ export type Database = {
           created_at: string;
           icon_url: string | null;
           id: string;
+          is_active: boolean;
           parent_id: string | null;
+          position: number;
+          previous_slugs: string[];
           slug: string;
           store_id: string;
         };
@@ -383,7 +386,10 @@ export type Database = {
           created_at?: string;
           icon_url?: string | null;
           id?: string;
+          is_active?: boolean;
           parent_id?: string | null;
+          position?: number;
+          previous_slugs?: string[];
           slug: string;
           store_id?: string;
         };
@@ -391,7 +397,10 @@ export type Database = {
           created_at?: string;
           icon_url?: string | null;
           id?: string;
+          is_active?: boolean;
           parent_id?: string | null;
+          position?: number;
+          previous_slugs?: string[];
           slug?: string;
           store_id?: string;
         };
@@ -458,6 +467,8 @@ export type Database = {
           content: string;
           created_at: string;
           id: string;
+          moderated_at: string | null;
+          moderated_by: string | null;
           product_id: string;
           rating: number | null;
           store_id: string;
@@ -469,6 +480,8 @@ export type Database = {
           content: string;
           created_at?: string;
           id?: string;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           product_id: string;
           rating?: number | null;
           store_id?: string;
@@ -479,6 +492,8 @@ export type Database = {
           content?: string;
           created_at?: string;
           id?: string;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           product_id?: string;
           rating?: number | null;
           store_id?: string;
@@ -3387,11 +3402,19 @@ export type Database = {
         Args: { p_append_only?: boolean; p_table: unknown };
         Returns: undefined;
       };
+      admin_delete_category: {
+        Args: { p_category_id: string; p_target_category_id?: string };
+        Returns: Json;
+      };
       admin_duplicate_product: {
         Args: { p_product_id: string };
         Returns: string;
       };
       admin_reorder_brands: { Args: { p_ids: string[] }; Returns: undefined };
+      admin_reorder_categories: {
+        Args: { p_ids: string[]; p_parent_id: string };
+        Returns: undefined;
+      };
       admin_save_bundle: {
         Args: {
           p_actor_id: string;
@@ -3407,7 +3430,9 @@ export type Database = {
         Args: {
           p_category_id: string;
           p_icon_url: string;
+          p_is_active?: boolean;
           p_parent_id: string;
+          p_position?: number;
           p_slug: string;
           p_translations: Json;
         };
@@ -3424,6 +3449,13 @@ export type Database = {
       assert_rows_in_store: {
         Args: { p_ids: string[]; p_table: string };
         Returns: undefined;
+      };
+      category_product_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          category_id: string;
+          product_count: number;
+        }[];
       };
       consume_otp_attempt: {
         Args: { p_code_hash: string; p_phone: string; p_store_id: string };
@@ -3457,6 +3489,10 @@ export type Database = {
         Returns: Json;
       };
       current_store_id: { Args: Record<PropertyKey, never>; Returns: string };
+      customer_can_review: {
+        Args: { p_product_id: string; p_user_id: string };
+        Returns: string;
+      };
       decrement_order_stock: {
         Args: { p_actor_id?: string; p_lines: Json; p_order_id: string };
         Returns: undefined;
@@ -3641,6 +3677,10 @@ export type Database = {
           variant_id: string;
         }[];
       };
+      receipt_cancel_average: {
+        Args: { p_receipt_tx: string; p_variant_id: string };
+        Returns: Record<string, unknown>;
+      };
       receipt_line_landed_cost: {
         Args: { p_line_id: string };
         Returns: number;
@@ -3648,13 +3688,6 @@ export type Database = {
       receipt_line_landed_total: {
         Args: { p_line_id: string };
         Returns: number;
-      };
-      receipt_cancel_average: {
-        Args: { p_receipt_tx: string; p_variant_id: string };
-        Returns: {
-          avg_cost: number;
-          basis_qty: number;
-        }[];
       };
       recompute_variant_cost: {
         Args: { p_from_date?: string; p_variant_id: string };

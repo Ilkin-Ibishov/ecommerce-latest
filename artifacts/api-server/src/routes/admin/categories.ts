@@ -87,7 +87,10 @@ router.patch("/admin/categories/:id", requireStaffOrAdmin, validate(CategoryWrit
     res.status(404).json({ error: "Category not found" });
     return;
   }
-  const filled = await fillOmittedCategoryFields(admin, rawId, body);
+  const anyOmitted = body.icon_url === undefined || body.parent_id === undefined || body.translations === undefined;
+  const filled = anyOmitted
+    ? await fillOmittedCategoryFields(admin, rawId, body)
+    : { icon_url: body.icon_url ?? null, parent_id: body.parent_id ?? null, translations: body.translations ?? [] };
   if (!filled) {
     res.status(404).json({ error: "Category not found" });
     return;

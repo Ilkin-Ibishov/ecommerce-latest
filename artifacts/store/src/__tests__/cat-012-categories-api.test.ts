@@ -65,6 +65,11 @@ async function invoke(method: "post" | "patch" | "delete", path: string, opts: {
 
 const CAT_ID = "11111111-1111-4111-8111-111111111111";
 const SUB_ID = "22222222-2222-4222-8222-222222222222";
+// The current row a PATCH reads when the body leaves out the image, parent or names (S12 audit fix).
+const CURRENT_ROW = { icon_url: null, parent_id: null, category_translations: [{ lang_code: "az", title: "Telefon" }] };
+const currentRowQuery = () => ({
+  select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: CURRENT_ROW, error: null }) }) }),
+});
 
 describe("CAT-012 API: category slug/parent_id validation and audit logging", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -75,6 +80,7 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
     });
     expect(badSlug.status).toBe(400);
 
+    mocks.mockAdmin = { from: currentRowQuery };
     const selfParent = await invoke("patch", "/admin/categories/:id", {
       params: { id: CAT_ID },
       body: { slug: "phones", parent_id: CAT_ID },
@@ -104,6 +110,7 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
           ? { data: { moved_products: 0, promoted_subcategories: 0 }, error: null }
           : { data: CAT_ID, error: null }),
       from: (table: string) => {
+        if (table === "categories") return currentRowQuery();
         throw new Error(`Unexpected table: ${table}`);
       },
     };
