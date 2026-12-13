@@ -73,9 +73,9 @@ select public.place_order('00000000-0000-4000-8000-0000000d35e1', '00000000-0000
   'Baku', 20, 0, 25, jsonb_build_array(jsonb_build_object('product_id', '00000000-0000-4000-8000-0000000d35b0',
     'variant_id', pg_temp.v(6), 'quantity', 2, 'product_price_snapshot', 10, 'product_title_snapshot', 'S4 loss',
     'line_total', 20)), null, 5, null);
-select null::void from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', s::public.order_status,
-  '00000000-0000-4000-8000-0000000d35a1', null)
-from unnest(array['phone_verified', 'courier_assigned', 'cancelled']) with ordinality u(s, o) order by o;
+select count(*) from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', 'phone_verified', '00000000-0000-4000-8000-0000000d35a1');
+select count(*) from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', 'courier_assigned', '00000000-0000-4000-8000-0000000d35a1');
+select count(*) from public.set_order_status('00000000-0000-4000-8000-0000000d35e1', 'cancelled', '00000000-0000-4000-8000-0000000d35a1');
 select public.mark_courier_units_not_returned((select id from public.order_items where order_id = '00000000-0000-4000-8000-0000000d35e1'),
   1, '00000000-0000-4000-8000-0000000d35a1');
 select public.waive_courier_owed((select id from public.order_items where order_id = '00000000-0000-4000-8000-0000000d35e1'),

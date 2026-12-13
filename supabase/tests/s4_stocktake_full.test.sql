@@ -4,7 +4,7 @@
 -- Runs in its own store so the store's whole uncounted list is the file's own. Prefix 00000000-0000-4000-8000-0000000d3f.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(28);
 
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000d3e00', 'pgtap-s4-stocktake-full');
 insert into auth.users (id, email, raw_app_meta_data) values
