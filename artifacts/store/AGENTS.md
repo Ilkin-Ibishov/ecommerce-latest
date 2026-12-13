@@ -21,6 +21,10 @@ React + TypeScript + Vite, Tailwind, shadcn/ui (Radix + CVA), wouter routing, Ta
   `<TableEmptyState>`. The hook owns the 350 ms debounce, so pass `debounceMs={0}` to `<SearchInput>`.
   Destructive actions confirm with `useConfirm()` + `<ConfirmDialog>`.
 - **API**: generated hooks from `@workspace/api-client-react`, or `apiUrl()` from `lib/api.ts`.
+- **New screens use the base parts** in `src/components/ui/` (slice P): `Field` + `Input`/`Textarea`/`NativeSelect`
+  (sizes default, `sm`, `touch` for the till and phone), `Checkbox`, `Switch`, `SegmentedControl` (pick one of a
+  few), `Notice` (info/success/warning/danger), `Money` / `formatAzn` for every amount, `Badge` success/warning.
+  Do not restyle old screens for their own sake; move a screen to the parts when your slice touches it.
 - Export components from their own file — no barrel `index.ts`. Classes via `cn(...)` from `@/lib/utils`.
 - No heavy third-party widget library without a design note.
 
