@@ -1,0 +1,67 @@
+/**
+ * Reads a store's plan rows from the shared database (design note s15-plans-and-trial §3).
+ * Platform data: every query names the store id; stores and store_plan_invoices are not store-scoped tables.
+ */
+import { getAdminSupabase } from "../supabase";
+import { planState, type PlanInvoiceRow, type PlanState } from "./plan-state";
+
+export class PlanReadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PlanReadError";
+  }
+}
+
+const db = () => getAdminSupabase();
+
+export const INVOICE_COLUMNS =
+  "id, store_id, plan, billing_interval, amount, currency, status, claimed_at, decided_at, period_start, period_end, created_at";
+
+export interface StorePlanRecord {
+  store: { id: string; slug: string; status: string; trial_ends_at: string | null; trial_expired_at: string | null };
+  invoices: PlanInvoiceRow[];
+}
+
+export async function loadStorePlan(storeId: string): Promise<StorePlanRecord | null> {
+  const { data: store, error } = await db()
+    .from("stores")
+    .select("id, slug, status, trial_ends_at, trial_expired_at")
+    .eq("id", storeId)
+    .maybeSingle();
+  if (error) throw new PlanReadError(`store read failed: ${error.message}`);
+  if (!store) return null;
+  const { data: invoices, error: invErr } = await db()
+    .from("store_plan_invoices")
+    .select(INVOICE_COLUMNS)
+    .eq("store_id", storeId)
+    .order("created_at", { ascending: true });
+  if (invErr) throw new PlanReadError(`plan invoices read failed: ${invErr.message}`);
+  return { store, invoices: invoices ?? [] };
+}
+
+/** The store's plan state now. A store that does not exist reads as "none" (no limits, never paused). */
+export async function loadPlanState(storeId: string, now: Date = new Date()): Promise<PlanState> {
+  const rec = await loadStorePlan(storeId);
+  return planState(rec?.store ?? { trial_ends_at: null }, rec?.invoices ?? [], now);
+}
+
+export type UsageResource = "products" | "staff_seats";
+
+/** Live counts that plan limits apply to. Products: every product (products cannot be hidden yet, gap G-S15-1). */
+export async function countPlanUsage(storeId: string, resource: UsageResource): Promise<number> {
+  if (resource === "products") {
+    const { count, error } = await db()
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("store_id", storeId);
+    if (error) throw new PlanReadError(`product count failed: ${error.message}`);
+    return count ?? 0;
+  }
+  const { count, error } = await db()
+    .from("users")
+    .select("id", { count: "exact", head: true })
+    .eq("store_id", storeId)
+    .in("role", ["staff", "courier"]);
+  if (error) throw new PlanReadError(`staff count failed: ${error.message}`);
+  return count ?? 0;
+}

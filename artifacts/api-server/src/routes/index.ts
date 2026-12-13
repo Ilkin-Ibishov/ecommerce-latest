@@ -27,11 +27,15 @@ import storeByHostRouter from "./store-by-host";
 import publicSignupRouter from "./public-signup";
 import seoRouter from "./seo";
 
+import { storefrontOrderGate } from "../middlewares/billingGate";
+
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(authRouter);
 router.use(profileRouter);
+// S15 pause gate runs before the order route (design note s15-plans-and-trial §6).
+router.post("/orders", storefrontOrderGate);
 router.use(ordersRouter);
 router.use(couponsRouter);
 router.use(adminRouter);

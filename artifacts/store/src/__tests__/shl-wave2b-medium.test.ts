@@ -15,6 +15,8 @@ const mocks = vi.hoisted(() => ({
   adminFetch: vi.fn(),
   toastAdminError: vi.fn(),
 }));
+// The S15 getting-started checklist makes its own request; these tests count the dashboard's requests only.
+vi.mock("@/components/admin/OnboardingChecklist", () => ({ OnboardingChecklist: () => null }));
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson, adminFetch: mocks.adminFetch }));
 vi.mock("@/hooks/use-toast", () => ({ toastAdminError: mocks.toastAdminError, toast: vi.fn() }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));

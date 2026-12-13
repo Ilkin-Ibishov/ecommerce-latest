@@ -2817,6 +2817,66 @@ export type Database = {
           },
         ];
       };
+      store_plan_invoices: {
+        Row: {
+          amount: number;
+          billing_interval: string;
+          claimed_at: string | null;
+          created_at: string;
+          currency: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          period_end: string | null;
+          period_start: string | null;
+          plan: string;
+          status: string;
+          store_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          billing_interval: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          currency?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          period_end?: string | null;
+          period_start?: string | null;
+          plan: string;
+          status?: string;
+          store_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount?: number;
+          billing_interval?: string;
+          claimed_at?: string | null;
+          created_at?: string;
+          currency?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          period_end?: string | null;
+          period_start?: string | null;
+          plan?: string;
+          status?: string;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "store_plan_invoices_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       store_settings: {
         Row: {
           description: string | null;
@@ -3456,6 +3516,31 @@ export type Database = {
           category_id: string;
           product_count: number;
         }[];
+      };
+      confirm_plan_invoice: {
+        Args: { p_actor: string; p_invoice_id: string; p_now: string };
+        Returns: {
+          amount: number;
+          billing_interval: string;
+          claimed_at: string | null;
+          created_at: string;
+          currency: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          period_end: string | null;
+          period_start: string | null;
+          plan: string;
+          status: string;
+          store_id: string;
+          updated_at: string;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "store_plan_invoices";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       consume_otp_attempt: {
         Args: { p_code_hash: string; p_phone: string; p_store_id: string };

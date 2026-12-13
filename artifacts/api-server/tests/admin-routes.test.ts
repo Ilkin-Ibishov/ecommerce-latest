@@ -60,6 +60,17 @@ const EXPECTED_ROUTES = [
   "GET /admin/usage",
   // trial.ts
   "GET /admin/trial",
+  // plan.ts (S15)
+  "GET /admin/plan",
+  "POST /admin/plan/choose",
+  "POST /admin/plan/invoices/:id/paid",
+  // domain.ts (S15)
+  "GET /admin/domain",
+  "POST /admin/domain",
+  "POST /admin/domain/check",
+  "DELETE /admin/domain",
+  // onboarding.ts (S15)
+  "GET /admin/onboarding",
   // products.ts
   "POST /admin/upload",
   "GET /admin/products",

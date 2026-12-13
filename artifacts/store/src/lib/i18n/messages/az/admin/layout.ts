@@ -1,5 +1,6 @@
 export default {
   Nav: {
+    plan: "Paket",
     dashboard: "İdarə paneli",
     products: "Məhsullar",
     inventory: "Anbar",
