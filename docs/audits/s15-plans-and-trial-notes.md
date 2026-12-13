@@ -1,6 +1,6 @@
 # Slice S15 plans and trial: builder notes
 
-Spec `docs/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan
+Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan
 `docs/audits/s15-plans-and-trial-qa.md`.
 
 ## Gaps
@@ -43,10 +43,16 @@ Spec `docs/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-pla
 - 11 minor, store made before plans could add an own domain: fixed, adding needs paid Pro.
 - 12 minor, two adds at once: fixed, the later row is taken back and answers 409.
 
+## Screen audit (Claude reviewer, S15 screen PR)
+- Fixed: domain status shown on load; no add form for a store from before plans; text for a claimed
+  transfer; plan and domain error codes mapped; the plan reloads after a 409; a failed domain read offers a retry.
+- Left (minor): the "store is open" step links to the plan page also when the store is coming soon; the plan
+  banner reads `/admin/plan` on each admin page change; the `reason` of `invalid_hostname` is not shown.
+
 ## Open items (not this PR)
 - #325 and #326 (audit findings 8 and 9).
-- Plan, onboarding and own-domain screens: S15 screen PR (slice P has merged).
-- The paused page on the storefront (status 503 page for the SPA): S15 screen PR, using `store-by-host.paused`.
+- The paused page is drawn by the SPA (`StoreHostGate`), so the browser gets status 200, not 503; the API
+  refuses new orders with 503. A real 503 needs the edge (Vercel) to know the store state: after v1.
 - Primary host in canonical, sitemap and WhatsApp links: `docs/design-notes/custom-domains.md` item 5.
 - `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `PLAN_BANK_DETAILS` on the API host, and Vercel Pro: Ilkin.
 - `purge-due.yml` is failing (#135); the new step runs even when earlier steps fail.

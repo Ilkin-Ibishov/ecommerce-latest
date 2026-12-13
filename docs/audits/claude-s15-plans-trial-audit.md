@@ -1,5 +1,5 @@
 # Audit: claude/s15-plans-trial
-Spec: docs/tasks/s15-plans-and-trial.md   Reviewed: 56213d751a3372dd959e90b1a371a3ea3947a7db   Date: 2026-12-13
+Spec: docs/archive/tasks/s15-plans-and-trial.md   Reviewed: 56213d751a3372dd959e90b1a371a3ea3947a7db   Date: 2026-12-13
 
 ## Verdict
 BLOCK. A store made before plans existed, which is every store not made through public signup, is paused the
