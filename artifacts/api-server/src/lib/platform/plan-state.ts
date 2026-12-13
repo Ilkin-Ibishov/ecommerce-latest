@@ -92,14 +92,24 @@ function ownDomainUntil(rows: readonly PlanInvoiceRow[], nowMs: number): number 
   return cursor > nowMs ? cursor : null;
 }
 
-function pendingOf(rows: readonly PlanInvoiceRow[]): PendingInvoice | null {
+/**
+ * When the store pauses if the claimed transfer is not confirmed. The grace runs once per unpaid stretch: it starts
+ * at the first "I paid" since the last confirmed payment (or at the end of the paid time, if that is later), so
+ * claiming again after a rejection does not give three more days (audit finding 5).
+ */
+function claimDeadline(rows: readonly PlanInvoiceRow[], coveredUntilMs: number): number | null {
+  const lastConfirmed = Math.max(-Infinity, ...rows.filter(isPaid).map((r) => t(r.decided_at)).filter(Number.isFinite));
+  const claims = rows.map((r) => t(r.claimed_at)).filter((c) => Number.isFinite(c) && c >= lastConfirmed);
+  if (!claims.length) return null;
+  return Math.max(Math.min(...claims), coveredUntilMs) + CLAIM_GRACE_DAYS * MS_PER_DAY;
+}
+
+function pendingOf(rows: readonly PlanInvoiceRow[], coveredUntilMs: number): PendingInvoice | null {
   const r = [...rows]
     .filter((x) => (x.status === "open" || x.status === "claimed") && isPlanId(x.plan))
     .sort((a, b) => t(b.created_at) - t(a.created_at))[0];
   if (!r) return null;
-  const deadline = r.status === "claimed" && r.claimed_at
-    ? new Date(t(r.claimed_at) + CLAIM_GRACE_DAYS * MS_PER_DAY).toISOString()
-    : null;
+  const deadline = r.status === "claimed" && r.claimed_at ? claimDeadline(rows, coveredUntilMs) : null;
   return {
     id: r.id,
     plan: r.plan as PlanId,
@@ -107,7 +117,7 @@ function pendingOf(rows: readonly PlanInvoiceRow[]): PendingInvoice | null {
     amount: Number(r.amount),
     status: r.status as "open" | "claimed",
     claimed_at: r.claimed_at,
-    claim_deadline: deadline,
+    claim_deadline: deadline === null ? null : new Date(deadline).toISOString(),
     created_at: r.created_at,
   };
 }
@@ -117,8 +127,9 @@ export function planState(store: StorePlanRow, rows: readonly PlanInvoiceRow[], 
   const plan = planAt(rows, nowMs);
   const paidEnds = rows.filter(isPaid).map((r) => t(r.period_end));
   const paidUntil = paidEnds.length ? new Date(Math.max(...paidEnds)).toISOString() : null;
-  const pending = pendingOf(rows);
   const trialMs = t(store.trial_ends_at);
+  const coveredUntil = Math.max(paidEnds.length ? Math.max(...paidEnds) : -Infinity, Number.isFinite(trialMs) ? trialMs : -Infinity);
+  const pending = pendingOf(rows, coveredUntil);
   const trialActive = Number.isFinite(trialMs) && nowMs < trialMs;
   const domainUntil = plan && PLANS[plan].ownDomain ? ownDomainUntil(rows, nowMs) : null;
 
@@ -136,8 +147,10 @@ export function planState(store: StorePlanRow, rows: readonly PlanInvoiceRow[], 
   if (pending?.claim_deadline && nowMs < t(pending.claim_deadline)) {
     return { ...base, state: "awaiting_confirmation", pause_reason: null, limits: PLANS[pending.plan].limits };
   }
-  if (!store.trial_ends_at && rows.length === 0) {
-    // Stores made before plans existed keep every feature, an own domain included (decision 10).
+  if (!store.trial_ends_at && paidEnds.length === 0) {
+    // Stores made before plans existed keep every feature and an own domain they already have (decision 10),
+    // until they pay for a plan. Choosing a plan, a rejected transfer or a voided invoice does not end that
+    // (audit finding 1). Adding a new own domain still needs Pro (routes/admin/domain.ts).
     return { ...base, state: "none", pause_reason: null, limits: null, own_domain: { allowed: true, until: null } };
   }
 
@@ -159,8 +172,14 @@ export function planState(store: StorePlanRow, rows: readonly PlanInvoiceRow[], 
 
 export const isPaused = (s: Pick<PlanState, "state">): boolean => s.state === "paused";
 
-/** End of the latest paid own-domain (Pro) period, or null when the store never paid for one. */
-export function lastOwnDomainEnd(rows: readonly PlanInvoiceRow[]): string | null {
-  const ends = rows.filter((r) => isPaid(r) && PLANS[r.plan as PlanId].ownDomain).map((r) => t(r.period_end));
+/**
+ * End of the latest own-domain (Pro) period that has started by `now`, or null when none has. A Pro period queued
+ * for later does not keep the domain through a lower plan's month before it (audit finding 4).
+ */
+export function lastOwnDomainEnd(rows: readonly PlanInvoiceRow[], now: Date): string | null {
+  const nowMs = now.getTime();
+  const ends = rows
+    .filter((r) => isPaid(r) && PLANS[r.plan as PlanId].ownDomain && t(r.period_start) <= nowMs)
+    .map((r) => t(r.period_end));
   return ends.length ? new Date(Math.max(...ends)).toISOString() : null;
 }

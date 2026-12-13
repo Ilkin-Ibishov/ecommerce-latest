@@ -10,7 +10,7 @@ import { storeIdOf } from "../lib/store-scope";
 import { loadPlanState } from "../lib/platform/plan-io";
 import { logger } from "../lib/logger";
 
-/** The admin paths that make a new sale or hold stock for one. Exact match, POST only. */
+/** The admin paths that make a new sale or hold stock for one. POST only; matched without case, as Express routes. */
 export const PAUSED_ADMIN_WRITES: ReadonlySet<string> = new Set(["/admin/counter/sales", "/admin/reservations"]);
 
 async function pauseReason(req: Request): Promise<string | null> {
@@ -35,7 +35,7 @@ export async function storefrontOrderGate(req: Request, res: Response, next: Nex
 
 /** Admin router: blocks only the new-sale writes in PAUSED_ADMIN_WRITES. */
 export async function adminSaleGate(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const path = req.path.replace(/\/+$/, "");
+  const path = req.path.replace(/\/+$/, "").toLowerCase();
   if (req.method.toUpperCase() !== "POST" || !PAUSED_ADMIN_WRITES.has(path)) {
     next();
     return;

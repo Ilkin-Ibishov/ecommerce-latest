@@ -27,7 +27,24 @@ Spec `docs/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-pla
   (whole suite through `pnpm db:rebuild --skip-api`), and the in-process integration files
   `admin-route-guards`, `admin-routes`, `enforce-quota`.
 
+## Audit findings (docs/audits/claude-s15-plans-trial-audit.md)
+- 1 blocker, store made before plans paused on "choose": fixed, such a store is "none" until something is paid.
+- 2 major, pause gate bypassed by URL case: fixed, the path is compared in lower case (unit test billing-gate).
+- 3 major, period overlap in confirm_plan_invoice: fixed, a plan starts after the same or higher plan's paid time
+  and lower queued months move after it (pgTAP 12-15).
+- 4 minor, queued Pro kept the domain early: fixed, only started Pro periods count.
+- 5 minor, endless claim and reject loop: fixed, the grace runs once from the first claim since the last payment.
+- 6 minor, limit check also on the same or a bigger plan: kept. By rule §7 a store over a plan's limits hides
+  products first, whichever plan it picks.
+- 7 minor, import refusal had no `reason`: fixed.
+- 8 minor, two creates at once can pass the limit: issue #325.
+- 9 minor, with `PLATFORM_QUOTA_URL` set the S15 limits are skipped: issue #326 (control plane not deployed).
+- 10 minor, "active" with no www record: fixed, both records must be in place.
+- 11 minor, store made before plans could add an own domain: fixed, adding needs paid Pro.
+- 12 minor, two adds at once: fixed, the later row is taken back and answers 409.
+
 ## Open items (not this PR)
+- #325 and #326 (audit findings 8 and 9).
 - Plan, onboarding and own-domain screens: S15 screen PR (slice P has merged).
 - The paused page on the storefront (status 503 page for the SPA): S15 screen PR, using `store-by-host.paused`.
 - Primary host in canonical, sitemap and WhatsApp links: `docs/design-notes/custom-domains.md` item 5.

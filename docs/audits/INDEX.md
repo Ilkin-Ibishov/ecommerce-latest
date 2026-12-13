@@ -4,11 +4,12 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-3 files. The subject column is the file's own first sentence, so a
+4 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-| [`s15-plans-and-trial-notes.md`](s15-plans-and-trial-notes.md) | Slice S15 plans and trial: builder notes | Spec `docs/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan `docs/audits/s15-plans-and-trial-qa.md`. | 2 KB |
+| [`claude-s15-plans-trial-audit.md`](claude-s15-plans-trial-audit.md) | Audit: claude/s15-plans-trial | Spec: docs/tasks/s15-plans-and-trial.md Reviewed: 56213d751a3372dd959e90b1a371a3ea3947a7db Date: 2026-12-13 BLOCK. | 15 KB |
+| [`s15-plans-and-trial-notes.md`](s15-plans-and-trial-notes.md) | Slice S15 plans and trial: builder notes | Spec `docs/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan `docs/audits/s15-plans-and-trial-qa.md`. | 3 KB |
 | [`s15-plans-and-trial-qa.md`](s15-plans-and-trial-qa.md) | Slice S15 plans and trial: QA plan | Spec `docs/tasks/s15-plans-and-trial.md`. | 1 KB |
 | [`stock-audit-open-items.md`](stock-audit-open-items.md) | Stock audit 2026-12-13: open items in order | Every gap from the stock audit ("Stok idarəetməsi: tam audit" Claude Doc), by its number there, in fix order. | 2 KB |

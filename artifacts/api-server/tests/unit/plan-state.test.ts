@@ -111,7 +111,7 @@ describe("planState", () => {
     expect(s.plan).toBe("pro");
     expect(s.own_domain).toEqual({ allowed: true, until: day(10) });
     expect(planState({ trial_ends_at: null }, rows, new Date(day(11))).own_domain.allowed).toBe(false);
-    expect(lastOwnDomainEnd(rows)).toBe(day(10));
+    expect(lastOwnDomainEnd(rows, NOW)).toBe(day(10));
   });
 
   it("back-to-back Pro periods give one unbroken own-domain run", () => {
@@ -123,5 +123,34 @@ describe("planState", () => {
     const open = inv({ plan: "pro", billing_interval: "yearly", amount: 990, status: "open" });
     const s = planState({ trial_ends_at: day(5) }, [open], NOW);
     expect(s.pending_invoice).toMatchObject({ plan: "pro", billing_interval: "yearly", amount: 990, claim_deadline: null });
+  });
+
+  it("a store made before plans existed stays open while its first invoice waits, is claimed or is rejected (finding 1)", () => {
+    const open = inv({ plan: "business", status: "open" });
+    expect(planState({ trial_ends_at: null }, [open], NOW)).toMatchObject({ state: "none", limits: null });
+    const rejected = inv({ plan: "business", status: "rejected", claimed_at: day(-1), decided_at: day(0) });
+    expect(planState({ trial_ends_at: null }, [rejected], NOW)).toMatchObject({ state: "none", own_domain: { allowed: true } });
+    const voided = inv({ plan: "pro", status: "void" });
+    expect(planState({ trial_ends_at: null }, [voided], NOW).state).toBe("none");
+  });
+
+  it("a queued Pro period does not count for the own domain before it starts (finding 4)", () => {
+    const rows = [paid("pro", -40, -10), paid("business", -10, 20), paid("pro", 20, 50)];
+    expect(lastOwnDomainEnd(rows, NOW)).toBe(day(-10));
+    expect(lastOwnDomainEnd(rows, new Date(day(21)))).toBe(day(50));
+  });
+
+  it("claiming again after a rejection gives no new grace (finding 5)", () => {
+    const first = inv({ plan: "start", status: "rejected", claimed_at: day(-2), decided_at: day(-1) });
+    const again = inv({ plan: "start", status: "claimed", claimed_at: day(0) });
+    const s = planState({ trial_ends_at: day(-5) }, [first, again], NOW);
+    expect(s.pending_invoice?.claim_deadline).toBe(day(1));
+    expect(planState({ trial_ends_at: day(-5) }, [first, again], new Date(day(2))).state).toBe("paused");
+  });
+
+  it("a renewal claimed before the paid period ends keeps the grace after the end", () => {
+    const rows = [paid("start", -20, 5, -20), inv({ plan: "start", status: "claimed", claimed_at: day(0) })];
+    expect(planState({ trial_ends_at: null }, rows, new Date(day(6)))).toMatchObject({ state: "awaiting_confirmation" });
+    expect(planState({ trial_ends_at: null }, rows, new Date(day(9))).state).toBe("paused");
   });
 });

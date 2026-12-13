@@ -21,8 +21,10 @@ calls stay off while `PLATFORM_QUOTA_URL` and `PLATFORM_STATUS_URL` are unset).
 `lib/platform/plan-state.ts` is pure; `plan-io.ts` reads the rows. In order:
 1. a paid period covers now: `paid`, the highest such plan is in force;
 2. trial not ended: `trial`, Biznes limits, no own domain;
-3. "I paid" within 3 days: `awaiting_confirmation`, the chosen plan's limits;
-4. no trial and no invoices: `none`, no limits, own domain allowed (stores made before plans);
+3. "I paid" within 3 days: `awaiting_confirmation`, the chosen plan's limits. The 3 days start at the first claim
+   since the last confirmed payment, or at the end of paid time if later, so a new claim after a rejection adds none;
+4. no trial and nothing paid: `none`, no limits, keeps an own domain it has (stores made before plans); open,
+   void or rejected invoices do not change it;
 5. otherwise `paused`: `payment_not_found` (claim lapsed or last decision a rejection), `plan_ended` (something was
    paid before) or `trial_ended`.
 Checked when a request runs; nothing is scheduled for the store.
@@ -32,13 +34,14 @@ Checked when a request runs; nothing is scheduled for the store.
 G-S15-1); staff seats count sellers and couriers, not the owner. Refusal: 403 `{reason: "plan_limit", resource,
 limit, usage, plan}`. Unreadable plan or count: 503. Adding staff (`POST /admin/users`) and turning a customer into
 staff (`PATCH /admin/users/:id/role`) take a seat. Items over a limit after a period switch stay; only new ones are
-blocked. Two creates at the same moment can pass one over the limit; accepted.
+blocked. Two creates at the same moment can pass one over the limit (#325).
 
 ## §5 Choosing and paying
 Choose makes an invoice; choosing again voids the open one; a waiting claim blocks a new choice (409). Downgrade is
-refused while over the new limits. No proration: an upgrade starts at confirmation and queued lower periods move
-after it; the rest of a lower period is not credited (the platform owner can extend it by hand). The same or a lower
-plan starts at the end of the last paid period, so a move down from Pro keeps Pro, and its domain, to the end.
+refused while over the new limits. No proration: a plan starts when the paid time of the same or a higher plan
+ends, or at confirmation when there is none (an upgrade); queued lower periods that would overlap move after it,
+keeping their length in days. The rest of a lower period in force is not credited (the platform owner can extend it
+by hand). A move down from Pro keeps Pro, and its domain, to the end; a Pro renewal goes before a planned move down.
 Bank details come from env `PLAN_BANK_DETAILS` (shown as none until set). The platform routes accept a super admin
 session or the platform service token, so the owner can confirm before the platform admin screen exists.
 
@@ -48,7 +51,7 @@ session or the platform service token, so the owner can confirm before the platf
 Everything else stays open. Rejection outside the trial pauses at once.
 
 ## §7 Own domain
-Owner routes `GET/POST/DELETE /api/admin/domain`, `POST /api/admin/domain/check`, Pro in force only (or `none`).
+Owner routes `GET/POST/DELETE /api/admin/domain`, `POST /api/admin/domain/check`, Pro in force only; a `none` store keeps and checks a domain it has but cannot add one.
 One apex per store; www is added as a 308 redirect to it. Check: our TXT at `_shop-verify.<apex>`, then Vercel add,
 then `GET /v6/domains/{d}/config` for the rank-1 A and CNAME values, Vercel's own TXT when it answers
 `verified: false`, then active: the domain becomes primary. Remove: off Vercel, subdomain primary again.

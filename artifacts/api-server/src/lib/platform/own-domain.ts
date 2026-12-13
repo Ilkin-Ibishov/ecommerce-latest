@@ -39,6 +39,7 @@ export async function findOwnDomain(storeId: string): Promise<OwnDomainRow | nul
     .eq("store_id", storeId)
     .not("verify_token", "is", null)
     .order("created_at", { ascending: true })
+    .order("id", { ascending: true })
     .limit(1);
   if (error) throw new OwnDomainError(`own domain read failed: ${error.message}`, error.code);
   return (data?.[0] as OwnDomainRow | undefined) ?? null;
@@ -115,6 +116,12 @@ export async function removeOwnDomain(row: OwnDomainRow): Promise<boolean> {
   if (error) throw new OwnDomainError(`own domain delete failed: ${error.message}`, error.code);
   clearStoreOriginCache();
   return true;
+}
+
+/** Deletes a row that never reached Vercel or became primary (a second add that lost a race). */
+export async function deleteOwnDomainRow(row: OwnDomainRow): Promise<void> {
+  const { error } = await db().from("store_domains").delete().eq("id", row.id).eq("store_id", row.store_id);
+  if (error) throw new OwnDomainError(`own domain delete failed: ${error.message}`, error.code);
 }
 
 /** Every store that has an own domain, for the daily expiry job. */

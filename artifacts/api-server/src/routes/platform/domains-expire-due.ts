@@ -33,7 +33,7 @@ router.post("/platform/domains/expire-due", requireServiceCredential, async (req
       const rec = await loadStorePlan(row.store_id);
       if (!rec) continue;
       const state = planState(rec.store, rec.invoices, now);
-      if (!domainExpired(state.own_domain.allowed, lastOwnDomainEnd(rec.invoices), now)) continue;
+      if (!domainExpired(state.own_domain.allowed, lastOwnDomainEnd(rec.invoices, now), now)) continue;
       if (await removeOwnDomain(row)) {
         removed.push(row.hostname);
         try {

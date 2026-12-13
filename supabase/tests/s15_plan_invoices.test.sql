@@ -1,7 +1,7 @@
 -- S15: plan invoices and confirm_plan_invoice (design note docs/design-notes/s15-plans-and-trial.md §2).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(21);
 
 insert into public.stores (id, slug, status) values
   ('00000000-0000-4000-8000-0000000015a1', 'pgtap-s15-a', 'active'),
@@ -63,26 +63,40 @@ select is(
   (select period_start from public.store_plan_invoices where id = '00000000-0000-4000-8000-0000000015c2'),
   '2028-01-12T09:00:00Z'::timestamptz, 'the queued Start month moves to after the Pro year');
 
--- 11. Downgrade to Biznes waits for the end of everything paid.
+-- 11-12. A move down to Biznes starts when the Pro year ends; the queued Start month moves to after it.
 insert into public.store_plan_invoices (id, store_id, plan, billing_interval, amount)
 values ('00000000-0000-4000-8000-0000000015c4', '00000000-0000-4000-8000-0000000015a1', 'business', 'monthly', 49);
 select is(
   (select period_start from public.confirm_plan_invoice('00000000-0000-4000-8000-0000000015c4', 'pgtap', '2027-02-01T09:00:00Z')),
-  '2028-02-12T09:00:00Z'::timestamptz, 'a move down starts when the last paid period ends');
+  '2028-01-12T09:00:00Z'::timestamptz, 'a move down starts when the higher paid period ends');
+select is(
+  (select period_start from public.store_plan_invoices where id = '00000000-0000-4000-8000-0000000015c2'),
+  '2028-02-12T09:00:00Z'::timestamptz, 'a lower queued month moves to after the move down');
 
--- 12. A void invoice cannot be confirmed.
+-- 13-14. A Pro renewal goes before the planned move down, which keeps its length (audit finding 3).
+insert into public.store_plan_invoices (id, store_id, plan, billing_interval, amount)
+values ('00000000-0000-4000-8000-0000000015c6', '00000000-0000-4000-8000-0000000015a1', 'pro', 'monthly', 99);
+select is(
+  (select period_start from public.confirm_plan_invoice('00000000-0000-4000-8000-0000000015c6', 'pgtap', '2027-03-01T09:00:00Z')),
+  '2028-01-12T09:00:00Z'::timestamptz, 'a Pro renewal starts when the Pro year ends');
+select is(
+  (select period_start || ' ' || period_end from public.store_plan_invoices where id = '00000000-0000-4000-8000-0000000015c4'),
+  (select '2028-02-12T09:00:00Z'::timestamptz || ' ' || '2028-03-14T09:00:00Z'::timestamptz),
+  'the planned Biznes month moves to after the renewal and keeps its 31 days');
+
+-- 15. A void invoice cannot be confirmed.
 insert into public.store_plan_invoices (id, store_id, plan, billing_interval, amount, status)
 values ('00000000-0000-4000-8000-0000000015c5', '00000000-0000-4000-8000-0000000015a1', 'pro', 'monthly', 99, 'void');
 select throws_ok(
   $$select public.confirm_plan_invoice('00000000-0000-4000-8000-0000000015c5', 'pgtap', now())$$,
   'ST151', null, 'a void invoice cannot be confirmed');
 
--- 13. store_id never moves.
+-- 16. store_id never moves.
 select throws_ok(
   $$update public.store_plan_invoices set store_id = '00000000-0000-4000-8000-0000000015b1' where id = '00000000-0000-4000-8000-0000000015c5'$$,
   null, null, 'an invoice cannot move to another store');
 
--- 14-17. Clients get nothing.
+-- 17-20. Clients get nothing.
 select is(has_table_privilege('anon', 'public.store_plan_invoices', 'SELECT'), false, 'anon cannot read plan invoices');
 select is(has_table_privilege('authenticated', 'public.store_plan_invoices', 'SELECT'), false, 'signed-in users cannot read plan invoices');
 select is(has_function_privilege('authenticated', 'public.confirm_plan_invoice(uuid, text, timestamptz)', 'EXECUTE'), false,

@@ -14,7 +14,7 @@ import { config } from "../../lib/config";
 import { sendInternalError } from "../../lib/db-error";
 import { checkTxt, hostnameProblem, newVerifyToken, normalizeHostname, txtRecordName, vercelEnv } from "../../lib/custom-domain";
 import { loadPlanState } from "../../lib/platform/plan-io";
-import { apexOf, findOwnDomain, insertOwnDomain, makeOwnDomainPrimary, markTxtVerified, removeOwnDomain, wwwOf, type OwnDomainRow } from "../../lib/platform/own-domain";
+import { apexOf, deleteOwnDomainRow, findOwnDomain, insertOwnDomain, makeOwnDomainPrimary, markTxtVerified, removeOwnDomain, wwwOf, type OwnDomainRow } from "../../lib/platform/own-domain";
 import { addProjectDomain, domainConfig, verifyProjectDomain, type DnsRecord } from "../../lib/platform/own-domain-vercel";
 
 const router: IRouter = Router();
@@ -24,9 +24,14 @@ const txtRecord = (row: OwnDomainRow): DnsRecord => ({ type: "TXT", name: txtRec
 const view = (row: OwnDomainRow | null) =>
   row && { hostname: row.hostname, www: wwwOf(row.hostname), txt_verified: !!row.verified_at, is_primary: row.is_primary };
 
-async function planAllows(req: Request, res: Response): Promise<{ until: string | null } | null> {
+/**
+ * `adding`: a new own domain needs a paid Pro period in force; a store made before plans existed only keeps
+ * the one it already has (bible §1, audit finding 11).
+ */
+async function planAllows(req: Request, res: Response, adding = false): Promise<{ until: string | null } | null> {
   const state = await loadPlanState(storeIdOf(req));
-  if (!state.own_domain.allowed) {
+  const allowed = adding ? state.own_domain.allowed && state.state !== "none" : state.own_domain.allowed;
+  if (!allowed) {
     res.status(403).json({ error: "plan_required", reason: "own_domain_pro_only", plan: state.plan });
     return null;
   }
@@ -44,7 +49,7 @@ router.get("/admin/domain", requireAdmin, async (req: Request, res: Response): P
 
 router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): Promise<void> => {
   try {
-    if (!(await planAllows(req, res))) return;
+    if (!(await planAllows(req, res, true))) return;
     const parsed = AddOwnDomainBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: "invalid_hostname", reason: "invalid" });
@@ -61,6 +66,13 @@ router.post("/admin/domain", requireAdmin, async (req: Request, res: Response): 
       return;
     }
     const row = await insertOwnDomain(storeIdOf(req), hostname, newVerifyToken());
+    // Two adds at once: the first row stays, a later one is taken back (audit finding 12).
+    const first = await findOwnDomain(storeIdOf(req));
+    if (first && first.id !== row.id) {
+      await deleteOwnDomainRow(row);
+      res.status(409).json({ error: "domain_exists" });
+      return;
+    }
     res.status(201).json({ data: { domain: view(row), records: [txtRecord(row)] } });
   } catch (err) {
     if ((err as { code?: string }).code === "23505") {
@@ -106,7 +118,8 @@ router.post("/admin/domain/check", requireAdmin, async (req: Request, res: Respo
       res.json({ data: { status: "needs_hosting_txt", domain: view(row), records } });
       return;
     }
-    if (apexCfg.misconfigured !== false) {
+    // Both records were given to the owner, so both must be in place before the domain is called active (finding 10).
+    if (apexCfg.misconfigured !== false || wwwCfg.misconfigured !== false) {
       res.json({ data: { status: "waiting_for_dns", domain: view(row), records } });
       return;
     }
