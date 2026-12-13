@@ -18,6 +18,8 @@ insert into public.products (id, slug, price) values
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock) values
   ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000b1', 'GR-GUARD-1', 20.00, true, true),
   ('00000000-0000-4000-8000-0000000000b3', '00000000-0000-4000-8000-0000000000b1', 'ST-GUARD-1', 20.00, false, true);
+-- S4 (#321): a count that adds units needs the item's cost.
+select public.set_opening_cost('00000000-0000-4000-8000-0000000000b3', 8, false);
 
 insert into public.goods_receipts (id, receipt_number, status, created_by) values
   ('00000000-0000-4000-8000-0000000000c1', 'GR-GUARD-POST', 'draft', '00000000-0000-4000-8000-0000000000a1'),
