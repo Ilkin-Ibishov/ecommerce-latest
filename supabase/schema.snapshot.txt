@@ -1629,8 +1629,6 @@ DECLARE
   v_inv public.store_plan_invoices;
   v_store uuid;
   v_now timestamptz := coalesce(p_now, now());
-  v_cur_plan text;
-  v_last_end timestamptz;
   v_start timestamptz;
   v_end timestamptz;
   v_first_queued timestamptz;
@@ -1647,37 +1645,25 @@ BEGIN
     RAISE EXCEPTION 'Plan invoice is not waiting for payment' USING ERRCODE = 'ST151';
   END IF;
 
-  SELECT i.plan INTO v_cur_plan
-  FROM public.store_plan_invoices i
-  WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_start <= v_now AND i.period_end > v_now
-  ORDER BY array_position(ARRAY['start', 'business', 'pro'], i.plan) DESC
-  LIMIT 1;
-
-  SELECT max(i.period_end) INTO v_last_end
-  FROM public.store_plan_invoices i
-  WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_end > v_now;
-
   v_rank := array_position(ARRAY['start', 'business', 'pro'], v_inv.plan);
-  IF v_cur_plan IS NULL OR v_rank > array_position(ARRAY['start', 'business', 'pro'], v_cur_plan) THEN
-    v_start := v_now;
-  ELSE
-    v_start := coalesce(v_last_end, v_now);
-  END IF;
+
+  SELECT max(i.period_end) INTO v_start
+  FROM public.store_plan_invoices i
+  WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_end > v_now
+    AND array_position(ARRAY['start', 'business', 'pro'], i.plan) >= v_rank;
+  v_start := coalesce(v_start, v_now);
   v_end := v_start + CASE WHEN v_inv.billing_interval = 'yearly' THEN interval '1 year' ELSE interval '1 month' END;
 
-  IF v_start = v_now THEN
-    -- Lower paid periods that have not started yet keep their order and length and begin when this one ends.
-    SELECT min(i.period_start) INTO v_first_queued
-    FROM public.store_plan_invoices i
-    WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_start > v_now
+  SELECT min(i.period_start) INTO v_first_queued
+  FROM public.store_plan_invoices i
+  WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_start > v_now AND i.period_end > v_start
+    AND array_position(ARRAY['start', 'business', 'pro'], i.plan) < v_rank;
+  IF v_first_queued IS NOT NULL AND v_first_queued < v_end THEN
+    UPDATE public.store_plan_invoices i
+    SET period_start = i.period_start + (v_end - v_first_queued),
+        period_end = i.period_end + (v_end - v_first_queued)
+    WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_start >= v_first_queued
       AND array_position(ARRAY['start', 'business', 'pro'], i.plan) < v_rank;
-    IF v_first_queued IS NOT NULL AND v_first_queued < v_end THEN
-      UPDATE public.store_plan_invoices i
-      SET period_start = i.period_start + (v_end - v_first_queued),
-          period_end = i.period_end + (v_end - v_first_queued)
-      WHERE i.store_id = v_store AND i.status = 'paid' AND i.period_start > v_now
-        AND array_position(ARRAY['start', 'business', 'pro'], i.plan) < v_rank;
-    END IF;
   END IF;
 
   UPDATE public.store_plan_invoices i
