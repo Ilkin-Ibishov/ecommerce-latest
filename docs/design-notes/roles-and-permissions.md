@@ -63,6 +63,7 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Reports | Margin, profit, stock value, expenses | ✓ | — | — |
 | Store | Settings, delivery methods, WhatsApp, plan and billing | ✓ | — | — |
 | Store | Add or remove staff, change roles | ✓ | — | — |
+| Store | Connect or remove the shop's own domain | ✓ | — | — |
 | Store | Audit log | ✓ | — | — |
 | Customers | Remove a customer's personal data on request | ✓ | — | — |
 
