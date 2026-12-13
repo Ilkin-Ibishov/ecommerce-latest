@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
   MessageSquare, FileText, Image, Settings2,
-  BookOpen, Award, ScanLine, PackagePlus, Bell, Truck, PackageCheck, TrendingUp,
+  BookOpen, Award, ScanLine, PackagePlus, Bell, Truck, PackageCheck, TrendingUp, CreditCard,
 } from "lucide-react";
 
 export function isStaffAllowedAdminPath(path: string): boolean {
@@ -38,5 +38,6 @@ export const navItems = [
   { href: "/admin/comments", labelKey: "Admin.Nav.comments", icon: MessageSquare, adminOnly: true },
   { href: "/admin/audit", labelKey: "Admin.Nav.audit", icon: FileText, adminOnly: true },
   { href: "/admin/pages", labelKey: "Admin.Nav.pages", icon: BookOpen, adminOnly: true },
+  { href: "/admin/plan", labelKey: "Admin.Nav.plan", icon: CreditCard, adminOnly: true },
   { href: "/admin/settings", labelKey: "Admin.Nav.settings", icon: Settings2, adminOnly: true },
 ];

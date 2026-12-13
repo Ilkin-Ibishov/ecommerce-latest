@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-24 files. The subject column is the file's own first sentence, so a
+25 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -19,6 +19,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database.md`](reproducible-database.md) | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |
 | [`s12-catalog-backend.md`](s12-catalog-backend.md) | Slice S12a: catalog backend (categories and reviews) | rest of S12 (screens, product import, one category per product, storefront redesign) is listed in `docs/audits/s12-open-items.md`. | 3 KB |
 | [`s12b-one-category.md`](s12b-one-category.md) | Slice S12b: one category per product, import categories | (#312, product import cost rule). | 2 KB |
+| [`s15-plans-and-trial.md`](s15-plans-and-trial.md) | Slice S15: plans, trial and own domain (backend) | Plan row: `docs/planning/v1-slices.md` S15. | 3 KB |
 | [`s2-roles.md`](s2-roles.md) | Slice S2: roles in the database | Plan row: `docs/planning/v1-slices.md` S2. | 5 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | Slice S3: freeze cost | Plan row: `docs/planning/v1-slices.md` S3. | 6 KB |
 | [`search-autocomplete.md`](search-autocomplete.md) | Search with Autocomplete & Suggestions | The current search bar submits a full page and queries Supabase with a basic `ilike` filter. | 3 KB |

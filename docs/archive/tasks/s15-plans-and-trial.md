@@ -1,6 +1,6 @@
 # Slice S15: plans, trial and own domain (backend)
 
-Status: active. Backend built (this PR); the plan and onboarding screens follow in the S15 screen PR.
+Status: done. Backend in PR #323; plan, own-domain, checklist and paused screens in the S15 screen PR.
 Plan row: `docs/planning/v1-slices.md` S15. Rules: `docs/rules/07-plans-and-trial.md`, `docs/rules/01-stores-and-accounts.md`.
 Design note: `docs/design-notes/s15-plans-and-trial.md`. Issues: #260 (trial and checklist), #232 (billing).
 Owner sign-off: delegated (Ilkin, 2026-12-13 20:55: "all decisions yours, every PR approved").

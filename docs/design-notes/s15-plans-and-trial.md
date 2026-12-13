@@ -1,6 +1,6 @@
 # Design note: slice S15, plans and trial (backend)
 
-Spec: `docs/tasks/s15-plans-and-trial.md`. Status: approved by delegation (owner, 2026-12-13 20:55).
+Spec: `docs/archive/tasks/s15-plans-and-trial.md`. Status: approved by delegation (owner, 2026-12-13 20:55).
 
 ## §1 Catalog
 `lib/platform/plan-catalog.ts` holds the plans, the same as `artifacts/store/landing/platform-config.json`

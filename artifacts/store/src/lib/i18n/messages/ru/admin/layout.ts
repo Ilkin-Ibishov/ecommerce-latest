@@ -2,6 +2,7 @@ import type { MessageSchema } from "../../schema";
 
 const part = {
   Nav: {
+    plan: "Тариф",
     dashboard: "Панель управления",
     products: "Товары",
     inventory: "Склад",

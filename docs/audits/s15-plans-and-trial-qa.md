@@ -1,6 +1,6 @@
 # Slice S15 plans and trial: QA plan
 
-Spec `docs/tasks/s15-plans-and-trial.md`. One row per acceptance criterion.
+Spec `docs/archive/tasks/s15-plans-and-trial.md`. One row per acceptance criterion.
 
 | # | Check | Where |
 |---|---|---|

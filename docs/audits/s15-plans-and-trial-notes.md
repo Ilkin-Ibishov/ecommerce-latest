@@ -1,6 +1,6 @@
 # Slice S15 plans and trial: builder notes
 
-Spec `docs/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan
+Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan
 `docs/audits/s15-plans-and-trial-qa.md`.
 
 ## Gaps
@@ -45,8 +45,8 @@ Spec `docs/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-pla
 
 ## Open items (not this PR)
 - #325 and #326 (audit findings 8 and 9).
-- Plan, onboarding and own-domain screens: S15 screen PR (slice P has merged).
-- The paused page on the storefront (status 503 page for the SPA): S15 screen PR, using `store-by-host.paused`.
+- The paused page is drawn by the SPA (`StoreHostGate`), so the browser gets status 200, not 503; the API
+  refuses new orders with 503. A real 503 needs the edge (Vercel) to know the store state: after v1.
 - Primary host in canonical, sitemap and WhatsApp links: `docs/design-notes/custom-domains.md` item 5.
 - `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `PLAN_BANK_DETAILS` on the API host, and Vercel Pro: Ilkin.
 - `purge-due.yml` is failing (#135); the new step runs even when earlier steps fail.
