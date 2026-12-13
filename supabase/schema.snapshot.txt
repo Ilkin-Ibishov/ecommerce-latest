@@ -1723,9 +1723,12 @@ BEGIN
   IF current_setting('transaction_isolation') <> 'read committed' THEN
     RAISE EXCEPTION 'Admin role changes require READ COMMITTED isolation' USING ERRCODE = 'ST042';
   END IF;
-  PERFORM pg_advisory_xact_lock(hashtext('public.users.admin_count'));
-  IF NOT EXISTS (SELECT 1 FROM public.users WHERE role = 'admin') THEN
-    RAISE EXCEPTION 'At least one admin must remain' USING ERRCODE = 'ST040';
+  PERFORM pg_advisory_xact_lock(hashtext('users.owner:' || coalesce(OLD.store_id::text, '')));
+  IF NOT EXISTS (
+    SELECT 1 FROM public.users AS u
+    WHERE u.role = 'admin' AND u.store_id IS NOT DISTINCT FROM OLD.store_id
+  ) THEN
+    RAISE EXCEPTION 'At least one admin must remain in the store' USING ERRCODE = 'ST040';
   END IF;
   RETURN NULL;
 END;
