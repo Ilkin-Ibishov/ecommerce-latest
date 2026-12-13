@@ -1,0 +1,39 @@
+import type { DbHandle } from "./store-db";
+
+// Stock audit AR-13: the answer to a retried order. The order id comes from the Idempotency-Key (lib/idempotency.ts),
+// so a retry finds the first attempt's order by id. The same user and the same total replay the first answer;
+// anything else is a different request under a reused key.
+
+export type OrderReplay =
+  | { kind: "none" }
+  | { kind: "replay"; body: { success: true; orderId: string; total: number; delivery_fee: number | null; replayed: true } }
+  | { kind: "conflict"; body: { error: "idempotency_conflict" } };
+
+export async function findOrderReplay(
+  db: DbHandle,
+  orderId: string,
+  userId: string,
+  total: number,
+): Promise<OrderReplay> {
+  const { data, error } = await db
+    .from("orders")
+    .select("id, user_id, total_azn, delivery_fee_azn")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return { kind: "none" };
+  const row = data as { id: string; user_id: string; total_azn: number | string; delivery_fee_azn: number | string | null };
+  if (row.user_id !== userId || Number(row.total_azn) !== Number(total)) {
+    return { kind: "conflict", body: { error: "idempotency_conflict" } };
+  }
+  return {
+    kind: "replay",
+    body: {
+      success: true,
+      orderId: row.id,
+      total: Number(row.total_azn),
+      delivery_fee: row.delivery_fee_azn === null ? null : Number(row.delivery_fee_azn),
+      replayed: true,
+    },
+  };
+}

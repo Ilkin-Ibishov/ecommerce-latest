@@ -13,7 +13,9 @@ it("product schema rules", () => {
   expect(CreateProductSchema.safeParse({ ...base, is_on_sale: true, original_price: 20 }).success).toBe(true);
   expect(CreateProductSchema.safeParse({ ...base, translations: [{ lang_code: "az", title: "a" }, { lang_code: "az", title: "b" }] }).success).toBe(false);
   expect(CreateProductSchema.safeParse({ ...base, sku: null, brand: null, low_stock_threshold: null }).success).toBe(true);
-  expect(UpdateProductStockSchema.safeParse({ stock: 3, reason: "  x  " }).data?.reason).toBe("x");
+  expect(UpdateProductStockSchema.safeParse({ stock: 3, reason: "  damage_write_off  " }).data?.reason).toBe("damage_write_off");
+  // Stock audit AR-05: a quick edit is only a correction or a write-off, so free text is refused.
+  expect(UpdateProductStockSchema.safeParse({ stock: 3, reason: "x" }).success).toBe(false);
   expect(UpdateProductStockSchema.safeParse({ stock: -1 }).success).toBe(false);
   expect(UpdateProductPriceBody.safeParse({ price: 5, original_price: null }).success).toBe(true);
 });

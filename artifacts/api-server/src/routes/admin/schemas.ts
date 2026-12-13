@@ -62,8 +62,9 @@ export const CreateProductSchema = CreateAdminProductBody.extend({
 // Update sends the same full payload as create in the admin UI.
 export const UpdateProductSchema = CreateProductSchema;
 
+// A quick stock edit is a correction or a write-off. Receipts, returns and stocktakes have their own documents.
 export const UpdateProductStockSchema = SetProductStockBody.extend({
-  reason: z.string().trim().max(100).optional(),
+  reason: z.string().trim().pipe(z.enum(["manual_adjustment", "damage_write_off"])).optional(),
 });
 
 // --- Coupons --------------------------------------------------------------

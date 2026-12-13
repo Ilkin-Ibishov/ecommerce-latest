@@ -7,11 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 
 const REASONS = [
   { value: "manual_adjustment", labelKey: "Admin.StockReasons.manual_adjustment" },
-  { value: "stocktake_correction", labelKey: "Admin.StockReasons.stocktake_correction" },
   { value: "damage_write_off", labelKey: "Admin.StockReasons.damage_write_off" },
-  { value: "goods_receipt", labelKey: "Admin.StockReasons.goods_receipt" },
-  { value: "customer_return", labelKey: "Admin.StockReasons.customer_return" },
-  { value: "return_to_supplier", labelKey: "Admin.StockReasons.return_to_supplier" },
 ];
 
 export function StockCell({ productId, initialStock, variantCount, readOnly = false, onSaved }: {
@@ -158,7 +154,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
     <button
       onClick={() => {
         setValue(String(initialStock));
-        setReason(initialStock > 0 ? "stocktake_correction" : "manual_adjustment");
+        setReason("manual_adjustment");
         setEditing(true);
       }}
       title={t("Admin.StockCell.editTitle")}

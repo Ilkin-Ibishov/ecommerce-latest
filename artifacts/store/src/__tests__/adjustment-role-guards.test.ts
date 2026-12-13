@@ -1,72 +1,69 @@
 import { describe, it, expect } from "vitest";
 
 /**
- * F5 Test — Restrict opening_balance and stocktake_correction to admin role
+ * F5 Test — POST /admin/stock/adjust is owner-only and takes two reasons.
  *
- * Prevents staff accounts from injecting opening balances or unverified stocktake
- * corrections that would mask inventory discrepancies or theft.
+ * Stock audit 2026-12-13 (AR-05, BA-04): a seller could post write-offs, receipts and returns here, and could
+ * set posting_date and transaction_id. Write-offs are owner-only by rule, a receipt without a receipt line is
+ * valued at 0, and a reused transaction_id let a receipt cancel reverse a forged row. Now the route runs
+ * requireStaffOrAdmin + ownerOnly, accepts only manual_adjustment and damage_write_off, and the server sets
+ * the transaction id and posting date.
  */
 
-const ADMIN_ONLY_REASONS = ["opening_balance", "stocktake_correction"];
-const VALID_REASONS = [
+const VALID_REASONS = ["manual_adjustment", "damage_write_off"];
+const DOCUMENT_REASONS = [
   "goods_receipt",
-  "online_sale",
-  "counter_sale",
   "customer_return",
   "return_to_supplier",
-  "damage_write_off",
   "stocktake_correction",
-  "manual_adjustment",
   "opening_balance",
+  "online_sale",
+  "counter_sale",
 ];
 
-function validateAdjustmentPermission(
+function validateAdjustment(
   reason: string,
-  userRole: "admin" | "staff"
+  userRole: "admin" | "staff",
+  quantityDelta: number
 ): { allowed: boolean; status: number; error?: string } {
+  if (userRole !== "admin") {
+    return { allowed: false, status: 403, error: "Forbidden: owner only" };
+  }
   if (!VALID_REASONS.includes(reason)) {
     return { allowed: false, status: 400, error: "Invalid reason" };
   }
-  if (ADMIN_ONLY_REASONS.includes(reason) && userRole !== "admin") {
-    return {
-      allowed: false,
-      status: 403,
-      error: `Reason '${reason}' is reserved for administrator role only`,
-    };
+  if (reason === "damage_write_off" && quantityDelta > 0) {
+    return { allowed: false, status: 400, error: "A write-off takes stock off" };
   }
   return { allowed: true, status: 200 };
 }
 
-describe("F5: Adjustment Reason Role Enforcement", () => {
-  it("strictly forbids staff from posting opening_balance adjustments with 403", () => {
-    const res = validateAdjustmentPermission("opening_balance", "staff");
-    expect(res.allowed).toBe(false);
-    expect(res.status).toBe(403);
-    expect(res.error).toContain("reserved for administrator role only");
-  });
-
-  it("strictly forbids staff from posting stocktake_correction adjustments with 403", () => {
-    const res = validateAdjustmentPermission("stocktake_correction", "staff");
-    expect(res.allowed).toBe(false);
-    expect(res.status).toBe(403);
-    expect(res.error).toContain("reserved for administrator role only");
-  });
-
-  it("allows staff to post operational adjustments (manual_adjustment, damage_write_off, goods_receipt)", () => {
-    ["manual_adjustment", "damage_write_off", "goods_receipt", "customer_return", "return_to_supplier"].forEach(
-      (reason) => {
-        const res = validateAdjustmentPermission(reason, "staff");
-        expect(res.allowed).toBe(true);
-        expect(res.status).toBe(200);
-      }
-    );
-  });
-
-  it("allows admin full access to all valid reasons including opening_balance and stocktake_correction", () => {
-    VALID_REASONS.forEach((reason) => {
-      const res = validateAdjustmentPermission(reason, "admin");
-      expect(res.allowed).toBe(true);
-      expect(res.status).toBe(200);
+describe("F5: stock adjust is owner-only", () => {
+  it("forbids staff from every reason with 403", () => {
+    [...VALID_REASONS, ...DOCUMENT_REASONS].forEach((reason) => {
+      const res = validateAdjustment(reason, "staff", -1);
+      expect(res.allowed).toBe(false);
+      expect(res.status).toBe(403);
     });
+  });
+
+  it("refuses reasons that have their own document, even for the owner", () => {
+    DOCUMENT_REASONS.forEach((reason) => {
+      const res = validateAdjustment(reason, "admin", 1);
+      expect(res.allowed).toBe(false);
+      expect(res.status).toBe(400);
+    });
+  });
+
+  it("lets the owner post a correction either way and a negative write-off", () => {
+    expect(validateAdjustment("manual_adjustment", "admin", 3).allowed).toBe(true);
+    expect(validateAdjustment("manual_adjustment", "admin", -3).allowed).toBe(true);
+    expect(validateAdjustment("damage_write_off", "admin", -1).allowed).toBe(true);
+  });
+
+  it("refuses a positive write-off", () => {
+    const res = validateAdjustment("damage_write_off", "admin", 2);
+    expect(res.allowed).toBe(false);
+    expect(res.status).toBe(400);
   });
 });

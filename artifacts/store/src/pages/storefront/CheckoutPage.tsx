@@ -1,5 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import { Trash2, Tag, CheckCircle, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
@@ -46,6 +46,9 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [placedFee, setPlacedFee] = useState<number | null>(null);
   const [orderId, setOrderId] = useState("");
   const [error, setError] = useState("");
+  // One Idempotency-Key per order attempt, kept until the server answers, so a retry after a timeout or a
+  // double tap cannot place a second order (stock audit AR-13).
+  const attemptKey = useRef<string | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState("");
@@ -193,10 +196,12 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) { setShowLogin(true); setLoading(false); return; }
 
+      attemptKey.current ??= crypto.randomUUID();
       const res = await apiFetch("/orders", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "Idempotency-Key": attemptKey.current,
         },
         auth: "user",
         body: JSON.stringify({
@@ -207,6 +212,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
         }),
       });
+      // The server answered: a 5xx may still be retried with the same key, anything else starts a new attempt.
+      if (res.status < 500) attemptKey.current = null;
       const data = await res.json();
       if (!res.ok) {
         if (res.status === 409 && data.error === "total_changed") {

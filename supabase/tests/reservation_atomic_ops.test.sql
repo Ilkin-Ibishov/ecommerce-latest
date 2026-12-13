@@ -136,7 +136,7 @@ select throws_ok(
   'ST017', null, 'price update on released reservation raises ST017'
 );
 
--- 11. Active reservation past expires_at rejects both payment and price update with ST017
+-- 11. Active reservation past its hold date still takes a payment and a price change (stock audit AR-07, rule §1)
 select public.create_reservation(
   '00000000-0000-4000-8000-0000000003b1'::uuid,
   1,
@@ -151,14 +151,14 @@ select public.create_reservation(
   'RES-PGTAP-EXP'
 );
 
-select throws_ok(
+select lives_ok(
   $$select public.record_reservation_payment((select id from public.reservations where reservation_number = 'RES-PGTAP-EXP'), 10, '00000000-0000-4000-8000-0000000003a1'::uuid)$$,
-  'ST017', null, 'payment on expired active reservation raises ST017'
+  'payment on an active reservation past its hold date is accepted'
 );
 
-select throws_ok(
+select lives_ok(
   $$select public.update_reservation_price((select id from public.reservations where reservation_number = 'RES-PGTAP-EXP'), 150, '00000000-0000-4000-8000-0000000003a1'::uuid)$$,
-  'ST017', null, 'price update on expired active reservation raises ST017'
+  'price change on an active reservation past its hold date is accepted'
 );
 
 reset role;

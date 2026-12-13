@@ -5,7 +5,7 @@ import { describe, it, expect } from "vitest";
  *
  * Requirements:
  * - product_variant_availability exposes three exact numbers:
- *   1. reserved_quantity: sum of active, unexpired reservations
+ *   1. reserved_quantity: sum of active reservations, whatever their hold date (stock audit AR-07)
  *   2. available_quantity: GREATEST(0, on_hand - reserved_quantity)
  *   3. deficit_quantity: GREATEST(0, reserved_quantity - on_hand)
  * - Admin inventory reads all three; no UI or route recomputes them.
@@ -43,11 +43,11 @@ class MockAvailabilityEngine {
   /**
    * Simulates product_variant_availability view SQL logic.
    */
-  public getAvailabilityView(nowMs: number = Date.now()) {
+  public getAvailabilityView(_nowMs: number = Date.now()) {
     const results = [];
     for (const v of this.variants.values()) {
       const activeReserved = this.reservations
-        .filter((r) => r.variantId === v.id && r.status === "active" && (r.expiresAt === null || r.expiresAt > nowMs))
+        .filter((r) => r.variantId === v.id && r.status === "active")
         .reduce((sum, r) => sum + r.quantity, 0);
 
       const availableQuantity = Math.max(0, v.onHand - activeReserved);
