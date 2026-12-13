@@ -49,6 +49,8 @@ None.
   - `reservations.test.sql` C2 and C4: reserved 3, available 2 (was 1 and 4).
   - `reservation_atomic_ops.test.sql` test 11: payment and price change on a hold past its date are accepted
     (was ST017).
+  - `admin-product-schemas.test.ts`: the quick stock edit reason is now `manual_adjustment` or `damage_write_off`
+    (still trimmed); free text such as "x" is refused. CI caught this one; the file needs the integration env locally.
 - New: `negative_stock_per_store`, `open_holds_block_sales`, `posted_document_headers`, `place_order_retry`,
   `stock_rpc_store_asserts` (pgTAP) and `idempotency-key.test.ts` (vitest).
 

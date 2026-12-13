@@ -64,7 +64,7 @@ export const UpdateProductSchema = CreateProductSchema;
 
 // A quick stock edit is a correction or a write-off. Receipts, returns and stocktakes have their own documents.
 export const UpdateProductStockSchema = SetProductStockBody.extend({
-  reason: z.enum(["manual_adjustment", "damage_write_off"]).optional(),
+  reason: z.string().trim().pipe(z.enum(["manual_adjustment", "damage_write_off"])).optional(),
 });
 
 // --- Coupons --------------------------------------------------------------
