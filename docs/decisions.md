@@ -6,6 +6,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-13 | Stock audit: Ilkin accepted all 16 recommendations (Q1–Q16), each now a rule tagged `stock audit Qn`. The label printer (Q15) stays open. | `docs/business-rules.md` §1–§5, §7, `docs/audits/stock-audit-open-items.md` |
 | 2026-12-13 | Debt (nisyə) limit 100 AZN confirmed as the default and adjustable by the owner; the per-customer override, lowered limits, overdue after 30 days and logging are Claude's analysis. A store-wide cap is open. | `docs/business-rules.md` §5 |
 | 2026-12-13 | No in-app customer data removal in v1: a request is handled by hand in the database (name, phone and address cleared, orders kept without them). The admin button comes after v1. | `docs/business-rules.md` §10 |
 | 2026-12-13 | A shop owner can connect their own domain in v1, only on our top plan, Pro (not Start, Biznes or the trial); after leaving Pro it works until the paid month ends. Ilkin turns on Vercel Pro, which covers every store's domain. Set by Ilkin; the approach (Vercel project domains, owner steps) is Claude's proposal. | `docs/business-rules.md` §1, `docs/design-notes/custom-domains.md` |
