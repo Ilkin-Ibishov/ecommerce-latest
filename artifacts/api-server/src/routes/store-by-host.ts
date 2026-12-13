@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
+import { loadPlanState } from "../lib/platform/plan-io";
 
 const router: IRouter = Router();
 
@@ -8,7 +9,8 @@ const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 /**
  * GET /api/public/store-by-host?host=<hostname>
  * Public. Tells the storefront which store a hostname belongs to.
- * Returns only id, slug and status of a verified domain; unknown hosts get 404.
+ * Returns only id, slug, status and whether the plan has paused the store (S15) of a verified domain;
+ * unknown hosts get 404.
  * This resolves the host only. It does not isolate data (see shared-multi-tenancy T2/T3).
  */
 router.get("/public/store-by-host", async (req, res): Promise<void> => {
@@ -34,7 +36,22 @@ router.get("/public/store-by-host", async (req, res): Promise<void> => {
     return;
   }
 
-  res.json({ id: data.stores.id, slug: data.stores.slug, status: data.stores.status });
+  // The storefront shows the closed page for a paused store (bible §7). Unreadable plan: not paused.
+  let pauseReason: string | null = null;
+  try {
+    const plan = await loadPlanState(data.stores.id);
+    pauseReason = plan.state === "paused" ? plan.pause_reason : null;
+  } catch (err) {
+    req.log.warn({ err }, "store-by-host plan read failed");
+  }
+
+  res.json({
+    id: data.stores.id,
+    slug: data.stores.slug,
+    status: data.stores.status,
+    paused: pauseReason !== null,
+    pause_reason: pauseReason,
+  });
 });
 
 export default router;

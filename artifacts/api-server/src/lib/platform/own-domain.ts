@@ -1,0 +1,125 @@
+/**
+ * A store's own domain (design note s15-plans-and-trial §7, custom-domains): one apex per store, plus
+ * www redirected to it at Vercel. The row in store_domains is the apex; it has a verify_token, while the
+ * platform subdomain row has none. Platform data: every query names the store id.
+ */
+import { getAdminSupabase } from "../supabase";
+import { vercelEnv } from "../custom-domain";
+import { clearStoreOriginCache } from "../store-origins";
+import { removeProjectDomain } from "./own-domain-vercel";
+
+const db = () => getAdminSupabase();
+
+export interface OwnDomainRow {
+  id: string;
+  store_id: string;
+  hostname: string;
+  is_primary: boolean;
+  verified_at: string | null;
+  verify_token: string | null;
+}
+
+export class OwnDomainError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+    this.name = "OwnDomainError";
+  }
+}
+
+const COLUMNS = "id, store_id, hostname, is_primary, verified_at, verify_token";
+export const wwwOf = (apex: string): string => `www.${apex}`;
+
+/** "www.gulnar.az" and "gulnar.az" both mean the apex "gulnar.az". */
+export const apexOf = (host: string): string => host.replace(/^www\./, "");
+
+export async function findOwnDomain(storeId: string): Promise<OwnDomainRow | null> {
+  const { data, error } = await db()
+    .from("store_domains")
+    .select(COLUMNS)
+    .eq("store_id", storeId)
+    .not("verify_token", "is", null)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (error) throw new OwnDomainError(`own domain read failed: ${error.message}`, error.code);
+  return (data?.[0] as OwnDomainRow | undefined) ?? null;
+}
+
+export async function insertOwnDomain(storeId: string, hostname: string, token: string): Promise<OwnDomainRow> {
+  const { data, error } = await db()
+    .from("store_domains")
+    .insert({ store_id: storeId, hostname, is_primary: false, verified_at: null, verify_token: token })
+    .select(COLUMNS)
+    .single();
+  if (error) throw new OwnDomainError(`own domain insert failed: ${error.message}`, error.code);
+  return data as OwnDomainRow;
+}
+
+export async function markTxtVerified(row: OwnDomainRow, now: Date): Promise<void> {
+  const { error } = await db()
+    .from("store_domains")
+    .update({ verified_at: now.toISOString() })
+    .eq("id", row.id)
+    .eq("store_id", row.store_id);
+  if (error) throw new OwnDomainError(`own domain verify failed: ${error.message}`, error.code);
+  clearStoreOriginCache();
+}
+
+/** Makes `domainId` the store's primary host. The old primary is cleared first (one primary per store). */
+async function setPrimary(storeId: string, domainId: string): Promise<void> {
+  const { error: clearErr } = await db()
+    .from("store_domains")
+    .update({ is_primary: false })
+    .eq("store_id", storeId)
+    .eq("is_primary", true);
+  if (clearErr) throw new OwnDomainError(`primary clear failed: ${clearErr.message}`, clearErr.code);
+  const { error } = await db().from("store_domains").update({ is_primary: true }).eq("id", domainId).eq("store_id", storeId);
+  if (error) throw new OwnDomainError(`primary set failed: ${error.message}`, error.code);
+  clearStoreOriginCache();
+}
+
+export async function makeOwnDomainPrimary(row: OwnDomainRow): Promise<void> {
+  if (!row.is_primary) await setPrimary(row.store_id, row.id);
+}
+
+/** The platform subdomain row (no verify token), which becomes primary again when the own domain goes. */
+async function subdomainRowId(storeId: string): Promise<string | null> {
+  const { data, error } = await db()
+    .from("store_domains")
+    .select("id")
+    .eq("store_id", storeId)
+    .is("verify_token", null)
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (error) throw new OwnDomainError(`subdomain read failed: ${error.message}`, error.code);
+  return (data?.[0]?.id as string | undefined) ?? null;
+}
+
+/**
+ * Takes the own domain off Vercel (apex and www), makes the subdomain primary again and deletes the row.
+ * Returns false when Vercel refused the removal; the row then stays so the next try can finish it.
+ */
+export async function removeOwnDomain(row: OwnDomainRow): Promise<boolean> {
+  const cfg = vercelEnv();
+  if (cfg) {
+    const [apexGone, wwwGone] = await Promise.all([
+      removeProjectDomain(cfg, row.hostname),
+      removeProjectDomain(cfg, wwwOf(row.hostname)),
+    ]);
+    if (!apexGone || !wwwGone) return false;
+  }
+  if (row.is_primary) {
+    const sub = await subdomainRowId(row.store_id);
+    if (sub) await setPrimary(row.store_id, sub);
+  }
+  const { error } = await db().from("store_domains").delete().eq("id", row.id).eq("store_id", row.store_id);
+  if (error) throw new OwnDomainError(`own domain delete failed: ${error.message}`, error.code);
+  clearStoreOriginCache();
+  return true;
+}
+
+/** Every store that has an own domain, for the daily expiry job. */
+export async function listOwnDomains(): Promise<OwnDomainRow[]> {
+  const { data, error } = await db().from("store_domains").select(COLUMNS).not("verify_token", "is", null);
+  if (error) throw new OwnDomainError(`own domains list failed: ${error.message}`, error.code);
+  return (data ?? []) as OwnDomainRow[];
+}

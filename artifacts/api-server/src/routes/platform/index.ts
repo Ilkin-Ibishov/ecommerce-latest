@@ -21,6 +21,7 @@ import offboardingRouter from "./offboarding";
 import offboardingPurgeDueRouter from "./offboarding-purge-due";
 import trialsExpireDueRouter from "./trials-expire-due";
 import planInvoicesRouter from "./plan-invoices";
+import domainsExpireDueRouter from "./domains-expire-due";
 import lifecycleRouter from "./lifecycle";
 import storesRouter from "./stores";
 import storeDomainsRouter from "./store-domains";
@@ -60,6 +61,9 @@ router.use(billingRouter);
 
 // Store plan invoices (S15 manual billing; literal path /platform/plan-invoices)
 router.use(planInvoicesRouter);
+
+// Own-domain expiry job (S15; literal path /platform/domains/expire-due, requireServiceCredential)
+router.use(domainsExpireDueRouter);
 
 // Impersonation routes (literal path: /platform/impersonation, /platform/impersonation/:id — before lifecycle :id routes)
 router.use(impersonationRouter);

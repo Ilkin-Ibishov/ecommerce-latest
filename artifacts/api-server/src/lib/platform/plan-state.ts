@@ -137,7 +137,8 @@ export function planState(store: StorePlanRow, rows: readonly PlanInvoiceRow[], 
     return { ...base, state: "awaiting_confirmation", pause_reason: null, limits: PLANS[pending.plan].limits };
   }
   if (!store.trial_ends_at && rows.length === 0) {
-    return { ...base, state: "none", pause_reason: null, limits: null };
+    // Stores made before plans existed keep every feature, an own domain included (decision 10).
+    return { ...base, state: "none", pause_reason: null, limits: null, own_domain: { allowed: true, until: null } };
   }
 
   const latestDecided = [...rows]
@@ -157,3 +158,9 @@ export function planState(store: StorePlanRow, rows: readonly PlanInvoiceRow[], 
 }
 
 export const isPaused = (s: Pick<PlanState, "state">): boolean => s.state === "paused";
+
+/** End of the latest paid own-domain (Pro) period, or null when the store never paid for one. */
+export function lastOwnDomainEnd(rows: readonly PlanInvoiceRow[]): string | null {
+  const ends = rows.filter((r) => isPaid(r) && PLANS[r.plan as PlanId].ownDomain).map((r) => t(r.period_end));
+  return ends.length ? new Date(Math.max(...ends)).toISOString() : null;
+}
