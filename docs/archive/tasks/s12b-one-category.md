@@ -28,4 +28,5 @@ file can place a product under a subcategory.
 
 ## Tests
 `supabase/tests/s12b_one_category.test.sql` (AC1), `tests/unit/product-import.test.ts` (AC5 parsing, 6, 7),
-store unit tests for the product form (AC4). AC2 and AC3 by code review and the full local rebuild.
+store unit tests for the product form (AC4) and `cat-products-write-api.test.ts` (AC3). AC2 by code review and the
+full local rebuild.
