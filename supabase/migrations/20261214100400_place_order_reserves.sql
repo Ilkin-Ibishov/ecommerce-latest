@@ -7,9 +7,6 @@
 --  * after its lines, reserve_order_stock writes one order_hold per tracked line, refusing with ST014 when available
 --    stock is short whatever allow_negative_stock says.
 -- No data changes, so it applies the same way to an empty database and to one with rows.
--- Also assign_order_stock: at courier assignment fulfils the order's holds and writes one online_sale per tracked
--- line (ST070 when on hand is short), called by set_order_status (20261214100500). Internal: no client role may
--- execute it.
 
 CREATE OR REPLACE FUNCTION public.place_order(
   p_order_id uuid,
@@ -118,56 +115,3 @@ GRANT EXECUTE ON FUNCTION public.place_order(uuid, uuid, text, text, text, numer
   TO service_role;
 GRANT EXECUTE ON FUNCTION public.place_order(uuid, uuid, text, text, text, numeric, numeric, numeric, jsonb, text, numeric, uuid)
   TO store_api;
-
-CREATE FUNCTION public.assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid)
-RETURNS void
-LANGUAGE plpgsql
-SET search_path TO ''
-AS $function$
-DECLARE
-  v_short jsonb;
-BEGIN
-  PERFORM 1 FROM public.reservations AS r
-  WHERE r.order_item_id IN (SELECT oi.id FROM public.order_items AS oi WHERE oi.order_id = p_order_id)
-    AND r.status = 'active'
-  ORDER BY r.id
-  FOR UPDATE;
-  PERFORM 1 FROM public.product_variants AS pv
-  WHERE pv.id IN (SELECT l.variant_id FROM public.order_item_variants(p_order_id) AS l WHERE l.track_stock)
-  ORDER BY pv.id
-  FOR UPDATE;
-
-  SELECT jsonb_agg(jsonb_build_object(
-           'variant_id', n.variant_id, 'sku', COALESCE(pv.sku, n.sku), 'title', n.title,
-           'on_hand', trim_scale(pv.on_hand), 'needed', n.need) ORDER BY n.variant_id)
-    INTO v_short
-  FROM (
-    SELECT l.variant_id, sum(l.quantity) AS need, min(oi.sku_snapshot) AS sku, min(oi.product_title_snapshot) AS title
-    FROM public.order_item_variants(p_order_id) AS l
-    JOIN public.order_items AS oi ON oi.id = l.item_id
-    WHERE l.track_stock
-    GROUP BY l.variant_id
-  ) AS n
-  JOIN public.product_variants AS pv ON pv.id = n.variant_id
-  WHERE pv.on_hand < n.need;
-  IF v_short IS NOT NULL THEN
-    RAISE EXCEPTION 'Not enough on hand to hand order % to a courier', p_order_id
-      USING ERRCODE = 'ST070', DETAIL = v_short::text;
-  END IF;
-
-  UPDATE public.reservations AS r
-  SET status = 'fulfilled', fulfilled_by = p_actor_id, fulfilled_at = now(), updated_at = now()
-  WHERE r.order_item_id IN (SELECT oi.id FROM public.order_items AS oi WHERE oi.order_id = p_order_id)
-    AND r.status = 'active';
-
-  INSERT INTO public.stock_movements (
-    store_id, variant_id, quantity_delta, reason, reference_type, reference_id, actor_id
-  )
-  SELECT p_store_id, l.variant_id, -l.quantity, 'online_sale', 'order', p_order_id::text, p_actor_id
-  FROM public.order_item_variants(p_order_id) AS l
-  WHERE l.track_stock
-  ORDER BY l.variant_id, l.item_id;
-END;
-$function$;
-
-REVOKE ALL ON FUNCTION public.assign_order_stock(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated, store_api, service_role;

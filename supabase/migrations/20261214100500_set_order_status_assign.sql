@@ -10,7 +10,7 @@
 -- delivered with p_refused = [{item_id, quantity}] (any order): those units are with the courier (ST071 when the
 -- list is not valid or the status is not delivered). Orders placed before S4 restock at cancel or refusal exactly as
 -- before (AC 10). Lock order: the order row, then its holds, then its variants by id, then cost rows (movement
--- trigger). The helpers are written with the tables they serve (20261214100000, 100100, 100200, 100400) and are
+-- trigger). The helpers are written with the tables they serve (20261214100000, 100100, 100200) and are
 -- internal: no client role may execute them.
 -- set_order_status: body from 20261213210410 with the stock steps moved into the helpers, a store check on the order
 -- (AR-18) and the new p_refused argument; the 3-argument function is dropped, grants re-stated.
