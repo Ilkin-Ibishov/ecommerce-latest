@@ -2211,14 +2211,14 @@ export const listUsersQueryPageDefault = 1;
 
 export const ListUsersQueryParams = zod.object({
   "page": zod.coerce.number().min(1).default(listUsersQueryPageDefault),
-  "role": zod.enum(['customer', 'staff', 'admin']).optional(),
+  "role": zod.enum(['customer', 'staff', 'courier', 'admin']).optional(),
   "q": zod.coerce.string().optional().describe('Search text, at most 50 characters, limited to the characters the handler allows')
 })
 
 export const ListUsersResponse = zod.object({
   "users": zod.array(zod.object({
   "id": zod.string(),
-  "role": zod.enum(['customer', 'staff', 'admin']).optional(),
+  "role": zod.enum(['customer', 'staff', 'courier', 'admin']).optional(),
   "order_count": zod.number()
 })),
   "total": zod.number(),
@@ -2228,8 +2228,8 @@ export const ListUsersResponse = zod.object({
 
 
 /**
- * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one.
- * @summary Add a staff or admin user by phone
+ * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner.
+ * @summary Add a seller or courier by phone
  */
 
 export const createStaffUserBodyRoleDefault = `staff`;
@@ -2237,7 +2237,7 @@ export const createStaffUserBodyRoleDefault = `staff`;
 export const CreateStaffUserBody = zod.object({
   "phone": zod.string().min(1),
   "full_name": zod.string().nullish(),
-  "role": zod.enum(['staff', 'admin']).default(createStaffUserBodyRoleDefault)
+  "role": zod.enum(['staff', 'courier']).default(createStaffUserBodyRoleDefault)
 })
 
 export const CreateStaffUserResponse = zod.object({
@@ -2246,7 +2246,7 @@ export const CreateStaffUserResponse = zod.object({
   "id": zod.string(),
   "phone": zod.string(),
   "full_name": zod.string().nullish(),
-  "role": zod.enum(['customer', 'staff', 'admin'])
+  "role": zod.enum(['customer', 'staff', 'courier', 'admin'])
 }),
   "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted')
 })
@@ -2260,13 +2260,13 @@ export const UpdateUserRoleParams = zod.object({
 })
 
 export const UpdateUserRoleBody = zod.object({
-  "role": zod.enum(['customer', 'staff', 'admin'])
+  "role": zod.enum(['customer', 'staff', 'courier'])
 })
 
 export const UpdateUserRoleResponse = zod.object({
   "success": zod.boolean(),
-  "old_role": zod.enum(['customer', 'staff', 'admin']),
-  "new_role": zod.enum(['customer', 'staff', 'admin'])
+  "old_role": zod.enum(['customer', 'staff', 'courier', 'admin']),
+  "new_role": zod.enum(['customer', 'staff', 'courier', 'admin'])
 })
 
 

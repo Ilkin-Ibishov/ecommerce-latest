@@ -7416,8 +7416,8 @@ export const getCreateStaffUserUrl = () => {
 }
 
 /**
- * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one.
- * @summary Add a staff or admin user by phone
+ * Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner.
+ * @summary Add a seller or courier by phone
  */
 export const createStaffUser = async (createUserRequest: CreateUserRequest, options?: RequestInit): Promise<UserCreateResult> => {
 
@@ -7466,7 +7466,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateStaffUserMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Add a staff or admin user by phone
+ * @summary Add a seller or courier by phone
  */
 export const useCreateStaffUser = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStaffUser>>, TError,{data: BodyType<CreateUserRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}

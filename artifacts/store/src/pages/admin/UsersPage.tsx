@@ -14,9 +14,9 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { AddStaffModal } from "@/components/admin/AddStaffModal";
 import { userErrorKey } from "@/components/admin/user-error-key";
-import { type AdminUser, createUsersColumns } from "@/components/admin/UserRoleControl";
+import { type AdminUser, type AssignableRole, type StoreRole, createUsersColumns } from "@/components/admin/UserRoleControl";
 
-const VALID_ROLES = new Set(["admin", "staff", "customer"]);
+const VALID_ROLES = new Set(["admin", "staff", "courier", "customer"]);
 
 export function parseUsersRoleFilter(rawSearch: string): string {
   const raw = new URLSearchParams(rawSearch).get("role") ?? "";
@@ -51,7 +51,7 @@ function UsersListView({
   onSummaryChange: (summary: { count: number; search: string }) => void;
 }) {
   const { t } = useI18n();
-  const [roleOverrides, setRoleOverrides] = useState<Record<string, "admin" | "staff" | "customer">>({});
+  const [roleOverrides, setRoleOverrides] = useState<Record<string, StoreRole>>({});
   const [roleSaving, setRoleSaving] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const { confirm, dialogProps } = useConfirm();
@@ -81,14 +81,14 @@ function UsersListView({
   }, [count, search, onSummaryChange]);
 
   const handleRoleChange = useCallback(
-    (u: AdminUser, newRole: "admin" | "staff" | "customer") => {
+    (u: AdminUser, newRole: AssignableRole) => {
       if (newRole === (roleOverrides[u.id] ?? u.role)) return;
       setActionError(null);
       const roleLabel = t(
-        newRole === "admin"
-          ? "Admin.Users.roleAdmin"
-          : newRole === "staff"
-            ? "Admin.Users.roleStaff"
+        newRole === "staff"
+          ? "Admin.Users.roleStaff"
+          : newRole === "courier"
+            ? "Admin.Users.roleCourier"
             : "Admin.Users.roleCustomer",
       );
       confirm({
@@ -206,6 +206,7 @@ export default function AdminUsersPage() {
             <option value="all">{t("Admin.Users.allRoles")}</option>
             <option value="admin">{t("Admin.Users.roleAdmin")}</option>
             <option value="staff">{t("Admin.Users.roleStaff")}</option>
+            <option value="courier">{t("Admin.Users.roleCourier")}</option>
             <option value="customer">{t("Admin.Users.roleCustomer")}</option>
           </select>
           <button

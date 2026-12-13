@@ -223,6 +223,7 @@ export * from './updateStocktakeRequest';
 export * from './updateStoreSettingsRequest';
 export * from './updateStoreSettingsRequestBrandBannerEnabled';
 export * from './updateUserRoleRequest';
+export * from './updateUserRoleRequestRole';
 export * from './updateVariantRequest';
 export * from './uploadImageRequest';
 export * from './uploadResult';

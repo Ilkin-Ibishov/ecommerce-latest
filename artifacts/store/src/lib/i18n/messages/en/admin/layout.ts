@@ -38,6 +38,8 @@ const part = {
     mobileAdmin: "Admin",
     notAvailable: "This section is for administrators only",
     notAvailableDescription: "You do not have permission to access this page.",
+    courierTitle: "Courier account",
+    courierDescription: "Your deliveries will appear here soon.",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     skipToContent: "Skip to content",

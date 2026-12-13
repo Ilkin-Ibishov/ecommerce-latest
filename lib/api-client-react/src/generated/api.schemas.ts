@@ -230,6 +230,7 @@ export type UserRole = typeof UserRole[keyof typeof UserRole];
 export const UserRole = {
   customer: 'customer',
   staff: 'staff',
+  courier: 'courier',
   admin: 'admin',
 } as const;
 
@@ -259,7 +260,7 @@ export type CreateUserRequestRole = typeof CreateUserRequestRole[keyof typeof Cr
 
 export const CreateUserRequestRole = {
   staff: 'staff',
-  admin: 'admin',
+  courier: 'courier',
 } as const;
 
 export interface CreateUserRequest {
@@ -283,8 +284,17 @@ export interface UserCreateResult {
   promoted?: boolean;
 }
 
+export type UpdateUserRoleRequestRole = typeof UpdateUserRoleRequestRole[keyof typeof UpdateUserRoleRequestRole];
+
+
+export const UpdateUserRoleRequestRole = {
+  customer: 'customer',
+  staff: 'staff',
+  courier: 'courier',
+} as const;
+
 export interface UpdateUserRoleRequest {
-  role: UserRole;
+  role: UpdateUserRoleRequestRole;
 }
 
 export interface UserRoleChangeResult {
@@ -2068,6 +2078,7 @@ export type ListUsersRole = typeof ListUsersRole[keyof typeof ListUsersRole];
 export const ListUsersRole = {
   customer: 'customer',
   staff: 'staff',
+  courier: 'courier',
   admin: 'admin',
 } as const;
 

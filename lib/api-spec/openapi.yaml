@@ -2748,7 +2748,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [customer, staff, admin]
+            enum: [customer, staff, courier, admin]
         - name: q
           in: query
           required: false
@@ -2771,8 +2771,8 @@ paths:
     post:
       operationId: createStaffUser
       tags: [users]
-      summary: Add a staff or admin user by phone
-      description: Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one.
+      summary: Add a seller or courier by phone
+      description: Creates the account if the phone is new, or promotes the existing customer. Returns 201 for a new account and 200 with promoted true for an existing one. The owner role is never given here; a store has one owner.
       requestBody:
         required: true
         content:
@@ -2800,12 +2800,6 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: phone_ambiguous, or already_staff
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "429":
-          description: Account quota reached for this store
           content:
             application/json:
               schema:
@@ -2849,7 +2843,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: cannot_demote_admin
+          description: cannot_demote_admin (the owner's role is not changed here)
           content:
             application/json:
               schema:
@@ -2861,7 +2855,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: last_admin (the store must keep at least one admin)
+          description: last_admin (the store must keep at least one admin), or store_has_owner
           content:
             application/json:
               schema:
@@ -4250,7 +4244,7 @@ components:
         - url
     UserRole:
       type: string
-      enum: [customer, staff, admin]
+      enum: [customer, staff, courier, admin]
     UserList:
       type: object
       properties:
@@ -4292,7 +4286,7 @@ components:
           nullable: true
         role:
           type: string
-          enum: [staff, admin]
+          enum: [staff, courier]
           default: staff
       required:
         - phone
@@ -4327,7 +4321,8 @@ components:
       type: object
       properties:
         role:
-          $ref: "#/components/schemas/UserRole"
+          type: string
+          enum: [customer, staff, courier]
       required:
         - role
     UserRoleChangeResult:

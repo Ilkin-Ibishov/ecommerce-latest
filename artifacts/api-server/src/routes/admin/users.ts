@@ -4,7 +4,6 @@ import { z } from "zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { findAuthUserIdByEmail, phoneAuthEmail } from "../../lib/phone-auth";
 import { storeIdOf } from "../../lib/store-scope";
-import { checkQuota } from "../../middlewares/enforceQuota";
 import { normalizePhone, validateAzPhone, isBypassPhone } from "../../lib/otp";
 import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
@@ -17,9 +16,12 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 const GetUsersQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
-  role: z.enum(["customer", "staff", "admin"]).optional(),
+  role: z.enum(["customer", "staff", "courier", "admin"]).optional(),
   q: z.string().optional(),
 });
+
+// Roles that already work in the store; "add by phone" never re-roles them.
+const STAFF_ROLES: ReadonlySet<string> = new Set(["staff", "courier", "admin"]);
 
 // Request bodies come from the OpenAPI spec (generated into @workspace/api-zod).
 const CreateUserBodySchema = CreateStaffUserBody;
@@ -144,17 +146,9 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
 
   if (rows.length === 1) {
     const existingUser = rows[0];
-    if (existingUser.role === "staff" || existingUser.role === "admin") {
+    if (STAFF_ROLES.has(existingUser.role)) {
       res.status(409).json({ error: "already_staff" });
       return;
-    }
-
-    if (targetRole === "admin") {
-      const quota = await checkQuota(storeIdOf(req), "admin_users");
-      if (!quota.allowed) {
-        res.status(quota.httpStatus).json({ error: quota.error });
-        return;
-      }
     }
 
     const trimmedName = full_name?.trim();
@@ -202,14 +196,6 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
     return;
   }
 
-  if (targetRole === "admin") {
-    const quota = await checkQuota(storeIdOf(req), "admin_users");
-    if (!quota.allowed) {
-      res.status(quota.httpStatus).json({ error: quota.error });
-      return;
-    }
-  }
-
   let userId: string;
   const { data: createdAuth, error: createErr } = await ctx.admin.raw.auth.admin.createUser({
     email: phoneAuthEmail(digitsPhone, storeIdOf(req)),
@@ -248,7 +234,7 @@ router.post("/admin/users", requireAdmin, async (req: Request, res: Response): P
     res.status(500).json({ error: "profile_read_failed" });
     return;
   }
-  if (profile && (profile.role === "staff" || profile.role === "admin")) {
+  if (profile && STAFF_ROLES.has(profile.role)) {
     res.status(409).json({ error: "already_staff" });
     return;
   }
@@ -304,7 +290,8 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
   const ctx = { admin: req.admin!, user: req.user! };
 
   // uuids compare case-insensitively in Postgres; compare them the same way here.
-  if (rawId.toLowerCase() === ctx.user.id.toLowerCase() && newRole !== "admin") {
+  // The body never carries "admin", so any change to the owner's own role is a demotion.
+  if (rawId.toLowerCase() === ctx.user.id.toLowerCase()) {
     res.status(400).json({ error: "cannot_demote_self" });
     return;
   }
@@ -340,14 +327,6 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
     return;
   }
 
-  if (newRole === "admin") {
-    const quota = await checkQuota(storeIdOf(req), "admin_users");
-    if (!quota.allowed) {
-      res.status(quota.httpStatus).json({ error: quota.error });
-      return;
-    }
-  }
-
   const { data: oldRole, error: rpcErr } = await ctx.admin.rpc("set_user_role", {
     p_actor: ctx.user.id,
     p_user: rawId,
@@ -357,6 +336,14 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
   if (rpcErr) {
     if (rpcErr.code === "ST040" || rpcErr.message?.includes("ST040")) {
       res.status(409).json({ error: "last_admin" });
+      return;
+    }
+    if (rpcErr.code === "ST043" || rpcErr.message?.includes("ST043")) {
+      res.status(403).json({ error: "cannot_demote_admin" });
+      return;
+    }
+    if (rpcErr.code === "ST044" || rpcErr.message?.includes("ST044")) {
+      res.status(409).json({ error: "store_has_owner" });
       return;
     }
     if (rpcErr.code === "ST041" || rpcErr.message?.includes("ST041")) {

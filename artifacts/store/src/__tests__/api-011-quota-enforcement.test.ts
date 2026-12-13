@@ -96,7 +96,7 @@ describe("API-011: plan quota enforcement on duplicate, admin users, and count e
     expect((res.body as { error: string }).error).toMatch(/Quota exceeded/i);
   });
 
-  it("blocks promoting a user to admin at admin_users limit (403) while allowing staff promotion", async () => {
+  it("refuses promoting a user to admin (400: one owner per store, S2) while allowing staff promotion", async () => {
     const targetId = "22222222-2222-4222-8222-222222222222";
     mocks.rpcMock.mockResolvedValue({ data: "customer", error: null });
     mocks.mockAdmin = {
@@ -122,7 +122,7 @@ describe("API-011: plan quota enforcement on duplicate, admin users, and count e
       params: { id: targetId },
       body: { role: "admin" },
     });
-    expect(adminRes.status).toBe(403);
+    expect(adminRes.status).toBe(400);
     expect(mocks.rpcMock).not.toHaveBeenCalled();
 
     const staffRes = await invoke(usersRouter, "patch", "/admin/users/:id/role", {
@@ -133,7 +133,7 @@ describe("API-011: plan quota enforcement on duplicate, admin users, and count e
     expect(mocks.rpcMock).toHaveBeenCalledTimes(1);
   });
 
-  it("blocks POST /admin/users with role=admin at admin_users limit (403) while allowing role=staff", async () => {
+  it("refuses POST /admin/users with role=admin (400: one owner per store, S2) while allowing role=staff", async () => {
     const existingId = "33333333-3333-4333-8333-333333333333";
     mocks.rpcMock.mockResolvedValue({ error: null });
     mocks.mockAdmin = {
@@ -156,7 +156,7 @@ describe("API-011: plan quota enforcement on duplicate, admin users, and count e
     const adminCreate = await invoke(usersRouter, "post", "/admin/users", {
       body: { phone: "+994501234567", role: "admin" },
     });
-    expect(adminCreate.status).toBe(403);
+    expect(adminCreate.status).toBe(400);
     expect(mocks.rpcMock).not.toHaveBeenCalled();
 
     const staffCreate = await invoke(usersRouter, "post", "/admin/users", {

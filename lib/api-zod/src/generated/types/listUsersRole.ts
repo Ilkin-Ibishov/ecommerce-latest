@@ -12,5 +12,6 @@ export type ListUsersRole = typeof ListUsersRole[keyof typeof ListUsersRole];
 export const ListUsersRole = {
   customer: 'customer',
   staff: 'staff',
+  courier: 'courier',
   admin: 'admin',
 } as const;
