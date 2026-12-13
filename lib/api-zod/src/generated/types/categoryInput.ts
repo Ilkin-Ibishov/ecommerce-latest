@@ -13,6 +13,13 @@ export interface CategoryInput {
   icon_url?: string | null;
   /** Must be a root category */
   parent_id?: string | null;
-  /** At most one entry per lang_code */
+  /** At most one entry per lang_code; the Azerbaijani (az) name is required */
   translations?: CategoryTranslationInput[];
+  /** Aktiv (true) or Gizli (false). Omitted keeps the current status; new categories start active. */
+  is_active?: boolean;
+  /**
+     * Place among the categories under the same parent. Omitted on create puts it last.
+     * @minimum 0
+     */
+  position?: number;
 }

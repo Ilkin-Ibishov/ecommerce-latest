@@ -578,6 +578,35 @@ export interface CouponList {
   total: number;
 }
 
+export type ReviewEligibilityStatus = typeof ReviewEligibilityStatus[keyof typeof ReviewEligibilityStatus];
+
+
+export const ReviewEligibilityStatus = {
+  ok: 'ok',
+  already_reviewed: 'already_reviewed',
+  no_delivered_order: 'no_delivered_order',
+} as const;
+
+export interface ReviewEligibility {
+  status: ReviewEligibilityStatus;
+}
+
+export interface AdminComment {
+  id: string;
+  product_id: string;
+  user_id: string;
+  content: string;
+  rating: number | null;
+  approved: boolean;
+  moderated_at: string | null;
+  created_at: string;
+}
+
+export interface AdminCommentList {
+  items: AdminComment[];
+  total: number;
+}
+
 export interface UpdateCommentRequest {
   approved: boolean;
 }
@@ -682,8 +711,35 @@ export interface CategoryInput {
   icon_url?: string | null;
   /** Must be a root category */
   parent_id?: string | null;
-  /** At most one entry per lang_code */
+  /** At most one entry per lang_code; the Azerbaijani (az) name is required */
   translations?: CategoryTranslationInput[];
+  /** Aktiv (true) or Gizli (false). Omitted keeps the current status; new categories start active. */
+  is_active?: boolean;
+  /**
+     * Place among the categories under the same parent. Omitted on create puts it last.
+     * @minimum 0
+     */
+  position?: number;
+}
+
+export interface CategoryReorderInput {
+  parent_id: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 500
+     */
+  ids: string[];
+}
+
+export interface CategoryDeleteInput {
+  /** Where the category's products go. Required when it has products. */
+  move_to?: string;
+}
+
+export interface CategoryDeleteResponse {
+  success: boolean;
+  moved_products: number;
+  promoted_subcategories: number;
 }
 
 export type PostCounterSaleRequestPaymentMethod = typeof PostCounterSaleRequestPaymentMethod[keyof typeof PostCounterSaleRequestPaymentMethod];
@@ -1967,6 +2023,23 @@ offset?: PageOffsetParameter;
  */
 q?: SearchQueryParameter;
 };
+
+export type ListAdminCommentsParams = {
+status?: ListAdminCommentsStatus;
+/**
+ * @minimum 1
+ */
+page?: number;
+};
+
+export type ListAdminCommentsStatus = typeof ListAdminCommentsStatus[keyof typeof ListAdminCommentsStatus];
+
+
+export const ListAdminCommentsStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  hidden: 'hidden',
+} as const;
 
 export type GetStoreSettings200 = {[key: string]: string};
 

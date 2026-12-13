@@ -30,6 +30,10 @@ const STORE_AWARE: Record<string, boolean> = {
   admin_reorder_brands: true,
   admin_save_bundle: true,
   admin_save_category: true,
+  admin_reorder_categories: true,
+  admin_delete_category: true,
+  customer_can_review: true,
+  category_product_counts: true,
   admin_save_product: true,
   // S3 cost RPCs: both call assert_row_in_store on the variant first.
   correct_variant_cost: true,

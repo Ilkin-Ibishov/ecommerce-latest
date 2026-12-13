@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-69 files. The subject column is the file's own first sentence, so a
+71 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -67,6 +67,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-s3a-audit-2.md`](reproducible-database-s3a-audit-2.md) | Reproducible database S3a: second independent audit, and what was done | Range: `0533ee3..9f4e749`, without `docs/` and `prompts/`. | 6 KB |
 | [`reproducible-database-s3a-audit.md`](reproducible-database-s3a-audit.md) | Audit: phase/reproducible-database (slice S3a) | Spec: `docs/tasks/reproducible-database.md` Reviewed: 0533ee3 Date: 2026-11-30 leaves out a column the admin panel uses, two checker changes hide real violation | 14 KB |
 | [`reproducible-database-seed-notes.md`](reproducible-database-seed-notes.md) | Reproducible database: seed variants — notes | Implementation notes for S3a: seeding product variants and initial inventory through the stock ledger in `scripts/seed-test-data.ts`. | 14 KB |
+| [`s12-catalog-backend-notes.md`](s12-catalog-backend-notes.md) | S12a catalog backend: builder notes | Spec `docs/archive/tasks/s12-catalog-backend.md`, design note `docs/archive/design-notes/s12-catalog-backend.md`, QA plan `docs/archive/audits/s12-catalog-backend-qa.md`. | 2 KB |
+| [`s12-catalog-backend-qa.md`](s12-catalog-backend-qa.md) | S12a catalog backend: QA plan | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 1 KB |
 | [`s2-roles-notes.md`](s2-roles-notes.md) | S2 roles: builder notes | Spec `docs/archive/tasks/s2-roles.md`, design note `docs/archive/design-notes/s2-roles.md`, QA plan `docs/archive/audits/s2-roles-qa.md`. | 2 KB |
 | [`s2-roles-qa.md`](s2-roles-qa.md) | S2 roles: QA plan | Spec: `docs/archive/tasks/s2-roles.md`. | 2 KB |
 | [`s3-freeze-cost-notes.md`](s3-freeze-cost-notes.md) | S3 freeze cost: builder notes | Spec `docs/archive/tasks/s3-freeze-cost.md`, design note `docs/archive/design-notes/s3-freeze-cost.md`, QA plan `docs/archive/audits/s3-freeze-cost-qa.md`. | 9 KB |

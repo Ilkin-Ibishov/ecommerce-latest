@@ -18,12 +18,14 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "DELETE /admin/bundles/:id": "owner",
   "PUT /admin/bundles/:id": "owner",
   // admin/categories.ts
-  "POST /admin/categories": "owner",
+  "POST /admin/categories": "seller",
+  "PUT /admin/categories/reorder": "seller",
   "DELETE /admin/categories/:id": "owner",
-  "PATCH /admin/categories/:id": "owner",
+  "PATCH /admin/categories/:id": "seller",
   // admin/comments.ts
+  "GET /admin/comments": "seller",
   "DELETE /admin/comments/:id": "owner",
-  "PATCH /admin/comments/:id": "owner",
+  "PATCH /admin/comments/:id": "seller",
   // admin/counter-lookup.ts
   "GET /admin/counter/bundles": "seller",
   "GET /admin/counter/lookup": "seller",

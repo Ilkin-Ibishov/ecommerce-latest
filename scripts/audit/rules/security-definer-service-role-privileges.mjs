@@ -59,6 +59,10 @@ export default {
           // product_variant_public_availability. Anon must execute it; it returns only
           // variant_id, product_id and available_quantity. Exempt that exact name and schema.
           if (/^private\.public_variant_availability$/i.test(qname)) continue;
+          // private.category_is_visible(uuid) backs the "Categories: public read" policy (S12a): a policy on
+          // categories cannot read categories again (42P17), so the anon storefront needs EXECUTE. It returns
+          // one boolean for one category id. Exempt that exact name and schema.
+          if (/^private\.category_is_visible$/i.test(qname)) continue;
           if (!/SECURITY\s+DEFINER/i.test(pre + post) || /^trigger$/i.test(returns)) continue;
           definers.set(name, r);
           if (!roles.has(name)) roles.set(name, new Set(['public', 'anon', 'authenticated']));

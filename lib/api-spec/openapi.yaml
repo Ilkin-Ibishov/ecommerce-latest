@@ -1867,6 +1867,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/categories/reorder:
+    put:
+      operationId: reorderCategories
+      tags: [categories]
+      summary: Set the order of the categories under one parent (S12)
+      description: ids must list every category under parent_id (null for main categories) exactly once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryReorderInput"
+      responses:
+        "200":
+          description: Order saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Validation failed, or the list is not every category under that parent exactly once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/categories/{id}:
     patch:
       operationId: updateCategory
@@ -1906,20 +1932,41 @@ paths:
     delete:
       operationId: deleteCategory
       tags: [categories]
-      summary: Delete category
+      summary: Delete category, moving its products (S12)
+      description: >-
+        Products move to move_to in the same transaction; subcategories become main categories with their
+        products. A category with products and no move_to is refused with 409.
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryDeleteInput"
       responses:
         "200":
           description: Category deleted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SuccessResponse"
+                $ref: "#/components/schemas/CategoryDeleteResponse"
+        "400":
+          description: move_to is the category itself or not a category of this store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The category has products and move_to is missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Category not found
           content:
@@ -2029,6 +2076,40 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "404":
           description: Coupon not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/comments:
+    get:
+      operationId: listAdminComments
+      tags: [comments]
+      summary: List reviews for moderation (S12)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, hidden]
+            default: pending
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        "200":
+          description: Reviews, newest first, 50 a page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminCommentList"
+        "400":
+          description: Invalid status or page
           content:
             application/json:
               schema:
@@ -3308,6 +3389,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /products/{productId}/comments/eligibility:
+    get:
+      operationId: getReviewEligibility
+      tags: [comments]
+      summary: Whether the signed-in customer may review this product (S12)
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ok, already_reviewed or no_delivered_order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewEligibility"
+
   /products/{productId}/comments:
     post:
       operationId: createProductComment
@@ -3338,6 +3438,24 @@ paths:
                   pending:
                     type: boolean
                 required: [id, pending]
+        "403":
+          description: The customer has no delivered order with this product (error review_not_eligible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: The customer already reviewed this product (error review_exists)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "400":
           description: Invalid body
           content:
@@ -4790,6 +4908,48 @@ components:
       required:
         - items
         - total
+    ReviewEligibility:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ok, already_reviewed, no_delivered_order]
+      required:
+        - status
+    AdminComment:
+      type: object
+      properties:
+        id:
+          type: string
+        product_id:
+          type: string
+        user_id:
+          type: string
+        content:
+          type: string
+        rating:
+          type: integer
+          nullable: true
+        approved:
+          type: boolean
+        moderated_at:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+      required: [id, product_id, user_id, content, rating, approved, moderated_at, created_at]
+    AdminCommentList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminComment"
+        total:
+          type: integer
+      required:
+        - items
+        - total
     UpdateCommentRequest:
       type: object
       properties:
@@ -4950,9 +5110,53 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CategoryTranslationInput"
-          description: At most one entry per lang_code
+          description: At most one entry per lang_code; the Azerbaijani (az) name is required
+        is_active:
+          type: boolean
+          description: Aktiv (true) or Gizli (false). Omitted keeps the current status; new categories start active.
+        position:
+          type: integer
+          minimum: 0
+          description: Place among the categories under the same parent. Omitted on create puts it last.
       required:
         - slug
+    CategoryReorderInput:
+      type: object
+      properties:
+        parent_id:
+          type: string
+          format: uuid
+          nullable: true
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: string
+            format: uuid
+      required:
+        - parent_id
+        - ids
+    CategoryDeleteInput:
+      type: object
+      properties:
+        move_to:
+          type: string
+          format: uuid
+          description: Where the category's products go. Required when it has products.
+    CategoryDeleteResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        moved_products:
+          type: integer
+        promoted_subcategories:
+          type: integer
+      required:
+        - success
+        - moved_products
+        - promoted_subcategories
     PostCounterSaleRequest:
       type: object
       properties:

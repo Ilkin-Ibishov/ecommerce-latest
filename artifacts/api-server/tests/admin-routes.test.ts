@@ -90,6 +90,7 @@ const EXPECTED_ROUTES = [
   "GET /admin/orders/:id/notifications",
   // categories.ts
   "POST /admin/categories",
+  "PUT /admin/categories/reorder",
   "PATCH /admin/categories/:id",
   "DELETE /admin/categories/:id",
   // coupons.ts
@@ -114,6 +115,7 @@ const EXPECTED_ROUTES = [
   "GET /admin/settings",
   "PATCH /admin/settings",
   // comments.ts
+  "GET /admin/comments",
   "PATCH /admin/comments/:id",
   "DELETE /admin/comments/:id",
   // suppliers.ts

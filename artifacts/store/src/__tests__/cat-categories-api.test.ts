@@ -3,6 +3,16 @@ import categoriesRouter from "../../../api-server/src/routes/admin/categories";
 
 const mocks = vi.hoisted(() => ({ mockAdmin: null as unknown }));
 
+// S12: category writes and review moderation are open to sellers, so these routes use requireStaffOrAdmin.
+vi.mock("../../../api-server/src/middlewares/requireStaffOrAdmin", () => ({
+  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+    req.admin = mocks.mockAdmin;
+    req.user = { id: "admin-1" };
+    req.userRole = "admin";
+    next();
+  },
+  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
 vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
@@ -43,16 +53,60 @@ describe("API-006 / API-007 (CAT): categories error checks and pre-validation", 
         rpcCalls.push({ fn, params });
         return { data: null, error: { code: "ST016", message: "Category not found" } };
       },
+      // The row read for the omitted image and parent finds it; the save then reports it gone (deleted meanwhile).
       from: (table: string) => {
-        throw new Error(`Unexpected direct table mutation: ${table}`);
+        if (table !== "categories") throw new Error(`Unexpected direct table mutation: ${table}`);
+        return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { icon_url: null, parent_id: null, category_translations: [] }, error: null }) }) }) };
       },
     };
     const res = await invoke("PATCH", "/admin/categories/:id", {
-      params: { id: "missing-cat" },
+      params: { id: "33333333-3333-4333-8333-333333333333" },
       body: { slug: "phones", translations: [{ lang_code: "az", title: "Telefon" }] },
     });
     expect(res.status).toBe(404);
     expect(rpcCalls[0]?.fn).toBe("admin_save_category");
+  });
+
+  it("PATCH /admin/categories/:id with only the status keeps the image, parent and names", async () => {
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
+    const current = {
+      icon_url: "https://img.example/x.png",
+      parent_id: "44444444-4444-4444-8444-444444444444",
+      category_translations: [{ lang_code: "az", title: "Telefon" }],
+    };
+    mocks.mockAdmin = {
+      rpc: async (fn: string, params: Record<string, unknown>) => {
+        rpcCalls.push({ fn, params });
+        return { data: "ok", error: null };
+      },
+      from: (table: string) => {
+        if (table === "audit_log") return { insert: async () => ({ error: null }) };
+        if (table !== "categories") throw new Error(`Unexpected table: ${table}`);
+        return {
+          select: () => ({
+            eq: (_col: string, value: string) => ({
+              // The parent lookup reads the parent row (a main category); the first read is the edited one.
+              maybeSingle: async () => ({
+                data: value === current.parent_id ? { id: value, parent_id: null } : current,
+                error: null,
+              }),
+              limit: async () => ({ data: [], error: null }),
+            }),
+          }),
+        };
+      },
+    };
+    const res = await invoke("PATCH", "/admin/categories/:id", {
+      params: { id: "33333333-3333-4333-8333-333333333333" },
+      body: { slug: "phones", is_active: false },
+    });
+    expect(res.status).toBe(200);
+    expect(rpcCalls[0]?.params).toMatchObject({
+      p_icon_url: current.icon_url,
+      p_parent_id: current.parent_id,
+      p_translations: current.category_translations,
+      p_is_active: false,
+    });
   });
 
   it("PATCH /admin/categories/:id rejects invalid or duplicate lang_code with 400 before deleting translations", async () => {
@@ -101,17 +155,34 @@ describe("API-006 / API-007 (CAT): categories error checks and pre-validation", 
     expect(rpcCalls).toEqual(["admin_save_category"]);
   });
 
-  it("DELETE /admin/categories/:id returns 409 on FK restriction and 404 when missing", async () => {
-    mocks.mockAdmin = {
-      from: () => ({ delete: () => ({ eq: () => ({ select: async () => ({ data: null, error: { code: "23503", message: "FK violation" } }) }) }) }),
-    };
+  it("DELETE /admin/categories/:id moves products in one RPC: 409 without a target, 404 when missing (S12)", async () => {
+    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
+    const rpcAnswer = (error: { code: string; message: string }) => ({
+      rpc: async (fn: string, params: Record<string, unknown>) => {
+        rpcCalls.push({ fn, params });
+        return { data: null, error };
+      },
+      from: (table: string) => {
+        throw new Error(`Unexpected direct table mutation: ${table}`);
+      },
+    });
+    mocks.mockAdmin = rpcAnswer({ code: "ST203", message: "ST203: category has products" });
     const conflict = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-in-use" } });
     expect(conflict.status).toBe(409);
+    expect(rpcCalls[0]).toEqual({ fn: "admin_delete_category", params: { p_category_id: "cat-in-use", p_target_category_id: null } });
 
-    mocks.mockAdmin = {
-      from: () => ({ delete: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) }),
-    };
+    mocks.mockAdmin = rpcAnswer({ code: "ST016", message: "ST016: category not found" });
     const notFound = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-missing" } });
     expect(notFound.status).toBe(404);
+
+    mocks.mockAdmin = rpcAnswer({ code: "ST201", message: "ST201: target is the category" });
+    const self = await invoke("DELETE", "/admin/categories/:id", {
+      params: { id: "33333333-3333-4333-8333-333333333333" },
+      body: { move_to: "33333333-3333-4333-8333-333333333333" },
+    });
+    expect(self.status).toBe(400);
+
+    const badTarget = await invoke("DELETE", "/admin/categories/:id", { params: { id: "cat-1" }, body: { move_to: "not-a-uuid" } });
+    expect(badTarget.status).toBe(400);
   });
 });

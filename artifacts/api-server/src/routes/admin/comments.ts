@@ -1,6 +1,8 @@
 import { Router } from "express";
 import type { z } from "zod";
+import { ListAdminCommentsQueryParams } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { validate } from "../../middlewares/validate";
 import { UpdateCommentSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
@@ -8,12 +10,42 @@ import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
 
 const router = Router();
+const PAGE_SIZE = 50;
 
-router.patch("/admin/comments/:id", requireAdmin, validate(UpdateCommentSchema), async (req, res): Promise<void> => {
+// S12 review moderation. Waiting: never moderated (moderated_at null). Approved: shown on the product page.
+// Hidden: moderated and not approved. Owners and sellers approve or hide (roles-and-permissions.md §2); only the
+// owner deletes. A review's text and rating are never edited (trigger trg_comments_never_edited).
+router.get("/admin/comments", requireStaffOrAdmin, async (req, res): Promise<void> => {
+  const parsed = ListAdminCommentsQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { status, page } = parsed.data;
+  let query = req.admin!
+    .from("comments")
+    .select("id, product_id, user_id, content, rating, approved, moderated_at, created_at", { count: "exact" });
+  if (status === "pending") query = query.is("moderated_at", null);
+  else if (status === "approved") query = query.eq("approved", true);
+  else query = query.eq("approved", false).not("moderated_at", "is", null);
+  const from = (page - 1) * PAGE_SIZE;
+  const { data, count, error } = await query.order("created_at", { ascending: false }).range(from, from + PAGE_SIZE - 1);
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  res.json({ items: data ?? [], total: count ?? 0 });
+});
+
+router.patch("/admin/comments/:id", requireStaffOrAdmin, validate(UpdateCommentSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const id = param(req, "id");
   const { approved } = req.validatedBody as z.infer<typeof UpdateCommentSchema>;
-  const { data, error } = await (ctx.admin as any).from("comments").update({ approved }).eq("id", id).select("id");
+  const { data, error } = await ctx.admin
+    .from("comments")
+    .update({ approved, moderated_at: new Date().toISOString(), moderated_by: ctx.user.id })
+    .eq("id", id)
+    .select("id");
   if (error) {
     sendDbError(req, res, error);
     return;

@@ -58,12 +58,9 @@ import { generatePhone } from "./helpers/isolation.js";
  *         the 50 boundary ⇒ discount 5, subtotal below 50 ⇒ rejected. SEC-003 only
  *         removes the anon SELECT path; server-side validation via
  *         `POST /api/coupons/validate` (service role) is unchanged.
- *   [3.4] comments: `comments_own_insert` with_check `user_id = auth.uid()` accepts
- *         an authenticated self-insert; `comments_public_read` keeps an unapproved
- *         row hidden from other/anon callers (`approved = true OR own OR admin`).
- *         Admin moderation flips `approved` via the service role. SEC-004 only adds
- *         `AND approved = false` to the INSERT check, so an `approved = false`
- *         self-insert and the moderation flow stay unchanged (¬C).
+ *   [3.4] comments: S12 dropped `comments_own_insert`, so a review is stored only by the API after its
+ *         delivered-order check; `comments_public_read` keeps an unapproved row hidden from other/anon
+ *         callers (`approved = true OR own OR admin`). Admin moderation flips `approved` via the service role.
  *   [3.9] coupons admin list: today `CouponsPage` reads the list via the anon
  *         client; after SEC-003 it is served by `GET /admin/coupons` (service role,
  *         requireAdmin). The DURABLE invariant common to both — chosen here over a
@@ -387,7 +384,7 @@ describe("[3.4] comment moderation preservation: unapproved insert hidden, admin
     }
   });
 
-  it("authenticated insert {approved:false} succeeds, stays hidden, admin approves via service role [3.4]", async (ctx) => {
+  it("authenticated direct insert is refused; a held review stays hidden until approved [3.4, S12]", async (ctx) => {
     if (!serverUp || !session || !productId) {
       ctx.skip(
         `API server not reachable at ${BASE_URL} (or no product/login available); ` +
@@ -396,10 +393,25 @@ describe("[3.4] comment moderation preservation: unapproved insert hidden, admin
       return;
     }
 
-    // 1. Authenticated self-insert of an UNAPPROVED comment succeeds.
-    //    (¬C: approved=false; SEC-004 only rejects approved=true self-inserts.)
+    // 1. S12 closed the direct client insert: a review goes through POST /products/:id/comments, which checks for a
+    //    delivered order (docs/rules/10-customers-and-their-data.md). Even an unapproved self-insert is refused.
     const anon = authedAnonClient(session.accessToken);
-    const { data: inserted, error: insertErr } = await anon
+    const { data: direct, error: directErr } = await anon
+      .from("comments")
+      .insert({
+        user_id: session.userId,
+        product_id: productId,
+        content: "Preservation baseline comment (unapproved).",
+        rating: 5,
+        approved: false,
+      })
+      .select("id")
+      .maybeSingle();
+    expect(direct).toBeNull();
+    expect(directErr?.code).toBe("42501");
+
+    // The API's own insert path (service role) stores a held review.
+    const { data: inserted, error: insertErr } = await admin
       .from("comments")
       .insert({
         user_id: session.userId,
@@ -431,7 +443,7 @@ describe("[3.4] comment moderation preservation: unapproved insert hidden, admin
     // 3. Admin moderation via the service role approves the comment (bypasses RLS).
     const { data: approved, error: approveErr } = await admin
       .from("comments")
-      .update({ approved: true })
+      .update({ approved: true, moderated_at: new Date().toISOString() })
       .eq("id", commentId!)
       .select("id, approved")
       .single();

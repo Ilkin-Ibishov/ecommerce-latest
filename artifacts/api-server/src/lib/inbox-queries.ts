@@ -85,7 +85,7 @@ export async function fetchNeedsYouCounts(
     tasks.push(
       admin.from("comments")
         .select("id", { count: "exact", head: true })
-        .eq("approved", false)
+        .is("moderated_at", null) // S12: waiting reviews only; a hidden one is moderated
         .then(({ count, error }) => {
           check(error);
           result.reviews_pending = count ?? 0;

@@ -6,6 +6,16 @@ const mocks = vi.hoisted(() => ({
   writeAuditSpy: vi.fn(),
 }));
 
+// S12: category writes and review moderation are open to sellers, so these routes use requireStaffOrAdmin.
+vi.mock("../../../api-server/src/middlewares/requireStaffOrAdmin", () => ({
+  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+    req.admin = mocks.mockAdmin;
+    req.user = { id: "admin-1" };
+    req.userRole = "admin";
+    next();
+  },
+  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
 vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
@@ -55,6 +65,11 @@ async function invoke(method: "post" | "patch" | "delete", path: string, opts: {
 
 const CAT_ID = "11111111-1111-4111-8111-111111111111";
 const SUB_ID = "22222222-2222-4222-8222-222222222222";
+// The current row a PATCH reads when the body leaves out the image, parent or names (S12 audit fix).
+const CURRENT_ROW = { icon_url: null, parent_id: null, category_translations: [{ lang_code: "az", title: "Telefon" }] };
+const currentRowQuery = () => ({
+  select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: CURRENT_ROW, error: null }) }) }),
+});
 
 describe("CAT-012 API: category slug/parent_id validation and audit logging", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -65,6 +80,7 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
     });
     expect(badSlug.status).toBe(400);
 
+    mocks.mockAdmin = { from: currentRowQuery };
     const selfParent = await invoke("patch", "/admin/categories/:id", {
       params: { id: CAT_ID },
       body: { slug: "phones", parent_id: CAT_ID },
@@ -81,7 +97,7 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
       }),
     };
     const nestedParent = await invoke("post", "/admin/categories", {
-      body: { slug: "grandchild", parent_id: SUB_ID },
+      body: { slug: "grandchild", parent_id: SUB_ID, translations: [{ lang_code: "az", title: "X" }] },
     });
     expect(nestedParent.status).toBe(400);
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
@@ -89,13 +105,12 @@ describe("CAT-012 API: category slug/parent_id validation and audit logging", ()
 
   it("writes audit entries for create, update, and delete", async () => {
     mocks.mockAdmin = {
-      rpc: vi.fn(async () => ({ data: CAT_ID, error: null })),
+      rpc: vi.fn(async (fn: string) =>
+        fn === "admin_delete_category"
+          ? { data: { moved_products: 0, promoted_subcategories: 0 }, error: null }
+          : { data: CAT_ID, error: null }),
       from: (table: string) => {
-        if (table === "categories") {
-          return {
-            delete: () => ({ eq: () => ({ select: async () => ({ data: [{ id: CAT_ID }], error: null }) }) }),
-          };
-        }
+        if (table === "categories") return currentRowQuery();
         throw new Error(`Unexpected table: ${table}`);
       },
     };

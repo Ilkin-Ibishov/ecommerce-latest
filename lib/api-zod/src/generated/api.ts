@@ -1634,6 +1634,8 @@ export const DeleteBrandResponse = zod.object({
  */
 export const createCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
 
+export const createCategoryBodyPositionMin = 0;
+
 
 
 export const CreateCategoryBody = zod.object({
@@ -1643,7 +1645,27 @@ export const CreateCategoryBody = zod.object({
   "translations": zod.array(zod.object({
   "lang_code": zod.enum(['az', 'ru', 'en']),
   "title": zod.string().min(1)
-})).optional().describe('At most one entry per lang_code')
+})).optional().describe('At most one entry per lang_code; the Azerbaijani (az) name is required'),
+  "is_active": zod.boolean().optional().describe('Aktiv (true) or Gizli (false). Omitted keeps the current status; new categories start active.'),
+  "position": zod.number().min(createCategoryBodyPositionMin).optional().describe('Place among the categories under the same parent. Omitted on create puts it last.')
+})
+
+
+/**
+ * ids must list every category under parent_id (null for main categories) exactly once.
+ * @summary Set the order of the categories under one parent (S12)
+ */
+export const reorderCategoriesBodyIdsMax = 500;
+
+
+
+export const ReorderCategoriesBody = zod.object({
+  "parent_id": zod.string().uuid().nullable(),
+  "ids": zod.array(zod.string().uuid()).min(1).max(reorderCategoriesBodyIdsMax)
+})
+
+export const ReorderCategoriesResponse = zod.object({
+  "success": zod.boolean()
 })
 
 
@@ -1656,6 +1678,8 @@ export const UpdateCategoryParams = zod.object({
 
 export const updateCategoryBodySlugRegExp = new RegExp('^[a-z0-9]+(?:-[a-z0-9]+)\*$');
 
+export const updateCategoryBodyPositionMin = 0;
+
 
 
 export const UpdateCategoryBody = zod.object({
@@ -1665,7 +1689,9 @@ export const UpdateCategoryBody = zod.object({
   "translations": zod.array(zod.object({
   "lang_code": zod.enum(['az', 'ru', 'en']),
   "title": zod.string().min(1)
-})).optional().describe('At most one entry per lang_code')
+})).optional().describe('At most one entry per lang_code; the Azerbaijani (az) name is required'),
+  "is_active": zod.boolean().optional().describe('Aktiv (true) or Gizli (false). Omitted keeps the current status; new categories start active.'),
+  "position": zod.number().min(updateCategoryBodyPositionMin).optional().describe('Place among the categories under the same parent. Omitted on create puts it last.')
 })
 
 export const UpdateCategoryResponse = zod.object({
@@ -1674,14 +1700,21 @@ export const UpdateCategoryResponse = zod.object({
 
 
 /**
- * @summary Delete category
+ * Products move to move_to in the same transaction; subcategories become main categories with their products. A category with products and no move_to is refused with 409.
+ * @summary Delete category, moving its products (S12)
  */
 export const DeleteCategoryParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const DeleteCategoryBody = zod.object({
+  "move_to": zod.string().uuid().optional().describe('Where the category\'s products go. Required when it has products.')
+})
+
 export const DeleteCategoryResponse = zod.object({
-  "success": zod.boolean()
+  "success": zod.boolean(),
+  "moved_products": zod.number(),
+  "promoted_subcategories": zod.number()
 })
 
 
@@ -1793,6 +1826,34 @@ export const DeleteCouponParams = zod.object({
 
 export const DeleteCouponResponse = zod.object({
   "success": zod.boolean()
+})
+
+
+/**
+ * @summary List reviews for moderation (S12)
+ */
+export const listAdminCommentsQueryStatusDefault = `pending`;
+export const listAdminCommentsQueryPageDefault = 1;
+
+
+
+export const ListAdminCommentsQueryParams = zod.object({
+  "status": zod.enum(['pending', 'approved', 'hidden']).default(listAdminCommentsQueryStatusDefault),
+  "page": zod.coerce.number().min(1).default(listAdminCommentsQueryPageDefault)
+})
+
+export const ListAdminCommentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "product_id": zod.string(),
+  "user_id": zod.string(),
+  "content": zod.string(),
+  "rating": zod.number().nullable(),
+  "approved": zod.boolean(),
+  "moderated_at": zod.string().nullable(),
+  "created_at": zod.string()
+})),
+  "total": zod.number()
 })
 
 
@@ -2630,6 +2691,18 @@ export const ValidateCouponBody = zod.object({
 })
 
 export const ValidateCouponResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Whether the signed-in customer may review this product (S12)
+ */
+export const GetReviewEligibilityParams = zod.object({
+  "productId": zod.coerce.string()
+})
+
+export const GetReviewEligibilityResponse = zod.object({
+  "status": zod.enum(['ok', 'already_reviewed', 'no_delivered_order'])
+})
 
 
 /**

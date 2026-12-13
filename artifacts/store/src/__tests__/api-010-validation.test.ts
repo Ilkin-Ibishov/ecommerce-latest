@@ -7,6 +7,16 @@ const mocks = vi.hoisted(() => ({
   sendWhatsAppTestMessageSpy: vi.fn(),
 }));
 
+// S12: category writes and review moderation are open to sellers, so these routes use requireStaffOrAdmin.
+vi.mock("../../../api-server/src/middlewares/requireStaffOrAdmin", () => ({
+  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
+    req.admin = mocks.mockAdmin;
+    req.user = mocks.mockUser;
+    req.userRole = "admin";
+    next();
+  },
+  ownerOnly: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
 vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void) => {
     req.admin = mocks.mockAdmin;
