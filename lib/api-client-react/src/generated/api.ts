@@ -31,6 +31,7 @@ import type {
   AddToWishlistRequest,
   AdjustStock200,
   AdjustStockRequest,
+  AdminCommentList,
   AdminProductList,
   Banner,
   BannerInput,
@@ -44,7 +45,10 @@ import type {
   BulkFlagResult,
   BulkIdsRequest,
   BundleRequest,
+  CategoryDeleteInput,
+  CategoryDeleteResponse,
   CategoryInput,
+  CategoryReorderInput,
   CheckOwnDomain200,
   ChooseStorePlan201,
   ChooseStorePlanRequest,
@@ -93,6 +97,7 @@ import type {
   HealthStatus,
   IdResponse,
   InventorySignalsSummary,
+  ListAdminCommentsParams,
   ListAdminProductsParams,
   ListAgedReservations200,
   ListAgedReservationsParams,
@@ -145,6 +150,7 @@ import type {
   RequestOtpRequest,
   Reservation,
   ResolveVariantRequest,
+  ReviewEligibility,
   SearchProductImages200,
   SearchProductImagesRequest,
   SendWhatsappSettingsTest200,
@@ -4916,6 +4922,78 @@ export const useCreateCategory = <TError = ErrorType<ErrorResponse>,
       return useMutation(getCreateCategoryMutationOptions(options));
     }
 
+export const getReorderCategoriesUrl = () => {
+
+
+
+
+  return `/api/admin/categories/reorder`
+}
+
+/**
+ * ids must list every category under parent_id (null for main categories) exactly once.
+ * @summary Set the order of the categories under one parent (S12)
+ */
+export const reorderCategories = async (categoryReorderInput: CategoryReorderInput, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getReorderCategoriesUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      categoryReorderInput,)
+  }
+);}
+
+
+
+
+export const getReorderCategoriesMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderCategories>>, TError,{data: BodyType<CategoryReorderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderCategories>>, TError,{data: BodyType<CategoryReorderInput>}, TContext> => {
+
+const mutationKey = ['reorderCategories'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderCategories>>, {data: BodyType<CategoryReorderInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderCategories(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderCategoriesMutationResult = NonNullable<Awaited<ReturnType<typeof reorderCategories>>>
+    export type ReorderCategoriesMutationBody = BodyType<CategoryReorderInput>
+    export type ReorderCategoriesMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Set the order of the categories under one parent (S12)
+ */
+export const useReorderCategories = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderCategories>>, TError,{data: BodyType<CategoryReorderInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reorderCategories>>,
+        TError,
+        {data: BodyType<CategoryReorderInput>},
+        TContext
+      > => {
+      return useMutation(getReorderCategoriesMutationOptions(options));
+    }
+
 export const getUpdateCategoryUrl = (id: string,) => {
 
 
@@ -4997,16 +5075,19 @@ export const getDeleteCategoryUrl = (id: string,) => {
 }
 
 /**
- * @summary Delete category
+ * Products move to move_to in the same transaction; subcategories become main categories with their products. A category with products and no move_to is refused with 409.
+ * @summary Delete category, moving its products (S12)
  */
-export const deleteCategory = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+export const deleteCategory = async (id: string,
+    categoryDeleteInput?: CategoryDeleteInput, options?: RequestInit): Promise<CategoryDeleteResponse> => {
 
-  return customFetch<SuccessResponse>(getDeleteCategoryUrl(id),
+  return customFetch<CategoryDeleteResponse>(getDeleteCategoryUrl(id),
   {
     ...options,
-    method: 'DELETE'
-
-
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      categoryDeleteInput,)
   }
 );}
 
@@ -5014,8 +5095,8 @@ export const deleteCategory = async (id: string, options?: RequestInit): Promise
 
 
 export const getDeleteCategoryMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string;data?: BodyType<CategoryDeleteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string;data?: BodyType<CategoryDeleteInput>}, TContext> => {
 
 const mutationKey = ['deleteCategory'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -5027,10 +5108,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCategory>>, {id: string}> = (props) => {
-          const {id} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCategory>>, {id: string;data?: BodyType<CategoryDeleteInput>}> = (props) => {
+          const {id,data} = props ?? {};
 
-          return  deleteCategory(id,requestOptions)
+          return  deleteCategory(id,data,requestOptions)
         }
 
 
@@ -5041,18 +5122,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type DeleteCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCategory>>>
-
+    export type DeleteCategoryMutationBody = BodyType<CategoryDeleteInput> | undefined
     export type DeleteCategoryMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Delete category
+ * @summary Delete category, moving its products (S12)
  */
 export const useDeleteCategory = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCategory>>, TError,{id: string;data?: BodyType<CategoryDeleteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof deleteCategory>>,
         TError,
-        {id: string},
+        {id: string;data?: BodyType<CategoryDeleteInput>},
         TContext
       > => {
       return useMutation(getDeleteCategoryMutationOptions(options));
@@ -5355,6 +5436,90 @@ export const useDeleteCoupon = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getDeleteCouponMutationOptions(options));
     }
+
+export const getListAdminCommentsUrl = (params?: ListAdminCommentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/comments?${stringifiedParams}` : `/api/admin/comments`
+}
+
+/**
+ * @summary List reviews for moderation (S12)
+ */
+export const listAdminComments = async (params?: ListAdminCommentsParams, options?: RequestInit): Promise<AdminCommentList> => {
+
+  return customFetch<AdminCommentList>(getListAdminCommentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminCommentsQueryKey = (params?: ListAdminCommentsParams,) => {
+    return [
+    `/api/admin/comments`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAdminCommentsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<ErrorResponse>>(params?: ListAdminCommentsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminCommentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminComments>>> = ({ signal }) => listAdminComments(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminCommentsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminComments>>>
+export type ListAdminCommentsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary List reviews for moderation (S12)
+ */
+
+export function useListAdminComments<TData = Awaited<ReturnType<typeof listAdminComments>>, TError = ErrorType<ErrorResponse>>(
+ params?: ListAdminCommentsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminComments>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminCommentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getUpdateCommentUrl = (id: string,) => {
 
@@ -9084,6 +9249,83 @@ export const useValidateCoupon = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getValidateCouponMutationOptions(options));
     }
+
+export const getGetReviewEligibilityUrl = (productId: string,) => {
+
+
+
+
+  return `/api/products/${productId}/comments/eligibility`
+}
+
+/**
+ * @summary Whether the signed-in customer may review this product (S12)
+ */
+export const getReviewEligibility = async (productId: string, options?: RequestInit): Promise<ReviewEligibility> => {
+
+  return customFetch<ReviewEligibility>(getGetReviewEligibilityUrl(productId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReviewEligibilityQueryKey = (productId: string,) => {
+    return [
+    `/api/products/${productId}/comments/eligibility`
+    ] as const;
+    }
+
+
+export const getGetReviewEligibilityQueryOptions = <TData = Awaited<ReturnType<typeof getReviewEligibility>>, TError = ErrorType<unknown>>(productId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReviewEligibility>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReviewEligibilityQueryKey(productId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReviewEligibility>>> = ({ signal }) => getReviewEligibility(productId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(productId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReviewEligibility>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetReviewEligibilityQueryResult = NonNullable<Awaited<ReturnType<typeof getReviewEligibility>>>
+export type GetReviewEligibilityQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Whether the signed-in customer may review this product (S12)
+ */
+
+export function useGetReviewEligibility<TData = Awaited<ReturnType<typeof getReviewEligibility>>, TError = ErrorType<unknown>>(
+ productId: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReviewEligibility>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetReviewEligibilityQueryOptions(productId,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getCreateProductCommentUrl = (productId: string,) => {
 
