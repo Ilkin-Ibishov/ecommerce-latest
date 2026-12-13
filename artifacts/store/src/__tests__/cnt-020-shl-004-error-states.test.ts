@@ -73,9 +73,8 @@ describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure fe
     expect(screen.queryByText("Admin.Banners.emptyState")).toBeNull();
     cleanup();
 
-    mocks.supabaseFromSpy.mockReturnValue({
-      select: () => ({ order: async () => ({ data: null, error: { message: "Comments failed" } }) }),
-    });
+    // S12c: the page reads reviews from GET /admin/comments.
+    mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Comments failed"));
     render(React.createElement(CommentsPage));
     expect((await screen.findByRole("alert")).textContent).toContain("Comments failed");
     expect(screen.queryByText("Admin.Comments.emptyPending")).toBeNull();

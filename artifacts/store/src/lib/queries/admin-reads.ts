@@ -1,5 +1,4 @@
 import type { createClient } from "@/lib/supabase/client";
-import { escapeIlike } from "./postgrest";
 
 /**
  * Admin-side Supabase reads (audit D6, issue #153). Pages and their hooks call these instead of
@@ -10,28 +9,6 @@ type Client = ReturnType<typeof createClient>;
 
 export function selectAdminBanners(supabase: Client) {
   return (supabase as any).from("banners").select("*").order("sort_order");
-}
-
-export async function selectAdminComments(
-  supabase: Client,
-  opts: { approved: boolean | null; search: string; offset: number; limit: number },
-) {
-  let query: any = supabase
-    .from("comments")
-    .select("*, users(full_name, phone), products(slug, product_translations(lang_code, title))", {
-      count: "exact",
-    });
-  if (opts.approved !== null && typeof query.eq === "function") {
-    query = query.eq("approved", opts.approved);
-  }
-  if (opts.search.trim() && typeof query.ilike === "function") {
-    query = query.ilike("content", `%${escapeIlike(opts.search.trim())}%`);
-  }
-  query = query.order("created_at", { ascending: false });
-  if (typeof query.order === "function" && typeof query.range === "function") {
-    query = query.order("id", { ascending: false }).range(opts.offset, opts.offset + opts.limit - 1);
-  }
-  return await query;
 }
 
 export async function selectAuditLog(
@@ -52,6 +29,19 @@ export function selectCategoriesWithCounts(supabase: Client) {
     .from("categories")
     .select("*, category_translations(*), product_categories(count)")
     .order("slug");
+}
+
+/** S12c: categories for the product form's choice, with parent and manual order ("Main > Sub" labels). */
+export function selectCategoryOptions(supabase: Client) {
+  return supabase.from("categories").select("id, slug, parent_id, position, category_translations(lang_code, title)").order("slug");
+}
+
+/** S12c: head counts of products and of category links, for the "products without a category" notice. */
+export function countProductsAndCategoryLinks(supabase: Client) {
+  return Promise.all([
+    supabase.from("products").select("id", { count: "exact", head: true }),
+    supabase.from("product_categories").select("product_id", { count: "exact", head: true }),
+  ]);
 }
 
 /** Category id, slug and titles. `order` is the column to sort by (callers differ), or none. */

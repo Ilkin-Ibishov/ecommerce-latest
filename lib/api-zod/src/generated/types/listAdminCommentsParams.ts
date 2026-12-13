@@ -13,4 +13,9 @@ status?: ListAdminCommentsStatus;
  * @minimum 1
  */
 page?: number;
+/**
+ * Text the review contains (case ignored)
+ * @maxLength 200
+ */
+q?: string;
 };

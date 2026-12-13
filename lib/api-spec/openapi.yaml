@@ -2101,6 +2101,13 @@ paths:
             type: integer
             minimum: 1
             default: 1
+        - name: q
+          in: query
+          required: false
+          description: Text the review contains (case ignored)
+          schema:
+            type: string
+            maxLength: 200
       responses:
         "200":
           description: Reviews, newest first, 50 a page
@@ -4949,6 +4956,30 @@ components:
           nullable: true
         created_at:
           type: string
+        users:
+          type: object
+          nullable: true
+          description: The reviewer
+          properties:
+            full_name:
+              type: string
+              nullable: true
+        products:
+          type: object
+          nullable: true
+          description: The reviewed product
+          properties:
+            slug:
+              type: string
+            product_translations:
+              type: array
+              items:
+                type: object
+                properties:
+                  lang_code:
+                    type: string
+                  title:
+                    type: string
       required: [id, product_id, user_id, content, rating, approved, moderated_at, created_at]
     AdminCommentList:
       type: object

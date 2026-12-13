@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { selectCategoryTitles, selectProductForEdit, selectProductSpecs } from "@/lib/queries/admin-reads";
+import { selectCategoryOptions, selectProductForEdit, selectProductSpecs } from "@/lib/queries/admin-reads";
 import { LANGS, defaultTranslations } from "./constants";
 import type { ImageItem, SpecRow } from "./constants";
 
@@ -26,18 +26,25 @@ export interface ProductLoaderSetters {
   setInitialSnapshot: (v: string | null) => void;
 }
 
+/** Main categories in their manual order, each followed by its subcategories (S12c); a sub carries its parent's names. */
+function orderCategoryOptions(rows: any[]): any[] {
+  const byPosition = (a: any, b: any) => (a.position ?? 0) - (b.position ?? 0) || String(a.slug).localeCompare(String(b.slug));
+  const roots = rows.filter((r) => !r.parent_id).sort(byPosition);
+  const out: any[] = [];
+  for (const root of roots) {
+    out.push(root);
+    for (const sub of rows.filter((r) => r.parent_id === root.id).sort(byPosition)) {
+      out.push({ ...sub, parent_translations: root.category_translations, parent_slug: root.slug });
+    }
+  }
+  return out;
+}
+
 export function useProductLoader(productId: string | undefined, retryCount: number, s: ProductLoaderSetters) {
   useEffect(() => {
     const supabase = createClient();
-    selectCategoryTitles(supabase, "slug")
-      .then(({ data }: any) => {
-        const sorted = [...(data ?? [])].sort((a, b) => {
-          const ta = a.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? a.slug ?? "";
-          const tb = b.category_translations?.find((t: any) => t.lang_code === "az")?.title ?? b.slug ?? "";
-          return String(ta).localeCompare(String(tb));
-        });
-        s.setAllCategories(sorted);
-      });
+    selectCategoryOptions(supabase)
+      .then(({ data }: any) => s.setAllCategories(orderCategoryOptions(data ?? [])));
 
     if (productId) {
       (async () => {

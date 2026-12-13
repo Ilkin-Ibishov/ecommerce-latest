@@ -599,6 +599,26 @@ export interface ReviewEligibility {
   status: ReviewEligibilityStatus;
 }
 
+/**
+ * The reviewer
+ */
+export type AdminCommentUsers = {
+  full_name?: string | null;
+} | null;
+
+export type AdminCommentProductsProductTranslationsItem = {
+  lang_code?: string;
+  title?: string;
+};
+
+/**
+ * The reviewed product
+ */
+export type AdminCommentProducts = {
+  slug?: string;
+  product_translations?: AdminCommentProductsProductTranslationsItem[];
+} | null;
+
 export interface AdminComment {
   id: string;
   product_id: string;
@@ -608,6 +628,10 @@ export interface AdminComment {
   approved: boolean;
   moderated_at: string | null;
   created_at: string;
+  /** The reviewer */
+  users?: AdminCommentUsers;
+  /** The reviewed product */
+  products?: AdminCommentProducts;
 }
 
 export interface AdminCommentList {
@@ -2038,6 +2062,11 @@ status?: ListAdminCommentsStatus;
  * @minimum 1
  */
 page?: number;
+/**
+ * Text the review contains (case ignored)
+ * @maxLength 200
+ */
+q?: string;
 };
 
 export type ListAdminCommentsStatus = typeof ListAdminCommentsStatus[keyof typeof ListAdminCommentsStatus];
