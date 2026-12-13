@@ -1,5 +1,34 @@
 # S4 stock flows: builder notes
 
+## WP1
+
+Orders and courier units (AC 1-10). The WP1 builder stopped on a usage limit before writing its notes; the
+orchestrator wrote this section from the commits and the test runs.
+
+### What changed
+
+- Placing an order reserves its units (`reserve_order_stock`, `reservations.order_item_id`). Stock leaves at
+  `courier_assigned`, where `set_order_status` writes the `online_sale` movements (ST070 when on hand is short, 409
+  with the short items). `decrement_order_stock` is dropped and the trigger's online-sale ST014 check is gone.
+- Orders placed before S4 keep `orders.stock_taken_at_placement = true`, so a cancel of such an order still returns
+  stock the old way.
+- Cancels and refusals after assignment put units "with the courier" (`order_courier_events`, append-only, ST075 on
+  any change). The owner receives them, marks them not returned or waives what is owed
+  (`receive_courier_units`, `mark_courier_units_not_returned`, `waive_courier_owed`). View `order_courier_balances`.
+- UI: order detail shows refused lines and short items; new Courier units page.
+
+### Assumptions and deviations
+
+- Order stock helpers live in the migration of the table they serve, so no migration passes 200 lines (commits
+  `e16dbd8`, `0b22ca0`).
+- `place_order` also checks the lines' products against the caller's store (`a469fa8`).
+- Old order tests that expected stock to leave at placement were rewritten as intended changes (`cddc70e`).
+- The pgTAP plan is split into `s4_orders`, `s4_orders_assign` and `s4_orders_courier`, each under 200 lines.
+- Orders that hold courier events cannot be deleted (FKs are `ON DELETE RESTRICT` and the events are append-only).
+  No product path deletes an order; store purge disables triggers. The API test cleanup helper leaves such test
+  orders in place (`artifacts/api-server/tests/helpers/cleanup.ts`).
+- `order_courier_events` is in the store export list.
+
 ## WP2
 
 Till and holds (AC 11-16), branch `claude/s4-wp2`. Migrations `20261214110000`…`110300` were applied live to the
