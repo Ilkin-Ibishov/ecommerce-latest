@@ -53,7 +53,8 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
     : { data: [], error: null };
   if (costs.error) return { error: costs.error };
   // #321: a variant has no cost when it has no cost row, or cost 0 without the "pulsuz" tick (made before S3).
-  const costById = new Map((costs.data ?? [])
+  const costRows: Array<{ variant_id: string; cost_price: number; cost_is_free: boolean }> = costs.data ?? [];
+  const costById = new Map(costRows
     .filter((c) => Number(c.cost_price) !== 0 || c.cost_is_free === true)
     .map((c) => [c.variant_id, Number(c.cost_price)]));
 
