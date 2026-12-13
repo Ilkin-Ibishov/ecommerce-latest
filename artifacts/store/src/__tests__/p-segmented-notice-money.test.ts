@@ -66,6 +66,12 @@ describe("SegmentedControl", () => {
     expect(current()).toBe("debt");
   });
 
+  it("the touch size gives 48 px options with 16 px text", () => {
+    render(h(SegmentedControl<Pay>, { options, value: null, onValueChange: () => {}, "aria-label": "P", size: "touch" }));
+    expect(radio("Cash").className).toContain("min-h-12");
+    expect(radio("Cash").className).toContain("text-base");
+  });
+
   it("a disabled option and a disabled group cannot be chosen", () => {
     const { unmount } = render(h(Harness, { initial: "cash" }));
     fireEvent.click(radio("Card to card"));

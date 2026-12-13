@@ -44,6 +44,13 @@ describe("Field with Input, Textarea and NativeSelect", () => {
     expect(input.getAttribute("aria-describedby")).toBe("qty-hint extra");
   });
 
+  it("a control's own id inside a Field still gets the label", () => {
+    render(h(Field, { label: "Units", hint: "Whole" }, h(Input, { id: "units-input" })));
+    const input = screen.getByLabelText("Units");
+    expect(input.id).toBe("units-input");
+    expect(input.getAttribute("aria-describedby")).toBe(screen.getByText("Whole").id);
+  });
+
   it("passes required to the control and shows a hidden star", () => {
     render(h(Field, { label: "Phone", required: true }, h(Input, { type: "tel" })));
     const input = screen.getByLabelText(/Phone/) as HTMLInputElement;
@@ -80,6 +87,11 @@ describe("Field with Input, Textarea and NativeSelect", () => {
     expect(input.className).toContain("min-h-12");
     expect(input.className).toContain("text-base");
   });
+
+  it("the default size keeps the admin text size", () => {
+    render(h(Input, { "aria-label": "Dense" }));
+    expect(screen.getByLabelText("Dense").className).toContain("text-sm");
+  });
 });
 
 // Slice P, AC3: checkbox and switch toggle by click and keyboard and report their state.
@@ -93,6 +105,16 @@ describe("Checkbox and Switch", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     rerender(h(Checkbox, { label: "Select all", onChange, indeterminate: false }));
     expect(box.indeterminate).toBe(false);
+  });
+
+  it("keeps the dash when the parent ignores a click", () => {
+    const onChange = vi.fn();
+    render(h(Checkbox, { label: "Some", checked: false, indeterminate: true, onChange }));
+    const box = screen.getByLabelText("Some") as HTMLInputElement;
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(box.indeterminate).toBe(true);
+    expect(box.checked).toBe(false);
   });
 
   it("switch reports its state and toggles once per click, also through its label", () => {

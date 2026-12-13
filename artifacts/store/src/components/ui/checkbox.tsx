@@ -13,7 +13,7 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
 }
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
-  ({ label, indeterminate = false, className, disabled, ...props }, ref) => {
+  ({ label, indeterminate = false, className, disabled, onChange, ...props }, ref) => {
     const innerRef = React.useRef<HTMLInputElement | null>(null)
     React.useImperativeHandle(ref, () => innerRef.current as HTMLInputElement)
     React.useEffect(() => {
@@ -33,6 +33,12 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           type="checkbox"
           disabled={disabled}
           {...props}
+          onChange={(event) => {
+            onChange?.(event)
+            // A click clears the browser's indeterminate flag; put it back while the prop still asks for it.
+            // If the parent changes the prop, the effect above sets the new value on the next render.
+            event.currentTarget.indeterminate = indeterminate
+          }}
           className="h-4 w-4 cursor-[inherit] rounded border-border"
         />
         <span>{label}</span>

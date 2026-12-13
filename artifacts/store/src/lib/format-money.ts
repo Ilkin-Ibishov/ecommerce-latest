@@ -8,9 +8,12 @@
  */
 export const MONEY_EMPTY = "—";
 
+const DECIMAL = /^\s*[+-]?(\d+\.?\d*|\.\d+)\s*$/;
+
 export function toAmount(value: number | string | null | undefined): number | null {
   if (value === null || value === undefined) return null;
-  if (typeof value === "string" && value.trim() === "") return null;
+  // Only plain decimals: Number() would also take "0x10", "0b11" or "1e3", which are not amounts.
+  if (typeof value === "string" && !DECIMAL.test(value)) return null;
   const n = typeof value === "number" ? value : Number(value);
   return Number.isFinite(n) ? n : null;
 }

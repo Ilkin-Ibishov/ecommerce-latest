@@ -12,6 +12,8 @@ export interface FieldContextValue {
   describedBy: string | undefined
   invalid: boolean
   required: boolean
+  /** A control that brings its own id reports it here, so the label still points at it. */
+  setControlId: (id: string | null) => void
 }
 
 const FieldContext = React.createContext<FieldContextValue | null>(null)
@@ -37,6 +39,12 @@ export function useControlProps(props: {
   "aria-describedby"?: string
 }) {
   const field = useFieldControl()
+  const setControlId = field?.setControlId
+  React.useLayoutEffect(() => {
+    if (!setControlId || props.id === undefined) return
+    setControlId(props.id)
+    return () => setControlId(null)
+  }, [setControlId, props.id])
   const invalidProp = props["aria-invalid"]
   const invalid = invalidProp === undefined ? Boolean(field?.invalid) : invalidProp === true || invalidProp === "true"
   return {
@@ -62,18 +70,19 @@ export interface FieldProps {
 export function Field({ label, hint, error, required = false, id, className, children }: FieldProps) {
   const autoId = React.useId()
   const controlId = id ?? `field-${autoId}`
+  const [ownControlId, setControlId] = React.useState<string | null>(null)
   const hintId = hint ? `${controlId}-hint` : undefined
   const hasError = error !== undefined && error !== null && error !== false && error !== ""
   const errorId = hasError ? `${controlId}-error` : undefined
   const value = React.useMemo<FieldContextValue>(
-    () => ({ id: controlId, describedBy: joinIds(hintId, errorId), invalid: hasError, required }),
+    () => ({ id: controlId, describedBy: joinIds(hintId, errorId), invalid: hasError, required, setControlId }),
     [controlId, hintId, errorId, hasError, required],
   )
 
   return (
     <FieldContext.Provider value={value}>
       <div className={cn("space-y-1", className)}>
-        <label htmlFor={controlId} className="block text-sm font-medium">
+        <label htmlFor={ownControlId ?? controlId} className="block text-sm font-medium">
           {label}
           {required && (
             <span aria-hidden="true" className="ml-0.5 text-destructive">

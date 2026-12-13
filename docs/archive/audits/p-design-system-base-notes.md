@@ -23,5 +23,6 @@ Spec `docs/archive/tasks/p-design-system-base.md`, design note `docs/archive/des
 
 ## Open items (not this slice)
 - The focus ring is the store accent (`--ring`); a pale accent gives a faint ring, as on every screen today.
-  Recorded in `docs/rules/09-design.md` as open (O). A fix changes the look, so it waits for the owner.
+  Recorded in `docs/rules/09-design.md` as open (O) and issue #320. A fix changes the look, so it waits for the owner.
+- The Playwright CT build compiles no Tailwind, so no CT test can check sizes or colours: issue #319.
 - Old screens still hand-write inputs and amounts; each slice moves the screens it touches (design note).

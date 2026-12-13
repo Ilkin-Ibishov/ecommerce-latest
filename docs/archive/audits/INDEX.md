@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-66 files. The subject column is the file's own first sentence, so a
+67 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -20,6 +20,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`chore-counter-sale-payments-audit.md`](chore-counter-sale-payments-audit.md) | Audit — chore `counter_sale_payments` | 2026-11-14, architect pass. | 13 KB |
 | [`chore-counter-sale-payments-notes.md`](chore-counter-sale-payments-notes.md) | Implementation Notes — Chore `counter_sale_payments` Fix Round | `database.types.ts` was **not regenerated**. | 5 KB |
 | [`chore-e2e-round10-fixes-notes.md`](chore-e2e-round10-fixes-notes.md) | Chore E2E Round 10 Fixes — Implementation Notes | Round 10 of the `integration-e2e` CI job (run 42396485221, branch `claude/davam-840a9f`) saw `unit` and `api-integration` fully green for the first time. | 8 KB |
+| [`claude-p-design-system-base-audit.md`](claude-p-design-system-base-audit.md) | Audit: claude/p-design-system-base | Spec: docs/archive/tasks/p-design-system-base.md Reviewed: 3368f9f55718dff598f7c47b790b579e6aee47e1 Date: 2026-12-13 FIX — the parts themselves are sound, but o | 8 KB |
 | [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. Prompt: `prompts/delivery-cost-fix-1.md`. | 20 KB |
 | [`docs-slim-2026-12-13-trace.md`](docs-slim-2026-12-13-trace.md) | Docs slim-down 2026-12-13: rule trace | Record for the PR that split the business rules and slimmed agent context. | 6 KB |
 | [`fix-agy-launcher-notes.md`](fix-agy-launcher-notes.md) | fix/agy-launcher notes | `scripts/agent/run-agent.cmd` had two out-of-date defaults and no MCP block. | 4 KB |
@@ -57,7 +58,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4-stock-signals-test-plan.md`](m4-stock-signals-test-plan.md) | M4 Stock Signals: Hərtərəfli Black-Box QA Test Planı və Test Keysləri | Bu sənəd M4 fazasında tətbiq olunan bütün funksionallıqların, riyazi düsturların, təhlükəsizlik/RBAC qaydalarının və istifadəçi təcrübəsinin (UX) hərtərəfli və | 14 KB |
 | [`m4b-store-notifications-notes.md`](m4b-store-notifications-notes.md) | M4b Store Notifications Build Round 1 Audit Notes | Branch `agent/m4b-fix-1`, one commit per item. | 12 KB |
 | [`order-admin-notes-notes.md`](order-admin-notes-notes.md) | Order admin notes: review notes | Branch `fix/order-admin-notes`, stacked on `phase/reproducible-database` (PR #51). | 9 KB |
-| [`p-design-system-base-notes.md`](p-design-system-base-notes.md) | Slice P design system base: builder notes | Spec `docs/archive/tasks/p-design-system-base.md`, design note `docs/archive/design-notes/p-design-system-base.md`, QA plan `docs/archive/audits/p-design-system-base-qa.md`. | 1 KB |
+| [`p-design-system-base-notes.md`](p-design-system-base-notes.md) | Slice P design system base: builder notes | Spec `docs/archive/tasks/p-design-system-base.md`, design note `docs/archive/design-notes/p-design-system-base.md`, QA plan `docs/archive/audits/p-design-system-base-qa.md`. | 2 KB |
 | [`p-design-system-base-qa.md`](p-design-system-base-qa.md) | Slice P design system base: QA plan and evidence | Spec: `docs/archive/tasks/p-design-system-base.md`. | 2 KB |
 | [`regenerate-db-types-notes.md`](regenerate-db-types-notes.md) | Regenerated database types, and a real `product_specs` table: review notes | Branch `chore/regenerate-db-types`, from `origin/fix/order-admin-notes` (draft #57, stacked on #51). | 10 KB |
 | [`reproducible-database-catalog-notes.md`](reproducible-database-catalog-notes.md) | Reproducible database: catalog coverage — notes | Round 2 updates (fixes, probes, and corrections): [Round 2](#round-2). | 20 KB |

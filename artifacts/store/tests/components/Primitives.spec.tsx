@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import { PrimitivesHarness } from "./harness/PrimitivesHarness";
 
-// Slice P: the primitives in a real browser (keyboard focus, computed sizes), which jsdom cannot show.
+// Slice P: the primitives in a real browser (keyboard focus, Space, label clicks), which jsdom cannot show.
+// No size checks: the CT build does not run Tailwind (no @tailwindcss/vite in ctViteConfig), so utility
+// classes have no CSS here. Sizes are checked by class in src/__tests__/p-form-primitives.test.ts.
 
 test("Tab enters the payment group at the selected option and arrows move it", async ({ mount, page }) => {
   await mount(<PrimitivesHarness />);
@@ -26,21 +28,6 @@ test("the switch toggles with Space and with a click on its label", async ({ mou
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await page.getByText("Allow debt").click();
   await expect(page.getByTestId("on")).toHaveText("false");
-});
-
-test("touch controls are at least 48 px tall with 16 px text; the dense input keeps the admin size", async ({
-  mount,
-  page,
-}) => {
-  await mount(<PrimitivesHarness />);
-  const touch = page.getByLabel("Tendered");
-  const touchBox = await touch.boundingBox();
-  expect(touchBox?.height ?? 0).toBeGreaterThanOrEqual(48);
-  expect(await touch.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
-  const radioBox = await page.getByRole("radio", { name: "Cash" }).boundingBox();
-  expect(radioBox?.height ?? 0).toBeGreaterThanOrEqual(48);
-  const dense = page.getByLabel("Dense");
-  expect(await dense.evaluate((el) => getComputedStyle(el).fontSize)).toBe("14px");
 });
 
 test("clicking a field's label focuses its input, and the hint is its description", async ({ mount, page }) => {

@@ -16,11 +16,14 @@ describe("formatAzn", () => {
     [-0.004, "0.00 AZN"],
     [-0, "0.00 AZN"],
     [1234567.891, "1234567.89 AZN"],
+    ["-2.5", "-2.50 AZN"],
+    ["+4", "4.00 AZN"],
+    [".5", "0.50 AZN"],
   ])("formats %p as %p", (input, expected) => {
     expect(formatAzn(input)).toBe(expected);
   });
 
-  it.each([null, undefined, "", "   ", "abc", Number.NaN, Number.POSITIVE_INFINITY, "1,50"])(
+  it.each([null, undefined, "", "   ", "abc", Number.NaN, Number.POSITIVE_INFINITY, "1,50", "0x10", "0b11", "1e3", "1.2.3", "-"])(
     "shows the empty marker for %p",
     (input) => {
       expect(formatAzn(input as never)).toBe(MONEY_EMPTY);
