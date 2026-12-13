@@ -5313,6 +5313,9 @@ components:
         total_cost:
           type: number
           nullable: true
+        has_cost:
+          type: boolean
+          description: Whether the line has an invoice cost. A seller gets this instead of the cost itself.
         created_at:
           type: string
       required:

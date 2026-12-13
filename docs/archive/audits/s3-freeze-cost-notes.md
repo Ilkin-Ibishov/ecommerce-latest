@@ -36,10 +36,13 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
 6. `set_opening_cost` could be called again on a variant without movements. Fixed: it is set once (ST062).
 7. A stocktake can still carry a past posting date: open item 8 (S4).
 8. A correction and a sale could interleave. Fixed: the correction locks the variant row like a sale does.
+9. Found while preparing screenshots: a seller had no cost input and no Post button on a draft receipt, so the
+   seller half of AC11 worked only through the API. Fixed: a write-only invoice-cost input for the seller, the
+   receipt detail answers `has_cost` per line (never `unit_cost` to a seller), Post shows for every role on a draft.
 
 ## Not verified
-- Screenshots of the cost field were taken locally after the fixes (owner product form, owner variant form,
-  seller receipt line); see the report on PR #312.
+- No screenshots: this workspace cannot download a browser. The screens are checked by component tests
+  (`s3-seller-receipt-cost.test.ts` renders the seller receipt line) and the owner should look at them at G4.
 - Concurrency (two sales at once on one variant) is S5.
 
 ## Open items for later (not this slice)

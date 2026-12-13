@@ -108,7 +108,8 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
 
   const isDraft = receipt.status === "draft";
   const isPosted = receipt.status === "posted";
-  const missingCostCount = isAdmin ? lines.filter((l) => l.unit_cost == null).length : 0;
+  // A seller confirms a receipt too (S3); they see only whether each line has a cost.
+  const missingCostCount = lines.filter((l) => (isAdmin ? l.unit_cost == null : l.has_cost === false)).length;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -130,7 +131,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
               <Trash2 size={14} /> {t("Admin.Common.delete")}
             </button>
           )}
-          {isDraft && isAdmin && (
+          {isDraft && (
             <button
               type="button"
               onClick={handlePost}
@@ -159,7 +160,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         </div>
       )}
 
-      {isDraft && isAdmin && missingCostCount > 0 && (
+      {isDraft && missingCostCount > 0 && (
         <div
           role="status"
           aria-live="polite"

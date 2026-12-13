@@ -131,6 +131,12 @@ describe("S3 freeze cost", () => {
     const { data: lines } = await db.from("goods_receipt_lines").select("id").eq("receipt_id", receiptId);
     const { data: kept } = await db.from("goods_receipt_line_costs").select("unit_cost").eq("line_id", lines![0].id);
     expect(Number(kept![0].unit_cost)).toBe(8);
+    // The seller's receipt shows only that the line has a cost, never the cost.
+    const detail = await (await call(seller, "GET", `/admin/receipts/${receiptId}`)).json();
+    expect(detail.lines[0]).toMatchObject({ has_cost: true });
+    expect(detail.lines[0]).not.toHaveProperty("unit_cost");
+    expect(detail.lines[0]).not.toHaveProperty("total_cost");
+    expect(detail).not.toHaveProperty("total_cost");
 
     const posted = await call(seller, "POST", `/admin/receipts/${receiptId}/post`);
     expect(posted.status).toBe(200);

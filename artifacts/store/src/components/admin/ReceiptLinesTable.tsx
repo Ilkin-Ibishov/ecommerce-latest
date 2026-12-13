@@ -14,6 +14,7 @@ export interface ReceiptLineItem {
   sort_order?: number;
   unit_cost?: number | null;
   total_cost?: number | null;
+  has_cost?: boolean;
   created_at?: string;
 }
 
@@ -83,7 +84,7 @@ export function ReceiptLinesTable({
   };
 
   const commitUnitCost = async (line: ReceiptLineItem) => {
-    if (!onUpdateLine || !isAdmin) return;
+    if (!onUpdateLine) return;
     const raw = costValue(line).trim();
     if (raw === "") return;
     const parsed = Number(raw);
@@ -137,6 +138,9 @@ export function ReceiptLinesTable({
               <th className="px-4 py-3">{t("Admin.Receipts.item")}</th>
               <th className="px-4 py-3">{t("Admin.Receipts.variant")}</th>
               <th className="px-4 py-3 text-right">{t("Admin.Receipts.quantity")}</th>
+              {!isAdmin && isDraft && (
+                <th className="px-4 py-3 text-right">{t("Admin.Receipts.invoiceCost")}</th>
+              )}
               {isAdmin && (
                 <>
                   <th className="px-4 py-3 text-right">{t("Admin.Receipts.unitCost")}</th>
@@ -151,7 +155,7 @@ export function ReceiptLinesTable({
               const title = line.product_title || line.sku || line.variant_id.slice(0, 8);
               const sku = line.sku ?? line.variant_id.slice(0, 8);
               const uom = line.unit_of_measure ?? "pcs";
-              const missingCost = isDraft && isAdmin && line.unit_cost == null;
+              const missingCost = isDraft && (isAdmin ? line.unit_cost == null : line.has_cost === false);
               const isSaving = savingLineId === line.id;
 
               return (
@@ -206,6 +210,41 @@ export function ReceiptLinesTable({
                       </>
                     )}
                   </td>
+                  {!isAdmin && isDraft && (
+                    <td className="px-4 py-3 text-right font-mono text-xs">
+                      {onUpdateLine && (
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {/* Write-only: the saved cost is never shown to a seller, only that one is entered. */}
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.01"
+                            disabled={isSaving}
+                            placeholder={line.has_cost ? `✓ ${t("Admin.Receipts.costEntered")}` : "0.00"}
+                            aria-label={`${t("Admin.Receipts.invoiceCost")} ${title}`}
+                            aria-invalid={missingCost || undefined}
+                            value={costDrafts[line.id] ?? ""}
+                            onChange={(e) => {
+                              setCostDrafts((prev) => ({ ...prev, [line.id]: e.target.value }));
+                              if (rowError) setRowError(null);
+                            }}
+                            onBlur={() => void commitUnitCost(line)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                void commitUnitCost(line);
+                              }
+                            }}
+                            className={`w-32 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
+                              missingCost ? "border-amber-500" : "border-border"
+                            }`}
+                          />
+                          <span className="text-muted-foreground">₼</span>
+                        </div>
+                      )}
+                    </td>
+                  )}
                   {isAdmin && (
                     <>
                       <td className="px-4 py-3 text-right font-mono text-xs">
