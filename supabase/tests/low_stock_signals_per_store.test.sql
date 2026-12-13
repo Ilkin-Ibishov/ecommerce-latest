@@ -1,0 +1,60 @@
+-- Issue #301: get_low_stock_signals uses the caller's own store, for the threshold setting and for the variants.
+-- Store A (default) sets the store-wide threshold to 2, store B to 10. Each store has one tracked variant with 5
+-- on hand and no own threshold. Store A must not see its variant as low (5 > 2); store B must (5 <= 10), and
+-- neither store may see the other's variant. Also checks the function still runs as store_api, which the store
+-- filter no longer depends on but the report design does (20261207250100).
+-- Every row is rolled back.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(5);
+
+insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000003b0', 'pgtap-lowstock-b');
+insert into public.store_settings (store_id, key, value) values
+  ('00000000-0000-4000-8000-000000000001', 'low_stock_threshold', '2'),
+  ('00000000-0000-4000-8000-0000000003b0', 'low_stock_threshold', '10')
+on conflict (store_id, key) do update set value = excluded.value;
+
+insert into public.products (id, slug, price, store_id) values
+  ('00000000-0000-4000-8000-0000000003a1', 'pgtap-lowstock-a', 10, '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-0000000003b1', 'pgtap-lowstock-b', 10, '00000000-0000-4000-8000-0000000003b0');
+insert into public.product_variants (id, product_id, price, is_default, track_stock, store_id) values
+  ('00000000-0000-4000-8000-0000000003a2', '00000000-0000-4000-8000-0000000003a1', 10, true, true, '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-0000000003b2', '00000000-0000-4000-8000-0000000003b1', 10, true, true, '00000000-0000-4000-8000-0000000003b0');
+insert into public.stock_movements (variant_id, quantity_delta, reason, store_id) values
+  ('00000000-0000-4000-8000-0000000003a2', 5, 'manual_adjustment', '00000000-0000-4000-8000-000000000001'),
+  ('00000000-0000-4000-8000-0000000003b2', 5, 'manual_adjustment', '00000000-0000-4000-8000-0000000003b0');
+
+select is(
+  (select pg_get_userbyid(p.proowner)::text from pg_proc p
+   where p.oid = 'public.get_low_stock_signals(text, text)'::regprocedure),
+  'store_api',
+  'get_low_stock_signals still runs as store_api');
+
+set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}';
+select is(
+  (select count(*)::int from public.get_low_stock_signals()
+   where variant_id = '00000000-0000-4000-8000-0000000003a2'),
+  0,
+  'store A uses its own threshold of 2, so 5 on hand is not low');
+select is(
+  (select count(*)::int from public.get_low_stock_signals()
+   where variant_id = '00000000-0000-4000-8000-0000000003b2'),
+  0,
+  'store A does not see store B''s variant');
+
+set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-0000000003b0"}';
+select results_eq(
+  $$select threshold, status from public.get_low_stock_signals()
+    where variant_id = '00000000-0000-4000-8000-0000000003b2'$$,
+  $$values (10::numeric, 'low'::text)$$,
+  'store B uses its own threshold of 10, so 5 on hand is low');
+select is(
+  (select count(*)::int from public.get_low_stock_signals()
+   where variant_id = '00000000-0000-4000-8000-0000000003a2'),
+  0,
+  'store B does not see store A''s variant');
+
+reset request.jwt.claims;
+
+select * from finish();
+rollback;

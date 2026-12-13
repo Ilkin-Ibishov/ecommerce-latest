@@ -5,10 +5,10 @@ Rules for Q1–Q16 are in `docs/business-rules.md`.
 
 ## Phase 1: PR #297
 #3 negative-stock flag per store · #6 adjust endpoint owner-only · #13 no silent hold expiry · #18 posted documents
-immutable · #19 idempotency · store checks in stock functions. Found, not fixed: `get_low_stock_signals` threshold
-has no store filter; `set_product_stock_safe` is executable by anon and authenticated.
+immutable · #19 idempotency · store checks in stock functions. Found after it and fixed: stock writers callable
+only by the server (#302, PR #303); `get_low_stock_signals` filters by store (#301, slice S1).
 
-## v1 first slice: the 9 business gaps (Ilkin 2026-12-13)
+## v1 phase 1, slices S2–S4: the 9 business gaps (Ilkin 2026-12-13)
 1. #1 `unit_cost` frozen on sale lines, cost as movement input, forward-dated only (Q1).
 2. #2 Opening cost kept; 0 only by an explicit "pulsuz" tick (Q7, #23).
 3. #4 Owner cost correction, "Az gəldi", sanity check on entered cost (Q12).
@@ -19,7 +19,7 @@ has no store filter; `set_product_stock_safe` is executable by anon and authenti
 8. #9 Seller screens without cost or margin (Q3).
 9. #11, #12 Till at 0 capped and refused on reserved units; stocktake timing, "0 sayılacaq" (Q5).
 
-## After the first slice
+## After the 9 gaps
 - Cost: #17 extra costs · #16 receipt cancel restores cost · #21 cost after negative stock · 4-decimal cost.
 - Proof: Postgres concurrency tests, lock order, integrity check in CI.
 - Flows: #14 reserved-unit warning · #15 hold pick-up as a sale · line discount split · four payment methods ·
