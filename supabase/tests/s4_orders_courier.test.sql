@@ -3,7 +3,7 @@
 -- Variant ids use the prefix 00000000-0000-4000-8000-000000042. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(52);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000042a01', 's4c-owner@example.invalid'),
