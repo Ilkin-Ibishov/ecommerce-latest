@@ -4,7 +4,7 @@
 
 Specs. Architect-owned: agents read them, never edit them. Each carries a `Status:` line under its title (active | deferred); a shipped spec moves to docs/archive/tasks/.
 
-9 files. The subject column is the file's own first sentence, so a
+10 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Status | Title | Subject | Size |
@@ -13,6 +13,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`identification-scenario-matrix.md`](identification-scenario-matrix.md) | active | Product identification — scenario matrix | How a shop tells one product from another. | 5 KB |
 | [`mobile-app.md`](mobile-app.md) | deferred | Native Mobile Shopping App (Expo) | Azerbaijan is a mobile-first market — over 75% of e-commerce browsing happens on phones. | 3 KB |
 | [`product-comparison.md`](product-comparison.md) | deferred | Product Comparison Tool | Major Azerbaijani electronics competitors (Kontakt, Texnomart) all have product comparison. | 3 KB |
+| [`s3-freeze-cost.md`](s3-freeze-cost.md) | active | Slice S3: freeze cost | Plan row: `docs/planning/v1-slices.md` S3. | 6 KB |
 | [`seo-optimization.md`](seo-optimization.md) | deferred | SEO & Open Graph Optimization | The store currently has no per-page meta tags, no structured data, and no sitemap. | 3 KB |
 | [`shared-multi-tenancy.md`](shared-multi-tenancy.md) | active | One database and one deployment serve every store | Spec, 2026-11-30. Written by the architect. | 13 KB |
 | [`store-whatsapp-sender.md`](store-whatsapp-sender.md) | deferred | The shop's own WhatsApp number, set from the admin screen | Spec, 2026-11-25. Written by the architect. | 9 KB |

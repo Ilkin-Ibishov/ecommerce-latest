@@ -4,9 +4,11 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-1 file. The subject column is the file's own first sentence, so a
+3 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
+| [`s3-freeze-cost-notes.md`](s3-freeze-cost-notes.md) | S3 freeze cost: builder notes | Spec `docs/tasks/s3-freeze-cost.md`, design note `docs/design-notes/s3-freeze-cost.md`, QA plan `docs/audits/s3-freeze-cost-qa.md`. | 3 KB |
+| [`s3-freeze-cost-qa.md`](s3-freeze-cost-qa.md) | S3 freeze cost: QA plan | Spec: `docs/tasks/s3-freeze-cost.md`. | 2 KB |
 | [`stock-audit-open-items.md`](stock-audit-open-items.md) | Stock audit 2026-12-13: open items in order | Every gap from the stock audit ("Stok idarəetməsi: tam audit" Claude Doc), by its number there, in fix order. | 2 KB |

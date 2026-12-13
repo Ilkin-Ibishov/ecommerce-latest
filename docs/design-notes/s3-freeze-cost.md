@@ -43,10 +43,14 @@ After negative stock the short units keep the average they were sold at, and the
 average at its cost for what is on hand (audit #21, BA ruling).
 
 ### Kept cost on sale lines
-`counter_sale_lines.unit_cost` and `order_items.unit_cost`, `numeric(12,4)`. The trigger sets them from c on the
-sale movement (`counter_sale` / `online_sale`); a line of a variant that does not track stock takes `avg_cost` when
-it is inserted. A line held for the owner (`needs_owner`) gets its cost when it posts. Once set it never changes
-(guard, ST062). Old lines are backfilled from their movement's cost row.
+Two owner-only tables beside the lines: `counter_sale_line_costs (sale_id, line_no)` and `order_item_costs
+(item_id)`, `unit_cost numeric(12,4)`. Built first as columns on the line tables; the invariant audit
+(`no-cost-column-on-staff-tables`) showed that a seller's token reads those tables directly and RLS governs rows,
+not columns, so the cost moved out. Read: owner (`is_admin()`) and `store_api`; write: only the trigger
+`trg_sale_line_keep_cost` (SECURITY DEFINER, `AFTER INSERT` on each line table), which stores the variant's
+`COALESCE(avg_cost, cost_price)` at the moment the line is written. So a line held for the owner (`needs_owner`)
+keeps the cost from when it was rung up. A line with no variant (a box, S13) gets no row. Updates are refused
+(ST062). Old lines are backfilled from their movement's cost row, else the variant's cost.
 
 ### Corrections and closing the side doors
 - `correct_variant_cost(p_variant_id, p_new_cost, p_note, p_actor_id)`: owner only (API guard); sets the average
