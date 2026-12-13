@@ -34,10 +34,14 @@ their own stock and their own preparing process) is Ilkin's, 2026-12-13; details
   stock. Opened or incomplete, change of mind: refund the shares of the returnable parts brought back (services and
   personalised parts are not refunded); they go to their own stock. Faulty: full refund. A part line with qty > 1
   refunds its share per unit rounded half up; the last unit takes what is left.
+- D A return uses the parts the box was sold with, not today's parts list. A box returned after its parts list
+  changed does not go back to box stock: its parts go to their own stock. Perishable parts (flowers, food) are
+  written off on any opened or broken-up return, never put back [delegated 2026-12-13, stock audit follow-up].
 - D At the door the courier can refuse a whole box (back to box stock) or single parts (removed at their share,
   back to their own stock).
 - D A hidden part blocks new batches but not boxes already prepared; a variant in a box recipe cannot be deleted.
   Box price edits change future sales only. Part price changes recompute "bought separately" and the saving badge.
 - D The till adds a box by barcode or search as one line, parts listed under it; loose parts are not turned into a
-  box. Receipts print the box with its price and the parts without prices. Stocktake counts boxes as their own item.
+  box. Receipts print the box with its price and the parts without prices. Stocktake counts finished boxes as their own item;
+  parts of an open batch not yet made into boxes are counted as loose parts [delegated 2026-12-13, stock audit follow-up].
   Reports show boxes as their own row; assembly losses show in the loss report.

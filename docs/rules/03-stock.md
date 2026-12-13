@@ -14,6 +14,8 @@ Claude for the owner; counts as D, the owner may veto. Source in brackets. Index
   hand) but not the on-hand floor.
 - D A counter sale at 0 on hand is blocked; the counter offers a one-tap "I counted, there are N" correction (a
   `stocktake_correction`) and then sells [delegated 2026-12-10].
+- D Quantities are whole units in v1: no weights or lengths (kg, metres) [delegated 2026-12-13, stock audit
+  follow-up].
 - B Stocktake counts are blind (the system quantity is not shown while counting).
 - D A full stocktake shows every item nobody counted as a "0 sayılacaq" (will be set to 0) list, and the owner
   confirms that list explicitly before the stocktake is posted [Ilkin 2026-12-13, stock audit Q5].
@@ -22,8 +24,9 @@ Claude for the owner; counts as D, the owner may veto. Source in brackets. Index
   shop keeps selling while it counts [delegated 2026-12-13].
 - D A customer return goes back to stock at the cost on the original sale line. A write-off uses the current weighted
   average cost [delegated 2026-12-13].
-- D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift. Each is a movement with that
-  reason in the note; the loss report groups by it [delegated 2026-12-13].
+- D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift, personal use (the owner
+  takes it), shop decor. Each is a movement with that reason in the note; the loss report groups by it [delegated
+  2026-12-13; personal use and decor delegated 2026-12-13, stock audit follow-up]
 - D Bundle stock, price and returns: see §11.
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`]. Goods a courier had go back
   to stock when the shop receives them, not at the door. For an item the courier does not bring back, the courier
@@ -34,7 +37,7 @@ Claude for the owner; counts as D, the owner may veto. Source in brackets. Index
   v1: goods that arrived short are recorded with "Az gəldi" (received less) instead [Ilkin 2026-12-13, stock audit Q12].
 - D "Running out" ("bitir") has one meaning: a forecast from recent sales, with an optional manual minimum per item
   on top [Ilkin 2026-12-13, stock audit Q14].
-- D Labels: A4 sticker sheets first, no special printer needed [Ilkin 2026-12-13, stock audit Q15]. Which printer the
-  shop uses is open (O, Ilkin).
+- D Labels: A4 sticker sheets on an ordinary printer; no label printer in v1 [Ilkin 2026-12-13, stock audit Q15;
+  printer delegated 2026-12-13, stock audit follow-up]
 - D No suppliers in v1: a goods receipt names no supplier and there are no returns to a supplier. Suppliers come
   after v1 [Ilkin 2026-12-13].
