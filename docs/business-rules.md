@@ -87,18 +87,20 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
   receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
   hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13].
-- D Suppliers are an optional name list (name, phone, note) used on goods receipts and returns to a supplier. No
-  balances, payments or purchase orders in v1 [delegated 2026-12-10, reworded delegated 2026-12-13].
+- D No suppliers in v1: a goods receipt names no supplier and there are no returns to a supplier. Suppliers come
+  after v1 [Ilkin 2026-12-13].
 
 ## 4. Orders
 - D Statuses: pending → phone_verified → courier_assigned → shipped → delivered, with cancelled and
   refused_at_delivery as exits. Allowed transitions are in `order-status.ts` and `set_order_status`.
-- D The shop confirms every online order by phone before dispatch.
+- D The shop confirms every online order by phone before dispatch. The customer is told it will be confirmed "as soon
+  as possible", with no time named [Ilkin 2026-12-13].
 - D Delivery works exactly as in dukanim.az: the store lists delivery methods (price, free-over amount, days, cities
   reached, pickup flag); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
   is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259, not built]. Details:
   `docs/design-notes/categories-and-delivery-methods.md` §1, board 39.
-- D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10].
+- D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
+  never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
 - D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
   karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
   the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a
@@ -256,8 +258,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   address from closed orders past the return window; items and amounts stay [delegated 2026-12-13].
 - D Messages to customers are only about their own order in v1. No marketing list or offers without a separate yes
   from the customer [delegated 2026-12-13].
-- D Reviews come only from signed-in customers with a delivered order for that product. The owner approves or hides a
-  review and never edits its text [delegated 2026-12-13].
+- D Reviews are in v1, from signed-in customers with a delivered order for that product. A new review stays hidden;
+  the product page shows only approved ones. The owner approves or hides it, never edits it [delegated, Ilkin 2026-12-13].
 
 ## 11. Bundles (gift boxes)
 Worked numbers and reasoning: `docs/design-notes/bundles.md`. The model (shop-designed boxes prepared ahead, with
