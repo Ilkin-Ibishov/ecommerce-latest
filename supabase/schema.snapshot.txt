@@ -2120,7 +2120,8 @@ DECLARE
   v_global_threshold numeric;
 BEGIN
   SELECT NULLIF(ss.value, '')::numeric INTO v_global_threshold
-  FROM public.store_settings ss WHERE ss.key = 'low_stock_threshold';
+  FROM public.store_settings ss WHERE ss.key = 'low_stock_threshold'
+    AND ss.store_id = public.current_store_id();
   v_global_threshold := COALESCE(v_global_threshold, 10);
   RETURN QUERY
   WITH variant_avail AS (
@@ -2142,6 +2143,7 @@ BEGIN
       GROUP BY res.variant_id
     ) r ON r.variant_id = pv.id
     WHERE pv.track_stock = true
+      AND pv.store_id = public.current_store_id()
   )
   SELECT
     va.v_id,
