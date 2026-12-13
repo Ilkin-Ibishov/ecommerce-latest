@@ -133,8 +133,9 @@ BEGIN
   END IF;
 
   -- S3 / rules §3 (Ilkin 2026-12-13, Cin7 rule): once any unit of an item on the receipt has gone out after it
-  -- (a sale, write-off, count or another receipt's cancel), the receipt is not cancelled; a wrong price is fixed with
-  -- a cost correction. Cancels of receipts that came in later do not count: their own goods went back.
+  -- (a sale, write-off or count), the receipt is not cancelled; a wrong price is fixed with a cost correction.
+  -- Two kinds of out do not count: another receipt's cancel (goods back to the supplier, not sold), and an out
+  -- that was undone in full later, such as a voided till sale (its return row points to it by correlation_id).
   SELECT string_agg(format('%s (SKU: %s)', m.variant_id, COALESCE(m.sku, 'N/A')), '; ' ORDER BY m.sku, m.variant_id)
   INTO v_short
   FROM (
@@ -150,14 +151,12 @@ BEGIN
     JOIN public.stock_movement_costs later ON later.variant_id = rin.variant_id
       AND later.seq > rin.first_seq AND later.quantity_delta < 0
     JOIN public.stock_movements lm ON lm.id = later.movement_id
-    WHERE NOT EXISTS (
-      SELECT 1
-      FROM public.stock_movements lin
-      JOIN public.stock_movement_costs linc ON linc.movement_id = lin.id
-      WHERE lm.reason = 'return_to_supplier' AND lm.correlation_id IS NOT NULL
-        AND lin.transaction_id = lm.correlation_id AND lin.variant_id = rin.variant_id
-        AND linc.quantity_delta > 0 AND linc.seq > rin.first_seq
-    )
+    WHERE NOT (lm.reason = 'return_to_supplier' AND lm.reference_type = 'goods_receipt_line')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.stock_movements undo
+        WHERE undo.correlation_id = lm.id AND undo.variant_id = lm.variant_id
+          AND undo.quantity_delta = -lm.quantity_delta
+      )
   ) m;
   IF v_short IS NOT NULL THEN
     RAISE EXCEPTION 'Cannot reverse receipt %: goods already went out for: %. Correct the cost instead',

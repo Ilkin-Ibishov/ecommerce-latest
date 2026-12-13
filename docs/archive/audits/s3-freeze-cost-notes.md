@@ -56,6 +56,10 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    `s3_duplicate_cost.test.sql`, `s3-duplicate-cost.integration.test.ts`.
 12. #316 and the merge of main: the stock fuzz test (#314) expected a receipt cancel after sales to pass; its
    model now follows the Cin7 rule from its own log of outs.
+13. Final audit on the full head (auditor agent): FAIL with 1 major and 4 minor findings. Fixed: a voided sale and
+   the cancel of another receipt (earlier or later) no longer block a receipt cancel (tests in
+   `s3_freeze_cost.test.sql`; the fuzz model matches). Recorded, not fixed here: the major one (open item 6,
+   issue #321) and three minor ones (open items 14 to 16).
 
 ## Not verified
 - No screenshots: this workspace cannot download a browser. The screens are checked by component tests
@@ -73,9 +77,10 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    cannot be recovered. Where: design note, Trade-offs.
 5. `recompute_variant_cost` stays only as a repair tool behind `inventory.allow_cost_replay`; no writer calls it.
    Where: design note.
-6. #315 (product copy cost) is fixed in this PR; see Findings. A variant made before S3 with no cost row still
-   sells at cost 0 until the owner enters one (the engine reads a missing cost as 0). Where: this file; S4 (the
-   audit's small gaps).
+6. A variant with no cost row (made before S3, or a copy whose source had no cost) can take stock in through an
+   adjustment, a stocktake or an import at cost 0 without the free tick, and sells at 0 (the engine reads a missing
+   cost as 0). A guard in the engine broke about 10 test fixtures and touches S4 flows, so S4 asks for the cost at
+   those entry points. Where: this file; issue #321; S4.
 7. Box lines (no variant) keep no cost: S13. The margin report still reads movement costs, not the kept line cost:
    S8. Customer returns screens: S11. Where: spec, Out of scope.
 8. A stocktake still accepts a posting date the owner sets in the past (not earlier than its counts), which §3
@@ -91,3 +96,11 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
 12. The repair tool `recompute_variant_cost` still rounds each row's total on its own (it does not use
     `receipt_line_landed_total`); it only runs by hand. Where: this file.
 13. `set_opening_cost` checks no role: anyone who may create a variant sets its first cost once. Where: this file.
+14. A posted services-only till sale can be set back to `needs_owner` by a direct table write with the service
+    role and then repriced at approval. No API route does this. Where: this file.
+15. `reverse_goods_receipt` has no owner check inside the database (it had none before S3); the API route checks
+    the owner role. Where: this file.
+16. The Cin7 check and the cancel run in one function, but no test runs a sale and a cancel at the same moment;
+    an order cancel (no link to its order's out) still counts as an out for the receipt cancel. An unchanged save
+    on a variant with no opening cost and no movements now sets the opening cost. Where: this file; S4
+    (concurrency).

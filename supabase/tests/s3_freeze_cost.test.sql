@@ -3,7 +3,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(87);
+select plan(90);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -215,7 +215,8 @@ select ('00000000-0000-4000-8000-000000003b0' || c)::uuid, '00000000-0000-4000-8
 from unnest(array['a', 'b', 'c', 'd', 'e', 'f']) c;
 insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
 values ('00000000-0000-4000-8000-000000003b1a', '00000000-0000-4000-8000-000000003b00', 'S3-V1a', 20, false, true),
-  ('00000000-0000-4000-8000-000000003b1b', '00000000-0000-4000-8000-000000003b00', 'S3-V1b', 20, false, true);
+  ('00000000-0000-4000-8000-000000003b1b', '00000000-0000-4000-8000-000000003b00', 'S3-V1b', 20, false, true),
+  ('00000000-0000-4000-8000-000000003b1c', '00000000-0000-4000-8000-000000003b00', 'S3-V1c', 20, false, true);
 
 -- Rules §3 (Cin7 rule): once goods of the receipt went out, the receipt is not cancelled; the cost is corrected.
 select lives_ok($$select public.set_opening_cost('00000000-0000-4000-8000-000000003b0e', 5, false)$$, 'variant e opens at cost 5');
@@ -265,6 +266,18 @@ select lives_ok($$select public.reverse_goods_receipt((select id from r where na
     '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'then the earlier one too');
 select is((select running_quantity from public.stock_movement_costs
     where variant_id = '00000000-0000-4000-8000-000000003b1b' order by seq desc limit 1), 0.000, 'nothing is left');
+
+-- An earlier receipt cancelled after a later one does not block it, and nor does a voided sale.
+insert into r values ('ri1', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1c","q":5,"c":10}]'));
+insert into r values ('ri2', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b1c","q":5,"c":20}]'));
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'ri1'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$, 'the earlier receipt is cancelled first');
+insert into r values ('si', pg_temp.sell('00000000-0000-4000-8000-000000003b1c', 1));
+select lives_ok($$select public.void_counter_sale((select id from r where name = 'si'), 'mistake',
+    '00000000-0000-4000-8000-000000003a01')$$, 'a sale of 1 is voided');
+select lives_ok($$select public.reverse_goods_receipt((select id from r where name = 'ri2'),
+    '00000000-0000-4000-8000-000000003a01', 'wrong invoice')$$,
+  'the later receipt is still cancelled: nothing of it was sold for good');
 
 
 -- A posted receipt's extra costs cannot change, so its cancel takes out what came in.

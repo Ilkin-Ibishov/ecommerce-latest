@@ -44,7 +44,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D After negative stock (an offline sale, §5), the units sold short keep the average they were sold at; the next
   goods receipt restarts the average at its own cost for what is on hand [delegated 2026-12-13, S3, stock audit #21].
 - D Once any unit of an item on a receipt has gone out after it (sold, written off, counted down), the receipt is
-  not cancelled; a wrong price is fixed with a cost correction. Before that, a cancel restores the average the item
+  not cancelled; a wrong price is fixed with a cost correction. A voided sale and another receipt's cancel do not
+  count as going out. Before that, a cancel restores the average the item
   had without the receipt, all its lines of one item together, computed once at the cancel; earlier rows are not
   rewritten [Ilkin 2026-12-13, Cin7 rule, S3].
 - D A seller types a receipt's invoice cost and confirms the receipt; the seller never sees the cost again.
