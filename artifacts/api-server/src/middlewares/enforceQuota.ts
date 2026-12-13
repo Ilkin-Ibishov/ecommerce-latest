@@ -73,6 +73,9 @@ export async function checkQuota(storeId: string, resource: string, requested = 
       return await checkLocalPlanLimit(storeId, resource, requested);
     }
 
+    // The control plane has no staff-seat quota; staff seats are an S15 local plan limit only.
+    if (resource === "staff_seats") return { allowed: true };
+
     const limits = await fetchQuotaLimits(storeId);
     const limit = getEffectiveLimit(limits, resource);
     const currentUsage = await countLiveUsage(resource, storeId);
