@@ -51,7 +51,7 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 |---|---|---|
 | `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments | change: methods are cash, card, kartdan karta, Borc; drop "Other" (§5) |
 | `customer_debt_entries` | Per customer (name, phone): debt from a sale, repayment (amount, method, who), owner write-off with reason; balance is the sum (§5) | new |
-| `store_settings.debt_limit`, `debt_overdue_days`, `transfer_card_label` | Default per-customer debt limit (100, 0 turns Borc off), overdue after N days (30); receiving card named in words, no number (§5, §6) | change |
+| `store_settings.debt_limit`, `debt_overdue_days`, `debt_total_cap`, `transfer_card_label` | Default per-customer debt limit (100, 0 turns Borc off), overdue after N days (30), store-wide cap on open customer debt (1000, empty means off); receiving card named in words, no number (§5, §6) | change |
 | `customer_debt_limits` | One customer's own limit (phone, amount); changes go to `audit_log` (§5) | new |
 | `order_items.product_price_snapshot`, `counter_sale_lines` prices, `stock_movement_costs.unit_cost` | Prices and unit cost kept on each sale; reports and refunds read only these (§2) | exists, keep |
 | `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |

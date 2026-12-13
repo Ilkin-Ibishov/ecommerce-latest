@@ -169,8 +169,13 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   This is shown when the page opens; no job runs and nothing is sent.
 - D Only the owner changes the default, a customer's limit or the overdue days. Every change is logged with the old
   and new value, who and when [limit rules Claude 2026-12-13, analysed at Ilkin's ask].
-- O A cap on all open debt in the store together (when reached, every new debt needs the owner). Claude's
-  recommendation: not in v1; the debts page shows the total open debt at the top. Ilkin to decide.
+- D A cap on all open customer debt in the store together is in v1 [Ilkin 2026-12-13]. It is on by default at
+  1000 AZN; the owner changes the amount in settings or turns the cap off with a switch (off means no cap; 0 means
+  every new debt needs the owner). The check is the total open debt after the sale: up to the cap a seller sells
+  within the customer rules above, above it every new debt needs the owner's approval on the phone, even inside the
+  customer's own limit. The owner has no limit and sees a warning. Repayments and write-offs lower the total, and
+  courier debt is not counted. The debts page shows the total and the cap at the top. Lowering the cap changes no
+  debt already given. Changes are logged as above [default, switch and 0 Claude 2026-12-13].
 - D A debt sale is revenue and profit on the day of the sale, and its stock leaves then. Its unpaid part is not in
   expected cash or the bank balance until it is paid. Repayment is recorded on the customer card: amount, method
   (cash, card terminal or kartdan karta), who took it. Part payments are allowed and pay the oldest debt first. Only
