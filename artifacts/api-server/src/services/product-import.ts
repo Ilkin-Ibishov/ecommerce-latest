@@ -132,6 +132,7 @@ export interface ExistingProduct {
   brand: string | null;
   onHand: number;
   trackStock: boolean;
+  /** Null when the variant has no cost: no cost row, or 0 without the "pulsuz" tick (#321). */
   cost: number | null;
   isFeatured: boolean;
   isOnSale: boolean;
@@ -159,6 +160,12 @@ function openingCostIssues(row: ImportRow): RowIssue[] {
   return [];
 }
 
+/** #321, rules §3: stock added to an item that has no cost (cost null) needs the cost in the same row. */
+function stockNeedsCost(row: ImportRow, onHand: number, trackStock: boolean, cost: number | null): RowIssue[] {
+  if (row.stock === undefined || !trackStock || row.stock <= onHand || cost !== null || row.cost !== undefined) return [];
+  return [{ code: "cost_required", message: "cost is required to add stock to an item that has no cost" }];
+}
+
 export function decideAction(row: ImportRow, existing: ExistingProduct | undefined): { action: RowAction; errors: RowIssue[] } {
   if (!existing) {
     const errors: RowIssue[] = [];
@@ -177,7 +184,7 @@ export function decideAction(row: ImportRow, existing: ExistingProduct | undefin
     (row.imageUrls !== undefined && row.imageUrls.join("|") !== existing.imageUrls.join("|")) ||
     (Object.entries(row.titles) as [Lang, string][]).some(([l, t]) => existing.titles[l] !== t) ||
     (Object.entries(row.descriptions) as [Lang, string][]).some(([l, d]) => existing.descriptions[l] !== d);
-  return { action: changed ? "update" : "unchanged", errors: [] };
+  return { action: changed ? "update" : "unchanged", errors: stockNeedsCost(row, existing.onHand, existing.trackStock, existing.cost) };
 }
 
 /** Slug for a new product: first free candidate, never one already taken in the store or earlier in the file. */
@@ -225,5 +232,5 @@ export function decideVariantAction(row: ImportRow, ex: ExistingVariant | undefi
     (row.price !== undefined && row.price !== ex.price) ||
     (row.cost !== undefined && row.cost !== (ex.cost ?? 0)) ||
     (row.stock !== undefined && ex.trackStock && row.stock !== ex.onHand);
-  return { action: changed ? "update" : "unchanged", errors: [] };
+  return { action: changed ? "update" : "unchanged", errors: stockNeedsCost(row, ex.onHand, ex.trackStock, ex.cost) };
 }

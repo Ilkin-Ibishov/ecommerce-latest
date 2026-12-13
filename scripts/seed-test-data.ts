@@ -32,6 +32,9 @@ const products = [
   { slug: "test-product-3", price: 9.99, stock: 50, sku: "TST-003" },
 ];
 
+// Opening cost of the seeded variant (rules §3: required before stock comes in).
+const SEED_UNIT_COST = 8;
+
 const productTranslations = [
   { slug: "test-product-1", lang_code: "en", title: "Test Product 1", description: "A test product for automated testing" },
   { slug: "test-product-2", lang_code: "en", title: "Test Product 2", description: "Another test product for automated testing" },
@@ -185,6 +188,17 @@ async function seed(): Promise<void> {
 
     if (count > 0) {
       continue;
+    }
+
+    // #321: stock comes in only on a variant with a cost, so the variant gets its opening cost first. A run that
+    // stopped between the two calls finds the cost already set (ST062) and goes on.
+    const { error: costError } = await supabase.rpc("set_opening_cost", {
+      p_variant_id: targetVariant.id,
+      p_cost: SEED_UNIT_COST,
+      p_is_free: false,
+    });
+    if (costError && costError.code !== "ST062") {
+      throw new Error(`Failed to set the opening cost of variant ${targetVariant.id}: ${costError.message}`);
     }
 
     // Insert one stock_movements row

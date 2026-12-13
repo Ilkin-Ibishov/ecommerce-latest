@@ -49,10 +49,13 @@ export async function loadLookup(admin: Admin, rows: ImportRow[]): Promise<{ loo
 
   const vrows = (variants.data ?? []) as unknown as VariantRow[];
   const costs = vrows.length
-    ? await admin.from("variant_costs").select("variant_id, cost_price").in("variant_id", vrows.map((v) => v.id))
+    ? await admin.from("variant_costs").select("variant_id, cost_price, cost_is_free").in("variant_id", vrows.map((v) => v.id))
     : { data: [], error: null };
   if (costs.error) return { error: costs.error };
-  const costById = new Map((costs.data ?? []).map((c) => [c.variant_id, Number(c.cost_price)]));
+  // #321: a variant has no cost when it has no cost row, or cost 0 without the "pulsuz" tick (made before S3).
+  const costById = new Map((costs.data ?? [])
+    .filter((c) => Number(c.cost_price) !== 0 || c.cost_is_free === true)
+    .map((c) => [c.variant_id, Number(c.cost_price)]));
 
   const bySku = new Map<string, ExistingProduct>();
   const variantOnlySkus = new Set<string>();
