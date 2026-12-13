@@ -59,6 +59,10 @@ beforeAll(async () => {
   if (varErr || !variant) throw new Error(`variant: ${varErr?.message}`);
   variantId = variant.id;
 
+  // #321: stock cannot come in on a variant with no cost.
+  const { error: costErr } = await db.rpc("set_opening_cost", { p_variant_id: variantId, p_cost: 1 });
+  if (costErr) throw new Error(`opening cost: ${costErr.message}`);
+
   const { error: openErr } = await db.from("stock_movements").insert({
     variant_id: variantId, quantity_delta: 5, reason: "opening_balance", reference_type: "manual", actor_id: actorId,
   });

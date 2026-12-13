@@ -43,6 +43,12 @@ async function createVariant(client: SupabaseClient<Database>, opts: { track?: b
   expect(vErr).toBeNull();
   if (!v) throw new Error("Failed to create variant");
 
+  // #321: stock cannot come in on a tracked variant with no cost.
+  if (opts.track ?? true) {
+    const { error: costErr } = await client.rpc("set_opening_cost", { p_variant_id: v.id, p_cost: 1 });
+    expect(costErr).toBeNull();
+  }
+
   if (opts.onHand && opts.actor) {
     const posting_date = opts.daysAgo ? new Date(Date.now() - opts.daysAgo * 86400 * 1000).toISOString() : new Date().toISOString();
     const { error: mvErr } = await client.from("stock_movements").insert({

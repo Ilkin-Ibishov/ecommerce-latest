@@ -84,8 +84,9 @@ async function createVariant(
   if (!v) throw new Error("Failed to create variant");
 
   // S3: the opening cost is set once, before the first movement, through the only writer.
-  if (opts.cost !== undefined) {
-    const { error: costErr } = await client.rpc("set_opening_cost", { p_variant_id: v.id, p_cost: opts.cost });
+  // #321: a tracked variant needs a cost before stock comes in, so the fixture defaults to 1.
+  if (opts.cost !== undefined || (opts.track ?? true)) {
+    const { error: costErr } = await client.rpc("set_opening_cost", { p_variant_id: v.id, p_cost: opts.cost ?? 1 });
     expect(costErr).toBeNull();
   }
 
