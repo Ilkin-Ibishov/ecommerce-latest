@@ -59,7 +59,7 @@ const postSale = (s: ReturnType<typeof sale>, hash = "h-" + s.id) =>
 
 async function createVariant(
   client: SupabaseClient<Database>,
-  opts: { track?: boolean; daysAgo?: number; onHand?: number; actor?: string } = {}
+  opts: { track?: boolean; daysAgo?: number; onHand?: number; actor?: string; cost?: number } = {}
 ): Promise<string> {
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const { data: p, error: pErr } = await client
@@ -82,6 +82,12 @@ async function createVariant(
     .single();
   expect(vErr).toBeNull();
   if (!v) throw new Error("Failed to create variant");
+
+  // S3: the opening cost is set once, before the first movement, through the only writer.
+  if (opts.cost !== undefined) {
+    const { error: costErr } = await client.rpc("set_opening_cost", { p_variant_id: v.id, p_cost: opts.cost });
+    expect(costErr).toBeNull();
+  }
 
   if (opts.onHand && opts.actor) {
     const posting_date = opts.daysAgo
@@ -114,9 +120,7 @@ afterAll(async () => {
 
 describe("Phase M4 Stock Signals Integration Tests", () => {
   it("1. cost privacy RLS: GET /admin/inventory/signals/dead-stock strips unit_cost/capital_tied_up for staff", async () => {
-    const deadVarId = await createVariant(db, { onHand: 5, daysAgo: 100, actor: actorId });
-    const { error: costErr } = await db.from("variant_costs").upsert({ variant_id: deadVarId, cost_price: 15.0, opening_cost: 15.0 });
-    expect(costErr).toBeNull();
+    const deadVarId = await createVariant(db, { onHand: 5, daysAgo: 100, actor: actorId, cost: 15.0 });
 
     // Filter to this test's variant: the shared test project exceeds PostgREST's 1000-row cap,
     // and this variant's small capital sorts it past the cap in the unfiltered list.

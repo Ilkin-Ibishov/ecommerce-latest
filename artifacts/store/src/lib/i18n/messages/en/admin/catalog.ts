@@ -15,6 +15,7 @@ const part = {
     initialStock: "Initial Stock (Opening Balance)",
     uom: "Unit of Measure",
     costAdmin: "Cost Price (Admin Only)",
+    costFree: "Free (pulsuz)",
     cost: "Cost Price",
     lowThreshold: "Low Stock Threshold",
     thresholdDefault: "Default (5)",

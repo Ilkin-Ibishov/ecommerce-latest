@@ -71,6 +71,11 @@ column | comments.product_id | uuid not null
 column | comments.rating | integer
 column | comments.store_id | uuid not null default public.default_store_id()
 column | comments.user_id | uuid not null
+column | counter_sale_line_costs.created_at | timestamp with time zone not null default now()
+column | counter_sale_line_costs.line_no | integer not null
+column | counter_sale_line_costs.sale_id | uuid not null
+column | counter_sale_line_costs.store_id | uuid not null default public.default_store_id()
+column | counter_sale_line_costs.unit_cost | numeric(12,4)
 column | counter_sale_lines.bundle_id | uuid
 column | counter_sale_lines.charged_unit_price | numeric(10,2) not null
 column | counter_sale_lines.line_no | integer not null
@@ -192,6 +197,10 @@ column | order_admin_notes.notes | text not null
 column | order_admin_notes.order_id | uuid not null
 column | order_admin_notes.store_id | uuid not null default public.default_store_id()
 column | order_admin_notes.updated_at | timestamp with time zone not null default now()
+column | order_item_costs.created_at | timestamp with time zone not null default now()
+column | order_item_costs.item_id | uuid not null
+column | order_item_costs.store_id | uuid not null default public.default_store_id()
+column | order_item_costs.unit_cost | numeric(12,4)
 column | order_items.id | uuid not null default gen_random_uuid()
 column | order_items.line_total | numeric(10,2) not null
 column | order_items.order_id | uuid not null
@@ -368,12 +377,13 @@ column | stock_movement_costs.has_unknown_cost_basis | boolean not null default 
 column | stock_movement_costs.movement_id | uuid not null
 column | stock_movement_costs.posting_date | timestamp with time zone not null
 column | stock_movement_costs.quantity_delta | numeric(12,3) not null
-column | stock_movement_costs.running_avg_cost | numeric(10,4) not null
+column | stock_movement_costs.running_avg_cost | numeric(12,4) not null
 column | stock_movement_costs.running_cost_basis_qty | numeric(12,3) not null
 column | stock_movement_costs.running_quantity | numeric(12,3) not null
+column | stock_movement_costs.seq | bigint not null identity=a
 column | stock_movement_costs.store_id | uuid not null default public.default_store_id()
 column | stock_movement_costs.total_cost | numeric(12,2) not null
-column | stock_movement_costs.unit_cost | numeric(10,2) not null
+column | stock_movement_costs.unit_cost | numeric(12,4) not null
 column | stock_movement_costs.variant_id | uuid not null
 column | stock_movements.actor_id | uuid
 column | stock_movements.correlation_id | uuid
@@ -487,8 +497,21 @@ column | variant_barcodes.pack_unit | text not null default 'pcs'::text
 column | variant_barcodes.source | text not null default 'manufacturer'::text
 column | variant_barcodes.store_id | uuid not null default public.default_store_id()
 column | variant_barcodes.variant_id | uuid not null
+column | variant_cost_corrections.actor_id | uuid not null
+column | variant_cost_corrections.created_at | timestamp with time zone not null default now()
+column | variant_cost_corrections.id | uuid not null default gen_random_uuid()
+column | variant_cost_corrections.new_cost | numeric(12,4) not null
+column | variant_cost_corrections.note | text not null
+column | variant_cost_corrections.old_cost | numeric(12,4) not null
+column | variant_cost_corrections.store_id | uuid not null default public.default_store_id()
+column | variant_cost_corrections.variant_id | uuid not null
+column | variant_costs.avg_cost | numeric(12,4)
+column | variant_costs.basis_qty | numeric(12,3) not null default 0
+column | variant_costs.cost_is_free | boolean not null default false
 column | variant_costs.cost_price | numeric(10,2) not null default 0
+column | variant_costs.has_unknown_cost_basis | boolean not null default false
 column | variant_costs.opening_cost | numeric(10,2)
+column | variant_costs.running_qty | numeric(12,3) not null default 0
 column | variant_costs.store_id | uuid not null default public.default_store_id()
 column | variant_costs.updated_at | timestamp with time zone not null default now()
 column | variant_costs.variant_id | uuid not null
@@ -544,6 +567,10 @@ constraint | comments.comments_product_id_fkey | FOREIGN KEY (store_id, product_
 constraint | comments.comments_rating_check | CHECK (((rating >= 1) AND (rating <= 5)))
 constraint | comments.comments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | comments.comments_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | counter_sale_line_costs.counter_sale_line_costs_pkey | PRIMARY KEY (sale_id, line_no)
+constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_sale_id_line_no_fkey | FOREIGN KEY (store_id, sale_id, line_no) REFERENCES public.counter_sale_lines(store_id, sale_id, line_no) ON DELETE CASCADE
+constraint | counter_sale_line_costs.counter_sale_line_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
 constraint | counter_sale_lines.counter_sale_lines_bundle_id_fkey | FOREIGN KEY (store_id, bundle_id) REFERENCES public.bundles(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_lines.counter_sale_lines_charged_unit_price_check | CHECK ((charged_unit_price >= (0)::numeric))
 constraint | counter_sale_lines.counter_sale_lines_line_no_check | CHECK ((line_no > 0))
@@ -552,6 +579,7 @@ constraint | counter_sale_lines.counter_sale_lines_pkey | PRIMARY KEY (sale_id, 
 constraint | counter_sale_lines.counter_sale_lines_quantity_check | CHECK ((quantity > 0))
 constraint | counter_sale_lines.counter_sale_lines_sale_id_fkey | FOREIGN KEY (store_id, sale_id) REFERENCES public.counter_sales(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_lines.counter_sale_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | counter_sale_lines.counter_sale_lines_store_sale_line_key | UNIQUE (store_id, sale_id, line_no)
 constraint | counter_sale_lines.counter_sale_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | counter_sale_payments.counter_sale_payments_amount_check | CHECK ((amount >= (0)::numeric))
 constraint | counter_sale_payments.counter_sale_payments_method_fkey | FOREIGN KEY (store_id, method) REFERENCES public.payment_methods(store_id, code)
@@ -621,11 +649,16 @@ constraint | notifications.notifications_user_id_fkey | FOREIGN KEY (store_id, u
 constraint | order_admin_notes.order_admin_notes_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_admin_notes.order_admin_notes_pkey | PRIMARY KEY (order_id)
 constraint | order_admin_notes.order_admin_notes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_item_costs.order_item_costs_pkey | PRIMARY KEY (item_id)
+constraint | order_item_costs.order_item_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_item_costs.order_item_costs_store_id_item_id_fkey | FOREIGN KEY (store_id, item_id) REFERENCES public.order_items(store_id, id) ON DELETE CASCADE
+constraint | order_item_costs.order_item_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
 constraint | order_items.order_items_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_items.order_items_pkey | PRIMARY KEY (id)
 constraint | order_items.order_items_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE SET NULL (product_id)
 constraint | order_items.order_items_quantity_check | CHECK ((quantity > 0))
 constraint | order_items.order_items_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | order_items.order_items_store_id_id_key | UNIQUE (store_id, id)
 constraint | order_items.order_items_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE SET NULL (variant_id)
 constraint | order_status_history.order_status_history_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_status_history.order_status_history_pkey | PRIMARY KEY (id)
@@ -786,6 +819,13 @@ constraint | variant_barcodes.variant_barcodes_pkey | PRIMARY KEY (id)
 constraint | variant_barcodes.variant_barcodes_source_check | CHECK ((source = ANY (ARRAY['manufacturer'::text, 'internal'::text])))
 constraint | variant_barcodes.variant_barcodes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | variant_barcodes.variant_barcodes_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | variant_cost_corrections.variant_cost_corrections_new_cost_check | CHECK ((new_cost >= (0)::numeric))
+constraint | variant_cost_corrections.variant_cost_corrections_note_check | CHECK ((length(btrim(note)) > 0))
+constraint | variant_cost_corrections.variant_cost_corrections_pkey | PRIMARY KEY (id)
+constraint | variant_cost_corrections.variant_cost_corrections_store_id_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id)
+constraint | variant_cost_corrections.variant_cost_corrections_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | variant_cost_corrections.variant_cost_corrections_store_id_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | variant_costs.variant_costs_avg_cost_check | CHECK ((avg_cost >= (0)::numeric))
 constraint | variant_costs.variant_costs_cost_price_check | CHECK ((cost_price >= (0)::numeric))
 constraint | variant_costs.variant_costs_opening_cost_check | CHECK ((opening_cost >= (0)::numeric))
 constraint | variant_costs.variant_costs_pkey | PRIMARY KEY (variant_id)
@@ -913,7 +953,7 @@ BEGIN
   END LOOP;
 
   FOR v_var IN
-    SELECT pv.*, COALESCE(vc.cost_price, 0) AS cost_price
+    SELECT pv.*, COALESCE(vc.avg_cost, vc.cost_price) AS src_cost, COALESCE(vc.cost_is_free, false) AS src_free
     FROM public.product_variants pv
     LEFT JOIN public.variant_costs vc ON vc.variant_id = pv.id
     WHERE pv.product_id = p_product_id
@@ -942,8 +982,11 @@ BEGIN
     )
     RETURNING id INTO v_new_var_id;
 
-    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-    VALUES (v_new_var_id, v_src.store_id, v_var.cost_price);
+    -- #315: the copy opens at the source's own average (4 decimals), with its free tick. A source with no
+    -- cost, or 0 without the tick, gives no cost: the owner enters it on the edit page the copy opens on.
+    IF v_var.src_cost IS NOT NULL AND NOT (v_var.src_cost = 0 AND v_var.track_stock AND NOT v_var.src_free) THEN
+      PERFORM public.set_opening_cost(v_new_var_id, v_var.src_cost, v_var.src_free);
+    END IF;
 
     INSERT INTO public.variant_option_values (variant_id, store_id, option_value_id)
     SELECT v_new_var_id, v_src.store_id, (v_opt_val_map->>(vov.option_value_id::text))::uuid
@@ -959,9 +1002,7 @@ BEGIN
       v_new_id, v_src.store_id, v_dup_sku, NULL, v_src.price, 'pcs', true, true, 0
     )
     RETURNING id INTO v_new_var_id;
-
-    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-    VALUES (v_new_var_id, v_src.store_id, 0);
+    -- #315: no source variant, so no cost to copy; the owner enters it on the edit page.
   END IF;
 
   INSERT INTO public.product_translations (product_id, store_id, lang_code, title, description)
@@ -1151,10 +1192,10 @@ BEGIN
   v_sort_order := COALESCE(CASE WHEN jsonb_typeof(p_payload->'sort_order') = 'number' THEN (p_payload->>'sort_order')::integer END, 0);
   v_brand := CASE WHEN jsonb_typeof(p_payload->'brand') = 'string' THEN p_payload->>'brand' ELSE NULL END;
   v_original_price := CASE WHEN jsonb_typeof(p_payload->'original_price') = 'number' THEN (p_payload->>'original_price')::numeric ELSE NULL END;
+  -- S3: the cost is required on create (set_opening_cost refuses a missing or unticked 0 cost).
   v_cost_price := CASE
-    WHEN jsonb_typeof(p_payload->'cost_price') = 'number' AND (p_payload->>'cost_price')::numeric >= 0
-      THEN (p_payload->>'cost_price')::numeric
-    ELSE 0
+    WHEN jsonb_typeof(p_payload->'cost_price') = 'number' THEN (p_payload->>'cost_price')::numeric
+    ELSE NULL
   END;
 
   IF p_product_id IS NULL THEN
@@ -1184,8 +1225,10 @@ BEGIN
     )
     RETURNING id INTO v_default_var_id;
 
-    INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-    VALUES (v_default_var_id, v_store_id, v_cost_price);
+    PERFORM public.set_opening_cost(
+      v_default_var_id, v_cost_price,
+      COALESCE(CASE WHEN jsonb_typeof(p_payload->'cost_is_free') = 'boolean' THEN (p_payload->>'cost_is_free')::boolean END, false)
+    );
   ELSE
     UPDATE public.products
     SET sku = v_sku,
@@ -1217,16 +1260,8 @@ BEGIN
         WHERE id = v_default_var_id;
       END IF;
 
-      IF jsonb_typeof(p_payload->'cost_price') = 'number' THEN
-        INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-        VALUES (v_default_var_id, v_store_id, v_cost_price)
-        ON CONFLICT (variant_id) DO UPDATE
-        SET cost_price = EXCLUDED.cost_price, updated_at = now();
-      ELSE
-        INSERT INTO public.variant_costs (variant_id, store_id, cost_price)
-        VALUES (v_default_var_id, v_store_id, 0)
-        ON CONFLICT (variant_id) DO NOTHING;
-      END IF;
+      -- S3: an edit never writes the cost. The API sets the opening cost of a variant that has none yet
+      -- (a copied product, #315) and corrects any other through correct_variant_cost.
     END IF;
 
     IF p_payload ? 'translations' THEN
@@ -1446,6 +1481,65 @@ BEGIN
 END;
 $function$
 
+function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | CREATE OR REPLACE FUNCTION public.correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean DEFAULT false)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_vc public.variant_costs%ROWTYPE;
+  v_store uuid;
+  v_track boolean;
+  v_new numeric(12,4) := round(p_new_cost, 4);
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+  -- Locks the variant the way a sale does, so a correction and a sale of the same variant run one after the other.
+  SELECT pv.store_id, pv.track_stock INTO v_store, v_track
+  FROM public.product_variants pv WHERE pv.id = p_variant_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'ST002';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.users u WHERE u.id = p_actor_id AND u.role = 'admin' AND u.store_id IS NOT DISTINCT FROM v_store
+  ) THEN
+    RAISE EXCEPTION 'Only the store owner can correct a cost' USING ERRCODE = '42501';
+  END IF;
+  IF p_new_cost IS NULL THEN
+    RAISE EXCEPTION 'A cost is required' USING ERRCODE = 'ST060';
+  END IF;
+  IF p_new_cost < 0 THEN
+    RAISE EXCEPTION 'A cost cannot be negative' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_new_cost = 0 AND v_track AND NOT COALESCE(p_is_free, false) THEN
+    RAISE EXCEPTION 'Cost 0 needs the free tick' USING ERRCODE = 'ST061';
+  END IF;
+  IF p_note IS NULL OR length(btrim(p_note)) = 0 THEN
+    RAISE EXCEPTION 'A correction needs a note' USING ERRCODE = 'ST018';
+  END IF;
+
+  INSERT INTO public.variant_costs (variant_id, store_id) VALUES (p_variant_id, v_store)
+  ON CONFLICT (variant_id) DO NOTHING;
+  SELECT * INTO v_vc FROM public.variant_costs WHERE variant_id = p_variant_id FOR UPDATE;
+
+  INSERT INTO public.variant_cost_corrections (store_id, variant_id, old_cost, new_cost, note, actor_id)
+  VALUES (v_store, p_variant_id, COALESCE(v_vc.avg_cost, v_vc.cost_price), v_new, btrim(p_note), p_actor_id);
+
+  PERFORM set_config('inventory.cost_write', 'on', true);
+  UPDATE public.variant_costs
+  SET avg_cost = v_new,
+      cost_price = round(v_new, 2),
+      basis_qty = GREATEST(v_vc.running_qty, 0),
+      has_unknown_cost_basis = false,
+      cost_is_free = (v_new = 0 AND COALESCE(p_is_free, false)),
+      updated_at = now()
+  WHERE variant_id = p_variant_id;
+  PERFORM set_config('inventory.cost_write', 'off', true);
+
+  RETURN jsonb_build_object('variant_id', p_variant_id, 'old_cost', COALESCE(v_vc.avg_cost, v_vc.cost_price), 'new_cost', v_new);
+END;
+$function$
+
 function | counter_sale_json(p_id uuid) | CREATE OR REPLACE FUNCTION public.counter_sale_json(p_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -1645,12 +1739,6 @@ BEGIN
         v_store_id
       );
     END IF;
-  END LOOP;
-  FOR v_variant_id IN
-    SELECT DISTINCT sm.variant_id FROM public.stock_movements sm
-    WHERE sm.reference_type = 'order' AND sm.reference_id = p_order_id::text AND sm.posting_date = now()
-  LOOP
-    PERFORM public.recompute_variant_cost(v_variant_id, now());
   END LOOP;
 END;
 $function$
@@ -1855,8 +1943,6 @@ BEGIN
     p_actor_id
   );
 
-  -- Keep the cost projection current, as post_goods_receipt does.
-  PERFORM public.recompute_variant_cost(v_res.variant_id, now());
 
   RETURN to_jsonb(v_res);
 END;
@@ -2725,7 +2811,6 @@ DECLARE
   v_inserted integer;
   v_wanted integer;
   v_locked integer;
-  v_var record;
 BEGIN
   -- Stock audit AR-18: the sale id and every line's variant must belong to the caller's store before any read.
   PERFORM public.assert_row_in_store('counter_sales', v_id);
@@ -2807,15 +2892,6 @@ BEGIN
     JOIN public.product_variants pv ON pv.id = csl.variant_id
     WHERE csl.sale_id = v_id AND pv.track_stock = true
     ORDER BY csl.line_no;
-    FOR v_var IN
-      SELECT DISTINCT csl.variant_id
-      FROM public.counter_sale_lines csl
-      JOIN public.product_variants pv ON pv.id = csl.variant_id
-      WHERE csl.sale_id = v_id AND pv.track_stock = true
-      ORDER BY 1
-    LOOP
-      PERFORM public.recompute_variant_cost(v_var.variant_id, v_posting);
-    END LOOP;
   EXCEPTION WHEN SQLSTATE 'ST001' THEN
     UPDATE public.counter_sales SET status = 'needs_owner', needs_owner_reason = 'on_hand' WHERE id = v_id;
   END;
@@ -2832,7 +2908,6 @@ AS $function$
 DECLARE
   v_receipt record;
   v_tx_id uuid := gen_random_uuid();
-  v_var record;
 BEGIN
   -- Stock audit AR-18: the receipt must belong to the caller's store.
   PERFORM public.assert_row_in_store('goods_receipts', p_receipt_id);
@@ -2867,6 +2942,7 @@ BEGIN
       USING ERRCODE = 'ST005';
   END IF;
 
+  -- S3: no stock document is dated in the past; the receipt posts now and its cost is computed now.
   INSERT INTO public.stock_movements (
     variant_id,
     quantity_delta,
@@ -2886,25 +2962,19 @@ BEGIN
     grl.id::text,
     p_actor_id,
     COALESCE(v_receipt.note, 'Goods receipt ' || v_receipt.receipt_number),
-    v_receipt.posting_date,
+    now(),
     v_tx_id
   FROM public.goods_receipt_lines grl
   WHERE grl.receipt_id = p_receipt_id
   ORDER BY grl.sort_order ASC, grl.id ASC;
 
-  FOR v_var IN (
-    SELECT DISTINCT variant_id 
-    FROM public.goods_receipt_lines 
-    WHERE receipt_id = p_receipt_id
-  ) LOOP
-    PERFORM public.recompute_variant_cost(v_var.variant_id, v_receipt.posting_date);
-  END LOOP;
 
   UPDATE public.goods_receipts
   SET status = 'posted',
       transaction_id = v_tx_id,
       posted_by = p_actor_id,
       posted_at = now(),
+      posting_date = now(),
       updated_at = now()
   WHERE id = p_receipt_id;
 END;
@@ -2919,11 +2989,11 @@ AS $function$
 DECLARE
   v_status text;
   v_posting timestamptz;
-  v_var record;
+  v_reason text;
 BEGIN
   -- Stock audit AR-18: the sale must belong to the caller's store.
   PERFORM public.assert_row_in_store('counter_sales', p_id);
-  SELECT status, posting_date INTO v_status, v_posting
+  SELECT status, posting_date, needs_owner_reason INTO v_status, v_posting, v_reason
   FROM public.counter_sales WHERE id = p_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Counter sale not found: %', p_id USING ERRCODE = 'ST016';
@@ -2936,6 +3006,17 @@ BEGIN
   WHERE pv.id IN (SELECT variant_id FROM public.counter_sale_lines WHERE sale_id = p_id)
   ORDER BY pv.id
   FOR UPDATE;
+  -- #316 (Ilkin 2026-12-13): a sale parked because stock was short takes its cost now, at approval,
+  -- so goods received in between are what it costs. The engine then books the movement at that cost.
+  IF v_reason = 'on_hand' THEN
+    PERFORM set_config('inventory.reprice_parked_sale', p_id::text, true);
+    UPDATE public.counter_sale_line_costs c
+    SET unit_cost = COALESCE(vc.avg_cost, vc.cost_price)
+    FROM public.counter_sale_lines l
+    JOIN public.variant_costs vc ON vc.variant_id = l.variant_id
+    WHERE c.sale_id = p_id AND l.sale_id = c.sale_id AND l.line_no = c.line_no;
+    PERFORM set_config('inventory.reprice_parked_sale', '', true);
+  END IF;
   INSERT INTO public.stock_movements (
     variant_id, quantity_delta, reason, reference_type, reference_id, transaction_id, posting_date, actor_id
   )
@@ -2944,15 +3025,6 @@ BEGIN
   JOIN public.product_variants pv ON pv.id = csl.variant_id
   WHERE csl.sale_id = p_id AND pv.track_stock = true
   ORDER BY csl.line_no;
-  FOR v_var IN
-    SELECT DISTINCT csl.variant_id
-    FROM public.counter_sale_lines csl
-    JOIN public.product_variants pv ON pv.id = csl.variant_id
-    WHERE csl.sale_id = p_id AND pv.track_stock = true
-    ORDER BY 1
-  LOOP
-    PERFORM public.recompute_variant_cost(v_var.variant_id, v_posting);
-  END LOOP;
   UPDATE public.counter_sale_lines l
   SET posted_after_count = EXISTS (
     SELECT 1 FROM public.stocktake_line_snapshots s
@@ -2976,7 +3048,6 @@ AS $function$
 DECLARE
   v_st record;
   v_tx_id uuid := gen_random_uuid();
-  v_var record;
   v_unresolved_count integer;
   v_missing_snap_variant uuid;
   v_override_no_line_variant uuid;
@@ -3077,14 +3148,18 @@ BEGIN
 
   -- 5. If opening count, apply entered opening costs to variant_costs carrier
   IF v_st.is_opening_count THEN
+    -- S3: the opening count sets the opening cost and the average; cost columns are written only here.
+    PERFORM set_config('inventory.cost_write', 'on', true);
     INSERT INTO public.variant_costs (variant_id, opening_cost, cost_price, updated_at)
     SELECT soc.variant_id, soc.opening_unit_cost, soc.opening_unit_cost, now()
     FROM public.stocktake_opening_costs soc
     WHERE soc.stocktake_id = p_stocktake_id
     ON CONFLICT (variant_id) DO UPDATE SET
       opening_cost = EXCLUDED.opening_cost,
+      avg_cost = EXCLUDED.opening_cost,
       cost_price = EXCLUDED.opening_cost,
       updated_at = now();
+    PERFORM set_config('inventory.cost_write', 'off', true);
   END IF;
 
   -- 5b. Guard: override resolution must specify chosen_line_id (F2)
@@ -3212,13 +3287,6 @@ BEGIN
   WHERE vd.delta <> 0; -- Ledger forbids zero delta
 
   -- 7. Scoped cost recomputation for affected variants
-  FOR v_var IN (
-    SELECT DISTINCT variant_id 
-    FROM public.stocktake_lines 
-    WHERE stocktake_id = p_stocktake_id
-  ) LOOP
-    PERFORM public.recompute_variant_cost(v_var.variant_id, v_effective_posting);
-  END LOOP;
 
   -- 8. Mark stocktake posted and record effective posting date
   UPDATE public.stocktakes
@@ -3352,10 +3420,152 @@ BEGIN
     WHERE id = p_variant_id;
   END IF;
 
-  PERFORM public.recompute_variant_cost(p_variant_id);
+  -- S3: keep the cost state's running quantity in step; costs already written are not replayed.
+  PERFORM set_config('inventory.cost_write', 'on', true);
+  UPDATE public.variant_costs vc
+  SET running_qty = v_true_on_hand,
+      basis_qty = LEAST(vc.basis_qty, GREATEST(v_true_on_hand, 0)),
+      updated_at = now()
+  WHERE vc.variant_id = p_variant_id AND vc.running_qty IS DISTINCT FROM v_true_on_hand;
+  PERFORM set_config('inventory.cost_write', 'off', true);
+
 
   RETURN QUERY SELECT p_variant_id, v_cached_on_hand, v_true_on_hand, (v_true_on_hand - v_cached_on_hand);
 END;
+$function$
+
+function | receipt_cancel_average(p_variant_id uuid, p_receipt_tx uuid, OUT avg_cost numeric, OUT basis_qty numeric) | CREATE OR REPLACE FUNCTION public.receipt_cancel_average(p_variant_id uuid, p_receipt_tx uuid, OUT avg_cost numeric, OUT basis_qty numeric)
+ RETURNS record
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_first bigint;
+  v_start_ts timestamptz;
+  v_qty numeric(12,3);
+  r record;
+BEGIN
+  SELECT min(smc.seq) INTO v_first
+  FROM public.stock_movement_costs smc
+  JOIN public.stock_movements sm ON sm.id = smc.movement_id
+  WHERE smc.variant_id = p_variant_id AND sm.transaction_id = p_receipt_tx AND smc.quantity_delta > 0;
+  IF v_first IS NULL THEN
+    RETURN;
+  END IF;
+
+  SELECT prev.running_avg_cost, prev.running_cost_basis_qty, prev.running_quantity, prev.computed_at
+    INTO avg_cost, basis_qty, v_qty, v_start_ts
+  FROM public.stock_movement_costs prev
+  WHERE prev.variant_id = p_variant_id AND prev.seq < v_first
+  ORDER BY prev.seq DESC
+  LIMIT 1;
+  IF NOT FOUND THEN
+    SELECT vc.opening_cost INTO avg_cost FROM public.variant_costs vc WHERE vc.variant_id = p_variant_id;
+    basis_qty := 0;
+    v_qty := 0;
+    v_start_ts := '-infinity';
+  END IF;
+
+  FOR r IN
+    SELECT 1 AS k, smc.computed_at AS ts, smc.seq, smc.quantity_delta AS d, smc.unit_cost AS c, NULL::numeric AS new_cost
+    FROM public.stock_movement_costs smc
+    JOIN public.stock_movements sm ON sm.id = smc.movement_id
+    WHERE smc.variant_id = p_variant_id
+      AND smc.seq >= v_first
+      -- the receipt itself and the cancel rows already written for it
+      AND sm.transaction_id IS DISTINCT FROM p_receipt_tx
+      AND NOT (sm.reason = 'return_to_supplier' AND sm.correlation_id = p_receipt_tx)
+      -- another receipt that came in since and was cancelled since: both its rows
+      AND NOT (sm.reason = 'goods_receipt' AND EXISTS (
+        SELECT 1 FROM public.stock_movements x
+        WHERE x.reason = 'return_to_supplier' AND x.correlation_id = sm.transaction_id))
+      AND NOT (sm.reason = 'return_to_supplier' AND EXISTS (
+        SELECT 1 FROM public.stock_movement_costs y
+        JOIN public.stock_movements ym ON ym.id = y.movement_id
+        WHERE ym.transaction_id = sm.correlation_id AND y.variant_id = p_variant_id AND y.seq >= v_first))
+    UNION ALL
+    SELECT 0, c.created_at, NULL, NULL, NULL, c.new_cost
+    FROM public.variant_cost_corrections c
+    WHERE c.variant_id = p_variant_id AND c.created_at > v_start_ts
+    ORDER BY 2, 1, 3
+  LOOP
+    IF r.k = 0 THEN
+      avg_cost := r.new_cost;
+    ELSIF r.d > 0 THEN
+      IF v_qty < 0 THEN
+        avg_cost := r.c;
+        basis_qty := GREATEST(v_qty + r.d, 0);
+      ELSIF basis_qty <= 0 OR avg_cost IS NULL THEN
+        avg_cost := r.c;
+        basis_qty := r.d;
+      ELSE
+        avg_cost := round((basis_qty * avg_cost + r.d * r.c) / (basis_qty + r.d), 4);
+        basis_qty := basis_qty + r.d;
+      END IF;
+      v_qty := v_qty + r.d;
+    ELSE
+      basis_qty := GREATEST(basis_qty + r.d, 0);
+      v_qty := v_qty + r.d;
+    END IF;
+  END LOOP;
+END;
+$function$
+
+function | receipt_line_landed_cost(p_line_id uuid) | CREATE OR REPLACE FUNCTION public.receipt_line_landed_cost(p_line_id uuid)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT round(
+    grlc.unit_cost + CASE
+      WHEN COALESCE(grc.additional_costs, 0) = 0 THEN 0
+      WHEN tot.value > 0 THEN grc.additional_costs * grlc.unit_cost / tot.value
+      ELSE grc.additional_costs / NULLIF(tot.qty, 0)
+    END, 4)
+  FROM public.goods_receipt_lines grl
+  JOIN public.goods_receipt_line_costs grlc ON grlc.line_id = grl.id
+  LEFT JOIN public.goods_receipt_costs grc ON grc.receipt_id = grl.receipt_id
+  CROSS JOIN LATERAL (
+    SELECT sum(l2.quantity * c2.unit_cost) AS value, sum(l2.quantity) AS qty
+    FROM public.goods_receipt_lines l2
+    JOIN public.goods_receipt_line_costs c2 ON c2.line_id = l2.id
+    WHERE l2.receipt_id = grl.receipt_id
+  ) tot
+  WHERE grl.id = p_line_id;
+$function$
+
+function | receipt_line_landed_total(p_line_id uuid) | CREATE OR REPLACE FUNCTION public.receipt_line_landed_total(p_line_id uuid)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  WITH r AS (
+    SELECT grl.receipt_id FROM public.goods_receipt_lines grl WHERE grl.id = p_line_id
+  ), lines AS (
+    SELECT l2.id, l2.sort_order, l2.quantity AS qty, l2.quantity * c2.unit_cost AS val
+    FROM public.goods_receipt_lines l2
+    JOIN public.goods_receipt_line_costs c2 ON c2.line_id = l2.id
+    WHERE l2.receipt_id = (SELECT receipt_id FROM r)
+  ), tot AS (
+    SELECT sum(val) AS value, sum(qty) AS qty FROM lines
+  ), exact AS (
+    SELECT lines.id, lines.sort_order,
+           lines.val + CASE
+             WHEN COALESCE(grc.additional_costs, 0) = 0 THEN 0
+             WHEN tot.value > 0 THEN grc.additional_costs * lines.val / tot.value
+             ELSE grc.additional_costs * lines.qty / NULLIF(tot.qty, 0)
+           END AS landed
+    FROM lines CROSS JOIN tot
+    LEFT JOIN public.goods_receipt_costs grc ON grc.receipt_id = (SELECT receipt_id FROM r)
+  ), cum AS (
+    SELECT id, landed,
+           sum(landed) OVER (ORDER BY sort_order, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS upto
+    FROM exact
+  )
+  SELECT round(upto, 2) - round(upto - landed, 2) FROM cum WHERE id = p_line_id;
 $function$
 
 function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | CREATE OR REPLACE FUNCTION public.recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone DEFAULT NULL::timestamp with time zone)
@@ -3368,9 +3578,9 @@ DECLARE
   v_m record;
   v_qty numeric(12,3) := 0;
   v_basis_qty numeric(12,3) := 0;
-  v_avg_cost numeric(10,4) := 0;
+  v_avg_cost numeric(12,4) := 0;
   v_has_unknown boolean := false;
-  v_unit_cost numeric(10,2);
+  v_unit_cost numeric(12,4);
   v_total_cost numeric(12,2);
   v_opening_cost numeric(10,2);
   v_anchor_found boolean := false;
@@ -3381,6 +3591,10 @@ BEGIN
   v_lock_k1 := ('x' || substr(replace(p_variant_id::text, '-', ''), 1, 8))::bit(32)::integer;
   v_lock_k2 := ('x' || substr(replace(p_variant_id::text, '-', ''), 9, 8))::bit(32)::integer;
   PERFORM pg_advisory_xact_lock(v_lock_k1, v_lock_k2);
+
+  -- S3: cost rows are append-only; this repair tool is the one place allowed to replay them.
+  -- It is not executable by the API or by clients. Sale lines keep their own unit_cost and are not touched.
+  PERFORM set_config('inventory.allow_cost_replay', 'on', true);
 
   -- 2. Extract opening cost carrier for opening balances
   SELECT opening_cost INTO v_opening_cost
@@ -3565,13 +3779,20 @@ BEGIN
     );
   END LOOP;
 
-  -- 5. Refresh fast lookup cache via atomic UPSERT
-  INSERT INTO public.variant_costs (variant_id, cost_price, updated_at)
-  VALUES (p_variant_id, ROUND(v_avg_cost, 2), now())
+  -- 5. Refresh the running state.
+  PERFORM set_config('inventory.cost_write', 'on', true);
+  INSERT INTO public.variant_costs (variant_id, cost_price, avg_cost, updated_at)
+  VALUES (p_variant_id, ROUND(v_avg_cost, 2), v_avg_cost, now())
   ON CONFLICT (variant_id)
   DO UPDATE SET
+    avg_cost = EXCLUDED.avg_cost,
     cost_price = EXCLUDED.cost_price,
+    basis_qty = v_basis_qty,
+    running_qty = v_qty,
+    has_unknown_cost_basis = v_has_unknown,
     updated_at = EXCLUDED.updated_at;
+  PERFORM set_config('inventory.cost_write', 'off', true);
+  PERFORM set_config('inventory.allow_cost_replay', 'off', true);
 END;
 $function$
 
@@ -3676,7 +3897,7 @@ AS $function$
 DECLARE
   v_receipt record;
   v_rev_tx_id uuid := gen_random_uuid();
-  v_var record;
+  v_short text;
 BEGIN
   -- Stock audit AR-18: the receipt must belong to the caller's store.
   PERFORM public.assert_row_in_store('goods_receipts', p_receipt_id);
@@ -3698,28 +3919,54 @@ BEGIN
       USING ERRCODE = 'ST006';
   END IF;
 
-  FOR v_var IN (
-    SELECT
-      sm.variant_id,
-      pv.sku,
-      SUM(sm.quantity_delta) AS received_qty,
-      pv.on_hand
+  -- S3 / rules §3: refuse while any item is short, and name every short item at once.
+  SELECT string_agg(
+           format('%s (SKU: %s): %s on hand, %s received', s.variant_id, COALESCE(s.sku, 'N/A'), s.on_hand, s.received_qty),
+           '; ' ORDER BY s.sku, s.variant_id)
+  INTO v_short
+  FROM (
+    SELECT sm.variant_id, pv.sku, SUM(sm.quantity_delta) AS received_qty, pv.on_hand
     FROM public.stock_movements sm
     JOIN public.product_variants pv ON pv.id = sm.variant_id
     WHERE sm.transaction_id = v_receipt.transaction_id
     GROUP BY sm.variant_id, pv.sku, pv.on_hand
-  ) LOOP
-    IF v_var.on_hand < v_var.received_qty THEN
-      RAISE EXCEPTION 'Cannot reverse receipt %: variant % (SKU: %) has % units already consumed (% on hand, % received)',
-        v_receipt.receipt_number,
-        v_var.variant_id,
-        COALESCE(v_var.sku, 'N/A'),
-        (v_var.received_qty - v_var.on_hand),
-        v_var.on_hand,
-        v_var.received_qty
-        USING ERRCODE = 'ST008';
-    END IF;
-  END LOOP;
+  ) s
+  WHERE s.on_hand < s.received_qty;
+  IF v_short IS NOT NULL THEN
+    RAISE EXCEPTION 'Cannot reverse receipt %: short items: %', v_receipt.receipt_number, v_short
+      USING ERRCODE = 'ST008';
+  END IF;
+
+  -- S3 / rules §3 (Ilkin 2026-12-13, Cin7 rule): once any unit of an item on the receipt has gone out after it
+  -- (a sale, write-off or count), the receipt is not cancelled; a wrong price is fixed with a cost correction.
+  -- Two kinds of out do not count: another receipt's cancel (goods back to the supplier, not sold), and an out
+  -- that was undone in full later, such as a voided till sale (its return row points to it by correlation_id).
+  SELECT string_agg(format('%s (SKU: %s)', m.variant_id, COALESCE(m.sku, 'N/A')), '; ' ORDER BY m.sku, m.variant_id)
+  INTO v_short
+  FROM (
+    SELECT DISTINCT rin.variant_id, pv.sku
+    FROM (
+      SELECT smc.variant_id, min(smc.seq) AS first_seq
+      FROM public.stock_movement_costs smc
+      JOIN public.stock_movements sm ON sm.id = smc.movement_id
+      WHERE sm.transaction_id = v_receipt.transaction_id AND smc.quantity_delta > 0
+      GROUP BY smc.variant_id
+    ) rin
+    JOIN public.product_variants pv ON pv.id = rin.variant_id
+    JOIN public.stock_movement_costs later ON later.variant_id = rin.variant_id
+      AND later.seq > rin.first_seq AND later.quantity_delta < 0
+    JOIN public.stock_movements lm ON lm.id = later.movement_id
+    WHERE NOT (lm.reason = 'return_to_supplier' AND lm.reference_type = 'goods_receipt_line')
+      AND NOT EXISTS (
+        SELECT 1 FROM public.stock_movements undo
+        WHERE undo.correlation_id = lm.id AND undo.variant_id = lm.variant_id
+          AND undo.quantity_delta = -lm.quantity_delta
+      )
+  ) m;
+  IF v_short IS NOT NULL THEN
+    RAISE EXCEPTION 'Cannot reverse receipt %: goods already went out for: %. Correct the cost instead',
+      v_receipt.receipt_number, v_short USING ERRCODE = 'ST063';
+  END IF;
 
   INSERT INTO public.stock_movements (
     variant_id,
@@ -3741,19 +3988,12 @@ BEGIN
     sm.reference_id,
     p_actor_id,
     'Reversal of receipt ' || v_receipt.receipt_number || ': ' || p_reason,
-    v_receipt.posting_date,
+    now(),
     v_rev_tx_id,
     sm.transaction_id
   FROM public.stock_movements sm
   WHERE sm.transaction_id = v_receipt.transaction_id;
 
-  FOR v_var IN (
-    SELECT DISTINCT variant_id
-    FROM public.stock_movements
-    WHERE transaction_id = v_receipt.transaction_id
-  ) LOOP
-    PERFORM public.recompute_variant_cost(v_var.variant_id, v_receipt.posting_date);
-  END LOOP;
 
   UPDATE public.goods_receipts
   SET status = 'reversed',
@@ -3781,6 +4021,51 @@ AS $function$
     and p.search_vector @@ to_tsquery('simple', unaccent(query_text) || ':*')
   order by rank desc
   limit 50;
+$function$
+
+function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | CREATE OR REPLACE FUNCTION public.set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_track boolean;
+  v_cost numeric(12,4) := round(p_cost, 4);
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+  SELECT pv.store_id, pv.track_stock INTO v_store, v_track FROM public.product_variants pv WHERE pv.id = p_variant_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'ST002';
+  END IF;
+  IF p_cost IS NULL THEN
+    RAISE EXCEPTION 'A cost price is required' USING ERRCODE = 'ST060';
+  END IF;
+  IF p_cost < 0 THEN
+    RAISE EXCEPTION 'A cost cannot be negative' USING ERRCODE = 'ST018';
+  END IF;
+  IF p_cost = 0 AND v_track AND NOT COALESCE(p_is_free, false) THEN
+    RAISE EXCEPTION 'Cost 0 needs the free tick' USING ERRCODE = 'ST061';
+  END IF;
+  -- Set once, on a new variant. Any later change is a correction, which keeps a record and a note.
+  IF EXISTS (SELECT 1 FROM public.stock_movements sm WHERE sm.variant_id = p_variant_id)
+     OR EXISTS (SELECT 1 FROM public.variant_costs vc WHERE vc.variant_id = p_variant_id AND vc.opening_cost IS NOT NULL) THEN
+    RAISE EXCEPTION 'The opening cost is set once; correct the cost instead'
+      USING ERRCODE = 'ST062';
+  END IF;
+
+  PERFORM set_config('inventory.cost_write', 'on', true);
+  INSERT INTO public.variant_costs (variant_id, store_id, cost_price, avg_cost, opening_cost, cost_is_free)
+  VALUES (p_variant_id, v_store, round(v_cost, 2), v_cost, v_cost, v_cost = 0 AND COALESCE(p_is_free, false))
+  ON CONFLICT (variant_id) DO UPDATE
+  SET avg_cost = EXCLUDED.avg_cost,
+      cost_price = EXCLUDED.cost_price,
+      opening_cost = EXCLUDED.opening_cost,
+      cost_is_free = EXCLUDED.cost_is_free,
+      updated_at = now();
+  PERFORM set_config('inventory.cost_write', 'off', true);
+END;
 $function$
 
 function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | CREATE OR REPLACE FUNCTION public.set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric)
@@ -4012,7 +4297,6 @@ BEGIN
             v_note
           );
 
-          PERFORM public.recompute_variant_cost(v_rec.variant_id, now());
           v_restocked_count := v_restocked_count + 1;
         END IF;
       END LOOP;
@@ -4256,6 +4540,156 @@ BEGIN
 END;
 $function$
 
+function | trg_cost_stock_movement() | CREATE OR REPLACE FUNCTION public.trg_cost_stock_movement()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_vc public.variant_costs%ROWTYPE;
+  v_d numeric(12,3) := NEW.quantity_delta;
+  v_c numeric(12,4);
+  v_avg numeric(12,4);
+  v_basis numeric(12,3);
+  v_qty numeric(12,3);
+  v_unknown boolean;
+  v_kind text;
+  v_total numeric(12,2);
+  v_orig_id uuid;
+  v_orig_seq bigint;
+  v_orig_qty numeric(12,3);
+  v_orig_total numeric(12,2);
+  v_kept numeric(12,4);
+  v_ravg numeric(12,4);
+  v_rbasis numeric(12,3);
+BEGIN
+  SELECT * INTO v_vc FROM public.variant_costs WHERE variant_id = NEW.variant_id FOR UPDATE;
+  IF NOT FOUND THEN
+    INSERT INTO public.variant_costs (variant_id, store_id) VALUES (NEW.variant_id, NEW.store_id)
+    ON CONFLICT (variant_id) DO NOTHING;
+    SELECT * INTO v_vc FROM public.variant_costs WHERE variant_id = NEW.variant_id FOR UPDATE;
+  END IF;
+  v_avg := COALESCE(v_vc.avg_cost, v_vc.cost_price, 0);
+  v_basis := v_vc.basis_qty;
+  v_qty := v_vc.running_qty;
+  v_unknown := v_vc.has_unknown_cost_basis;
+
+  -- What kind of movement this is, and the unit cost it moves at.
+  IF NEW.reference_type = 'goods_receipt_line' AND NEW.reason = 'goods_receipt' AND v_d > 0 THEN
+    v_kind := 'in';
+    v_c := COALESCE(public.receipt_line_landed_cost(NEW.reference_id::uuid), 0);
+    v_total := public.receipt_line_landed_total(NEW.reference_id::uuid);
+  ELSIF NEW.reference_type = 'goods_receipt_line' AND NEW.reason = 'return_to_supplier' AND v_d < 0 THEN
+    -- A receipt cancel takes its units out at the cost they came in at, frozen on the receipt's own cost row.
+    v_kind := 'remove';
+    SELECT smc.movement_id, smc.seq, smc.unit_cost, smc.quantity_delta, smc.total_cost
+      INTO v_orig_id, v_orig_seq, v_c, v_orig_qty, v_orig_total
+    FROM public.stock_movements sm
+    JOIN public.stock_movement_costs smc ON smc.movement_id = sm.id
+    WHERE sm.reference_type = 'goods_receipt_line' AND sm.reference_id = NEW.reference_id
+      AND sm.reason = 'goods_receipt' AND sm.variant_id = NEW.variant_id AND sm.quantity_delta > 0
+    ORDER BY smc.seq DESC
+    LIMIT 1;
+    v_c := COALESCE(v_c, public.receipt_line_landed_cost(NEW.reference_id::uuid), v_avg);
+    IF v_orig_qty = -v_d THEN
+      v_total := v_orig_total;
+    END IF;
+  ELSIF v_d > 0 AND NEW.correlation_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM public.stock_movement_costs WHERE movement_id = NEW.correlation_id) THEN
+    v_kind := 'in';
+    SELECT unit_cost INTO v_c FROM public.stock_movement_costs WHERE movement_id = NEW.correlation_id;
+  ELSIF NEW.reason = 'opening_balance' THEN
+    v_c := COALESCE(v_vc.opening_cost, v_avg);
+    v_kind := CASE WHEN v_d > 0 THEN 'in' ELSE 'out' END;
+    IF v_vc.opening_cost IS NOT NULL THEN
+      v_unknown := false;
+    END IF;
+  ELSIF NEW.reason = 'customer_return' AND NEW.reference_type = 'order' AND v_d > 0 THEN
+    v_kind := 'in';
+    SELECT oic.unit_cost INTO v_c
+    FROM public.order_items oi
+    JOIN public.order_item_costs oic ON oic.item_id = oi.id
+    WHERE oi.order_id::text = NEW.reference_id AND oi.variant_id = NEW.variant_id AND oic.unit_cost IS NOT NULL
+    LIMIT 1;
+    v_c := COALESCE(v_c, v_avg);
+  ELSIF v_d > 0 THEN
+    v_kind := 'in';
+    v_c := v_avg;
+  ELSE
+    v_kind := 'out';
+    v_c := v_avg;
+    -- A sale goes out at the cost its line kept when it was rung up, so the line and its movement agree even when
+    -- the owner approves the sale later.
+    IF NEW.reason = 'counter_sale' AND NEW.transaction_id IS NOT NULL AND NEW.correlation_id IS NULL THEN
+      SELECT cslc.unit_cost INTO v_kept
+      FROM public.counter_sale_lines csl
+      JOIN public.counter_sale_line_costs cslc ON cslc.sale_id = csl.sale_id AND cslc.line_no = csl.line_no
+      WHERE csl.sale_id = NEW.transaction_id AND csl.variant_id = NEW.variant_id AND cslc.unit_cost IS NOT NULL
+      LIMIT 1;
+    ELSIF NEW.reason = 'online_sale' AND NEW.reference_type = 'order' THEN
+      SELECT oic.unit_cost INTO v_kept
+      FROM public.order_items oi
+      JOIN public.order_item_costs oic ON oic.item_id = oi.id
+      WHERE oi.order_id::text = NEW.reference_id AND oi.variant_id = NEW.variant_id AND oic.unit_cost IS NOT NULL
+      LIMIT 1;
+    END IF;
+    v_c := COALESCE(v_kept, v_avg);
+  END IF;
+
+  IF v_kind = 'in' THEN
+    IF v_qty < 0 THEN
+      -- Units sold below zero already left at the old average; the average restarts here.
+      v_avg := v_c;
+      v_basis := GREATEST(v_qty + v_d, 0);
+    ELSIF v_basis <= 0 THEN
+      v_avg := v_c;
+      v_basis := v_d;
+    ELSE
+      v_avg := round((v_basis * v_avg + v_d * v_c) / (v_basis + v_d), 4);
+      v_basis := v_basis + v_d;
+    END IF;
+  ELSIF v_kind = 'remove' THEN
+    -- A cancel leaves the average the item would have had without that receipt (receipt_cancel_average): never
+    -- outside the prices paid, whatever came in or was sold since. Earlier cost rows are not rewritten.
+    SELECT a.avg_cost, a.basis_qty INTO v_ravg, v_rbasis
+    FROM public.receipt_cancel_average(
+      NEW.variant_id,
+      COALESCE(NEW.correlation_id, (SELECT sm.transaction_id FROM public.stock_movements sm WHERE sm.id = v_orig_id))
+    ) a;
+    v_avg := COALESCE(v_ravg, v_avg);
+    v_basis := LEAST(COALESCE(v_rbasis, GREATEST(v_basis + v_d, 0)), GREATEST(v_qty + v_d, 0));
+  ELSE
+    v_basis := GREATEST(v_basis + v_d, 0);
+  END IF;
+  v_qty := v_qty + v_d;
+  IF v_basis = 0 AND v_qty > 0 AND v_kind <> 'in' THEN
+    v_unknown := true;
+  END IF;
+
+  INSERT INTO public.stock_movement_costs (
+    movement_id, variant_id, store_id, posting_date, created_at, quantity_delta, unit_cost, total_cost,
+    running_quantity, running_cost_basis_qty, running_avg_cost, has_unknown_cost_basis, computed_at
+  ) VALUES (
+    NEW.id, NEW.variant_id, NEW.store_id, NEW.posting_date, NEW.created_at, v_d, v_c,
+    COALESCE(v_total, round(abs(v_d) * v_c, 2)),
+    v_qty, v_basis, v_avg, v_unknown, now()
+  );
+
+  PERFORM set_config('inventory.cost_write', 'on', true);
+  UPDATE public.variant_costs
+  SET avg_cost = v_avg,
+      cost_price = round(v_avg, 2),
+      basis_qty = v_basis,
+      running_qty = v_qty,
+      has_unknown_cost_basis = v_unknown,
+      updated_at = now()
+  WHERE variant_id = NEW.variant_id;
+  PERFORM set_config('inventory.cost_write', 'off', true);
+  RETURN NULL;
+END;
+$function$
+
 function | trg_counter_sale_payments_immutable() | CREATE OR REPLACE FUNCTION public.trg_counter_sale_payments_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4427,6 +4861,41 @@ BEGIN
 END;
 $function$
 
+function | trg_guard_receipt_costs_draft() | CREATE OR REPLACE FUNCTION public.trg_guard_receipt_costs_draft()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_receipt uuid;
+  v_status text;
+BEGIN
+  FOREACH v_receipt IN ARRAY CASE
+    WHEN TG_OP = 'INSERT' THEN ARRAY[NEW.receipt_id]
+    WHEN TG_OP = 'DELETE' THEN ARRAY[OLD.receipt_id]
+    ELSE ARRAY[OLD.receipt_id, NEW.receipt_id]
+  END LOOP
+    SELECT gr.status INTO v_status FROM public.goods_receipts gr WHERE gr.id = v_receipt FOR SHARE;
+    IF NOT FOUND THEN
+      -- ON DELETE CASCADE of a draft receipt: the header is already gone (a posted one cannot be deleted).
+      IF TG_OP = 'DELETE' THEN
+        CONTINUE;
+      END IF;
+      RAISE EXCEPTION 'Cannot % on goods_receipt_costs: receipt % not found', TG_OP, v_receipt
+        USING ERRCODE = '55000';
+    END IF;
+    IF v_status <> 'draft' THEN
+      RAISE EXCEPTION 'Cannot % on goods_receipt_costs: receipt status is % (must be draft)', TG_OP, v_status
+        USING ERRCODE = '55000';
+    END IF;
+  END LOOP;
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_guard_staff_price_update() | CREATE OR REPLACE FUNCTION public.trg_guard_staff_price_update()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4583,6 +5052,66 @@ BEGIN
 END;
 $function$
 
+function | trg_sale_line_cost_immutable() | CREATE OR REPLACE FUNCTION public.trg_sale_line_cost_immutable()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- Nested, because plpgsql resolves every NEW field in one condition (order rows have no sale_id).
+  IF TG_TABLE_NAME = 'counter_sale_line_costs' THEN
+    IF current_setting('inventory.reprice_parked_sale', true) = NEW.sale_id::text
+       AND NEW.sale_id = OLD.sale_id AND NEW.line_no = OLD.line_no AND NEW.store_id = OLD.store_id
+       AND NEW.created_at = OLD.created_at
+       AND EXISTS (SELECT 1 FROM public.counter_sales cs WHERE cs.id = NEW.sale_id AND cs.status = 'needs_owner') THEN
+      RETURN NEW;
+    END IF;
+  END IF;
+  RAISE EXCEPTION 'The unit cost kept on a sale line never changes' USING ERRCODE = 'ST062';
+END;
+$function$
+
+function | trg_sale_line_keep_cost() | CREATE OR REPLACE FUNCTION public.trg_sale_line_keep_cost()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_cost numeric(12,4);
+BEGIN
+  IF NEW.variant_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+  SELECT COALESCE(vc.avg_cost, vc.cost_price) INTO v_cost
+  FROM public.variant_costs vc WHERE vc.variant_id = NEW.variant_id;
+  IF TG_TABLE_NAME = 'counter_sale_lines' THEN
+    INSERT INTO public.counter_sale_line_costs (store_id, sale_id, line_no, unit_cost)
+    VALUES (NEW.store_id, NEW.sale_id, NEW.line_no, v_cost);
+  ELSE
+    INSERT INTO public.order_item_costs (store_id, item_id, unit_cost)
+    VALUES (NEW.store_id, NEW.id, v_cost);
+  END IF;
+  RETURN NULL;
+END;
+$function$
+
+function | trg_stock_movement_costs_append_only() | CREATE OR REPLACE FUNCTION public.trg_stock_movement_costs_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_setting('inventory.allow_cost_replay', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'stock_movement_costs rows are written once and never changed' USING ERRCODE = 'ST062';
+  END IF;
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_stock_movements_immutable() | CREATE OR REPLACE FUNCTION public.trg_stock_movements_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4590,6 +5119,45 @@ function | trg_stock_movements_immutable() | CREATE OR REPLACE FUNCTION public.t
 AS $function$
 BEGIN
   RAISE EXCEPTION 'stock_movements is append-only: updates and deletes are forbidden' USING ERRCODE = '2BP01';
+END;
+$function$
+
+function | trg_variant_costs_fill() | CREATE OR REPLACE FUNCTION public.trg_variant_costs_fill()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  NEW.avg_cost := COALESCE(NEW.avg_cost, NEW.cost_price, 0);
+  NEW.cost_price := round(NEW.avg_cost, 2);
+  -- Units already costed by the trigger engine; movements of the statement being costed are excluded.
+  NEW.running_qty := COALESCE((
+    SELECT sum(sm.quantity_delta)
+    FROM public.stock_movements sm
+    JOIN public.stock_movement_costs smc ON smc.movement_id = sm.id
+    WHERE sm.variant_id = NEW.variant_id
+  ), 0);
+  NEW.basis_qty := GREATEST(NEW.running_qty, 0);
+  RETURN NEW;
+END;
+$function$
+
+function | trg_variant_costs_guard_cost() | CREATE OR REPLACE FUNCTION public.trg_variant_costs_guard_cost()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF current_setting('inventory.cost_write', true) IS DISTINCT FROM 'on'
+     AND (NEW.avg_cost, NEW.cost_price, NEW.opening_cost, NEW.basis_qty, NEW.running_qty,
+          NEW.has_unknown_cost_basis, NEW.cost_is_free)
+         IS DISTINCT FROM
+         (OLD.avg_cost, OLD.cost_price, OLD.opening_cost, OLD.basis_qty, OLD.running_qty,
+          OLD.has_unknown_cost_basis, OLD.cost_is_free) THEN
+    RAISE EXCEPTION 'Cost of variant % changes only through correct_variant_cost or set_opening_cost', OLD.variant_id
+      USING ERRCODE = 'ST062';
+  END IF;
+  RETURN NEW;
 END;
 $function$
 
@@ -4684,15 +5252,8 @@ BEGIN
   UNION ALL
 
   (
-    WITH latest_projection AS (
-      SELECT DISTINCT ON (smc.variant_id)
-        smc.variant_id,
-        smc.running_quantity,
-        smc.running_avg_cost
-      FROM public.stock_movement_costs smc
-      ORDER BY smc.variant_id, smc.posting_date DESC, smc.created_at DESC, smc.movement_id DESC
-    ),
-    ledger_totals AS (
+    -- S3: the running state on variant_costs must match the ledger.
+    WITH ledger_totals AS (
       SELECT sm.variant_id, COALESCE(SUM(sm.quantity_delta), 0) AS true_qty
       FROM public.stock_movements sm
       GROUP BY sm.variant_id
@@ -4701,14 +5262,14 @@ BEGIN
       pv.id AS variant_id,
       pv.sku,
       'projection_vs_ledger'::text AS check_name,
-      lt.true_qty AS expected_value,
-      lp.running_quantity AS actual_value,
-      (lp.running_quantity - lt.true_qty) AS diff,
-      'Projection running_quantity diverges from cumulative ledger sum'::text AS details
-    FROM latest_projection lp
-    JOIN ledger_totals lt ON lt.variant_id = lp.variant_id
-    JOIN public.product_variants pv ON pv.id = lp.variant_id
-    WHERE lp.running_quantity IS DISTINCT FROM lt.true_qty
+      COALESCE(lt.true_qty, 0) AS expected_value,
+      vc.running_qty AS actual_value,
+      (vc.running_qty - COALESCE(lt.true_qty, 0)) AS diff,
+      'variant_costs.running_qty diverges from cumulative ledger sum'::text AS details
+    FROM public.variant_costs vc
+    JOIN public.product_variants pv ON pv.id = vc.variant_id
+    LEFT JOIN ledger_totals lt ON lt.variant_id = vc.variant_id
+    WHERE vc.running_qty IS DISTINCT FROM COALESCE(lt.true_qty, 0)
   )
 
   UNION ALL
@@ -4731,25 +5292,17 @@ BEGIN
   UNION ALL
 
   (
-    WITH latest_projection AS (
-      SELECT DISTINCT ON (smc.variant_id)
-        smc.variant_id,
-        smc.running_avg_cost
-      FROM public.stock_movement_costs smc
-      ORDER BY smc.variant_id, smc.posting_date DESC, smc.created_at DESC, smc.movement_id DESC
-    )
     SELECT
       pv.id AS variant_id,
       pv.sku,
       'cache_vs_projection'::text AS check_name,
-      ROUND(lp.running_avg_cost, 2) AS expected_value,
+      ROUND(COALESCE(vc.avg_cost, vc.cost_price), 2) AS expected_value,
       vc.cost_price AS actual_value,
-      (vc.cost_price - ROUND(lp.running_avg_cost, 2)) AS diff,
-      'variant_costs.cost_price cache is stale relative to latest projection running average'::text AS details
+      (vc.cost_price - ROUND(COALESCE(vc.avg_cost, vc.cost_price), 2)) AS diff,
+      'variant_costs.cost_price cache differs from the running average'::text AS details
     FROM public.variant_costs vc
-    JOIN latest_projection lp ON lp.variant_id = vc.variant_id
     JOIN public.product_variants pv ON pv.id = vc.variant_id
-    WHERE vc.cost_price IS DISTINCT FROM ROUND(lp.running_avg_cost, 2)
+    WHERE vc.cost_price IS DISTINCT FROM ROUND(COALESCE(vc.avg_cost, vc.cost_price), 2)
   );
 END;
 $function$
@@ -4763,7 +5316,6 @@ AS $function$
 DECLARE
   v_status text;
   v_posting timestamptz;
-  v_var record;
 BEGIN
   -- Stock audit AR-18: the sale must belong to the caller's store.
   PERFORM public.assert_row_in_store('counter_sales', p_id);
@@ -4794,15 +5346,6 @@ BEGIN
     WHERE sm.transaction_id = p_id AND sm.reference_type = 'counter_sale' AND sm.quantity_delta < 0
       AND pv.track_stock = true
     ORDER BY sm.created_at, sm.id;
-    FOR v_var IN
-      SELECT DISTINCT csl.variant_id
-      FROM public.counter_sale_lines csl
-      JOIN public.product_variants pv ON pv.id = csl.variant_id
-      WHERE csl.sale_id = p_id AND pv.track_stock = true
-      ORDER BY 1
-    LOOP
-      PERFORM public.recompute_variant_cost(v_var.variant_id, v_posting);
-    END LOOP;
     UPDATE public.counter_sale_lines l
     SET posted_after_count = EXISTS (
       SELECT 1 FROM public.stocktake_line_snapshots s
@@ -4831,6 +5374,7 @@ grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -4865,12 +5409,16 @@ grant function | post_stocktake(p_stocktake_id uuid, p_actor_id uuid) | postgres
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | rebuild_on_hand(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | receipt_cancel_average(p_variant_id uuid, p_receipt_tx uuid, OUT avg_cost numeric, OUT basis_qty numeric) | postgres:EXECUTE, service_role:EXECUTE
+grant function | receipt_line_landed_cost(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | receipt_line_landed_total(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_status(p_order uuid, p_status public.order_status, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -4879,11 +5427,13 @@ grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgre
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_cost_stock_movement() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_counter_sale_line_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_header_update() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_guard_receipt_costs_draft() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_staff_price_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_stocktake_lines_track_stock() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_store_api_write() | postgres:EXECUTE, service_role:EXECUTE
@@ -4892,7 +5442,12 @@ grant function | trg_guard_track_stock_change() | anon:EXECUTE, authenticated:EX
 grant function | trg_guard_variant_on_hand_insert() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_variant_on_hand_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_variant_uom_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_sale_line_cost_immutable() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sale_line_keep_cost() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_stock_movement_costs_append_only() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_variant_costs_fill() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_variant_costs_guard_cost() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_product_search_vector() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | verify_stock_integrity() | service_role:EXECUTE, store_api:EXECUTE
@@ -4907,6 +5462,7 @@ grant relation | cart_items | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFE
 grant relation | categories | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | category_translations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | comments | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | counter_sale_line_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sale_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | counter_sale_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sales | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -4919,6 +5475,7 @@ grant relation | goods_receipts | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:
 grant relation | messaging_credentials | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | notifications | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_admin_notes | authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | order_item_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | order_items | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_status_history | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | orders | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -4940,7 +5497,7 @@ grant relation | reservations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:RE
 grant relation | reservations_view | authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | site_settings | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | size_guides | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | stock_movement_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | stock_movement_costs | anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | stock_movements | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | stocktake_line_snapshots | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | stocktake_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -4955,12 +5512,14 @@ grant relation | stores | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, p
 grant relation | suppliers | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | users | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | variant_barcodes | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
-grant relation | variant_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | variant_cost_corrections | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | variant_costs | anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | variant_option_values | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | wishlists | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant schema | private | anon:USAGE, authenticated:USAGE, postgres:CREATE, postgres:USAGE, service_role:USAGE, store_api:USAGE
 grant schema | public | anon:USAGE, authenticated:USAGE, pg_database_owner:CREATE, pg_database_owner:USAGE, postgres:USAGE, service_role:USAGE, store_api:USAGE, public:USAGE
 grant sequence | counter_sale_number_seq | anon:SELECT, anon:UPDATE, anon:USAGE, authenticated:SELECT, authenticated:UPDATE, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
+grant sequence | stock_movement_costs_seq_seq | anon:SELECT, anon:UPDATE, anon:USAGE, authenticated:SELECT, authenticated:UPDATE, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant sequence | stocktake_number_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant type | order_status | postgres:USAGE, public:USAGE
 grant type | stock_movement_reason | postgres:USAGE, public:USAGE
@@ -4985,7 +5544,10 @@ index | category_translations.category_translations_category_id_lang_code_key | 
 index | category_translations.category_translations_pkey | CREATE UNIQUE INDEX category_translations_pkey ON public.category_translations USING btree (id)
 index | comments.comments_pkey | CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (id)
 index | comments.comments_product_idx | CREATE INDEX comments_product_idx ON public.comments USING btree (product_id, approved)
+index | counter_sale_line_costs.counter_sale_line_costs_pkey | CREATE UNIQUE INDEX counter_sale_line_costs_pkey ON public.counter_sale_line_costs USING btree (sale_id, line_no)
+index | counter_sale_line_costs.idx_counter_sale_line_costs_store | CREATE INDEX idx_counter_sale_line_costs_store ON public.counter_sale_line_costs USING btree (store_id)
 index | counter_sale_lines.counter_sale_lines_pkey | CREATE UNIQUE INDEX counter_sale_lines_pkey ON public.counter_sale_lines USING btree (sale_id, line_no)
+index | counter_sale_lines.counter_sale_lines_store_sale_line_key | CREATE UNIQUE INDEX counter_sale_lines_store_sale_line_key ON public.counter_sale_lines USING btree (store_id, sale_id, line_no)
 index | counter_sale_lines.idx_counter_sale_lines_variant | CREATE INDEX idx_counter_sale_lines_variant ON public.counter_sale_lines USING btree (variant_id)
 index | counter_sale_payments.counter_sale_payments_pkey | CREATE UNIQUE INDEX counter_sale_payments_pkey ON public.counter_sale_payments USING btree (sale_id, method)
 index | counter_sales.counter_sales_pkey | CREATE UNIQUE INDEX counter_sales_pkey ON public.counter_sales USING btree (id)
@@ -5013,9 +5575,12 @@ index | messaging_credentials.messaging_credentials_pkey | CREATE UNIQUE INDEX m
 index | notifications.notifications_pkey | CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
 index | notifications.notifications_status_idx | CREATE INDEX notifications_status_idx ON public.notifications USING btree (status) WHERE (status = ANY (ARRAY['pending'::text, 'retrying'::text]))
 index | order_admin_notes.order_admin_notes_pkey | CREATE UNIQUE INDEX order_admin_notes_pkey ON public.order_admin_notes USING btree (order_id)
+index | order_item_costs.idx_order_item_costs_store | CREATE INDEX idx_order_item_costs_store ON public.order_item_costs USING btree (store_id)
+index | order_item_costs.order_item_costs_pkey | CREATE UNIQUE INDEX order_item_costs_pkey ON public.order_item_costs USING btree (item_id)
 index | order_items.idx_order_items_order_id | CREATE INDEX idx_order_items_order_id ON public.order_items USING btree (order_id)
 index | order_items.idx_order_items_variant_id | CREATE INDEX idx_order_items_variant_id ON public.order_items USING btree (variant_id)
 index | order_items.order_items_pkey | CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id)
+index | order_items.order_items_store_id_id_key | CREATE UNIQUE INDEX order_items_store_id_id_key ON public.order_items USING btree (store_id, id)
 index | order_status_history.idx_order_status_history_changed_at | CREATE INDEX idx_order_status_history_changed_at ON public.order_status_history USING btree (order_id, changed_at)
 index | order_status_history.idx_order_status_history_order_id | CREATE INDEX idx_order_status_history_order_id ON public.order_status_history USING btree (order_id)
 index | order_status_history.order_status_history_pkey | CREATE UNIQUE INDEX order_status_history_pkey ON public.order_status_history USING btree (id)
@@ -5073,6 +5638,7 @@ index | size_guides.idx_size_guides_category_id | CREATE INDEX idx_size_guides_c
 index | size_guides.idx_size_guides_category_unique | CREATE UNIQUE INDEX idx_size_guides_category_unique ON public.size_guides USING btree (category_id)
 index | size_guides.size_guides_pkey | CREATE UNIQUE INDEX size_guides_pkey ON public.size_guides USING btree (id)
 index | stock_movement_costs.idx_smc_replay_order | CREATE INDEX idx_smc_replay_order ON public.stock_movement_costs USING btree (variant_id, posting_date, created_at, movement_id)
+index | stock_movement_costs.idx_stock_movement_costs_variant_seq | CREATE INDEX idx_stock_movement_costs_variant_seq ON public.stock_movement_costs USING btree (variant_id, seq)
 index | stock_movement_costs.stock_movement_costs_pkey | CREATE UNIQUE INDEX stock_movement_costs_pkey ON public.stock_movement_costs USING btree (movement_id)
 index | stock_movements.idx_stock_movements_correlation_id | CREATE INDEX idx_stock_movements_correlation_id ON public.stock_movements USING btree (correlation_id) WHERE (correlation_id IS NOT NULL)
 index | stock_movements.idx_stock_movements_created | CREATE INDEX idx_stock_movements_created ON public.stock_movements USING btree (created_at DESC)
@@ -5117,6 +5683,9 @@ index | variant_barcodes.idx_variant_barcodes_barcode | CREATE INDEX idx_variant
 index | variant_barcodes.idx_variant_barcodes_single_primary | CREATE UNIQUE INDEX idx_variant_barcodes_single_primary ON public.variant_barcodes USING btree (variant_id) WHERE (is_primary = true)
 index | variant_barcodes.uq_variant_barcodes_variant_barcode | CREATE UNIQUE INDEX uq_variant_barcodes_variant_barcode ON public.variant_barcodes USING btree (variant_id, barcode)
 index | variant_barcodes.variant_barcodes_pkey | CREATE UNIQUE INDEX variant_barcodes_pkey ON public.variant_barcodes USING btree (id)
+index | variant_cost_corrections.idx_variant_cost_corrections_store | CREATE INDEX idx_variant_cost_corrections_store ON public.variant_cost_corrections USING btree (store_id)
+index | variant_cost_corrections.idx_variant_cost_corrections_variant | CREATE INDEX idx_variant_cost_corrections_variant ON public.variant_cost_corrections USING btree (variant_id, created_at)
+index | variant_cost_corrections.variant_cost_corrections_pkey | CREATE UNIQUE INDEX variant_cost_corrections_pkey ON public.variant_cost_corrections USING btree (id)
 index | variant_costs.variant_costs_pkey | CREATE UNIQUE INDEX variant_costs_pkey ON public.variant_costs USING btree (variant_id)
 index | variant_option_values.variant_option_values_pkey | CREATE UNIQUE INDEX variant_option_values_pkey ON public.variant_option_values USING btree (variant_id, option_value_id)
 index | wishlists.wishlists_pkey | CREATE UNIQUE INDEX wishlists_pkey ON public.wishlists USING btree (id)
@@ -5166,6 +5735,9 @@ policy | public.comments.comments_public_read | PERMISSIVE | SELECT | public | u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text)))))
 policy | public.comments.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.comments.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_sale_line_costs.SaleLineCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.counter_sale_line_costs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_sale_line_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_lines.CounterSaleLines: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.counter_sale_lines.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_lines.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -5236,6 +5808,9 @@ policy | public.notifications.store_isolation | RESTRICTIVE | ALL | anon,authent
 policy | public.order_admin_notes.OrderAdminNotes: admin all | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.order_admin_notes.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_admin_notes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_item_costs.SaleLineCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.order_item_costs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.order_item_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.order_items.OrderItems: admin all | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -5337,7 +5912,7 @@ policy | public.site_settings.store_isolation | RESTRICTIVE | ALL | anon,authent
 policy | public.size_guides.size_guides_read | PERMISSIVE | SELECT | public | using true
 policy | public.size_guides.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.size_guides.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
-policy | public.stock_movement_costs.MovementCosts: admin only | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
+policy | public.stock_movement_costs.MovementCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.stock_movement_costs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stock_movement_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.stock_movements.Movements: staff/admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
@@ -5431,10 +6006,10 @@ policy | public.variant_barcodes.variant_barcodes: staff update | PERMISSIVE | U
 policy | public.variant_barcodes.variant_barcodes: staff/admin read | PERMISSIVE | SELECT | authenticated | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = ANY (ARRAY['admin'::text, 'staff'::text])))))
+policy | public.variant_cost_corrections.VariantCostCorrections: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.variant_cost_corrections.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.variant_cost_corrections.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.variant_costs.VariantCosts: admin read | PERMISSIVE | SELECT | public | using (EXISTS ( SELECT 1
-   FROM public.users u
-  WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
-policy | public.variant_costs.VariantCosts: admin write | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.variant_costs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -5465,6 +6040,7 @@ publication | supabase_realtime | postgres alltables=false insert=true update=tr
 schema | private | postgres
 schema | public | pg_database_owner
 sequence | counter_sale_number_seq | bigint 1 1 1 9223372036854775807 f
+sequence | stock_movement_costs_seq_seq | bigint 1 1 1 9223372036854775807 f
 sequence | stocktake_number_seq | bigint 1000001 1 1 9223372036854775807 f
 table | admin_inbox_seen | rls=true forced=false replica=d
 table | audit_log | rls=true forced=false replica=d
@@ -5476,6 +6052,7 @@ table | cart_items | rls=true forced=false replica=d
 table | categories | rls=true forced=false replica=d
 table | category_translations | rls=true forced=false replica=d
 table | comments | rls=true forced=false replica=d
+table | counter_sale_line_costs | rls=true forced=false replica=d
 table | counter_sale_lines | rls=true forced=false replica=d
 table | counter_sale_payments | rls=true forced=false replica=d
 table | counter_sales | rls=true forced=false replica=d
@@ -5488,6 +6065,7 @@ table | goods_receipts | rls=true forced=false replica=d
 table | messaging_credentials | rls=true forced=false replica=d
 table | notifications | rls=true forced=false replica=d
 table | order_admin_notes | rls=true forced=false replica=d
+table | order_item_costs | rls=true forced=false replica=d
 table | order_items | rls=true forced=false replica=d
 table | order_status_history | rls=true forced=false replica=d
 table | orders | rls=true forced=false replica=d
@@ -5521,6 +6099,7 @@ table | stores | rls=true forced=false replica=d
 table | suppliers | rls=true forced=false replica=d
 table | users | rls=true forced=false replica=d
 table | variant_barcodes | rls=true forced=false replica=d
+table | variant_cost_corrections | rls=true forced=false replica=d
 table | variant_costs | rls=true forced=false replica=d
 table | variant_option_values | rls=true forced=false replica=d
 table | wishlists | rls=true forced=false replica=d
@@ -5549,6 +6128,10 @@ trigger | public.category_translations.trg_category_translations_guard_store_id 
 trigger | public.category_translations.trg_category_translations_store_api_guard | CREATE TRIGGER trg_category_translations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.comments.trg_comments_guard_store_id | CREATE TRIGGER trg_comments_guard_store_id BEFORE UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.comments.trg_comments_store_api_guard | CREATE TRIGGER trg_comments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_append_only | CREATE TRIGGER trg_counter_sale_line_costs_append_only BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_cost_immutable() enabled=O
+trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_guard_store_id | CREATE TRIGGER trg_counter_sale_line_costs_guard_store_id BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_store_api_guard | CREATE TRIGGER trg_counter_sale_line_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_sale_lines.counter_sale_lines_cost_keep | CREATE TRIGGER counter_sale_lines_cost_keep AFTER INSERT ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_keep_cost() enabled=O
 trigger | public.counter_sale_lines.counter_sale_lines_guard_change | CREATE TRIGGER counter_sale_lines_guard_change BEFORE DELETE OR UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_counter_sale_line_change() enabled=O
 trigger | public.counter_sale_lines.trg_counter_sale_lines_guard_store_id | CREATE TRIGGER trg_counter_sale_lines_guard_store_id BEFORE UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_lines.trg_counter_sale_lines_store_api_guard | CREATE TRIGGER trg_counter_sale_lines_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_lines FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -5564,6 +6147,7 @@ trigger | public.coupon_usages.trg_coupon_usages_guard_store_id | CREATE TRIGGER
 trigger | public.coupon_usages.trg_coupon_usages_store_api_guard | CREATE TRIGGER trg_coupon_usages_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.coupon_usages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.coupons.trg_coupons_guard_store_id | CREATE TRIGGER trg_coupons_guard_store_id BEFORE UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.coupons.trg_coupons_store_api_guard | CREATE TRIGGER trg_coupons_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.goods_receipt_costs.goods_receipt_costs_guard_draft | CREATE TRIGGER goods_receipt_costs_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_receipt_costs_draft() enabled=O
 trigger | public.goods_receipt_costs.trg_goods_receipt_costs_guard_store_id | CREATE TRIGGER trg_goods_receipt_costs_guard_store_id BEFORE UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipt_costs.trg_goods_receipt_costs_store_api_guard | CREATE TRIGGER trg_goods_receipt_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.goods_receipt_line_costs.goods_receipt_line_costs_guard_draft | CREATE TRIGGER goods_receipt_line_costs_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_document_line_draft() enabled=O
@@ -5582,6 +6166,10 @@ trigger | public.notifications.trg_notifications_guard_store_id | CREATE TRIGGER
 trigger | public.notifications.trg_notifications_store_api_guard | CREATE TRIGGER trg_notifications_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_guard_store_id | CREATE TRIGGER trg_order_admin_notes_guard_store_id BEFORE UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_admin_notes.trg_order_admin_notes_store_api_guard | CREATE TRIGGER trg_order_admin_notes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_admin_notes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_item_costs.trg_order_item_costs_append_only | CREATE TRIGGER trg_order_item_costs_append_only BEFORE UPDATE ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_cost_immutable() enabled=O
+trigger | public.order_item_costs.trg_order_item_costs_guard_store_id | CREATE TRIGGER trg_order_item_costs_guard_store_id BEFORE UPDATE ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_item_costs.trg_order_item_costs_store_api_guard | CREATE TRIGGER trg_order_item_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.order_items.trg_order_items_cost_keep | CREATE TRIGGER trg_order_items_cost_keep AFTER INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_keep_cost() enabled=O
 trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.order_items.trg_order_items_store_api_guard | CREATE TRIGGER trg_order_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_status_history.trg_order_status_history_guard_store_id | CREATE TRIGGER trg_order_status_history_guard_store_id BEFORE UPDATE ON public.order_status_history FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -5632,9 +6220,11 @@ trigger | public.site_settings.trg_site_settings_store_api_guard | CREATE TRIGGE
 trigger | public.site_settings.trg_site_settings_updated_at | CREATE TRIGGER trg_site_settings_updated_at BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.size_guides.trg_size_guides_guard_store_id | CREATE TRIGGER trg_size_guides_guard_store_id BEFORE UPDATE ON public.size_guides FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.size_guides.trg_size_guides_store_api_guard | CREATE TRIGGER trg_size_guides_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.size_guides FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.stock_movement_costs.trg_stock_movement_costs_append_only | CREATE TRIGGER trg_stock_movement_costs_append_only BEFORE DELETE OR UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_stock_movement_costs_append_only() enabled=O
 trigger | public.stock_movement_costs.trg_stock_movement_costs_guard_store_id | CREATE TRIGGER trg_stock_movement_costs_guard_store_id BEFORE UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stock_movement_costs.trg_stock_movement_costs_store_api_guard | CREATE TRIGGER trg_stock_movement_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stock_movement_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.stock_movements.stock_movements_before_insert | CREATE TRIGGER stock_movements_before_insert BEFORE INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_apply_stock_movement() enabled=O
+trigger | public.stock_movements.stock_movements_cost_after_insert | CREATE TRIGGER stock_movements_cost_after_insert AFTER INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_cost_stock_movement() enabled=O
 trigger | public.stock_movements.stock_movements_no_update_delete | CREATE TRIGGER stock_movements_no_update_delete BEFORE DELETE OR UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_stock_movements_immutable() enabled=O
 trigger | public.stock_movements.trg_stock_movements_guard_store_id | CREATE TRIGGER trg_stock_movements_guard_store_id BEFORE UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.stock_movements.trg_stock_movements_store_api_guard | CREATE TRIGGER trg_stock_movements_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -5668,6 +6258,10 @@ trigger | public.users.trg_users_store_api_guard | CREATE TRIGGER trg_users_stor
 trigger | public.users.trg_users_updated_at | CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_guard_store_id | CREATE TRIGGER trg_variant_barcodes_guard_store_id BEFORE UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_store_api_guard | CREATE TRIGGER trg_variant_barcodes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.variant_cost_corrections.trg_variant_cost_corrections_guard_store_id | CREATE TRIGGER trg_variant_cost_corrections_guard_store_id BEFORE UPDATE ON public.variant_cost_corrections FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.variant_cost_corrections.trg_variant_cost_corrections_store_api_guard | CREATE TRIGGER trg_variant_cost_corrections_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_cost_corrections FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.variant_costs.trg_variant_costs_fill | CREATE TRIGGER trg_variant_costs_fill BEFORE INSERT ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_variant_costs_fill() enabled=O
+trigger | public.variant_costs.trg_variant_costs_guard_cost | CREATE TRIGGER trg_variant_costs_guard_cost BEFORE UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_variant_costs_guard_cost() enabled=O
 trigger | public.variant_costs.trg_variant_costs_guard_store_id | CREATE TRIGGER trg_variant_costs_guard_store_id BEFORE UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_costs.trg_variant_costs_store_api_guard | CREATE TRIGGER trg_variant_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_option_values.trg_variant_option_values_guard_store_id | CREATE TRIGGER trg_variant_option_values_guard_store_id BEFORE UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

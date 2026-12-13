@@ -91,3 +91,24 @@ describe("variants", () => {
     expect(decideVariantAction(v("B", "Blue"), undefined).action).toBe("create");
   });
 });
+
+describe("opening cost (S3)", () => {
+  const row = (extra: Record<string, unknown>) => normalizeRow({ sku: "N1", name: "Yeni", price: 10, ...extra }).row!;
+  const codes = (r: { errors: { code: string }[] }) => r.errors.map((e) => e.code);
+  it("refuses a new product or variant without a cost", () => {
+    expect(codes(decideAction(row({}), undefined))).toEqual(["cost_required"]);
+    expect(codes(decideVariantAction(row({}), undefined))).toEqual(["cost_required"]);
+  });
+  it("refuses cost 0 on a stock-tracked item without cost_free", () => {
+    expect(codes(decideAction(row({ cost: 0 }), undefined))).toEqual(["cost_free_tick_required"]);
+    expect(codes(decideAction(row({ cost: 0, cost_free: "bəli" }), undefined))).toEqual([]);
+    expect(codes(decideAction(row({ cost: 0, track_stock: "false" }), undefined))).toEqual([]);
+  });
+  it("accepts a priced new item and does not ask an existing one for a cost", () => {
+    expect(codes(decideAction(row({ cost: 3 }), undefined))).toEqual([]);
+    expect(codes(decideAction(normalizeRow({ sku: "A1", price: 10 }).row!, existing))).toEqual([]);
+  });
+  it("rejects a cost_free value that is not true or false", () => {
+    expect(normalizeRow({ sku: "A", cost_free: "maybe" }).errors[0].code).toBe("cost_free_invalid");
+  });
+});

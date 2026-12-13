@@ -38,6 +38,8 @@ export function ReceiptLinesTable({
   const { t } = useI18n();
   const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
   const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
+  // Lines whose cost a seller saved in this visit; the server never tells a seller which lines have one.
+  const [savedCostIds, setSavedCostIds] = useState<Set<string>>(() => new Set());
   const [savingLineId, setSavingLineId] = useState<string | null>(null);
   const [rowError, setRowError] = useState<string | null>(null);
 
@@ -83,7 +85,7 @@ export function ReceiptLinesTable({
   };
 
   const commitUnitCost = async (line: ReceiptLineItem) => {
-    if (!onUpdateLine || !isAdmin) return;
+    if (!onUpdateLine) return;
     const raw = costValue(line).trim();
     if (raw === "") return;
     const parsed = Number(raw);
@@ -102,6 +104,7 @@ export function ReceiptLinesTable({
     try {
       await onUpdateLine(line.id, { unit_cost: parsed });
       clearDraft(setCostDrafts, line.id);
+      setSavedCostIds((prev) => new Set(prev).add(line.id));
     } catch (err: unknown) {
       setRowError(err instanceof Error ? err.message : t("Admin.Common.error"));
       clearDraft(setCostDrafts, line.id);
@@ -137,6 +140,9 @@ export function ReceiptLinesTable({
               <th className="px-4 py-3">{t("Admin.Receipts.item")}</th>
               <th className="px-4 py-3">{t("Admin.Receipts.variant")}</th>
               <th className="px-4 py-3 text-right">{t("Admin.Receipts.quantity")}</th>
+              {!isAdmin && isDraft && (
+                <th className="px-4 py-3 text-right">{t("Admin.Receipts.invoiceCost")}</th>
+              )}
               {isAdmin && (
                 <>
                   <th className="px-4 py-3 text-right">{t("Admin.Receipts.unitCost")}</th>
@@ -206,6 +212,41 @@ export function ReceiptLinesTable({
                       </>
                     )}
                   </td>
+                  {!isAdmin && isDraft && (
+                    <td className="px-4 py-3 text-right font-mono text-xs">
+                      {onUpdateLine && (
+                        <div className="inline-flex items-center justify-end gap-1">
+                          {/* Write-only: a seller never reads a cost back, not even whether one is saved (S2). */}
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.01"
+                            disabled={isSaving}
+                            placeholder={savedCostIds.has(line.id) ? `✓ ${t("Admin.Receipts.costEntered")}` : "0.00"}
+                            aria-label={`${t("Admin.Receipts.invoiceCost")} ${title}`}
+                            aria-invalid={missingCost || undefined}
+                            value={costDrafts[line.id] ?? ""}
+                            onChange={(e) => {
+                              setCostDrafts((prev) => ({ ...prev, [line.id]: e.target.value }));
+                              if (rowError) setRowError(null);
+                            }}
+                            onBlur={() => void commitUnitCost(line)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                                e.preventDefault();
+                                void commitUnitCost(line);
+                              }
+                            }}
+                            className={`w-32 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 ${
+                              missingCost ? "border-amber-500" : "border-border"
+                            }`}
+                          />
+                          <span className="text-muted-foreground">₼</span>
+                        </div>
+                      )}
+                    </td>
+                  )}
                   {isAdmin && (
                     <>
                       <td className="px-4 py-3 text-right font-mono text-xs">

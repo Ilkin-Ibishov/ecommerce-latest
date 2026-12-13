@@ -81,7 +81,7 @@ if (ownerToken) {
     const r = await call("POST", "/admin/products", {
       host: HOST, token: ownerToken,
       json: {
-        slug: `smoke-product-${Date.now().toString(36)}`, price: 12.5, stock: 5, track_stock: true,
+        slug: `smoke-product-${Date.now().toString(36)}`, price: 12.5, cost_price: 6, stock: 5, track_stock: true,
         translations: [{ lang_code: "az", title: "Smoke məhsul", description: "Smoke test" }],
       },
     });

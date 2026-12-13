@@ -1,7 +1,7 @@
 /** CSV parsing and column mapping for the admin product import (#257). Runs in the browser. */
 
 export const IMPORT_FIELDS = [
-  "sku", "name", "price", "compare_at_price", "cost", "stock", "track_stock", "category", "brand",
+  "sku", "name", "price", "compare_at_price", "cost", "cost_free", "stock", "track_stock", "category", "brand",
   "description", "image_urls", "handle", "option1_name", "option1_value", "option2_name", "option2_value", "option3_name", "option3_value", "name_ru", "name_en", "description_ru", "description_en",
 ] as const;
 export type ImportField = (typeof IMPORT_FIELDS)[number];
@@ -13,6 +13,7 @@ const ALIASES: Record<ImportField, string[]> = {
   price: ["price", "variantprice", "qiymet", "цена"],
   compare_at_price: ["compareatprice", "variantcompareatprice", "kohneqiymet", "originalprice"],
   cost: ["cost", "costpergram", "variantcostperitem", "costprice", "maya", "mayadeyeri"],
+  cost_free: ["costfree", "pulsuz"],
   stock: ["stock", "quantity", "variantinventoryqty", "qty", "qaliq", "stok", "остаток"],
   track_stock: ["trackstock", "variantinventorytracker"],
   category: ["category", "categories", "type", "producttype", "kateqoriya", "категория"],

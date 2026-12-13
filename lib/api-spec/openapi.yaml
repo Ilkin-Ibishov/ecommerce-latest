@@ -4016,6 +4016,13 @@ components:
           type: number
           minimum: 0
           maximum: 9999999
+        cost_is_free:
+          type: boolean
+          description: The "pulsuz" tick. Required to create a stock-tracked item with cost 0.
+        cost_note:
+          type: string
+          maxLength: 500
+          description: Why the owner corrects the cost. Kept on the correction record.
         unit_of_measure:
           type: string
         track_stock:
@@ -6114,6 +6121,9 @@ components:
           minimum: 0
           maximum: 99999999.99
           nullable: true
+        cost_is_free:
+          type: boolean
+          description: The "pulsuz" tick. Required to create a stock-tracked item with cost 0.
         track_stock:
           type: boolean
         low_stock_threshold:
@@ -6163,6 +6173,13 @@ components:
           minimum: 0
           maximum: 99999999.99
           nullable: true
+        cost_is_free:
+          type: boolean
+          description: The "pulsuz" tick. Required to correct a stock-tracked item's cost to 0.
+        cost_note:
+          type: string
+          maxLength: 500
+          description: Why the owner corrects the cost. Kept on the correction record.
         track_stock:
           type: boolean
         low_stock_threshold:

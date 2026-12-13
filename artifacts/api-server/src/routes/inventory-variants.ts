@@ -5,6 +5,7 @@ import { parsePaginationQuery } from "../lib/pagination";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
+import { setOpeningCost } from "../lib/inventory/variant-cost";
 
 // ─── 2. Variant Movement History (Deliverables §7 item 6 / F4 unit_cost secrecy) ──
 router.get("/admin/variants/:id/movements", requireStaffOrAdmin, async (req: Request, res: Response) => {
@@ -115,7 +116,13 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     return;
   }
   const body = parsed.data;
-  const { sku, barcode, price, initial_quantity, unit_of_measure, sort_order, option_value_ids, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = body;
+  const { sku, barcode, price, initial_quantity, unit_of_measure, sort_order, option_value_ids, cost_price, cost_is_free, track_stock, low_stock_threshold, pack_quantity, pack_unit } = body;
+
+  // The opening cost is required (rules §2); 0 needs the free tick, checked by set_opening_cost.
+  if (typeof cost_price !== "number") {
+    res.status(400).json({ error: "cost_required" });
+    return;
+  }
 
   const openingQty = Number(initial_quantity ?? 0);
   if (!Number.isFinite(openingQty) || openingQty < 0) {
@@ -177,11 +184,8 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     }
   }
 
-  // Cost price (admin only)
-  const { error: costErr } = await admin.from("variant_costs").insert({
-    variant_id: variant.id,
-    cost_price: typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
-  });
+  // Opening cost, before the opening movement so that movement is valued at it.
+  const { error: costErr } = await setOpeningCost(admin, variant.id, cost_price, cost_is_free === true);
   if (costErr) {
     await cleanupVariant();
     sendDbError(req, res, costErr);

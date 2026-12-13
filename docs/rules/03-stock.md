@@ -35,6 +35,22 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
   hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13]. No partial cancel in
   v1: goods that arrived short are recorded with "Az gəldi" (received less) instead [Ilkin 2026-12-13, stock audit Q12].
+- D Cost is computed once, when a movement is posted, and never rewritten: the weighted average is kept at 4
+  decimals and shown at 2. Each sale line keeps the average at the moment it was rung up, in an owner-only record
+  beside the line [delegated 2026-12-13, S3]. A till sale held for the owner because stock was short takes the
+  average at the moment the owner approves it, not when it was rung up [Ilkin 2026-12-13, #316, S3].
+- D Only the owner corrects a cost, with a note; the new cost counts from that moment on and nothing earlier
+  changes. Each correction keeps the old and new cost, the note and the owner [delegated 2026-12-13, S3, stock audit #4].
+- D After negative stock (an offline sale, §5), the units sold short keep the average they were sold at; the next
+  goods receipt restarts the average at its own cost for what is on hand [delegated 2026-12-13, S3, stock audit #21].
+- D Once any unit of an item on a receipt has gone out after it (sold, written off, counted down), the receipt is
+  not cancelled; a wrong price is fixed with a cost correction. A voided sale and another receipt's cancel do not
+  count as going out. Before that, a cancel restores the average the item
+  had without the receipt, all its lines of one item together, computed once at the cancel; earlier rows are not
+  rewritten [Ilkin 2026-12-13, Cin7 rule, S3].
+- D A seller types a receipt's invoice cost and confirms the receipt; the seller never sees the cost again.
+  Cancelling a confirmed receipt is owner only [delegated 2026-12-13, S3].
+- D An item that does not track stock (a service) may have cost 0 without the "pulsuz" tick [delegated 2026-12-13, S3].
 - D "Running out" ("bitir") has one meaning: a forecast from recent sales, with an optional manual minimum per item
   on top [Ilkin 2026-12-13, stock audit Q14].
 - D Labels: A4 sticker sheets on an ordinary printer; no label printer in v1 [Ilkin 2026-12-13, stock audit Q15;

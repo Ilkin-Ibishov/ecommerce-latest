@@ -12,7 +12,7 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | **Phase 1** | **Stock and cost foundation** | | |
 | S1 | Safety fixes (done) | per-store negative-stock setting, closed adjust endpoint, hold expiry, immutable posted documents, order idempotency, store checks (#297); server-only stock writers (#303); low-stock signals per store (#301) | S0 |
 | S2 | Roles in the database (done) | courier role, one owner per store, cost and stock hidden from couriers, a route-guard test for every admin route, sellers see only their own till sales (`docs/archive/tasks/s2-roles.md`) | S1 |
-| S3 | Freeze cost | opening cost, cost on each sale line, one RPC for all movements, cost correction, receipt cancel, extra costs into cost, cost of negative stock | S2 |
+| S3 | Freeze cost (done) | opening cost, cost on each sale line, one RPC for all movements, cost correction, receipt cancel, extra costs into cost, cost of negative stock (`docs/archive/tasks/s3-freeze-cost.md`) | S2 |
 | S4 | Stock flows | online order reserves and leaves stock at courier hand-over, courier refusal, till sale cancel, zero stock at the till, count timing, theft and loss report, the audit's small gaps; from S5: concurrency tests on real Postgres (two sales of the last unit at once, till sale against online order, lock order) and the stock integrity check `verify_stock_integrity` in CI | S3 |
 | ~~S5~~ | ~~Proof under load~~ | merged into S4 on 2026-12-13; heavy load testing comes after the pilot | — |
 | P | Design system (done) | base parts in the current look for new shop screens: field, inputs, checkbox, switch, segmented choice, notice, money (#282); theme from M1 (#289); no Satio on shop screens (owner, 2026-12-13) | S0 |

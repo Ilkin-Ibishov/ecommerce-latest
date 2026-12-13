@@ -17,6 +17,8 @@ interface Props {
   brand: string; setBrand: (v: string) => void;
   brandSuggestions: string[];
   stock: number; setStock: (v: number) => void;
+  costInput: string; setCostInput: (v: string) => void;
+  costIsFree: boolean; setCostIsFree: (v: boolean) => void;
   sortOrder: number; setSortOrder: (v: number) => void;
   isFeatured: boolean; setIsFeatured: (v: boolean) => void;
   isOnSale: boolean; setIsOnSale: (v: boolean) => void;
@@ -75,6 +77,15 @@ export function BasicInfoSection(p: Props) {
           </div>
         ) : (
           <N label={copy.openingStock} value={p.stock} onChange={p.setStock} integer />
+        )}
+        {!productId && (
+          <div>
+            <DecimalField id={`${formIdPrefix}-cost`} label={copy.openingCost} value={p.costInput} onChange={(v) => { p.setCostInput(v); clearFieldError("cost"); }} error={fieldErrors.cost} required />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground mt-1 cursor-pointer">
+              <input type="checkbox" checked={p.costIsFree} onChange={(e) => { p.setCostIsFree(e.target.checked); clearFieldError("cost"); }} className="w-4 h-4" />
+              {copy.costFree}
+            </label>
+          </div>
         )}
         <N label={t("Admin.ProductForm.labelSortOrder")} value={p.sortOrder} onChange={p.setSortOrder} integer />
       </div>

@@ -34,6 +34,7 @@ describe("Product specs integration", () => {
       body: JSON.stringify({
         slug,
         price: 25,
+        cost_price: 10,
         specs: [
           { spec_key: "Material", spec_value: "Cotton", sort_order: 1 },
           { spec_key: "Color", spec_value: "Red", sort_order: 0 },

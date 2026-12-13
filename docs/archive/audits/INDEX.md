@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-67 files. The subject column is the file's own first sentence, so a
+69 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -69,6 +69,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-seed-notes.md`](reproducible-database-seed-notes.md) | Reproducible database: seed variants — notes | Implementation notes for S3a: seeding product variants and initial inventory through the stock ledger in `scripts/seed-test-data.ts`. | 14 KB |
 | [`s2-roles-notes.md`](s2-roles-notes.md) | S2 roles: builder notes | Spec `docs/archive/tasks/s2-roles.md`, design note `docs/archive/design-notes/s2-roles.md`, QA plan `docs/archive/audits/s2-roles-qa.md`. | 2 KB |
 | [`s2-roles-qa.md`](s2-roles-qa.md) | S2 roles: QA plan | Spec: `docs/archive/tasks/s2-roles.md`. | 2 KB |
+| [`s3-freeze-cost-notes.md`](s3-freeze-cost-notes.md) | S3 freeze cost: builder notes | Spec `docs/archive/tasks/s3-freeze-cost.md`, design note `docs/archive/design-notes/s3-freeze-cost.md`, QA plan `docs/archive/audits/s3-freeze-cost-qa.md`. | 9 KB |
+| [`s3-freeze-cost-qa.md`](s3-freeze-cost-qa.md) | S3 freeze cost: QA plan | Spec: `docs/archive/tasks/s3-freeze-cost.md`. | 2 KB |
 | [`security-report.md`](security-report.md) | Security Report — Supabase RLS Architecture | The storefront SPA talks to Supabase **directly with the anon key** (`createClient()` in `artifacts/store/src/lib/supabase/client.ts`), so RLS is the real authorization boundary for client traffic. | 19 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
 | [`stock-phase1-safety-notes.md`](stock-phase1-safety-notes.md) | Stock phase 1 safety fixes: notes | Six safety fixes from the 2026-12-13 stock audit (AR-01, AR-05, AR-07, AR-12, AR-13, AR-18), on branch `claude/stock-phase1-safety`. | 5 KB |

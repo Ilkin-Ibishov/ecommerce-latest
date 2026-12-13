@@ -3,6 +3,7 @@
  * allow-lists for variant_costs and the ledger apply; every quantity still goes through stock_movements.
  */
 import type { ExistingVariant, ImportRow } from "../../services/product-import";
+import { correctCostIfChanged, IMPORT_COST_NOTE, setOpeningCost } from "./variant-cost";
 
 type Admin = NonNullable<Express.Request["admin"]>;
 
@@ -48,7 +49,8 @@ export async function createVariant(admin: Admin, productId: string, row: Import
   const cleanup = async (err: unknown) => { await admin.from("product_variants").delete().eq("id", data.id); return { error: err }; };
   const attached = await attachOptions(admin, data.id, valueIds);
   if (attached.error) return cleanup(attached.error);
-  const cost = await admin.from("variant_costs").insert({ variant_id: data.id, cost_price: row.cost ?? 0 });
+  // decideVariantAction refuses a new variant without a cost; the database checks it again.
+  const cost = await setOpeningCost(admin, data.id, row.cost as number, row.costIsFree === true);
   if (cost.error) return cleanup(cost.error);
   if (track && row.stock && row.stock > 0) {
     const mv = await moveStock(admin, data.id, row.stock, "opening_balance", actorId);
@@ -62,8 +64,8 @@ export async function updateVariant(admin: Admin, ex: ExistingVariant, row: Impo
     const { error } = await admin.from("product_variants").update({ price: row.price }).eq("id", ex.variantId);
     if (error) return { error };
   }
-  if (row.cost !== undefined && row.cost !== (ex.cost ?? 0)) {
-    const { error } = await admin.from("variant_costs").upsert({ variant_id: ex.variantId, cost_price: row.cost }, { onConflict: "variant_id" });
+  if (row.cost !== undefined) {
+    const { error } = await correctCostIfChanged(admin, ex.variantId, row.cost, IMPORT_COST_NOTE, actorId, row.costIsFree === true);
     if (error) return { error };
   }
   if (row.stock !== undefined && ex.trackStock && row.stock !== ex.onHand) {

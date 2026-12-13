@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-21 files. The subject column is the file's own first sentence, so a
+22 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -18,6 +18,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`p-design-system-base.md`](p-design-system-base.md) | Slice P: design system base | Plan row: `docs/planning/v1-slices.md` P. | 3 KB |
 | [`reproducible-database.md`](reproducible-database.md) | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |
 | [`s2-roles.md`](s2-roles.md) | Slice S2: roles in the database | Plan row: `docs/planning/v1-slices.md` S2. | 5 KB |
+| [`s3-freeze-cost.md`](s3-freeze-cost.md) | Slice S3: freeze cost | Plan row: `docs/planning/v1-slices.md` S3. | 6 KB |
 | [`search-autocomplete.md`](search-autocomplete.md) | Search with Autocomplete & Suggestions | The current search bar submits a full page and queries Supabase with a basic `ilike` filter. | 3 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning: the owner gives a person a role | Spec, 2026-11-15. Written by the architect. | 10 KB |
 | [`store-provisioning.md`](store-provisioning.md) | One command creates a new store | Spec, 2026-11-25. Written by the architect. | 13 KB |

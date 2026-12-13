@@ -21,6 +21,8 @@ vi.mock("../../../api-server/src/lib/supabase", () => ({
       }
       return scopeStoreFilter((mocks.mockAdmin as { from: (t: string) => unknown }).from(table));
     },
+    // S3: the opening cost goes through set_opening_cost, not a direct variant_costs insert.
+    rpc: async (fn: string) => (mocks.mockAdmin as { from: (t: string) => unknown }).from(`rpc:${fn}`),
   }),
 }));
 vi.mock("../../../api-server/src/lib/audit", () => ({ writeAudit: mocks.writeAuditSpy }));
@@ -77,13 +79,14 @@ describe("CAT-008 API: POST /admin/products/:id/variants role and atomicity guar
       from: (table: string) => {
         inserted.push(table);
         if (table === "product_variants") return { insert: () => ({ select: () => ({ single: async () => ({ data: { id: "var-new" }, error: null }) }) }) };
+        if (table.startsWith("rpc:")) return { data: null, error: null };
         return { insert: async () => ({ error: null }) };
       },
     };
     const adminRes = await invokePostVariant({ id: "prod-1" }, { sku: "ADMIN-VAR", price: 99, initial_quantity: 5, cost_price: 40 });
     expect(adminRes.status).toBe(201);
     expect(adminRes.body).toEqual({ id: "var-new" });
-    expect(inserted).toEqual(["product_variants", "variant_costs", "stock_movements"]);
+    expect(inserted).toEqual(["product_variants", "rpc:set_opening_cost", "stock_movements"]);
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(expect.objectContaining({ action: "create_variant", entityId: "var-new" }));
   });
 
@@ -98,12 +101,12 @@ describe("CAT-008 API: POST /admin/products/:id/variants role and atomicity guar
             delete: () => ({ eq: async (_c: string, id: string) => { deletedIds.push(id); return { error: null }; } }),
           };
         }
-        if (table === "variant_costs") return { insert: async () => ({ error: null }) };
+        if (table === "rpc:set_opening_cost") return { data: null, error: null };
         if (table === "stock_movements") return { insert: async () => ({ error: { message: "movement failed" } }) };
         throw new Error(`Unexpected table: ${table}`);
       },
     };
-    const res = await invokePostVariant({ id: "prod-1" }, { sku: "FAIL-MOVE", price: 15, initial_quantity: 3 });
+    const res = await invokePostVariant({ id: "prod-1" }, { sku: "FAIL-MOVE", price: 15, initial_quantity: 3, cost_price: 6 });
     expect(res.status).toBe(500);
     expect(deletedIds).toEqual(["var-orphan"]);
     expect(mocks.writeAuditSpy).not.toHaveBeenCalled();

@@ -51,6 +51,10 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST052: { status: 409, error: "invalid_status_transition" },
   ST053: { status: 409, error: "delivery_fee_required" },
   ST054: { status: 400, error: "actor_required" },
+  ST060: { status: 400, error: "cost_required" },
+  ST061: { status: 400, error: "cost_free_tick_required" },
+  ST062: { status: 409, error: "cost_immutable" },
+  ST063: { status: 409, error: "receipt_goods_moved_out" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {

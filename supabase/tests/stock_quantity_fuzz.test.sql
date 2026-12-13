@@ -2,6 +2,8 @@
 -- counts and write-offs, online orders and cancels, holds and hold pick-ups, in a random order on 3 variants.
 -- A model of on-hand is kept beside the database and checked after every step, with negative stock off and on.
 -- Seeds are fixed, so a failure names its seed and step and can be replayed. Quantities only: cost is S3's.
+-- A receipt cancel follows the Cin7 rule (rules §3, S3): it is refused once any unit of its item went out after
+-- it; another receipt's cancel and a voided sale do not count. The model keeps its own log of outs to know when.
 -- When S4 moves order stock to courier hand-over (rules §3), the 'order' and 'cancel' steps change with it.
 -- Every row is rolled back.
 begin;
@@ -18,6 +20,9 @@ set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-00000000f100', 'fz-product', 20);
 create temp table fz_model (variant_id uuid primary key, qty numeric);
 create temp table fz_doc (id uuid primary key, kind text, variant_id uuid, qty int, status text);
+create temp table fz_rstep (id uuid primary key, step int);
+create temp table fz_before (variant_id uuid primary key, qty numeric);
+create temp table fz_out (variant_id uuid, step int, doc_id uuid);
 
 create function pg_temp.vid(n int) returns uuid language sql immutable as $$
   select ('00000000-0000-4000-8000-00000000f1' || lpad(n::text, 2, '0'))::uuid $$;
@@ -32,11 +37,11 @@ declare
   v_owner constant uuid := '00000000-0000-4000-8000-00000000f001';
   v_prod constant uuid := '00000000-0000-4000-8000-00000000f100';
   v_out text[] := '{}'; v_step int; v_op text; v_v uuid; v_q int; v_mq numeric; v_id uuid; v_line uuid;
-  v_n int; v_ok boolean; v_status text; v_x record; v_ops text[] := '{}';
+  v_n int; v_ok boolean; v_status text; v_x record; v_ops text[] := '{}'; v_rstep int; v_doc uuid;
 begin
   perform setseed(((p_seed % 1999) - 999) / 1000.0);
   begin
-    delete from fz_model; delete from fz_doc;
+    delete from fz_model; delete from fz_doc; delete from fz_rstep; delete from fz_out;
     update public.site_settings set allow_negative_stock = p_neg where store_id = public.default_store_id();
     for v_n in 1..3 loop
       insert into public.product_variants (id, product_id, sku, price, is_default, track_stock)
@@ -49,6 +54,8 @@ begin
       v_v := pg_temp.vid(pg_temp.rnd(1, 3)); v_q := pg_temp.rnd(1, 6);
       select qty into v_mq from fz_model where variant_id = v_v;
       v_id := gen_random_uuid();
+      v_rstep := null; v_doc := null;
+      delete from fz_before; insert into fz_before select * from fz_model;
       begin
         if v_op = 'receive' then
           v_q := pg_temp.rnd(1, 10);
@@ -59,6 +66,7 @@ begin
           insert into public.goods_receipt_line_costs (line_id, unit_cost) values (v_line, pg_temp.rnd(1, 40));
           perform public.post_goods_receipt(v_id, v_owner);
           insert into fz_doc values (v_id, 'receipt', v_v, v_q, 'posted');
+          insert into fz_rstep values (v_id, v_step);
           update fz_model set qty = qty + v_q where variant_id = v_v;
         elsif v_op = 'sell' then
           perform public.post_counter_sale(jsonb_build_object('id', v_id, 'sold_at', now(), 'payment_method', 'cash',
@@ -68,6 +76,7 @@ begin
             'h-' || v_id, '00000000-0000-4000-8000-00000000f002');
           select status into v_status from public.counter_sales where id = v_id;
           insert into fz_doc values (v_id, 'sale', v_v, v_q, v_status);
+          v_doc := v_id;
           if v_status = 'posted' then update fz_model set qty = qty - v_q where variant_id = v_v; end if;
           if (v_status = 'posted') <> (p_neg or v_mq >= v_q) then
             v_out := v_out || format('step %s: sale of %s with %s on hand became %s', v_step, v_q, v_mq, v_status);
@@ -82,7 +91,11 @@ begin
             else 'sale' end order by random() limit 1;
           if not found then continue; end if;
           select qty into v_mq from fz_model where variant_id = v_x.variant_id;
-          v_ok := case v_op when 'cancel' then true when 'void' then true when 'reverse' then v_mq >= v_x.qty
+          v_rstep := (select step from fz_rstep where id = v_x.id);
+          v_doc := v_x.id;
+          v_ok := case v_op when 'cancel' then true when 'void' then true
+                  when 'reverse' then v_mq >= v_x.qty and not exists (select 1 from fz_out o
+                    where o.variant_id = v_x.variant_id and o.step > v_rstep)
                   else p_neg or v_mq >= v_x.qty end;
           begin
             case v_op
@@ -93,6 +106,7 @@ begin
               else perform public.fulfil_reservation(v_x.id, v_owner, 0);
             end case;
             update fz_doc set status = case v_op when 'approve' then 'posted' else 'done' end where id = v_x.id;
+            if v_op = 'void' then delete from fz_out where doc_id = v_x.id; end if;
             update fz_model set qty = qty + case when v_op in ('void', 'cancel') then v_x.qty else -v_x.qty end
             where variant_id = v_x.variant_id and not (v_op = 'void' and v_x.status = 'needs_owner');
             if not v_ok then
@@ -135,6 +149,10 @@ begin
           end;
         end if;
         v_ops := v_ops || v_op;
+        -- log each fall of the model's on hand as an out, except a receipt cancel; a sale keeps its id for a void
+        insert into fz_out select m.variant_id, v_step,
+          case when v_op in ('sell', 'approve') then v_doc end
+        from fz_model m join fz_before b using (variant_id) where m.qty < b.qty and v_op <> 'reverse';
       exception when others then
         v_out := v_out || format('step %s: %s raised %s %s', v_step, v_op, sqlstate, sqlerrm);
       end;

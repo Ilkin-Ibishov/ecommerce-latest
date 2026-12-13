@@ -2,7 +2,7 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { useConfirm } from "@/lib/hooks/useConfirm";
-import { adminJson } from "@/lib/admin-fetch";
+import { AdminApiError, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import type { ReceiptLineItem } from "@/components/admin/ReceiptLinesTable";
 import type { ReceiptDetailResponse } from "./types";
@@ -159,7 +159,11 @@ export function useReceiptActions({
       setReverseReason("");
       await fetchReceipt();
     } catch (err: unknown) {
-      setReverseError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      if (err instanceof AdminApiError && err.code === "ST063") {
+        setReverseError(t("Admin.Receipts.reverseGoodsMovedOut"));
+      } else {
+        setReverseError(err instanceof Error ? err.message : t("Admin.Common.error"));
+      }
     } finally {
       setActionLoading(false);
     }

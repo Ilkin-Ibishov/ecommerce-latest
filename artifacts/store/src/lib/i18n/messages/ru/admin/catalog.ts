@@ -15,6 +15,7 @@ const part = {
     initialStock: "Начальный остаток",
     uom: "Единица измерения",
     costAdmin: "Себестоимость (только админ)",
+    costFree: "Бесплатно (pulsuz)",
     cost: "Себестоимость",
     lowThreshold: "Порог низкого остатка",
     thresholdDefault: "По умолчанию (5)",

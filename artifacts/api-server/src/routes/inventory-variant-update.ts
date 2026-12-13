@@ -4,6 +4,7 @@ import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { param } from "../lib/param";
 import { sendDbError } from "../lib/db-error";
+import { correctCostIfChanged } from "../lib/inventory/variant-cost";
 
 // Update variant (Staff forbidden from modifying price or is_default, enforced by DB trigger and API)
 router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
@@ -16,7 +17,7 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;
+  const { sku, barcode, price, unit_of_measure, sort_order, is_default, cost_price, cost_is_free, cost_note, track_stock, low_stock_threshold, pack_quantity, pack_unit } = parsed.data;
 
   if (price !== undefined && userRole === "staff") {
     res.status(403).json({ error: "Staff are not permitted to change product prices" });
@@ -24,6 +25,15 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
   }
   if (is_default !== undefined && userRole === "staff") {
     res.status(403).json({ error: "Staff are not permitted to change the default variant" });
+    return;
+  }
+  // A cost correction is owner only (S3 AC7).
+  if ((cost_price !== undefined || cost_note !== undefined || cost_is_free !== undefined) && userRole !== "admin") {
+    res.status(403).json({ error: "Only the owner can correct a cost" });
+    return;
+  }
+  if (cost_price === null) {
+    res.status(400).json({ error: "cost_required" });
     return;
   }
 
@@ -124,21 +134,15 @@ router.patch("/admin/variants/:id", requireStaffOrAdmin, async (req: Request, re
     }
   }
 
-  // Handle cost price update for admin (F6)
-  if (userRole === "admin" && cost_price !== undefined) {
-    const { error: costErr } = await admin.from("variant_costs").upsert(
-      {
-        variant_id: variantId,
-        cost_price: typeof cost_price === "number" && cost_price >= 0 ? cost_price : 0,
-      },
-      { onConflict: "variant_id" }
-    );
-    if (costErr) {
-      sendDbError(req, res, costErr);
+  // A changed cost is a correction: forward only, with a note, kept on a correction record (S3 AC7).
+  if (typeof cost_price === "number") {
+    const corrected = await correctCostIfChanged(admin, variantId, cost_price, cost_note, user.id, cost_is_free === true);
+    if (corrected.error) {
+      sendDbError(req, res, corrected.error);
       return;
     }
   }
 
-  writeAudit({ admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId, details: { ...updates, barcode, ...(userRole === "admin" ? { cost_price } : {}) } });
+  writeAudit({ admin, req, actorId: user.id, action: "update_variant", entityType: "product_variant", entityId: variantId, details: { ...updates, barcode, ...(userRole === "admin" ? { cost_price, cost_note } : {}) } });
   res.json({ success: true });
 });

@@ -31,6 +31,9 @@ const STORE_AWARE: Record<string, boolean> = {
   admin_save_bundle: true,
   admin_save_category: true,
   admin_save_product: true,
+  // S3 cost RPCs: both call assert_row_in_store on the variant first.
+  correct_variant_cost: true,
+  set_opening_cost: true,
   // Per-store auth functions (auth thread): they take the store in their signature.
   consume_otp_attempt: true,
   request_otp_code: true,

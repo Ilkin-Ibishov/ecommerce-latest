@@ -61,7 +61,8 @@ router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Reques
     return;
   }
 
-  if (userRole === "admin" && typeof unit_cost === "number") {
+  // A seller types the invoice cost too (write-only for sellers, S3 AC11).
+  if (typeof unit_cost === "number") {
     const { error: costErr } = await admin.from("goods_receipt_line_costs").insert({
       line_id: line.id,
       unit_cost,
@@ -89,7 +90,7 @@ router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Reques
         receipt_id: receiptId,
         variant_id,
         quantity,
-        ...(userRole === "admin" && typeof unit_cost === "number" ? { unit_cost } : {}),
+        ...(typeof unit_cost === "number" ? { unit_cost } : {}),
       },
     });
   }
@@ -103,7 +104,6 @@ router.post("/admin/receipts/:id/lines", requireStaffOrAdmin, async (req: Reques
 // ─── Update Draft Line ───────────────────────────────────────────────────────
 router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
-  const userRole = req.userRole!;
   const receiptId = paramId(req.params.id);
   const lineId = paramId(req.params.lineId);
   const parsed = updateReceiptLineSchema.safeParse(req.body);
@@ -169,7 +169,7 @@ router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (re
     }
   }
 
-  if (userRole === "admin" && unit_cost !== undefined) {
+  if (unit_cost !== undefined) {
     const { error: costErr } = await admin
       .from("goods_receipt_line_costs")
       .upsert({ line_id: lineId, unit_cost }, { onConflict: "line_id" });
@@ -195,7 +195,7 @@ router.patch("/admin/receipts/:id/lines/:lineId", requireStaffOrAdmin, async (re
       details: {
         receipt_id: receiptId,
         ...lineUpdates,
-        ...(userRole === "admin" && unit_cost !== undefined ? { unit_cost } : {}),
+        ...(unit_cost !== undefined ? { unit_cost } : {}),
       },
     });
   }

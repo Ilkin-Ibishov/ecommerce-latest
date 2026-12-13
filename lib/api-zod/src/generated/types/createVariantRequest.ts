@@ -38,6 +38,8 @@ export interface CreateVariantRequest {
      * @maximum 99999999.99
      */
   cost_price?: number | null;
+  /** The "pulsuz" tick. Required to create a stock-tracked item with cost 0. */
+  cost_is_free?: boolean;
   track_stock?: boolean;
   /**
      * @minimum 0

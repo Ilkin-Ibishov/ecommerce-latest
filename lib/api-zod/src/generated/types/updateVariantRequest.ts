@@ -32,6 +32,13 @@ export interface UpdateVariantRequest {
      * @maximum 99999999.99
      */
   cost_price?: number | null;
+  /** The "pulsuz" tick. Required to correct a stock-tracked item's cost to 0. */
+  cost_is_free?: boolean;
+  /**
+     * Why the owner corrects the cost. Kept on the correction record.
+     * @maxLength 500
+     */
+  cost_note?: string;
   track_stock?: boolean;
   /**
      * @minimum 0

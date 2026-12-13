@@ -87,7 +87,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "GET /admin/receipts": "seller",
   "POST /admin/receipts": "seller",
   // admin/receipts-post.ts
-  "POST /admin/receipts/:id/post": "owner",
+  "POST /admin/receipts/:id/post": "seller",
   "POST /admin/receipts/:id/reverse": "owner",
   // admin/receipts-update.ts
   "DELETE /admin/receipts/:id": "seller",

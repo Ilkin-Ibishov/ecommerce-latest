@@ -54,7 +54,7 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
     const packMultiplier = match.variant.pack_quantity || 1;
     const totalQty = qty * packMultiplier;
     const trimmedCost = unitCost.trim();
-    const parsedCost = isAdmin && trimmedCost !== "" ? Number(trimmedCost) : undefined;
+    const parsedCost = trimmedCost !== "" ? Number(trimmedCost) : undefined;
     const cost =
       parsedCost !== undefined && Number.isFinite(parsedCost) && parsedCost >= 0
         ? parsedCost
@@ -105,20 +105,20 @@ export function ReceiptScannerBar({ isAdmin, disabled, onAddLine }: ReceiptScann
           />
         </div>
 
-        {isAdmin && (
-          <div className="w-28">
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              disabled={disabled || loading}
-              value={unitCost}
-              onChange={(e) => setUnitCost(e.target.value)}
-              placeholder={t("Admin.Receipts.unitCost")}
-              className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-right font-mono focus:outline-none focus:ring-1 focus:ring-primary"
-            />
-          </div>
-        )}
+        {/* A seller types the invoice cost too, but never reads it back (S3). */}
+        <div className="w-32">
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            disabled={disabled || loading}
+            value={unitCost}
+            onChange={(e) => setUnitCost(e.target.value)}
+            placeholder={t(isAdmin ? "Admin.Receipts.unitCost" : "Admin.Receipts.invoiceCost")}
+            aria-label={t(isAdmin ? "Admin.Receipts.unitCost" : "Admin.Receipts.invoiceCost")}
+            className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg text-right font-mono focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+        </div>
 
         <button
           type="submit"
