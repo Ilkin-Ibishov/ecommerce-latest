@@ -22,6 +22,9 @@ const badgeVariants = cva(
           "border-transparent bg-destructive text-destructive-foreground shadow-xs",
           // @replit shadow-xs" - use badge outline variable
         outline: "text-foreground border [border-color:var(--badge-outline)]",
+        // Status pills (in stock, paid, low stock, waiting). Text stays dark enough to read on the tint.
+        success: "border-transparent bg-green-500/15 text-green-700 dark:text-green-400",
+        warning: "border-transparent bg-amber-500/15 text-amber-800 dark:text-amber-300",
       },
     },
     defaultVariants: {

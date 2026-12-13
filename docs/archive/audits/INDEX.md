@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-64 files. The subject column is the file's own first sentence, so a
+66 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -57,6 +57,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4-stock-signals-test-plan.md`](m4-stock-signals-test-plan.md) | M4 Stock Signals: Hərtərəfli Black-Box QA Test Planı və Test Keysləri | Bu sənəd M4 fazasında tətbiq olunan bütün funksionallıqların, riyazi düsturların, təhlükəsizlik/RBAC qaydalarının və istifadəçi təcrübəsinin (UX) hərtərəfli və | 14 KB |
 | [`m4b-store-notifications-notes.md`](m4b-store-notifications-notes.md) | M4b Store Notifications Build Round 1 Audit Notes | Branch `agent/m4b-fix-1`, one commit per item. | 12 KB |
 | [`order-admin-notes-notes.md`](order-admin-notes-notes.md) | Order admin notes: review notes | Branch `fix/order-admin-notes`, stacked on `phase/reproducible-database` (PR #51). | 9 KB |
+| [`p-design-system-base-notes.md`](p-design-system-base-notes.md) | Slice P design system base: builder notes | Spec `docs/archive/tasks/p-design-system-base.md`, design note `docs/archive/design-notes/p-design-system-base.md`, QA plan `docs/archive/audits/p-design-system-base-qa.md`. | 1 KB |
+| [`p-design-system-base-qa.md`](p-design-system-base-qa.md) | Slice P design system base: QA plan and evidence | Spec: `docs/archive/tasks/p-design-system-base.md`. | 2 KB |
 | [`regenerate-db-types-notes.md`](regenerate-db-types-notes.md) | Regenerated database types, and a real `product_specs` table: review notes | Branch `chore/regenerate-db-types`, from `origin/fix/order-admin-notes` (draft #57, stacked on #51). | 10 KB |
 | [`reproducible-database-catalog-notes.md`](reproducible-database-catalog-notes.md) | Reproducible database: catalog coverage — notes | Round 2 updates (fixes, probes, and corrections): [Round 2](#round-2). | 20 KB |
 | [`reproducible-database-notes.md`](reproducible-database-notes.md) | Reproducible database — implementation notes | Spec: `docs/tasks/reproducible-database.md`. | 72 KB |
