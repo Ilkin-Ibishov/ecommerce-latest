@@ -11,6 +11,12 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   for the server. A late sale may take stock to −1; the owner fixes it by a count [Ilkin 2026-12-13]. Only devices the owner
   registered can sell offline, and the server, not the device, decides that a sale was made offline [Ilkin 2026-12-13, stock audit Q8]. Built after v1, not in
   v1 [Ilkin 2026-12-13, plan change].
+- D Only the owner voids a till sale, with a reason, on the day it was sold (Asia/Baku calendar day: stores have no
+  time-zone setting and v1 serves Azerbaijan). After that day a sale is undone only by a return. A sale held for the
+  owner (`needs_owner`) moved no stock and may be voided on any day [stock audit #8; delegated 2026-12-13, S4].
+- D A hold (deposit) pick-up is a till sale at the agreed price: it makes a counter sale and its stock movement, and
+  the hold is marked fulfilled and linked to it. The deposit counts toward the price and is not counted again as
+  money on the pick-up day; the rest is paid by a counter payment method [stock audit #15; delegated 2026-12-13, S4].
 - D A plain non-fiscal receipt is enough for the first shop; no VÖEN or address fields [decisions 2026-11-13,
   2026-11-28; the accountant confirmed].
 - O For every other store, our receipt prints "Daxili satış qeydi, fiskal çek deyil" and any fiscal receipt the law

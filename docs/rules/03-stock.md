@@ -10,10 +10,19 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D An online order reserves its stock when it is placed; the stock leaves on hand when a courier is assigned. A
   cancel before that only releases the reservation [Ilkin 2026-12-13, stock audit Q2]. No pre-order reservations for items not in stock
   in v1 [Ilkin 2026-12-13, stock audit Q13].
-- B Online orders check available stock. The counter bypasses the reservation check (the item is in the customer's
-  hand) but not the on-hand floor.
-- D A counter sale at 0 on hand is blocked; the counter offers a one-tap "I counted, there are N" correction (a
-  `stocktake_correction`) and then sells [delegated 2026-12-10].
+- D Placing an online order always needs available stock, whatever the negative-stock setting (that setting covers
+  movements only). Courier assignment takes the order's units out in one step and is refused, naming the short
+  items, when on hand is short; it never takes on hand below 0. Orders placed before S4 keep the stock they already
+  took out, and a cancel puts it back as before [delegated 2026-12-13, S4].
+- D The counter does not check reservations (the item is in the customer's hand), only the on-hand floor. When a
+  sale takes reserved units the till warns, the seller confirms and the line is marked `reservation_override`. Only
+  the owner releases an order's reservation (§1) [stock audit #14, Q9; delegated 2026-12-13, S4].
+- D A counter sale short of on hand is never posted as it is [delegated 2026-12-10]. If the item has no active
+  reservation, the seller may correct it once per line: "I counted, there are N", N whole, above on hand and at
+  most the cart's quantity of that item. The correction is a `stocktake_correction` by the seller, posted with the
+  sale in one step; the owner sees each one in the inbox that day and a weekly total per seller in the loss report.
+  Otherwise (reserved units, a box, or no correction) the sale is held for the owner (`needs_owner`) and takes its
+  cost at approval (#316) [stock audit #11; delegated 2026-12-13, S4].
 - D Quantities are whole units in v1: no weights or lengths (kg, metres) [delegated 2026-12-13, stock audit
   follow-up].
 - B Stocktake counts are blind (the system quantity is not shown while counting).
@@ -21,16 +30,30 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   confirms that list explicitly before the stocktake is posted [Ilkin 2026-12-13, stock audit Q5].
 - D Two counters may count the same item; differences must be resolved before the stocktake is confirmed. Each
   counted line keeps the time it was counted; movements after that time are added to the expected quantity, so the
-  shop keeps selling while it counts [delegated 2026-12-13].
+  shop keeps selling while it counts [delegated 2026-12-13]. Changing a line's quantity takes its time and the
+  system quantity again. Lines of one item in different zones (location) add up; lines in the same zone or with
+  none, and an item that moved between its first and last count, need the owner's resolution. A stocktake takes the
+  time it is posted; nobody types a posting date [delegated 2026-12-13, S4, stock audit #12].
+- D A stocktake is opened as full or partial. A partial one leaves uncounted items as they are; a full one lists as
+  "0 sayılacaq" every stock-tracked item with on hand other than 0 and no count line [delegated 2026-12-13, S4].
 - D A customer return goes back to stock at the cost on the original sale line. A write-off uses the current weighted
   average cost [delegated 2026-12-13].
 - D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift, personal use (the owner
   takes it), shop decor. Each is a movement with that reason in the note; the loss report groups by it [delegated
-  2026-12-13; personal use and decor delegated 2026-12-13, stock audit follow-up]
+  2026-12-13; personal use and decor delegated 2026-12-13, stock audit follow-up]. No "theft" reason: "lost" covers
+  any unexplained loss, since a write-off cannot prove theft [delegated 2026-12-13, S4].
+- D Stock control (loss) report, owner only: for a period (default this week, Monday to Sunday) and per staff member,
+  till corrections, stocktake corrections down and up, write-offs by reason, voided till sales and courier items not
+  returned, with units and value at the cost kept on each movement (the amount for voids and courier items)
+  [stock audit #24; delegated 2026-12-13, S4].
 - D Bundle stock, price and returns: see §11.
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`]. Goods a courier had go back
   to stock when the shop receives them, not at the door. For an item the courier does not bring back, the courier
-  owes its line price; the owner may waive it [Ilkin 2026-12-13, stock audit Q6].
+  owes its line price; the owner may waive it [Ilkin 2026-12-13, stock audit Q6]. This covers an order cancelled at
+  `courier_assigned` and refused lines: their units are "with the courier" until a seller or the owner records them
+  received (a damaged one is then written off as damaged). The owner marks the rest not returned; the courier owes
+  line total × units ÷ quantity, to the qəpik, and the owner may waive it with a note. Recorded in S4, settled with
+  the courier's cash in S7. A courier receives nothing into stock and writes nothing off [delegated 2026-12-13, S4].
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
   receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
   hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13]. No partial cancel in
