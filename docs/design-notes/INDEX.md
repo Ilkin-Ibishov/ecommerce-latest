@@ -20,7 +20,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
-| [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276) | Who may do what in a store's admin. | 4 KB |
+| [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276) | Who may do what in a store's admin. | 5 KB |
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`seller-trial-tracking.md`](seller-trial-tracking.md) | Design note: seller free-trial tracking (#217) | Trial is promised (14 days) but nothing records when it ends. | 2 KB |
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |

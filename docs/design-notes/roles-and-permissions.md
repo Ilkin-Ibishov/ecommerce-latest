@@ -20,7 +20,10 @@ A person has one role per store. The owner adds and removes staff and picks thei
 
 | Area | Action | Owner | Seller | Courier |
 |---|---|---|---|---|
-| Counter | Sell, take cash or card | ✓ | ✓ | — |
+| Counter | Sell, take cash, card or kartdan karta | ✓ | ✓ | — |
+| Counter | Sell on debt (Borc) | ✓ | ◐ up to the per-customer debt limit, above it the owner approves | — |
+| Customers | Take a debt repayment | ✓ | ✓ | — |
+| Customers | Write a debt off | ✓ | — | — |
 | Counter | Change a line price or give a sale discount | ✓ | ◐ within the discount limit | — |
 | Counter | Sell above the standard price | ✓ | ◐ when the store allows it, up to the owner's maximum | — |
 | Settings | Allow selling above the standard price, set its maximum | ✓ | — | — |
@@ -30,9 +33,10 @@ A person has one role per store. The owner adds and removes staff and picks thei
 | Cash | Close with a difference over 5 AZN | ✓ | ◐ owner approves | — |
 | Cash | Owner take-out or top-up | ✓ | — | — |
 | Cash | Enter or void an expense | ✓ | — | — |
-| Cash | Settle courier cash | ✓ | — | — |
+| Cash | Settle courier cash | ✓ | ◐ accepts, the owner confirms | — |
 | Orders | See all orders | ✓ | ✓ | own assigned only |
 | Orders | Confirm by phone, log a call | ✓ | ✓ | — |
+| Orders | Mark an order "paid, transfer" | ✓ | ✓ | — |
 | Orders | Edit before a courier is assigned | ✓ | ✓ | — |
 | Orders | Assign a courier | ✓ | ✓ | — |
 | Orders | Mark delivered, refused or partly refused | ✓ | ✓ | own assigned only |

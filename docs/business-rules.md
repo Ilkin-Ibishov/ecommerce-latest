@@ -18,7 +18,9 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   it: `docs/design-notes/roles-and-permissions.md` [owner 2026-12-09, [delegated 2026-12-13]].
 - D Only the owner can: cancel an order, change the plan, add or remove staff, approve a discount above the limit,
   cancel a goods receipt, confirm a stocktake, write stock off, enter or void expenses, approve a cash difference
-  above 5 AZN, approve a seller's return, and see cost price and profit [delegated 2026-12-13].
+  above 5 AZN, approve a seller's return, approve a debt over the limit, write a debt off, confirm a courier
+  hand-over a seller accepted, and see cost price and profit [delegated 2026-12-13; debt and hand-over items
+  Ilkin 2026-12-13, persona review].
 - D A courier sees only orders assigned to them. The customer's phone is hidden 24 hours after delivery; a return
   pick-up is a new assignment and shows the phone again for that task only [delegated 2026-12-13].
 - D Removing a staff member ends their sessions at once; their assigned deliveries go back to the owner's list. Their
@@ -96,7 +98,11 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259, not built]. Details:
   `docs/design-notes/categories-and-delivery-methods.md` §1, board 39.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10].
-- D Payment is on delivery (cash or card to the courier). Online card payment is a later per-store option (#258).
+- D Payment is on delivery (cash or card to the courier), or paid in advance by card-to-card transfer ("kartdan
+  karta"). When the transfer shows on the receiving card, staff mark the order "paid, transfer" and type the amount;
+  the courier then collects nothing, or only the unpaid rest. "Paid, transfer" is a payment mark on the order, not a
+  new order status, so the status list stays as above. A refused or cancelled prepaid order is refunded by transfer
+  back [Ilkin 2026-12-13, persona review; mark instead of status by Claude]. Online card payment is a later per-store option (#258).
 - D Unreachable customer: the order stays in the daily list with a reminder; the owner cancels manually. After 3
   logged calls without an answer it shows as "no answer". No automatic cancel in v1 [owner agreed 2026-12-09,
   delegated 2026-12-13].
@@ -119,6 +125,9 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   [delegated 2026-12-10, board 30].
 
 ## 5. Counter (point of sale)
+- D Counter payment methods are four: cash, card (the POS terminal), kartdan karta (the customer transfers to the
+  store's card) and Borc (debt). "Other" is dropped: transfers were what it was used for. A sale may mix methods
+  [Ilkin 2026-12-13, persona review; "Other" dropped by Claude].
 - D A plain non-fiscal receipt is enough for the first shop; no VÖEN or address fields [decisions 2026-11-13,
   2026-11-28; the accountant confirmed].
 - O For every other store, our receipt prints "Daxili satış qeydi, fiskal çek deyil" and any fiscal receipt the law
@@ -135,16 +144,28 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   rounded per line to 1 qəpik (half up), and the last line takes the rounding difference [delegated 2026-12-13].
 - D Coupons: percent or fixed, optional minimum order, total and per-customer uses, scope (all, category,
   product), start and end dates; a cancelled order gives the use back [built, ORD-016; delegated 2026-12-13].
-- D No sale on credit (nisyə) in v1 [delegated 2026-12-10].
+- D Credit sale (nisyə) is in v1 as a simple payment method, "Borc", at the counter only (not online). A debt sale
+  needs the customer's name and phone; part of a sale may be paid and the rest left as debt. The debt adds up on the
+  customer card, and a debts page lists who owes how much and since when, oldest first. [Ilkin 2026-12-13, persona review]
+- D Debt limit: one per store, per customer (default 100 AZN, the owner sets 0 to turn "Borc" off). A seller may give
+  debt up to the limit; above it the owner approves on the phone, as for the discount limit. The owner has no limit
+  [Claude, on Ilkin's yes to the persona's proposal].
+- D A debt sale is revenue and profit on the day of the sale, and its stock leaves then. Its unpaid part is not in
+  expected cash or the bank balance until it is paid. Repayment is recorded on the customer card: amount, method
+  (cash, card terminal or kartdan karta), who took it. Part payments are allowed and pay the oldest debt first. Only
+  the owner can write a debt off, with a reason; the write-off shows as a loss in reports and the sale stays as it
+  was. No reminders are sent (§1, no automation) [Claude, on Ilkin's yes to the persona's proposal].
 - D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. Damaged goods do not go
-  back to stock (written off at cost). Refund in cash from the box or on the card terminal; for an online order, in
-  cash at the shop or through the courier. The delivery fee is refunded only when the whole order comes back. A
+  back to stock (written off at cost). Refund in cash from the box, on the card terminal or by kartdan karta; for an online
+  order, in cash at the shop, through the courier or by kartdan karta. The delivery fee is refunded only when the whole order comes back. A
   seller's return needs the owner's approval. A return is never edited [delegated 2026-12-10, board 42].
 - D The 14 days are for change of mind (unused, with the receipt or order number). A faulty item is refunded,
   repaired or exchanged under the consumer law with no 14-day limit. Engraved or personalised items and services
   are not returned for change of mind [delegated 2026-12-13].
-- D A refund goes back the way the customer paid: card to card, cash to cash. A line bought with a coupon refunds
-  what was actually paid for it [delegated 2026-12-13].
+- D A refund goes back the way the customer paid: card to card, cash to cash, kartdan karta to kartdan karta. A
+  return of a debt sale first lowers the debt; only the part already paid goes back as money. A line bought with a
+  coupon refunds what was actually paid for it [delegated 2026-12-13; kartdan karta and debt Ilkin 2026-12-13, persona
+  review].
 
 ## 6. Money
 - D Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
@@ -152,16 +173,21 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   difference over 5 AZN needs the owner's approval. The closer picks how much stays in the box for tomorrow; the rest
   is recorded as taken out, with who took it. A closed day is not edited [delegated 2026-12-10, research: Shopify,
   Lightspeed and KORONA cash-handling guides; board 32, M13].
-- D Expected cash = opening amount (counted when the box opens) + cash sales + cash from couriers − cash refunds −
-  expenses and take-outs recorded during the day. Every non-sale cash movement needs a reason and a name.
+- D Expected cash = opening amount (counted when the box opens) + cash sales + cash from couriers + debt repaid in
+  cash − cash refunds − expenses and take-outs recorded during the day. Every non-sale cash movement needs a reason and a name.
 - D Courier settlement counts only delivered cash orders. Card payments on the courier's terminal are not cash. The
-  owner ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the courier's debt,
-  an excess is not accepted. The courier can get a WhatsApp receipt [delegated 2026-12-10].
+  owner or a seller ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the
+  courier's debt, an excess is not accepted. The courier can get a WhatsApp receipt [delegated 2026-12-10; seller
+  Ilkin 2026-12-13, persona review].
+- D When a seller accepts the hand-over, the cash goes into the box and expected cash at once, and the hand-over shows
+  "waiting for the owner" until the owner confirms it. The owner confirms, or reopens it with a reason; a reopened
+  hand-over is corrected by a new entry, never edited. Proposal from the persona review, used as the default until
+  Ilkin says otherwise [Ilkin agreed a seller can accept 2026-12-13; owner check proposed by Claude].
 - D Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses. Buying stock
   is never an expense. Owner take-outs reduce cash but are not expenses [delegated 2026-12-13]. Every expense
   records whether it was paid in cash or from the bank [Ilkin 2026-12-13, money page].
 - D Non-sale cash movements are one fixed list: expense, owner take-out, top-up, deposit in, deposit refund, courier
-  hand-over, cash refund. Expected cash uses only these [delegated 2026-12-13].
+  hand-over, cash refund, debt repayment. Expected cash uses only these [delegated 2026-12-13].
 - D One cash box per store in v1; sellers share it and the close is one count. Expected cash covers everything since
   the last close, so a close after midnight still covers the day it belongs to [delegated 2026-12-13].
 - D Reservation deposits are paid by a recorded method and count in that day's cash or card totals. At pick-up the
@@ -174,9 +200,15 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Card money arrives 1–3 business days after the sale. Each store has one bank balance, tracked the way the till
   tracks cash. The owner enters a starting balance once and sets the bank commission rate in Settings
   [Ilkin 2026-12-13, money page].
-- D Expected bank balance = starting balance + card sales (counter, courier terminal, card deposits) − card refunds −
-  expenses paid from the bank − owner transfers out − estimated commission [Ilkin 2026-12-13, money page; card
-  refunds and deposits added by Claude to match §5 and the deposit rule].
+- D Expected bank balance = starting balance + card sales (counter, courier terminal, card deposits) + kartdan karta
+  received (counter, prepaid orders, debt repayments) − card and kartdan karta refunds − expenses paid from the bank −
+  owner transfers out − estimated commission [Ilkin 2026-12-13, money page; card refunds and deposits added by
+  Claude to match §5 and the deposit rule; kartdan karta Ilkin 2026-12-13, persona review].
+- D Kartdan karta money is its own method with its own box on the money page (sum per day) and its own refund path. It
+  goes into the bank balance like card sales, but it arrives at once, so it is never "in transit", and it carries no
+  commission. Settings name the receiving card in words only (for example "Birbank, owner"); no card number is
+  stored. If transfers land on a different account from the terminal payouts, v1 still keeps one bank balance and the
+  balance check shows the gap; a second balance is a later option [Ilkin 2026-12-13, persona review; one balance by Claude].
 - D Card sales show as "in transit" per day until the owner marks that day's payout received and types the amount
   that arrived; the difference from the day's card sales is recorded as commission. Opening a day lists its receipts.
   Default: the bank pays one sum per day. Open question, Ilkin does not know yet: check a bank statement for one

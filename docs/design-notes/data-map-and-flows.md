@@ -41,15 +41,17 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 ### Online orders and delivery
 | Table | Holds | State |
 |---|---|---|
-| `orders`, `order_items`, `order_status_history`, `order_admin_notes` | Order, lines, status trail, staff notes | change: city, delivery method copy, courier, call log count; per-line refused quantity (§4) |
+| `orders`, `order_items`, `order_status_history`, `order_admin_notes` | Order, lines, status trail, staff notes | change: city, delivery method copy, courier, call log count; per-line refused quantity; paid-by-transfer mark with amount, who and when (§4) |
 | `cart_items`, `wishlists` | Customer cart and wishlist | exists |
 | `delivery_methods`, `delivery_method_cities` | Store delivery methods and the cities they reach (§4) | new (#259) |
-| `courier_settlements`, `courier_settlement_orders` | Cash handed over by a courier and the orders it covers; debt (§6) | new |
+| `courier_settlements`, `courier_settlement_orders` | Cash handed over by a courier and the orders it covers; debt; accepted by, owner confirmed by and when, or reopened with a reason (§6) | new |
 
 ### Counter, money and returns
 | Table | Holds | State |
 |---|---|---|
-| `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments | exists |
+| `counter_sales`, `counter_sale_lines`, `counter_sale_payments`, `payment_methods` | Counter sales, list and charged prices, payments | change: methods are cash, card, kartdan karta, Borc; drop "Other" (§5) |
+| `customer_debt_entries` | Per customer (name, phone): debt from a sale, repayment (amount, method, who), owner write-off with reason; balance is the sum (§5) | new |
+| `store_settings.debt_limit`, `transfer_card_label` | Per-customer debt limit (0 turns Borc off); receiving card named in words, no number (§5, §6) | change |
 | `order_items.product_price_snapshot`, `counter_sale_lines` prices, `stock_movement_costs.unit_cost` | Prices and unit cost kept on each sale; reports and refunds read only these (§2) | exists, keep |
 | `store_settings.allow_above_list_price`, `max_above_list_pct` | Owner allows selling above the standard price, optional maximum | change |
 | `products.kind`, `is_service`, `returnable`, `service_cost`; `bundle_lines` keyed by the bundle product | Bundles as products, service parts (§11, `bundles.md`) | change |
@@ -94,7 +96,8 @@ request clears those fields on closed orders past the return window and records 
    below cost: an approval request goes to the owner's WhatsApp and the screen waits.
 3. On hand 0 for an item in the customer's hand: the seller taps "I counted, there are N", which writes a correction,
    then sells.
-4. Payment by cash, card or both; the receipt prints as an internal record.
+4. Payment by cash, card, kartdan karta or Borc, mixed if needed; Borc needs the customer's name and phone and stays
+   within the debt limit or waits for the owner. The receipt prints as an internal record.
 
 ### F3. Return and refund (§5)
 1. Find the sale by receipt or order number. Choose lines, quantity and reason; mark change of mind or faulty.
@@ -102,7 +105,8 @@ request clears those fields on closed orders past the return window and records 
    goods have no day limit.
 3. A seller's return waits for the owner's approval.
 4. Undamaged goods go back to stock at the original sale cost; damaged goods are written off.
-5. Refund the way the customer paid. Delivery fee only when the whole order comes back.
+5. Refund the way the customer paid (kartdan karta back by transfer); a debt sale lowers the debt first. Delivery fee
+   only when the whole order comes back.
 
 ### F4. Goods in (§3)
 1. Seller enters a receipt: supplier (optional), lines with cost, extra costs.
@@ -115,7 +119,8 @@ request clears those fields on closed orders past the return window and records 
 3. Owner confirms: differences become stocktake corrections.
 
 ### F6. Courier cash (§6)
-1. At the end of the day the owner ticks the delivered cash orders the courier hands over and enters the amount.
+1. At the end of the day the owner or a seller ticks the delivered cash orders the courier hands over and enters the
+   amount. A seller's hand-over goes into the box at once and waits for the owner to confirm or reopen it.
 2. Short: the gap becomes courier debt. Extra: recorded and marked for the owner to check.
 3. Over the debt limit (200 AZN default) the courier gets no new cash orders until settled.
 
