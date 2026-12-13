@@ -14,9 +14,9 @@ service cost 0, seller confirms but cannot cancel) are in `docs/rules/03-stock.m
 - Sale-line cost lives in owner-only tables (`counter_sale_line_costs`, `order_item_costs`), not in columns on the
   line tables: a seller's token reads those tables directly (invariant `no-cost-column-on-staff-tables`). The
   spec's "the line keeps `unit_cost`" is met by the side row.
-- A line keeps the average at the moment it is rung up, also for a line held for the owner (`needs_owner`), and
-  its movement goes out at that same kept cost when the owner posts it later (the spec's AC2 says "posted"; the
-  rule in §3 says "rung up"; line and movement now agree on "rung up"). Owner to confirm at G4.
+- A line keeps the average at the moment it is rung up. A till line held for the owner because stock was short
+  (`needs_owner`, reason `on_hand`) takes the average at the owner's approval, and its movement goes out at that
+  cost: the spec's AC2 "posted" holds as written [Ilkin 2026-12-13, #316].
 - A cost edit from the product form or the variant form is a correction with the note "Cost edited in the product
   form"; an import update uses "Product import". Saving the same cost (to 2 decimals) writes no correction.
 - Errors for a negative cost and a correction without a note use ST018 (400), not 22023 (which the API answered
@@ -30,7 +30,8 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    receipt's frozen cost; with nothing in since, the average goes back to before that receipt; a weighted result
    of 0 or less keeps the current average. Cost rows get an insert order (`seq`) for "before" and "since".
 2. A posted receipt's extra costs could be edited. Fixed: `goods_receipt_costs` is draft-only (55000).
-3. A parked sale's line kept the ring-up cost but its movement took the cost at posting. Fixed: see Assumptions.
+3. A parked sale's line kept the ring-up cost but its movement took the cost at posting. Fixed: both now take the
+   average at the owner's approval (#316); see Assumptions.
 4. Extra costs did not add up to the cent. Fixed: `receipt_line_landed_total` rounds the running total.
 5. A correction to 0 skipped the free tick. Fixed: ST061, `cost_is_free` on the variant update API and form.
 6. `set_opening_cost` could be called again on a variant without movements. Fixed: it is set once (ST062).
@@ -66,7 +67,8 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    cannot be recovered. Where: design note, Trade-offs.
 5. `recompute_variant_cost` stays only as a repair tool behind `inventory.allow_cost_replay`; no writer calls it.
    Where: design note.
-6. Duplicating a product copies its cost as the new product's opening cost. Where: this file.
+6. Duplicating a product copies its cost as the new product's opening cost. Where: issue #315; a separate PR
+   after #312 merges, since the fix needs `opening_cost` from #312 and the owner picks one of two behaviours.
 7. Box lines (no variant) keep no cost: S13. The margin report still reads movement costs, not the kept line cost:
    S8. Customer returns screens: S11. Where: spec, Out of scope.
 8. A stocktake still accepts a posting date the owner sets in the past (not earlier than its counts), which §3
@@ -78,7 +80,7 @@ Verdict before fixes: FAIL. Each finding has a pgTAP test in `supabase/tests/s3_
    this file; decisions.md (2026-12-13, Cin7 row).
 11. `goods-receipts-post-route.integration.test.ts` sometimes answers 409 locally when it runs beside the other
    stock test files; it fails the same way without this change (1 of 5 runs) and passes alone and in CI. Where:
-   this file; worth a bug issue.
-10. The repair tool `recompute_variant_cost` still rounds each row's total on its own (it does not use
+   this file; issue #317.
+12. The repair tool `recompute_variant_cost` still rounds each row's total on its own (it does not use
     `receipt_line_landed_total`); it only runs by hand. Where: this file.
-11. `set_opening_cost` checks no role: anyone who may create a variant sets its first cost once. Where: this file.
+13. `set_opening_cost` checks no role: anyone who may create a variant sets its first cost once. Where: this file.

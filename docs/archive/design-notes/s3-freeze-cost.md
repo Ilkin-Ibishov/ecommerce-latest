@@ -48,8 +48,10 @@ Two owner-only tables beside the lines: `counter_sale_line_costs (sale_id, line_
 (`no-cost-column-on-staff-tables`) showed that a seller's token reads those tables directly and RLS governs rows,
 not columns, so the cost moved out. Read: owner (`is_admin()`) and `store_api`; write: only the trigger
 `trg_sale_line_keep_cost` (SECURITY DEFINER, `AFTER INSERT` on each line table), which stores the variant's
-`COALESCE(avg_cost, cost_price)` at the moment the line is written. So a line held for the owner (`needs_owner`)
-keeps the cost from when it was rung up. A line with no variant (a box, S13) gets no row. Updates are refused
+`COALESCE(avg_cost, cost_price)` at the moment the line is written. A till line held for the owner because stock was
+short (`needs_owner`, reason `on_hand`) takes the average again when the owner approves it (#316, Ilkin
+2026-12-13): `post_pending_counter_sale` sets the transaction-local `inventory.reprice_parked_sale` to the sale id,
+and the immutable trigger lets only that rewrite of `unit_cost` through while the sale is still `needs_owner`. A line with no variant (a box, S13) gets no row. Updates are refused
 (ST062). Old lines are backfilled from their movement's cost row, else the variant's cost.
 
 ### Corrections and closing the side doors

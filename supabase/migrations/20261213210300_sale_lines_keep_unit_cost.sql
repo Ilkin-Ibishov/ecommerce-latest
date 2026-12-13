@@ -30,12 +30,24 @@ CREATE INDEX idx_counter_sale_line_costs_store ON public.counter_sale_line_costs
 CREATE INDEX idx_order_item_costs_store ON public.order_item_costs (store_id);
 
 -- A kept cost never changes. A row goes only with its line (cascade).
+-- One exception (#316, Ilkin 2026-12-13): a counter sale parked for the owner because stock was short
+-- takes its cost when the owner approves it. post_pending_counter_sale sets the transaction-local
+-- setting inventory.reprice_parked_sale to the sale id, rewrites unit_cost only, and clears it.
 CREATE FUNCTION public.trg_sale_line_cost_immutable()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
 BEGIN
+  -- Nested, because plpgsql resolves every NEW field in one condition (order rows have no sale_id).
+  IF TG_TABLE_NAME = 'counter_sale_line_costs' THEN
+    IF current_setting('inventory.reprice_parked_sale', true) = NEW.sale_id::text
+       AND NEW.sale_id = OLD.sale_id AND NEW.line_no = OLD.line_no AND NEW.store_id = OLD.store_id
+       AND NEW.created_at = OLD.created_at
+       AND EXISTS (SELECT 1 FROM public.counter_sales cs WHERE cs.id = NEW.sale_id AND cs.status = 'needs_owner') THEN
+      RETURN NEW;
+    END IF;
+  END IF;
   RAISE EXCEPTION 'The unit cost kept on a sale line never changes' USING ERRCODE = 'ST062';
 END;
 $function$;

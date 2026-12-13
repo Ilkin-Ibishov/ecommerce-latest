@@ -264,10 +264,11 @@ AS $function$
 DECLARE
   v_status text;
   v_posting timestamptz;
+  v_reason text;
 BEGIN
   -- Stock audit AR-18: the sale must belong to the caller's store.
   PERFORM public.assert_row_in_store('counter_sales', p_id);
-  SELECT status, posting_date INTO v_status, v_posting
+  SELECT status, posting_date, needs_owner_reason INTO v_status, v_posting, v_reason
   FROM public.counter_sales WHERE id = p_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Counter sale not found: %', p_id USING ERRCODE = 'ST016';
@@ -280,6 +281,17 @@ BEGIN
   WHERE pv.id IN (SELECT variant_id FROM public.counter_sale_lines WHERE sale_id = p_id)
   ORDER BY pv.id
   FOR UPDATE;
+  -- #316 (Ilkin 2026-12-13): a sale parked because stock was short takes its cost now, at approval,
+  -- so goods received in between are what it costs. The engine then books the movement at that cost.
+  IF v_reason = 'on_hand' THEN
+    PERFORM set_config('inventory.reprice_parked_sale', p_id::text, true);
+    UPDATE public.counter_sale_line_costs c
+    SET unit_cost = COALESCE(vc.avg_cost, vc.cost_price)
+    FROM public.counter_sale_lines l
+    JOIN public.variant_costs vc ON vc.variant_id = l.variant_id
+    WHERE c.sale_id = p_id AND l.sale_id = c.sale_id AND l.line_no = c.line_no;
+    PERFORM set_config('inventory.reprice_parked_sale', '', true);
+  END IF;
   INSERT INTO public.stock_movements (
     variant_id, quantity_delta, reason, reference_type, reference_id, transaction_id, posting_date, actor_id
   )

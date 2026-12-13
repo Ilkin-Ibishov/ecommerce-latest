@@ -6,6 +6,7 @@ on 2026-12-06. Recover them with `git show e652571:docs/archive/status/<file>.md
 
 | Date | Decision | Where it applies |
 |---|---|---|
+| 2026-12-13 | A till sale held for the owner because stock was short takes its cost at the owner's approval, not when it was rung up, so goods received in between set its cost (#316). Ilkin, in chat. | `docs/rules/03-stock.md`, S3 (PR #312) |
 | 2026-12-13 | Cancelling a goods receipt follows the Cin7 rule: once any unit of an item on it has gone out after it (sold, written off, counted down), the cancel is refused and a wrong price is fixed with a cost correction. Before that, a cancel restores the average from before the receipt, all its lines of one item together. No "cost difference" record. Chosen by Ilkin from two options (Cin7, Odoo); details by Claude. | `docs/rules/03-stock.md`, S3 (PR #312) |
 | 2026-12-13 | Stock audit follow-up: opening cost is required and entered by the owner, with no estimate; cost 0 only with an explicit "pulsuz" tick (Ilkin). Claude settled the rest on Ilkin's go-ahead: A4 stickers on an ordinary printer, write-off reasons personal use and decor, faulty vs damaged returns, box returns by the sold parts with perishables written off, open batches counted as loose parts, whole units only in v1. | `docs/rules/02-*.md`, `03-*.md`, `05-*.md`, `11-*.md` |
 | 2026-12-13 | The API stays on Railway. The owner buys the Hobby plan when the trial ends (about 2027-01-03); no move to a free host. Owner, in chat. | `docs/knowledgebase/test-deployment.md`, `docs/STATUS.md` |

@@ -3,7 +3,7 @@
 -- Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(84);
+select plan(87);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -272,7 +272,7 @@ select throws_ok($$update public.goods_receipt_costs set additional_costs = 40
     where receipt_id = (select id from r where name = 'r7')$$, '55000', null,
   'extra costs of a posted receipt cannot be changed');
 
--- A sale the owner approves later goes out at the cost its line kept when it was rung up.
+-- A sale parked because stock was short takes its cost when the owner approves it (#316).
 insert into r values ('rf', pg_temp.receive('[{"v":"00000000-0000-4000-8000-000000003b0b","q":2,"c":5}]'));
 insert into r values ('sf', pg_temp.sell('00000000-0000-4000-8000-000000003b0b', 3));
 select is((select status from public.counter_sales where id = (select id from r where name = 'sf')), 'needs_owner',
@@ -281,7 +281,13 @@ insert into r values ('rg', pg_temp.receive('[{"v":"00000000-0000-4000-8000-0000
 select is(pg_temp.line_cost((select id from r where name = 'sf')), 5.0000, 'its line keeps 5 from when it was rung up');
 select lives_ok($$select public.post_pending_counter_sale((select id from r where name = 'sf'),
     '00000000-0000-4000-8000-000000003a01')$$, 'the owner posts it after a receipt at 20');
-select is(pg_temp.mv_cost((select id from r where name = 'sf')), 5.0000, 'its movement goes out at 5 too');
+select is(pg_temp.line_cost((select id from r where name = 'sf')), 17.5000,
+  'at approval its line takes the average then: 2 at 5 and 10 at 20 make 17.50');
+select is(pg_temp.mv_cost((select id from r where name = 'sf')), 17.5000, 'its movement goes out at 17.50 too');
+select is(pg_temp.avg_of('00000000-0000-4000-8000-000000003b0b'), 17.5000, 'the 9 left keep 17.50, so value adds up');
+select throws_ok($$select set_config('inventory.reprice_parked_sale', (select id from r where name = 'sf')::text, true);
+    update public.counter_sale_line_costs set unit_cost = 1 where sale_id = (select id from r where name = 'sf')$$,
+  'ST062', null, 'once posted, its kept cost cannot change, even with the approval setting');
 
 -- A receipt's cost rows add up to the cent.
 insert into r values ('rh', pg_temp.receive(

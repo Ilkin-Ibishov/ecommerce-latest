@@ -37,7 +37,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   v1: goods that arrived short are recorded with "Az gəldi" (received less) instead [Ilkin 2026-12-13, stock audit Q12].
 - D Cost is computed once, when a movement is posted, and never rewritten: the weighted average is kept at 4
   decimals and shown at 2. Each sale line keeps the average at the moment it was rung up, in an owner-only record
-  beside the line [delegated 2026-12-13, S3].
+  beside the line [delegated 2026-12-13, S3]. A till sale held for the owner because stock was short takes the
+  average at the moment the owner approves it, not when it was rung up [Ilkin 2026-12-13, #316, S3].
 - D Only the owner corrects a cost, with a note; the new cost counts from that moment on and nothing earlier
   changes. Each correction keeps the old and new cost, the note and the owner [delegated 2026-12-13, S3, stock audit #4].
 - D After negative stock (an offline sale, §5), the units sold short keep the average they were sold at; the next
