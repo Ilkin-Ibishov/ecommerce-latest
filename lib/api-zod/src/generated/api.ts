@@ -2223,9 +2223,14 @@ export const UpdateOrderStatusParams = zod.object({
 export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\\.\\d{1,2})?$');
 
 
+
 export const UpdateOrderStatusBody = zod.object({
   "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
-  "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places')
+  "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places'),
+  "refused_lines": zod.array(zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.')
 })
 
 export const UpdateOrderStatusResponse = zod.object({
@@ -2233,6 +2238,137 @@ export const UpdateOrderStatusResponse = zod.object({
   "delivery_fee": zod.number().optional(),
   "total": zod.number().optional()
 }).describe('Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler\'s status result, which is not listed here.')
+
+
+/**
+ * S4. Staff and owner. Staff get units only; owed_amount and waived_amount are null for them.
+ * @summary Order lines with units still with the courier or an amount owed
+ */
+export const ListCourierUnitsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+}))
+})
+
+
+/**
+ * S4. Staff and owner. Writes one customer_return of the quantity at the cost the line kept.
+ * @summary Receive units back from the courier
+ */
+export const ReceiveCourierUnitsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const ReceiveCourierUnitsBody = zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})
+
+export const ReceiveCourierUnitsResponse = zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+})
+
+
+/**
+ * S4. Owner only. The courier owes round(line_total x units / quantity, 2); no stock moves.
+ * @summary Mark units the courier did not return
+ */
+export const MarkCourierUnitsNotReturnedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const MarkCourierUnitsNotReturnedBody = zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})
+
+export const MarkCourierUnitsNotReturnedResponse = zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+})
+
+
+/**
+ * S4. Owner only, with a note. Waives the whole amount owed.
+ * @summary Waive what the courier owes on a line
+ */
+export const WaiveCourierOwedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const waiveCourierOwedBodyNoteMax = 500;
+
+
+
+export const WaiveCourierOwedBody = zod.object({
+  "item_id": zod.string().uuid(),
+  "note": zod.string().min(1).max(waiveCourierOwedBodyNoteMax)
+})
+
+export const WaiveCourierOwedResponse = zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+})
 
 
 /**

@@ -52,6 +52,10 @@ import type {
   CouponInput,
   CouponList,
   CouponPatch,
+  CourierUnitBalance,
+  CourierUnitList,
+  CourierUnitsQuantityRequest,
+  CourierWaiveRequest,
   CreateBundle201,
   CreateOrderRequest,
   CreatePage201,
@@ -122,6 +126,7 @@ import type {
   MergeCart200,
   MergeCartRequest,
   OrderFeeResult,
+  OrderStatusConflict,
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
@@ -7293,7 +7298,7 @@ export const updateOrderStatus = async (id: string,
 
 
 
-export const getUpdateOrderStatusMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getUpdateOrderStatusMutationOptions = <TError = ErrorType<ErrorResponse | OrderStatusConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext> => {
 
@@ -7322,12 +7327,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type UpdateOrderStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderStatus>>>
     export type UpdateOrderStatusMutationBody = BodyType<UpdateOrderStatusRequest>
-    export type UpdateOrderStatusMutationError = ErrorType<ErrorResponse>
+    export type UpdateOrderStatusMutationError = ErrorType<ErrorResponse | OrderStatusConflict>
 
     /**
  * @summary Change order status and/or delivery fee
  */
-export const useUpdateOrderStatus = <TError = ErrorType<ErrorResponse>,
+export const useUpdateOrderStatus = <TError = ErrorType<ErrorResponse | OrderStatusConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderStatus>>, TError,{id: string;data: BodyType<UpdateOrderStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof updateOrderStatus>>,
@@ -7336,6 +7341,303 @@ export const useUpdateOrderStatus = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getListCourierUnitsUrl = () => {
+
+
+
+
+  return `/api/admin/courier-units`
+}
+
+/**
+ * S4. Staff and owner. Staff get units only; owed_amount and waived_amount are null for them.
+ * @summary Order lines with units still with the courier or an amount owed
+ */
+export const listCourierUnits = async ( options?: RequestInit): Promise<CourierUnitList> => {
+
+  return customFetch<CourierUnitList>(getListCourierUnitsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCourierUnitsQueryKey = () => {
+    return [
+    `/api/admin/courier-units`
+    ] as const;
+    }
+
+
+export const getListCourierUnitsQueryOptions = <TData = Awaited<ReturnType<typeof listCourierUnits>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierUnits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCourierUnitsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCourierUnits>>> = ({ signal }) => listCourierUnits({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCourierUnits>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCourierUnitsQueryResult = NonNullable<Awaited<ReturnType<typeof listCourierUnits>>>
+export type ListCourierUnitsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Order lines with units still with the courier or an amount owed
+ */
+
+export function useListCourierUnits<TData = Awaited<ReturnType<typeof listCourierUnits>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierUnits>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCourierUnitsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getReceiveCourierUnitsUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/courier-units/receive`
+}
+
+/**
+ * S4. Staff and owner. Writes one customer_return of the quantity at the cost the line kept.
+ * @summary Receive units back from the courier
+ */
+export const receiveCourierUnits = async (id: string,
+    courierUnitsQuantityRequest: CourierUnitsQuantityRequest, options?: RequestInit): Promise<CourierUnitBalance> => {
+
+  return customFetch<CourierUnitBalance>(getReceiveCourierUnitsUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierUnitsQuantityRequest,)
+  }
+);}
+
+
+
+
+export const getReceiveCourierUnitsMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveCourierUnits>>, TError,{id: string;data: BodyType<CourierUnitsQuantityRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveCourierUnits>>, TError,{id: string;data: BodyType<CourierUnitsQuantityRequest>}, TContext> => {
+
+const mutationKey = ['receiveCourierUnits'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveCourierUnits>>, {id: string;data: BodyType<CourierUnitsQuantityRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  receiveCourierUnits(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveCourierUnitsMutationResult = NonNullable<Awaited<ReturnType<typeof receiveCourierUnits>>>
+    export type ReceiveCourierUnitsMutationBody = BodyType<CourierUnitsQuantityRequest>
+    export type ReceiveCourierUnitsMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Receive units back from the courier
+ */
+export const useReceiveCourierUnits = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveCourierUnits>>, TError,{id: string;data: BodyType<CourierUnitsQuantityRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof receiveCourierUnits>>,
+        TError,
+        {id: string;data: BodyType<CourierUnitsQuantityRequest>},
+        TContext
+      > => {
+      return useMutation(getReceiveCourierUnitsMutationOptions(options));
+    }
+
+export const getMarkCourierUnitsNotReturnedUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/courier-units/not-returned`
+}
+
+/**
+ * S4. Owner only. The courier owes round(line_total x units / quantity, 2); no stock moves.
+ * @summary Mark units the courier did not return
+ */
+export const markCourierUnitsNotReturned = async (id: string,
+    courierUnitsQuantityRequest: CourierUnitsQuantityRequest, options?: RequestInit): Promise<CourierUnitBalance> => {
+
+  return customFetch<CourierUnitBalance>(getMarkCourierUnitsNotReturnedUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierUnitsQuantityRequest,)
+  }
+);}
+
+
+
+
+export const getMarkCourierUnitsNotReturnedMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markCourierUnitsNotReturned>>, TError,{id: string;data: BodyType<CourierUnitsQuantityRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markCourierUnitsNotReturned>>, TError,{id: string;data: BodyType<CourierUnitsQuantityRequest>}, TContext> => {
+
+const mutationKey = ['markCourierUnitsNotReturned'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markCourierUnitsNotReturned>>, {id: string;data: BodyType<CourierUnitsQuantityRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  markCourierUnitsNotReturned(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkCourierUnitsNotReturnedMutationResult = NonNullable<Awaited<ReturnType<typeof markCourierUnitsNotReturned>>>
+    export type MarkCourierUnitsNotReturnedMutationBody = BodyType<CourierUnitsQuantityRequest>
+    export type MarkCourierUnitsNotReturnedMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Mark units the courier did not return
+ */
+export const useMarkCourierUnitsNotReturned = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markCourierUnitsNotReturned>>, TError,{id: string;data: BodyType<CourierUnitsQuantityRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof markCourierUnitsNotReturned>>,
+        TError,
+        {id: string;data: BodyType<CourierUnitsQuantityRequest>},
+        TContext
+      > => {
+      return useMutation(getMarkCourierUnitsNotReturnedMutationOptions(options));
+    }
+
+export const getWaiveCourierOwedUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/courier-units/waive`
+}
+
+/**
+ * S4. Owner only, with a note. Waives the whole amount owed.
+ * @summary Waive what the courier owes on a line
+ */
+export const waiveCourierOwed = async (id: string,
+    courierWaiveRequest: CourierWaiveRequest, options?: RequestInit): Promise<CourierUnitBalance> => {
+
+  return customFetch<CourierUnitBalance>(getWaiveCourierOwedUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierWaiveRequest,)
+  }
+);}
+
+
+
+
+export const getWaiveCourierOwedMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof waiveCourierOwed>>, TError,{id: string;data: BodyType<CourierWaiveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof waiveCourierOwed>>, TError,{id: string;data: BodyType<CourierWaiveRequest>}, TContext> => {
+
+const mutationKey = ['waiveCourierOwed'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof waiveCourierOwed>>, {id: string;data: BodyType<CourierWaiveRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  waiveCourierOwed(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WaiveCourierOwedMutationResult = NonNullable<Awaited<ReturnType<typeof waiveCourierOwed>>>
+    export type WaiveCourierOwedMutationBody = BodyType<CourierWaiveRequest>
+    export type WaiveCourierOwedMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Waive what the courier owes on a line
+ */
+export const useWaiveCourierOwed = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof waiveCourierOwed>>, TError,{id: string;data: BodyType<CourierWaiveRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof waiveCourierOwed>>,
+        TError,
+        {id: string;data: BodyType<CourierWaiveRequest>},
+        TContext
+      > => {
+      return useMutation(getWaiveCourierOwedMutationOptions(options));
     }
 
 export const getUpdateOrderNotesUrl = (id: string,) => {

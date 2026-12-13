@@ -323,6 +323,12 @@ export const OrderStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export interface RefusedLine {
+  item_id: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
 export interface UpdateOrderStatusRequest {
   status?: OrderStatus;
   /**
@@ -330,6 +336,62 @@ export interface UpdateOrderStatusRequest {
      * @pattern ^\d{1,8}(\.\d{1,2})?$
      */
   delivery_fee_azn?: string;
+  /** S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received. */
+  refused_lines?: RefusedLine[];
+}
+
+export interface ShortOnHandItem {
+  variant_id: string;
+  sku?: string | null;
+  title?: string | null;
+  on_hand: number;
+  needed: number;
+}
+
+export interface OrderStatusConflict {
+  error: string;
+  code?: string;
+  /** With short_on_hand, the variants whose on hand is below what the order needs */
+  items?: ShortOnHandItem[];
+}
+
+export interface CourierUnitsQuantityRequest {
+  item_id: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface CourierWaiveRequest {
+  item_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  note: string;
+}
+
+export interface CourierUnitBalance {
+  order_id: string;
+  item_id: string;
+  product_title_snapshot?: string | null;
+  variant_title_snapshot?: string | null;
+  sku_snapshot?: string | null;
+  line_quantity?: number;
+  out_quantity?: number;
+  received_quantity?: number;
+  not_returned_quantity?: number;
+  outstanding_quantity: number;
+  /** Null for staff */
+  owed_amount?: number | null;
+  /** Null for staff */
+  waived_amount?: number | null;
+  last_event_at?: string | null;
+  customer_name?: string | null;
+  order_status?: string | null;
+}
+
+export interface CourierUnitList {
+  items: CourierUnitBalance[];
 }
 
 /**

@@ -2745,7 +2745,161 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: invalid_status_transition, fee_closed, or delivery_fee_required
+          description: invalid_status_transition, fee_closed, delivery_fee_required, or short_on_hand (S4, with the short items when a courier is assigned)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStatusConflict"
+
+  /admin/courier-units:
+    get:
+      operationId: listCourierUnits
+      tags: [orders]
+      summary: Order lines with units still with the courier or an amount owed
+      description: S4. Staff and owner. Staff get units only; owed_amount and waived_amount are null for them.
+      responses:
+        "200":
+          description: Lines with units outstanding or an amount owed, newest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitList"
+        "403":
+          description: Forbidden
+
+  /admin/orders/{id}/courier-units/receive:
+    post:
+      operationId: receiveCourierUnits
+      tags: [orders]
+      summary: Receive units back from the courier
+      description: S4. Staff and owner. Writes one customer_return of the quantity at the cost the line kept.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierUnitsQuantityRequest"
+      responses:
+        "200":
+          description: The line's courier balance after the step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitBalance"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Line not found on this order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: courier_units_exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/courier-units/not-returned:
+    post:
+      operationId: markCourierUnitsNotReturned
+      tags: [orders]
+      summary: Mark units the courier did not return
+      description: S4. Owner only. The courier owes round(line_total x units / quantity, 2); no stock moves.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierUnitsQuantityRequest"
+      responses:
+        "200":
+          description: The line's courier balance after the step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitBalance"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden (owner only)
+        "404":
+          description: Line not found on this order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: courier_units_exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/courier-units/waive:
+    post:
+      operationId: waiveCourierOwed
+      tags: [orders]
+      summary: Waive what the courier owes on a line
+      description: S4. Owner only, with a note. Waives the whole amount owed.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierWaiveRequest"
+      responses:
+        "200":
+          description: The line's courier balance after the step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitBalance"
+        "400":
+          description: Validation failed or waive_note_required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden (owner only)
+        "404":
+          description: Line not found on this order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: nothing_to_waive
           content:
             application/json:
               schema:
@@ -4475,7 +4629,124 @@ components:
           type: string
           pattern: "^\\d{1,8}(\\.\\d{1,2})?$"
           description: Decimal string with at most two places
+        refused_lines:
+          type: array
+          description: S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.
+          items:
+            $ref: "#/components/schemas/RefusedLine"
       minProperties: 1
+    RefusedLine:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required: [item_id, quantity]
+    ShortOnHandItem:
+      type: object
+      properties:
+        variant_id:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        needed:
+          type: number
+      required: [variant_id, on_hand, needed]
+    OrderStatusConflict:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        items:
+          type: array
+          description: With short_on_hand, the variants whose on hand is below what the order needs
+          items:
+            $ref: "#/components/schemas/ShortOnHandItem"
+      required: [error]
+    CourierUnitsQuantityRequest:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required: [item_id, quantity]
+    CourierWaiveRequest:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required: [item_id, note]
+    CourierUnitBalance:
+      type: object
+      properties:
+        order_id:
+          type: string
+        item_id:
+          type: string
+        product_title_snapshot:
+          type: string
+          nullable: true
+        variant_title_snapshot:
+          type: string
+          nullable: true
+        sku_snapshot:
+          type: string
+          nullable: true
+        line_quantity:
+          type: integer
+        out_quantity:
+          type: integer
+        received_quantity:
+          type: integer
+        not_returned_quantity:
+          type: integer
+        outstanding_quantity:
+          type: integer
+        owed_amount:
+          type: number
+          nullable: true
+          description: Null for staff
+        waived_amount:
+          type: number
+          nullable: true
+          description: Null for staff
+        last_event_at:
+          type: string
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+        order_status:
+          type: string
+          nullable: true
+      required: [order_id, item_id, outstanding_quantity]
+    CourierUnitList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourierUnitBalance"
+      required: [items]
     OrderFeeResult:
       type: object
       description: Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler's status result, which is not listed here.
