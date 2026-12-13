@@ -12,7 +12,7 @@ export class PlanReadError extends Error {
   }
 }
 
-const db = () => getAdminSupabase() as any;
+const db = () => getAdminSupabase();
 
 export const INVOICE_COLUMNS =
   "id, store_id, plan, billing_interval, amount, currency, status, claimed_at, decided_at, period_start, period_end, created_at";
@@ -36,7 +36,7 @@ export async function loadStorePlan(storeId: string): Promise<StorePlanRecord | 
     .eq("store_id", storeId)
     .order("created_at", { ascending: true });
   if (invErr) throw new PlanReadError(`plan invoices read failed: ${invErr.message}`);
-  return { store, invoices: (invoices ?? []) as PlanInvoiceRow[] };
+  return { store, invoices: invoices ?? [] };
 }
 
 /** The store's plan state now. A store that does not exist reads as "none" (no limits, never paused). */

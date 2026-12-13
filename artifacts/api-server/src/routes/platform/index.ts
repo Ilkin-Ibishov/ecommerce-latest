@@ -20,6 +20,7 @@ import impersonationRouter from "./impersonation";
 import offboardingRouter from "./offboarding";
 import offboardingPurgeDueRouter from "./offboarding-purge-due";
 import trialsExpireDueRouter from "./trials-expire-due";
+import planInvoicesRouter from "./plan-invoices";
 import lifecycleRouter from "./lifecycle";
 import storesRouter from "./stores";
 import storeDomainsRouter from "./store-domains";
@@ -56,6 +57,9 @@ router.use(plansRouter);
 
 // Billing routes (literal paths: /platform/billing/run, /platform/invoices/:id/pay — before lifecycle :id routes)
 router.use(billingRouter);
+
+// Store plan invoices (S15 manual billing; literal path /platform/plan-invoices)
+router.use(planInvoicesRouter);
 
 // Impersonation routes (literal path: /platform/impersonation, /platform/impersonation/:id — before lifecycle :id routes)
 router.use(impersonationRouter);
