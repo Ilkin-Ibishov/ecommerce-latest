@@ -4,6 +4,8 @@
 -- so POST /admin/reservations cannot make a hold that no order owns.
 -- Existing rows: order_item_id is null (no order hold was linked before S4; old fulfilled holds stay unlinked).
 -- Applies to an empty database and to one with rows.
+-- Also release_order_holds: releases an order's active holds when it is cancelled before courier assignment,
+-- called by set_order_status (20261214100500). Internal: no client role may execute it.
 ALTER TABLE public.reservations ADD COLUMN order_item_id uuid;
 -- A hold goes with its order line (an order line is deleted only with its order, by a purge or a test cleanup).
 ALTER TABLE public.reservations
@@ -99,3 +101,23 @@ BEGIN
   RETURN to_jsonb(v_res);
 END;
 $function$;
+
+CREATE FUNCTION public.release_order_holds(p_order_id uuid, p_actor_id uuid)
+RETURNS integer
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_count integer;
+BEGIN
+  UPDATE public.reservations AS r
+  SET status = 'released', released_by = p_actor_id, released_at = now(), release_reason = 'Order cancelled',
+      updated_at = now()
+  WHERE r.order_item_id IN (SELECT oi.id FROM public.order_items AS oi WHERE oi.order_id = p_order_id)
+    AND r.status = 'active';
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.release_order_holds(uuid, uuid) FROM PUBLIC, anon, authenticated, store_api, service_role;

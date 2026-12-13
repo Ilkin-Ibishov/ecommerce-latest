@@ -8,6 +8,8 @@
 --   waived        the owner waived what was owed; amount and a note (no quantity)
 -- Only the S4 functions write it (SECURITY DEFINER); clients read it, owner only. Starts empty, so it applies the
 -- same way to an empty database and to one with rows.
+-- Also record_courier_out: writes the 'out' events of a cancel after assignment, a refusal or refused lines at
+-- delivery, called by set_order_status (20261214100500). Internal: no client role may execute it.
 CREATE TABLE public.order_courier_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   store_id uuid NOT NULL DEFAULT public.default_store_id() REFERENCES public.stores(id),
@@ -103,3 +105,52 @@ GROUP BY e.store_id, e.order_id, e.item_id, oi.product_title_snapshot, oi.varian
 
 REVOKE ALL ON public.order_courier_balances FROM anon, authenticated, store_api;
 GRANT SELECT ON public.order_courier_balances TO authenticated, store_api, service_role;
+
+-- p_refused NULL: every unit of every tracked line. Otherwise the listed lines: each on the order, tracked, listed
+-- once, with a whole quantity from 1 to the line's quantity (ST071).
+CREATE FUNCTION public.record_courier_out(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_refused jsonb)
+RETURNS integer
+LANGUAGE plpgsql
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_count integer;
+BEGIN
+  IF p_refused IS NULL THEN
+    INSERT INTO public.order_courier_events (store_id, order_id, item_id, kind, quantity, actor_id)
+    SELECT p_store_id, p_order_id, l.item_id, 'out', l.quantity, p_actor_id
+    FROM public.order_item_variants(p_order_id) AS l
+    WHERE l.track_stock
+    ORDER BY l.item_id;
+    GET DIAGNOSTICS v_count = ROW_COUNT;
+    RETURN v_count;
+  END IF;
+
+  IF jsonb_typeof(p_refused) IS DISTINCT FROM 'array'
+     OR EXISTS (
+       SELECT 1
+       FROM jsonb_array_elements(p_refused) AS e
+       LEFT JOIN public.order_item_variants(p_order_id) AS l
+         ON jsonb_typeof(e) = 'object' AND l.item_id::text = e->>'item_id'
+       WHERE l.item_id IS NULL
+          OR NOT l.track_stock
+          OR CASE WHEN jsonb_typeof(e->'quantity') = 'number'
+               THEN (e->'quantity')::numeric <> trunc((e->'quantity')::numeric)
+                 OR (e->'quantity')::numeric NOT BETWEEN 1 AND l.quantity
+               ELSE true END)
+     OR (SELECT count(*) <> count(DISTINCT e->>'item_id') FROM jsonb_array_elements(p_refused) AS e) THEN
+    RAISE EXCEPTION 'Refused lines must be tracked lines of order %, each once, with 1 to the line quantity', p_order_id
+      USING ERRCODE = 'ST071';
+  END IF;
+
+  INSERT INTO public.order_courier_events (store_id, order_id, item_id, kind, quantity, actor_id)
+  SELECT p_store_id, p_order_id, l.item_id, 'out', (e->>'quantity')::integer, p_actor_id
+  FROM jsonb_array_elements(p_refused) AS e
+  JOIN public.order_item_variants(p_order_id) AS l ON l.item_id::text = e->>'item_id'
+  ORDER BY l.item_id;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.record_courier_out(uuid, uuid, uuid, jsonb) FROM PUBLIC, anon, authenticated, store_api, service_role;
