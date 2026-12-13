@@ -2,7 +2,7 @@
 
 One file for every business rule of the product. Code and designs follow this file, not the other way round.
 **A new rule is added here in the same PR that builds it.** A rule that exists only in chat or in a design is not a rule.
-Owner decisions with dates: `docs/decisions.md`. Stock invariants in depth: skill `inventory-domain`.
+Owner decisions with dates: `docs/decisions.md`. Gaps still to decide: `docs/audits/business-rules-audit-2026-12-13.md`. Stock invariants in depth: skill `inventory-domain`.
 
 Status of each rule: **D** decided by the owner · **B** built and verified in code · **P** proposed, needs the owner's
 yes · **O** open question. Source in brackets. `[delegated 2026-12-10]`: the owner asked Claude to settle standard

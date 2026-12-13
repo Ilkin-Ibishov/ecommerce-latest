@@ -4,9 +4,9 @@
 
 Reviews, verdicts and every agent's own notes for work still open. Move them to docs/archive/audits/ when the phase merges.
 
-0 files. The subject column is the file's own first sentence, so a
+1 file. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
-
+| [`business-rules-audit-2026-12-13.md`](business-rules-audit-2026-12-13.md) | Business rules audit, 2026-12-13 | An audit of `docs/business-rules.md` by a business manager and senior business analyst: every rule checked for conflicts, vague wording and missing cases, then | 15 KB |
