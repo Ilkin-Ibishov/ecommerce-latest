@@ -1,4 +1,7 @@
 import { Router } from "express";
+import type { z } from "zod";
+import { CreateProductCommentBody } from "@workspace/api-zod";
+import { validate } from "../middlewares/validate";
 import type { Database } from "@workspace/supabase-types";
 import { storeDb } from "../lib/store-db";
 import { requireUser } from "../middlewares/requireUser";
@@ -20,14 +23,10 @@ router.get("/products/:productId/comments", async (req, res) => {
   return res.json(data ?? []);
 });
 
-router.post("/products/:productId/comments", requireUser, async (req, res) => {
+router.post("/products/:productId/comments", requireUser, validate(CreateProductCommentBody), async (req, res) => {
   const user = { id: req.authUser!.id };
 
-  const { content, rating } = req.body;
-  if (!content?.trim()) return res.status(400).json({ error: "Content required" });
-  if (rating !== undefined && (typeof rating !== "number" || rating < 1 || rating > 5)) {
-    return res.status(400).json({ error: "Rating must be 1–5" });
-  }
+  const { content, rating } = req.validatedBody as z.infer<typeof CreateProductCommentBody>;
 
   const admin = storeDb(req);
   const productId = param(req, "productId");

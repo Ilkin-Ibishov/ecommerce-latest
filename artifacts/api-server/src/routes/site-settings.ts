@@ -1,4 +1,5 @@
 import { storeIdOf } from "../lib/store-scope";
+import { UpdateSiteSettingsBody } from "@workspace/api-zod";
 import {
   Router,
   type IRouter,
@@ -205,7 +206,15 @@ router.get("/site-settings", platformStatus("storefront_read"), async (req, res)
 router.patch("/site-settings", requireAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
 
-  const body = req.body as Record<string, unknown>;
+  // Types and lengths come from UpdateSiteSettingsBody; colours, fonts and the 2-decimal money rule are checked below.
+  const parsed = UpdateSiteSettingsBody.safeParse(req.body);
+  if (!parsed.success) {
+    const details: Record<string, string> = {};
+    for (const issue of parsed.error.issues) details[issue.path.join(".") || "body"] ??= issue.message;
+    res.status(400).json({ error: "Validation failed", details });
+    return;
+  }
+  const body = parsed.data as Record<string, unknown>;
 
   // Filter to only recognized fields
   const updates: Record<string, unknown> = {};

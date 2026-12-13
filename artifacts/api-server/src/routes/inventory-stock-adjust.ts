@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { AdjustStockBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { sendDbError } from "../lib/db-error";
@@ -9,8 +10,11 @@ router.post("/admin/stock/adjust", requireStaffOrAdmin, async (req: Request, res
   const admin = req.admin!;
   const user = req.user!;
   const userRole = req.userRole;
-  const { reason, note, unit_cost, posting_date, transaction_id, correlation_id } = req.body;
-  const target = await resolveAdjustTarget(admin as any, req.body);
+  const parsed = AdjustStockBody.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.message });
+  const body = parsed.data;
+  const { reason, note, posting_date, transaction_id, correlation_id } = body;
+  const target = await resolveAdjustTarget(admin as any, body);
   if (!target.ok) return res.status(target.status).json(target.body);
   const variant_id = target.variantId;
   const quantity_delta = target.quantityDelta;
@@ -58,6 +62,6 @@ router.post("/admin/stock/adjust", requireStaffOrAdmin, async (req: Request, res
     .eq("id", variant_id)
     .single();
 
-  writeAudit({ admin, req, actorId: user.id, action: "adjust_stock_movement", entityType: "product_variant", entityId: String(variant_id), details: req.body });
+  writeAudit({ admin, req, actorId: user.id, action: "adjust_stock_movement", entityType: "product_variant", entityId: String(variant_id), details: body });
   return res.json({ success: true, on_hand: Number(updatedVariant?.on_hand ?? 0) });
 });

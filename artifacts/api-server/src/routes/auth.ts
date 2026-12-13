@@ -40,15 +40,13 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, 
 
 // ─── OTP Verify ───────────────────────────────────────────────────────────────
 router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
-  const rawPhone = req.body?.phone;
-  const rawCode = req.body?.code;
-  if (!rawPhone || !rawCode) {
-    res.status(400).json({ error: "Phone and code are required" });
-    return;
-  }
   const parsed = VerifyOtpSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Verification failed", reason: "invalid_code" });
+    // A missing, null or empty phone or code keeps its own answer; any other bad value reads as a wrong code.
+    const missing = parsed.error.issues.some((i) => i.path.length === 0
+      || ((i.path[0] === "phone" || i.path[0] === "code")
+        && (i.code === "too_small" || (i.code === "invalid_type" && (i.received === "undefined" || i.received === "null")))));
+    res.status(400).json(missing ? { error: "Phone and code are required" } : { error: "Verification failed", reason: "invalid_code" });
     return;
   }
   const { phone, code } = parsed.data;

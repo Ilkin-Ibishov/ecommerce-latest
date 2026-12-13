@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { CreateVariantBody } from "@workspace/api-zod";
 import { writeAudit } from "../lib/audit";
 import { parsePaginationQuery } from "../lib/pagination";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
@@ -101,17 +102,20 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
   const user = req.user!;
   const userRole = req.userRole;
   const productId = param(req, "id");
-  const { sku, barcode, price, initial_quantity, unit_of_measure, sort_order, option_value_ids, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = req.body;
 
   if (userRole !== "admin") {
     res.status(403).json({ error: "Only administrators can create product variants" });
     return;
   }
 
-  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) {
-    res.status(400).json({ error: "price must be a non-negative number" });
+  // Validated after the role check so staff still get 403, whatever they send.
+  const parsed = CreateVariantBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
     return;
   }
+  const body = parsed.data;
+  const { sku, barcode, price, initial_quantity, unit_of_measure, sort_order, option_value_ids, cost_price, track_stock, low_stock_threshold, pack_quantity, pack_unit } = body;
 
   const openingQty = Number(initial_quantity ?? 0);
   if (!Number.isFinite(openingQty) || openingQty < 0) {
@@ -201,6 +205,6 @@ router.post("/admin/products/:id/variants", requireStaffOrAdmin, async (req: Req
     }
   }
 
-  writeAudit({ admin, req, actorId: user.id, action: "create_variant", entityType: "product_variant", entityId: variant.id, details: req.body });
+  writeAudit({ admin, req, actorId: user.id, action: "create_variant", entityType: "product_variant", entityId: variant.id, details: body });
   res.status(201).json({ id: variant.id });
 });
