@@ -17,6 +17,9 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D A hold (deposit) pick-up is a till sale at the agreed price: it makes a counter sale and its stock movement, and
   the hold is marked fulfilled and linked to it. The deposit counts toward the price and is not counted again as
   money on the pick-up day; the rest is paid by a counter payment method [stock audit #15; delegated 2026-12-13, S4].
+- D Voiding a pick-up's till sale (same day, owner, with a reason, as any till sale) returns the unit to stock and
+  undoes the balance payment; the hold stays fulfilled and linked to the voided sale, and the deposit is not paid
+  back by the void [delegated 2026-12-13, S4].
 - D A plain non-fiscal receipt is enough for the first shop; no VÖEN or address fields [decisions 2026-11-13,
   2026-11-28; the accountant confirmed].
 - O For every other store, our receipt prints "Daxili satış qeydi, fiskal çek deyil" and any fiscal receipt the law
