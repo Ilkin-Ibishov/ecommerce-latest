@@ -322,7 +322,8 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
     return;
   }
 
-  if (targetUser.role === "admin" && newRole !== "admin") {
+  // The body never carries "admin", so any change to the owner's role is a demotion.
+  if (targetUser.role === "admin") {
     res.status(403).json({ error: "cannot_demote_admin" });
     return;
   }
