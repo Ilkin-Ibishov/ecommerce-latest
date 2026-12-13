@@ -48,11 +48,12 @@ select results_eq(
   'C1: product_variant_availability gives reserved 3, available 0, deficit 2'
 );
 
--- C2: 5 on hand, active reservation of 1 without expires_at, past active reservation of 2 -> reserved 1, available 4
+-- C2: 5 on hand, active reservation of 1 without expires_at, active reservation of 2 past its hold date
+-- -> reserved 3, available 2. A hold keeps its stock until a person releases it (stock audit AR-07, rule §1).
 select results_eq(
   $$select reserved_quantity, available_quantity from public.product_variant_availability where variant_id = '00000000-0000-4000-8000-000000000002'$$,
-  $$values (1::numeric(12,3), 4::numeric(12,3))$$,
-  'C2: expired reservation does not count towards reserved quantity'
+  $$values (3::numeric(12,3), 2::numeric(12,3))$$,
+  'C2: an active reservation past its hold date still counts towards reserved quantity'
 );
 
 -- C3: reservations_view.effective_status is expired for past one, active for no expires_at, and active for future
@@ -73,12 +74,12 @@ select columns_are('public', 'product_variant_public_availability', ARRAY['varia
 set local role anon;
 set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-000000000001"}';
 select is((select available_quantity from public.product_variant_public_availability where variant_id = '00000000-0000-4000-8000-000000000002'),
-  4::numeric(12,3), 'C4: anon reads C2 available_quantity = 4');
+  2::numeric(12,3), 'C4: anon reads C2 available_quantity = 2');
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-8000-0000000000b2","role":"authenticated"}';
 select is((select available_quantity from public.product_variant_public_availability where variant_id = '00000000-0000-4000-8000-000000000002'),
-  4::numeric(12,3), 'C4: authenticated reads C2 available_quantity = 4');
+  2::numeric(12,3), 'C4: authenticated reads C2 available_quantity = 2');
 reset role;
 reset request.jwt.claims;
 

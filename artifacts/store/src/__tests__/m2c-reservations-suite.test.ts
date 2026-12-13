@@ -14,9 +14,10 @@ describe("M2c Reservations & Concurrency Test Suite (§12.6)", () => {
   }
   interface Movement { id: string; variant_id: string; delta: number; reason: string; }
 
-  function computeAvailability(variant: Variant, reservations: Reservation[], now: Date = new Date()) {
+  // An active hold counts until a person releases it, whatever its date (stock audit AR-07, rule §1).
+  function computeAvailability(variant: Variant, reservations: Reservation[], _now: Date = new Date()) {
     const activeReserved = reservations
-      .filter((r) => r.variant_id === variant.id && r.status === "active" && (!r.expires_at || new Date(r.expires_at) > now))
+      .filter((r) => r.variant_id === variant.id && r.status === "active")
       .reduce((sum, r) => sum + r.quantity, 0);
 
     return {
@@ -120,8 +121,8 @@ describe("M2c Reservations & Concurrency Test Suite (§12.6)", () => {
     expect(movements.length).toBe(1);
   });
 
-  // 4. An expired reservation stops reducing availability while a NULL-expiry one does not
-  it("Test 4: expired reservation stops reducing availability while NULL-expiry does not", () => {
+  // 4. A reservation past its hold date keeps reducing availability, like a NULL-expiry one
+  it("Test 4: a reservation past its hold date still reduces availability", () => {
     const now = new Date("2026-11-04T12:00:00Z");
     const variant: Variant = { id: "v1", on_hand: 10, price: 40 };
 
@@ -135,8 +136,8 @@ describe("M2c Reservations & Concurrency Test Suite (§12.6)", () => {
     };
 
     const avail = computeAvailability(variant, [expiredRes, nullExpiryRes], now);
-    expect(avail.reserved_quantity).toBe(2); // Only nullExpiryRes counts
-    expect(avail.available_quantity).toBe(8);
+    expect(avail.reserved_quantity).toBe(5); // Both holds count until someone releases them
+    expect(avail.available_quantity).toBe(5);
   });
 
   // 5. Stocktake correction pushing on-hand below reserved behaves as specified

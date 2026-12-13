@@ -3,7 +3,7 @@
 -- service_role the trigger and decrement_order_stock read whichever store's row came first: one store turning
 -- the flag on removed the on-hand floor for another. Both now read the flag of the movement's own store
 -- (the trigger: NEW.store_id, which the (store_id, variant_id) foreign key ties to the variant's store;
--- decrement_order_stock: the order's store). decrement_order_stock also writes the order's store_id on the
+-- decrement_order_stock: the order's store, or the caller's store when the order row is not there yet). decrement_order_stock also writes the order's store_id on the
 -- movement it inserts, so the movement no longer depends on request.jwt.claims for its store.
 -- Only that read changes. Bodies, SECURITY DEFINER and search_path are copied from pg_get_functiondef after
 -- 20261208160000 (sources: 20261202090000_stock_settings_row_missing.sql + 20261206160000_pin_function_search_path.sql).
@@ -102,6 +102,7 @@ BEGIN
     RAISE EXCEPTION 'Variant not found' USING ERRCODE = 'ST002';
   END IF;
   SELECT o.store_id INTO v_store_id FROM public.orders o WHERE o.id = p_order_id;
+  v_store_id := COALESCE(v_store_id, public.default_store_id());
   v_allow_negative := COALESCE(
     (SELECT ss.allow_negative_stock FROM public.site_settings ss WHERE ss.store_id = v_store_id), false);
   FOR v_rec IN
@@ -147,7 +148,7 @@ BEGIN
         variant_id, quantity_delta, reason, reference_type, reference_id, actor_id, store_id
       ) VALUES (
         v_variant_id, -v_qty, 'online_sale', 'order', p_order_id::text, p_actor_id,
-        COALESCE(v_store_id, public.default_store_id())
+        v_store_id
       );
     END IF;
   END LOOP;
