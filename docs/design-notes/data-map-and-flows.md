@@ -83,7 +83,7 @@ request clears those fields on closed orders past the return window and records 
 1. Customer picks a city; checkout shows only active methods that reach it. The server computes the fee and
    checks available stock, then places the order in one transaction (`place_order`). Status `pending`.
 2. Seller calls the customer and logs each call. Answer: `phone_verified`. Three calls with no answer: shown as
-   "no answer" in the daily list; the owner cancels by hand.
+   "no answer" in the daily list; the owner cancels by hand. A phone or WhatsApp order a seller enters starts here.
 3. Before a courier is assigned the order may change (items, address, method); a higher total needs a new phone yes.
    A missing item: swap or remove with the customer's yes, or cancel.
 4. Seller assigns a courier: `courier_assigned`. From here no edits, only cancel and place again.

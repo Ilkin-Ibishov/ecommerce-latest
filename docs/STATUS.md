@@ -26,7 +26,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 - **No online card payment in v1.** Money comes in on delivery (cash, or card on the courier's terminal) and at
   the counter. #258 (ePoint) waits until after v1.
 - **No multi-location in v1** (branches, separate warehouses). Plans limit stores 1/1/3, products and staff.
-- **No suppliers in v1** (list, returns); after v1. Reviews with approval are in v1 (Ilkin 2026-12-13).
+- **No suppliers or back-in-stock notice in v1**; after v1. Reviews with approval are in v1 (Ilkin 2026-12-13).
 - Redesign: base theme D, epic #288 (M0–M6 are #281–#287). The canvas and design decisions are in the owner's
   Claude project.
 

@@ -2,11 +2,11 @@
 
 One file for every business rule of the product. Code and designs follow this file, not the other way round.
 **A new rule is added here in the same PR that builds it.** A rule that exists only in chat or in a design is not a rule.
-Owner decisions with dates: `docs/decisions.md`. Gaps still to decide: `docs/audits/business-rules-audit-2026-12-13.md`. Stock invariants in depth: skill `inventory-domain`.
+Owner decisions with dates: `docs/decisions.md`. Stock invariants in depth: skill `inventory-domain`.
 
 Status of each rule: **D** decided by the owner · **B** built and verified in code · **P** proposed, needs the owner's
 yes · **O** open question. Source in brackets. `[delegated 2026-12-10]` and `[delegated 2026-12-13]`: the owner asked Claude to settle these business-logic
-choices without asking; they count as D and the owner may veto any of them. Reasons: `docs/audits/business-rules-audit-2026-12-13.md`.
+choices without asking; they count as D and the owner may veto any of them. Reasons: `docs/archive/audits/business-rules-audit-2026-12-13.md`.
 
 ## 1. Stores and accounts
 - D One database, `store_id` on every row; one account and phone per store [decisions 2026-11-30].
@@ -69,7 +69,7 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 
 ## 3. Stock
 - D Every quantity change writes one immutable movement with a reason and the user. No other way [inventory-domain].
-- D On-hand never goes negative. Reservations lower *available*, not *on hand*, and live in their own table.
+- D On-hand never goes negative, except a sale an offline till sends late (§5). Reservations lower *available*, not *on hand*, and live in their own table.
 - B Online orders check available stock. The counter bypasses the reservation check (the item is in the customer's
   hand) but not the on-hand floor.
 - D A counter sale at 0 on hand is blocked; the counter offers a one-tap "I counted, there are N" correction (a
@@ -95,6 +95,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   refused_at_delivery as exits. Allowed transitions are in `order-status.ts` and `set_order_status`.
 - D The shop confirms every online order by phone before dispatch. The customer is told it will be confirmed "as soon
   as possible", with no time named [Ilkin 2026-12-13].
+- D An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no
+  confirmation call [Ilkin 2026-12-13].
 - D Delivery works exactly as in dukanim.az: the store lists delivery methods (price, free-over amount, days, cities
   reached, pickup flag); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
   is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259, not built]. Details:
@@ -131,6 +133,9 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 - D Counter payment methods are four: cash, card (the POS terminal), kartdan karta (the customer transfers to the
   store's card) and Borc (debt). "Other" is dropped: transfers were what it was used for. A sale may mix methods
   [Ilkin 2026-12-13, persona review; "Other" dropped by Claude].
+- D Offline till: with no internet, cash and terminal sales go on for at most 24 hours. Receipts stay on the device
+  and are sent oldest first when it is back. Returns, Borc, kartdan karta, customer search and discount codes wait
+  for the server. A late sale may take stock to −1; the owner fixes it by a count [Ilkin 2026-12-13].
 - D A plain non-fiscal receipt is enough for the first shop; no VÖEN or address fields [decisions 2026-11-13,
   2026-11-28; the accountant confirmed].
 - O For every other store, our receipt prints "Daxili satış qeydi, fiskal çek deyil" and any fiscal receipt the law
@@ -257,7 +262,8 @@ choices without asking; they count as D and the owner may veto any of them. Reas
   (assumed 5 years, to confirm with the accountant). On a customer's request the owner removes their name, phone and
   address from closed orders past the return window; items and amounts stay [delegated 2026-12-13].
 - D Messages to customers are only about their own order in v1. No marketing list or offers without a separate yes
-  from the customer [delegated 2026-12-13].
+  from the customer [delegated 2026-12-13]. No back-in-stock notice in v1: a sold-out product shows "Bitib" and a
+  button to write the shop on WhatsApp; the notice comes after v1, with the customer's own yes [Ilkin 2026-12-13].
 - D Reviews are in v1, from signed-in customers with a delivered order for that product. A new review stays hidden;
   the product page shows only approved ones. The owner approves or hides it, never edits it [delegated, Ilkin 2026-12-13].
 

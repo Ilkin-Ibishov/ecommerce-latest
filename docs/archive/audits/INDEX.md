@@ -4,12 +4,13 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-59 files. The subject column is the file's own first sentence, so a
+60 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`SECURITY_AUDIT.md`](SECURITY_AUDIT.md) | Security Audit Report | The codebase demonstrates several mature security practices: From `pnpm audit` — 19 total vulnerabilities: Pre-release gates to prevent regression: | 15 KB |
+| [`business-rules-audit-2026-12-13.md`](business-rules-audit-2026-12-13.md) | Business rules audit, 2026-12-13 | An audit of `docs/business-rules.md` by a business manager and senior business analyst: every rule checked for conflicts, vague wording and missing cases, then | 15 KB |
 | [`chore-01-notes.md`](chore-01-notes.md) | Chore Batch 01 — Implementation Notes | The prompt stated that "SEC-001, SEC-002, SEC-003, SEC-004 and the RLS findings are already remediated". | 4 KB |
 | [`chore-02-notes.md`](chore-02-notes.md) | Chore Batch 02 — Implementation Notes | `const reactAct = typeof React.act === 'function' ? | 6 KB |
 | [`chore-03-notes.md`](chore-03-notes.md) | Chore Batch 03 — Implementation Notes | (no prose) | 5 KB |
