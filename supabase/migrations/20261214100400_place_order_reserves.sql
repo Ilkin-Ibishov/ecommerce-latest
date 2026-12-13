@@ -1,8 +1,8 @@
 -- S4 WP1 (docs/design-notes/s4-stock-flows.md §1): place_order reserves instead of taking stock out. Same signature,
 -- SECURITY DEFINER, search_path and grants as 20261207280100 (re-stated below). Changes:
 --  * decrement_order_stock (dropped in 20261214100300) is no longer called before the order is written;
---  * the order's variants are checked against the caller's store and locked by id right after the coupon, before
---    the order and its lines are inserted;
+--  * the order's variants and products are checked against the caller's store and the variants locked by id right
+--    after the coupon, before the order and its lines are inserted;
 --  * the order is written with stock_taken_at_placement = false;
 --  * after its lines, reserve_order_stock writes one order_hold per tracked line, refusing with ST014 when available
 --    stock is short whatever allow_negative_stock says.
@@ -56,10 +56,14 @@ BEGIN
   -- S4 lock order: the coupon (above), then the variants of the order by id, before any row of the order is
   -- written. The order_items foreign keys would otherwise take a key-share lock on the variants first, and two
   -- orders for the same variant would deadlock when reserve_order_stock locks them for update.
-  -- Stock audit AR-18: the variants must belong to the caller's store before they are locked.
-  PERFORM public.assert_rows_in_store('product_variants', ARRAY(SELECT (i->>'variant_id')::uuid
-    FROM jsonb_array_elements(p_items) i
-    WHERE (i->>'variant_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
+  -- Stock audit AR-18: the lines' variants and products must belong to the caller's store before they are locked
+  -- (as decrement_order_stock checked; a line's variant_id may name a product, so both ids go to both checks).
+  PERFORM public.assert_rows_in_store('product_variants', ARRAY(SELECT x.id::uuid
+    FROM jsonb_array_elements(p_items) i CROSS JOIN LATERAL (VALUES (i->>'variant_id'), (i->>'product_id')) AS x(id)
+    WHERE x.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
+  PERFORM public.assert_rows_in_store('products', ARRAY(SELECT x.id::uuid
+    FROM jsonb_array_elements(p_items) i CROSS JOIN LATERAL (VALUES (i->>'variant_id'), (i->>'product_id')) AS x(id)
+    WHERE x.id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'));
   PERFORM 1 FROM public.product_variants AS pv
   WHERE pv.id IN (
     SELECT COALESCE(
