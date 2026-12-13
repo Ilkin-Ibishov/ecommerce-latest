@@ -62,4 +62,4 @@ When you replace a function, start from its **latest** definition, change only w
 and keep its signature, `SECURITY DEFINER` setting and grants. Name the source file in your notes.
 
 ## Hosted test project
-`host-migrate.yml` applies merged migrations to `host-migrate-cutoff.txt`. Hold one back: keep the cutoff below it
+`host-migrate.yml` applies every merged migration on push to `main`; to hold one back, add `host-migrate-cutoff.txt`.

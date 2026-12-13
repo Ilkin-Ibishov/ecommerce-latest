@@ -41,18 +41,12 @@ Every item, every round. An item you skip is the one that bites.
    and could not run.
 6. **A validation schema is compared with what it validates**, not just seen to exist. Follow the
    value, not the identifier. "It exists" is not "it works."
-7. **The three local tiers, run by you, on the merged tree:**
-   ```bash
-   pnpm run typecheck
-   pnpm test:unit
-   pnpm run audit:invariants
-   ```
-   The `api-integration` and `env-validation` projects need Supabase credentials and a running
-   server; they run in CI. Never claim they passed locally — say which tiers you ran.
+7. **The local checks in AGENTS.md › Commands, run by you, on the merged tree.** Never claim
+   `api-integration` passed locally; it runs in CI. Say which tiers you ran.
 8. **No new file over 200 lines** without the design note saying why it must be.
-9. **The notes file exists and is checked against the diff.** It must carry Blocked / Assumptions
-   / Not verified, every test touched by name, and the real command output. An empty section
-   claims there was nothing.
+9. **The notes file exists and is checked against the diff.** It must carry **Blocked /
+   Assumptions / Not verified** (an empty section claims there were none), every test deleted,
+   renamed or weakened, by name ("None" if none), and the real output of the commands run.
 
 ## Two things that look like completion and are not
 

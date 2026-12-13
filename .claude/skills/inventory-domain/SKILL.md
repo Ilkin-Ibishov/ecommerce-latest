@@ -61,3 +61,5 @@ Blind counting prevents the honest counter from being anchored by a screen value
 ## Naming
 No table, column, enum value or identifier named after a customer's industry. This module ships to
 many shops; a schema that names the first one cannot be sold to the second.
+
+Tests for this domain (required coverage, conformance and concurrency): skill `ledger-test-design`.
