@@ -1,6 +1,7 @@
 ---
 name: schema-verifier
 description: Given a column, table, enum value or function name, reports whether it exists in tracked SQL and in which file. Use before writing a query or a type against a name you have not read in the file that defines it. Serves AGENTS.md's "never invent a name" rule.
+model: haiku
 tools: Read, Grep, Glob, Bash
 ---
 

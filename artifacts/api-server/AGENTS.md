@@ -12,6 +12,7 @@ Express 5 · Node 24 · TypeScript · Zod from `@workspace/api-zod` · Supabase 
 
 ## Validation and errors
 - Validate every body with `.safeParse()` against an `@workspace/api-zod` schema. Never pass a raw `req.body` on.
+  A new or changed route goes into `lib/api-spec/openapi.yaml` first; its zod is generated, never hand-written.
 - Check Supabase's `error` on every write and answer a real 4xx or 5xx through the shared `sendDbError` helper.
   Never answer `success: true` after a failed write. For an unexpected failure use `sendInternalError(req, res, ctx, msg)`
   from `lib/db-error`; never put `error.message` in a response.

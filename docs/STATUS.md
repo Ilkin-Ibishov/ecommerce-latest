@@ -1,12 +1,13 @@
 # Project status: current state only
 
-Last updated: 2026-12-09 (owner request: the 2026-12-06 version still said T2 was next). This file is the entry point
+Last updated: 2026-12-13 (agent-context cleanup; facts from `pnpm run status:facts`). This file is the entry point
 for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business rules: `docs/business-rules.md`
-(PR #289). Process: `docs/agent-workflow.md`. Tasks, bugs and owner blockers live in GitHub Issues.
+(merged in #289). Process: `docs/agent-workflow.md`. Tasks, bugs and owner blockers live in GitHub Issues.
 
 ## Where things stand
 
-- **`main` is at `75e0611`** (#275, 2026-12-08). Run `git rev-parse origin/main` first; if it moved, read the merges.
+- **`main` is at `c1a22d0`** (#277, 2026-12-10); Test, Architectural invariants and Schema Replay are green on it.
+  Run `pnpm run status:facts` first; if `main` moved, read the merges.
 - **Multi-tenancy T0–T5 is built and merged** (#69–#225): store-isolation RLS on every tenant table, store-scoped
   API and storage, per-store sign-in, OTP and WhatsApp, custom domains, per-host SEO, control plane, provisioning,
   30-day deletion with purge, trial tracking. It is not "next" any more.
@@ -14,12 +15,13 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
   (`stores.trial_ends_at`) but not enforced: no lockout, no billing.
 - **Platform landing and self-serve sign-up are built** (`artifacts/store/src/lib/landing/`,
   `POST /api/public/signup`): placeholder brand, 19/49/99 AZN, 14-day trial. Name and domain are open (#138).
-- Product import with dry run and variants is in the API (#267, #271); the admin page is PR #270.
+- Product import with dry run and variants: API (#267, #271) and admin page (#270), merged. Design system M1 (#289),
+  counter price change (#277), cash and expense design note (#278) and categories/delivery rules (#291) are merged.
 - Sentry and structured logs, off without a DSN (#214). Daily encrypted DB backup (#177).
 - **Hosted test project `jcvsnoiacrknzejouxah`:** `host-migrate.yml` applies every migration on a push to `main`
   (no cutoff file). Its last run, 2026-12-08, succeeded and covered the newest migration `20261208160000`.
 - Test deployment: `docs/knowledgebase/test-deployment.md`. **No production project exists.**
-- Open PRs: #289 (design M1 and the bible), #278, #277, #270, #245, #110.
+- Open PRs: #292 (rules: new-product page and bundles), #110 (whatsapp settings operations).
 
 ## v1 scope (owner, 2026-12-09)
 
@@ -33,16 +35,16 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 
 1. Launch gate #168: smoke test on a real subdomain, sign-up to first cash-on-delivery order. Then #229
    (independent review of store isolation) and #230 (production environment).
-2. Courier cash settlement and daily close (#280, design note PR #278). With no online card, all money passes
+2. Courier cash settlement and daily close (#280; design note `docs/design-notes/cash-and-expenses.md`, merged). With no online card, all money passes
    through couriers and the counter, so this is the first v1 feature.
-3. Redesign M1 to M3 (#282–#284) after #289 merges.
-4. Delivery methods and the city list (#259) and categories, as in PR #291. Trial and onboarding screen (#260).
+3. Redesign M2 and M3 (#283, #284); M1 merged in #289.
+4. Delivery methods and the city list (#259) and categories, as in the rules merged in #291. Trial and onboarding screen (#260).
 
 ## Waiting on the owner (label `blocked:owner`)
 
 - Name and domain (#138), seller interviews (#261), demo outreach (#265).
-- Railway env vars (#136), purge-cron GitHub secrets (#135), control-plane SQL (#137). The manual `purge-due` run
-  on 2026-12-08 failed at "Call purge-due"; the cause is not checked.
+- Railway env vars (#136), purge-cron GitHub secrets (#135), control-plane SQL (#137). The scheduled `purge-due` run
+  has failed every day from 2026-12-10 to 2026-12-12 (a manual run failed at "Call purge-due" on 2026-12-08); cause not checked.
 - The Railway trial ends about 2027-01-03: move the API (#172).
 - Carried from 2026-12-06, not re-checked: may staff record the delivery fee; `AnnouncementBar` text; three M4
   minors that need migrations; the "not selling" date floor, the SHL-010 banner; replace

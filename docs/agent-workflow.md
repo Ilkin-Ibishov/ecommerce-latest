@@ -30,6 +30,10 @@ Every audit finding that can be expressed mechanically should become one.
 
 ## Sub-agent model tiering & token discipline
 
+`flash` and `pro` are AGY's Gemini tiers (the builder). Claude sub-agents use Haiku for lookups and
+mechanical work (`doc-finder`, `schema-verifier`, `ci-triage` pin it) and Sonnet or the main model
+for judgement and adversarial audits (`auditor`, `architect` inherit the main model).
+
 Learned on 2026-12-06 after five parallel `High` builders plus five full-diff auditors exhausted
 quota mid-wave and multiplied token spend through restarts and quadratic context growth:
 
