@@ -2,13 +2,14 @@
 
 # docs/archive/planning — index
 
-Storefront roadmap, UI/UX plan and competitor snapshot from May–June 2026; most items shipped. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
+Superseded plans: storefront roadmap, UI/UX plan and competitor snapshot (May–June 2026) and the self-serve store plan (superseded 2026-12-09). Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-3 files. The subject column is the file's own first sentence, so a
+4 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`competitor-analysis.md`](competitor-analysis.md) | Competitor Analysis: kontakt.az vs Our Store | (no prose) | 8 KB |
 | [`feature-roadmap.md`](feature-roadmap.md) | Feature Roadmap: What Needs to Be Added | These are features that directly lose customers or revenue today. | 10 KB |
+| [`self-serve-store-creation.md`](self-serve-store-creation.md) | Business plan: "Create your own store" — the platform homepage and tenant sign-up | Superseded on 2026-12-09 for what is built: the landing and self-serve sign-up shipped (#88, #165), with prices and limits in `docs/design-notes/self-serve-signup-pricing.md`. | 11 KB |
 | [`ui-ux-improvements.md`](ui-ux-improvements.md) | UI & UX Improvements | Single-row header collapses search, nav, and actions into one cramped row. | 14 KB |
