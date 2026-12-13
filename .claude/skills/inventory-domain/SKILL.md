@@ -37,7 +37,12 @@ the ledger sum. Reservations belong in their own table with an expiry. This is t
 expensive mistake available in this domain.
 
 ## Availability check bypass reasons
-Movement reason `online_sale` enforces available stock (`on_hand - reserved >= 0`). Deliberate bypasses:
+Since S4, placing an order writes no movement: `place_order` holds each line (`order_hold` reservation linked to the
+order item) and refuses when available is short (ST014), whatever `track_stock` says. `online_sale` is written when the
+order is assigned to a courier: the order's holds are fulfilled and each tracked line is taken from on hand, refused when
+on hand is short of the order's need (ST070); the holds no longer count against it. A cancel before assignment releases
+the holds; a cancel after it, or a refusal, records the units as with the courier, and they come back only through
+`receive_courier_units` (`customer_return`). Orders placed before S4 (`stock_taken_at_placement`) keep the old restock. Deliberate bypasses:
 `counter_sale` (customer at till, unit present); `stocktake_correction` & `opening_balance` (physical observation outranks promise);
 `damage_write_off` & `return_to_supplier` (unit gone); `manual_adjustment` (owner correction); `goods_receipt` & `customer_return` (inbound).
 
