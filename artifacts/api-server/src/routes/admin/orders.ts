@@ -7,6 +7,7 @@ import { writeAudit } from "../../lib/audit";
 import { setOrderStatus } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
+import { shortOnHandItems } from "../../lib/order-stock-errors";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 import { param } from "../../lib/param";
 
@@ -128,6 +129,13 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
 // Shape comes from the OpenAPI spec (generated); the refinement is the handler's own rule.
 const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => data.status !== undefined || data.delivery_fee_azn !== undefined, {
     message: "At least one of status or delivery_fee_azn must be provided",
+  })
+  // S4: refused lines are whole units and only go with delivered (the database checks the rest, ST071).
+  .refine((data) => (data.refused_lines ?? []).every((l) => Number.isInteger(l.quantity)), {
+    message: "refused_lines quantities must be whole numbers",
+  })
+  .refine((data) => data.refused_lines === undefined || data.status === "delivered", {
+    message: "refused_lines are only accepted with status delivered",
   });
 
 router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise<void> => {
@@ -138,7 +146,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { status, delivery_fee_azn } = parsed.data;
+  const { status, delivery_fee_azn, refused_lines } = parsed.data;
   const admin = ctx.admin;
 
   // Pre-validate status transition before committing delivery_fee_azn when both are sent.
@@ -197,7 +205,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
     feeChanged = feeRow ? toQ(feeRow.old_fee) !== toQ(feeRow.new_fee) : true;
   }
 
-  // 2. Status present -> atomic transition + history + idempotent restock RPC
+  // 2. Status present -> atomic transition + history + the order's stock steps (S4) in one RPC
   let oldStatus: string | null = null;
   let currentFee: number | null = null;
   let currentTotal: number | null = null;
@@ -208,11 +216,20 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       rawId,
       status,
       ctx.user.id,
+      refused_lines,
     );
 
     if (statusErr) {
       const code = statusErr.code ?? "";
       const msg = statusErr.message ?? "";
+      if (code === "ST070" || msg.includes("ST070")) {
+        res.status(409).json({ error: "short_on_hand", code: "ST070", items: shortOnHandItems(statusErr.details) });
+        return;
+      }
+      if (code === "ST071" || msg.includes("ST071")) {
+        res.status(400).json({ error: "invalid_refused_lines", code: "ST071" });
+        return;
+      }
       if (code === "ST050" || msg.includes("ST050")) {
         res.status(404).json({ error: "not_found" });
         return;

@@ -10,8 +10,6 @@ import type { Database } from "@workspace/supabase-types";
  * with IDENTICAL args as today's inline call sites (R16.4):
  *   - decrementStockSafe → `decrement_stock_safe` { p_product_id, p_qty }
  *       (matches routes/orders.ts)
- *   - decrementOrderStock → `decrement_order_stock` { p_order_id, p_lines, p_actor_id }
- *       (matches routes/orders.ts multi-item orders)
  *   - incrementStock     → `increment_stock`      { p_product_id, p_qty }
  *       (matches routes/admin.ts)
  *   - setProductStockSafe → `set_product_stock_safe` { p_product_id, p_target_stock, ... }
@@ -34,24 +32,6 @@ export async function decrementStockSafe(
   const { error } = await c.rpc("decrement_stock_safe", {
     p_product_id: productId,
     p_qty: qty,
-  });
-  return { error };
-}
-
-/**
- * Atomically decrement stock for a multi-line order via the `decrement_order_stock` RPC (C1).
- * Locks variants in ascending variant_id order and validates available stock against active reservations.
- */
-export async function decrementOrderStock(
-  c: DbHandle,
-  orderId: string,
-  lines: { variant_id: string; quantity: number }[],
-  actorId?: string,
-): Promise<{ error: unknown }> {
-  const { error } = await c.rpc("decrement_order_stock", {
-    p_order_id: orderId,
-    p_lines: lines,
-    p_actor_id: actorId,
   });
   return { error };
 }
@@ -151,6 +131,8 @@ export interface SetOrderStatusResult {
 export interface RpcErrorLike {
   code?: string;
   message?: string;
+  /** Postgres DETAIL; ST070 carries the short items as a JSON array (S4). */
+  details?: string;
 }
 
 interface RpcCaller {
@@ -169,19 +151,22 @@ function callRpc(
 }
 
 /**
- * Atomically transition an order's status, write order_status_history, and
- * idempotently restock tracked variants on `cancelled` / `refused_at_delivery`.
+ * Atomically transition an order's status and write order_status_history. S4: the order's stock steps run in the
+ * same call (holds fulfilled and online_sale at courier_assigned, holds released at an early cancel, units with
+ * the courier at a later cancel, a refusal or refused lines); orders placed before S4 restock as before.
  */
 export async function setOrderStatus(
   c: DbHandle,
   orderId: string,
   status: string,
   actorId: string,
+  refusedLines?: { item_id: string; quantity: number }[],
 ): Promise<{ data: SetOrderStatusResult | null; error: RpcErrorLike | null }> {
   const { data, error } = await callRpc(c, "set_order_status", {
     p_order: orderId,
     p_status: status,
     p_actor: actorId,
+    ...(refusedLines !== undefined ? { p_refused: refusedLines } : {}),
   });
   if (error) {
     return { data: null, error };
@@ -282,4 +267,23 @@ export async function updateReservationPrice(
     data: (data as Record<string, unknown> | null) ?? null,
     error: error ?? null,
   };
+}
+
+/** S4 courier unit actions: each returns the line's order_courier_balances row as JSON. */
+export type CourierUnitAction = "receive_courier_units" | "mark_courier_units_not_returned" | "waive_courier_owed";
+
+export async function courierUnitAction(
+  c: DbHandle,
+  fn: CourierUnitAction,
+  itemId: string,
+  actorId: string,
+  arg: { quantity: number } | { note: string },
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const params: Record<string, unknown> =
+    "note" in arg
+      ? { p_item_id: itemId, p_note: arg.note, p_actor_id: actorId }
+      : { p_item_id: itemId, p_quantity: arg.quantity, p_actor_id: actorId };
+  const { data, error } = await callRpc(c, fn, params);
+  if (error) return { data: null, error };
+  return { data: data && typeof data === "object" ? (data as Record<string, unknown>) : null, error: null };
 }

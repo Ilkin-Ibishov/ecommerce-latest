@@ -7,7 +7,6 @@ import { FIRST_STORE_ID } from "./store-scope";
  * only the first store may call it; any other store gets an error instead of the first store's data.
  */
 const STORE_AWARE: Record<string, boolean> = {
-  decrement_order_stock: true,
   decrement_stock_safe: true,
   place_order: true,
   increment_stock: true,
@@ -26,6 +25,10 @@ const STORE_AWARE: Record<string, boolean> = {
   update_reservation_price: true,
   release_reservation: true,
   set_order_status: true,
+  // S4 courier unit actions: each calls assert_row_in_store on the order line first.
+  receive_courier_units: true,
+  mark_courier_units_not_returned: true,
+  waive_courier_owed: true,
   admin_duplicate_product: true,
   admin_reorder_brands: true,
   admin_save_bundle: true,

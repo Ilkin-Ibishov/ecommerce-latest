@@ -58,6 +58,6 @@ export async function resolveAdjustTarget(db: BarcodeDb, input: AdjustInput): Pr
 
 // The endpoint is owner-only and takes only a correction or a write-off. Every other reason has its own
 // document: receipts (post_goods_receipt), returns, stocktakes (post_stocktake), online sales
-// (decrement_order_stock), deposit pick-ups (fulfil_reservation), the till (post_counter_sale) and
+// (set_order_status at courier assignment), deposit pick-ups (fulfil_reservation), the till (post_counter_sale) and
 // opening balances (variant creation and import).
 export const VALID_REASONS = ["manual_adjustment", "damage_write_off"];

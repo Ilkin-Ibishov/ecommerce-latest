@@ -55,6 +55,14 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST061: { status: 400, error: "cost_free_tick_required" },
   ST062: { status: 409, error: "cost_immutable" },
   ST063: { status: 409, error: "receipt_goods_moved_out" },
+  // S4 WP1: orders and courier units.
+  ST070: { status: 409, error: "short_on_hand" },
+  ST071: { status: 400, error: "invalid_refused_lines" },
+  ST072: { status: 409, error: "courier_units_exceeded" },
+  ST073: { status: 400, error: "waive_note_required" },
+  ST074: { status: 409, error: "nothing_to_waive" },
+  ST075: { status: 409, error: "immutable_stock_record" },
+  ST076: { status: 403, error: "owner_only" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
