@@ -1,5 +1,6 @@
 import type { Json } from "@workspace/supabase-types";
 import type { DbHandle } from "./store-db";
+import { isDuplicateOf } from "./idempotency";
 
 export interface PlaceOrderInput {
   orderId: string;
@@ -19,7 +20,7 @@ export interface PlaceOrderInput {
 
 export type PlaceOrderResult =
   | { ok: true }
-  | { ok: false; status: number; body: Record<string, unknown> };
+  | { ok: false; status: number; body: Record<string, unknown>; duplicate?: true };
 
 
 interface RpcError {
@@ -65,6 +66,10 @@ export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<
   });
   if (!error) return { ok: true };
   const err = error as RpcError;
+  // A retry with the same Idempotency-Key reaches the orders primary key; the whole call rolled back (AR-13).
+  if (isDuplicateOf(err, "orders_pkey")) {
+    return { ok: false, status: 409, body: { error: "idempotency_conflict" }, duplicate: true };
+  }
   const mapped = mapError(err);
   if (mapped) return mapped;
   throw error;

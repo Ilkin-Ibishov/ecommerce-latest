@@ -10,11 +10,18 @@ import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteOrder, type OrderItemInput } from "../services/order-quote";
 import { OrderBodySchema } from "./admin/schemas";
 import { param } from "../lib/param";
+import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
+import { findOrderReplay } from "../lib/order-replay";
 
 const router = Router();
 
 router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLimit, validate(OrderBodySchema), async (req, res) => {
   const user = { id: req.authUser!.id };
+  const idem = readIdempotencyKey(req);
+  if (!idem.ok) {
+    res.status(idem.status).json(idem.body);
+    return;
+  }
 
   const {
     items,
@@ -40,8 +47,23 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   }
   const { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems } = quoted.quote;
 
+  // A retried attempt (same Idempotency-Key) gets the first attempt's order back instead of a second order (AR-13).
+  const orderId = idem.key
+    ? idForAttempt("order", req.store?.id ?? "", user.id, idem.key)
+    : crypto.randomUUID();
+  if (idem.key) {
+    const prior = await findOrderReplay(admin, orderId, user.id, totalAzn);
+    if (prior.kind === "replay") {
+      res.status(201).json(prior.body);
+      return;
+    }
+    if (prior.kind === "conflict") {
+      res.status(409).json(prior.body);
+      return;
+    }
+  }
+
   // One database transaction: stock, order, items, history and coupon redemption (see lib/place-order.ts).
-  const orderId = crypto.randomUUID();
   const placed = await placeOrder(
     admin,
     {
@@ -60,6 +82,12 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     },
   );
   if (!placed.ok) {
+    // A concurrent attempt with the same key may have committed first: answer with its order when it is there.
+    const prior = idem.key ? await findOrderReplay(admin, orderId, user.id, totalAzn) : { kind: "none" as const };
+    if (prior.kind === "replay") {
+      res.status(201).json(prior.body);
+      return;
+    }
     res.status(placed.status).json(placed.body);
     return;
   }
