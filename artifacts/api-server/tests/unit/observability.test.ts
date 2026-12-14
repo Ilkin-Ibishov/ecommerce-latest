@@ -6,7 +6,9 @@ import { writeAudit } from "../../src/lib/audit";
 
 describe("observability", () => {
   it("reportError is a no-op when Sentry is not initialised", () => {
-    expect(() => reportError(new Error("boom"), { requestId: "r1", storeId: "s1" })).not.toThrow();
+    expect(() =>
+      reportError(new Error("boom"), { requestId: "r1", storeId: "s1" }),
+    ).not.toThrow();
   });
 
   it("writeAudit emits a structured log line without the details payload", () => {
@@ -23,7 +25,12 @@ describe("observability", () => {
     });
     expect(info).toHaveBeenCalledTimes(1);
     const fields = info.mock.calls[0]![0] as Record<string, unknown>;
-    expect(fields).toMatchObject({ event: "audit", action: "update_order_status", entity_id: "o1", store_id: "store-1" });
+    expect(fields).toMatchObject({
+      event: "audit",
+      action: "update_order_status",
+      entity_id: "o1",
+      store_id: "store-1",
+    });
     expect(JSON.stringify(fields)).not.toContain("994");
   });
 });
@@ -36,9 +43,13 @@ describe("request id", () => {
     const server = probe.listen(0);
     const { port } = server.address() as AddressInfo;
     try {
-      const a = await fetch(`http://127.0.0.1:${port}/api/health`, { headers: { "x-request-id": "trace-abc-12345" } });
+      const a = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        headers: { "x-request-id": "trace-abc-12345" },
+      });
       expect(a.headers.get("x-request-id")).toBe("trace-abc-12345");
-      const b = await fetch(`http://127.0.0.1:${port}/api/health`, { headers: { "x-request-id": "bad id!" } });
+      const b = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        headers: { "x-request-id": "bad id!" },
+      });
       expect(b.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
     } finally {
       server.close();
