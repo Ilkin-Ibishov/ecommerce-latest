@@ -1,0 +1,101 @@
+/**
+ * Edge router for Satio storefront & landing on Cloudflare Workers Static Assets.
+ * Invoked only for `/`, `/robots.txt`, and `/sitemap.xml` (`run_worker_first`);
+ * all other static assets and SPA routes are served directly by Cloudflare Assets.
+ */
+
+export interface AssetFetcher {
+  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+}
+
+export interface WorkerEnv {
+  ASSETS: AssetFetcher;
+  /** Primary platform apex domain (e.g. "satio.website" or "test.satio.website"). */
+  PLATFORM_DOMAIN?: string;
+  /** Comma-separated legacy platform domains treated as platform apex. */
+  LEGACY_PLATFORM_DOMAINS?: string;
+  /** Upstream API origin for per-store SEO (`/api/public/seo/*`). */
+  API_ORIGIN?: string;
+}
+
+const DEFAULT_PLATFORM_DOMAIN = "satio.website";
+const DEFAULT_LEGACY_DOMAINS = "ilk-electronics.xyz";
+const DEFAULT_API_ORIGIN = "https://api-production-2c05c05d.up.railway.app";
+
+export function isPlatformHost(
+  hostname: string,
+  env: Pick<WorkerEnv, "PLATFORM_DOMAIN" | "LEGACY_PLATFORM_DOMAINS">,
+): boolean {
+  const host = hostname.toLowerCase().replace(/:\d+$/, "");
+  if (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host.endsWith(".workers.dev") ||
+    host.endsWith(".pages.dev") ||
+    host.endsWith(".vercel.app")
+  ) {
+    return true;
+  }
+
+  const domains = [
+    env.PLATFORM_DOMAIN?.trim() || DEFAULT_PLATFORM_DOMAIN,
+    ...(env.LEGACY_PLATFORM_DOMAINS ?? DEFAULT_LEGACY_DOMAINS).split(","),
+  ]
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean);
+
+  return domains.some((d) => host === d || host === `www.${d}`);
+}
+
+async function proxySeo(
+  kind: "robots" | "sitemap",
+  host: string,
+  apiOrigin: string,
+  fetchImpl: typeof fetch,
+): Promise<Response> {
+  const base = apiOrigin.trim().replace(/\/+$/, "");
+  const upstream = `${base}/api/public/seo/${kind}?host=${encodeURIComponent(host)}`;
+  try {
+    const res = await fetchImpl(upstream, {
+      headers: { Accept: kind === "sitemap" ? "application/xml, text/xml" : "text/plain" },
+    });
+    const headers = new Headers(res.headers);
+    headers.set("Cache-Control", "public, max-age=300");
+    return new Response(res.body, { status: res.status, headers });
+  } catch {
+    return new Response(kind === "robots" ? "User-agent: *\nAllow: /\n" : "", {
+      status: 502,
+      headers: { "Content-Type": kind === "sitemap" ? "application/xml" : "text/plain" },
+    });
+  }
+}
+
+export async function handleRequest(
+  request: Request,
+  env: WorkerEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Response> {
+  const url = new URL(request.url);
+  const host = url.hostname.toLowerCase();
+  const platform = isPlatformHost(host, env);
+
+  if (url.pathname === "/" && platform) {
+    return Response.redirect(new URL("/landing/", url).toString(), 307);
+  }
+
+  if (url.pathname === "/robots.txt" || url.pathname === "/sitemap.xml") {
+    if (platform) {
+      return env.ASSETS.fetch(new URL(`/landing${url.pathname}`, url));
+    }
+    const kind = url.pathname === "/robots.txt" ? "robots" : "sitemap";
+    return proxySeo(kind, host, env.API_ORIGIN || DEFAULT_API_ORIGIN, fetchImpl);
+  }
+
+  return env.ASSETS.fetch(request);
+}
+
+export default {
+  fetch(request: Request, env: WorkerEnv): Promise<Response> {
+    return handleRequest(request, env);
+  },
+};
