@@ -22,6 +22,7 @@ import {
   type ValidationErrors,
 } from "./settings/validate-settings";
 import { useI18n } from "@/lib/i18n/context";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -245,10 +246,10 @@ export default function AdminSettingsPage() {
   if (loading) {
     return (
       <div className="space-y-6" aria-busy="true">
-        <div className="d-skeleton h-9 w-48 rounded-[10px]" />
+        <Skeleton className="h-9 w-48 rounded-[10px]" />
         <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
-          <div className="d-skeleton h-56 rounded-2xl" />
-          <div className="d-skeleton h-96 rounded-2xl" />
+          <Skeleton className="h-56 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
         </div>
       </div>
     );

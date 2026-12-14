@@ -9,6 +9,7 @@ import { INVENTORY_PAGE_SIZE } from "./types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./types";
 
 import { D_TABLE, D_TABLE_WRAP, D_TD, D_THEAD } from "@/lib/design/d-classes";
+import { Skeleton } from "@/components/ui/skeleton";
 interface Props {
   loading: boolean;
   isAdmin: boolean;
@@ -64,12 +65,12 @@ export function InventoryTable({
               <tr key={i} className="border-b border-border" aria-hidden="true">
                 <td className={D_TD}>
                   <div className="flex items-center gap-3">
-                    <div className="d-skeleton size-11 rounded-[10px]" />
-                    <div className="space-y-2"><div className="d-skeleton h-3.5 w-44 rounded" /><div className="d-skeleton h-3 w-24 rounded" /></div>
+                    <Skeleton className="size-11 rounded-[10px]" />
+                    <div className="space-y-2"><Skeleton className="h-3.5 w-44 rounded" /><Skeleton className="h-3 w-24 rounded" /></div>
                   </div>
                 </td>
                 {[...Array(cols - 1)].map((__, j) => (
-                  <td key={j} className={cn(D_TD, "max-md:hidden")}><div className="d-skeleton ml-auto h-4 w-14 rounded" /></td>
+                  <td key={j} className={cn(D_TD, "max-md:hidden")}><Skeleton className="ml-auto h-4 w-14 rounded" /></td>
                 ))}
               </tr>
             ))

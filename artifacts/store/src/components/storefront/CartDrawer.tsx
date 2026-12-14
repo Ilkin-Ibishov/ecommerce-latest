@@ -13,6 +13,7 @@ import { FreeDeliveryBar } from "./cart/FreeDeliveryBar";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 const PROMO_STORAGE_KEY = "ilk_promo";
 
 interface CartDrawerProps {
@@ -245,21 +246,21 @@ export function CartDrawerSkeleton() {
       <div className="flex-1 px-5">
         {Array.from({ length: 3 }, (_, i) => (
           <div key={i} className="flex gap-3 border-b border-border py-4">
-            <span className="d-skeleton h-20 w-16 shrink-0 rounded-[10px]" />
+            <Skeleton className="h-20 w-16 shrink-0 rounded-[10px]" />
             <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <span className="d-skeleton h-4 w-3/4 rounded-md" />
-              <span className="d-skeleton h-3 w-1/3 rounded-md" />
-              <span className="d-skeleton mt-auto h-9 w-28 rounded-[10px]" />
+              <Skeleton className="h-4 w-3/4 rounded-md" />
+              <Skeleton className="h-3 w-1/3 rounded-md" />
+              <Skeleton className="mt-auto h-9 w-28 rounded-[10px]" />
             </div>
           </div>
         ))}
       </div>
       <div className="space-y-3 border-t border-border px-5 py-4">
         <div className="flex items-center justify-between">
-          <span className="d-skeleton h-5 w-16 rounded-md" />
-          <span className="d-skeleton h-6 w-24 rounded-md" />
+          <Skeleton className="h-5 w-16 rounded-md" />
+          <Skeleton className="h-6 w-24 rounded-md" />
         </div>
-        <span className="d-skeleton block h-[52px] w-full rounded-[10px]" />
+        <Skeleton className="h-[52px] w-full rounded-[10px]" />
       </div>
     </div>
   );

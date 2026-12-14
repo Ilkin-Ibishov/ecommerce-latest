@@ -10,6 +10,7 @@ import { HappenedSection } from "@/components/admin/notifications/HappenedSectio
 import { PlatformSection } from "@/components/admin/notifications/PlatformSection";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 export default function NotificationCenterPage() {
   const { t } = useI18n();
   const [data, setData] = useState<InboxResponse | null>(null);
@@ -76,8 +77,8 @@ export default function NotificationCenterPage() {
 
       {loading && (
         <div role="status" aria-label={t("Admin.Common.loading")} className="space-y-3">
-          <div className="d-skeleton h-16 rounded-2xl" />
-          <div className="d-skeleton h-40 rounded-2xl" />
+          <Skeleton className="h-16 rounded-2xl" />
+          <Skeleton className="h-40 rounded-2xl" />
         </div>
       )}
 

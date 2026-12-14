@@ -12,6 +12,7 @@ import { cmsContentClass } from "@/components/storefront/info/cmsContentClass";
 import { getCanonicalOrigin } from "@/lib/store-context";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 interface PageTranslation {
   id: string;
   locale: string;
@@ -151,12 +152,12 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
       <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:pt-14" role="status" aria-label={t("Common.loading")}>
         {showSkeleton && (
           <div className="max-w-[680px] space-y-4" aria-hidden="true">
-            <div className="d-skeleton h-10 w-3/4 rounded-[10px]" />
-            <div className="d-skeleton mt-8 h-4 w-full rounded-md" />
-            <div className="d-skeleton h-4 w-11/12 rounded-md" />
-            <div className="d-skeleton h-4 w-4/5 rounded-md" />
-            <div className="d-skeleton mt-6 h-4 w-full rounded-md" />
-            <div className="d-skeleton h-4 w-2/3 rounded-md" />
+            <Skeleton className="h-10 w-3/4 rounded-[10px]" />
+            <Skeleton className="mt-8 h-4 w-full rounded-md" />
+            <Skeleton className="h-4 w-11/12 rounded-md" />
+            <Skeleton className="h-4 w-4/5 rounded-md" />
+            <Skeleton className="mt-6 h-4 w-full rounded-md" />
+            <Skeleton className="h-4 w-2/3 rounded-md" />
           </div>
         )}
       </div>

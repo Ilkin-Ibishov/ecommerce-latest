@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import type { DatePreset, DateRange } from "@/lib/dashboard-date-range";
 import { KpiCard, computeDelta } from "@/components/admin/dashboard/KpiCard";
-import { Skeleton } from "@/components/admin/dashboard/DashboardWidgets";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { DashboardKpis } from "@/components/admin/dashboard/dashboard-summary";
 
 const PRESETS: { id: DatePreset; key: string }[] = [
@@ -52,7 +52,7 @@ export function TodayNumbers({
         <div className="grid grid-cols-2 gap-px border-y border-border bg-border lg:grid-cols-4" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className={cn(TILE, "flex flex-col gap-2.5 py-4")}>
-              {showSkeleton && <><Skeleton className="h-3 w-20" /><Skeleton className="h-7 w-28" /><Skeleton className="h-3 w-24" /></>}
+              {showSkeleton && <><Skeleton className="h-3 w-20 rounded-md" /><Skeleton className="h-7 w-28 rounded-md" /><Skeleton className="h-3 w-24 rounded-md" /></>}
             </div>
           ))}
         </div>

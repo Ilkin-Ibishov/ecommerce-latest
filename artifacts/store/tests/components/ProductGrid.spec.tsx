@@ -16,11 +16,11 @@ test("renders the skeleton grid and no product cards while loading", async ({ mo
     <ProductGridHarness products={products} loading={true} locale="az" />,
   );
 
-  // ProductSkeletonGrid renders shimmer placeholders (default count = 8). These
+  // ProductSkeletonGrid renders skeleton placeholders (default count = 8). These
   // are empty layout divs, so we assert they're present in the DOM rather than
   // visually painted.
-  await expect(component.locator(".shimmer").first()).toBeAttached();
-  expect(await component.locator(".shimmer").count()).toBeGreaterThan(0);
+  await expect(component.locator(".d-skeleton").first()).toBeAttached();
+  expect(await component.locator(".d-skeleton").count()).toBeGreaterThan(0);
   // No real product cards while loading.
   await expect(component.locator(".product-card")).toHaveCount(0);
   await expect(component.getByText("Alpha Product")).toHaveCount(0);
@@ -33,7 +33,7 @@ test("renders one ProductCard per product when not loading", async ({ mount }) =
 
   // One card per product, no skeletons.
   await expect(component.locator(".product-card")).toHaveCount(3);
-  await expect(component.locator(".shimmer")).toHaveCount(0);
+  await expect(component.locator(".d-skeleton")).toHaveCount(0);
 
   // Each product title is visible.
   await expect(component.getByText("Alpha Product")).toBeVisible();
@@ -47,5 +47,5 @@ test("renders no cards and no skeletons for an empty product list", async ({ mou
   );
 
   await expect(component.locator(".product-card")).toHaveCount(0);
-  await expect(component.locator(".shimmer")).toHaveCount(0);
+  await expect(component.locator(".d-skeleton")).toHaveCount(0);
 });

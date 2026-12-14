@@ -9,6 +9,7 @@ import { chipClass } from "@/components/storefront/browse/FilterChip";
 
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import { fill } from "@/lib/i18n/fill";
+import { Skeleton } from "@/components/ui/skeleton";
 const SUBS_SHOWN = 5;
 
 export default function CategoriesPage({ locale }: { locale: string }) {
@@ -42,8 +43,8 @@ export default function CategoriesPage({ locale }: { locale: string }) {
           <div aria-hidden className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }, (_, i) => (
               <div key={i} className="flex flex-col gap-3">
-                <span className="d-skeleton block aspect-[4/3] rounded-2xl" />
-                <span className="d-skeleton block h-5 w-1/2 rounded-md" />
+                <Skeleton className="aspect-[4/3] rounded-2xl" />
+                <Skeleton className="h-5 w-1/2 rounded-md" />
               </div>
             ))}
           </div>

@@ -1,15 +1,15 @@
-import { Shimmer } from "@/components/ui/shimmer"
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils"
 
 /** Card-shaped placeholder: 4:5 photo and three text lines, no border (design D cards have none). */
 function ProductSkeleton() {
   return (
     <div className="flex flex-col gap-3">
-      <Shimmer className="aspect-[4/5] rounded-xl" />
+      <Skeleton className="aspect-[4/5] rounded-xl" />
       <div className="flex flex-col gap-2">
-        <Shimmer className="h-3 w-2/5 rounded-md" />
-        <Shimmer className="h-3.5 w-4/5 rounded-md" />
-        <Shimmer className="h-4 w-1/3 rounded-md" />
+        <Skeleton className="h-3 w-2/5 rounded-md" />
+        <Skeleton className="h-3.5 w-4/5 rounded-md" />
+        <Skeleton className="h-4 w-1/3 rounded-md" />
       </div>
     </div>
   );

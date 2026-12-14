@@ -15,6 +15,7 @@ import { STATUS_LABEL, type ReturnRow, type ReturnStatus } from "@/lib/returns";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 type Filter = "all" | ReturnStatus;
 const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
 
@@ -67,7 +68,7 @@ export default function ReturnsPage() {
       />
       {error && <Notice tone="danger">{t("Admin.Returns.loadFailed")}</Notice>}
       {rows === null && !error ? (
-        <div role="status" aria-label={t("Admin.Common.loading")} className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="d-skeleton h-16 rounded-2xl" />)}</div>
+        <div role="status" aria-label={t("Admin.Common.loading")} className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
       ) : rows && rows.length === 0 ? (
         <EmptyState variant="muted" message={t("Admin.Returns.none")} />
       ) : (

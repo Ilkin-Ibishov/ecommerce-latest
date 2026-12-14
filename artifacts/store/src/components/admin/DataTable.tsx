@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export interface Column<Row> {
   key: string;
@@ -168,7 +169,7 @@ export function DataTable<Row>({
                 {showSkeleton && [0, 1, 2, 3, 4].map((i) => (
                   <tr key={i} aria-hidden="true" className="border-b border-border">
                     <td colSpan={columns.length} className="h-12 px-3 py-3">
-                      <span className="d-skeleton block h-4 rounded-md" style={{ width: `${88 - i * 9}%` }} />
+                      <Skeleton className="h-4 rounded-md" style={{ width: `${88 - i * 9}%` }} />
                     </td>
                   </tr>
                 ))}

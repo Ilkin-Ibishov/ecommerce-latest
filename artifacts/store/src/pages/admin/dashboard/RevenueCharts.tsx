@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { Skeleton } from "@/components/admin/dashboard/DashboardWidgets";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { DailyRevenue } from "@/components/admin/dashboard/dashboard-summary";
 
 /**

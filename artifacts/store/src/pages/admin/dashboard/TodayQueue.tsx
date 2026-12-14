@@ -4,7 +4,7 @@ import { CheckCircle2, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { Skeleton } from "@/components/admin/dashboard/DashboardWidgets";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { QueueItem, QueueTone } from "./queue-items";
 
 const DOT: Record<QueueTone, string> = {
@@ -30,7 +30,7 @@ export function TodayQueue({
           showSkeleton && [0, 1, 2].map((i) => (
             <div key={i} className="flex items-center gap-3.5 border-b border-border px-2 py-4">
               <Skeleton className="size-2 rounded-full" />
-              <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-3 w-1/2" /></div>
+              <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-4 w-2/3 rounded-md" /><Skeleton className="h-3 w-1/2 rounded-md" /></div>
               <Skeleton className="h-9 w-16 rounded-lg" />
             </div>
           ))

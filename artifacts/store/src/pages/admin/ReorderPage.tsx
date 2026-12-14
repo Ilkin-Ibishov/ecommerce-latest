@@ -10,6 +10,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { stockTone } from "@/lib/design/tones";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 interface ReorderItem {
   variant_id: string; product_id: string; product_title: string; variant_sku: string;
   barcode: string | null; unit_of_measure: string; supplier_id: string | null;
@@ -116,8 +117,8 @@ export default function ReorderPage() {
         <div className="space-y-4">
           {[1, 2].map((i) => (
             <div key={i} className="space-y-3 rounded-2xl border border-border p-4 sm:p-6" aria-hidden="true">
-              <div className="d-skeleton h-5 w-48 rounded" />
-              <div className="d-skeleton h-24 rounded-[10px]" />
+              <Skeleton className="h-5 w-48 rounded" />
+              <Skeleton className="h-24 rounded-[10px]" />
             </div>
           ))}
         </div>

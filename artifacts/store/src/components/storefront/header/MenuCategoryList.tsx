@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { ChevronRight } from "lucide-react";
 import { getTranslatedField } from "@/lib/utils";
 import type { MenuCategory } from "@/lib/queries/public-categories";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Category rows of the menu drawer: a small tile (icon or initial), the name, a chevron. 48 px tall. */
 export function MenuCategoryList({
@@ -20,8 +21,8 @@ export function MenuCategoryList({
       <div className="flex flex-col gap-2 py-1" aria-hidden="true">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex min-h-12 items-center gap-3">
-            <span className="d-skeleton h-9 w-9 shrink-0" />
-            <span className="d-skeleton h-3.5 w-2/5" />
+            <Skeleton className="h-9 w-9 shrink-0" />
+            <Skeleton className="h-3.5 w-2/5" />
           </div>
         ))}
       </div>

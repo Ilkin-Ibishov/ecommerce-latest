@@ -7,7 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/context";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { AnimatedCartButton } from "./AnimatedCartButton";
-import { Shimmer } from "@/components/ui/shimmer";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ProxiedImage } from "./product-detail/ProxiedImage";
 import {
   Dialog,
@@ -88,11 +88,11 @@ async function fetchQuickViewProduct(
 function QuickViewSkeleton() {
   return (
     <div aria-hidden className="d-fade flex flex-col">
-      <Shimmer className="h-[300px] w-full rounded-none" />
+      <Skeleton className="h-[300px] w-full rounded-none" />
       <div className="flex flex-col gap-3 p-5">
-        <Shimmer className="h-6 w-3/4 rounded" />
-        <Shimmer className="h-7 w-1/3 rounded" />
-        <Shimmer className="h-12 w-full rounded-[10px]" />
+        <Skeleton className="h-6 w-3/4 rounded" />
+        <Skeleton className="h-7 w-1/3 rounded" />
+        <Skeleton className="h-12 w-full rounded-[10px]" />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useI18n } from "@/lib/i18n/context";
 import { StatTile } from "@/components/ui/stat-tile";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Props {
   loading: boolean;
@@ -16,8 +17,8 @@ export function InventorySummary({ loading, outOfStock, lowStock, healthyStock, 
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4" aria-hidden="true">
       {[...Array(4)].map((_, i) => (
         <div key={i} className="space-y-3 rounded-2xl bg-muted p-4 md:p-5">
-          <div className="d-skeleton h-3 w-20 rounded" />
-          <div className="d-skeleton h-7 w-12 rounded" />
+          <Skeleton className="h-3 w-20 rounded" />
+          <Skeleton className="h-7 w-12 rounded" />
         </div>
       ))}
     </div>

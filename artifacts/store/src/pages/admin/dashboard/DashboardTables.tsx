@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import type { DateRange } from "@/lib/dashboard-date-range";
-import { Skeleton } from "@/components/admin/dashboard/DashboardWidgets";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { RecentOrder, TopProduct } from "@/components/admin/dashboard/dashboard-summary";
 import { formatDate } from "@/lib/format-date";
 
@@ -23,7 +23,7 @@ function SkeletonRows({ show }: { show: boolean }) {
     <>
       {[0, 1, 2, 3].map((i) => (
         <li key={i} className="flex items-center gap-3 border-b border-border py-3">
-          <Skeleton className="size-10 rounded-lg" /><Skeleton className="h-4 flex-1" /><Skeleton className="h-4 w-16" />
+          <Skeleton className="size-10 rounded-lg" /><Skeleton className="h-4 flex-1 rounded-md" /><Skeleton className="h-4 w-16 rounded-md" />
         </li>
       ))}
     </>

@@ -10,7 +10,7 @@ import { useDocumentHead } from "@/lib/useDocumentHead";
 import { getTranslatedField } from "@/lib/utils";
 import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } from "@/components/storefront/StorefrontBreadcrumb";
 import { getCategoriesTree } from "@/lib/queries/categories";
-import { Shimmer } from "@/components/ui/shimmer";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
@@ -107,25 +107,25 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
     <div className={cn(D_CONTAINER, "pt-4 pb-16")} aria-busy="true">
       {showSkeleton && (
         <div aria-hidden className="d-fade">
-          <Shimmer className="mb-6 h-4 w-48 rounded" />
+          <Skeleton className="mb-6 h-4 w-48 rounded" />
           <div className="grid gap-6 md:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
             <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-3.5">
               <div className="hidden flex-col gap-2.5 lg:flex">
-                {[0, 1, 2, 3].map((i) => <Shimmer key={i} className="size-[76px] rounded-[10px]" />)}
+                {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="size-[76px] rounded-[10px]" />)}
               </div>
-              <Shimmer className="-mx-4 aspect-square md:mx-0 md:rounded-xl" />
+              <Skeleton className="-mx-4 aspect-square md:mx-0 md:rounded-xl" />
             </div>
             <div className="flex flex-col gap-4">
-              <Shimmer className="h-4 w-24 rounded" />
-              <Shimmer className="h-9 w-4/5 rounded" />
-              <Shimmer className="h-9 w-40 rounded" />
-              <Shimmer className="h-4 w-32 rounded" />
+              <Skeleton className="h-4 w-24 rounded" />
+              <Skeleton className="h-9 w-4/5 rounded" />
+              <Skeleton className="h-9 w-40 rounded" />
+              <Skeleton className="h-4 w-32 rounded" />
               <div className="flex gap-2.5 pt-2">
-                <Shimmer className="h-14 w-[132px] rounded-[10px]" />
-                <Shimmer className="h-14 flex-1 rounded-[10px]" />
-                <Shimmer className="size-14 rounded-[10px]" />
+                <Skeleton className="h-14 w-[132px] rounded-[10px]" />
+                <Skeleton className="h-14 flex-1 rounded-[10px]" />
+                <Skeleton className="size-14 rounded-[10px]" />
               </div>
-              <Shimmer className="h-32 w-full rounded-xl" />
+              <Skeleton className="h-32 w-full rounded-xl" />
             </div>
           </div>
         </div>

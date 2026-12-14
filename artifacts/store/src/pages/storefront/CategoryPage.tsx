@@ -19,6 +19,7 @@ import { ListingPagination } from "@/components/storefront/browse/ListingPaginat
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
+import { Skeleton } from "@/components/ui/skeleton";
 export default function CategoryPage({ locale, slug }: { locale: string; slug: string }) {
   const search = useSearch();
   const { t } = useI18n();
@@ -115,8 +116,8 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
       {showSkeleton && (
         <>
           <div className="mb-8 flex flex-col gap-3">
-            <span className="d-skeleton block h-4 w-40 rounded-md" />
-            <span className="d-skeleton block h-10 w-64 rounded-lg" />
+            <Skeleton className="h-4 w-40 rounded-md" />
+            <Skeleton className="h-10 w-64 rounded-lg" />
           </div>
           <ProductSkeletonGrid count={8} className="grid-cols-2 md:grid-cols-3 lg:grid-cols-4" />
         </>
