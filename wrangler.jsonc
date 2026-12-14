@@ -1,0 +1,40 @@
+{
+  // Cloudflare Workers Static Assets configuration for Satio storefront & landing.
+  // Static assets and SPA routes are served directly by Cloudflare Assets (unlimited free tier);
+  // only `/`, `/robots.txt`, and `/sitemap.xml` invoke `cloudflare/worker.ts`.
+  "name": "satio-storefront",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./artifacts/store/dist/public",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/", "/robots.txt", "/sitemap.xml"]
+  },
+  "vars": {
+    "PLATFORM_DOMAIN": "satio.website",
+    "LEGACY_PLATFORM_DOMAINS": "ilk-electronics.xyz",
+    "API_ORIGIN": "https://api-production-2c05c05d.up.railway.app"
+  },
+  "env": {
+    "test": {
+      "name": "satio-storefront-test",
+      "vars": {
+        "PLATFORM_DOMAIN": "test.satio.website",
+        "LEGACY_PLATFORM_DOMAINS": "ilk-electronics.xyz",
+        "API_ORIGIN": "https://api-production-2c05c05d.up.railway.app"
+      }
+    }
+  }
+}

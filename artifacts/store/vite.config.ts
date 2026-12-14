@@ -8,9 +8,10 @@ import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 const rawPort = process.env.PORT ?? "3000";
 const port = Number(rawPort);
 const basePath = process.env.BASE_PATH ?? "/";
-// Sentry release = the deployed commit. Vercel sets VERCEL_GIT_COMMIT_SHA at build time; Vite reads
-// VITE_* from process.env after this file runs, so the store and the source-map upload share one name.
-process.env.VITE_SENTRY_RELEASE ??= process.env.VERCEL_GIT_COMMIT_SHA;
+// Sentry release = the deployed commit. Cloudflare Workers Builds sets WORKERS_CI_COMMIT_SHA
+// (and Vercel sets VERCEL_GIT_COMMIT_SHA) at build time; Vite reads VITE_* after this file runs.
+process.env.VITE_SENTRY_RELEASE ??=
+  process.env.WORKERS_CI_COMMIT_SHA ?? process.env.CF_PAGES_COMMIT_SHA ?? process.env.VERCEL_GIT_COMMIT_SHA;
 
 export default defineConfig({
   base: basePath,
