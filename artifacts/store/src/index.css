@@ -744,3 +744,13 @@ body.theme-d {
   .theme-d .d-press, .theme-d .d-link { transition: none !important; }
   .theme-d .d-press:active { transform: none; }
 }
+
+/* ===== Admin A (shell): phone "+" sheet slide-up and grow-in bars. Tailwind has no keyframes for these. ===== */
+@keyframes admin-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes admin-bar-grow { from { transform: scaleY(0); } to { transform: none; } }
+.theme-d .admin-sheet-up { animation: admin-sheet-up var(--d-change) var(--d-ease) both; }
+@media (min-width: 640px) { .theme-d .admin-sheet-up { animation: d-rise var(--d-change) var(--d-ease) both; } }
+.theme-d .admin-bar-grow { transform-origin: bottom; animation: admin-bar-grow var(--d-appear) var(--d-ease) calc(var(--i, 0) * 30ms) both; }
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .admin-sheet-up, .theme-d .admin-bar-grow { animation: none !important; }
+}
