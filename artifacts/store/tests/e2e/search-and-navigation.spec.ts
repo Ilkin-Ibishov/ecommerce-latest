@@ -52,7 +52,7 @@ test.describe("Search and Navigation", () => {
     expect(body).not.toContain("Internal Server Error");
 
     // Should show a friendly no-results message
-    const noResults = page.locator("text=/tapılmadı|no results|не найден/i");
+    const noResults = page.locator("text=/tapmadıq|tapılmadı|found nothing|no results|не нашли|не найден/i");
     await expect(noResults.first()).toBeVisible({ timeout: 5_000 });
   });
 
@@ -74,7 +74,7 @@ test.describe("Search and Navigation", () => {
     await page.waitForLoadState("networkidle");
 
     // Find navigation links in header
-    const header = page.locator("header");
+    const header = page.getByRole("banner");
     const navLinks = header.locator("a[href*='/az/']");
     const linkCount = await navLinks.count();
 

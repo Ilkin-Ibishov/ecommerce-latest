@@ -318,6 +318,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
         <form
           ref={formRef}
           id={FORM_ID}
+          noValidate
           onSubmit={handleSubmit}
           className="grid grid-cols-1 items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14"
         >

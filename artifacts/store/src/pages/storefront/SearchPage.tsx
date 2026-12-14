@@ -11,7 +11,7 @@ import { SearchField } from "@/components/storefront/browse/SearchField";
 import { RecentSearches } from "@/components/storefront/browse/RecentSearches";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterChip, chipClass } from "@/components/storefront/browse/FilterChip";
-import { clearRecentSearches, readRecentSearches, rememberSearch } from "@/components/storefront/browse/recentSearches";
+import { clearRecentSearches, readRecentSearches, rememberSearch } from "@/components/storefront/browse/recent-searches";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_CONTAINER } from "@/lib/design/d-classes";
