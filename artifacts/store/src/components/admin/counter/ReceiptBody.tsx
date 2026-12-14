@@ -22,6 +22,9 @@ export interface ReceiptSaleData {
   /** A hold pick-up: what the customer paid before (S4); payments of the sale are the rest. */
   deposit_amount?: number;
   cashier?: { full_name: string | null } | null;
+  /** S6: each method the sale was paid with, and the till customer a debt part is on. */
+  counter_sale_payments?: { method: string; amount: number }[];
+  customer?: { name: string; phone: string } | null;
   lines: ReceiptLine[];
 }
 
@@ -37,6 +40,7 @@ export interface ReceiptLabels {
   paidNowLabel?: string;
   paymentMethodLabel: string;
   paymentMethods: Record<string, string>;
+  debtCustomerLabel?: string;
   tenderedLabel?: string;
   changeLabel?: string;
   thankYou: string;
@@ -142,6 +146,19 @@ export function ReceiptBody({
       <p className="mt-1">
         {labels.paymentMethodLabel} {paymentDisplay}
       </p>
+      {(sale.counter_sale_payments?.length ?? 0) > 1 && (
+        <div className="tabular-nums">
+          {sale.counter_sale_payments!.map((p) => (
+            <p key={p.method} className="flex justify-between">
+              <span>{labels.paymentMethods[p.method] ?? p.method}</span>
+              <span>{Number(p.amount).toFixed(2)} {labels.currencyCode}</span>
+            </p>
+          ))}
+        </div>
+      )}
+      {sale.customer && labels.debtCustomerLabel && (
+        <p>{labels.debtCustomerLabel} {sale.customer.name}, {sale.customer.phone}</p>
+      )}
       {sale.payment_method === "cash" && tendered != null && labels.tenderedLabel && (
         <div className="mt-1 space-y-0.5 border-t border-dotted border-border pt-1 tabular-nums print:border-black">
           <p className="flex justify-between">

@@ -14,6 +14,7 @@ import { ReceiptModal } from "@/components/admin/counter/ReceiptModal";
 import { optionLabel, type CartLine, type CounterBundle, type LookupItem } from "@/components/admin/counter/types";
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
+import { useTillPayment } from "@/components/admin/counter/useTillPayment";
 import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
 import { bundleCartLines } from "@/components/admin/counter/bundle-lines";
 import { useI18n } from "@/lib/i18n/context";
@@ -29,8 +30,7 @@ export default function CounterPage() {
   // render the scan was sent from, so it cannot drop a late result: one landing after Complete
   // went into the already-sent cart and was cleared with it on success.
   const [lookupBusy, setLookupBusy] = useState(false);
-  const [payment, setPayment] = useState<"cash" | "card" | "other">("cash");
-  const [ownerDiscount, setOwnerDiscount] = useState("");
+  const [discount, setDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
   const { isAdmin: isOwner } = useAdminRole();
   // The cart the seller confirmed taking reserved units for; any change to those units asks again.
@@ -43,20 +43,24 @@ export default function CounterPage() {
   const priced = useMemo(() => priceCounterSale(
     lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id })),
     bundles.map((b) => ({ id: b.id, bundle_price: b.bundle_price, lines: b.lines })),
-    isOwner ? Number(ownerDiscount) || 0 : 0,
-  ), [lines, bundles, ownerDiscount, isOwner]);
+    Number(discount) || 0,
+  ), [lines, bundles, discount]);
+  const till = useTillPayment(priced.total_amount);
 
   const {
     saleId, pending, outcome, setOutcome, showConfirm, setShowConfirm, completedReceipt, setCompletedReceipt,
-    canDiscard, complete, handleOpenConfirm, discardAttempt,
+    canDiscard, complete, handleOpenConfirm, discardAttempt, withdraw,
   } = useCounterSale({
-    lines, displayedTotal: priced.total_amount, payment, isOwner, ownerDiscount, tenderedAmount,
+    lines, displayedTotal: priced.total_amount, legs: till.legs, customerId: till.customer?.customer_id ?? null,
+    discount, tenderedAmount,
     onPosted: () => {
       setLines([]);
       setConfirmedTakes(null);
-      setOwnerDiscount("");
+      setDiscount("");
       setTenderedAmount("");
+      till.reset();
     },
+    onWithdrawn: (sent) => setLines(sent),
   });
 
   const addItem = (item: LookupItem) => {
@@ -79,7 +83,7 @@ export default function CounterPage() {
   const takes = reservedTakes(lines);
   const takesSig = reservedTakesSignature(takes);
   const { sufficient, change: changeAmount } = computeChange(tenderedAmount, priced.total_amount);
-  const hasValidCashTender = payment !== "cash" || sufficient;
+  const hasValidCashTender = till.choice !== "cash" || sufficient;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -120,10 +124,9 @@ export default function CounterPage() {
         <CounterCheckoutPanel
           priced={priced}
           isOwner={isOwner}
-          ownerDiscount={ownerDiscount}
-          onOwnerDiscountChange={setOwnerDiscount}
-          payment={payment}
-          onPaymentChange={setPayment}
+          discount={discount}
+          onDiscountChange={setDiscount}
+          till={till}
           tenderedAmount={tenderedAmount}
           onTenderedAmountChange={setTenderedAmount}
           hasValidCashTender={hasValidCashTender}
@@ -134,6 +137,7 @@ export default function CounterPage() {
           lookupBusy={lookupBusy}
           onCompleteClick={handleOpenConfirm}
           onViewReceipt={(id) => setCompletedReceipt({ id })}
+          onWithdraw={(id) => void withdraw(id)}
           onDiscard={discardAttempt}
           canDiscard={canDiscard}
           reservedTakes={takes}
@@ -150,8 +154,7 @@ export default function CounterPage() {
         onClose={() => setShowConfirm(false)}
         onConfirm={() => void complete()}
         totalAmount={priced.total_amount}
-        paymentMethod={payment}
-        onPaymentMethodChange={setPayment}
+        till={till}
         tenderedAmount={tenderedAmount}
         onTenderedAmountChange={setTenderedAmount}
         pending={pending}

@@ -21,6 +21,7 @@ const part = {
     margins: "Отчет по марже",
     stocktakes: "Инвентаризация",
     counter: "Касса",
+    counterDebts: "Долги",
     reservations: "Бронирования",
     bundles: "Наборы",
     reorder: "Повторный заказ",

@@ -117,7 +117,7 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
 
   let query = req.admin!.from("counter_sales")
     .select(
-      "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )",
+      "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, approval_reasons, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )",
       { count: "exact" },
     );
   // §6: a seller sees only their own till sales; the owner sees every sale.
@@ -154,7 +154,9 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
 router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = String(req.params.id);
-  let saleQuery = admin.from("counter_sales").select("*, cashier:users!counter_sales_cashier_id_fkey ( full_name )").eq("id", id);
+  let saleQuery = admin.from("counter_sales").select(
+    "*, cashier:users!counter_sales_cashier_id_fkey ( full_name ), customer:counter_customers!counter_sales_customer_id_fkey ( name, phone ), counter_sale_payments ( method, amount )",
+  ).eq("id", id);
   // §6: another cashier's sale is "not found" for a seller, so its lines are never sent.
   if (req.userRole !== "admin") saleQuery = saleQuery.eq("cashier_id", req.user!.id);
   const [sale, lines] = await Promise.all([

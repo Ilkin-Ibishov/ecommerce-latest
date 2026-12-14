@@ -21,6 +21,7 @@ const part = {
     margins: "Margin Report",
     stocktakes: "Stocktakes",
     counter: "Counter",
+    counterDebts: "Debts",
     reservations: "Reservations",
     bundles: "Bundles",
     reorder: "Reorder",

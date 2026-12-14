@@ -7169,6 +7169,30 @@ BEGIN
 END;
 $function$
 
+function | withdraw_counter_sale(p_id uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.withdraw_counter_sale(p_id uuid, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+DECLARE
+  v_status text;
+  v_reason text;
+  v_cashier uuid;
+BEGIN
+  PERFORM public.assert_row_in_store('counter_sales', p_id);
+  SELECT status, needs_owner_reason, cashier_id INTO v_status, v_reason, v_cashier
+  FROM public.counter_sales WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND OR v_cashier IS DISTINCT FROM p_session_user THEN
+    RAISE EXCEPTION 'Counter sale not found: %', p_id USING ERRCODE = 'ST016';
+  END IF;
+  IF v_status <> 'needs_owner' OR v_reason IS DISTINCT FROM 'approval' THEN
+    RAISE EXCEPTION 'Counter sale % is no longer waiting for approval', p_id USING ERRCODE = 'ST025';
+  END IF;
+  RETURN public.void_counter_sale(p_id, 'withdrawn by the seller', p_session_user);
+END;
+$function$
+
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
@@ -7303,6 +7327,7 @@ grant function | verify_stock_integrity() | service_role:EXECUTE, store_api:EXEC
 grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | void_order_transfer(p_order uuid, p_transfer uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | waive_courier_owed(p_item_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | withdraw_counter_sale(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant relation | admin_inbox_seen | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | audit_log | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | banners | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE

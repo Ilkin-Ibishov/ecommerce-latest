@@ -10,6 +10,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { formatDateTime } from "@/lib/format-date";
+import { APPROVAL_REASON_KEYS } from "@/components/admin/counter/types";
 
 interface Sale {
   id: string;
@@ -19,6 +20,7 @@ interface Sale {
   total_amount: number;
   status: "posted" | "needs_owner" | "voided";
   needs_owner_reason: string | null;
+  approval_reasons?: string[] | null; // S6: why a seller's sale waits for the owner
   total_mismatch?: boolean;
   cashier?: { full_name: string | null } | null;
 }
@@ -168,6 +170,8 @@ export default function CounterSalesPage() {
     } catch (e) {
       // ST079: a posted sale is voided only on its Asia/Baku day; later it is undone by a return (S4 AC 15).
       const msg = e instanceof AdminApiError && e.code === "ST079" ? t("Admin.Counter.voidDayClosed")
+        : e instanceof AdminApiError && e.code === "ST087" ? t("Admin.Counter.voidWouldOverpayDebt")
+        : e instanceof AdminApiError && e.code === "ST001" ? t("Admin.Counter.outOfStock")
         : e instanceof Error && e.message ? e.message : t("Admin.Common.error");
       onError(msg);
       return false;
@@ -241,6 +245,9 @@ export default function CounterSalesPage() {
         <>
           {getStatusText(s.status)}
           {s.total_mismatch && ` · ${t("Admin.Counter.amountMismatch")}`}
+          {s.status === "needs_owner" && s.approval_reasons?.length
+            ? ` · ${s.approval_reasons.map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}`
+            : null}
         </>
       ),
     },
@@ -260,7 +267,7 @@ export default function CounterSalesPage() {
                     onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)}
                     className="text-brand underline disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {t("Admin.Counter.postPendingStock")}
+                    {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
                   </button>
                 )}
                 {s.status !== "voided" && (

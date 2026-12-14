@@ -19,6 +19,7 @@ export default {
     margins: "Marja hesabatı",
     stocktakes: "Sayım",
     counter: "Kassa",
+    counterDebts: "Borclar",
     reservations: "Rezervasiyalar",
     bundles: "Dəstlər",
     reorder: "Təkrar sifariş",

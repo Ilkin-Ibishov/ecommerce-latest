@@ -79,6 +79,7 @@ export default {
     lowTextContrast: "Mətn rəngi ilə fon arasındakı kontrast ən azı 4.5:1 olmalıdır (hazırda {ratio}:1)",
     storeNameFallbackHint: "RU və ya EN adı boşdursa, həmin dildə Azərbaycan adı göstərilir.",
     tabDelivery: "Çatdırılma",
+    tabTill: "Kassa",
     deliverySettings: "Çatdırılma parametrləri",
     deliveryFeeLabel: "Çatdırılma haqqı (AZN)",
     freeDeliveryThresholdLabel: "Pulsuz çatdırılma həddi (AZN)",
@@ -174,6 +175,10 @@ export default {
       update_variant: "Variant yeniləndi",
       upsert_page_translation: "Səhifə tərcüməsi saxlanıldı",
       void_counter_sale: "Kassa satışı ləğv edildi",
+      create_counter_customer: "Kassa müştərisi əlavə edildi",
+      set_counter_customer_limit: "Müştərinin borc limiti dəyişdi",
+      update_counter_settings: "Kassa qaydaları dəyişdi",
+      withdraw_counter_sale: "Satıcı satışı geri çəkdi",
     },
   },
 };

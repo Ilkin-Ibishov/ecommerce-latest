@@ -81,6 +81,7 @@ const part = {
     lowTextContrast: "Text and background contrast must be at least 4.5:1 (currently {ratio}:1)",
     storeNameFallbackHint: "If the RU or EN name is empty, the Azerbaijani name is shown in that language.",
     tabDelivery: "Delivery",
+    tabTill: "Till",
     deliverySettings: "Delivery settings",
     deliveryFeeLabel: "Delivery fee (AZN)",
     freeDeliveryThresholdLabel: "Free delivery threshold (AZN)",
@@ -176,6 +177,10 @@ const part = {
       update_variant: "Update variant",
       upsert_page_translation: "Save page translation",
       void_counter_sale: "Void counter sale",
+      create_counter_customer: "Till customer added",
+      set_counter_customer_limit: "Customer debt limit changed",
+      update_counter_settings: "Till rules changed",
+      withdraw_counter_sale: "Seller withdrew a sale",
     },
   },
 } satisfies Partial<MessageSchema["Admin"]>;
