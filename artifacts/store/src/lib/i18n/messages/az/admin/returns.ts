@@ -62,6 +62,14 @@ const part = {
     err_ST167: "Bu satışdan sonra qutunun tərkibi dəyişib, ona görə fikrini dəyişmə ilə qaytarmaq olmaz. Qüsurlu qutu yenə qaytarıla bilər.",
     err_ST168: "Bu sifariş üçün geri göndərilə biləndən çoxdur.",
     err_ST169: "Bu satışın qaytarması var, ona görə ləğv edilə bilməz. Qalanını qaytarın.",
+    exchangeTitle: "Dəyişmə",
+    exchangeHint: "Müştəri pulun əvəzinə başqa mal alır? Yeni satışı kassada vurun, sonra nömrəsini burada yazın. Yeni satış ən azı bunu eyni üsulla alsa, qaytarma sahibsiz yazılır:",
+    exchangeSale: "Yeni satışın nömrəsi",
+    exchangeSubmit: "Dəyişmə kimi bağla",
+    exchangedFor: "Dəyişmə ilə bağlanıb: yeni satışa bax",
+    err_ST180: "Yalnız kassa qaytarması yeni kassa satışı ilə dəyişilə bilər.",
+    err_ST181: "Bu satış uyğun deyil: qaytarmadan sonra eyni satıcının vurduğu, yazılmış başqa satış olmalıdır və başqa dəyişmədə istifadə olunmamalıdır.",
+    err_ST182: "Yeni satış azdır və ya başqa üsulla ödənib, ona görə pul geri çıxardı. Qaytarma sahibin təsdiqini gözləyir.",
   },
 };
 

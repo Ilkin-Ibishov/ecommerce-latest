@@ -4999,6 +4999,11 @@ export const ListCustomerReturnsResponseItem = zod.object({
   "resolved_by": zod.string().nullish(),
   "resolved_at": zod.string().nullish(),
   "reject_reason": zod.string().nullish(),
+  "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
+  "exchange_needs": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
   "id": zod.string().optional(),
   "line_no": zod.number().nullish(),
@@ -5134,6 +5139,11 @@ export const GetCustomerReturnResponse = zod.object({
   "resolved_by": zod.string().nullish(),
   "resolved_at": zod.string().nullish(),
   "reject_reason": zod.string().nullish(),
+  "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
+  "exchange_needs": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
   "id": zod.string().optional(),
   "line_no": zod.number().nullish(),
@@ -5178,6 +5188,67 @@ export const ApproveCustomerReturnResponse = zod.object({
   "resolved_by": zod.string().nullish(),
   "resolved_at": zod.string().nullish(),
   "reject_reason": zod.string().nullish(),
+  "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
+  "exchange_needs": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
+  "lines": zod.array(zod.object({
+  "id": zod.string().optional(),
+  "line_no": zod.number().nullish(),
+  "order_item_id": zod.string().nullish(),
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "quantity": zod.number(),
+  "reason": zod.string(),
+  "refund_amount": zod.number()
+})).optional(),
+  "refunds": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional(),
+  "replayed": zod.boolean().optional()
+})
+
+
+/**
+ * #349, rules §5. An exchange where no money goes out needs no approval. The waiting return posts now when the new sale, rung up after it by the same seller (any sale for the owner), takes at least exchange_needs the same way.
+ * @summary Settle a waiting till return with a new till sale (an exchange)
+ */
+export const ExchangeCustomerReturnParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+
+
+
+export const ExchangeCustomerReturnBody = zod.object({
+  "sale_number": zod.number().min(1).describe('The new till sale\'s number')
+})
+
+export const ExchangeCustomerReturnResponse = zod.object({
+  "id": zod.string().uuid(),
+  "return_number": zod.number(),
+  "source": zod.enum(['counter_sale', 'order']),
+  "sale_id": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "order_id": zod.string().nullish(),
+  "status": zod.enum(['posted', 'needs_owner', 'rejected']),
+  "refund_total": zod.number(),
+  "fee_refund": zod.number().optional(),
+  "order_method": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "created_by": zod.string().optional(),
+  "created_at": zod.string().optional(),
+  "posted_at": zod.string().nullish(),
+  "resolved_by": zod.string().nullish(),
+  "resolved_at": zod.string().nullish(),
+  "reject_reason": zod.string().nullish(),
+  "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
+  "exchange_needs": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
   "id": zod.string().optional(),
   "line_no": zod.number().nullish(),
@@ -5230,6 +5301,11 @@ export const RejectCustomerReturnResponse = zod.object({
   "resolved_by": zod.string().nullish(),
   "resolved_at": zod.string().nullish(),
   "reject_reason": zod.string().nullish(),
+  "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
+  "exchange_needs": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
   "id": zod.string().optional(),
   "line_no": zod.number().nullish(),

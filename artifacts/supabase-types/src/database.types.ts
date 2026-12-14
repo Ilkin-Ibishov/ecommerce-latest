@@ -2045,6 +2045,7 @@ export type Database = {
         Row: {
           created_at: string;
           created_by: string;
+          exchange_sale_id: string | null;
           fee_refund: number;
           id: string;
           note: string | null;
@@ -2067,6 +2068,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           created_by: string;
+          exchange_sale_id?: string | null;
           fee_refund?: number;
           id?: string;
           note?: string | null;
@@ -2088,6 +2090,7 @@ export type Database = {
         Update: {
           created_at?: string;
           created_by?: string;
+          exchange_sale_id?: string | null;
           fee_refund?: number;
           id?: string;
           note?: string | null;
@@ -2112,6 +2115,13 @@ export type Database = {
             columns: ["store_id", "created_by"];
             isOneToOne: false;
             referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_returns_exchange_sale_id_fkey";
+            columns: ["store_id", "exchange_sale_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_sales";
             referencedColumns: ["store_id", "id"];
           },
           {
@@ -5794,6 +5804,7 @@ export type Database = {
         Args: { p_actor_id: string; p_batch_id: string; p_cancel: boolean };
         Returns: Json;
       };
+      exchange_needs: { Args: { p_return: string }; Returns: Json };
       find_auth_user_id_by_email: {
         Args: { p_email: string };
         Returns: string;
@@ -6072,6 +6083,10 @@ export type Database = {
       };
       post_pending_counter_sale: {
         Args: { p_id: string; p_session_user: string };
+        Returns: Json;
+      };
+      post_return_by_exchange: {
+        Args: { p_actor: string; p_return: string; p_sale_number: number };
         Returns: Json;
       };
       post_stocktake: {

@@ -237,6 +237,7 @@ const EXPECTED_ROUTES = [
   "POST /admin/returns",
   "GET /admin/returns",
   "GET /admin/returns/:id",
+  "POST /admin/returns/:id/exchange",
   "POST /admin/returns/:id/approve",
   "POST /admin/returns/:id/reject",
   // inventory-signals.ts (M4)

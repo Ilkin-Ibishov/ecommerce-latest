@@ -125,6 +125,10 @@ const STORE_AWARE: Record<string, boolean> = {
   record_bank_movement: true,
   reverse_bank_movement: true,
   record_bank_check: true,
+  // #349 exchange: exchange_needs reads only default_store_id(); post_return_by_exchange asserts the return's store
+  // and finds the new sale by number only in default_store_id().
+  exchange_needs: true,
+  post_return_by_exchange: true,
   search_products: true,
 };
 

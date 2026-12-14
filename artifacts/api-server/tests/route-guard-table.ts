@@ -29,6 +29,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/returns": "seller",
   "GET /admin/returns": "seller",
   "GET /admin/returns/:id": "seller",
+  "POST /admin/returns/:id/exchange": "seller",
   "POST /admin/returns/:id/approve": "owner",
   "POST /admin/returns/:id/reject": "owner",
   "POST /admin/assembly-batches/:id/confirm": "seller",

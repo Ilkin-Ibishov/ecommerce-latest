@@ -172,6 +172,7 @@ export * from './editOrderLine';
 export * from './editOrderRequest';
 export * from './editOrderResult';
 export * from './errorResponse';
+export * from './exchangeCustomerReturnRequest';
 export * from './expenseRequest';
 export * from './expenseRequestCategory';
 export * from './expenseRequestPaidFrom';

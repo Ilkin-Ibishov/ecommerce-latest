@@ -3192,6 +3192,14 @@ export interface CustomerReturnRequest {
   note?: string | null;
 }
 
+export interface ExchangeCustomerReturnRequest {
+  /**
+     * The new till sale's number
+     * @minimum 1
+     */
+  sale_number: number;
+}
+
 export interface RejectCustomerReturnRequest {
   /**
      * @minLength 1
@@ -3261,6 +3269,10 @@ export interface CustomerReturn {
   resolved_by?: string | null;
   resolved_at?: string | null;
   reject_reason?: string | null;
+  /** #349. The new till sale that settled this return as an exchange, with no money out */
+  exchange_sale_id?: string | null;
+  /** #349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner */
+  exchange_needs?: CustomerReturnRefund[];
   lines?: CustomerReturnLine[];
   refunds?: CustomerReturnRefund[];
   replayed?: boolean;

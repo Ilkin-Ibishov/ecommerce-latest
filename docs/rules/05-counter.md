@@ -84,5 +84,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - B Built in S11 (returns list, new return, return page; links on the till receipt, the sales list and the order
   page): the rules above, a seller's return waiting for the owner, the debt leg first, cash refunds out of the till
   box, the fee with a whole-order return, a transfer back on a cancelled or refused prepaid order, a voided sale
-  blocked once it has a return. Not built in v1: an exchange without approval (#349), single parts of an opened gift
-  box (#350), refund through the courier (#351), a personalised or service flag (#352) [S11].
+  blocked once it has a return. Not built in v1: single parts of an opened gift box (#350), refund through the courier
+  (#351), a personalised or service flag (#352) [S11].
+- B Exchange (#349): a seller's waiting till return posts with no owner once a new sale by the same seller, rung up
+  after it, takes at least what the return gives back, the same way; that sale settles one return and is never voided
+  [Claude on delegation 2026-12-14].
