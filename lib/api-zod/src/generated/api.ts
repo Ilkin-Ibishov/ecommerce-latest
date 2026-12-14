@@ -1555,6 +1555,22 @@ export const RecordCounterWriteOffResponse = zod.record(zod.string(), zod.unknow
 
 
 /**
+ * @summary Undo a repayment or write-off typed by mistake, with a reason (owner only; S6)
+ */
+export const ReverseCounterDebtEntryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reverseCounterDebtEntryBodyReasonMax = 500;
+
+
+
+export const ReverseCounterDebtEntryBody = zod.object({
+  "reason": zod.string().min(1).max(reverseCounterDebtEntryBodyReasonMax)
+})
+
+
+/**
  * @summary Customers who owe, oldest debt first, with the store's open debt and cap (S6)
  */
 export const ListCounterDebtsResponse = zod.record(zod.string(), zod.unknown())

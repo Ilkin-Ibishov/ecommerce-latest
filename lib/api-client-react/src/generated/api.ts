@@ -54,6 +54,7 @@ import type {
   ChooseStorePlanRequest,
   CounterCustomerLimitRequest,
   CounterCustomerRequest,
+  CounterDebtReversalRequest,
   CounterLookupParams,
   CounterLookupResult,
   CounterRepaymentRequest,
@@ -181,6 +182,7 @@ import type {
   RequestOtpRequest,
   Reservation,
   ResolveVariantRequest,
+  ReverseCounterDebtEntry201,
   ReviewEligibility,
   SearchProductImages200,
   SearchProductImagesRequest,
@@ -4537,6 +4539,78 @@ export const useRecordCounterWriteOff = <TError = ErrorType<ErrorResponse | void
         TContext
       > => {
       return useMutation(getRecordCounterWriteOffMutationOptions(options));
+    }
+
+export const getReverseCounterDebtEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/counter/debt-entries/${id}/reverse`
+}
+
+/**
+ * @summary Undo a repayment or write-off typed by mistake, with a reason (owner only; S6)
+ */
+export const reverseCounterDebtEntry = async (id: string,
+    counterDebtReversalRequest: CounterDebtReversalRequest, options?: RequestInit): Promise<ReverseCounterDebtEntry201> => {
+
+  return customFetch<ReverseCounterDebtEntry201>(getReverseCounterDebtEntryUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterDebtReversalRequest,)
+  }
+);}
+
+
+
+
+export const getReverseCounterDebtEntryMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseCounterDebtEntry>>, TError,{id: string;data: BodyType<CounterDebtReversalRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseCounterDebtEntry>>, TError,{id: string;data: BodyType<CounterDebtReversalRequest>}, TContext> => {
+
+const mutationKey = ['reverseCounterDebtEntry'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseCounterDebtEntry>>, {id: string;data: BodyType<CounterDebtReversalRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseCounterDebtEntry(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseCounterDebtEntryMutationResult = NonNullable<Awaited<ReturnType<typeof reverseCounterDebtEntry>>>
+    export type ReverseCounterDebtEntryMutationBody = BodyType<CounterDebtReversalRequest>
+    export type ReverseCounterDebtEntryMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Undo a repayment or write-off typed by mistake, with a reason (owner only; S6)
+ */
+export const useReverseCounterDebtEntry = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseCounterDebtEntry>>, TError,{id: string;data: BodyType<CounterDebtReversalRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reverseCounterDebtEntry>>,
+        TError,
+        {id: string;data: BodyType<CounterDebtReversalRequest>},
+        TContext
+      > => {
+      return useMutation(getReverseCounterDebtEntryMutationOptions(options));
     }
 
 export const getListCounterDebtsUrl = () => {

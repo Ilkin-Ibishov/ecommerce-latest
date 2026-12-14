@@ -181,6 +181,9 @@ const part = {
       set_counter_customer_limit: "Customer debt limit changed",
       update_counter_settings: "Till rules changed",
       withdraw_counter_sale: "Seller withdrew a sale",
+      counter_debt_repayment: "Debt repayment recorded",
+      counter_debt_write_off: "Debt written off",
+      counter_debt_reversal: "Debt entry reversed",
     },
   },
 } satisfies Partial<MessageSchema["Admin"]>;

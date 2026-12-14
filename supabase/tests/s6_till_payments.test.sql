@@ -1,10 +1,10 @@
 -- Slice S6 (docs/tasks/s6-till-payments.md): split payments and kartdan karta (AC 1-4), debt with its limits, overdue
 -- and store cap (AC 5-15), and a seller's price rules (AC 16-20) in post_counter_sale, post_pending_counter_sale,
--- void_counter_sale and record_counter_debt_entry. Fixed id prefix 00000000-0000-4000-8000-0000000e6...;
+-- void_counter_sale, record_counter_debt_entry and reverse_counter_debt_entry (audit M1, M3, m1 at the end). Fixed id prefix 00000000-0000-4000-8000-0000000e6...;
 -- every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(58);
+select plan(67);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e6a01', 's6-owner@example.invalid'),
@@ -228,6 +228,39 @@ select is((public.withdraw_counter_sale('00000000-0000-4000-8000-0000000e6d08', 
   'voided', 'AC 20: the seller withdraws a held sale');
 select is((select void_reason from public.counter_sales where id = '00000000-0000-4000-8000-0000000e6d08'),
   'withdrawn by the seller', 'AC 20: the withdrawal is a void with its reason');
+
+-- Audit M1: the owner reverses a repayment typed by mistake, once, with a reason; the amount goes back on the balance.
+create function pg_temp.c3_repayment() returns uuid language sql as $$
+  select id from public.counter_debt_entries where customer_id = pg_temp.c(3) and kind = 'repayment' $$;
+select is(pg_temp.balance(3), 100.00::numeric, 'M1: Cavid owes 100 after the 300 repayment');
+select throws_ok($$select public.reverse_counter_debt_entry(pg_temp.c3_repayment(), 'typo', pg_temp.seller())$$,
+  'ST089', null, 'M1: a seller may not reverse a debt entry');
+select throws_ok($$select public.reverse_counter_debt_entry(pg_temp.c3_repayment(), ' ', pg_temp.owner())$$,
+  'ST090', null, 'M1: a reversal needs a reason');
+select is((public.reverse_counter_debt_entry(pg_temp.c3_repayment(), 'typed 300 for 30', pg_temp.owner()))->>'balance',
+  '400.00', 'M1: the reversal puts the 300 back on the balance');
+select throws_ok($$select public.reverse_counter_debt_entry(pg_temp.c3_repayment(), 'again', pg_temp.owner())$$,
+  'ST092', null, 'M1: an entry is reversed at most once');
+select throws_ok($$select public.reverse_counter_debt_entry(
+    (select id from public.counter_debt_entries where reverses_entry_id = pg_temp.c3_repayment()), 'x', pg_temp.owner())$$,
+  'ST092', null, 'M1: a reversal cannot itself be reversed');
+
+-- Audit M3: a held debt sale is refused at approval when the customer's limit is now 0 (rules §5).
+update public.counter_customers set debt_limit = 0 where id = pg_temp.c(1);
+select throws_ok($$select public.post_pending_counter_sale('00000000-0000-4000-8000-0000000e6d10', pg_temp.owner())$$,
+  'ST091', null, 'M3: approving a held debt sale for a customer now at limit 0 is refused');
+
+-- Audit m1: a till count typed on a sale held for approval is written as a correction at once.
+select public.set_variant_stock_safe(pg_temp.v(2), 1, pg_temp.owner());
+select is((public.post_counter_sale(jsonb_build_object(
+    'id', '00000000-0000-4000-8000-0000000e6d11', 'sold_at', now(), 'payment_method', 'cash', 'note', null,
+    'displayed_total', 12, 'bundle_discount', 0, 'owner_discount', 0, 'total_amount', 12,
+    'lines', jsonb_build_array(jsonb_build_object('line_no', 1, 'variant_id', pg_temp.v(2), 'quantity', 3,
+      'charged_unit_price', 4, 'bundle_id', null, 'net_line_total', 12, 'counted_quantity', 3))),
+    'h-e6d11', pg_temp.seller()))->>'status', 'needs_owner', 'm1: a seller''s sale below cost with a count waits');
+select is((select quantity_delta from public.stock_movements
+  where transaction_id = '00000000-0000-4000-8000-0000000e6d11' and reason = 'stocktake_correction')::int, 2,
+  'm1: the count of 3 against 1 on hand is written as +2 while the sale waits');
 
 -- Store isolation: another store's id reads nothing.
 select is((select count(*) from public.counter_customer_debts('00000000-0000-4000-8000-0000000e6eee', null)), 0::bigint,

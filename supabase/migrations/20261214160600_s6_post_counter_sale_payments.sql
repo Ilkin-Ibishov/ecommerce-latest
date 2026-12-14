@@ -242,9 +242,19 @@ BEGIN
     WHERE status = 'active'
     GROUP BY variant_id
   ) r ON r.variant_id = l.variant_id;
-  -- S6: a seller's sale that needs the owner's approval waits: no correction, no movement, no debt until approved.
+  -- S6: a seller's sale that needs the owner's approval waits: no movement and no debt until approved. A till count
+  -- the seller typed is what the shelf held now, so it is written as a correction right away (audit m1); otherwise
+  -- the approval would sell from the old figure and could fail with ST001.
   IF cardinality(v_reasons) > 0 THEN
     UPDATE public.counter_sales SET status = 'needs_owner', needs_owner_reason = 'approval' WHERE id = v_id;
+    INSERT INTO public.stock_movements (
+      variant_id, quantity_delta, reason, reference_type, reference_id, transaction_id, posting_date, actor_id, note
+    )
+    SELECT c.variant_id, c.counted - pv.on_hand, 'stocktake_correction', 'counter_sale', v_id::text, v_id, v_posting,
+           p_session_user, 'Till correction'
+    FROM jsonb_to_recordset(COALESCE(v_corrections, '[]'::jsonb)) AS c(variant_id uuid, counted integer)
+    JOIN public.product_variants pv ON pv.id = c.variant_id
+    ORDER BY c.variant_id;
     RETURN public.counter_sale_json(v_id) || jsonb_build_object('replayed', false);
   END IF;
   -- The correction and the sale share one savepoint: a sale still short parks needs_owner and keeps no correction.

@@ -1516,6 +1516,14 @@ export interface CounterRepaymentRequest {
   method: CounterRepaymentRequestMethod;
 }
 
+export interface CounterDebtReversalRequest {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+}
+
 export interface CounterWriteOffRequest {
   /** @exclusiveMinimum 0 */
   amount: number;
@@ -2872,6 +2880,8 @@ export type SetCounterCustomerLimit200 = { [key: string]: unknown };
 export type RecordCounterRepayment200 = { [key: string]: unknown };
 
 export type RecordCounterWriteOff200 = { [key: string]: unknown };
+
+export type ReverseCounterDebtEntry201 = { [key: string]: unknown };
 
 export type ListCounterDebts200 = { [key: string]: unknown };
 

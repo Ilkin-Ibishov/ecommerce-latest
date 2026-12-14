@@ -204,6 +204,7 @@ const EXPECTED_ROUTES = [
   "PATCH /admin/counter/customers/:id/limit",
   "POST /admin/counter/customers/:id/repayments",
   "POST /admin/counter/customers/:id/write-offs",
+  "POST /admin/counter/debt-entries/:id/reverse",
   "GET /admin/counter/debts",
   "GET /admin/counter/settings",
   "PUT /admin/counter/settings",

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import {
   CreateCounterCustomerBody, SetCounterCustomerLimitBody, RecordCounterRepaymentBody, RecordCounterWriteOffBody,
+  ReverseCounterDebtEntryBody,
 } from "@workspace/api-zod";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
@@ -8,7 +9,8 @@ import { sendDbError } from "../../lib/db-error";
 
 // S6 till customers, their debt and the till's limits (docs/design-notes/s6-till-payments.md §4, rules §5–§6).
 // Debt figures come from counter_customer_debts, computed when a page opens; balances change only through
-// post_counter_sale, void_counter_sale and record_counter_debt_entry, which take the store's debt lock.
+// post_counter_sale, void_counter_sale, record_counter_debt_entry and reverse_counter_debt_entry, which take the
+// store's debt lock.
 const router = Router();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,7 +70,7 @@ router.get("/admin/counter/customers/:id", requireStaffOrAdmin, async (req: Requ
       .select("id, sale_number, posting_date, resolved_at, status, total_amount, counter_sale_payments ( method, amount )")
       .eq("customer_id", id).order("posting_date", { ascending: false }).limit(200),
     req.admin!.from("counter_debt_entries")
-      .select("id, kind, amount, method, reason, created_at, actor:users!counter_debt_entries_actor_id_fkey ( full_name )")
+      .select("id, kind, amount, method, reason, reverses_entry_id, created_at, actor:users!counter_debt_entries_actor_id_fkey ( full_name )")
       .eq("customer_id", id).order("created_at", { ascending: false }).limit(200),
   ]);
   const err = debts.error ?? sales.error ?? entries.error;
@@ -147,6 +149,29 @@ router.post("/admin/counter/customers/:id/write-offs", requireStaffOrAdmin, owne
     return;
   }
   await debtEntry(req, res, "write_off", parsed.data.amount, null, parsed.data.reason.trim());
+});
+
+// Audit M1: the owner undoes a repayment or write-off typed by mistake; a new reversal row puts the amount back.
+router.post("/admin/counter/debt-entries/:id/reverse", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
+  const parsed = ReverseCounterDebtEntryBody.safeParse(req.body);
+  const id = String(req.params.id);
+  if (!parsed.success || parsed.data.reason.trim() === "") {
+    res.status(400).json({ error: "reversal_reason_required" });
+    return;
+  }
+  if (!UUID.test(id)) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  const { data, error } = await req.admin!.rpc("reverse_counter_debt_entry", {
+    p_entry_id: id, p_reason: parsed.data.reason.trim(), p_session_user: req.user!.id,
+  });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "counter_debt_reversal", entityType: "counter_debt_entry", entityId: id, details: { reason: parsed.data.reason.trim() } });
+  res.status(201).json(data);
 });
 
 router.get("/admin/counter/debts", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {

@@ -35,12 +35,16 @@ everything yourself until v1"); every choice below is in `docs/decisions.md`, th
   cost rows through triggers. Repayments, write-offs and voids take the same debt lock, so two sellers cannot both
   pass a limit with the same headroom.
 - `post_pending_counter_sale` reprices an `approval` hold at approval as it does an `on_hand` hold (#316): its stock
-  leaves then. `void_counter_sale` refuses a void that would take a customer's balance below 0 (ST087).
+  leaves then. A held debt sale takes the debt lock there too and is refused when the limit that applies is now 0
+  (ST091). A till count typed on a held sale is written as a correction at once, since it is what the shelf held.
+- `reverse_counter_debt_entry` (owner, reason, ST092 when the entry is a reversal or was reversed already) undoes a
+  repayment or write-off typed by mistake: a new `reversal` row puts the amount back (the ledger stays append-only). `void_counter_sale` refuses a void that would take a customer's balance below 0 (ST087).
 
 ## 3. Debt figures
-`counter_customer_debts(p_store_id, p_customer_id)` (SECURITY DEFINER; reads only when `p_store_id` is the request's
-store, `default_store_id()`): per customer,
-debt = posted sales' debt legs dated by approval or posting, paid = repayments + write-offs, balance = debt − paid,
+`counter_customer_debts(p_store_id, p_customer_id)` (runs as the caller, only `service_role` may call it; reads only
+when `p_store_id` is the request's store, `default_store_id()`): per customer,
+debt = posted sales' debt legs dated by approval or posting, paid = repayments + write-offs − reversals,
+balance = debt − paid,
 "owed since" = the first debt sale whose running total passes what was paid (oldest first), overdue = owed since
 older than the overdue days. `counter_store_open_debt(p_store_id)` returns the store's open debt total. A limit
 that applies of 0 turns debt off for that customer, for the owner too (ST091, rules §5). Computed when the page
@@ -52,7 +56,8 @@ opens; no job runs.
 - `POST /admin/counter/sales/:id/withdraw` (the seller who rang it up, `needs_owner` with reason `approval` only).
 - `GET/POST /admin/counter/customers` (search by name or phone, add), `PATCH /admin/counter/customers/:id/limit`
   (owner, audited), `GET /admin/counter/customers/:id` (card), `POST /admin/counter/customers/:id/repayments`,
-  `POST /admin/counter/customers/:id/write-offs` (owner), `GET /admin/counter/debts` (page).
+  `POST /admin/counter/customers/:id/write-offs` (owner), `POST /admin/counter/debt-entries/:id/reverse` (owner),
+  `GET /admin/counter/debts` (page).
 - `GET /admin/counter/settings` (owner and seller; a seller needs the limits to warn before Complete),
   `PUT /admin/counter/settings` (owner, audited with old and new values).
 
@@ -67,5 +72,7 @@ New "Borclar" page (debts) and the customer card. Settings: a "Kassa" card with 
   WhatsApp ping can come later without a schema change.
 - A raise past the store's rules is refused, not sent for approval: it is a typing mistake far more often than a
   need, and the seller fixes it at once.
-- Limit 0 (default or customer) means "every seller debt needs the owner", not "debt impossible": the owner has no
-  limit (rule §5), so a limit cannot stop them.
+- Limit 0 (default or customer) turns debt off for that customer, for the owner too (rules §5, ST091), also at the
+  owner's approval of a held sale.
+- `20261214160600` replaces `post_counter_sale` whole (CREATE OR REPLACE needs the full body), so it runs past 200
+  lines; splitting the function would change its locks and savepoint.

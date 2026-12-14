@@ -1,21 +1,28 @@
 -- S6 till payments (design note §1.4, rules §5): what lowers a till customer's debt. A repayment has a method (cash,
 -- card terminal or kartdan karta); a write-off (owner only, checked by record_counter_debt_entry) has a reason.
--- Append-only: a mistake is corrected by a new row, never an edit (ST088). Written only by record_counter_debt_entry
--- (SECURITY DEFINER). Starts empty: the same on an empty database and on one with rows.
+-- Append-only: a mistake is corrected by a new row, never an edit (ST088). That row is a reversal: the owner undoes
+-- one repayment or write-off, with a reason, at most once (reverse_counter_debt_entry); it puts the amount back on the
+-- balance. Written only by those two SECURITY DEFINER functions. Starts empty: the same on an empty database and on
+-- one with rows.
 CREATE TABLE public.counter_debt_entries (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   store_id uuid NOT NULL DEFAULT public.default_store_id() REFERENCES public.stores(id),
   customer_id uuid NOT NULL,
-  kind text NOT NULL CHECK (kind IN ('repayment', 'write_off')),
+  kind text NOT NULL CHECK (kind IN ('repayment', 'write_off', 'reversal')),
   amount numeric(12,2) NOT NULL CHECK (amount > 0),
   method text,
   reason text,
+  reverses_entry_id uuid,
   actor_id uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT chk_counter_debt_entries_method CHECK (
-    (kind = 'repayment' AND method IN ('cash', 'card', 'card_to_card')) OR (kind = 'write_off' AND method IS NULL)),
+    (kind = 'repayment' AND method IN ('cash', 'card', 'card_to_card')) OR (kind <> 'repayment' AND method IS NULL)),
   CONSTRAINT chk_counter_debt_entries_reason CHECK (
-    kind <> 'write_off' OR (reason IS NOT NULL AND char_length(trim(reason)) > 0)),
+    kind = 'repayment' OR (reason IS NOT NULL AND char_length(trim(reason)) > 0)),
+  CONSTRAINT chk_counter_debt_entries_reverses CHECK ((kind = 'reversal') = (reverses_entry_id IS NOT NULL)),
+  CONSTRAINT counter_debt_entries_store_id_id_key UNIQUE (store_id, id),
+  CONSTRAINT counter_debt_entries_reverses_entry_id_fkey FOREIGN KEY (store_id, reverses_entry_id)
+    REFERENCES public.counter_debt_entries(store_id, id) ON DELETE RESTRICT,
   CONSTRAINT counter_debt_entries_customer_id_fkey FOREIGN KEY (store_id, customer_id)
     REFERENCES public.counter_customers(store_id, id) ON DELETE RESTRICT,
   CONSTRAINT counter_debt_entries_actor_id_fkey FOREIGN KEY (store_id, actor_id)
@@ -25,6 +32,8 @@ CREATE TABLE public.counter_debt_entries (
 CREATE INDEX idx_counter_debt_entries_customer ON public.counter_debt_entries (customer_id, created_at);
 CREATE INDEX idx_counter_debt_entries_store_created ON public.counter_debt_entries (store_id, created_at);
 CREATE INDEX idx_counter_debt_entries_actor ON public.counter_debt_entries (store_id, actor_id);
+-- An entry is reversed at most once.
+CREATE UNIQUE INDEX uq_counter_debt_entries_reverses ON public.counter_debt_entries (reverses_entry_id);
 
 CREATE FUNCTION public.trg_counter_debt_entries_append_only()
 RETURNS trigger

@@ -44,6 +44,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "PATCH /admin/counter/customers/:id/limit": "owner",
   "POST /admin/counter/customers/:id/repayments": "seller",
   "POST /admin/counter/customers/:id/write-offs": "owner",
+  "POST /admin/counter/debt-entries/:id/reverse": "owner",
   "GET /admin/counter/debts": "seller",
   // admin/counter-settings.ts (S6)
   "GET /admin/counter/settings": "seller",

@@ -179,6 +179,9 @@ export default {
       set_counter_customer_limit: "Müştərinin borc limiti dəyişdi",
       update_counter_settings: "Kassa qaydaları dəyişdi",
       withdraw_counter_sale: "Satıcı satışı geri çəkdi",
+      counter_debt_repayment: "Borc ödənişi yazıldı",
+      counter_debt_write_off: "Borc silindi",
+      counter_debt_reversal: "Borc yazısı geri qaytarıldı",
     },
   },
 };

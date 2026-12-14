@@ -181,6 +181,9 @@ const part = {
       set_counter_customer_limit: "Изменён лимит долга покупателя",
       update_counter_settings: "Изменены правила кассы",
       withdraw_counter_sale: "Продавец отозвал продажу",
+      counter_debt_repayment: "Записано погашение долга",
+      counter_debt_write_off: "Долг списан",
+      counter_debt_reversal: "Запись по долгу отменена",
     },
   },
 } satisfies Partial<MessageSchema["Admin"]>;

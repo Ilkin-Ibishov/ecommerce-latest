@@ -8,6 +8,9 @@
 --   record_counter_debt_entry: a repayment (owner or seller) or a write-off (owner only, with a reason); neither may
 --     take the balance below 0 (ST086). ST085: unknown customer; ST089: a seller writing debt off; ST090: a
 --     write-off without a reason.
+--   reverse_counter_debt_entry: the owner undoes one repayment or write-off typed by mistake (audit M1), with a
+--     reason. The amount goes back on the balance. ST089: not the owner; ST090: no reason; ST092: the entry is not
+--     this store's, is itself a reversal, or was reversed already.
 -- New functions only: the same on an empty database and on one with rows.
 
 CREATE FUNCTION public.counter_debt_lock(p_store_id uuid)
@@ -51,7 +54,8 @@ AS $function$
     JOIN public.counter_sale_payments p ON p.sale_id = cs.id AND p.method = 'debt'
     WHERE cs.store_id = p_store_id AND cs.status = 'posted' AND cs.customer_id IN (SELECT cu.id FROM cust cu)
   ), paid AS (
-    SELECT e.customer_id AS cid, sum(e.amount) AS amount
+    -- A reversal puts an earlier repayment or write-off back on the balance.
+    SELECT e.customer_id AS cid, sum(CASE WHEN e.kind = 'reversal' THEN -e.amount ELSE e.amount END) AS amount
     FROM public.counter_debt_entries e
     WHERE e.store_id = p_store_id AND e.customer_id IN (SELECT cu.id FROM cust cu)
     GROUP BY e.customer_id
@@ -144,3 +148,40 @@ $function$;
 REVOKE ALL ON FUNCTION public.record_counter_debt_entry(uuid, text, numeric, text, text, uuid)
   FROM PUBLIC, anon, authenticated, store_api;
 GRANT EXECUTE ON FUNCTION public.record_counter_debt_entry(uuid, text, numeric, text, text, uuid) TO service_role;
+
+CREATE FUNCTION public.reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_session_user uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_entry public.counter_debt_entries%ROWTYPE;
+  v_role text;
+  v_id uuid;
+BEGIN
+  PERFORM public.assert_row_in_store('counter_debt_entries', p_entry_id);
+  v_store := public.default_store_id();
+  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
+  IF v_role IS DISTINCT FROM 'admin' THEN
+    RAISE EXCEPTION 'Only the owner reverses a debt entry' USING ERRCODE = 'ST089';
+  END IF;
+  IF COALESCE(trim(p_reason), '') = '' THEN
+    RAISE EXCEPTION 'A reversal needs a reason' USING ERRCODE = 'ST090';
+  END IF;
+  PERFORM public.counter_debt_lock(v_store);
+  SELECT e.* INTO v_entry FROM public.counter_debt_entries e WHERE e.id = p_entry_id AND e.store_id = v_store;
+  IF NOT FOUND OR v_entry.kind = 'reversal'
+     OR EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.reverses_entry_id = p_entry_id) THEN
+    RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
+  END IF;
+  INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, reverses_entry_id, actor_id)
+  VALUES (v_store, v_entry.customer_id, 'reversal', v_entry.amount, trim(p_reason), p_entry_id, p_session_user)
+  RETURNING id INTO v_id;
+  RETURN (SELECT to_jsonb(d) || jsonb_build_object('entry_id', v_id)
+          FROM public.counter_customer_debts(v_store, v_entry.customer_id) d);
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.reverse_counter_debt_entry(uuid, text, uuid) FROM PUBLIC, anon, authenticated, store_api;
+GRANT EXECUTE ON FUNCTION public.reverse_counter_debt_entry(uuid, text, uuid) TO service_role;

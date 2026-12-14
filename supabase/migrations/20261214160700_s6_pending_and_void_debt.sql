@@ -1,6 +1,7 @@
 -- S6 till payments (docs/design-notes/s6-till-payments.md §2–§3, rules §5–§6).
 -- 1. post_pending_counter_sale: a seller's sale held for the owner's approval (needs_owner_reason 'approval') takes
 --    its cost at approval too, like a sale held for stock (#316); its stock, cost and debt count from the approval.
+--    A held debt sale takes the debt lock and is refused when the limit that applies is now 0 (ST091, audit M3).
 -- 2. void_counter_sale: a posted sale with a debt leg is voided under the store's debt lock (counter_debt_lock,
 --    after the variant locks), and is refused (ST087) when the customer's repayments would then be more than their
 --    debt (the balance would go below 0: rules §6, repayments never exceed the debt).
@@ -114,6 +115,18 @@ BEGIN
   WHERE pv.id IN (SELECT variant_id FROM public.counter_sale_lines WHERE sale_id = p_id)
   ORDER BY pv.id
   FOR UPDATE;
+  -- S6 (audit M3): a held debt sale takes the debt lock after the variant locks, like post_counter_sale, and a limit
+  -- of 0 that applies now refuses it, the owner's approval too (rules §5): ST091.
+  IF EXISTS (SELECT 1 FROM public.counter_sale_payments p WHERE p.sale_id = p_id AND p.method = 'debt') THEN
+    PERFORM public.counter_debt_lock(public.default_store_id());
+    IF EXISTS (
+      SELECT 1 FROM public.counter_sales cs
+      JOIN public.counter_customer_debts(public.default_store_id(), cs.customer_id) d ON true
+      WHERE cs.id = p_id AND d.effective_limit = 0
+    ) THEN
+      RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
+    END IF;
+  END IF;
   -- #316 (Ilkin 2026-12-13): a sale parked because stock was short takes its cost now, at approval,
   -- so goods received in between are what it costs. The engine then books the movement at that cost.
   -- S6: a sale held for the owner's approval takes its cost at approval the same way.

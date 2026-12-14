@@ -1790,6 +1790,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/debt-entries/{id}/reverse:
+    post:
+      operationId: reverseCounterDebtEntry
+      tags: [counter]
+      summary: Undo a repayment or write-off typed by mistake, with a reason (owner only; S6)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterDebtReversalRequest"
+      responses:
+        "201":
+          description: Reversed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "409":
+          description: The entry cannot be reversed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/counter/debts:
     get:
       operationId: listCounterDebts
@@ -7099,6 +7140,14 @@ components:
           type: string
           enum: [cash, card, card_to_card]
       required: [amount, method]
+    CounterDebtReversalRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
     CounterWriteOffRequest:
       type: object
       properties:
