@@ -36,6 +36,6 @@ React + TypeScript + Vite, Tailwind, shadcn/ui (Radix + CVA), wouter routing, Ta
 - If `search` returns nothing relevant after one rephrase, proceed without it and say so.
 - Not for `artifacts/api-server/**`, `supabase/migrations/**`, SQL, CI or tooling.
 
-## Known open finding
-One Enter-to-submit handler still lacks an `event.isComposing` guard:
-`storefront/profile/InlineEditor.tsx:54`. It breaks IME input only. Fix it the next time you touch the file.
+## Design D
+Shop window and shop admin use design D (`body.theme-d`, `docs/design-notes/shop-redesign.md`). Build on the
+shared D parts in `src/components/ui/` and `src/lib/design/`; platform pages keep their old look.

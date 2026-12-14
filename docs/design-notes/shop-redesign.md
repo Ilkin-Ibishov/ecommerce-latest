@@ -41,3 +41,15 @@ text are updated, never deleted or skipped.
 - Assumptions: under D the owner's non-accent palette colours are ignored on shop surfaces.
 - Not verified: integration and E2E tiers run only in CI; visual check on the test site after
   Ilkin's manual deploy.
+
+## Open items after the redesign PR
+- DRY left: side section navs (admin `stock-ui/SectionNav`, `profile/AccountNav`, `info/InfoLayout`) and search fields
+  (`browse/SearchField`, `HeaderSearchBar`, admin `SearchInput`) are still separate.
+- Admin screens restyled mostly by script, no per-screen layout pass: reservations, stocktakes, receipts, suppliers,
+  margins, losses, gift boxes, categories, brands, coupons, banners, pages.
+- Canvas items not built (no data/endpoint): variant picker, "bought together", second card image, card wishlist
+  heart, WhatsApp buttons, delivery day/slot picker, gift module, Today hourly chart/feed/courier cash/profit, orders
+  split pane/print/undo, till tile grid, settings modules/rules/domain/staff sections.
+- Found, not fixed: gift boxes in staff menu but path blocked (`admin-layout/nav.ts`); sticky table header has no
+  effect inside the scroll wrapper; `QuickViewModal` queries the database directly; admin takes only the accent.
+- Not verified: no local browser, so no screenshots and no Playwright CT run; check on the test site.
