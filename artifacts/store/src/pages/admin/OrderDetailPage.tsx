@@ -18,6 +18,7 @@ import { OrderMarkNotices } from "./order-detail/OrderMarkNotices";
 import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
 import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
+import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 
 export default function OrderDetailPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
@@ -27,9 +28,9 @@ export default function OrderDetailPage({ id }: { id: string }) {
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
   } = useOrderDetail(id);
-  const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError });
   // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
-  const { isAdmin } = useAdminRole();
+  const { isAdmin, loading: roleLoading } = useAdminRole();
+  const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError, enabled: isAdmin && !roleLoading });
   const desk = useOrderDesk(id, () => void loadOrder(true));
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
 
@@ -93,6 +94,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
       <OrderSummaryCards order={order} />
 
+      <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
       <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
       <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />
       <OrderTransfersPanel

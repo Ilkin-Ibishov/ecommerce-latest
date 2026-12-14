@@ -17,12 +17,23 @@ const mocks = vi.hoisted(() => ({
   fromSpy: vi.fn(),
   writeAuditSpy: vi.fn(),
   queueNotificationSpy: vi.fn(),
+  role: "admin" as "admin" | "staff",
 }));
 
 vi.mock("../../../api-server/src/middlewares/requireAdmin", () => ({
   requireAdmin: (req: { user?: { id: string }; admin?: unknown }, _res: unknown, next: () => void) => {
     req.user = { id: "admin-user-1" };
     req.admin = { rpc: mocks.rpcSpy, from: mocks.fromSpy };
+    next();
+  },
+}));
+
+// S10: the status route takes sellers too (requireStaffOrAdmin); the owner-only parts are checked inside the handler.
+vi.mock("../../../api-server/src/middlewares/requireStaffOrAdmin", () => ({
+  requireStaffOrAdmin: (req: { user?: { id: string }; admin?: unknown; userRole?: string }, _res: unknown, next: () => void) => {
+    req.user = { id: "admin-user-1" };
+    req.admin = { rpc: mocks.rpcSpy, from: mocks.fromSpy };
+    req.userRole = mocks.role;
     next();
   },
 }));
@@ -97,6 +108,7 @@ describe("ORD-003: Order status transition map", () => {
 describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.role = "admin";
     mocks.queueNotificationSpy.mockResolvedValue(undefined);
     mocks.fromSpy.mockReturnValue({
       select: () => ({
@@ -182,5 +194,15 @@ describe("ORD-002 / ORD-003 / API-004: PATCH /admin/orders/:id/status", () => {
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(
       expect.objectContaining({ action: "update_order_status", actorId: "admin-user-1", entityId: "ord-1" }),
     );
+  });
+
+  it("S10: a seller may move an order along but may not cancel it or type a fee", async () => {
+    mocks.role = "staff";
+    const cancel = await invokeStatusPatch("ord-1", { status: "cancelled" });
+    expect(cancel.status).toBe(403);
+    expect(cancel.json.error).toBe("owner_only");
+    const fee = await invokeStatusPatch("ord-1", { status: "courier_assigned", delivery_fee_azn: "5.00" });
+    expect(fee.status).toBe(403);
+    expect(mocks.rpcSpy).not.toHaveBeenCalled();
   });
 });

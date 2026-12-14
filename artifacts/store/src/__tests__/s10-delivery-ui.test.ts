@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from "vitest";
+import React from "react";
+import { render, fireEvent, screen, cleanup } from "@testing-library/react";
+import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import type { DeliveryOptions } from "@/lib/delivery";
+import { draftToBody, EMPTY_DRAFT } from "@/pages/admin/settings/DeliveryMethodForm";
+import { CourierDeliveryCard, type CourierOrder } from "@/pages/admin/courier/CourierDeliveryCard";
+
+const h = React.createElement;
+
+vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+
+afterEach(cleanup);
+
+const options = (over: Partial<DeliveryOptions> = {}): DeliveryOptions => ({
+  cities: [{ name: "Bakı", region: "Bakı" }, { name: "Gəncə", region: "Gəncə-Daşkəsən" }],
+  hasMethods: true,
+  methods: [{ id: "m1", name: "Kuryer", price: 5, free_over: 100, eta_min_days: 1, eta_max_days: 2, reach_all: false, is_pickup: false, cities: ["Bakı"] }],
+  loading: false,
+  failed: false,
+  ...over,
+});
+
+describe("S10 DeliveryPicker", () => {
+  it("shows nothing for a store with no methods (the old fee rule applies)", () => {
+    const { container } = render(
+      h(DeliveryPicker, { options: options({ hasMethods: false, methods: [] }), city: "", methodId: "", goods: 10, onCityChange: () => {}, onMethodChange: () => {} }),
+    );
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("asks for a city first, then lists the methods with their fee", () => {
+    const onCity = vi.fn();
+    const { rerender } = render(
+      h(DeliveryPicker, { options: options(), city: "", methodId: "", goods: 60, onCityChange: onCity, onMethodChange: () => {} }),
+    );
+    expect(screen.getByText("Delivery.chooseCityFirst")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Delivery.cityLabel/), { target: { value: "Bakı" } });
+    expect(onCity).toHaveBeenCalledWith("Bakı");
+    const onMethod = vi.fn();
+    rerender(h(DeliveryPicker, { options: options(), city: "Bakı", methodId: "", goods: 60, onCityChange: onCity, onMethodChange: onMethod }));
+    expect(screen.getByText("5.00 AZN")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio"));
+    expect(onMethod).toHaveBeenCalledWith("m1");
+  });
+
+  it("says when no method reaches the chosen city", () => {
+    render(h(DeliveryPicker, { options: options({ methods: [] }), city: "Gəncə", methodId: "", goods: 60, onCityChange: () => {}, onMethodChange: () => {} }));
+    expect(screen.getByText("Delivery.noMethodForCity")).toBeTruthy();
+  });
+});
+
+describe("S10 delivery method form", () => {
+  it("refuses a method with no name, no cities or days the wrong way round", () => {
+    expect(draftToBody(EMPTY_DRAFT).error).toBe("Admin.Delivery.err_name_required");
+    expect(draftToBody({ ...EMPTY_DRAFT, name: "Kuryer" }).error).toBe("Admin.Delivery.err_no_cities");
+    expect(draftToBody({ ...EMPTY_DRAFT, name: "K", reach_all: true, eta_min_days: "3", eta_max_days: "1" }).error).toBe("Admin.Delivery.err_eta");
+    expect(draftToBody({ ...EMPTY_DRAFT, name: "K", reach_all: true, free_over: "0" }).error).toBe("Admin.Delivery.err_free_over");
+  });
+
+  it("builds the body the API takes", () => {
+    const r = draftToBody({ ...EMPTY_DRAFT, name: " Kuryer ", price: "5", free_over: "100", cities: ["Bakı"] });
+    expect(r.body).toEqual({
+      name: "Kuryer", price: 5, free_over: 100, eta_min_days: null, eta_max_days: null,
+      reach_all: false, is_pickup: false, is_active: true, cities: ["Bakı"],
+    });
+  });
+});
+
+describe("S10 courier delivery card", () => {
+  const order: CourierOrder = {
+    id: "abcdef12-0000-4000-8000-000000000000", status: "shipped", customer_name: "Aysel", customer_phone: "+994501112233",
+    delivery_address: "Nizami 1", city: "Bakı", delivery_method_name: "Kuryer", notes: null, courier_note: null,
+    total: 45, to_collect: 40, items: [{ id: "i1", title: "Köynək", quantity: 2 }],
+  };
+
+  it("marks a delivery delivered only after the courier confirms", async () => {
+    const act = vi.fn().mockResolvedValue(null);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+    render(h(CourierDeliveryCard, { order, statusLabel: (st: string) => st, act }));
+    expect(screen.getByText("Admin.Delivery.toCollect")).toBeTruthy();
+    fireEvent.click(screen.getByText("Admin.Delivery.markDelivered"));
+    expect(act).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Admin.Delivery.markDelivered"));
+    expect(act).toHaveBeenCalledWith(order.id, "status", { method: "POST", body: JSON.stringify({ status: "delivered" }) });
+    confirm.mockRestore();
+  });
+
+  it("shows the customer's phone as a call link", () => {
+    render(h(CourierDeliveryCard, { order, statusLabel: (st: string) => st, act: vi.fn() }));
+    expect(screen.getByRole("link").getAttribute("href")).toBe("tel:+994501112233");
+  });
+});

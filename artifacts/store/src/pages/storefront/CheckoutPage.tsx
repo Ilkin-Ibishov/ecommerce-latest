@@ -12,6 +12,8 @@ import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
 import { toastCouponApplied } from "@/hooks/use-toast";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
+import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import { useDeliveryOptions, feeOf } from "@/lib/delivery";
 
 const PROMO_STORAGE_KEY = "ilk_promo";
 const CHECKOUT_DRAFT_KEY = "checkout_form_draft";
@@ -56,6 +58,10 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   const [coupon, setCoupon] = useState<any>(null);
   const [form, setForm] = useState(loadCheckoutDraft);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  // S10: the city and delivery method, once the store has set up methods (otherwise its old fee rule applies).
+  const [city, setCity] = useState("");
+  const [methodId, setMethodId] = useState("");
+  const delivery = useDeliveryOptions(city);
 
   // Persist form draft to sessionStorage so language switches don't lose data
   useEffect(() => {
@@ -147,10 +153,13 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
   const discountAmount = coupon?.discount_amount ?? 0;
   const goodsAmt = goodsTotal(subtotal, discountAmount);
-  const deliveryQuote = quoteDelivery(subtotal, {
-    delivery_fee_azn: settings.delivery_fee_azn,
-    free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
-  });
+  const chosenMethod = delivery.hasMethods ? delivery.methods.find((m) => m.id === methodId) ?? null : null;
+  const deliveryQuote = delivery.hasMethods
+    ? (chosenMethod ? feeOf(chosenMethod, goodsAmt) : null)
+    : quoteDelivery(subtotal, {
+      delivery_fee_azn: settings.delivery_fee_azn,
+      free_delivery_threshold_azn: settings.free_delivery_threshold_azn,
+    });
   const total = deliveryQuote !== null ? orderTotal(subtotal, discountAmount, deliveryQuote.fee) : goodsAmt;
 
   const applyCoupon = async (code?: string) => {
@@ -187,6 +196,8 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       if (!/^\+994\d{9}$/.test(normalized)) errors.customer_phone = t("Checkout.invalidPhone");
     }
     if (!form.delivery_address.trim()) errors.delivery_address = t("Checkout.fieldRequired");
+    if (delivery.hasMethods && !city) errors.city = t("Delivery.cityRequired");
+    if (delivery.hasMethods && city && !chosenMethod) errors.delivery_method = t("Delivery.methodRequired");
     if (Object.keys(errors).length > 0) { setFieldErrors(errors); return; }
     setFieldErrors({});
 
@@ -211,6 +222,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           coupon_code: coupon ? couponCode : undefined,
           displayed_total: goodsAmt,
           displayed_delivery_fee: deliveryQuote !== null ? deliveryQuote.fee : undefined,
+          ...(chosenMethod ? { city, delivery_method_id: chosenMethod.id } : {}),
         }),
       });
       // The server answered: a 5xx may still be retried with the same key, anything else starts a new attempt.
@@ -227,6 +239,17 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           }
           await refreshSettings();
           setError(t("Checkout.totalChanged").replace("{amount}", Number(data.total).toFixed(2)));
+          return;
+        }
+        const deliveryError: Record<string, string> = {
+          delivery_method_unavailable: "Delivery.methodUnavailable",
+          delivery_required: "Delivery.methodRequired",
+          no_delivery_method: "Delivery.noMethods",
+          unknown_city: "Delivery.cityRequired",
+        };
+        if (typeof data.error === "string" && deliveryError[data.error]) {
+          setMethodId("");
+          setError(t(deliveryError[data.error]));
           return;
         }
         setError(data.error ?? "Failed to place order");
@@ -293,6 +316,16 @@ export default function CheckoutPage({ locale }: { locale: string }) {
               <Field id="checkout-phone" autoComplete="tel" inputMode="tel" label={t("Checkout.phoneLabel")} value={form.customer_phone} onChange={(v) => { setForm((f) => ({ ...f, customer_phone: v })); setFieldErrors((e) => ({ ...e, customer_phone: "" })); }} placeholder={t("Checkout.phonePlaceholder")} type="tel" required maxLength={25} error={fieldErrors.customer_phone} />
             </div>
             <Field id="checkout-address" autoComplete="street-address" label={t("Checkout.addressLabel")} value={form.delivery_address} onChange={(v) => { setForm((f) => ({ ...f, delivery_address: v })); setFieldErrors((e) => ({ ...e, delivery_address: "" })); }} placeholder={t("Checkout.addressPlaceholder")} required maxLength={250} error={fieldErrors.delivery_address} />
+            <DeliveryPicker
+              options={delivery}
+              city={city}
+              methodId={methodId}
+              goods={goodsAmt}
+              onCityChange={(c) => { setCity(c); setMethodId(""); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
+              onMethodChange={(m) => { setMethodId(m); setFieldErrors((e) => ({ ...e, delivery_method: "" })); }}
+              cityError={fieldErrors.city}
+              methodError={fieldErrors.delivery_method}
+            />
             <div>
               <label htmlFor="checkout-notes" className="block text-sm font-medium mb-1">{t("Checkout.notesLabel")}</label>
               <textarea id="checkout-notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
@@ -377,7 +410,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 <span>{t("Checkout.delivery")}</span>
                 <span>
                   {deliveryQuote === null ? (
-                    <span className="text-muted-foreground">{t("Checkout.deliveryToldAtConfirmation")}</span>
+                    <span className="text-muted-foreground">{t(delivery.hasMethods ? "Delivery.chooseMethod" : "Checkout.deliveryToldAtConfirmation")}</span>
                   ) : deliveryQuote.fee === 0 ? (
                     <span className="text-green-600">{t("Checkout.free")}</span>
                   ) : (
@@ -390,7 +423,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
                 <span className="text-brand">{(deliveryQuote === null ? goodsAmt : total).toFixed(2)} AZN</span>
               </div>
             </div>
-            {deliveryQuote === null && (
+            {deliveryQuote === null && !delivery.hasMethods && (
               <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">
                 {t("Checkout.deliveryExplanation")}
               </p>

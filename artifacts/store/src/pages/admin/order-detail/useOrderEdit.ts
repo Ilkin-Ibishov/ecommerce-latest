@@ -5,6 +5,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import type { DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
 import { deskErrorText } from "./constants";
+import { useDeliveryOptions } from "@/lib/delivery";
 
 export interface EditableOrder {
   id: string;
@@ -13,6 +14,9 @@ export interface EditableOrder {
   delivery_address: string;
   notes: string | null;
   stock_taken_at_placement?: boolean;
+  city?: string | null;
+  delivery_method_id?: string | null;
+  delivery_method_name?: string | null;
   order_items?: Array<{
     id: string;
     product_title_snapshot: string;
@@ -48,6 +52,10 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
   const [notes, setNotes] = useState(order.notes ?? "");
   const [lines, setLinesState] = useState<DeskLine[]>(() => linesOf(order));
   const [linesDirty, setLinesDirty] = useState(false);
+  // S10: city and delivery method; a change reprices the fee from the method, so it needs a total check like lines.
+  const [city, setCityState] = useState(order.city ?? "");
+  const [methodId, setMethodIdState] = useState(order.delivery_method_id ?? "");
+  const delivery = useDeliveryOptions(city);
   const [preview, setPreview] = useState<EditOrderResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +64,25 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
   useEffect(() => {
     setLinesState(linesOf(order));
     setLinesDirty(false);
+    setCityState(order.city ?? "");
+    setMethodIdState(order.delivery_method_id ?? "");
     setPreview(null);
   }, [order]);
+
+  const deliveryDirty = city !== (order.city ?? "") || methodId !== (order.delivery_method_id ?? "");
+  const moneyDirty = linesDirty || deliveryDirty;
+  const setCity = (next: string) => {
+    setCityState(next);
+    setMethodIdState("");
+    setPreview(null);
+    setDone(null);
+  };
+  const setMethodId = (next: string) => {
+    setMethodIdState(next);
+    setPreview(null);
+    setDone(null);
+  };
+  const deliveryBody = () => (deliveryDirty && city && methodId ? { city, delivery_method_id: methodId } : {});
 
   const setLines = (next: DeskLine[]) => {
     setLinesState(next);
@@ -104,27 +129,29 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
   };
 
   const checkTotal = async () => {
-    if (busy || !lines.length) return;
-    const r = await patch({ items: items(), preview: true });
+    if (busy || !lines.length || (deliveryDirty && (!city || !methodId))) return;
+    const r = await patch({ ...(linesDirty ? { items: items() } : {}), ...deliveryBody(), preview: true });
     if (r) setPreview(r);
   };
 
   const save = async () => {
     if (busy) return;
     const c = contact();
-    if (linesDirty && (!preview || !lines.length)) return;
-    if (!linesDirty && !c) return;
+    if (moneyDirty && (!preview || !lines.length)) return;
+    if (!moneyDirty && !c) return;
     const body: Record<string, unknown> = c ? { contact: c } : {};
-    if (linesDirty && preview) Object.assign(body, { items: items(), displayed_total: preview.new_total });
+    if (moneyDirty && preview) {
+      Object.assign(body, { ...(linesDirty ? { items: items() } : {}), ...deliveryBody(), displayed_total: preview.new_total });
+    }
     const r = await patch(body);
     if (!r) return;
-    setDone(linesDirty ? t("Admin.OrderDesk.edited") : t("Admin.OrderDesk.contactSaved"));
+    setDone(moneyDirty ? t("Admin.OrderDesk.edited") : t("Admin.OrderDesk.contactSaved"));
     onSaved();
   };
 
   return {
     name, setName, phone, setPhone, address, setAddress, notes, setNotes,
-    lines, setLines, linesDirty, preview, busy, error, done, checkTotal, save,
+    lines, setLines, linesDirty, moneyDirty, city, setCity, methodId, setMethodId, delivery, preview, busy, error, done, checkTotal, save,
     contactChanged: contact() !== undefined,
   };
 }

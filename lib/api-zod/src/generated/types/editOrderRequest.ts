@@ -9,6 +9,13 @@ import type { EditOrderContact } from './editOrderContact';
 import type { EditOrderLine } from './editOrderLine';
 
 export interface EditOrderRequest {
+  /**
+     * S10. A name from GET /delivery-cities. Changes the order's delivery; the fee follows the method.
+     * @maxLength 60
+     */
+  city?: string;
+  /** S10. A delivery method that reaches the city. Changes the order's delivery; the fee follows the method. */
+  delivery_method_id?: string;
   contact?: EditOrderContact;
   /**
      * @minItems 1

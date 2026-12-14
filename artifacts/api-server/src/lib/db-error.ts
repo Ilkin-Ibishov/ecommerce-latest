@@ -106,6 +106,21 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   OR009: { status: 409, error: "immutable_record" },
   OR012: { status: 404, error: "not_found" },
   OR013: { status: 409, error: "order_changed" },
+  // S10 delivery methods, the order's delivery and couriers.
+  DL001: { status: 400, error: "unknown_city" },
+  DL002: { status: 400, error: "delivery_method_unavailable" },
+  DL003: { status: 400, error: "delivery_method_unavailable" },
+  DL004: { status: 409, error: "total_changed" },
+  DL005: { status: 409, error: "no_delivery_method" },
+  DL010: { status: 409, error: "fee_from_delivery_method" },
+  DL020: { status: 400, error: "not_a_courier" },
+  DL021: { status: 409, error: "pickup_no_courier" },
+  DL022: { status: 409, error: "courier_not_allowed_now" },
+  DL023: { status: 409, error: "courier_required" },
+  DL030: { status: 403, error: "not_your_delivery" },
+  DL040: { status: 400, error: "invalid_delivery_method" },
+  DL041: { status: 409, error: "delivery_methods_exist" },
+  DL042: { status: 404, error: "not_found" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
@@ -137,7 +152,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
     code && ST_ERROR_MAP[code]
       ? code
       : message
-        ? /\b((?:ST|OR)0\d{2})\b/.exec(message)?.[1]
+        ? /\b((?:ST|OR|DL)0\d{2})\b/.exec(message)?.[1]
         : undefined;
 
   if (stCode && ST_ERROR_MAP[stCode]) {
@@ -167,7 +182,7 @@ export function sendInternalError(
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;
-  if (message) return /\b((?:ST|OR)0\d{2})\b/.exec(message)?.[1];
+  if (message) return /\b((?:ST|OR|DL)0\d{2})\b/.exec(message)?.[1];
   return undefined;
 }
 

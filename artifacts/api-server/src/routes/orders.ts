@@ -32,6 +32,8 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     coupon_code,
     displayed_total,
     displayed_delivery_fee,
+    city,
+    delivery_method_id,
   } = req.validatedBody as z.infer<typeof OrderBodySchema>;
 
   const admin = storeDb(req);
@@ -40,12 +42,14 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
     couponCode: coupon_code,
     displayedTotal: displayed_total,
     displayedDeliveryFee: displayed_delivery_fee,
+    city,
+    deliveryMethodId: delivery_method_id,
   });
   if (!quoted.ok) {
     res.status(quoted.status).json(quoted.body);
     return;
   }
-  const { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems } = quoted.quote;
+  const { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems, delivery } = quoted.quote;
 
   // A retried attempt (same Idempotency-Key) gets the first attempt's order back instead of a second order (AR-13).
   const orderId = idem.key
@@ -79,6 +83,7 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
       total: totalAzn,
       couponId,
       items: orderItems,
+      delivery,
     },
   );
   if (!placed.ok) {

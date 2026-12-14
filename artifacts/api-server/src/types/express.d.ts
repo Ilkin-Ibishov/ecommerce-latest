@@ -19,7 +19,7 @@ declare global {
       user?: { id: string; [k: string]: unknown };
       admin?: StoreDb; // store-scoped service-role handle attached by requireAdmin / requireStaffOrAdmin
       storeId?: string; // attached by requireAdmin: the admin's own store
-      userRole?: "admin" | "staff"; // attached by requireStaffOrAdmin
+      userRole?: "admin" | "staff" | "courier"; // attached by requireStaffOrAdmin (or requireCourier, S10)
       store?: { id: string; slug: string; status: string }; // attached by storeContext
       authUser?: { id: string }; // attached by requireUser
       validatedBody?: unknown; // attached by validate()

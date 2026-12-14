@@ -5,9 +5,11 @@ import { useI18n } from "@/lib/i18n/context";
 import type { Notification } from "./constants";
 
 export function useOrderNotifications({
-  id, saved, feeSaved, setError, apiError,
+  id, saved, feeSaved, setError, apiError, enabled = true,
 }: {
   id: string;
+  /** S10: the message log is the owner's; a seller's page does not ask for it (it would answer 403). */
+  enabled?: boolean;
   saved: boolean;
   feeSaved: boolean;
   setError: (message: string) => void;
@@ -22,12 +24,12 @@ export function useOrderNotifications({
   const [testSending, setTestSending] = useState(false);
   const [testResult, setTestResult] = useState<string>("");
   useEffect(() => {
-    if (!id) return;
+    if (!id || !enabled) return;
     adminFetch(apiUrl(`/admin/orders/${id}/notifications`))
       .then((r) => r.ok ? r.json() : [])
       .then(setNotifications)
       .catch(() => {});
-  }, [id, saved, feeSaved, notifRefreshKey]);
+  }, [id, enabled, saved, feeSaved, notifRefreshKey]);
 
   const handleRetryNotification = async (notifId: string) => {
     if (retryingNotifId) return;

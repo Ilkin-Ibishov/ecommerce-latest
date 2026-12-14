@@ -14,7 +14,7 @@ import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
-// current list prices and the store's fee rule (no coupon), placed by place_manual_order in one transaction that holds
+// current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
 // the stock. The customer gets the same order message as checkout sends.
 const router = Router();
 
@@ -100,6 +100,8 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     couponCode: null,
     displayedTotal: body.displayed_total,
     displayedDeliveryFee: body.displayed_delivery_fee ?? undefined,
+    city: body.city,
+    deliveryMethodId: body.delivery_method_id,
   });
   if (!quoted.ok) {
     if (quoted.status === 400 && quoted.body.error === "Insufficient stock") {
@@ -116,7 +118,8 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
   const total = (cents(subtotal) + cents(deliveryFee ?? 0)) / 100;
 
   const customerId = await customerByPhone(db, body.customer_phone);
-  const { error } = await db.rpc("place_manual_order", {
+  const delivery = quoted.quote.delivery;
+  const args = {
     p_order_id: orderId,
     p_actor: actorId,
     p_source: body.source,
@@ -128,7 +131,11 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     p_subtotal: subtotal,
     p_delivery_fee: deliveryFee ?? undefined,
     p_items: items as unknown as Json,
-  });
+  };
+  // S10: on a store with delivery methods the order also takes its city and method (the database prices the fee again).
+  const { error } = delivery
+    ? await db.rpc("place_manual_order_with_delivery", { ...args, p_city: delivery.city, p_method: delivery.methodId })
+    : await db.rpc("place_manual_order", args);
   if (error) {
     if (idem.key && isDuplicateOf(error, "orders_pkey")) {
       const prior = await findReplay(db, orderId, actorId);
