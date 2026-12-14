@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §3, rules §4): the fee typed by the owner on a status change. Latest
+-- S10 (docs/archive/design-notes/s10-delivery.md §3, rules §4): the fee typed by the owner on a status change. Latest
 -- definition read from schema.snapshot.txt (20261208160000); same signature, invoker rights and grants. Changes:
 --  * an order with a delivery method takes its fee from the method only: a typed fee is refused (DL010);
 --  * on an older order (no method), a changed fee (one was already set) that raises a phone_verified order's total above the total the customer

@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §1, rules §4): the delivery an order was placed with, copied so that a later
+-- S10 (docs/archive/design-notes/s10-delivery.md §1, rules §4): the delivery an order was placed with, copied so that a later
 -- change or delete of the method never changes the order, and the courier who carries it.
 --   city                  a name from delivery_cities()
 --   delivery_method_id    the method (cleared if the method is deleted; the copy below stays)

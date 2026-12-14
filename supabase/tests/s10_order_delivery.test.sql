@@ -1,4 +1,4 @@
--- Slice S10 (docs/tasks/s10-delivery.md AC 4, 7-9): city and method on online, manual and edited orders; the fee is
+-- Slice S10 (docs/archive/tasks/s10-delivery.md AC 4, 7-9): city and method on online, manual and edited orders; the fee is
 -- computed in the database; a typed fee is refused on method orders and a raised fee on an old order asks again.
 -- Ids use the prefix 00000000-0000-4000-8000-0000000011. Every row is rolled back.
 begin;

@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §3, rules §4): the owner's writes to delivery methods, validated here so a
+-- S10 (docs/archive/design-notes/s10-delivery.md §3, rules §4): the owner's writes to delivery methods, validated here so a
 -- refused input changes nothing (DL040).
 --   save_delivery_method(p_data, p_id): p_data holds the whole method: name, price, free_over, eta_min_days,
 --     eta_max_days, reach_all, is_pickup, is_active, position and cities (an array of names from delivery_cities()).

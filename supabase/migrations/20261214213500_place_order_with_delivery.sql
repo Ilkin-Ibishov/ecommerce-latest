@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §3, rules §4): an online or manual order on a store with delivery methods.
+-- S10 (docs/archive/design-notes/s10-delivery.md §3, rules §4): an online or manual order on a store with delivery methods.
 -- Each wrapper runs the existing function unchanged (place_order 20261214100400, place_manual_order 20261214180400,
 -- with the fee the API quoted), then apply_order_delivery copies city, method and the computed fee onto the order in
 -- the same transaction. A fee that differs from the quoted one means the quote is stale (DL004): everything rolls

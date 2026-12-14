@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §1, rules §4): the fixed platform list of 73 cities in 13 groups, as in
+-- S10 (docs/archive/design-notes/s10-delivery.md §1, rules §4): the fixed platform list of 73 cities in 13 groups, as in
 -- dukanim.az (categories-and-delivery-methods.md §1). Every order of a store with delivery methods names one; a
 -- method reaches the whole country or chosen cities from this list. The list is the same for every store and changes
 -- only with a migration, so it is a function, not a table: every public table belongs to a store (t1_tenant_schema).

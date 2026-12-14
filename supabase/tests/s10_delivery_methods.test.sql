@@ -1,4 +1,4 @@
--- Slice S10 (docs/tasks/s10-delivery.md AC 1-3): the cities list, the owner's delivery methods and the ready-made set.
+-- Slice S10 (docs/archive/tasks/s10-delivery.md AC 1-3): the cities list, the owner's delivery methods and the ready-made set.
 -- Ids use the prefix 00000000-0000-4000-8000-0000000010. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;

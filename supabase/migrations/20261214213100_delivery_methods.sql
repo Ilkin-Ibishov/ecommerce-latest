@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §1, rules §4): a store's delivery methods, as in dukanim.az. Each has a
+-- S10 (docs/archive/design-notes/s10-delivery.md §1, rules §4): a store's delivery methods, as in dukanim.az. Each has a
 -- price, an optional "free over" amount on the goods after discount, optional earliest and latest days, a reach
 -- (the whole country, or the cities in delivery_method_cities), a pickup flag, an active switch and a list position.
 -- Writes go through save_delivery_method and add_delivery_preset (20261214213400), which validate; the API deletes

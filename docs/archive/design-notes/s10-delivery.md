@@ -1,6 +1,6 @@
 # Design note: S10 delivery (methods, cities, couriers)
 
-Spec: `docs/tasks/s10-delivery.md`. Rules: §4, §1, roles note §2 and §4, `categories-and-delivery-methods.md` §1
+Spec: `docs/archive/tasks/s10-delivery.md`. Rules: §4, §1, roles note §2 and §4, `categories-and-delivery-methods.md` §1
 (the list of 73 cities and the ready-made set are copied from there). Decided by Claude under Ilkin's delegation of
 2026-12-13 20:55; each choice below is in `docs/decisions.md`.
 
@@ -69,3 +69,10 @@ old store fee rule (a transition for stores made before S10, removed with the se
 ## 6. Left for later
 Dropping `site_settings.delivery_fee_azn` and `free_delivery_threshold_azn` and the old fallback (after v1, once
 every store has methods); courier cash and debt limit (S7); returns (S11).
+
+## 7. Changed while building (2026-12-14)
+Cities are immutable functions instead of a table (tenant invariant). `save_delivery_method(p_data, p_id)` takes
+the method as JSON with the cities inside. Sellers move orders along, pickup included; cancel and a typed fee stay
+owner-only. The "confirm again" mark for a typed fee applies only on old orders that already had a fee. The
+courier screen marks whole deliveries; partial refusal stays on the desk. The guard trigger also checks that a
+courier written to the row is a courier of the store.

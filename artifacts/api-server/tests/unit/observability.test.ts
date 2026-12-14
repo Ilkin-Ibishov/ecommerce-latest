@@ -43,5 +43,6 @@ describe("request id", () => {
     } finally {
       server.close();
     }
-  });
+    // Importing the whole app takes about 4 s alone and more in the full unit run (#338).
+  }, 20_000);
 });

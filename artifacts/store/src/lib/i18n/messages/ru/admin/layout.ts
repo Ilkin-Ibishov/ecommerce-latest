@@ -43,8 +43,6 @@ const part = {
     mobileAdmin: "Админ",
     notAvailable: "Этот раздел доступен только администраторам",
     notAvailableDescription: "У вас нет прав для доступа к этой странице.",
-    courierTitle: "Аккаунт курьера",
-    courierDescription: "Здесь скоро появятся ваши доставки.",
     openMenu: "Открыть меню",
     closeMenu: "Закрыть меню",
     skipToContent: "Перейти к содержимому",

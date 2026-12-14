@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §3, rules §4): an edit before a courier on an order that has a delivery
+-- S10 (docs/archive/design-notes/s10-delivery.md §3, rules §4): an edit before a courier on an order that has a delivery
 -- method, or one that names a new city or method. Keeps the total the customer agreed to, runs edit_order
 -- (20261214180500, unchanged, with the fee left alone), then re-applies the delivery with the new or current city and
 -- method (the goods may have crossed "free over", so the fee is computed again) and sets or clears the "confirm

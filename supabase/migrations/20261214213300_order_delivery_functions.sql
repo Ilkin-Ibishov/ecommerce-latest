@@ -1,4 +1,4 @@
--- S10 (docs/design-notes/s10-delivery.md §2, §3): the fee rule and the internal steps every order path shares.
+-- S10 (docs/archive/design-notes/s10-delivery.md §2, §3): the fee rule and the internal steps every order path shares.
 --   delivery_fee_for(price, free_over, goods): the price, or 0 when free_over is set and the goods after discount
 --     reach it. The same rule is in @workspace/order-pricing for the screens; this one is the authority.
 --   apply_order_delivery(order, city, method): checks the city (DL001), the method active in the order's store

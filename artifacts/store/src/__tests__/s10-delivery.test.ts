@@ -3,7 +3,7 @@ import { methodDeliveryFee, methodFreeRemaining } from "@workspace/order-pricing
 import { chooseDelivery, type DeliveryMethodRow } from "../../../api-server/src/services/delivery-methods";
 import { mapDbError } from "../../../api-server/src/lib/db-error";
 
-// S10 (docs/tasks/s10-delivery.md): the fee rule, the checks before an order is placed, the error map and the
+// S10 (docs/archive/tasks/s10-delivery.md): the fee rule, the checks before an order is placed, the error map and the
 // courier and assignment routes. The database stays the authority; these keep the API's answers in line with it.
 
 const mocks = vi.hoisted(() => ({

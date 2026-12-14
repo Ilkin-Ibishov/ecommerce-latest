@@ -1,5 +1,5 @@
--- S10 (docs/design-notes/s10-delivery.md §3; rules §1, §4; roles note §2, §4): who carries an order.
---   guard_order_courier (trigger): an order placed with a delivery method that is not pickup reaches
+-- S10 (docs/archive/design-notes/s10-delivery.md §3; rules §1, §4; roles note §2, §4): who carries an order.
+--   guard_order_courier (trigger): a courier written to an order must be a courier of its store (DL020); an order placed with a delivery method that is not pickup reaches
 --     courier_assigned only with a courier (DL023). Orders placed before S10 (no method) and pickup orders ("ready")
 --     need none. The method name is checked, not its id, so a deleted method still counts.
 --   assign_order_courier(order, courier, actor): owner or seller (checked by the API). The courier must have the
@@ -18,6 +18,12 @@ LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
 BEGIN
+  -- A courier written straight to the row (the owner's own table access) must still be a courier of this store.
+  IF NEW.courier_id IS NOT NULL AND NEW.courier_id IS DISTINCT FROM OLD.courier_id
+     AND NOT EXISTS (SELECT 1 FROM public.users AS u
+                     WHERE u.id = NEW.courier_id AND u.store_id = NEW.store_id AND u.role = 'courier') THEN
+    RAISE EXCEPTION 'Not a courier of this store: %', NEW.courier_id USING ERRCODE = 'DL020';
+  END IF;
   IF NEW.status = 'courier_assigned'::public.order_status
      AND OLD.status IS DISTINCT FROM NEW.status
      AND NEW.delivery_method_name IS NOT NULL
@@ -32,7 +38,7 @@ $function$;
 REVOKE ALL ON FUNCTION public.guard_order_courier() FROM PUBLIC, anon, authenticated;
 
 CREATE TRIGGER trg_orders_courier_guard
-  BEFORE UPDATE OF status ON public.orders
+  BEFORE UPDATE OF status, courier_id ON public.orders
   FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier();
 
 CREATE FUNCTION public.assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid)

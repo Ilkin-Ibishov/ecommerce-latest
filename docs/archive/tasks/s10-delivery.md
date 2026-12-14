@@ -1,8 +1,8 @@
 # Slice S10: Delivery
 
-Status: in build
+Status: done (PR for branch `claude/s10-delivery`)
 Plan row: `docs/planning/v1-slices.md` S10. Depends on: S9 (manual orders, edit before a courier), S2 (courier role).
-Design: `docs/design-notes/s10-delivery.md`. Owner gates G1 and G4 are covered by Ilkin's delegation of
+Design: `docs/archive/design-notes/s10-delivery.md`. Owner gates G1 and G4 are covered by Ilkin's delegation of
 2026-12-13 20:55 ("all decisions yours"); every decision is in `docs/decisions.md`.
 
 ## Purpose
@@ -61,3 +61,15 @@ to a named courier, and the courier works their deliveries on their own phone sc
 ## Not in this slice
 Courier cash hand-over and the courier debt limit (S7); returns and refunds (S11); dropping the old fee settings
 columns (after v1, design note §6); the courier's WhatsApp receipt; routes or maps.
+
+## Changes made while building
+- The 73 cities are two immutable functions (`delivery_cities()`, `is_delivery_city()`), not a table: the tenant
+  invariant gives every table a `store_id`, and the list is the same for every store.
+- A seller may also move an order along (`phone_verified`, `courier_assigned`, `shipped`, `delivered`,
+  `refused_at_delivery`) and walk a pickup order through ready, collecting and handed over. Cancel and a typed fee
+  stay with the owner (403 `owner_only`).
+- A typed fee on an order with a method is refused (DL010). On an old order a fee that raises the total marks
+  "confirm again" only when a fee was already set; the first fee does not (S9 audit finding 6).
+- The courier's screen marks a delivery whole: delivered or refused. Partial refusal per line stays on the seller
+  and owner desk; the API takes `refused_lines` from the courier too.
+- A courier written straight to an order row must be a courier of the store (audit).

@@ -1,8 +1,8 @@
--- Slice S10 (docs/tasks/s10-delivery.md AC 10-15): courier assignment, the courier's own steps and note, and a courier
+-- Slice S10 (docs/archive/tasks/s10-delivery.md AC 10-15): courier assignment, the courier's own steps and note, and a courier
 -- who changes role. Ids use the prefix 00000000-0000-4000-8000-0000000012. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000120a01', 's10c-owner@example.invalid'),
@@ -85,6 +85,10 @@ update public.users set role = 'staff' where id = pg_temp.u('05');
 select is((select courier_id from public.orders where id = pg_temp.o('01')), pg_temp.u('05'), 'AC15 a delivered order keeps who carried it');
 select ok(not has_function_privilege('authenticated', 'public.courier_set_order_status(uuid, uuid, public.order_status, jsonb)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.assign_order_courier(uuid, uuid, uuid)', 'EXECUTE'), 'only the API may call these');
+
+-- Audit: a courier written straight to the row must still be a courier of this store.
+select throws_ok($$update public.orders set courier_id = pg_temp.u('02') where id = pg_temp.o('03')$$, 'DL020', null,
+  'a seller written as the courier straight to the row is refused');
 
 select * from finish();
 rollback;
