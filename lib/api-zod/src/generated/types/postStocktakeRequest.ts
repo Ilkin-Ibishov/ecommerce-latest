@@ -5,8 +5,9 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { PostStocktakeRequestConfirmedUncountedItem } from './postStocktakeRequestConfirmedUncountedItem';
 
 export interface PostStocktakeRequest {
-  /** The owner's confirm of the full count's uncounted list, as it is at posting */
-  confirmed_uncounted?: string[];
+  /** The owner's confirm of the full count's uncounted list: each item with the on hand the list showed. Posting is refused (ST082) unless it equals the list at posting, item and quantity. */
+  confirmed_uncounted?: PostStocktakeRequestConfirmedUncountedItem[];
 }

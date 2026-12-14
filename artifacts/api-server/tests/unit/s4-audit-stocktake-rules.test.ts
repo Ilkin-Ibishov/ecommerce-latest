@@ -8,6 +8,7 @@ import {
   zonesNeedOwner,
 } from "../../src/lib/stocktake-variance-rules";
 import { variantHasCost } from "../../src/services/stock-adjust";
+import { refuseOpeningCosts } from "../../src/lib/stocktake-opening-costs";
 import { openingCostsSchema, postStocktakeSchema } from "../../src/routes/admin/stocktakes-shared";
 
 const UUID = "00000000-0000-4000-8000-000000000001";
@@ -78,5 +79,25 @@ describe("S4 audit finding 2: the confirm holds the quantities the owner saw", (
     expect(postStocktakeSchema.safeParse({ confirmed_uncounted: [UUID] }).success).toBe(false);
     expect(postStocktakeSchema.safeParse({ confirmed_uncounted: [{ variant_id: UUID }] }).success).toBe(false);
     expect(postStocktakeSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe("S4 audit findings 1 and 4: saving an opening count's opening costs", () => {
+  const lookup = {
+    costs: [
+      { variant_id: "has", cost_is_free: false, opening_cost: "5.00", avg_cost: "5", cost_price: "5" },
+      { variant_id: "zero", cost_is_free: false, opening_cost: "0.00", avg_cost: "0", cost_price: "0" },
+    ],
+    items: new Map([["has", { sku: "S-HAS", title: "Has" }], ["new", { sku: "S-NEW", title: null }]]),
+  };
+  it("refuses an item that already has a cost (ST062, named)", () => {
+    expect(refuseOpeningCosts([{ variant_id: "has", opening_unit_cost: 3 }, { variant_id: "new", opening_unit_cost: 2 }], lookup))
+      .toEqual({ status: 409, body: { error: "cost_immutable", code: "ST062", items: [{ variant_id: "has", sku: "S-HAS", title: "Has" }] } });
+  });
+  it("refuses 0 without the free tick (ST061), takes it with the tick, and a 0-without-tick row is no cost", () => {
+    expect(refuseOpeningCosts([{ variant_id: "new", opening_unit_cost: 0 }], lookup)?.body)
+      .toEqual({ error: "cost_free_tick_required", code: "ST061", items: [{ variant_id: "new", sku: "S-NEW", title: null }] });
+    expect(refuseOpeningCosts([{ variant_id: "new", opening_unit_cost: 0, cost_is_free: true }], lookup)).toBeNull();
+    expect(refuseOpeningCosts([{ variant_id: "zero", opening_unit_cost: 4 }], lookup)).toBeNull();
   });
 });

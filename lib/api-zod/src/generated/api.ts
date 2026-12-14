@@ -904,6 +904,8 @@ export const GetStocktakeVarianceResponse = zod.object({
   "unit_cost": zod.number(),
   "variance_value": zod.number(),
   "is_unvalued": zod.boolean(),
+  "has_cost": zod.boolean().optional().describe('The item already has a cost (free tick, or opening cost, average or cost above 0); an opening count\'s opening cost is used only for an item without one'),
+  "opening_cost_is_free": zod.boolean().optional().describe('The free tick saved with this opening count\'s opening cost'),
   "has_interleaved_movements": zod.boolean(),
   "interleaved_window": zod.object({
   "start": zod.string().optional(),
@@ -967,7 +969,8 @@ export const SetStocktakeOpeningCostsParams = zod.object({
 export const SetStocktakeOpeningCostsBody = zod.object({
   "costs": zod.array(zod.object({
   "variant_id": zod.string(),
-  "opening_unit_cost": zod.number()
+  "opening_unit_cost": zod.number(),
+  "cost_is_free": zod.boolean().optional().describe('The \"pulsuz\" (free) tick; an opening cost of 0 is refused without it (ST061)')
 }))
 })
 
@@ -1002,7 +1005,10 @@ export const PostStocktakeActionParams = zod.object({
 })
 
 export const PostStocktakeActionBody = zod.object({
-  "confirmed_uncounted": zod.array(zod.string().uuid()).optional().describe('The owner\'s confirm of the full count\'s uncounted list, as it is at posting')
+  "confirmed_uncounted": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "on_hand": zod.number()
+})).optional().describe('The owner\'s confirm of the full count\'s uncounted list: each item with the on hand the list showed. Posting is refused (ST082) unless it equals the list at posting, item and quantity.')
 })
 
 export const PostStocktakeActionResponse = zod.object({

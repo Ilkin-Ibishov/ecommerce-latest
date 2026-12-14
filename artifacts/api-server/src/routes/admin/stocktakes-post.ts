@@ -3,13 +3,16 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { sendStockItemsError } from "../../lib/stock-item-errors";
+import { refuseOpeningCosts } from "../../lib/stocktake-opening-costs";
 import {
   router,
   PostStocktakeRpcClient,
   openingCostsSchema,
   paramId,
+  pickProductTitle,
   postStocktakeSchema,
   variantTitles,
+  type RawVariantTitleRow,
   type VariantTitleDb,
 } from "./stocktakes-shared";
 
@@ -69,10 +72,31 @@ router.post("/admin/stocktakes/:id/opening-costs", requireAdmin, async (req: Req
     return;
   }
 
+  // Audit findings 1 and 4: no opening cost for an item that has a cost; 0 only with the free tick.
+  const ids = parsed.data.costs.map((c) => c.variant_id);
+  const [costRes, itemRes] = await Promise.all([
+    admin.from("variant_costs").select("variant_id, cost_is_free, opening_cost, avg_cost, cost_price").in("variant_id", ids),
+    admin.from("product_variants").select("id, sku, products(product_translations(lang_code, title))").in("id", ids),
+  ]);
+  if (costRes.error || itemRes.error) {
+    sendDbError(req, res, costRes.error ?? itemRes.error);
+    return;
+  }
+  const variants = (itemRes.data ?? []) as unknown as RawVariantTitleRow[];
+  const refusal = refuseOpeningCosts(parsed.data.costs, {
+    costs: costRes.data ?? [],
+    items: new Map(variants.map((v) => [v.id, { sku: v.sku, title: pickProductTitle(v) }])),
+  });
+  if (refusal) {
+    res.status(refusal.status).json(refusal.body);
+    return;
+  }
+
   const rows = parsed.data.costs.map((c) => ({
     stocktake_id: id,
     variant_id: c.variant_id,
     opening_unit_cost: c.opening_unit_cost,
+    cost_is_free: c.opening_unit_cost === 0 && c.cost_is_free === true,
   }));
 
   const { error } = await admin.from("stocktake_opening_costs").upsert(rows, {
@@ -103,12 +127,13 @@ router.post("/admin/stocktakes/:id/post", requireAdmin, async (req: Request, res
   const id = paramId(req.params.id);
   const parsed = postStocktakeSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
-    res.status(400).json({ error: "confirmed_uncounted must be a list of variant ids" });
+    res.status(400).json({ error: "confirmed_uncounted must be a list of {variant_id, on_hand}" });
     return;
   }
   const confirmed = parsed.data.confirmed_uncounted ?? null;
 
-  // S4: a full count posts only when the owner confirmed exactly its "set to 0" list (ST082 names it).
+  // S4: a full count posts only when the owner confirmed exactly its "set to 0" list, items and quantities (ST082
+  // names the list as it is now).
   const rpcClient = admin as unknown as PostStocktakeRpcClient;
   const { error } = await rpcClient.rpc("post_stocktake", {
     p_stocktake_id: id,

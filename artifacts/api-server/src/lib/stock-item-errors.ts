@@ -37,9 +37,9 @@ export function stockItemsFromDetail(details: string | undefined): StockItem[] {
   return items;
 }
 
-const ITEM_CODES = new Set(["ST060", "ST082"]);
+const ITEM_CODES = new Set(["ST060", "ST061", "ST082"]);
 
-/** Answers a database error; ST060 and ST082 carry the items their DETAIL names. */
+/** Answers a database error; ST060, ST061 and ST082 carry the items their DETAIL names. */
 export function sendStockItemsError(req: Request, res: Response, error: unknown): void {
   const code = extractDbErrorCode(error);
   if (code && ITEM_CODES.has(code)) {

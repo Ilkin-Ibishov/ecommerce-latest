@@ -2719,7 +2719,7 @@ export const setStocktakeOpeningCosts = async (id: string,
 
 
 
-export const getSetStocktakeOpeningCostsMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getSetStocktakeOpeningCostsMutationOptions = <TError = ErrorType<StockItemsError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setStocktakeOpeningCosts>>, TError,{id: string;data: BodyType<SetOpeningCostsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setStocktakeOpeningCosts>>, TError,{id: string;data: BodyType<SetOpeningCostsRequest>}, TContext> => {
 
@@ -2748,12 +2748,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SetStocktakeOpeningCostsMutationResult = NonNullable<Awaited<ReturnType<typeof setStocktakeOpeningCosts>>>
     export type SetStocktakeOpeningCostsMutationBody = BodyType<SetOpeningCostsRequest>
-    export type SetStocktakeOpeningCostsMutationError = ErrorType<ErrorResponse>
+    export type SetStocktakeOpeningCostsMutationError = ErrorType<StockItemsError>
 
     /**
  * @summary Set opening costs for opening count
  */
-export const useSetStocktakeOpeningCosts = <TError = ErrorType<ErrorResponse>,
+export const useSetStocktakeOpeningCosts = <TError = ErrorType<StockItemsError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setStocktakeOpeningCosts>>, TError,{id: string;data: BodyType<SetOpeningCostsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof setStocktakeOpeningCosts>>,

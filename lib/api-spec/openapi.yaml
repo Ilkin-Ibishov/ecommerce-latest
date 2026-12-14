@@ -975,11 +975,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
-          description: Error saving opening costs
+          description: Error saving opening costs; cost_free_tick_required (ST061) lists the items with 0 and no free tick
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
+        "409":
+          description: cost_immutable (ST062) lists the items that already have a cost (corrected on the product, not here)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItemsError"
 
   /admin/stocktakes/{id}/uncounted:
     get:
@@ -1038,7 +1044,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
-          description: Error posting stocktake; cost_required (ST060) lists the items with no cost
+          description: >-
+            Error posting stocktake; cost_required (ST060) lists the items with no cost, cost_free_tick_required (ST061)
+            the items whose opening cost is 0 without the free tick
           content:
             application/json:
               schema:
@@ -6431,10 +6439,20 @@ components:
       properties:
         confirmed_uncounted:
           type: array
-          description: The owner's confirm of the full count's uncounted list, as it is at posting
+          description: >-
+            The owner's confirm of the full count's uncounted list: each item with the on hand the list showed. Posting
+            is refused (ST082) unless it equals the list at posting, item and quantity.
           items:
-            type: string
-            format: uuid
+            type: object
+            properties:
+              variant_id:
+                type: string
+                format: uuid
+              on_hand:
+                type: number
+            required:
+              - variant_id
+              - on_hand
 
     StockItem:
       type: object
@@ -6567,6 +6585,9 @@ components:
                 type: string
               opening_unit_cost:
                 type: number
+              cost_is_free:
+                type: boolean
+                description: The "pulsuz" (free) tick; an opening cost of 0 is refused without it (ST061)
             required:
               - variant_id
               - opening_unit_cost
@@ -6604,6 +6625,14 @@ components:
           type: number
         is_unvalued:
           type: boolean
+        has_cost:
+          type: boolean
+          description: >-
+            The item already has a cost (free tick, or opening cost, average or cost above 0); an opening count's
+            opening cost is used only for an item without one
+        opening_cost_is_free:
+          type: boolean
+          description: The free tick saved with this opening count's opening cost
         has_interleaved_movements:
           type: boolean
         interleaved_window:

@@ -1,5 +1,13 @@
 import type { DbHandle } from "./store-db";
 import type { Database } from "@workspace/supabase-types";
+import { variantHasCost } from "./variant-cost";
+import {
+  countWindow,
+  latestSnapshotLine,
+  movedBetweenCounts,
+  timestampMicros,
+  zonesNeedOwner,
+} from "./stocktake-variance-rules";
 
 export interface StocktakeContributingLine {
   id: string;
@@ -27,8 +35,10 @@ export interface StocktakeVarianceItem {
   variance_quantity: number;
   unit_cost: number;
   opening_unit_cost: number | null;
+  opening_cost_is_free: boolean;
   variance_value: number;
   is_unvalued: boolean;
+  has_cost: boolean;
   has_interleaved_movements: boolean;
   interleaved_window?: { start: string; end: string } | null;
   contributing_lines: StocktakeContributingLine[];
@@ -120,7 +130,11 @@ export async function computeStocktakeVariance(
   if (snapErr) throw new Error(snapErr.message || "Failed to fetch snapshots");
 
   const snapshotMap = new Map<string, number>();
-  (snapshots ?? []).forEach((s) => snapshotMap.set(s.line_id, Number(s.snapshot_on_hand)));
+  const capturedMap = new Map<string, string>();
+  (snapshots ?? []).forEach((s) => {
+    snapshotMap.set(s.line_id, Number(s.snapshot_on_hand));
+    capturedMap.set(s.line_id, s.captured_at);
+  });
 
   for (const line of lines) {
     if (!snapshotMap.has(line.id)) {
@@ -160,41 +174,50 @@ export async function computeStocktakeVariance(
     variantIds.length > 0
       ? await admin
           .from("variant_costs")
-          .select("variant_id, cost_price")
+          .select("variant_id, cost_price, cost_is_free, opening_cost, avg_cost")
           .in("variant_id", variantIds)
-      : { data: [] as Array<{ variant_id: string; cost_price: number | null }>, error: null };
+      : {
+          data: [] as Array<{
+            variant_id: string;
+            cost_price: number;
+            cost_is_free: boolean;
+            opening_cost: number | null;
+            avg_cost: number | null;
+          }>,
+          error: null,
+        };
 
   if (costErr) throw new Error(costErr.message || "Failed to fetch variant costs");
 
   const costMap = new Map<string, number>();
-  (costs ?? []).forEach((c) => costMap.set(c.variant_id, Number(c.cost_price ?? 0)));
+  const hasCostSet = new Set<string>();
+  (costs ?? []).forEach((c) => {
+    costMap.set(c.variant_id, Number(c.cost_price ?? 0));
+    if (variantHasCost(c)) hasCostSet.add(c.variant_id);
+  });
 
   const openingCostMap = new Map<string, number>();
+  const openingFreeSet = new Set<string>();
   if (stocktake.is_opening_count) {
     const { data: openingCosts, error: openErr } = await admin
       .from("stocktake_opening_costs")
-      .select("variant_id, opening_unit_cost")
+      .select("variant_id, opening_unit_cost, cost_is_free")
       .eq("stocktake_id", stocktakeId);
 
     if (openErr) throw new Error(openErr.message || "Failed to fetch opening costs");
-    (openingCosts ?? []).forEach((oc) =>
-      openingCostMap.set(oc.variant_id, Number(oc.opening_unit_cost)),
-    );
+    (openingCosts ?? []).forEach((oc) => {
+      openingCostMap.set(oc.variant_id, Number(oc.opening_unit_cost));
+      if (oc.cost_is_free) openingFreeSet.add(oc.variant_id);
+    });
   }
 
-  // Interleaved movements check (R5): bound query to the count window so we
-  // never scan a variant's entire historical ledger.
-  const lineTimestamps = lines
-    .map((l) => Date.parse(l.created_at))
-    .filter((ms) => !Number.isNaN(ms));
-  const snapTimestamps = (snapshots ?? [])
-    .map((s) => Date.parse(s.captured_at))
-    .filter((ms) => !Number.isNaN(ms));
-  const allTimestamps = [...lineTimestamps, ...snapTimestamps];
+  // Moves between counts (as post_stocktake, audit finding 5): read only the movements inside the snapshots'
+  // captured_at range, widened by a millisecond each way; the exact test is done in microseconds below.
+  const snapMicros = (snapshots ?? []).map((s) => timestampMicros(s.captured_at)).filter((us) => !Number.isNaN(us));
   const minWindowIso =
-    allTimestamps.length > 0 ? new Date(Math.min(...allTimestamps)).toISOString() : null;
+    snapMicros.length > 0 ? new Date(Math.floor(Math.min(...snapMicros) / 1000)).toISOString() : null;
   const maxWindowIso =
-    lineTimestamps.length > 0 ? new Date(Math.max(...lineTimestamps)).toISOString() : null;
+    snapMicros.length > 0 ? new Date(Math.floor(Math.max(...snapMicros) / 1000) + 1).toISOString() : null;
 
   type MovQuery = PromiseLike<{ data: Array<{ id: string; variant_id: string; created_at: string }> | null; error: { message?: string } | null }> & {
     gte?: (col: string, val: string) => MovQuery;
@@ -236,21 +259,18 @@ export async function computeStocktakeVariance(
       ? openingCostMap.get(variantId)!
       : null;
     const variantCost = costMap.get(variantId);
-    const unitCost =
-      variantCost !== undefined && variantCost > 0
-        ? variantCost
-        : (openingUnitCost ?? variantCost ?? 0);
+    // An opening count's opening cost is used only for an item with no cost (audit finding 4).
+    const hasCost = hasCostSet.has(variantId);
+    const unitCost = hasCost ? (variantCost ?? 0) : (openingUnitCost ?? 0);
     const currentOnHand = Number(vInfo?.on_hand ?? 0);
     const productTitle = resolveProductTitle(vInfo);
     const categoryName = resolveCategoryName(vInfo);
 
     const res = resolutionMap.get(variantId);
 
-    // R5 / F2: Reconcile against chosen line snapshot if override, or latest snapshot otherwise
-    const sortedLines = [...vLines].sort(
-      (a, b) => new Date(String(b.created_at)).getTime() - new Date(String(a.created_at)).getTime(),
-    );
-    const latestLine = sortedLines[0];
+    // The chosen line's snapshot for an override, else the latest snapshot by captured_at (as post_stocktake).
+    const captured = vLines.map((l) => ({ ...l, captured_at: capturedMap.get(l.id) ?? l.created_at }));
+    const latestLine = latestSnapshotLine(captured);
     const chosenLine =
       res?.resolution_type === "override" && res.chosen_line_id
         ? vLines.find((l) => l.id === res.chosen_line_id)
@@ -263,16 +283,12 @@ export async function computeStocktakeVariance(
       );
     }
 
-    // R5: Interleaved movements check
-    const timestamps = vLines.map((l) => new Date(String(l.created_at)).getTime());
-    const earliestTime = Math.min(...timestamps);
-    const latestTime = Math.max(...timestamps);
-    const hasInterleaved =
-      earliestTime < latestTime &&
-      (recentMovements ?? []).some((m) => {
-        const mTime = new Date(String(m.created_at)).getTime();
-        return m.variant_id === variantId && mTime > earliestTime && mTime < latestTime;
-      });
+    // Moved between its first and last count (ST009 at posting unless the owner resolved it).
+    const window = countWindow(captured);
+    const hasInterleaved = movedBetweenCounts(
+      window,
+      (recentMovements ?? []).filter((m) => m.variant_id === variantId),
+    );
 
     let countedQuantity = 0;
     let resolutionStatus = "single";
@@ -301,12 +317,9 @@ export async function computeStocktakeVariance(
       countedQuantity = Number(vLines[0].counted_quantity);
       resolutionStatus = "single";
     } else {
-      // R3: Distinct location notes check
-      const validNotes = vLines.map((l) => String(l.location_note ?? "").trim()).filter(Boolean);
-      const isDistinctLocations =
-        validNotes.length === vLines.length && new Set(validNotes).size === vLines.length;
+      // Zones compared as stocktake_zone_key (audit finding 6); a move between counts needs the owner too (5).
       countedQuantity = vLines.reduce((acc, l) => acc + Number(l.counted_quantity), 0);
-      resolutionStatus = isDistinctLocations ? "sum_defaulted" : "unresolved_conflict";
+      resolutionStatus = zonesNeedOwner(vLines) || hasInterleaved ? "unresolved_conflict" : "sum_defaulted";
     }
 
     const varianceQty = Number((countedQuantity - snapshotOnHand).toFixed(3));
@@ -327,16 +340,12 @@ export async function computeStocktakeVariance(
       variance_quantity: varianceQty,
       unit_cost: unitCost,
       opening_unit_cost: openingUnitCost,
+      opening_cost_is_free: openingFreeSet.has(variantId),
       variance_value: varianceVal,
       is_unvalued: isUnvalued,
+      has_cost: hasCost,
       has_interleaved_movements: hasInterleaved,
-      interleaved_window:
-        earliestTime < latestTime
-          ? {
-              start: new Date(earliestTime).toISOString(),
-              end: new Date(latestTime).toISOString(),
-            }
-          : null,
+      interleaved_window: window,
       contributing_lines: vLines.map((l) => ({
         id: l.id,
         stocktake_id: l.stocktake_id,
