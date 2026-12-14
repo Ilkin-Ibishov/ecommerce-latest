@@ -11,14 +11,14 @@ import { BTN, PlanPaymentRow, type RowAction } from "@/components/platform/PlanP
 
 type Notice = { tone: "ok" | "error"; text: string } | null;
 
-function day(iso: string | null): string {
+function day(iso: string | null, locale?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString(undefined, { dateStyle: "medium" });
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString(locale, { dateStyle: "medium" });
 }
 
 export default function PlanPaymentsPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [rows, setRows] = useState<PendingPlanInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -61,8 +61,8 @@ export default function PlanPaymentsPage() {
         action === "confirm"
           ? t("Platform.planPayments.confirmedNotice")
               .replace("{store}", store)
-              .replace("{from}", day(result.invoice.period_start))
-              .replace("{to}", day(result.invoice.period_end))
+              .replace("{from}", day(result.invoice.period_start, locale))
+              .replace("{to}", day(result.invoice.period_end, locale))
           : t("Platform.planPayments.rejectedNotice").replace("{store}", store);
       setNotice({ tone: "ok", text });
     } else {

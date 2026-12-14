@@ -13,10 +13,10 @@ export const BTN =
 const PRIMARY = "bg-primary text-primary-foreground hover:bg-primary/90";
 const QUIET = "border border-border hover:bg-muted";
 
-export function formatWhen(iso: string | null): string {
+export function formatWhen(iso: string | null, locale?: string): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
 export const money = (inv: PendingPlanInvoice): string => `${Number(inv.amount).toFixed(2)} ${inv.currency}`;
@@ -31,7 +31,7 @@ interface Props {
 }
 
 export function PlanPaymentRow({ inv, asking, busy, locked, onAsk, onRun }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const planName: Record<string, string> = {
     start: t("Platform.planPayments.planStart"),
     business: t("Platform.planPayments.planBusiness"),
@@ -63,7 +63,7 @@ export function PlanPaymentRow({ inv, asking, busy, locked, onAsk, onRun }: Prop
           {claimed ? t("Platform.planPayments.claimed") : t("Platform.planPayments.open")}
         </span>
       </td>
-      <td className="px-4 py-2 text-muted-foreground">{formatWhen(claimed ? inv.claimed_at : inv.created_at)}</td>
+      <td className="px-4 py-2 text-muted-foreground">{formatWhen(claimed ? inv.claimed_at : inv.created_at, locale)}</td>
       <td className="px-4 py-2">
         {asking ? (
           <div className="flex flex-col gap-2">

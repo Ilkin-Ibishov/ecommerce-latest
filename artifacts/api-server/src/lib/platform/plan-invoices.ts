@@ -4,6 +4,7 @@
  * bank-transfer request that the platform owner confirms by hand (bible §7).
  */
 import { getAdminSupabase } from "../supabase";
+import { logger } from "../logger";
 import { INVOICE_COLUMNS } from "./plan-io";
 import { planPrice, type BillingInterval, type PlanId } from "./plan-catalog";
 
@@ -78,7 +79,8 @@ export async function listInvoices(status: string | null) {
   let q = db()
     .from("store_plan_invoices")
     .select(`${INVOICE_COLUMNS}, stores(slug)`)
-    .order("created_at", { ascending: false })
+    // Claims wait oldest first (their 3-day grace runs), so the cut at 200 never drops the most urgent ones.
+    .order(status === "claimed" ? "claimed_at" : "created_at", { ascending: status === "claimed" })
     .limit(200);
   if (status) q = q.eq("status", status);
   const { data, error } = await q;
@@ -97,7 +99,10 @@ async function storeNames(storeIds: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   if (ids.length === 0) return out;
   const { data, error } = await db().from("site_settings").select("store_id, store_name").in("store_id", ids);
-  if (error || !data) return out;
+  if (error || !data) {
+    logger.warn({ err: error }, "platform plan invoices: store names not read");
+    return out;
+  }
   for (const row of data) {
     const name = pickStoreName(row.store_name);
     if (name) out.set(row.store_id, name);

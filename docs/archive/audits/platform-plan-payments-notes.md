@@ -32,3 +32,13 @@ Design note `docs/archive/design-notes/platform-plan-payments.md`. Built by Clau
 - Platform login setup above (Ilkin, #137).
 - The platform panel runs in English (`PlatformLayout` sets locale `en`); the az and ru texts exist for when it
   follows the browser language. Its nav links are plain text like the others.
+
+## Audit (Claude reviewer, before the PR)
+- Major, fixed: the confirm question said the plan starts at once; a renewal starts when the current paid period
+  ends (S15 §5). It now says so, and the notice shows the placed dates.
+- Minor, fixed: the reject question now says a store with no trial or paid time left pauses (stores from before
+  plans never pause).
+- Minor, fixed: the claimed list is sorted by claim time, oldest first, before the 200-row cut.
+- Minor, fixed: a failed store-name read is logged.
+- Minor, fixed: dates follow the app's locale.
+- Kept: the nav label is plain English like its neighbours.
