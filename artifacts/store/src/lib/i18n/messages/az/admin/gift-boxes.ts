@@ -46,7 +46,6 @@ const part = {
     breakAction: "Aç",
     breakConfirm: "{n} qutu açılacaq, hissələr anbara qayıdacaq.",
     breakDone: "Açıldı. Yığım itkisi: {n} AZN",
-    confirm_title: "Təsdiq",
     none: "Hələ qutu yoxdur",
     inBox: "Qutuda",
     failed: "Alınmadı. Yenidən cəhd edin.",

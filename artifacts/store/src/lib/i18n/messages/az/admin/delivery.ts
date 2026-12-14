@@ -16,7 +16,6 @@ export default {
     reassign: "Kuryeri dəyiş",
     pickupReady: "Götürməyə hazırdır",
     pickupCollecting: "Müştəri götürməyə gəlib",
-    pickupHandedOver: "Müştəriyə verildi",
     pickupPaidCash: "Müştəriyə verildi, nağd ödədi",
     pickupPaidCard: "Müştəriyə verildi, kartla ödədi",
     pickupPaidHint: "Nağd ödəniş kassaya düşür. Sifariş tam köçürmə ilə ödənibsə, istənilən düyməni seçin: kassaya heç nə yazılmır.",

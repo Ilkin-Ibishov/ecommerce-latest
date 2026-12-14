@@ -2,12 +2,9 @@
 export default {
   StockUi: {
     common: {
-      save: "Сохранить",
       saving: "Сохраняем…",
       unsaved: "Есть изменения",
       allSaved: "Всё сохранено",
-      back: "Назад",
-      close: "Закрыть",
       upload: "Загрузить",
       uploading: "Загружаем…",
     },
@@ -30,7 +27,6 @@ export default {
       dropHint: "Хватит фото с телефона. Первое фото станет главным.",
     },
     inventory: {
-      count: "{count} товаров",
       filterLabel: "Фильтр склада",
       valueHint: "по цене продажи",
     },
@@ -48,7 +44,6 @@ export default {
       hintDelivery: "Способы и цена доставки",
       hintTill: "Лимиты кассы и курс валют",
       hintPlan: "Тариф, использование и оплата",
-      backToList: "Настройки",
       logoDrop: "Выберите картинку",
     },
   },

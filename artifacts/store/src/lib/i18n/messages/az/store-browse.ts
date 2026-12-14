@@ -34,7 +34,6 @@ StoreBrowse: {
     emptyFilteredBody: "Bir filtri silin və ya hamısını sıfırlayın.",
     emptyCategoryTitle: "Bu bölmədə hələ məhsul yoxdur",
     emptyCategoryBody: "Tezliklə əlavə olunacaq. Hələlik digər məhsullara baxın.",
-    seeAllProducts: "Bütün məhsullara bax",
     pagination: "Səhifələr",
     prevPage: "Əvvəlki səhifə",
     nextPage: "Növbəti səhifə",
@@ -42,8 +41,6 @@ StoreBrowse: {
   },
   categories: {
     subtitle: "Bölmə seçin və məhsullara baxın",
-    count: "{count} məhsul",
-    open: "Bölməyə keç",
     more: "+{count} daha",
   },
   search: {
@@ -65,6 +62,7 @@ StoreBrowse: {
     browseAll: "Bütün məhsullar",
   },
   product: {
+    fallbackTitle: "Məhsul",
     imageN: "Şəkil {n}",
     imageCounter: "{n} / {total}",
     openImage: "Şəkli böyüt",
@@ -84,7 +82,6 @@ StoreBrowse: {
     specs: "Xüsusiyyətlər",
     related: "Sizə uyğun ola bilər",
     discount: "−{percent}%",
-    sizeGuide: "Ölçü cədvəli",
   },
   reviews: {
     title: "Rəylər",
@@ -95,10 +92,8 @@ StoreBrowse: {
     star: "{n} ulduz",
     yourReview: "Rəyiniz",
     chars: "{count} / {max}",
-    signInPrompt: "Rəy yazmaq üçün daxil olun.",
   },
   wishlist: {
-    count: "{count} məhsul",
     add: "İstək siyahısına əlavə et",
     remove: "İstək siyahısından çıxar",
     addToCart: "Səbətə at",

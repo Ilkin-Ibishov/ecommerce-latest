@@ -96,7 +96,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
       <header className="mb-6 flex flex-col gap-1 md:mb-8">
         <h1 className="d-rise text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[36px] lg:text-[44px]">{t("Wishlist.title")}</h1>
         <p className="min-h-5 text-sm text-muted-foreground tabular-nums">
-          {!loading && items.length > 0 ? fill(t("StoreBrowse.wishlist.count"), { count: items.length }) : ""}
+          {!loading && items.length > 0 ? fill(t("StoreBrowse.listing.count"), { count: items.length }) : ""}
         </p>
       </header>
 

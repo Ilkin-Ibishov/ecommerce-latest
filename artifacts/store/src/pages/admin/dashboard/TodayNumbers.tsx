@@ -29,7 +29,7 @@ export function TodayNumbers({
           <h2 id="today-numbers" className="text-xl font-semibold tracking-[-0.02em] text-ink">{t("Admin.Shell.todayNumbers")}</h2>
           <span className="text-[13px] text-muted-foreground">{t(dateRange.labelKey)}</span>
         </div>
-        <div role="group" aria-label={t("Admin.Shell.todayPeriod")} className="flex rounded-[10px] bg-secondary p-1">
+        <div role="group" aria-label={t("Admin.Money.periodLabel")} className="flex rounded-[10px] bg-secondary p-1">
           {PRESETS.map(({ id, key }) => (
             <button
               key={id}
@@ -60,7 +60,7 @@ export function TodayNumbers({
         <>
           <div className="grid grid-cols-2 gap-px border-y border-border bg-border lg:grid-cols-4">
             <KpiCard className={TILE} label={t("Admin.Shell.todayRevenue")} value={money(kpis.revenueCurrent)} accent="" pct={computeDelta(kpis.revenueCurrent, kpis.revenuePrev)} />
-            <KpiCard className={cn(TILE, "max-lg:pr-0")} delayMs={80} label={t("Admin.Shell.todayOrders")} value={kpis.ordersCurrent} sub={t("Admin.Shell.todayPendingSub").replace("{count}", String(kpis.pendingCurrent))} accent="" pct={computeDelta(kpis.ordersCurrent, kpis.ordersPrev)} />
+            <KpiCard className={cn(TILE, "max-lg:pr-0")} delayMs={80} label={t("Admin.Nav.orders")} value={kpis.ordersCurrent} sub={t("Admin.Shell.todayPendingSub").replace("{count}", String(kpis.pendingCurrent))} accent="" pct={computeDelta(kpis.ordersCurrent, kpis.ordersPrev)} />
             <KpiCard className={cn(TILE, "max-lg:pl-0")} delayMs={160} label={t("Admin.Shell.todayAvgBasket")} value={money(kpis.aovCurrent)} accent="" pct={computeDelta(kpis.aovCurrent, kpis.aovPrev)} />
             <KpiCard className={cn(TILE, "max-lg:pr-0")} delayMs={240} label={t("Admin.Shell.todayCustomers")} value={kpis.customersCurrent} accent="" pct={computeDelta(kpis.customersCurrent, kpis.customersPrev)} />
           </div>

@@ -45,7 +45,7 @@ export function AnimatedCartButton({
   onAdd,
   disabled = false,
   className,
-  label = "Add to Cart",
+  label,
   size = "md",
   successLabel,
 }: AnimatedCartButtonProps) {
@@ -128,7 +128,7 @@ export function AnimatedCartButton({
       {(state === "idle" || state === "error") && <ShoppingCart size={iconSizes[size]} aria-hidden />}
 
       {(state === "idle" || state === "error") && (
-        <span className="truncate">{label}</span>
+        <span className="truncate">{label ?? t("ProductCard.addToCart")}</span>
       )}
       {state === "loading" && (
         <span className="sr-only">{t("StoreBrowse.product.adding")}</span>

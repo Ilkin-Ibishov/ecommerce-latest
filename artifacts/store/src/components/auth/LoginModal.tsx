@@ -59,7 +59,7 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
   const run = async (work: () => Promise<void>) => {
     setError("");
     setLoading(true);
-    try { await work(); } catch { showError("PasswordLogin.networkError"); } finally { setLoading(false); }
+    try { await work(); } catch { showError("StoreBuy.states.networkError"); } finally { setLoading(false); }
   };
 
   const finish = async (result: SignInResult) => {

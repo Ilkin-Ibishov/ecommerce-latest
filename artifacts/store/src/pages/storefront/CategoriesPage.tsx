@@ -81,7 +81,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
                       <span className="d-link">{title}</span>
                     </h2>
                     <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                      {fill(t("StoreBrowse.categories.count"), { count: cat.product_count })}
+                      {fill(t("StoreBrowse.listing.count"), { count: cat.product_count })}
                     </span>
                   </div>
                 </Link>

@@ -265,7 +265,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           setError(t(deliveryError[data.error]));
           return;
         }
-        setError(data.error ?? "Failed to place order");
+        setError(data.error ?? t("StoreBuy.checkout.placeFailed"));
         return;
       }
       setOrderId(data.orderId);
@@ -275,7 +275,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       clearCart();
       localStorage.removeItem(PROMO_STORAGE_KEY);
       sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
-    } catch { setError("Network error. Please try again."); }
+    } catch { setError(t("StoreBuy.states.networkError")); }
     finally { setLoading(false); }
   };
 

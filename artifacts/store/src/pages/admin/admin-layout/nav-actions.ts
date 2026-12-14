@@ -25,7 +25,7 @@ export const quickActions: QuickAction[] = [
   { id: "product", href: "/admin/products/new", titleKey: "Admin.Shell.actProduct", subKey: "Admin.Shell.actProductSub", icon: Camera, big: true, adminOnly: true },
   { id: "receive", href: "/admin/receipts", titleKey: "Admin.Shell.actReceive", subKey: "Admin.Shell.actReceiveSub", icon: PackageCheck, big: true, adminOnly: true },
   { id: "stock", href: "/admin/inventory", titleKey: "Admin.Shell.actStock", subKey: "Admin.Shell.actStockSub", icon: Boxes, big: true },
-  { id: "order", href: "/admin/orders/new", titleKey: "Admin.Shell.actOrder", subKey: "Admin.Shell.actOrderSub", icon: ShoppingCart },
+  { id: "order", href: "/admin/orders/new", titleKey: "Admin.OrderDesk.newOrder", subKey: "Admin.Shell.actOrderSub", icon: ShoppingCart },
   { id: "reserve", href: "/admin/reservations", titleKey: "Admin.Shell.actReserve", subKey: "Admin.Shell.actReserveSub", icon: BookmarkCheck },
   { id: "return", href: "/admin/returns/new", titleKey: "Admin.Shell.actReturn", subKey: "Admin.Shell.actReturnSub", icon: RotateCcw },
   { id: "count", href: "/admin/stocktakes", titleKey: "Admin.Shell.actCount", subKey: "Admin.Shell.actCountSub", icon: ClipboardCheck },
@@ -49,16 +49,16 @@ export interface MobileTab {
  * day on Today and keeps Money close; a seller's day is the till and the cash box.
  */
 export function mobileTabs(userRole: string | null): [MobileTab, MobileTab, MobileTab] {
-  const orders: MobileTab = { href: "/admin/orders", labelKey: "Admin.Shell.tabOrders", icon: ShoppingCart };
+  const orders: MobileTab = { href: "/admin/orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart };
   if (userRole === "admin") {
     return [
-      { href: "/admin", labelKey: "Admin.Shell.tabToday", icon: LayoutDashboard },
+      { href: "/admin", labelKey: "Admin.Nav.dashboard", icon: LayoutDashboard },
       orders,
-      { href: "/admin/money", labelKey: "Admin.Shell.tabMoney", icon: Landmark },
+      { href: "/admin/money", labelKey: "Admin.Nav.money", icon: Landmark },
     ];
   }
   return [
-    { href: "/admin/counter", labelKey: "Admin.Shell.tabCounter", icon: ScanLine },
+    { href: "/admin/counter", labelKey: "Admin.Nav.counter", icon: ScanLine },
     orders,
     { href: "/admin/cash", labelKey: "Admin.Shell.tabCash", icon: Wallet },
   ];

@@ -2,12 +2,9 @@
 export default {
   StockUi: {
     common: {
-      save: "Save",
       saving: "Saving…",
       unsaved: "Unsaved changes",
       allSaved: "Everything is saved",
-      back: "Back",
-      close: "Close",
       upload: "Upload",
       uploading: "Uploading…",
     },
@@ -30,7 +27,6 @@ export default {
       dropHint: "A phone photo is enough. The first photo becomes the main one.",
     },
     inventory: {
-      count: "{count} products",
       filterLabel: "Filter stock",
       valueHint: "at selling price",
     },
@@ -48,7 +44,6 @@ export default {
       hintDelivery: "Delivery methods and price",
       hintTill: "Till limits and exchange rate",
       hintPlan: "Plan, usage and payment",
-      backToList: "Settings",
       logoDrop: "Choose an image",
     },
   },

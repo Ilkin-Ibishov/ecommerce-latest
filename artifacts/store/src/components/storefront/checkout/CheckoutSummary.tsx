@@ -33,7 +33,7 @@ export function CheckoutSummary({
   const [open, setOpen] = useState(false);
   const bodyId = useId();
   const count = items.reduce((n, i) => n + i.quantity, 0);
-  const countLabel = t("StoreBuy.checkout.summaryCount").replace("{count}", String(count));
+  const countLabel = t("StoreBuy.account.itemsCount").replace("{count}", String(count));
 
   return (
     <aside

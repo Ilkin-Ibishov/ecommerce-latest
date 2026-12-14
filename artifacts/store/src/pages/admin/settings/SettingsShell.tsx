@@ -70,7 +70,7 @@ export function SettingsShell<const T extends string>({
               className="group -ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft size={16} aria-hidden="true" className="transition-transform duration-200 ease-d group-hover:-translate-x-0.5 motion-reduce:transition-none" />
-              {t("Admin.StockUi.settings.backToList")}
+              {t("Admin.Nav.settings")}
             </button>
             {current && <p className="text-[22px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{current.hint}</p>}
           </div>

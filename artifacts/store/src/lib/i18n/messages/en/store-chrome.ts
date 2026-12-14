@@ -17,8 +17,6 @@ export default {
       tagline: "Quality products, fast delivery and payment on delivery.",
     },
     home: {
-      heroAll: "All products",
-      heroCategories: "Browse categories",
       shelfTitle: "Picked for you",
       tabFeatured: "Featured",
       tabSale: "On sale",

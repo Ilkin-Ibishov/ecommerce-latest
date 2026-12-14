@@ -18,7 +18,7 @@ export function InventoryHeader({ isAdmin, showTotals, productCount, totalValue,
   const { t } = useI18n();
   const subtitle = showTotals ? (
     <>
-      {t("Admin.StockUi.inventory.count").replace("{count}", String(productCount))}
+      {t("Admin.Products.productCount").replace("{count}", String(productCount))}
       {isAdmin && (
         <>
           {" · "}

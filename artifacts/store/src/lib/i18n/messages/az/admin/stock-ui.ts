@@ -2,12 +2,9 @@
 export default {
   StockUi: {
     common: {
-      save: "Yadda saxla",
       saving: "Saxlanılır…",
       unsaved: "Dəyişiklik var",
       allSaved: "Hamısı yadda saxlanılıb",
-      back: "Geri",
-      close: "Bağla",
       upload: "Yüklə",
       uploading: "Yüklənir…",
     },
@@ -30,7 +27,6 @@ export default {
       dropHint: "Telefonla çəkilmiş şəkil kifayətdir. Birinci şəkil vitrində əsas olur.",
     },
     inventory: {
-      count: "{count} məhsul",
       filterLabel: "Anbarı süz",
       valueHint: "satış qiyməti ilə",
     },
@@ -48,7 +44,6 @@ export default {
       hintDelivery: "Çatdırılma üsulları və qiyməti",
       hintTill: "Kassa limitləri və valyuta məzənnəsi",
       hintPlan: "Paket, istifadə və ödəniş",
-      backToList: "Parametrlər",
       logoDrop: "Şəkil seçin",
     },
   },

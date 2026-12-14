@@ -58,7 +58,7 @@ export function AdminTopBar({
         className="d-press flex size-11 shrink-0 items-center justify-center gap-2 rounded-[10px] text-muted-foreground outline-none hover:bg-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-ring md:h-10 md:w-[min(280px,40vw)] md:justify-start md:bg-muted md:px-3 md:text-sm md:hover:bg-secondary"
       >
         <Search size={18} strokeWidth={1.8} aria-hidden="true" className="shrink-0" />
-        <span className="hidden flex-1 truncate text-left md:inline">{t("Admin.Shell.search")}</span>
+        <span className="hidden flex-1 truncate text-left md:inline">{t("Common.search")}</span>
         <ShortcutHint />
       </button>
       <NotificationBell count={inboxCount} active={location.startsWith("/admin/notifications")} className="md:hidden" />

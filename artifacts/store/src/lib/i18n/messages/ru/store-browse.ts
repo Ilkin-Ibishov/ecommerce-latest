@@ -33,7 +33,6 @@ StoreBrowse: {
     emptyFilteredBody: "Уберите один фильтр или сбросьте все.",
     emptyCategoryTitle: "В этом разделе пока нет товаров",
     emptyCategoryBody: "Скоро добавим. А пока посмотрите другие товары.",
-    seeAllProducts: "Смотреть все товары",
     pagination: "Страницы",
     prevPage: "Предыдущая страница",
     nextPage: "Следующая страница",
@@ -41,8 +40,6 @@ StoreBrowse: {
   },
   categories: {
     subtitle: "Выберите раздел и смотрите товары",
-    count: "{count} товаров",
-    open: "Перейти в раздел",
     more: "ещё +{count}",
   },
   search: {
@@ -64,6 +61,7 @@ StoreBrowse: {
     browseAll: "Все товары",
   },
   product: {
+    fallbackTitle: "Товар",
     imageN: "Фото {n}",
     imageCounter: "{n} / {total}",
     openImage: "Увеличить фото",
@@ -83,7 +81,6 @@ StoreBrowse: {
     specs: "Характеристики",
     related: "Вам может подойти",
     discount: "−{percent}%",
-    sizeGuide: "Таблица размеров",
   },
   reviews: {
     title: "Отзывы",
@@ -94,10 +91,8 @@ StoreBrowse: {
     star: "{n} звёзд",
     yourReview: "Ваш отзыв",
     chars: "{count} / {max}",
-    signInPrompt: "Войдите, чтобы написать отзыв.",
   },
   wishlist: {
-    count: "{count} товаров",
     add: "Добавить в избранное",
     remove: "Убрать из избранного",
     addToCart: "В корзину",

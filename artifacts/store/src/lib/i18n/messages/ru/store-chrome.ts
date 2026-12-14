@@ -17,8 +17,6 @@ export default {
       tagline: "Качественные товары, быстрая доставка и оплата при получении.",
     },
     home: {
-      heroAll: "Все товары",
-      heroCategories: "Смотреть категории",
       shelfTitle: "Мы выбрали для вас",
       tabFeatured: "Избранное",
       tabSale: "Со скидкой",

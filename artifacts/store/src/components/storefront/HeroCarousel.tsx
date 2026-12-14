@@ -100,7 +100,7 @@ export default function HeroCarousel({ locale, spotlight }: HeroCarouselProps) {
               {banner.cta_text && ctaHref ? (
                 <>
                   <Link href={ctaHref} className={CTA}>{banner.cta_text}</Link>
-                  <Link href={products} className={LINK}>{t("StoreChrome.home.heroAll")}</Link>
+                  <Link href={products} className={LINK}>{t("StoreBrowse.search.browseAll")}</Link>
                 </>
               ) : (
                 <Link href={products} className={CTA}>{t("HomePage.hero.cta")}</Link>
@@ -113,7 +113,7 @@ export default function HeroCarousel({ locale, spotlight }: HeroCarouselProps) {
             <p className="max-w-[25rem] text-base leading-relaxed text-text-2 md:text-[17px]">{t("HomePage.hero.subtitle")}</p>
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <Link href={products} className={CTA}>{t("HomePage.hero.cta")}</Link>
-              <Link href={`/${locale}/categories`} className={LINK}>{t("StoreChrome.home.heroCategories")}</Link>
+              <Link href={`/${locale}/categories`} className={LINK}>{t("StoreBrowse.search.browseCategories")}</Link>
             </div>
           </div>
         )}

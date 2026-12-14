@@ -33,7 +33,6 @@ StoreBrowse: {
     emptyFilteredBody: "Remove a filter or clear them all.",
     emptyCategoryTitle: "Nothing in this section yet",
     emptyCategoryBody: "New products are coming soon. Meanwhile, browse the rest of the shop.",
-    seeAllProducts: "See all products",
     pagination: "Pages",
     prevPage: "Previous page",
     nextPage: "Next page",
@@ -41,8 +40,6 @@ StoreBrowse: {
   },
   categories: {
     subtitle: "Pick a section and browse its products",
-    count: "{count} products",
-    open: "Open section",
     more: "+{count} more",
   },
   search: {
@@ -64,6 +61,7 @@ StoreBrowse: {
     browseAll: "All products",
   },
   product: {
+    fallbackTitle: "Product",
     imageN: "Image {n}",
     imageCounter: "{n} / {total}",
     openImage: "Enlarge image",
@@ -83,7 +81,6 @@ StoreBrowse: {
     specs: "Specifications",
     related: "You may also like",
     discount: "−{percent}%",
-    sizeGuide: "Size guide",
   },
   reviews: {
     title: "Reviews",
@@ -94,10 +91,8 @@ StoreBrowse: {
     star: "{n} stars",
     yourReview: "Your review",
     chars: "{count} / {max}",
-    signInPrompt: "Sign in to write a review.",
   },
   wishlist: {
-    count: "{count} products",
     add: "Add to wishlist",
     remove: "Remove from wishlist",
     addToCart: "Add to cart",

@@ -9,7 +9,7 @@ StoreBuy: {
     emptyHint: "Add something you like and it will show up here.",
   },
   checkout: {
-    summaryCount: "{count} items",
+    placeFailed: "Could not place the order. Please try again.",
     contactTitle: "Contact",
     contactHint: "We'll call this number to confirm your order.",
     deliveryTitle: "Delivery",
@@ -50,7 +50,6 @@ StoreBuy: {
     ordersCount: "{count} orders",
     itemsCount: "{count} items",
     noOrdersHint: "Your first order will appear here as soon as you place it.",
-    wishlistEmptyHint: "Tap the heart on a product and it will be saved here.",
     details: "Details",
     addedToCart: "Added to cart",
     edit: "Edit",
@@ -67,10 +66,10 @@ StoreBuy: {
     terms: "Terms of use",
   },
   states: {
+    networkError: "Network error. Please try again.",
     notFoundTitle: "This page doesn't exist",
     notFoundHint: "The address has changed or was typed wrong. Carry on from the home page.",
     goHome: "Back to home",
-    noImage: "No image",
   },
 },
 };

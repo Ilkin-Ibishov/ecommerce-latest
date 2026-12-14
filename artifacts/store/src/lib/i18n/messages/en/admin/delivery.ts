@@ -18,7 +18,6 @@ const part = {
     reassign: "Change courier",
     pickupReady: "Ready for pickup",
     pickupCollecting: "Customer is here to collect",
-    pickupHandedOver: "Handed to the customer",
     pickupPaidCash: "Handed over, paid in cash",
     pickupPaidCard: "Handed over, paid by card",
     pickupPaidHint: "Cash goes into the cash box. If the order was fully paid by transfer, pick either button: nothing is added to the cash box.",

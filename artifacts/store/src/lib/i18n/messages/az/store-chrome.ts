@@ -17,8 +17,6 @@ export default {
       tagline: "Keyfiyyətli məhsullar, sürətli çatdırılma və qapıda ödəniş.",
     },
     home: {
-      heroAll: "Bütün məhsullar",
-      heroCategories: "Kateqoriyalara bax",
       shelfTitle: "Sizin üçün seçdik",
       tabFeatured: "Seçilmişlər",
       tabSale: "Endirimdə",

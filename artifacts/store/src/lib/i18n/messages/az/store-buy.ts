@@ -9,7 +9,7 @@ StoreBuy: {
     emptyHint: "Bəyəndiyiniz məhsulu səbətə atın, burada görünəcək.",
   },
   checkout: {
-    summaryCount: "{count} məhsul",
+    placeFailed: "Sifarişi vermək alınmadı. Yenidən cəhd edin.",
     contactTitle: "Əlaqə",
     contactHint: "Sifarişi təsdiqləmək üçün bu nömrəyə zəng edəcəyik.",
     deliveryTitle: "Çatdırılma",
@@ -50,7 +50,6 @@ StoreBuy: {
     ordersCount: "{count} sifariş",
     itemsCount: "{count} məhsul",
     noOrdersHint: "İlk sifarişinizi verən kimi burada görünəcək.",
-    wishlistEmptyHint: "Məhsulun üzərindəki ürəyə toxunun, burada saxlanacaq.",
     details: "Ətraflı",
     addedToCart: "Səbətə əlavə olundu",
     edit: "Dəyiş",
@@ -67,10 +66,10 @@ StoreBuy: {
     terms: "İstifadə şərtləri",
   },
   states: {
+    networkError: "Şəbəkə xətası. Yenidən yoxlayın.",
     notFoundTitle: "Belə səhifə yoxdur",
     notFoundHint: "Ünvan dəyişib və ya səhv yazılıb. Ana səhifədən davam edin.",
     goHome: "Ana səhifəyə qayıt",
-    noImage: "Şəkil yoxdur",
   },
 },
 };

@@ -38,9 +38,9 @@ export type NavGroup = "top" | "sales" | "money" | "stock" | "customers" | "shop
 export const NAV_GROUPS: ReadonlyArray<{ id: NavGroup; labelKey: string | null }> = [
   { id: "top", labelKey: null },
   { id: "sales", labelKey: "Admin.Shell.groupSales" },
-  { id: "money", labelKey: "Admin.Shell.groupMoney" },
+  { id: "money", labelKey: "Admin.Nav.money" },
   { id: "stock", labelKey: "Admin.Shell.groupStock" },
-  { id: "customers", labelKey: "Admin.Shell.groupCustomers" },
+  { id: "customers", labelKey: "Admin.Nav.customers" },
   { id: "shop", labelKey: "Admin.Shell.groupShop" },
 ];
 

@@ -114,7 +114,7 @@ export default function ProductDetail({ product, images, translation, comments: 
     : null;
 
   const getRelatedTitle = (p: any) =>
-    getTranslatedField(p.product_translations, locale, "title", "Məhsul");
+    getTranslatedField(p.product_translations, locale, "title", t("StoreBrowse.product.fallbackTitle"));
 
   const onSale = Boolean(originalPrice && originalPrice > product.price);
   const relatedCards = (related ?? []).map((p: any) => ({
