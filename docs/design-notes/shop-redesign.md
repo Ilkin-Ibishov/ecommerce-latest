@@ -50,6 +50,6 @@ text are updated, never deleted or skipped.
 - Canvas items not built (no data/endpoint): variant picker, "bought together", second card image, card wishlist
   heart, WhatsApp buttons, delivery day/slot picker, gift module, Today hourly chart/feed/courier cash/profit, orders
   split pane/print/undo, till tile grid, settings modules/rules/domain/staff sections.
-- Found, not fixed: gift boxes in staff menu but path blocked (`admin-layout/nav.ts`); sticky table header has no
-  effect inside the scroll wrapper; `QuickViewModal` queries the database directly; admin takes only the accent.
+- Found, not fixed: gift boxes in staff menu but path blocked (#390); sticky table header has no
+  effect (#391); `QuickViewModal` queries the database directly (#392); admin takes only the accent.
 - Not verified: no local browser, so no screenshots and no Playwright CT run; check on the test site.
