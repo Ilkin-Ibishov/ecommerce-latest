@@ -1,5 +1,7 @@
 import { useId } from "react";
+import { ChevronDown } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 import { feeOf, type DeliveryOptions } from "@/lib/delivery";
 
 interface DeliveryPickerProps {
@@ -16,7 +18,8 @@ interface DeliveryPickerProps {
 }
 
 const FIELD =
-  "w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60";
+  "h-11 w-full appearance-none rounded-[10px] border bg-background pl-3.5 pr-10 text-[15px] text-ink transition-colors duration-[120ms] " +
+  "focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60";
 
 /**
  * S10: the city (one fixed list) and the delivery method, with each method's fee for these goods. Used at checkout,
@@ -37,48 +40,57 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
   };
 
   return (
-    <div className="space-y-4" data-testid="delivery-picker">
+    <div className="space-y-5" data-testid="delivery-picker">
       <div className="space-y-1">
-        <label htmlFor={cityId} className="block text-sm font-medium">
+        <label htmlFor={cityId} className="block text-sm font-medium text-ink">
           {t("Delivery.cityLabel")} <span aria-hidden="true" className="text-destructive">*</span>
         </label>
-        <select
-          id={cityId}
-          value={city}
-          onChange={(e) => onCityChange(e.target.value)}
-          autoComplete="address-level2"
-          required
-          disabled={disabled}
-          aria-invalid={cityError ? true : undefined}
-          aria-describedby={cityError ? cityErrId : undefined}
-          className={`${FIELD} ${cityError ? "border-destructive" : "border-border"}`}
-        >
-          <option value="">{t("Delivery.cityPlaceholder")}</option>
-          {regions.map((region) => (
-            <optgroup key={region} label={region}>
-              {options.cities.filter((c) => c.region === region).map((c) => (
-                <option key={c.name} value={c.name}>{c.name}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        {cityError && <p id={cityErrId} className="text-destructive text-xs">{cityError}</p>}
+        <div className="relative max-w-md">
+          <select
+            id={cityId}
+            value={city}
+            onChange={(e) => onCityChange(e.target.value)}
+            autoComplete="address-level2"
+            required
+            disabled={disabled}
+            aria-invalid={cityError ? true : undefined}
+            aria-describedby={cityError ? cityErrId : undefined}
+            className={cn(FIELD, cityError ? "border-destructive" : "border-input hover:border-ink/40")}
+          >
+            <option value="">{t("Delivery.cityPlaceholder")}</option>
+            {regions.map((region) => (
+              <optgroup key={region} label={region}>
+                {options.cities.filter((c) => c.region === region).map((c) => (
+                  <option key={c.name} value={c.name}>{c.name}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-subtle" />
+        </div>
+        {cityError && <p id={cityErrId} className="text-xs text-destructive">{cityError}</p>}
       </div>
 
       <fieldset className="space-y-2" aria-describedby={methodError ? methodErrId : undefined} disabled={disabled}>
-        <legend className="text-sm font-medium mb-1">{t("Delivery.methodLegend")}</legend>
+        <legend className="mb-2 text-sm font-medium text-ink">{t("Delivery.methodLegend")}</legend>
         {options.failed && <p className="text-sm text-destructive">{t("Delivery.loadFailed")}</p>}
-        {!options.failed && !city && <p className="text-sm text-muted-foreground">{t("Delivery.chooseCityFirst")}</p>}
+        {!options.failed && !city && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">{t("Delivery.chooseCityFirst")}</p>}
         {!options.failed && city && !options.loading && options.methods.length === 0 && (
           <p className="text-sm text-muted-foreground" role="status">{t("Delivery.noMethodForCity")}</p>
         )}
-        {city && options.methods.map((m) => {
+        {city && options.methods.map((m, i) => {
           const { fee, remaining } = feeOf(m, goods);
           const when = eta(m.eta_min_days, m.eta_max_days);
           return (
             <label
               key={m.id}
-              className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-primary/5 ${methodError ? "border-destructive" : "border-border"}`}
+              style={{ "--i": i } as React.CSSProperties}
+              className={cn(
+                "d-rise flex cursor-pointer items-center gap-3.5 rounded-xl border bg-background p-4 transition-[border-color,box-shadow,background-color] duration-[120ms] ease-d",
+                "hover:border-ink/40 has-[:checked]:border-ink has-[:checked]:shadow-[inset_0_0_0_1px_hsl(var(--foreground))]",
+                "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2",
+                methodError ? "border-destructive" : "border-input",
+              )}
             >
               <input
                 type="radio"
@@ -86,14 +98,16 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
                 value={m.id}
                 checked={methodId === m.id}
                 onChange={() => onMethodChange(m.id)}
-                className="mt-1 accent-primary"
+                className="size-5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-subtle bg-background transition-[border-width,border-color] duration-[120ms] ease-d checked:border-[6px] checked:border-primary focus:outline-none"
               />
-              <span className="flex-1 min-w-0">
-                <span className="flex justify-between gap-2 text-sm font-medium">
-                  <span>{m.name}</span>
-                  <span>{fee === 0 ? t("Delivery.free") : `${fee.toFixed(2)} AZN`}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-[15px] font-medium text-ink">{m.name}</span>
+                  <span className={cn("tabular shrink-0 text-[15px] font-semibold", fee === 0 ? "text-success" : "text-ink")}>
+                    {fee === 0 ? t("Delivery.free") : `${fee.toFixed(2)} AZN`}
+                  </span>
                 </span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="mt-0.5 block text-[13px] text-muted-foreground">
                   {[m.is_pickup ? t("Delivery.pickup") : null, when,
                     remaining !== null ? t("Delivery.freeRemaining").replace("{amount}", remaining.toFixed(2)) : null]
                     .filter(Boolean).join(" · ")}
@@ -102,7 +116,7 @@ export function DeliveryPicker({ options, city, methodId, goods, onCityChange, o
             </label>
           );
         })}
-        {methodError && <p id={methodErrId} className="text-destructive text-xs">{methodError}</p>}
+        {methodError && <p id={methodErrId} className="text-xs text-destructive">{methodError}</p>}
       </fieldset>
     </div>
   );
