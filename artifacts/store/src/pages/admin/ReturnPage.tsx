@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
+import { ExchangeBox } from "@/components/admin/returns/ExchangeBox";
 import { ReturnRefunds } from "@/components/admin/returns/ReturnRefunds";
 import { returnError, STATUS_LABEL, type ReturnDetail } from "@/lib/returns";
 
@@ -97,6 +98,12 @@ export default function ReturnPage({ id }: { id: string }) {
           <p className="text-sm text-muted-foreground">{t(ret.status === "rejected" ? "Admin.Returns.nothingMoved" : "Admin.Returns.movesAtApproval")}</p>
         )}
       </div>
+      {ret.exchange_sale_id && (
+        <Link href={`/admin/counter/receipt/${ret.exchange_sale_id}`} className="text-sm underline">{t("Admin.Returns.exchangedFor")}</Link>
+      )}
+      {ret.status === "needs_owner" && ret.source === "counter_sale" && ret.exchange_needs && ret.exchange_needs.length > 0 && (
+        <ExchangeBox returnId={ret.id} needs={ret.exchange_needs} onDone={() => void load()} />
+      )}
       {ret.note && <p className="text-sm">{t("Admin.Returns.note")}: {ret.note}</p>}
       {ret.reject_reason && <Notice tone="warning">{t("Admin.Returns.rejectedBecause").replace("{reason}", ret.reject_reason)}</Notice>}
 

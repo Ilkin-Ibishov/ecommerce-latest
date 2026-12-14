@@ -3,6 +3,7 @@ import { Router, type Request, type Response } from "express";
 import type { Json } from "@workspace/supabase-types";
 import {
   CreateCustomerReturnBody,
+  ExchangeCustomerReturnBody,
   GetCustomerReturnSourceQueryParams,
   ListCustomerReturnsQueryParams,
   PreviewCustomerReturnBody,
@@ -140,7 +141,7 @@ router.get("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Resp
   }
   let query = req
     .admin!.from("customer_returns")
-    .select("*, counter_sales(sale_number)")
+    .select("*, counter_sales!customer_returns_sale_id_fkey(sale_number)")
     .order("created_at", { ascending: false })
     .limit(200);
   if (parsed.data.status) query = query.eq("status", parsed.data.status);
@@ -175,7 +176,50 @@ router.get("/admin/returns/:id", requireStaffOrAdmin, async (req: Request, res: 
     res.status(404).json({ error: "not_found" });
     return;
   }
+  // #349: a waiting till return shows what a new sale must take for it to post as an exchange.
+  if (ret.status === "needs_owner" && ret.source === "counter_sale") {
+    const needs = await req.admin!.rpc("exchange_needs", { p_return: id });
+    if (needs.error) {
+      sendDbError(req, res, needs.error, { logMessage: "Failed to load what an exchange needs" });
+      return;
+    }
+    ret.exchange_needs = needs.data;
+  }
   res.json(ret);
+});
+
+// #349 (rules §5): an exchange where no money goes out needs no approval. The database checks the new sale.
+router.post("/admin/returns/:id/exchange", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const id = param(req, "id");
+  const parsed = ExchangeCustomerReturnBody.safeParse(req.body);
+  if (!parsed.success || !Number.isInteger(parsed.data.sale_number)) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  if (!UUID_RE.test(id)) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  const db = req.admin!;
+  const { data, error } = await db.rpc("post_return_by_exchange", {
+    p_return: id,
+    p_sale_number: parsed.data.sale_number,
+    p_actor: req.user!.id,
+  });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to settle a return as an exchange" });
+    return;
+  }
+  writeAudit({
+    admin: db,
+    req,
+    actorId: req.user!.id,
+    action: "exchange_customer_return",
+    entityType: "customer_return",
+    entityId: id,
+    details: { sale_number: parsed.data.sale_number },
+  });
+  res.json(data);
 });
 
 async function decide(req: Request, res: Response, reject: boolean): Promise<void> {

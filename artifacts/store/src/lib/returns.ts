@@ -24,11 +24,14 @@ export interface ReturnRow {
   created_by: string;
   created_at: string;
   reject_reason: string | null;
+  exchange_sale_id?: string | null;
 }
 
 export interface ReturnDetail extends ReturnRow {
   lines: Array<{ id: string; line_no: number | null; order_item_id: string | null; sku: string | null; quantity: number; reason: ReturnReason; refund_amount: number }>;
   refunds: ReturnRefund[];
+  /** #349: for a waiting till return, what a new sale must take, per way of paying, to settle it as an exchange. */
+  exchange_needs?: ReturnRefund[];
 }
 
 /** One line of the sale or order a return starts from (customer_return_source). */
@@ -116,7 +119,7 @@ export function returnBody(
   };
 }
 
-const KNOWN = new Set(["ST016", "ST162", "ST163", "ST164", "ST165", "ST166", "ST167", "ST168", "ST169", "ST020"]);
+const KNOWN = new Set(["ST016", "ST162", "ST163", "ST164", "ST165", "ST166", "ST167", "ST168", "ST169", "ST180", "ST181", "ST182", "ST020"]);
 
 /** Words for a refusal: each database code has its own sentence; anything else is the general error. */
 export function returnError(e: unknown, t: (key: string) => string): string {

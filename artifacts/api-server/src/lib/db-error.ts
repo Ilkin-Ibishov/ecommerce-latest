@@ -135,6 +135,10 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST177: { status: 400, error: "invalid_commission_rate" },
   ST178: { status: 400, error: "invalid_period" },
   ST179: { status: 409, error: "immutable_money_record" },
+  // #349 exchange without approval.
+  ST180: { status: 400, error: "not_till_return" },
+  ST181: { status: 409, error: "exchange_sale_not_allowed" },
+  ST182: { status: 409, error: "exchange_money_out" },
   // S9 manual orders, calls, transfers and edits.
   OR001: { status: 409, error: "order_not_editable" },
   OR002: { status: 409, error: "legacy_order_lines" },

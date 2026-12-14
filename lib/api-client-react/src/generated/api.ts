@@ -128,6 +128,7 @@ import type {
   EditOrderRequest,
   EditOrderResult,
   ErrorResponse,
+  ExchangeCustomerReturnRequest,
   ExpenseRequest,
   ExportOrdersCsvParams,
   FulfilReservationRequest,
@@ -16730,6 +16731,79 @@ export const useApproveCustomerReturn = <TError = ErrorType<void | ErrorResponse
         TContext
       > => {
       return useMutation(getApproveCustomerReturnMutationOptions(options));
+    }
+
+export const getExchangeCustomerReturnUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/returns/${id}/exchange`
+}
+
+/**
+ * #349, rules §5. An exchange where no money goes out needs no approval. The waiting return posts now when the new sale, rung up after it by the same seller (any sale for the owner), takes at least exchange_needs the same way.
+ * @summary Settle a waiting till return with a new till sale (an exchange)
+ */
+export const exchangeCustomerReturn = async (id: string,
+    exchangeCustomerReturnRequest: ExchangeCustomerReturnRequest, options?: RequestInit): Promise<CustomerReturn> => {
+
+  return customFetch<CustomerReturn>(getExchangeCustomerReturnUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      exchangeCustomerReturnRequest,)
+  }
+);}
+
+
+
+
+export const getExchangeCustomerReturnMutationOptions = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exchangeCustomerReturn>>, TError,{id: string;data: BodyType<ExchangeCustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof exchangeCustomerReturn>>, TError,{id: string;data: BodyType<ExchangeCustomerReturnRequest>}, TContext> => {
+
+const mutationKey = ['exchangeCustomerReturn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof exchangeCustomerReturn>>, {id: string;data: BodyType<ExchangeCustomerReturnRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  exchangeCustomerReturn(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExchangeCustomerReturnMutationResult = NonNullable<Awaited<ReturnType<typeof exchangeCustomerReturn>>>
+    export type ExchangeCustomerReturnMutationBody = BodyType<ExchangeCustomerReturnRequest>
+    export type ExchangeCustomerReturnMutationError = ErrorType<void | ErrorResponse>
+
+    /**
+ * @summary Settle a waiting till return with a new till sale (an exchange)
+ */
+export const useExchangeCustomerReturn = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof exchangeCustomerReturn>>, TError,{id: string;data: BodyType<ExchangeCustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof exchangeCustomerReturn>>,
+        TError,
+        {id: string;data: BodyType<ExchangeCustomerReturnRequest>},
+        TContext
+      > => {
+      return useMutation(getExchangeCustomerReturnMutationOptions(options));
     }
 
 export const getRejectCustomerReturnUrl = (id: string,) => {

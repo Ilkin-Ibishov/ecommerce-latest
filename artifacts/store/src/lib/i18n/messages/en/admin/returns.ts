@@ -62,6 +62,14 @@ const part = {
     err_ST167: "The box's parts changed since this sale, so a changed-mind return of it is not possible. A faulty box can still come back.",
     err_ST168: "That is more than can be sent back for this order.",
     err_ST169: "This sale has a return, so it cannot be voided. Return the rest instead.",
+    exchangeTitle: "Exchange",
+    exchangeHint: "Is the customer taking other goods instead of money? Ring up the new sale at the till, then enter its number here. If the new sale takes at least this, paid the same way, the return posts without the owner:",
+    exchangeSale: "New sale number",
+    exchangeSubmit: "Settle as an exchange",
+    exchangedFor: "Settled as an exchange: see the new sale",
+    err_ST180: "Only a till return can be settled by a new till sale.",
+    err_ST181: "This sale doesn't fit: it must be another posted sale, rung up after the return by the same seller, and not used for another exchange.",
+    err_ST182: "The new sale is smaller or paid another way, so money would go back. The return waits for the owner.",
   },
 };
 
