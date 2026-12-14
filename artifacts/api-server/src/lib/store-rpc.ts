@@ -111,6 +111,20 @@ const STORE_AWARE: Record<string, boolean> = {
   customer_return_json: true,
   approve_customer_return: true,
   reject_customer_return: true,
+  // S8 money page: each reads and writes only default_store_id(), checks the user's role there (money_role) and calls
+  // assert_row_in_store on every row id it is given (the expense, the payout, the bank movement).
+  money_summary: true,
+  money_activity: true,
+  record_expense: true,
+  reverse_expense: true,
+  bank_state: true,
+  start_bank: true,
+  set_bank_commission: true,
+  record_bank_payout: true,
+  reverse_bank_payout: true,
+  record_bank_movement: true,
+  reverse_bank_movement: true,
+  record_bank_check: true,
   search_products: true,
 };
 

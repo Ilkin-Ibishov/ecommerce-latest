@@ -11,6 +11,7 @@ import { CashCountSection } from "@/components/admin/cash/CashCountSection";
 import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
 import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
+import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import type { CashMessage } from "@/components/admin/cash/use-cash-action";
 
 // "Kassa" (S7, docs/archive/design-notes/s7-till-close.md §5): start the box, count it blind, close it, and record
@@ -66,6 +67,7 @@ export default function CashBoxPage() {
               countsInPeriod={counts.length} people={people} onClosed={(m) => { setClosed(m); load(); }} />
           )}
           <CashMovementForm people={people} onSaved={load} />
+          <ExpenseForm people={people} owner={false} onSaved={load} />
         </>
       )}
     </div>

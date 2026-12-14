@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
   MessageSquare, FileText, Image, Settings2,
   BookOpen, Award, ScanLine, Gift, Bell, Truck, PackageCheck, TrendingUp, TrendingDown, Undo2, CreditCard, HandCoins,
-  Wallet, Bike, History, RotateCcw,
+  Wallet, Bike, History, RotateCcw, Landmark,
 } from "lucide-react";
 
 export function isStaffAllowedAdminPath(path: string): boolean {
@@ -41,6 +41,7 @@ export const navItems = [
   { href: "/admin/cash", labelKey: "Admin.Nav.cash", icon: Wallet },
   { href: "/admin/cash/courier", labelKey: "Admin.Nav.cashCourier", icon: Bike },
   { href: "/admin/cash/history", labelKey: "Admin.Nav.cashHistory", icon: History, adminOnly: true },
+  { href: "/admin/money", labelKey: "Admin.Nav.money", icon: Landmark, adminOnly: true },
   { href: "/admin/reservations", labelKey: "Admin.Nav.reservations", icon: BookmarkCheck },
   { href: "/admin/courier-units", labelKey: "Admin.Nav.courierUnits", icon: Undo2 },
   { href: "/admin/gift-boxes", labelKey: "Admin.Nav.giftBoxes", icon: Gift },

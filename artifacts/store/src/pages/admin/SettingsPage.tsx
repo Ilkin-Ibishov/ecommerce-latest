@@ -10,6 +10,7 @@ import TypographyTabComponent from "./settings/TypographyTab";
 import IdentityContactTab from "./settings/IdentityContactTab";
 import DeliveryTab from "./settings/DeliveryTab";
 import TillSettingsSection from "./settings/TillSettingsSection";
+import BankSettingsSection from "./settings/BankSettingsSection";
 import WhatsAppSection from "./settings/WhatsAppSection";
 import {
   validateSettings,
@@ -463,7 +464,7 @@ export default function AdminSettingsPage() {
 
       {/* Messaging: saved on its own, apart from the settings form */}
       {activeTab === "identity" && <WhatsAppSection />}
-      {activeTab === "till" && <TillSettingsSection />}
+      {activeTab === "till" && <><TillSettingsSection /><BankSettingsSection /></>}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </div>

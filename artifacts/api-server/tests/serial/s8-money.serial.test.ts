@@ -1,0 +1,114 @@
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { createClient } from "@supabase/supabase-js";
+import { randomUUID } from "node:crypto";
+import { loginTestUser, type AuthSession } from "../helpers/auth.js";
+import { cleanupTestUser } from "../helpers/cleanup.js";
+import { generatePhone } from "../helpers/isolation.js";
+
+/**
+ * S8 money page through Express (docs/archive/tasks/s8-money-page.md): who may see it, expenses with a client key, the bank
+ * start, commission, transfers and checks, and the period summary. Serial: it starts the store's cash box and bank,
+ * and parallel files would move expected cash and bank between a read and a check.
+ */
+const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
+const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
+
+let session: AuthSession;
+
+const call = (method: string, path: string, body?: unknown) =>
+  fetch(`${BASE}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+const setRole = (role: string) => db.from("users").update({ role }).eq("id", session.userId);
+const bakuToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku" }).format(new Date());
+const bank = async () => (await call("GET", "/admin/bank")).json();
+
+beforeAll(async () => {
+  session = await loginTestUser(`http://localhost:${process.env.PORT || "5000"}`, generatePhone());
+  await setRole("admin");
+  const cash = await (await call("GET", "/admin/cash/box")).json();
+  if (!cash.started) expect((await call("POST", "/admin/cash/start", { counts: { "10": 5 } })).status).toBe(201);
+  if (!(await bank()).started) expect((await call("POST", "/admin/bank/start", { balance: 500 })).status).toBe(201);
+});
+
+afterAll(async () => {
+  if (!session) return;
+  await setRole("customer");
+  await cleanupTestUser(session.userId);
+});
+
+describe("S8 money page", () => {
+  it("is the owner's: a seller records only a cash expense, a courier nothing", async () => {
+    const today = bakuToday();
+    await setRole("staff");
+    for (const path of [`/admin/money/summary?from=${today}&to=${today}`, "/admin/bank"]) {
+      expect((await call("GET", path)).status).toBe(403);
+    }
+    const bankExpense = await call("POST", "/admin/expenses",
+      { category: "rent", amount: 5, paid_from: "bank", spent_on: today, note: "Kirayə" });
+    expect(bankExpense.status).toBe(403);
+    expect((await bankExpense.json()).error).toBe("money_role_not_allowed");
+    await setRole("courier");
+    expect((await call("POST", "/admin/expenses",
+      { category: "transport", amount: 5, paid_from: "cash", spent_on: today, note: "Taksi", person_id: session.userId })).status).toBe(403);
+  });
+
+  it("records a seller's cash expense once per key, lowers expected cash and lets the owner reverse it once", async () => {
+    await setRole("admin");
+    const before = await (await call("GET", "/admin/cash/box")).json();
+    await setRole("staff");
+    const body = { category: "transport", amount: 7.5, paid_from: "cash", spent_on: bakuToday(), note: "Taksi",
+      person_id: session.userId, client_key: randomUUID() };
+    const first = await call("POST", "/admin/expenses", body);
+    expect(first.status).toBe(201);
+    const row = await first.json();
+    expect(await (await call("POST", "/admin/expenses", body)).json()).toMatchObject({ id: row.id, replayed: true });
+    expect((await (await call("POST", "/admin/expenses", { ...body, amount: 8 })).json()).error).toBe("invalid_expense");
+    expect((await call("POST", `/admin/expenses/${row.id}/reverse`, { reason: "Səhv" })).status).toBe(403);
+    await setRole("admin");
+    const after = await (await call("GET", "/admin/cash/box")).json();
+    expect(Number(after.expected)).toBeCloseTo(Number(before.expected) - 7.5, 2);
+    expect((await call("POST", `/admin/expenses/${row.id}/reverse`, { reason: "Səhv" })).status).toBe(201);
+    const again = await call("POST", `/admin/expenses/${row.id}/reverse`, { reason: "Səhv" });
+    expect((await again.json()).error).toBe("money_record_not_reversible");
+  });
+
+  it("moves the expected bank balance with transfers and takes a check as the new base", async () => {
+    await setRole("admin");
+    expect((await call("PUT", "/admin/bank/settings", { commission_pct: 11 })).status).toBe(400);
+    expect((await call("PUT", "/admin/bank/settings", { commission_pct: 1.5 })).status).toBe(200);
+    expect((await call("POST", "/admin/bank/start", { balance: 1 })).status).toBe(409);
+    const start = Number((await bank()).expected_in_bank);
+    const key = randomUUID();
+    const move = { kind: "transfer_in", amount: 40, reason: "Öz kartımdan", client_key: key };
+    const first = await (await call("POST", "/admin/bank/movements", move)).json();
+    expect(await (await call("POST", "/admin/bank/movements", move)).json()).toMatchObject({ id: first.id, replayed: true });
+    expect(Number((await bank()).expected_in_bank)).toBeCloseTo(start + 40, 2);
+    const noReason = await call("POST", "/admin/bank/checks", { actual_balance: start + 41 });
+    expect((await noReason.json()).error).toBe("invalid_bank_check");
+    const check = await call("POST", "/admin/bank/checks", { actual_balance: start + 41, reason: "unknown" });
+    expect(check.status).toBe(201);
+    expect(Number((await check.json()).difference)).toBeCloseTo(1, 2);
+    expect(Number((await bank()).expected_in_bank)).toBeCloseTo(start + 41, 2);
+    expect((await call("POST", `/admin/bank/movements/${first.id}/reverse`, { reason: "Səhv" })).status).toBe(201);
+    expect(Number((await bank()).expected_in_bank)).toBeCloseTo(start + 1, 2);
+  });
+
+  it("gives the owner a period summary and refuses a bad period", async () => {
+    await setRole("admin");
+    const today = bakuToday();
+    const res = await call("GET", `/admin/money/summary?from=${today}&to=${today}`);
+    expect(res.status).toBe(200);
+    const sum = await res.json();
+    for (const key of ["revenue", "cogs", "gross_profit", "expenses_total", "commission_actual", "commission_estimated", "net_profit", "money_in"]) {
+      expect(sum).toHaveProperty(key);
+    }
+    expect((await call("GET", "/admin/money/summary?from=2026-02-30&to=2026-03-01")).status).toBe(400);
+    const backwards = await call("GET", "/admin/money/summary?from=2026-03-02&to=2026-03-01");
+    expect((await backwards.json()).error).toBe("invalid_period");
+    const activity = await (await call("GET", `/admin/money/activity?from=${today}&to=${today}`)).json();
+    expect(Array.isArray(activity.expenses)).toBe(true);
+  });
+});

@@ -45,6 +45,8 @@ import dashboard from "./dashboard";
 import cashBox from "./cash-box";
 import cashMovements from "./cash-movements";
 import courierHandovers from "./courier-handovers";
+import money from "./money";
+import bank from "./bank";
 
 const router: IRouter = Router();
 
@@ -108,5 +110,7 @@ router.use(dashboard);
 router.use(cashBox);
 router.use(cashMovements);
 router.use(courierHandovers);
+router.use(money);
+router.use(bank);
 
 export default router;

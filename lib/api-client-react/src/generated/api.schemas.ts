@@ -1718,6 +1718,105 @@ export interface CashMovementRequest {
   client_key?: string;
 }
 
+export type ExpenseRequestCategory = typeof ExpenseRequestCategory[keyof typeof ExpenseRequestCategory];
+
+
+export const ExpenseRequestCategory = {
+  rent: 'rent',
+  utilities: 'utilities',
+  salary: 'salary',
+  transport: 'transport',
+  marketing: 'marketing',
+  packaging: 'packaging',
+  tax: 'tax',
+  other: 'other',
+} as const;
+
+export type ExpenseRequestPaidFrom = typeof ExpenseRequestPaidFrom[keyof typeof ExpenseRequestPaidFrom];
+
+
+export const ExpenseRequestPaidFrom = {
+  cash: 'cash',
+  bank: 'bank',
+} as const;
+
+export interface ExpenseRequest {
+  category: ExpenseRequestCategory;
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  paid_from: ExpenseRequestPaidFrom;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  spent_on: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  note: string;
+  person_id?: string | null;
+  client_key?: string;
+}
+
+export interface BankStartRequest {
+  /** @minimum 0 */
+  balance: number;
+}
+
+export interface BankSettingsRequest {
+  /**
+     * @minimum 0
+     * @maximum 10
+     */
+  commission_pct: number;
+}
+
+export interface BankPayoutRequest {
+  /**
+     * @minItems 1
+     * @maxItems 62
+     */
+  days: string[];
+  /** @minimum 0 */
+  received_amount: number;
+  client_key?: string;
+}
+
+export type BankMovementRequestKind = typeof BankMovementRequestKind[keyof typeof BankMovementRequestKind];
+
+
+export const BankMovementRequestKind = {
+  transfer_in: 'transfer_in',
+  transfer_out: 'transfer_out',
+} as const;
+
+export interface BankMovementRequest {
+  kind: BankMovementRequestKind;
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+  client_key?: string;
+}
+
+export type BankCheckRequestReason = typeof BankCheckRequestReason[keyof typeof BankCheckRequestReason] | null;
+
+
+export const BankCheckRequestReason = {
+  in_transit: 'in_transit',
+  commission_difference: 'commission_difference',
+  unrecorded_expense: 'unrecorded_expense',
+  unknown: 'unknown',
+} as const;
+
+export interface BankCheckRequest {
+  actual_balance: number;
+  reason?: BankCheckRequestReason;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
 export interface ReasonRequest {
   /**
      * @minLength 1
@@ -3468,6 +3567,40 @@ export type ListCashMovements200 = { [key: string]: unknown };
 export type RecordCashMovement200 = { [key: string]: unknown };
 
 export type ReverseCashMovement200 = { [key: string]: unknown };
+
+export type GetMoneySummaryParams = {
+from: string;
+to: string;
+};
+
+export type GetMoneySummary200 = { [key: string]: unknown };
+
+export type GetMoneyActivityParams = {
+from: string;
+to: string;
+};
+
+export type GetMoneyActivity200 = { [key: string]: unknown };
+
+export type RecordExpense200 = { [key: string]: unknown };
+
+export type ReverseExpense200 = { [key: string]: unknown };
+
+export type GetBankState200 = { [key: string]: unknown };
+
+export type StartBank200 = { [key: string]: unknown };
+
+export type SetBankSettings200 = { [key: string]: unknown };
+
+export type RecordBankPayout200 = { [key: string]: unknown };
+
+export type ReverseBankPayout200 = { [key: string]: unknown };
+
+export type RecordBankMovement200 = { [key: string]: unknown };
+
+export type ReverseBankMovement200 = { [key: string]: unknown };
+
+export type RecordBankCheck200 = { [key: string]: unknown };
 
 export type ListCourierCash200 = { [key: string]: unknown };
 

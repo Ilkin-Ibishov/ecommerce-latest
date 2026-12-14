@@ -36,6 +36,11 @@ import type {
   ApproveCashClose200,
   AssignCourierRequest,
   AssignCourierResult,
+  BankCheckRequest,
+  BankMovementRequest,
+  BankPayoutRequest,
+  BankSettingsRequest,
+  BankStartRequest,
   Banner,
   BannerInput,
   BarcodeImageLookupRequest,
@@ -123,8 +128,10 @@ import type {
   EditOrderRequest,
   EditOrderResult,
   ErrorResponse,
+  ExpenseRequest,
   ExportOrdersCsvParams,
   FulfilReservationRequest,
+  GetBankState200,
   GetCashBox200,
   GetCounterCustomer200,
   GetCounterSale200,
@@ -138,6 +145,10 @@ import type {
   GetLossReportParams,
   GetMarginReportAliasParams,
   GetMarginReportParams,
+  GetMoneyActivity200,
+  GetMoneyActivityParams,
+  GetMoneySummary200,
+  GetMoneySummaryParams,
   GetOnboardingChecklist200,
   GetOwnDomain200,
   GetProductPrices200,
@@ -233,11 +244,15 @@ import type {
   PurgeStore200,
   PurgeStoreRequest,
   ReasonRequest,
+  RecordBankCheck200,
+  RecordBankMovement200,
+  RecordBankPayout200,
   RecordCashCount200,
   RecordCashMovement200,
   RecordCounterRepayment200,
   RecordCounterWriteOff200,
   RecordCourierHandover200,
+  RecordExpense200,
   RecordReservationPaymentRequest,
   RejectCustomerReturnRequest,
   ReleaseReservationRequest,
@@ -249,15 +264,20 @@ import type {
   RequestOtpRequest,
   Reservation,
   ResolveVariantRequest,
+  ReverseBankMovement200,
+  ReverseBankPayout200,
   ReverseCashMovement200,
   ReverseCounterDebtEntry201,
+  ReverseExpense200,
   ReviewEligibility,
   SearchProductImages200,
   SearchProductImagesRequest,
   SendWhatsappSettingsTest200,
+  SetBankSettings200,
   SetCounterCustomerLimit200,
   SetOpeningCostsRequest,
   SignupOtpRequest,
+  StartBank200,
   StartCashBox200,
   StockItemsError,
   Stocktake,
@@ -5510,6 +5530,893 @@ export const useReverseCashMovement = <TError = ErrorType<ErrorResponse | void>,
         TContext
       > => {
       return useMutation(getReverseCashMovementMutationOptions(options));
+    }
+
+export const getGetMoneySummaryUrl = (params: GetMoneySummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/money/summary?${stringifiedParams}` : `/api/admin/money/summary`
+}
+
+/**
+ * @summary Revenue, cost of goods, expenses, commission and profit for a period (owner; S8)
+ */
+export const getMoneySummary = async (params: GetMoneySummaryParams, options?: RequestInit): Promise<GetMoneySummary200> => {
+
+  return customFetch<GetMoneySummary200>(getGetMoneySummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMoneySummaryQueryKey = (params?: GetMoneySummaryParams,) => {
+    return [
+    `/api/admin/money/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMoneySummaryQueryOptions = <TData = Awaited<ReturnType<typeof getMoneySummary>>, TError = ErrorType<ErrorResponse | void>>(params: GetMoneySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMoneySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMoneySummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMoneySummary>>> = ({ signal }) => getMoneySummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMoneySummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMoneySummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getMoneySummary>>>
+export type GetMoneySummaryQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Revenue, cost of goods, expenses, commission and profit for a period (owner; S8)
+ */
+
+export function useGetMoneySummary<TData = Awaited<ReturnType<typeof getMoneySummary>>, TError = ErrorType<ErrorResponse | void>>(
+ params: GetMoneySummaryParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMoneySummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMoneySummaryQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetMoneyActivityUrl = (params: GetMoneyActivityParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/money/activity?${stringifiedParams}` : `/api/admin/money/activity`
+}
+
+/**
+ * @summary Expenses of a period and the latest bank payouts, movements and checks (owner; S8)
+ */
+export const getMoneyActivity = async (params: GetMoneyActivityParams, options?: RequestInit): Promise<GetMoneyActivity200> => {
+
+  return customFetch<GetMoneyActivity200>(getGetMoneyActivityUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMoneyActivityQueryKey = (params?: GetMoneyActivityParams,) => {
+    return [
+    `/api/admin/money/activity`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMoneyActivityQueryOptions = <TData = Awaited<ReturnType<typeof getMoneyActivity>>, TError = ErrorType<ErrorResponse | void>>(params: GetMoneyActivityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMoneyActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMoneyActivityQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMoneyActivity>>> = ({ signal }) => getMoneyActivity(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMoneyActivity>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMoneyActivityQueryResult = NonNullable<Awaited<ReturnType<typeof getMoneyActivity>>>
+export type GetMoneyActivityQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Expenses of a period and the latest bank payouts, movements and checks (owner; S8)
+ */
+
+export function useGetMoneyActivity<TData = Awaited<ReturnType<typeof getMoneyActivity>>, TError = ErrorType<ErrorResponse | void>>(
+ params: GetMoneyActivityParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMoneyActivity>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMoneyActivityQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRecordExpenseUrl = () => {
+
+
+
+
+  return `/api/admin/expenses`
+}
+
+/**
+ * @summary Record an expense paid in cash or from the bank (owner; seller cash today only; S8)
+ */
+export const recordExpense = async (expenseRequest: ExpenseRequest, options?: RequestInit): Promise<RecordExpense200> => {
+
+  return customFetch<RecordExpense200>(getRecordExpenseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      expenseRequest,)
+  }
+);}
+
+
+
+
+export const getRecordExpenseMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordExpense>>, TError,{data: BodyType<ExpenseRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordExpense>>, TError,{data: BodyType<ExpenseRequest>}, TContext> => {
+
+const mutationKey = ['recordExpense'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordExpense>>, {data: BodyType<ExpenseRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordExpense(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordExpenseMutationResult = NonNullable<Awaited<ReturnType<typeof recordExpense>>>
+    export type RecordExpenseMutationBody = BodyType<ExpenseRequest>
+    export type RecordExpenseMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record an expense paid in cash or from the bank (owner; seller cash today only; S8)
+ */
+export const useRecordExpense = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordExpense>>, TError,{data: BodyType<ExpenseRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordExpense>>,
+        TError,
+        {data: BodyType<ExpenseRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordExpenseMutationOptions(options));
+    }
+
+export const getReverseExpenseUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/expenses/${id}/reverse`
+}
+
+/**
+ * @summary Reverse a mistaken expense (owner; S8)
+ */
+export const reverseExpense = async (id: string,
+    reasonRequest: ReasonRequest, options?: RequestInit): Promise<ReverseExpense200> => {
+
+  return customFetch<ReverseExpense200>(getReverseExpenseUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reasonRequest,)
+  }
+);}
+
+
+
+
+export const getReverseExpenseMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseExpense>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseExpense>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext> => {
+
+const mutationKey = ['reverseExpense'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseExpense>>, {id: string;data: BodyType<ReasonRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseExpense(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseExpenseMutationResult = NonNullable<Awaited<ReturnType<typeof reverseExpense>>>
+    export type ReverseExpenseMutationBody = BodyType<ReasonRequest>
+    export type ReverseExpenseMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Reverse a mistaken expense (owner; S8)
+ */
+export const useReverseExpense = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseExpense>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reverseExpense>>,
+        TError,
+        {id: string;data: BodyType<ReasonRequest>},
+        TContext
+      > => {
+      return useMutation(getReverseExpenseMutationOptions(options));
+    }
+
+export const getGetBankStateUrl = () => {
+
+
+
+
+  return `/api/admin/bank`
+}
+
+/**
+ * @summary Expected bank balance, card days and money on its way (owner; S8)
+ */
+export const getBankState = async ( options?: RequestInit): Promise<GetBankState200> => {
+
+  return customFetch<GetBankState200>(getGetBankStateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBankStateQueryKey = () => {
+    return [
+    `/api/admin/bank`
+    ] as const;
+    }
+
+
+export const getGetBankStateQueryOptions = <TData = Awaited<ReturnType<typeof getBankState>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBankState>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBankStateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBankState>>> = ({ signal }) => getBankState({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBankState>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetBankStateQueryResult = NonNullable<Awaited<ReturnType<typeof getBankState>>>
+export type GetBankStateQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Expected bank balance, card days and money on its way (owner; S8)
+ */
+
+export function useGetBankState<TData = Awaited<ReturnType<typeof getBankState>>, TError = ErrorType<ErrorResponse | void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getBankState>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetBankStateQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getStartBankUrl = () => {
+
+
+
+
+  return `/api/admin/bank/start`
+}
+
+/**
+ * @summary Start the bank with its current balance (owner, once; S8)
+ */
+export const startBank = async (bankStartRequest: BankStartRequest, options?: RequestInit): Promise<StartBank200> => {
+
+  return customFetch<StartBank200>(getStartBankUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bankStartRequest,)
+  }
+);}
+
+
+
+
+export const getStartBankMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startBank>>, TError,{data: BodyType<BankStartRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startBank>>, TError,{data: BodyType<BankStartRequest>}, TContext> => {
+
+const mutationKey = ['startBank'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startBank>>, {data: BodyType<BankStartRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  startBank(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartBankMutationResult = NonNullable<Awaited<ReturnType<typeof startBank>>>
+    export type StartBankMutationBody = BodyType<BankStartRequest>
+    export type StartBankMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Start the bank with its current balance (owner, once; S8)
+ */
+export const useStartBank = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startBank>>, TError,{data: BodyType<BankStartRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startBank>>,
+        TError,
+        {data: BodyType<BankStartRequest>},
+        TContext
+      > => {
+      return useMutation(getStartBankMutationOptions(options));
+    }
+
+export const getSetBankSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/bank/settings`
+}
+
+/**
+ * @summary Set the card commission rate (owner; S8)
+ */
+export const setBankSettings = async (bankSettingsRequest: BankSettingsRequest, options?: RequestInit): Promise<SetBankSettings200> => {
+
+  return customFetch<SetBankSettings200>(getSetBankSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bankSettingsRequest,)
+  }
+);}
+
+
+
+
+export const getSetBankSettingsMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setBankSettings>>, TError,{data: BodyType<BankSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setBankSettings>>, TError,{data: BodyType<BankSettingsRequest>}, TContext> => {
+
+const mutationKey = ['setBankSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setBankSettings>>, {data: BodyType<BankSettingsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  setBankSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetBankSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof setBankSettings>>>
+    export type SetBankSettingsMutationBody = BodyType<BankSettingsRequest>
+    export type SetBankSettingsMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Set the card commission rate (owner; S8)
+ */
+export const useSetBankSettings = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setBankSettings>>, TError,{data: BodyType<BankSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setBankSettings>>,
+        TError,
+        {data: BodyType<BankSettingsRequest>},
+        TContext
+      > => {
+      return useMutation(getSetBankSettingsMutationOptions(options));
+    }
+
+export const getRecordBankPayoutUrl = () => {
+
+
+
+
+  return `/api/admin/bank/payouts`
+}
+
+/**
+ * @summary Record the card money the bank paid for some days (owner; S8)
+ */
+export const recordBankPayout = async (bankPayoutRequest: BankPayoutRequest, options?: RequestInit): Promise<RecordBankPayout200> => {
+
+  return customFetch<RecordBankPayout200>(getRecordBankPayoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bankPayoutRequest,)
+  }
+);}
+
+
+
+
+export const getRecordBankPayoutMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBankPayout>>, TError,{data: BodyType<BankPayoutRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordBankPayout>>, TError,{data: BodyType<BankPayoutRequest>}, TContext> => {
+
+const mutationKey = ['recordBankPayout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordBankPayout>>, {data: BodyType<BankPayoutRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordBankPayout(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordBankPayoutMutationResult = NonNullable<Awaited<ReturnType<typeof recordBankPayout>>>
+    export type RecordBankPayoutMutationBody = BodyType<BankPayoutRequest>
+    export type RecordBankPayoutMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record the card money the bank paid for some days (owner; S8)
+ */
+export const useRecordBankPayout = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBankPayout>>, TError,{data: BodyType<BankPayoutRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordBankPayout>>,
+        TError,
+        {data: BodyType<BankPayoutRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordBankPayoutMutationOptions(options));
+    }
+
+export const getReverseBankPayoutUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/bank/payouts/${id}/reverse`
+}
+
+/**
+ * @summary Undo a mistaken payout (owner; S8)
+ */
+export const reverseBankPayout = async (id: string,
+    reasonRequest: ReasonRequest, options?: RequestInit): Promise<ReverseBankPayout200> => {
+
+  return customFetch<ReverseBankPayout200>(getReverseBankPayoutUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reasonRequest,)
+  }
+);}
+
+
+
+
+export const getReverseBankPayoutMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseBankPayout>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseBankPayout>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext> => {
+
+const mutationKey = ['reverseBankPayout'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseBankPayout>>, {id: string;data: BodyType<ReasonRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseBankPayout(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseBankPayoutMutationResult = NonNullable<Awaited<ReturnType<typeof reverseBankPayout>>>
+    export type ReverseBankPayoutMutationBody = BodyType<ReasonRequest>
+    export type ReverseBankPayoutMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Undo a mistaken payout (owner; S8)
+ */
+export const useReverseBankPayout = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseBankPayout>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reverseBankPayout>>,
+        TError,
+        {id: string;data: BodyType<ReasonRequest>},
+        TContext
+      > => {
+      return useMutation(getReverseBankPayoutMutationOptions(options));
+    }
+
+export const getRecordBankMovementUrl = () => {
+
+
+
+
+  return `/api/admin/bank/movements`
+}
+
+/**
+ * @summary Record money moved into or out of the bank (owner; S8)
+ */
+export const recordBankMovement = async (bankMovementRequest: BankMovementRequest, options?: RequestInit): Promise<RecordBankMovement200> => {
+
+  return customFetch<RecordBankMovement200>(getRecordBankMovementUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bankMovementRequest,)
+  }
+);}
+
+
+
+
+export const getRecordBankMovementMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBankMovement>>, TError,{data: BodyType<BankMovementRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordBankMovement>>, TError,{data: BodyType<BankMovementRequest>}, TContext> => {
+
+const mutationKey = ['recordBankMovement'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordBankMovement>>, {data: BodyType<BankMovementRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordBankMovement(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordBankMovementMutationResult = NonNullable<Awaited<ReturnType<typeof recordBankMovement>>>
+    export type RecordBankMovementMutationBody = BodyType<BankMovementRequest>
+    export type RecordBankMovementMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record money moved into or out of the bank (owner; S8)
+ */
+export const useRecordBankMovement = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBankMovement>>, TError,{data: BodyType<BankMovementRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordBankMovement>>,
+        TError,
+        {data: BodyType<BankMovementRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordBankMovementMutationOptions(options));
+    }
+
+export const getReverseBankMovementUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/bank/movements/${id}/reverse`
+}
+
+/**
+ * @summary Reverse a mistaken bank movement (owner; S8)
+ */
+export const reverseBankMovement = async (id: string,
+    reasonRequest: ReasonRequest, options?: RequestInit): Promise<ReverseBankMovement200> => {
+
+  return customFetch<ReverseBankMovement200>(getReverseBankMovementUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reasonRequest,)
+  }
+);}
+
+
+
+
+export const getReverseBankMovementMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseBankMovement>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseBankMovement>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext> => {
+
+const mutationKey = ['reverseBankMovement'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseBankMovement>>, {id: string;data: BodyType<ReasonRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseBankMovement(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseBankMovementMutationResult = NonNullable<Awaited<ReturnType<typeof reverseBankMovement>>>
+    export type ReverseBankMovementMutationBody = BodyType<ReasonRequest>
+    export type ReverseBankMovementMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Reverse a mistaken bank movement (owner; S8)
+ */
+export const useReverseBankMovement = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseBankMovement>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reverseBankMovement>>,
+        TError,
+        {id: string;data: BodyType<ReasonRequest>},
+        TContext
+      > => {
+      return useMutation(getReverseBankMovementMutationOptions(options));
+    }
+
+export const getRecordBankCheckUrl = () => {
+
+
+
+
+  return `/api/admin/bank/checks`
+}
+
+/**
+ * @summary Record the real bank balance against the expected one (owner; S8)
+ */
+export const recordBankCheck = async (bankCheckRequest: BankCheckRequest, options?: RequestInit): Promise<RecordBankCheck200> => {
+
+  return customFetch<RecordBankCheck200>(getRecordBankCheckUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      bankCheckRequest,)
+  }
+);}
+
+
+
+
+export const getRecordBankCheckMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBankCheck>>, TError,{data: BodyType<BankCheckRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordBankCheck>>, TError,{data: BodyType<BankCheckRequest>}, TContext> => {
+
+const mutationKey = ['recordBankCheck'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordBankCheck>>, {data: BodyType<BankCheckRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordBankCheck(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordBankCheckMutationResult = NonNullable<Awaited<ReturnType<typeof recordBankCheck>>>
+    export type RecordBankCheckMutationBody = BodyType<BankCheckRequest>
+    export type RecordBankCheckMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record the real bank balance against the expected one (owner; S8)
+ */
+export const useRecordBankCheck = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordBankCheck>>, TError,{data: BodyType<BankCheckRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordBankCheck>>,
+        TError,
+        {data: BodyType<BankCheckRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordBankCheckMutationOptions(options));
     }
 
 export const getListCourierCashUrl = () => {

@@ -269,6 +269,19 @@ const EXPECTED_ROUTES = [
   "POST /admin/courier-handovers",
   "POST /admin/courier-handovers/:id/confirm",
   "POST /admin/courier-handovers/:id/reopen",
+  // S8 money page: expenses, bank and profit.
+  "GET /admin/money/summary",
+  "GET /admin/money/activity",
+  "POST /admin/expenses",
+  "POST /admin/expenses/:id/reverse",
+  "GET /admin/bank",
+  "POST /admin/bank/start",
+  "PUT /admin/bank/settings",
+  "POST /admin/bank/payouts",
+  "POST /admin/bank/payouts/:id/reverse",
+  "POST /admin/bank/movements",
+  "POST /admin/bank/movements/:id/reverse",
+  "POST /admin/bank/checks",
 ] as const;
 
 describe("admin router registration parity (R9.4, design §13)", () => {

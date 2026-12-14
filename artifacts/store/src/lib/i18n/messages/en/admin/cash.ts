@@ -19,6 +19,7 @@ export default {
     periodOwnerTakeOut: "Taken out by the owner",
     periodDepositRefund: "Deposits handed back",
     periodReturnRefunds: "Cash given back for returns",
+    periodExpense: "Expenses from the till",
     closesWaiting: "Closes waiting for approval: {n}",
     handoversWaiting: "Courier hand-overs waiting for approval: {n}",
     countLegend: "Notes and coins",

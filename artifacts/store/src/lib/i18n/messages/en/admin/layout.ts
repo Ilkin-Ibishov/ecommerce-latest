@@ -32,6 +32,7 @@ const part = {
     cash: "Cash box",
     cashCourier: "Cash from couriers",
     cashHistory: "Cash history",
+    money: "Money",
     lossReport: "Loss report",
   },
   Layout: {
