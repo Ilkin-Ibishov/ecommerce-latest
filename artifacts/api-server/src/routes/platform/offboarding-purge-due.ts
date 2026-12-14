@@ -1,5 +1,5 @@
 /**
- * POST /platform/offboarding/purge-due: scheduler endpoint (X-Platform-Service-Token, like metrics/poll and billing/run).
+ * POST /platform/offboarding/purge-due: scheduler endpoint (X-Platform-Service-Token, like metrics/poll).
  * Purges every store whose 30-day retention has ended and that is linked to a shared store. One failing store does not stop the rest.
  * Design note: store-deletion-retention.
  */

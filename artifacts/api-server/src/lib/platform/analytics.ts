@@ -5,21 +5,25 @@
  * Requirements: 19.1, 19.2, 19.3, 19.8, 19.9
  *
  * Logic:
- * - MRR: sum of monthly-normalized prices for all active stores
- *   (yearly/12, monthly as-is), formatted to 2dp string
+ * - MRR: sum of what each store pays per month for its paid plan in force now (store_plan_invoices of the
+ *   shared database, issue #378; a yearly invoice counts amount/12), formatted to 2dp string. It does not
+ *   look at the registry's subscription_status, which v1 billing does not keep in step.
  * - active_count: stores where subscription_status === 'active'
  * - past_due_count: stores where subscription_status === 'past_due'
  * - cancelled_count: stores where subscription_status === 'cancelled'
  * - new_stores: stores whose created_at is within [periodFrom, periodTo] inclusive
  * - churned_stores: transitions where new_status === 'cancelled' within period
- * - revenue_by_plan: for each plan, sum monthly-normalized prices of active stores
- *   on that plan, formatted to 2dp
+ * - revenue_by_plan: for each v1 plan (start, business, pro, in that order), the same monthly sum over the
+ *   stores paying for it now, formatted to 2dp
  * - All counts are non-negative integers; monetary values are 2dp strings
  * - Empty input → all zeros
- * - NEVER reads raw store data — only from the provided records (Control_Plane)
+ * - NEVER reads raw store data — only the registry, the audit log and the stores' plan invoices
  *
  * Pure function for Property 31 testing.
  */
+
+import { PLAN_IDS, type PlanId } from './plan-catalog';
+import type { PaidPlan } from './paid-plans';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -28,15 +32,9 @@
 export interface StoreRecord {
   id: string;
   subscription_status: 'trialing' | 'active' | 'past_due' | 'cancelled';
-  subscription_plan_id: string | null;
+  /** The paid plan in force now and its monthly amount; null when nothing is paid for now. */
+  paid: PaidPlan | null;
   created_at: string; // ISO
-}
-
-export interface PlanRecord {
-  id: string;
-  name: string;
-  price: number; // monthly or yearly price
-  billing_interval: 'monthly' | 'yearly';
 }
 
 export interface StatusTransitionRecord {
@@ -71,18 +69,6 @@ function formatMoney(value: number): string {
 }
 
 /**
- * Normalize a plan's price to monthly.
- * - monthly → price as-is
- * - yearly → price / 12
- */
-function normalizeMonthly(plan: PlanRecord): number {
-  if (plan.billing_interval === 'yearly') {
-    return plan.price / 12;
-  }
-  return plan.price;
-}
-
-/**
  * Check whether a timestamp (ISO string) falls within [from, to] inclusive.
  * Comparison is done at date granularity (YYYY-MM-DD) to match the period endpoints.
  */
@@ -112,18 +98,11 @@ function isWithinPeriod(timestamp: string, periodFrom: string, periodTo: string)
  */
 export function computeAnalytics(input: {
   stores: StoreRecord[];
-  plans: PlanRecord[];
   transitions: StatusTransitionRecord[];
   periodFrom: string; // ISO date
   periodTo: string; // ISO date
 }): AnalyticsResult {
-  const { stores, plans, transitions, periodFrom, periodTo } = input;
-
-  // Build a plan lookup map for O(1) access
-  const planMap = new Map<string, PlanRecord>();
-  for (const plan of plans) {
-    planMap.set(plan.id, plan);
-  }
+  const { stores, transitions, periodFrom, periodTo } = input;
 
   // --- Status counts (from current snapshot, not period-scoped) ---
   let activeCount = 0;
@@ -144,15 +123,13 @@ export function computeAnalytics(input: {
     }
   }
 
-  // --- MRR: sum of monthly-normalized prices for active stores ---
+  // --- MRR and revenue by plan: what the stores pay per month for the plan in force ---
   let mrrTotal = 0;
+  const revenueByPlanMap = new Map<PlanId, number>();
   for (const store of stores) {
-    if (store.subscription_status === 'active' && store.subscription_plan_id != null) {
-      const plan = planMap.get(store.subscription_plan_id);
-      if (plan) {
-        mrrTotal += normalizeMonthly(plan);
-      }
-    }
+    if (store.paid == null) continue;
+    mrrTotal += store.paid.monthly;
+    revenueByPlanMap.set(store.paid.plan, (revenueByPlanMap.get(store.paid.plan) ?? 0) + store.paid.monthly);
   }
 
   // --- New stores: created_at within [periodFrom, periodTo] inclusive ---
@@ -174,27 +151,12 @@ export function computeAnalytics(input: {
     }
   }
 
-  // --- Revenue by plan: for each plan, sum monthly-normalized prices of active stores ---
-  const revenueByPlanMap = new Map<string, number>();
-  for (const store of stores) {
-    if (store.subscription_status === 'active' && store.subscription_plan_id != null) {
-      const plan = planMap.get(store.subscription_plan_id);
-      if (plan) {
-        const current = revenueByPlanMap.get(plan.id) ?? 0;
-        revenueByPlanMap.set(plan.id, current + normalizeMonthly(plan));
-      }
-    }
-  }
-
-  // Build the revenue_by_plan array (only plans that have active stores)
+  // Only plans that stores pay for now, in catalog order
   const revenueByPlan: AnalyticsResult['revenue_by_plan'] = [];
-  for (const [planId, revenue] of revenueByPlanMap) {
-    const plan = planMap.get(planId)!;
-    revenueByPlan.push({
-      plan_id: planId,
-      plan_name: plan.name,
-      revenue: formatMoney(revenue),
-    });
+  for (const planId of PLAN_IDS) {
+    const revenue = revenueByPlanMap.get(planId);
+    if (revenue == null) continue;
+    revenueByPlan.push({ plan_id: planId, plan_name: planId, revenue: formatMoney(revenue) });
   }
 
   return {

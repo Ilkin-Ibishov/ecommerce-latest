@@ -3,9 +3,8 @@ import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { validate } from "../../middlewares/validate";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { validateSubscriptionStatusUpdate } from "../../lib/platform/subscription";
-import { canAssignPlan, type PlanRecord } from "../../lib/platform/plans";
 import { writePlatformAudit } from "../../lib/platform/audit";
-import { router, SubscriptionStatusUpdateSchema, AssignPlanSchema } from "./lifecycle-shared";
+import { router, SubscriptionStatusUpdateSchema } from "./lifecycle-shared";
 import { param } from "../../lib/param";
 import { sendInternalError } from "../../lib/db-error";
 
@@ -77,87 +76,6 @@ router.patch(
   },
 );
 
-// ---------------------------------------------------------------------------
-// PUT /platform/stores/:id/plan — assign/change plan (R13.8, R13.14, R13.10)
-// ---------------------------------------------------------------------------
-router.put(
-  "/platform/stores/:id/plan",
-  requireSuperAdmin,
-  validate(AssignPlanSchema),
-  async (req, res): Promise<void> => {
-    const storeId = param(req, "id");
-    const body = req.validatedBody as z.infer<typeof AssignPlanSchema>;
-    const cp = getControlPlaneSupabase();
-
-    // Fetch the store
-    const { data: store, error: fetchStoreError } = await cp
-      .from("stores")
-      .select("id, subscription_plan_id")
-      .eq("id", storeId)
-      .single();
-
-    if (fetchStoreError || !store) {
-      res.status(404).json({ error: "Store not found" });
-      return;
-    }
-
-    // Fetch all plans for the guard check
-    const { data: plans, error: fetchPlansError } = await cp
-      .from("subscription_plans")
-      .select("id, name, name_normalized, price, billing_interval, feature_flags, quota_limits, archived");
-
-    if (fetchPlansError) {
-      sendInternalError(req, res, { err: fetchPlansError }, "failed to fetch plans for assignment");
-      return;
-    }
-
-    const planRecords: PlanRecord[] = (plans ?? []).map((p) => ({
-      id: p.id,
-      name: p.name,
-      name_normalized: p.name_normalized,
-      price: Number(p.price),
-      billing_interval: p.billing_interval as "monthly" | "yearly",
-      feature_flags: (p.feature_flags ?? {}) as Record<string, boolean>,
-      quota_limits: (p.quota_limits ?? {}) as Record<string, number>,
-      archived: p.archived,
-    }));
-
-    // Guard: plan must exist and not be archived (R13.8, R13.14)
-    const assignCheck = canAssignPlan(body.plan_id, planRecords);
-    if (!assignCheck.success) {
-      res.status(assignCheck.httpStatus).json({ error: assignCheck.error });
-      return;
-    }
-
-    const priorPlanId = store.subscription_plan_id;
-
-    // Persist the plan assignment
-    const { error: updateError } = await cp
-      .from("stores")
-      .update({ subscription_plan_id: body.plan_id })
-      .eq("id", storeId);
-
-    if (updateError) {
-      sendInternalError(req, res, { err: updateError }, "plan assignment failed");
-      return;
-    }
-
-    // Audit the assignment (R13.10)
-    writePlatformAudit({
-      actorId: req.superAdmin!.userId,
-      action: "assign_plan",
-      entity: "store",
-      entityId: storeId,
-      storeId,
-      changes: {
-        prior_plan_id: priorPlanId,
-        new_plan_id: body.plan_id,
-        timestamp: new Date().toISOString(),
-      },
-    });
-
-    res.json({
-      data: { id: storeId, subscription_plan_id: body.plan_id },
-    });
-  },
-);
+// PUT /platform/stores/:id/plan was removed (issue #378): it wrote control_plane.stores.subscription_plan_id, a
+// column that never existed. A store's plan is store_plan_invoices in the shared database (decisions.md
+// 2026-12-13), chosen by the owner and confirmed on the Plan payments page (routes/platform/plan-invoices.ts).

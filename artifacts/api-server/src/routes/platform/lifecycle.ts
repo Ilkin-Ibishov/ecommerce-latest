@@ -4,5 +4,5 @@ import "./lifecycle-create-activate";
 import "./lifecycle-status";
 import "./lifecycle-subscription-plan";
 
-export { SubscriptionStatusUpdateSchema, AssignPlanSchema, CreateStoreSchema } from "./lifecycle-shared";
+export { SubscriptionStatusUpdateSchema, CreateStoreSchema } from "./lifecycle-shared";
 export default router;

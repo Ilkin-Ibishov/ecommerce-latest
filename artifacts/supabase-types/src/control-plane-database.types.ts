@@ -39,9 +39,6 @@ export type ControlPlaneDatabase = {
           locale: string;
           platform_status: "onboarding" | "active" | "suspended" | "disabled";
           subscription_status: "trialing" | "active" | "past_due" | "cancelled";
-          subscription_plan_id: string | null;
-          billing_anchor: string | null;
-          grace_period_days: number | null;
           suspended_at: string | null;
           status_before_suspend: string | null;
           shared_store_id: string | null;
@@ -60,9 +57,6 @@ export type ControlPlaneDatabase = {
           locale?: string;
           platform_status?: "onboarding" | "active" | "suspended" | "disabled";
           subscription_status?: "trialing" | "active" | "past_due" | "cancelled";
-          subscription_plan_id?: string | null;
-          billing_anchor?: string | null;
-          grace_period_days?: number | null;
           suspended_at?: string | null;
           status_before_suspend?: string | null;
           shared_store_id?: string | null;
@@ -81,9 +75,6 @@ export type ControlPlaneDatabase = {
           locale?: string;
           platform_status?: "onboarding" | "active" | "suspended" | "disabled";
           subscription_status?: "trialing" | "active" | "past_due" | "cancelled";
-          subscription_plan_id?: string | null;
-          billing_anchor?: string | null;
-          grace_period_days?: number | null;
           suspended_at?: string | null;
           status_before_suspend?: string | null;
           shared_store_id?: string | null;

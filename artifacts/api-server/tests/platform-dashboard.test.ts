@@ -19,7 +19,7 @@ function makeStore(overrides: Partial<StoreRegistryRow> = {}): StoreRegistryRow 
     name: overrides.name ?? "Test Store",
     platform_status: overrides.platform_status ?? "active",
     subscription_status: overrides.subscription_status ?? "active",
-    subscription_plan_id: overrides.subscription_plan_id ?? "plan-1",
+    plan: overrides.plan !== undefined ? overrides.plan : "business",
   };
 }
 
@@ -59,7 +59,7 @@ describe("shapeDashboard", () => {
         name: "Alpha",
         platform_status: "active",
         subscription_status: "active",
-        subscription_plan_id: "plan-1",
+        plan: "business",
         metrics: {
           order_count: 10,
           revenue_total: "99.99",
@@ -70,11 +70,11 @@ describe("shapeDashboard", () => {
       });
     });
 
-    it("exposes subscription_plan_id as distinct from subscription_status", () => {
+    it("exposes the paid plan as distinct from subscription_status", () => {
       const store = makeStore({
         id: "s1",
         subscription_status: "trialing",
-        subscription_plan_id: "plan-basic",
+        plan: "pro",
       });
       const result = shapeDashboard({
         stores: [store],
@@ -82,7 +82,15 @@ describe("shapeDashboard", () => {
       });
 
       expect(result.data[0].subscription_status).toBe("trialing");
-      expect(result.data[0].subscription_plan_id).toBe("plan-basic");
+      expect(result.data[0].plan).toBe("pro");
+    });
+
+    it("keeps a store with nothing paid for now, with plan null", () => {
+      const result = shapeDashboard({
+        stores: [makeStore({ id: "s1", plan: null })],
+        metricsCache: new Map(),
+      });
+      expect(result.data[0].plan).toBeNull();
     });
   });
 

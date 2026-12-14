@@ -4,6 +4,7 @@
  */
 import { getAdminSupabase } from "../supabase";
 import { planState, type PlanInvoiceRow, type PlanState } from "./plan-state";
+import { paidPlansByStore, type PaidPlan } from "./paid-plans";
 
 export class PlanReadError extends Error {
   constructor(message: string) {
@@ -43,6 +44,23 @@ export async function loadStorePlan(storeId: string): Promise<StorePlanRecord | 
 export async function loadPlanState(storeId: string, now: Date = new Date()): Promise<PlanState> {
   const rec = await loadStorePlan(storeId);
   return planState(rec?.store ?? { trial_ends_at: null }, rec?.invoices ?? [], now);
+}
+
+/**
+ * Shared store id → the paid plan in force at `now` (issue #378). Reads only paid invoices whose period has not
+ * ended; pass storeIds to read some stores only.
+ */
+export async function loadPaidPlans(now: Date = new Date(), storeIds?: readonly string[]): Promise<Map<string, PaidPlan>> {
+  if (storeIds && storeIds.length === 0) return new Map();
+  let q = db()
+    .from("store_plan_invoices")
+    .select("store_id, plan, billing_interval, amount, status, period_start, period_end")
+    .eq("status", "paid")
+    .gt("period_end", now.toISOString());
+  if (storeIds) q = q.in("store_id", [...storeIds]);
+  const { data, error } = await q;
+  if (error) throw new PlanReadError(`paid plans read failed: ${error.message}`);
+  return paidPlansByStore(data ?? [], now);
 }
 
 export type UsageResource = "products" | "staff_seats";

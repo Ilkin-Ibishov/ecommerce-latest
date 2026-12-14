@@ -1,9 +1,9 @@
 /**
  * Store lifecycle routes — create, activate, suspend, reactivate, disable,
- * subscription-status update, and plan assignment.
+ * and subscription-status update.
  *
  * Feature: super-admin-platform
- * Requirements: 3.1, 3.2, 3.6, 3.8, 3.9, 3.10, 5.1, 5.2, 5.3, 5.4, 5.7, 5.8, 5.9, 5.10, 6.2, 6.3, 6.4, 6.6, 6.7, 6.9, 13.8, 13.14
+ * Requirements: 3.1, 3.2, 3.6, 3.8, 3.9, 3.10, 5.1, 5.2, 5.3, 5.4, 5.7, 5.8, 5.9, 5.10, 6.2, 6.3, 6.4, 6.6, 6.7, 6.9
  *
  * All routes require `requireSuperAdmin`. Bodies are validated with Zod via
  * the house `validate(schema)` middleware. Every status change is audited via
@@ -24,12 +24,6 @@ export const SubscriptionStatusUpdateSchema = z.object({
     invalid_type_error:
       "Subscription status must be one of: trialing, active, past_due, cancelled",
   }),
-});
-
-export const AssignPlanSchema = z.object({
-  plan_id: z
-    .string({ required_error: "plan_id is required" })
-    .uuid("plan_id must be a valid UUID"),
 });
 
 export const CreateStoreSchema = z.object({
