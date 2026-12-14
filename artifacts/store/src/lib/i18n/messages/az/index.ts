@@ -15,10 +15,11 @@ import adminStockLoss from "./admin/stock-loss";
 import adminPlan from "./admin/plan";
 import adminOrderDesk from "./admin/order-desk";
 import adminGiftBoxes from "./admin/gift-boxes";
+import adminCash from "./admin/cash";
 
 const az = {
   ...core, ...catalog, ...account, ...platform,
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminCash },
 };
 
 export default az;

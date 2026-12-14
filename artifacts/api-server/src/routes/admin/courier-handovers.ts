@@ -74,7 +74,13 @@ router.post("/admin/courier-handovers", requireStaffOrAdmin, async (req: Request
   await runCashRpc(req, res, "record_courier_handover", {
     p_courier_id: courier_id, p_orders: orders, p_cash_amount: cash_amount,
     p_note: note?.trim() ? note.trim() : null, p_client_key: client_key ?? null,
-  }, { action: "record_courier_handover", entityType: "courier_handover", details: { courier_id, orders: orders.length, cash_amount } }, 201);
+  }, { action: "record_courier_handover", entityType: "courier_handover", details: { courier_id, orders: orders.length, cash_amount } }, 201,
+  // Rules §6: only the owner sees a courier's debt. A seller knows the cash they took and what was short.
+  (data) => {
+    if (req.userRole === "admin") return data;
+    const hidden = new Set(["courier_balance", "debt_paid", "extra_amount"]);
+    return Object.fromEntries(Object.entries(data as Record<string, unknown>).filter(([k]) => !hidden.has(k)));
+  });
 });
 
 router.post("/admin/courier-handovers/:id/confirm", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {

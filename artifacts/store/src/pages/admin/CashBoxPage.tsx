@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "wouter";
+import { Notice } from "@/components/ui/notice";
+import { Spinner } from "@/components/ui/spinner";
+import { useI18n } from "@/lib/i18n/context";
+import { formatDateTime } from "@/lib/format-date";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { cashErrorKey, cashGet, type CashBoxState, type CashPerson } from "@/components/admin/cash/cash-api";
+import { CashStart } from "@/components/admin/cash/CashStart";
+import { CashCountSection } from "@/components/admin/cash/CashCountSection";
+import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
+import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
+import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
+import type { CashMessage } from "@/components/admin/cash/use-cash-action";
+
+// "Kassa" (S7, docs/design-notes/s7-till-close.md §5): start the box, count it blind, close it, and record
+// cash put in or taken out. The owner also sees where expected cash comes from and what waits for them.
+export default function CashBoxPage() {
+  const { t } = useI18n();
+  const { isAdmin: isOwner } = useAdminRole();
+  const [state, setState] = useState<CashBoxState | null>(null);
+  const [people, setPeople] = useState<CashPerson[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [closed, setClosed] = useState<CashMessage | null>(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    cashGet<CashBoxState>("/admin/cash/box").then(setState).catch((e: unknown) => setError(t(cashErrorKey(e))));
+  }, [t]);
+  useEffect(load, [load]);
+  useEffect(() => {
+    cashGet<{ items: CashPerson[] }>("/admin/cash/people").then((r) => setPeople(r.items)).catch(() => setPeople([]));
+  }, []);
+
+  const counts = state?.my_counts ?? [];
+  const last = counts.at(-1);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold">{t("Admin.Cash.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("Admin.Cash.subtitle")}</p>
+        </div>
+        <div className="flex gap-4 text-sm">
+          <Link href="/admin/cash/courier" className="text-brand underline">{t("Admin.Cash.courierLink")}</Link>
+          {isOwner && <Link href="/admin/cash/history" className="text-brand underline">{t("Admin.Cash.historyLink")}</Link>}
+        </div>
+      </div>
+      {error && <Notice tone="danger">{error}</Notice>}
+      {closed && <Notice tone={closed.tone}>{closed.text}</Notice>}
+      {!state && !error && <Spinner />}
+      {state && !state.started && <CashStart isOwner={isOwner} onStarted={load} />}
+      {state?.started && state.period_close_id && (
+        <>
+          {state.since && <p className="text-sm">{t("Admin.Cash.since").replace("{date}", formatDateTime(state.since))}</p>}
+          {(state.closes_waiting ?? 0) > 0 && (
+            <Notice tone="warning">{t("Admin.Cash.closesWaiting").replace("{n}", String(state.closes_waiting))}</Notice>
+          )}
+          {(state.handovers_waiting ?? 0) > 0 && (
+            <Notice tone="warning">{t("Admin.Cash.handoversWaiting").replace("{n}", String(state.handovers_waiting))}</Notice>
+          )}
+          <CashPeriodSummary state={state} />
+          <CashCountSection counts={counts} onCounted={load} />
+          {last && (
+            <CashCloseSection key={last.id} periodId={state.period_close_id} last={last}
+              countsInPeriod={counts.length} people={people} onClosed={(m) => { setClosed(m); load(); }} />
+          )}
+          <CashMovementForm people={people} onSaved={load} />
+        </>
+      )}
+    </div>
+  );
+}

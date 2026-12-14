@@ -28,9 +28,13 @@ export interface CashAudit {
   details?: Record<string, unknown>;
 }
 
-/** Calls an S7 function with the session user, writes the audit line on success and sends the result. */
+/**
+ * Calls an S7 function with the session user, writes the audit line on success and sends the result.
+ * `shape` trims the answer for the caller (a seller never gets a courier's debt, rules §6).
+ */
 export async function runCashRpc(
   req: Request, res: Response, fn: string, params: Record<string, unknown>, audit: CashAudit | null, status = 200,
+  shape: (data: unknown) => unknown = (d) => d,
 ): Promise<void> {
   const { data, error } = await callAdminRpc(req.admin!, fn, { ...params, p_session_user: req.user!.id });
   if (error) {
@@ -42,5 +46,5 @@ export async function runCashRpc(
     const entityId = audit.entityId ?? (typeof rec.id === "string" ? rec.id : undefined);
     writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: audit.action, entityType: audit.entityType, entityId, details: audit.details ?? {} });
   }
-  res.status(status).json(data ?? {});
+  res.status(status).json(shape(data ?? {}));
 }
