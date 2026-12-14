@@ -2,7 +2,10 @@ import type { Dispatch, SetStateAction } from "react";
 import { SortableHeader } from "@/components/admin/SortableHeader";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { dTable, dTableWrap, dTd, dThead } from "@/components/admin/stock-ui/d-styles";
 import { InventoryRow } from "./InventoryRow";
+import { formatMoney } from "./format";
 import { INVENTORY_PAGE_SIZE } from "./types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./types";
 
@@ -24,94 +27,61 @@ interface Props {
   setProducts: Dispatch<SetStateAction<InventoryProduct[]>>;
 }
 
+/** Plain D list of stock: product (code · brand under the name), price, shelf, set aside, can sell, value. */
 export function InventoryTable({
   loading, isAdmin, filter, search, categoryFilter, urlPage, sortKey, sortDir, onSort,
   sortedProducts, deadInfoMap, totalDeadCapital, isOutOfStockProduct, isLowStockProduct, setProducts,
 }: Props) {
   const { t } = useI18n();
-  const handleSort = onSort;
+  const cols = isAdmin ? 6 : 5;
+  const head = (label: string, key: SortKey, align: "left" | "right" = "right", extra?: string) => (
+    <SortableHeader
+      label={label}
+      sortKey={key}
+      currentSort={sortKey}
+      currentDir={sortDir}
+      onSort={onSort}
+      className={cn(align === "right" ? "text-right" : "text-left", "text-xs", extra)}
+    />
+  );
+
   return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="admin-cards w-full md:min-w-[850px] text-sm">
-          <thead>
-            <tr className="border-b border-border text-muted-foreground text-xs">
-              <SortableHeader
-                label={t("Admin.Inventory.colProduct")}
-                sortKey="name"
-                currentSort={sortKey}
-                currentDir={sortDir}
-                onSort={handleSort}
-                className="text-left"
-              />
-              <th className="text-left px-4 py-3 font-medium">{t("Admin.Inventory.colSku")}</th>
-              <th className="text-left px-4 py-3 font-medium">{t("Admin.Inventory.colBrand")}</th>
-              <SortableHeader
-                label={t("Admin.Inventory.colPrice")}
-                sortKey="price"
-                currentSort={sortKey}
-                currentDir={sortDir}
-                onSort={handleSort}
-                className="text-right"
-              />
-              <SortableHeader
-                label={t("Admin.Inventory.colOnHand")}
-                sortKey="stock"
-                currentSort={sortKey}
-                currentDir={sortDir}
-                onSort={handleSort}
-                className="text-right"
-              />
-              <SortableHeader
-                label={t("Admin.Inventory.colReserved")}
-                sortKey="reserved"
-                currentSort={sortKey}
-                currentDir={sortDir}
-                onSort={handleSort}
-                className="text-right"
-              />
-              <SortableHeader
-                label={t("Admin.Inventory.colAvailable")}
-                sortKey="available"
-                currentSort={sortKey}
-                currentDir={sortDir}
-                onSort={handleSort}
-                className="text-right"
-              />
-              {isAdmin && (
-                <SortableHeader
-                  label={filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue")}
-                  sortKey="value"
-                  currentSort={sortKey}
-                  currentDir={sortDir}
-                  onSort={handleSort}
-                  className="text-right"
-                />
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              [...Array(8)].map((_, i) => (
-                <tr key={i} className="border-b border-border/50">
-                  <td className="px-4 py-3"><div className="h-4 bg-muted animate-pulse rounded w-48" /></td>
-                  <td className="px-4 py-3"><div className="h-4 bg-muted animate-pulse rounded w-16" /></td>
-                  <td className="px-4 py-3"><div className="h-4 bg-muted animate-pulse rounded w-16" /></td>
-                  <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-16 ml-auto" /></td>
-                  <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-12 ml-auto" /></td>
-                  <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-12 ml-auto" /></td>
-                  <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-12 ml-auto" /></td>
-                  {isAdmin && <td className="px-4 py-3 text-right"><div className="h-4 bg-muted animate-pulse rounded w-16 ml-auto" /></td>}
-                </tr>
-              ))
-            ) : sortedProducts.length === 0 ? (
-              <TableEmptyState colSpan={isAdmin ? 8 : 7} message={t("Admin.Common.noResults")} />
-            ) : sortedProducts
-              .slice((urlPage - 1) * INVENTORY_PAGE_SIZE, urlPage * INVENTORY_PAGE_SIZE)
-              .map((p) => (
+    <div className={dTableWrap}>
+      <table className={cn("admin-cards md:min-w-[760px]", dTable)}>
+        <thead className={dThead}>
+          <tr>
+            {head(t("Admin.Inventory.colProduct"), "name", "left")}
+            {head(t("Admin.Inventory.colPrice"), "price")}
+            {head(t("Admin.Inventory.colOnHand"), "stock")}
+            {head(t("Admin.Inventory.colReserved"), "reserved", "right", "admin-col-secondary")}
+            {head(t("Admin.Inventory.colAvailable"), "available")}
+            {isAdmin && head(filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue"), "value")}
+          </tr>
+        </thead>
+        <tbody>
+          {loading ? (
+            [...Array(8)].map((_, i) => (
+              <tr key={i} className="border-b border-border" aria-hidden="true">
+                <td className={dTd}>
+                  <div className="flex items-center gap-3">
+                    <div className="d-skeleton size-11 rounded-[10px]" />
+                    <div className="space-y-2"><div className="d-skeleton h-3.5 w-44 rounded" /><div className="d-skeleton h-3 w-24 rounded" /></div>
+                  </div>
+                </td>
+                {[...Array(cols - 1)].map((__, j) => (
+                  <td key={j} className={cn(dTd, "max-md:hidden")}><div className="d-skeleton ml-auto h-4 w-14 rounded" /></td>
+                ))}
+              </tr>
+            ))
+          ) : sortedProducts.length === 0 ? (
+            <TableEmptyState colSpan={cols} message={t("Admin.Common.noResults")} />
+          ) : sortedProducts
+            .slice((urlPage - 1) * INVENTORY_PAGE_SIZE, urlPage * INVENTORY_PAGE_SIZE)
+            .map((p, i) => (
               <InventoryRow
                 key={p.id}
                 p={p}
+                index={i}
                 isAdmin={isAdmin}
                 filter={filter}
                 isOutOfStock={isOutOfStockProduct(p)}
@@ -128,25 +98,24 @@ export function InventoryTable({
                 }
               />
             ))}
-          </tbody>
-          {!loading && sortedProducts.length > 0 && isAdmin && (
-            <tfoot>
-              <tr className="border-t-2 border-border bg-muted/20">
-                <td colSpan={7} className="px-4 py-3 font-semibold text-right text-sm">
-                  {filter === "not_selling" && totalDeadCapital !== null
-                    ? t("Admin.Inventory.totalCapitalTiedUp")
-                    : filter === "all" && !search && !categoryFilter ? t("Admin.Inventory.totalInventoryValue") : t("Admin.Inventory.subtotalFiltered")}
-                </td>
-                <td className="px-4 py-3 text-right font-bold text-brand">
-                  {filter === "not_selling" && totalDeadCapital !== null
-                    ? `${totalDeadCapital.toFixed(2)} AZN`
-                    : `${sortedProducts.reduce((sum, p) => sum + p.price * p.on_hand, 0).toFixed(2)} AZN`}
-                </td>
-              </tr>
-            </tfoot>
-          )}
-        </table>
-      </div>
+        </tbody>
+        {!loading && sortedProducts.length > 0 && isAdmin && (
+          <tfoot className="max-md:block">
+            <tr className="max-md:flex max-md:items-baseline max-md:justify-between max-md:py-3">
+              <td colSpan={cols - 1} className="px-3 py-4 text-right text-sm text-muted-foreground max-md:p-0 max-md:text-left">
+                {filter === "not_selling" && totalDeadCapital !== null
+                  ? t("Admin.Inventory.totalCapitalTiedUp")
+                  : filter === "all" && !search && !categoryFilter ? t("Admin.Inventory.totalInventoryValue") : t("Admin.Inventory.subtotalFiltered")}
+              </td>
+              <td className="px-3 py-4 text-right text-base font-semibold tabular-nums text-foreground max-md:p-0">
+                {filter === "not_selling" && totalDeadCapital !== null
+                  ? formatMoney(totalDeadCapital)
+                  : formatMoney(sortedProducts.reduce((sum, p) => sum + p.price * p.on_hand, 0))}
+              </td>
+            </tr>
+          </tfoot>
+        )}
+      </table>
     </div>
   );
 }

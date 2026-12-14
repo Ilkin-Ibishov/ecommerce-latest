@@ -29,5 +29,10 @@ export default {
       dropTitle: "Şəkil at və ya seç",
       dropHint: "Telefonla çəkilmiş şəkil kifayətdir. Birinci şəkil vitrində əsas olur.",
     },
+    inventory: {
+      count: "{count} məhsul",
+      filterLabel: "Anbarı süz",
+      valueHint: "satış qiyməti ilə",
+    },
   },
 };

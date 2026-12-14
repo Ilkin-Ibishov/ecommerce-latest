@@ -29,5 +29,10 @@ export default {
       dropTitle: "Drop or choose a photo",
       dropHint: "A phone photo is enough. The first photo becomes the main one.",
     },
+    inventory: {
+      count: "{count} products",
+      filterLabel: "Filter stock",
+      valueHint: "at selling price",
+    },
   },
 };

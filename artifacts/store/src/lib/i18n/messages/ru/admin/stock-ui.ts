@@ -29,5 +29,10 @@ export default {
       dropTitle: "Перетащите или выберите фото",
       dropHint: "Хватит фото с телефона. Первое фото станет главным.",
     },
+    inventory: {
+      count: "{count} товаров",
+      filterLabel: "Фильтр склада",
+      valueHint: "по цене продажи",
+    },
   },
 };
