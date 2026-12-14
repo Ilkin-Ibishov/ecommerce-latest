@@ -53,7 +53,7 @@ add `expense` (cash expenses) and S11 adds `cash_refund`.
 - `courier_cash_debts(store)`: per courier Σ shortfall − Σ debt_paid of hand-overs not reopened − write-offs.
 - `write_off_courier_debt` (owner, reason, at most the balance).
 Locks: a close takes the store's cash-box advisory lock and checks `prev_close_id` is still the last close (ST128).
-A hand-over locks its order rows (id order) then the courier's advisory lock. Error codes ST120–ST133 (S7 range).
+A hand-over locks its order rows (id order) then the courier's advisory lock. Error codes ST120–ST143 (S7 range).
 
 ## 4. API (OpenAPI first, codegen)
 `GET /admin/cash/box` (seller: started, since, own counts; owner: everything), `POST /admin/cash/start`,

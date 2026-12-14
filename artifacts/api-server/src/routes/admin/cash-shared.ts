@@ -3,7 +3,7 @@ import { writeAudit } from "../../lib/audit";
 import { callAdminRpc, sendDbError } from "../../lib/db-error";
 
 // S7 cash box and courier hand-over routes (docs/archive/design-notes/s7-till-close.md §4). The database functions check
-// the role and the rules (ST120–ST134); these helpers only call them, record the audit line and send the answer.
+// the role and the rules (ST120–ST144); these helpers only call them, record the audit line and send the answer.
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

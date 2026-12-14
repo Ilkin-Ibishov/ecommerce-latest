@@ -4,7 +4,7 @@
 -- it settles, each cash or card (the courier's terminal). A seller's hand-over waits for the owner, who confirms it or
 -- reopens it with a reason; a reopened hand-over is never changed again and its orders return to the list (`active`
 -- turns false). courier_debt_writeoffs: the owner writes a courier's debt off with a reason. Written only by the S7
--- SECURITY DEFINER functions; updates follow the status path in a trigger (ST132). All start empty: the same on an
+-- SECURITY DEFINER functions; updates follow the status path in a trigger (ST142). All start empty: the same on an
 -- empty database and on one with rows.
 CREATE TABLE public.courier_handovers (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -68,7 +68,7 @@ CREATE TABLE public.courier_handover_orders (
   CONSTRAINT courier_handover_orders_order_id_fkey FOREIGN KEY (store_id, order_id)
     REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
 );
--- An order is in one active hand-over at most (ST131).
+-- An order is in one active hand-over at most (ST141).
 CREATE UNIQUE INDEX uq_courier_handover_orders_active ON public.courier_handover_orders (store_id, order_id) WHERE active;
 CREATE INDEX idx_courier_handover_orders_order ON public.courier_handover_orders (store_id, order_id);
 
@@ -103,7 +103,7 @@ BEGIN
      AND (OLD.confirmed_at IS NULL OR (NEW.confirmed_at = OLD.confirmed_at AND NEW.confirmed_by = OLD.confirmed_by)) THEN
     RETURN NEW;
   END IF;
-  RAISE EXCEPTION 'A courier hand-over changes only from waiting to confirmed or reopened' USING ERRCODE = 'ST132';
+  RAISE EXCEPTION 'A courier hand-over changes only from waiting to confirmed or reopened' USING ERRCODE = 'ST142';
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.trg_courier_handovers_status_path() FROM PUBLIC, anon, authenticated, store_api;
@@ -120,7 +120,7 @@ BEGIN
      AND EXISTS (SELECT 1 FROM public.courier_handovers h WHERE h.id = NEW.handover_id AND h.status = 'reopened') THEN
     RETURN NEW;
   END IF;
-  RAISE EXCEPTION 'A hand-over order changes only when its hand-over is reopened' USING ERRCODE = 'ST132';
+  RAISE EXCEPTION 'A hand-over order changes only when its hand-over is reopened' USING ERRCODE = 'ST142';
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.trg_courier_handover_orders_guard() FROM PUBLIC, anon, authenticated, store_api;
@@ -131,7 +131,7 @@ LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
 BEGIN
-  RAISE EXCEPTION 'courier_debt_writeoffs rows are written once and never changed' USING ERRCODE = 'ST134';
+  RAISE EXCEPTION 'courier_debt_writeoffs rows are written once and never changed' USING ERRCODE = 'ST144';
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.trg_courier_debt_writeoffs_append_only() FROM PUBLIC, anon, authenticated, store_api;

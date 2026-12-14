@@ -2,7 +2,7 @@
 --   cash_closes: the box's start (kind 'start', once per store, by the owner) and every close after it, chained by
 --     prev_close_id so two closes of one period cannot both be saved. Each row keeps the cumulative cash totals it saw
 --     (`totals`), so expected cash never depends on when a transaction committed. A closed day is never edited or
---     deleted: the only update allowed fills the owner's approval of a seller's close once (ST134).
+--     deleted: the only update allowed fills the owner's approval of a seller's close once (ST144).
 --   cash_counts: every blind count by denomination, kept even when the closer counts again.
 -- Written only by the S7 SECURITY DEFINER functions. Both start empty: the same on an empty database and on one with
 -- rows (a store's box starts when its owner starts it; nothing before that counts).
@@ -89,7 +89,7 @@ BEGIN
        = (to_jsonb(OLD) - ARRAY['approved_by', 'approved_at', 'approval_note']) THEN
     RETURN NEW;
   END IF;
-  RAISE EXCEPTION 'A cash close is never changed or deleted' USING ERRCODE = 'ST134';
+  RAISE EXCEPTION 'A cash close is never changed or deleted' USING ERRCODE = 'ST144';
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.trg_cash_closes_immutable() FROM PUBLIC, anon, authenticated, store_api;
@@ -100,7 +100,7 @@ LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
 BEGIN
-  RAISE EXCEPTION 'cash_counts rows are written once and never changed' USING ERRCODE = 'ST134';
+  RAISE EXCEPTION 'cash_counts rows are written once and never changed' USING ERRCODE = 'ST144';
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.trg_cash_counts_append_only() FROM PUBLIC, anon, authenticated, store_api;

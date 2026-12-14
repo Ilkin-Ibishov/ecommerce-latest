@@ -43,7 +43,7 @@ pgTAP in `supabase/tests/s7_till_close.test.sql`; API in `artifacts/api-server/t
 
 **Cash movements**
 10. Top-up, owner take-out and deposit refund are recorded by the owner or a seller with an amount above 0, a reason
-    and the person who gave or took the money (ST129). The owner reverses a mistaken one with a reason (ST130); a
+    and the person who gave or took the money (ST129). The owner reverses a mistaken one with a reason (ST140); a
     reversal cannot be reversed. Rows are never edited.
 11. Sending the same movement or repayment twice with the same client key records it once (#336).
 
@@ -57,11 +57,11 @@ pgTAP in `supabase/tests/s7_till_close.test.sql`; API in `artifacts/api-server/t
 14. The owner or a seller picks a courier (a store user with role courier), ticks orders, marks each cash or card
     (the courier's terminal), and types the cash handed over. Expected = the ticked cash orders' amounts.
 15. Cash below expected leaves the gap as the courier's debt. Cash above it pays the courier's open debt first; the
-    rest is extra cash, recorded and flagged for the owner. An order can be in one active hand-over only (ST131).
+    rest is extra cash, recorded and flagged for the owner. An order can be in one active hand-over only (ST141).
 16. A seller's hand-over waits for the owner; the owner's is confirmed at once. The owner confirms, or reopens with a
     reason: the cash leaves expected cash, the orders return to the list, and the courier's debt from it is undone.
-    A reopened hand-over is never edited (ST132).
-17. The owner writes a courier's debt off with a reason (ST133). Courier debt is never in the customer debt cap.
+    A reopened hand-over is never edited (ST142).
+17. The owner writes a courier's debt off with a reason (ST143). Courier debt is never in the customer debt cap.
 
 **Screens**
 18. Close the till: denomination grid, count, recount, reason, kept amount and who took the rest. A seller sees the

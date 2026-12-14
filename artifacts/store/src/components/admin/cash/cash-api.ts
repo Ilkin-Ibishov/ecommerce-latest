@@ -95,10 +95,10 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   ST127: "Admin.Cash.errApproval",
   ST128: "Admin.Cash.errClosedMeanwhile",
   ST129: "Admin.Cash.errMovement",
-  ST130: "Admin.Cash.errNotReversible",
-  ST131: "Admin.Cash.errHandover",
-  ST132: "Admin.Cash.errHandoverChange",
-  ST133: "Admin.Cash.errWriteOff",
+  ST140: "Admin.Cash.errNotReversible",
+  ST141: "Admin.Cash.errHandover",
+  ST142: "Admin.Cash.errHandoverChange",
+  ST143: "Admin.Cash.errWriteOff",
 };
 
 /** The dictionary key for a failed cash call: the database code's message, else the general error. */

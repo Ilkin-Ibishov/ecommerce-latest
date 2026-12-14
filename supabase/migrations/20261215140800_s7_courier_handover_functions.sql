@@ -8,16 +8,16 @@
 --   courier_cash_debts(store): per courier of the store, shortfalls less debt paid back by extra cash in hand-overs
 --     that are not reopened, less write-offs; and the hand-overs waiting for the owner. S10 reads it for the courier
 --     debt limit. Courier debt is never part of the customer debt cap (rules §5).
---   record_courier_handover (owner or seller): locks the orders (id order) then the cash box; ST131 for a courier
+--   record_courier_handover (owner or seller): locks the orders (id order) then the cash box; ST141 for a courier
 --     that is not one, an order that is not delivered after the start, has nothing due or is in an active hand-over,
 --     a bad method or cash amount, or a client key reused for different details. Cash below expected leaves the gap
 --     as debt; above it pays the courier's open debt first and the rest is extra cash flagged for the owner. The
 --     owner's hand-over is confirmed at once; a seller's waits for the owner. The cash enters the box at once.
---   confirm_courier_handover, reopen_courier_handover (owner; ST132: not waiting, already reopened, no reason): a
+--   confirm_courier_handover, reopen_courier_handover (owner; ST142: not waiting, already reopened, no reason): a
 --     reopen takes the cash out of expected cash, returns the orders to the list and undoes the debt it made or paid.
---     It is refused (ST132) when that would leave the courier's debt below 0: its shortfall was since paid by a later
+--     It is refused (ST142) when that would leave the courier's debt below 0: its shortfall was since paid by a later
 --     hand-over's extra cash (reopen that one first) or written off.
---   write_off_courier_debt (owner; ST133: no reason, amount not above 0 or above the debt).
+--   write_off_courier_debt (owner; ST143: no reason, amount not above 0 or above the debt).
 -- Courier steps take the cash-box lock. New functions only: the same on an empty database and on one with rows.
 
 CREATE FUNCTION public.courier_order_due(p_order_id uuid)
@@ -62,7 +62,7 @@ DECLARE
 BEGIN
   PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
   IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
-    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST131';
+    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
   END IF;
   SELECT c.closed_at INTO v_start FROM public.cash_closes c WHERE c.store_id = v_store AND c.kind = 'start';
   IF v_start IS NULL THEN
@@ -149,27 +149,27 @@ DECLARE
 BEGIN
   v_role := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
   IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
-    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST131';
+    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
   END IF;
   IF p_cash_amount IS NULL OR p_cash_amount < 0 OR p_cash_amount <> round(p_cash_amount, 2) OR p_cash_amount > 9999999999 THEN
-    RAISE EXCEPTION 'The cash handed over must be 0 or more with at most two decimals' USING ERRCODE = 'ST131';
+    RAISE EXCEPTION 'The cash handed over must be 0 or more with at most two decimals' USING ERRCODE = 'ST141';
   END IF;
   IF p_note IS NOT NULL AND char_length(p_note) > 500 THEN
-    RAISE EXCEPTION 'A note is at most 500 characters' USING ERRCODE = 'ST131';
+    RAISE EXCEPTION 'A note is at most 500 characters' USING ERRCODE = 'ST141';
   END IF;
   IF p_orders IS NULL OR jsonb_typeof(p_orders) <> 'array' OR jsonb_array_length(p_orders) = 0
      OR jsonb_array_length(p_orders) > 200 THEN
-    RAISE EXCEPTION 'Tick 1 to 200 orders' USING ERRCODE = 'ST131';
+    RAISE EXCEPTION 'Tick 1 to 200 orders' USING ERRCODE = 'ST141';
   END IF;
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_orders) e
              WHERE jsonb_typeof(e) <> 'object' OR e ->> 'method' IS NULL OR e ->> 'method' NOT IN ('cash', 'card')
                 OR e ->> 'order_id' IS NULL
                 OR e ->> 'order_id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') THEN
-    RAISE EXCEPTION 'Each order needs an id and a method, cash or card' USING ERRCODE = 'ST131';
+    RAISE EXCEPTION 'Each order needs an id and a method, cash or card' USING ERRCODE = 'ST141';
   END IF;
   SELECT array_agg(DISTINCT (e ->> 'order_id')::uuid), count(*) INTO v_ids, v_n FROM jsonb_array_elements(p_orders) e;
   IF array_length(v_ids, 1) <> v_n THEN
-    RAISE EXCEPTION 'An order is ticked twice' USING ERRCODE = 'ST131';
+    RAISE EXCEPTION 'An order is ticked twice' USING ERRCODE = 'ST141';
   END IF;
   PERFORM public.assert_rows_in_store('orders', v_ids);
   -- Lock order: the order rows (by id), then the cash box.
@@ -184,7 +184,7 @@ BEGIN
             IS DISTINCT FROM (SELECT array_agg((e ->> 'order_id')::uuid::text || ':' || (e ->> 'method')
                                                ORDER BY (e ->> 'order_id')::uuid)
                               FROM jsonb_array_elements(p_orders) e) THEN
-        RAISE EXCEPTION 'This request key was used for another hand-over' USING ERRCODE = 'ST131';
+        RAISE EXCEPTION 'This request key was used for another hand-over' USING ERRCODE = 'ST141';
       END IF;
       RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
     END IF;
@@ -199,14 +199,14 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = v_line.order_id AND o.store_id = v_store
                    AND o.status = 'delivered'::public.order_status)
        OR public.order_delivered_at(v_line.order_id) < v_start THEN
-      RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST131';
+      RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = v_line.order_id AND ho.active) THEN
-      RAISE EXCEPTION 'Order % is already in a hand-over', v_line.order_id USING ERRCODE = 'ST131';
+      RAISE EXCEPTION 'Order % is already in a hand-over', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     v_due := public.courier_order_due(v_line.order_id);
     IF v_due <= 0 THEN
-      RAISE EXCEPTION 'Nothing is due on order %', v_line.order_id USING ERRCODE = 'ST131';
+      RAISE EXCEPTION 'Nothing is due on order %', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF v_line.method = 'cash' THEN
       v_expected := v_expected + v_due;
@@ -255,7 +255,7 @@ BEGIN
   SELECT h.* INTO v_row FROM public.courier_handovers h
   WHERE h.id = p_id AND h.store_id = public.default_store_id() FOR UPDATE;
   IF NOT FOUND OR v_row.status <> 'waiting_owner' THEN
-    RAISE EXCEPTION 'This hand-over is not waiting for the owner' USING ERRCODE = 'ST132';
+    RAISE EXCEPTION 'This hand-over is not waiting for the owner' USING ERRCODE = 'ST142';
   END IF;
   UPDATE public.courier_handovers SET status = 'confirmed', confirmed_by = p_session_user, confirmed_at = now()
   WHERE id = p_id RETURNING * INTO v_row;
@@ -279,7 +279,7 @@ BEGIN
   PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
   PERFORM public.assert_row_in_store('courier_handovers', p_id);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
-    RAISE EXCEPTION 'A reopen needs a reason of at most 500 characters' USING ERRCODE = 'ST132';
+    RAISE EXCEPTION 'A reopen needs a reason of at most 500 characters' USING ERRCODE = 'ST142';
   END IF;
   -- Lock order as a hand-over: the order rows, then the cash box.
   PERFORM 1 FROM public.orders o
@@ -288,13 +288,13 @@ BEGIN
   PERFORM public.cash_box_lock(v_store);
   SELECT h.* INTO v_row FROM public.courier_handovers h WHERE h.id = p_id AND h.store_id = v_store FOR UPDATE;
   IF NOT FOUND OR v_row.status = 'reopened' THEN
-    RAISE EXCEPTION 'This hand-over is already reopened' USING ERRCODE = 'ST132';
+    RAISE EXCEPTION 'This hand-over is already reopened' USING ERRCODE = 'ST142';
   END IF;
   SELECT d.balance - v_row.shortfall + v_row.debt_paid INTO v_after
   FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = v_row.courier_id;
   IF v_after < 0 THEN
     RAISE EXCEPTION 'Reopening this hand-over would leave the courier''s debt at %: its shortfall was paid later or written off',
-      v_after USING ERRCODE = 'ST132';
+      v_after USING ERRCODE = 'ST142';
   END IF;
   UPDATE public.courier_handovers
   SET status = 'reopened', reopened_by = p_session_user, reopened_at = now(), reopen_reason = trim(p_reason)
@@ -319,18 +319,18 @@ DECLARE
 BEGIN
   PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
-    RAISE EXCEPTION 'A write-off needs a reason of at most 500 characters' USING ERRCODE = 'ST133';
+    RAISE EXCEPTION 'A write-off needs a reason of at most 500 characters' USING ERRCODE = 'ST143';
   END IF;
   IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) THEN
-    RAISE EXCEPTION 'An amount must be above 0 with at most two decimals' USING ERRCODE = 'ST133';
+    RAISE EXCEPTION 'An amount must be above 0 with at most two decimals' USING ERRCODE = 'ST143';
   END IF;
   PERFORM public.cash_box_lock(v_store);
   SELECT d.balance INTO v_balance FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = p_courier_id;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST133';
+    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST143';
   END IF;
   IF p_amount > v_balance THEN
-    RAISE EXCEPTION 'The amount % is more than the debt %', p_amount, v_balance USING ERRCODE = 'ST133';
+    RAISE EXCEPTION 'The amount % is more than the debt %', p_amount, v_balance USING ERRCODE = 'ST143';
   END IF;
   INSERT INTO public.courier_debt_writeoffs (store_id, courier_id, amount, reason, actor_id)
   VALUES (v_store, p_courier_id, p_amount, trim(p_reason), p_session_user)

@@ -127,14 +127,14 @@ select is(pg_temp.expected(), 156.00, 'AC 10: an owner take-out leaves expected 
 select throws_ok($$select public.reverse_cash_movement((pg_temp.k('take') ->> 'id')::uuid, 'mistake', pg_temp.seller())$$,
   'ST120', null, 'AC 10: a seller cannot reverse a movement');
 select throws_ok($$select public.reverse_cash_movement((pg_temp.k('take') ->> 'id')::uuid, ' ', pg_temp.owner())$$,
-  'ST130', null, 'AC 10: a reversal needs a reason');
+  'ST140', null, 'AC 10: a reversal needs a reason');
 select pg_temp.keep('rev', public.reverse_cash_movement((pg_temp.k('take') ->> 'id')::uuid, 'typed by mistake',
   pg_temp.owner()));
 select is(pg_temp.expected(), 186.00, 'AC 10: a reversed take-out is undone');
 select throws_ok($$select public.reverse_cash_movement((pg_temp.k('take') ->> 'id')::uuid, 'again', pg_temp.owner())$$,
-  'ST130', null, 'AC 10: a movement is reversed once');
+  'ST140', null, 'AC 10: a movement is reversed once');
 select throws_ok($$select public.reverse_cash_movement((pg_temp.k('rev') ->> 'id')::uuid, 'again', pg_temp.owner())$$,
-  'ST130', null, 'AC 10: a reversal is never reversed');
+  'ST140', null, 'AC 10: a reversal is never reversed');
 select throws_ok($$select public.record_cash_movement('top_up', 10, ' ', pg_temp.owner(), null, null, pg_temp.owner())$$,
   'ST129', null, 'AC 10: a movement needs a reason');
 select throws_ok($$select public.record_cash_movement('top_up', 10, 'x', null, null, null, pg_temp.owner())$$,
@@ -159,7 +159,7 @@ select lives_ok($$select public.record_cash_movement('deposit_refund', 6, 'gave 
   (pg_temp.k('res') ->> 'id')::uuid, null, pg_temp.owner())$$, 'AC 10: the cash part is paid back');
 select is(pg_temp.expected(), 180.00, 'AC 10: a deposit refund leaves expected cash');
 select throws_ok($$update public.cash_movements set reason = 'x' where id = (pg_temp.k('top') ->> 'id')::uuid$$,
-  'ST134', null, 'AC 10: a movement is never edited');
+  'ST144', null, 'AC 10: a movement is never edited');
 
 -- AC 2: a void after the sale takes its cash out.
 select lives_ok($$select public.void_counter_sale('00000000-0000-4000-8000-0000000e7d02', 'wrong item', pg_temp.owner())$$,
@@ -209,9 +209,9 @@ select throws_ok(format('select public.close_cash_box(%L, 100, %L, %L, %L)', pg_
   'short', pg_temp.seller()), 'ST128', null, 'AC 9: the period closes once');
 select is(pg_temp.expected(), 100.00, 'AC 7: the next period opens with the kept amount');
 select throws_ok($$update public.cash_closes set reason = 'x' where id = (pg_temp.k('close1') ->> 'id')::uuid$$,
-  'ST134', null, 'AC 8: a close is never edited');
+  'ST144', null, 'AC 8: a close is never edited');
 select throws_ok($$delete from public.cash_counts where id = (pg_temp.k('c1') ->> 'id')::uuid$$,
-  'ST134', null, 'AC 4: a count is never deleted');
+  'ST144', null, 'AC 4: a count is never deleted');
 select throws_ok($$select public.approve_cash_close((pg_temp.k('close1') ->> 'id')::uuid, null, pg_temp.seller())$$,
   'ST127', null, 'AC 8: a seller cannot approve');
 select is(public.approve_cash_close((pg_temp.k('close1') ->> 'id')::uuid, 'seen', pg_temp.owner()) ->> 'approval_note',
@@ -257,7 +257,7 @@ select results_eq($$select (e ->> 'order_id')::uuid, (e ->> 'due')::numeric
   $$values ('00000000-0000-4000-8000-0000000e7f01'::uuid, 60.00::numeric),
            ('00000000-0000-4000-8000-0000000e7f02'::uuid, 20.00::numeric)$$,
   'AC 13: delivered since the start, with what is due less refused lines');
-select throws_ok($$select public.courier_orders_to_settle(pg_temp.seller(), pg_temp.owner())$$, 'ST131', null,
+select throws_ok($$select public.courier_orders_to_settle(pg_temp.seller(), pg_temp.owner())$$, 'ST141', null,
   'AC 14: only a courier hands over');
 select pg_temp.keep('h1', public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"},
@@ -276,17 +276,17 @@ select is(public.record_courier_handover(pg_temp.courier(),
   'AC 11: a resent hand-over returns the first one');
 select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"}]', 50, null,
-  '00000000-0000-4000-8000-0000000e7e03', pg_temp.seller())$$, 'ST131', null,
+  '00000000-0000-4000-8000-0000000e7e03', pg_temp.seller())$$, 'ST141', null,
   'AC 11: a request key resent with other orders is refused');
 select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"}]', 60, null, null, pg_temp.owner())$$,
-  'ST131', null, 'AC 15: an order is in one active hand-over');
+  'ST141', null, 'AC 15: an order is in one active hand-over');
 select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f03","method":"cash"}]', 30, null, null, pg_temp.owner())$$,
-  'ST131', null, 'AC 13: an order delivered before the start is not settled here');
+  'ST141', null, 'AC 13: an order delivered before the start is not settled here');
 select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f04","method":"cash"}]', 20, null, null, pg_temp.owner())$$,
-  'ST131', null, 'AC 13: an order not delivered is refused');
+  'ST141', null, 'AC 13: an order not delivered is refused');
 select is(jsonb_array_length(public.courier_orders_to_settle(pg_temp.courier(), pg_temp.owner())), 0,
   'AC 13: settled orders leave the list');
 select throws_ok($$select public.confirm_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, pg_temp.seller())$$,
@@ -294,9 +294,9 @@ select throws_ok($$select public.confirm_courier_handover((pg_temp.k('h1') ->> '
 select is(public.confirm_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, pg_temp.owner()) ->> 'status', 'confirmed',
   'AC 16: the owner confirms');
 select throws_ok($$select public.confirm_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, pg_temp.owner())$$,
-  'ST132', null, 'AC 16: a hand-over is confirmed once');
+  'ST142', null, 'AC 16: a hand-over is confirmed once');
 select throws_ok($$select public.reopen_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, '', pg_temp.owner())$$,
-  'ST132', null, 'AC 16: a reopen needs a reason');
+  'ST142', null, 'AC 16: a reopen needs a reason');
 select is(public.reopen_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, 'wrong orders', pg_temp.owner()) ->> 'status',
   'reopened', 'AC 16: the owner reopens with a reason');
 select results_eq($$select pg_temp.expected(), pg_temp.balance(),
@@ -304,9 +304,9 @@ select results_eq($$select pg_temp.expected(), pg_temp.balance(),
   $$values (95.00::numeric, 0.00::numeric, 2)$$,
   'AC 16: a reopen takes the cash out, undoes the debt and returns the orders');
 select throws_ok($$select public.reopen_courier_handover((pg_temp.k('h1') ->> 'id')::uuid, 'again', pg_temp.owner())$$,
-  'ST132', null, 'AC 16: a reopened hand-over is reopened once');
+  'ST142', null, 'AC 16: a reopened hand-over is reopened once');
 select throws_ok($$update public.courier_handovers set note = 'x' where id = (pg_temp.k('h1') ->> 'id')::uuid$$,
-  'ST132', null, 'AC 16: a reopened hand-over is never edited');
+  'ST142', null, 'AC 16: a reopened hand-over is never edited');
 select pg_temp.keep('h2', public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f02","method":"cash"}]', 10, null, null, pg_temp.owner()));
 select is(pg_temp.k('h2') ->> 'status', 'confirmed', 'AC 16: the owner''s hand-over is confirmed at once');
@@ -314,9 +314,9 @@ select is(pg_temp.balance(), 10.00, 'AC 15: a new shortfall');
 select throws_ok($$select public.write_off_courier_debt(pg_temp.courier(), 4, 'lost', pg_temp.seller())$$,
   'ST120', null, 'AC 17: a seller cannot write courier debt off');
 select throws_ok($$select public.write_off_courier_debt(pg_temp.courier(), 4, ' ', pg_temp.owner())$$,
-  'ST133', null, 'AC 17: a write-off needs a reason');
+  'ST143', null, 'AC 17: a write-off needs a reason');
 select throws_ok($$select public.write_off_courier_debt(pg_temp.courier(), 11, 'lost', pg_temp.owner())$$,
-  'ST133', null, 'AC 17: at most the debt');
+  'ST143', null, 'AC 17: at most the debt');
 select is((public.write_off_courier_debt(pg_temp.courier(), 4, 'lost', pg_temp.owner()) ->> 'balance')::numeric, 6.00,
   'AC 17: the owner writes part of it off');
 select pg_temp.keep('h3', public.record_courier_handover(pg_temp.courier(),
@@ -326,7 +326,7 @@ select results_eq($$select (pg_temp.k('h3') ->> 'debt_paid')::numeric, (pg_temp.
   $$values (6.00::numeric, 9.00::numeric, 0.00::numeric, 0.00::numeric, 180.00::numeric)$$,
   'AC 15: extra cash pays the debt first; the rest is flagged extra');
 select throws_ok($$select public.reopen_courier_handover((pg_temp.k('h2') ->> 'id')::uuid, 'wrong', pg_temp.owner())$$,
-  'ST132', null, 'AC 16: a hand-over whose shortfall was paid later or written off is not reopened (debt below 0)');
+  'ST142', null, 'AC 16: a hand-over whose shortfall was paid later or written off is not reopened (debt below 0)');
 select is((select counter_store_open_debt from public.counter_store_open_debt(public.default_store_id())), 25.00,
   'AC 17: courier debt is never in the customer debt total');
 

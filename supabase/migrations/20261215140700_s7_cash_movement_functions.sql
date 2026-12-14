@@ -6,7 +6,7 @@
 --     from before S7 have no method and count as cash) less earlier refunds (ST129). A client key already recorded
 --     returns that movement instead of a second one (ST129 when the key was used for different details).
 --   reverse_cash_movement: the owner undoes a mistaken movement with a reason; a reversal is never reversed and a
---     movement is reversed once (ST130).
+--     movement is reversed once (ST140).
 -- Both take the cash-box lock. New functions only: the same on an empty database and on one with rows.
 
 CREATE FUNCTION public.record_cash_movement(
@@ -97,13 +97,13 @@ BEGIN
   PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
   PERFORM public.assert_row_in_store('cash_movements', p_id);
   IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
-    RAISE EXCEPTION 'A reversal needs a reason of at most 500 characters' USING ERRCODE = 'ST130';
+    RAISE EXCEPTION 'A reversal needs a reason of at most 500 characters' USING ERRCODE = 'ST140';
   END IF;
   PERFORM public.cash_box_lock(v_store);
   SELECT m.* INTO v_orig FROM public.cash_movements m WHERE m.id = p_id AND m.store_id = v_store;
   IF NOT FOUND OR v_orig.kind = 'reversal'
      OR EXISTS (SELECT 1 FROM public.cash_movements r WHERE r.reverses_id = p_id) THEN
-    RAISE EXCEPTION 'This movement cannot be reversed' USING ERRCODE = 'ST130';
+    RAISE EXCEPTION 'This movement cannot be reversed' USING ERRCODE = 'ST140';
   END IF;
   INSERT INTO public.cash_movements (store_id, kind, amount, reason, reverses_id, actor_id)
   VALUES (v_store, 'reversal', v_orig.amount, trim(p_reason), p_id, p_session_user)

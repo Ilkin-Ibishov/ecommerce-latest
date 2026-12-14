@@ -1,7 +1,7 @@
 -- S7 till close (design note §2, rules §6): non-sale cash in and out of the box that a person records by hand: a
 -- top-up, an owner take-out or a deposit handed back. Each has an amount, a reason and the person who gave or took
 -- the money. A mistake is undone by the owner with a reversal row (once per movement, never of a reversal).
--- client_key makes a resent request record once. Append-only (ST134); written only by record_cash_movement and
+-- client_key makes a resent request record once. Append-only (ST144); written only by record_cash_movement and
 -- reverse_cash_movement. Expenses (S8) and cash refunds (S11) come from their own tables. Starts empty: the same on
 -- an empty database and on one with rows.
 CREATE TABLE public.cash_movements (
@@ -42,7 +42,7 @@ LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
 BEGIN
-  RAISE EXCEPTION 'cash_movements rows are written once and never changed' USING ERRCODE = 'ST134';
+  RAISE EXCEPTION 'cash_movements rows are written once and never changed' USING ERRCODE = 'ST144';
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.trg_cash_movements_append_only() FROM PUBLIC, anon, authenticated, store_api;

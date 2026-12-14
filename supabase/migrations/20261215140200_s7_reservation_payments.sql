@@ -1,7 +1,7 @@
 -- S7 till close (design note §2, rules §6 "Reservation deposits are paid by a recorded method"): each deposit payment
 -- on a till hold with its method (cash, card terminal or kartdan karta), so cash deposits enter expected cash and
 -- card ones stay out of it. Written only by create_reservation and record_reservation_payment, next to the
--- reservation's paid_amount. Append-only (ST134). Starts empty: deposits recorded before S7 have no row and never
+-- reservation's paid_amount. Append-only (ST144). Starts empty: deposits recorded before S7 have no row and never
 -- count in a cash box (a box only counts money after its start).
 CREATE TABLE public.reservation_payments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -26,7 +26,7 @@ LANGUAGE plpgsql
 SET search_path TO ''
 AS $function$
 BEGIN
-  RAISE EXCEPTION 'reservation_payments rows are written once and never changed' USING ERRCODE = 'ST134';
+  RAISE EXCEPTION 'reservation_payments rows are written once and never changed' USING ERRCODE = 'ST144';
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.trg_reservation_payments_append_only() FROM PUBLIC, anon, authenticated, store_api;
