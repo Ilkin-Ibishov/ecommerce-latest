@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // S4 AC 17 and AC 20 (screens): a count is opened full or partial with no posting date; a full count's review page
-// shows the "0 sayılacaq" list and posts only after the owner's tick, sending the ids it confirmed.
+// shows the "0 sayılacaq" list and posts only after the owner's tick, sending each item it confirmed with the quantity
+// shown (audit finding 2: a quantity changed since the tick is refused with ST082).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
@@ -47,7 +48,7 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => cleanup());
 
 describe("S4 AC 20: the full count's \"0 sayılacaq\" list", () => {
-  it("lists the uncounted items and posts only after the tick, with the confirmed ids", async () => {
+  it("lists the uncounted items and posts only after the tick, with the confirmed items and their quantities", async () => {
     mocks.adminJson.mockResolvedValueOnce(variance(true)).mockResolvedValueOnce(uncounted).mockResolvedValueOnce({ success: true });
     render(React.createElement(StocktakeVariancePage, { id: "st-1" }));
 
@@ -63,7 +64,7 @@ describe("S4 AC 20: the full count's \"0 sayılacaq\" list", () => {
     await waitFor(() =>
       expect(mocks.adminJson).toHaveBeenCalledWith("/api/admin/stocktakes/st-1/post", {
         method: "POST",
-        body: JSON.stringify({ confirmed_uncounted: ["v8", "v9"] }),
+        body: JSON.stringify({ confirmed_uncounted: [{ variant_id: "v8", on_hand: 3 }, { variant_id: "v9", on_hand: -1 }] }),
       }),
     );
     expect(mocks.setLocation).toHaveBeenCalledWith("/admin/stocktakes");

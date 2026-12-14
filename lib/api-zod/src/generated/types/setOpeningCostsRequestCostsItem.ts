@@ -9,4 +9,6 @@
 export type SetOpeningCostsRequestCostsItem = {
   variant_id: string;
   opening_unit_cost: number;
+  /** The "pulsuz" (free) tick; an opening cost of 0 is refused without it (ST061) */
+  cost_is_free?: boolean;
 };

@@ -5,7 +5,8 @@
 -- marks them not returned. A model of on hand and of what is held is kept beside the database and checked after every
 -- step: on hand, available (on hand - held), on hand >= 0 with the flag off, no order step leaving available below 0
 -- (a till sale may take reserved units, AC 13), and verify_stock_integrity. Seeds are fixed, so a failure names its
--- seed and step. A receipt cancel follows the Cin7 rule (rules §3, S3), so the model logs the outs. Every row is
+-- seed and step. A receipt cancel follows the Cin7 rule (rules §3, S3), so the model logs the outs, and keeps the
+-- units active holds need (S4 audit finding 8). Every row is
 -- rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -126,7 +127,7 @@ begin
           v_k := case v_op when 'courier_receive' then pg_temp.rnd(1, v_x.qty + 1) else pg_temp.rnd(1, v_x.qty) end;
           v_ok := case v_op when 'cancel' then true when 'void' then true when 'not_returned' then true
                   when 'courier_receive' then v_k <= v_x.qty when 'assign' then v_mq >= v_x.qty
-                  when 'reverse' then v_mq >= v_x.qty and not exists (select 1 from fz_out o
+                  when 'reverse' then v_mq - pg_temp.held(v_x.variant_id) >= v_x.qty and not exists (select 1 from fz_out o
                     where o.variant_id = v_x.variant_id and o.step > v_rstep)
                   else p_neg or v_mq >= v_x.qty end;
           begin

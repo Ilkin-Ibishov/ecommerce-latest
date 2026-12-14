@@ -14,7 +14,11 @@ export const router = Router();
 export interface PostStocktakeRpcClient {
   rpc(
     fn: "post_stocktake",
-    args: { p_stocktake_id: string; p_actor_id: string | undefined; p_confirmed_uncounted: string[] | null },
+    args: {
+      p_stocktake_id: string;
+      p_actor_id: string | undefined;
+      p_confirmed_uncounted: Array<{ variant_id: string; on_hand: number }> | null;
+    },
   ): Promise<{ error: { message: string; code?: string; details?: string } | null }>;
   rpc(
     fn: "stocktake_uncounted",
@@ -25,7 +29,10 @@ export interface PostStocktakeRpcClient {
   }>;
 }
 
-export const postStocktakeSchema = PostStocktakeActionBody;
+/** A full count's confirm: each listed item with the on hand the owner saw (S4 audit finding 2). */
+export const postStocktakeSchema = PostStocktakeActionBody.extend({
+  confirmed_uncounted: z.array(z.object({ variant_id: z.string().uuid(), on_hand: z.number().finite() })).optional(),
+});
 
 /**
  * S4 (rules §3): a stocktake takes the time it is posted, so a body that carries posting_date (any value, null too)
@@ -93,6 +100,7 @@ export const openingCostsSchema = SetStocktakeOpeningCostsBody.extend({
     z.object({
       variant_id: z.string().uuid(),
       opening_unit_cost: z.number().finite().min(0),
+      cost_is_free: z.boolean().optional(),
     }),
   ),
 });

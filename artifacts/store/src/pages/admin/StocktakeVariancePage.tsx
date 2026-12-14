@@ -15,6 +15,15 @@ import { VarianceTable } from "./stocktake-variance/VarianceTable";
 import { UncountedList } from "./stocktake-variance/UncountedList";
 import { useUncounted } from "./stocktake-variance/useUncounted";
 import { postStocktakeInit, readPostFailure, uncountedBlocksPost } from "./stocktake-variance/uncounted";
+import {
+  buildOpeningCosts,
+  hasUnsavedOpeningCosts as hasUnsavedCosts,
+  initialCostInputs,
+  initialFreeInputs,
+  missingOpeningCost,
+  readOpeningCostsFailure,
+  type FreeInputs,
+} from "./stocktake-variance/opening-costs";
 
 export { formatLocalTime } from "./stocktake-variance/types";
 export type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktake-variance/types";
@@ -39,6 +48,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   const [onlyDiscrepancies, setOnlyDiscrepancies] = useState(false);
   const [savingCosts, setSavingCosts] = useState(false);
   const [costInputs, setCostInputs] = useState<Record<string, string>>({});
+  const [freeInputs, setFreeInputs] = useState<FreeInputs>({});
   const [costSavedMsg, setCostSavedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -51,12 +61,8 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       );
       setData(res);
       if (res?.stocktake?.is_opening_count && Array.isArray(res.items)) {
-        const nextInputs: Record<string, string> = {};
-        for (const item of res.items) {
-          nextInputs[item.variant_id] =
-            item.opening_unit_cost != null ? String(item.opening_unit_cost) : "";
-        }
-        setCostInputs(nextInputs);
+        setCostInputs(initialCostInputs(res.items));
+        setFreeInputs(initialFreeInputs(res.items));
       }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : tRef.current("Admin.Stocktakes.varianceLoadFailed"));
@@ -100,19 +106,13 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
     if (e) e.preventDefault();
     if (!data) return;
 
-    const costs: Array<{ variant_id: string; opening_unit_cost: number }> = [];
-    for (const item of data.items) {
-      const raw = (costInputs[item.variant_id] ?? "").trim();
-      if (raw === "") continue;
-      const parsed = Number(raw);
-      if (!Number.isFinite(parsed) || parsed < 0) {
-        setErrorMsg(
-          t("Admin.Stocktakes.openingCostInvalid").replace("{name}", titleOf(item)).replace("{sku}", item.sku || item.variant_id.slice(0, 8)),
-        );
-        return;
-      }
-      costs.push({ variant_id: item.variant_id, opening_unit_cost: parsed });
+    const built = buildOpeningCosts(data.items, costInputs, freeInputs);
+    if (!built.ok) {
+      const key = built.reason === "invalid" ? "Admin.Stocktakes.openingCostInvalid" : "Admin.Stocktakes.openingCostZeroNeedsTick";
+      setErrorMsg(t(key).replace("{name}", titleOf(built.item)).replace("{sku}", built.item.sku || built.item.variant_id.slice(0, 8)));
+      return;
     }
+    const { costs } = built;
 
     setSavingCosts(true);
     setErrorMsg(null);
@@ -125,7 +125,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       await fetchVariance();
       setCostSavedMsg(t("Admin.Stocktakes.openingCostsSaved").replace("{count}", String(costs.length)));
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.saveCostsFailed"));
+      setErrorMsg(readOpeningCostsFailure(err, t, t("Admin.Stocktakes.saveCostsFailed")));
     } finally {
       setSavingCosts(false);
     }
@@ -164,16 +164,8 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   const isDraft = stocktake.status === "draft";
   const isOpeningDraft = Boolean(stocktake.is_opening_count && isDraft);
 
-  const missingOpeningCostCount = isOpeningDraft
-    ? items.filter((it) => it.opening_unit_cost == null).length
-    : 0;
-
-  const hasUnsavedOpeningCosts = isOpeningDraft
-    ? items.some((it) => {
-        const saved = it.opening_unit_cost != null ? String(it.opening_unit_cost) : "";
-        return (costInputs[it.variant_id] ?? "") !== saved;
-      })
-    : false;
+  const missingOpeningCostCount = isOpeningDraft ? items.filter(missingOpeningCost).length : 0;
+  const hasUnsavedOpeningCosts = isOpeningDraft && hasUnsavedCosts(items, costInputs, freeInputs);
 
   const handlePost = () => {
     const baseMessage = t("Admin.Stocktakes.postConfirm");
@@ -291,6 +283,8 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         savingCosts={savingCosts}
         costInputs={costInputs}
         setCostInputs={setCostInputs}
+        freeInputs={freeInputs}
+        setFreeInputs={setFreeInputs}
         setCostSavedMsg={setCostSavedMsg}
         titleOf={titleOf}
         onSubmit={handleSaveOpeningCosts}

@@ -2569,6 +2569,7 @@ export type Database = {
       };
       stocktake_opening_costs: {
         Row: {
+          cost_is_free: boolean;
           created_at: string;
           opening_unit_cost: number;
           stocktake_id: string;
@@ -2577,6 +2578,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          cost_is_free?: boolean;
           created_at?: string;
           opening_unit_cost: number;
           stocktake_id: string;
@@ -2584,6 +2586,7 @@ export type Database = {
           variant_id: string;
         };
         Update: {
+          cost_is_free?: boolean;
           created_at?: string;
           opening_unit_cost?: number;
           stocktake_id?: string;
@@ -3712,7 +3715,7 @@ export type Database = {
         Returns: Json;
       };
       post_stocktake: {
-        Args: { p_actor_id: string; p_confirmed_uncounted?: string[]; p_stocktake_id: string };
+        Args: { p_actor_id: string; p_confirmed_uncounted?: Json; p_stocktake_id: string };
         Returns: undefined;
       };
       purge_store_data: { Args: { p_store_id: string }; Returns: Json };
@@ -3828,10 +3831,19 @@ export type Database = {
       };
       show_limit: { Args: Record<PropertyKey, never>; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
+      stocktake_apply_costs: {
+        Args: { p_moves: Json; p_stocktake_id: string };
+        Returns: undefined;
+      };
+      stocktake_check_uncounted: {
+        Args: { p_confirmed: Json; p_stocktake_id: string };
+        Returns: Json;
+      };
       stocktake_uncounted: {
         Args: { p_stocktake_id: string };
         Returns: { on_hand: number; sku: string; variant_id: string }[];
       };
+      stocktake_zone_key: { Args: { p_zone: string }; Returns: string };
       unaccent: { Args: { "": string }; Returns: string };
       update_reservation_price: {
         Args: {

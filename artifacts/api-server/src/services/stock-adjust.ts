@@ -72,17 +72,5 @@ export function writeOffNote(code: WriteOffReason, note: string | null | undefin
   return text ? `${code}: ${text}` : code;
 }
 
-export interface VariantCostRow {
-  cost_is_free: boolean | null;
-  opening_cost: number | string | null;
-  avg_cost: number | string | null;
-  cost_price: number | string | null;
-}
-
-/** #321: stock may come in only at a known cost, or with the explicit "free" tick (same test as post_stocktake). */
-export function variantHasCost(row: VariantCostRow | null | undefined): boolean {
-  if (!row) return false;
-  if (row.cost_is_free) return true;
-  if (row.opening_cost !== null && row.opening_cost !== undefined) return true;
-  return Number(row.avg_cost ?? 0) > 0 || Number(row.cost_price ?? 0) > 0;
-}
+/** #321: the cost test lives in lib/variant-cost (shared with the stocktake review page). */
+export { variantHasCost, type VariantCostRow } from "../lib/variant-cost";

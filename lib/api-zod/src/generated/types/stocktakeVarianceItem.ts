@@ -22,6 +22,10 @@ export interface StocktakeVarianceItem {
   unit_cost: number;
   variance_value: number;
   is_unvalued: boolean;
+  /** The item already has a cost (free tick, or opening cost, average or cost above 0); an opening count's opening cost is used only for an item without one */
+  has_cost?: boolean;
+  /** The free tick saved with this opening count's opening cost */
+  opening_cost_is_free?: boolean;
   has_interleaved_movements: boolean;
   interleaved_window?: StocktakeVarianceItemInterleavedWindow;
   contributing_lines?: StocktakeLine[];

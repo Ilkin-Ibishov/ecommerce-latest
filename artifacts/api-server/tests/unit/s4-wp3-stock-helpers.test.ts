@@ -21,7 +21,9 @@ describe("#321 variantHasCost", () => {
     expect(variantHasCost({ cost_is_free: false, opening_cost: null, avg_cost: null, cost_price: 0 })).toBe(false);
     expect(variantHasCost({ cost_is_free: false, opening_cost: null, avg_cost: "0", cost_price: "0.00" })).toBe(false);
     expect(variantHasCost({ cost_is_free: true, opening_cost: null, avg_cost: null, cost_price: 0 })).toBe(true);
-    expect(variantHasCost({ cost_is_free: false, opening_cost: 0, avg_cost: null, cost_price: 0 })).toBe(true);
+    // Audit finding 1: an opening cost of 0 without the free tick is no cost.
+    expect(variantHasCost({ cost_is_free: false, opening_cost: 0, avg_cost: null, cost_price: 0 })).toBe(false);
+    expect(variantHasCost({ cost_is_free: false, opening_cost: 3, avg_cost: null, cost_price: 0 })).toBe(true);
     expect(variantHasCost({ cost_is_free: false, opening_cost: null, avg_cost: "2.5", cost_price: 0 })).toBe(true);
     expect(variantHasCost({ cost_is_free: false, opening_cost: null, avg_cost: null, cost_price: "4" })).toBe(true);
   });

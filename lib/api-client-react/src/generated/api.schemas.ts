@@ -1324,9 +1324,14 @@ export interface UpdateStocktakeRequest {
   notes?: string | null;
 }
 
+export type PostStocktakeRequestConfirmedUncountedItem = {
+  variant_id: string;
+  on_hand: number;
+};
+
 export interface PostStocktakeRequest {
-  /** The owner's confirm of the full count's uncounted list, as it is at posting */
-  confirmed_uncounted?: string[];
+  /** The owner's confirm of the full count's uncounted list: each item with the on hand the list showed. Posting is refused (ST082) unless it equals the list at posting, item and quantity. */
+  confirmed_uncounted?: PostStocktakeRequestConfirmedUncountedItem[];
 }
 
 export interface StockItem {
@@ -1409,6 +1414,8 @@ export interface ResolveVariantRequest {
 export type SetOpeningCostsRequestCostsItem = {
   variant_id: string;
   opening_unit_cost: number;
+  /** The "pulsuz" (free) tick; an opening cost of 0 is refused without it (ST061) */
+  cost_is_free?: boolean;
 };
 
 export interface SetOpeningCostsRequest {
@@ -1434,6 +1441,10 @@ export interface StocktakeVarianceItem {
   unit_cost: number;
   variance_value: number;
   is_unvalued: boolean;
+  /** The item already has a cost (free tick, or opening cost, average or cost above 0); an opening count's opening cost is used only for an item without one */
+  has_cost?: boolean;
+  /** The free tick saved with this opening count's opening cost */
+  opening_cost_is_free?: boolean;
   has_interleaved_movements: boolean;
   interleaved_window?: StocktakeVarianceItemInterleavedWindow;
   contributing_lines?: StocktakeLine[];

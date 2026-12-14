@@ -170,6 +170,7 @@ export * from './postCounterSaleRequestLinesItem';
 export * from './postCounterSaleRequestPaymentMethod';
 export * from './postPendingCounterSale200';
 export * from './postStocktakeRequest';
+export * from './postStocktakeRequestConfirmedUncountedItem';
 export * from './productImageInput';
 export * from './productImportRequest';
 export * from './productImportRequestRowsItem';
