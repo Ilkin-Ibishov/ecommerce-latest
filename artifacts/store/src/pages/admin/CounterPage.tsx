@@ -51,7 +51,9 @@ export default function CounterPage() {
     saleId, pending, outcome, setOutcome, showConfirm, setShowConfirm, completedReceipt, setCompletedReceipt,
     canDiscard, complete, handleOpenConfirm, discardAttempt, withdraw,
   } = useCounterSale({
-    lines, displayedTotal: priced.total_amount, legs: till.legs, customerId: till.customer?.customer_id ?? null,
+    lines, displayedTotal: priced.total_amount, legs: till.legs,
+    // S6 audit m3: the customer goes with the sale only when it has a debt leg.
+    customerId: till.needsCustomer ? till.customer?.customer_id ?? null : null,
     discount, tenderedAmount,
     onPosted: () => {
       setLines([]);
@@ -60,7 +62,8 @@ export default function CounterPage() {
       setTenderedAmount("");
       till.reset();
     },
-    onWithdrawn: (sent) => setLines(sent),
+    // S6 audit m4: a cart the seller has started since is kept; the withdrawn lines come back only to an empty cart.
+    onWithdrawn: (sent) => setLines((cur) => (cur.length === 0 ? sent : cur)),
   });
 
   const addItem = (item: LookupItem) => {

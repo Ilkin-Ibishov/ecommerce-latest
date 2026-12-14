@@ -6,6 +6,7 @@ import {
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { normalisePhone, phoneDigits } from "../../lib/till-phone";
 
 // S6 till customers, their debt and the till's limits (docs/design-notes/s6-till-payments.md §4, rules §5–§6).
 // Debt figures come from counter_customer_debts, computed when a page opens; balances change only through
@@ -14,8 +15,6 @@ import { sendDbError } from "../../lib/db-error";
 const router = Router();
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** A phone as typed at the till, without spaces, dashes, dots or brackets ("+994 50 111-22-33" → "+994501112233"). */
-export const normalisePhone = (p: string): string => p.replace(/[\s\-().]/g, "");
 
 async function debtsOf(req: Request, customerId: string | null) {
   return req.admin!.rpc("counter_customer_debts", { p_store_id: req.admin!.storeId, p_customer_id: customerId ?? undefined });
@@ -28,9 +27,9 @@ router.get("/admin/counter/customers", requireStaffOrAdmin, async (req: Request,
     sendDbError(req, res, error);
     return;
   }
-  const qPhone = normalisePhone(q);
+  const qDigits = phoneDigits(q);
   const items = (data ?? [])
-    .filter((c) => !q || c.name.toLowerCase().includes(q) || (qPhone !== "" && c.phone.includes(qPhone)))
+    .filter((c) => !q || c.name.toLowerCase().includes(q) || (qDigits.length >= 3 && phoneDigits(c.phone).includes(qDigits)))
     .sort((a, b) => a.name.localeCompare(b.name))
     .slice(0, 50);
   res.json({ items });

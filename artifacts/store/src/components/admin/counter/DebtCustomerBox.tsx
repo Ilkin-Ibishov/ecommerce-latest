@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/context";
-import { createTillCustomer, overLimit, searchTillCustomers, type TillCustomer } from "./till-customers";
+import {
+  createTillCustomer, fetchStoreDebtCap, overCap, overLimit, searchTillCustomers, type StoreDebtCap, type TillCustomer,
+} from "./till-customers";
 
 // Who the debt is on (S6 AC 4-6): find a till customer by name or phone, or add one. The box only warns;
 // the server decides whether a seller's debt sale is held for the owner.
@@ -21,6 +23,17 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [cap, setCap] = useState<StoreDebtCap | null>(null);
+
+  // Rules §5: the store cap warns too (a seller's sale is held; the owner only sees the warning).
+  useEffect(() => {
+    if (!customer) return;
+    let live = true;
+    fetchStoreDebtCap().then((c) => live && setCap(c)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [customer]);
 
   useEffect(() => {
     if (customer || q.trim().length < 2) {
@@ -52,6 +65,7 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
 
   if (customer) {
     const warn = !isOwner && (overLimit(customer, debtAmount) || customer.overdue);
+    const capWarn = customer.effective_limit > 0 && overCap(cap, debtAmount);
     return (
       <div className="space-y-1 rounded-lg border border-border p-2.5 text-sm">
         <p className="flex items-center justify-between gap-2">
@@ -65,6 +79,7 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
         </p>
         {customer.effective_limit === 0 && <p className="text-destructive">{t("Admin.Counter.debtTurnedOff")}</p>}
         {warn && customer.effective_limit > 0 && <p className="text-amber-700">{t(customer.overdue ? "Admin.Counter.debtOverdueWarn" : "Admin.Counter.debtLimitWarn")}</p>}
+        {capWarn && <p className="text-amber-700">{t(isOwner ? "Admin.Counter.debtCapOwnerWarn" : "Admin.Counter.debtCapWarn")}</p>}
       </div>
     );
   }

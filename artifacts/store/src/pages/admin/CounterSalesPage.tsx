@@ -172,6 +172,7 @@ export default function CounterSalesPage() {
       const msg = e instanceof AdminApiError && e.code === "ST079" ? t("Admin.Counter.voidDayClosed")
         : e instanceof AdminApiError && e.code === "ST087" ? t("Admin.Counter.voidWouldOverpayDebt")
         : e instanceof AdminApiError && e.code === "ST001" ? t("Admin.Counter.outOfStock")
+        : e instanceof AdminApiError && e.code === "ST091" ? t("Admin.Counter.debtTurnedOff")
         : e instanceof Error && e.message ? e.message : t("Admin.Common.error");
       onError(msg);
       return false;
@@ -251,40 +252,47 @@ export default function CounterSalesPage() {
         </>
       ),
     },
-    ...(isOwner
-      ? [
-          {
-            key: "actions",
-            header: t("Admin.Counter.colActions"),
-            align: "right" as const,
-            className: "space-x-2",
-            cell: (s: Sale) => (
-              <>
-                {s.status === "needs_owner" && (
-                  <button
-                    type="button"
-                    disabled={pendingId !== null}
-                    onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)}
-                    className="text-brand underline disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
-                  </button>
-                )}
-                {s.status !== "voided" && (
-                  <button
-                    type="button"
-                    disabled={pendingId !== null}
-                    onClick={() => openVoidDialog(s)}
-                    className="text-destructive underline disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {t("Admin.Counter.voidSale")}
-                  </button>
-                )}
-              </>
-            ),
-          },
-        ]
-      : []),
+    {
+      key: "actions",
+      header: t("Admin.Counter.colActions"),
+      align: "right" as const,
+      className: "space-x-2",
+      cell: (s: Sale) => (
+        <>
+          {isOwner && s.status === "needs_owner" && (
+            <button
+              type="button"
+              disabled={pendingId !== null}
+              onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)}
+              className="text-brand underline disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
+            </button>
+          )}
+          {isOwner && s.status !== "voided" && (
+            <button
+              type="button"
+              disabled={pendingId !== null}
+              onClick={() => openVoidDialog(s)}
+              className="text-destructive underline disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {t("Admin.Counter.voidSale")}
+            </button>
+          )}
+          {/* S6 audit M2: a seller lists only their own sales, so a sale of theirs held for approval can be withdrawn. */}
+          {!isOwner && s.status === "needs_owner" && s.needs_owner_reason === "approval" && (
+            <button
+              type="button"
+              disabled={pendingId !== null}
+              onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/withdraw`)}
+              className="text-destructive underline disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {t("Admin.Counter.withdrawSale")}
+            </button>
+          )}
+        </>
+      ),
+    },
   ];
 
   const visibleRows = tab === "all" ? sales : flagged.sales;

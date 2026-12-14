@@ -6,13 +6,14 @@ import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { formatDateTime } from "@/lib/format-date";
 import { CustomerDebtActions } from "@/components/admin/counter/CustomerDebtActions";
+import { DebtEntryList, type DebtEntry } from "@/components/admin/counter/DebtEntryList";
 import { LEG_LABEL_KEYS } from "@/components/admin/counter/SplitPaymentEditor";
 import type { LegMethod } from "@/components/admin/counter/payments";
 import type { TillCustomer } from "@/components/admin/counter/till-customers";
 
 interface CustomerCard extends TillCustomer {
   sales: { id: string; sale_number: number; posting_date: string; status: string; total_amount: number; counter_sale_payments: { method: string; amount: number }[] }[];
-  entries: { id: string; kind: "repayment" | "write_off"; amount: number; method: string | null; reason: string | null; created_at: string; actor: { full_name: string | null } | null }[];
+  entries: DebtEntry[];
 }
 
 const legLabel = (m: string) => LEG_LABEL_KEYS[m as LegMethod] ?? m;
@@ -59,7 +60,8 @@ export default function CounterCustomerPage({ id }: { id: string }) {
           {card.sales.length === 0 && <li className="p-3 text-muted-foreground">{t("Admin.Common.noResults")}</li>}
           {card.sales.map((s) => (
             <li key={s.id} className="flex flex-wrap justify-between gap-2 p-3">
-              <Link href={`/admin/counter/receipt/${s.id}`} className="text-brand underline">#{s.sale_number}</Link>
+              {/* S6 audit m2: a seller sees the card's debt sales (AC 15) to collect them; receipts stay the owner's. */}
+              {isOwner ? <Link href={`/admin/counter/receipt/${s.id}`} className="text-brand underline">#{s.sale_number}</Link> : <span>#{s.sale_number}</span>}
               <span>{formatDateTime(s.posting_date)}</span>
               <span>{s.counter_sale_payments.map((p) => `${t(legLabel(p.method))} ${Number(p.amount).toFixed(2)}`).join(" + ")}</span>
               <span>{s.status === "voided" ? t("Admin.Counter.statusVoided") : s.status === "needs_owner" ? t("Admin.Counter.statusNeedsOwner") : ""}</span>
@@ -69,16 +71,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
       </section>
       <section>
         <h2 className="mb-2 font-semibold">{t("Admin.Counter.customerEntries")}</h2>
-        <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-          {card.entries.length === 0 && <li className="p-3 text-muted-foreground">{t("Admin.Common.noResults")}</li>}
-          {card.entries.map((e) => (
-            <li key={e.id} className="flex flex-wrap justify-between gap-2 p-3">
-              <span>{e.kind === "repayment" ? `${t("Admin.Counter.repaymentTitle")} · ${t(legLabel(e.method ?? ""))}` : `${t("Admin.Counter.writeOffTitle")} · ${e.reason ?? ""}`}</span>
-              <span className="tabular-nums">{Number(e.amount).toFixed(2)} AZN</span>
-              <span className="text-muted-foreground">{formatDateTime(e.created_at)} · {e.actor?.full_name ?? ""}</span>
-            </li>
-          ))}
-        </ul>
+        <DebtEntryList entries={card.entries} isOwner={isOwner} onDone={load} />
       </section>
     </div>
   );

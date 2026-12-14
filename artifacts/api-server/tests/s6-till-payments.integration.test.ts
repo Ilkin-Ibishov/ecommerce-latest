@@ -112,7 +112,19 @@ describe("S6 till payments", () => {
     expect((await call("POST", `/admin/counter/customers/${customer}/write-offs`, { amount: 20, reason: "x" })).status).toBe(403);
     await setRole("admin");
     const off = await call("POST", `/admin/counter/customers/${customer}/write-offs`, { amount: 120, reason: "Test" });
-    expect((await off.json()).balance).toBe(0);
+    const offBody = await off.json();
+    expect(offBody.balance).toBe(0);
+
+    // Audit M1: the owner reverses the write-off once, with a reason; a seller cannot.
+    const path = `/admin/counter/debt-entries/${offBody.entry_id}/reverse`;
+    expect((await call("POST", path, { reason: " " })).status).toBe(400);
+    await setRole("staff");
+    expect((await call("POST", path, { reason: "typo" })).status).toBe(403);
+    await setRole("admin");
+    const back = await call("POST", path, { reason: "typo" });
+    expect(back.status).toBe(201);
+    expect((await back.json()).balance).toBe(120);
+    expect((await (await call("POST", path, { reason: "again" })).json()).error).toBe("debt_entry_not_reversible");
   });
 
   it("a seller's discount above the limit waits for the owner; a raise beyond the setting is refused", async () => {

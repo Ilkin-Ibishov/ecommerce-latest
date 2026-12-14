@@ -156,7 +156,8 @@ export function ReceiptBody({
           ))}
         </div>
       )}
-      {sale.customer && labels.debtCustomerLabel && (
+      {sale.customer && labels.debtCustomerLabel
+        && (sale.payment_method === "debt" || sale.counter_sale_payments?.some((p) => p.method === "debt")) && (
         <p>{labels.debtCustomerLabel} {sale.customer.name}, {sale.customer.phone}</p>
       )}
       {sale.payment_method === "cash" && tendered != null && labels.tenderedLabel && (

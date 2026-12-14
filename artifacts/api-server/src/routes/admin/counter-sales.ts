@@ -226,7 +226,7 @@ router.get("/admin/counter/flagged", requireStaffOrAdmin, ownerOnly, async (req:
       .order("line_no", { ascending: true })
       .limit(500),
     admin.from("counter_sales")
-      .select("id, sale_number, posting_date, total_amount, displayed_total, status, needs_owner_reason, total_mismatch")
+      .select("id, sale_number, posting_date, total_amount, displayed_total, status, needs_owner_reason, approval_reasons, total_mismatch")
       .or("status.eq.needs_owner,total_mismatch.eq.true")
       .order("posting_date", { ascending: false })
       .order("id", { ascending: false })

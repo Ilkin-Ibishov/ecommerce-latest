@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPayments, cashToTake, splitRemaining, toCents, usesDebt } from "@/components/admin/counter/payments";
-import { overLimit, type TillCustomer } from "@/components/admin/counter/till-customers";
+import { overCap, overLimit, type TillCustomer } from "@/components/admin/counter/till-customers";
 import { counterSaleErrorKey } from "@/components/admin/counter/counterSaleError";
 
 // S6 till payments (spec AC 1-6, 9): the legs the till sends and what stops Complete.
@@ -52,5 +52,14 @@ describe("S6 till payments", () => {
     expect(counterSaleErrorKey(400, "ST084")).toBe("Admin.Counter.invalidPayments");
     expect(counterSaleErrorKey(400, "ST085")).toBe("Admin.Counter.customerRequired");
     expect(counterSaleErrorKey(409, "ST091")).toBe("Admin.Counter.debtTurnedOff");
+  });
+
+  it("warns when a debt takes the store's open debt past its cap (audit m5)", () => {
+    const cap = { open_debt: 950, cap_enabled: true, cap_amount: 1000 };
+    expect(overCap(cap, 50)).toBe(false);
+    expect(overCap(cap, 50.01)).toBe(true);
+    expect(overCap({ ...cap, cap_enabled: false }, 500)).toBe(false);
+    expect(overCap(cap, 0)).toBe(false);
+    expect(overCap(null, 500)).toBe(false);
   });
 });

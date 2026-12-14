@@ -35,3 +35,23 @@ export async function createTillCustomer(name: string, phone: string): Promise<T
 export function overLimit(c: TillCustomer, amount: number): boolean {
   return Math.round((c.balance + amount) * 100) > Math.round(c.effective_limit * 100);
 }
+
+/** The store's open customer debt and its cap (GET /admin/counter/debts), for the till's cap warning (rules §5). */
+export interface StoreDebtCap {
+  open_debt: number;
+  cap_enabled: boolean;
+  cap_amount: number;
+}
+
+export async function fetchStoreDebtCap(): Promise<StoreDebtCap | null> {
+  const res = await adminFetch(apiUrl("/admin/counter/debts"));
+  if (!res.ok) return null;
+  const d = (await res.json()) as Partial<StoreDebtCap>;
+  return { open_debt: Number(d.open_debt ?? 0), cap_enabled: d.cap_enabled !== false, cap_amount: Number(d.cap_amount ?? 0) };
+}
+
+/** True when `amount` more debt takes the store's open debt past the cap (a seller's sale is then held; the owner is warned). */
+export function overCap(cap: StoreDebtCap | null, amount: number): boolean {
+  if (!cap || !cap.cap_enabled || amount <= 0) return false;
+  return Math.round((cap.open_debt + amount) * 100) > Math.round(cap.cap_amount * 100);
+}
