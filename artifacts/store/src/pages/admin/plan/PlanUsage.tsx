@@ -1,8 +1,8 @@
 import { useI18n } from "@/lib/i18n/context";
 import { DPanel } from "@/components/admin/stock-ui/DPanel";
-import { DProgress } from "@/components/admin/stock-ui/DProgress";
 import { cn } from "@/lib/utils";
 
+import { Progress } from "@/components/ui/progress";
 interface Row {
   label: string;
   usage: number;
@@ -29,7 +29,7 @@ export function PlanUsage({ rows }: { rows: Row[] }) {
                   </span>
                 )}
               </div>
-              {row.limit !== null && <DProgress value={pct} label={row.label} tone={tone} size="sm" />}
+              {row.limit !== null && <Progress value={pct} label={row.label} tone={tone} size="sm" />}
             </li>
           );
         })}

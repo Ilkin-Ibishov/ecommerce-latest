@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
+import { Progress } from "@/components/ui/progress";
 /**
  * Three-step progress strip for checkout. `current` is 1 (cart), 2 (details) or 3 (done).
  * Design D: done steps are ink dots with a check, the current step an ink ring, and the line between
@@ -30,14 +31,7 @@ export default function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
               <span className={cn(!active && !done && "sr-only sm:not-sr-only")}>{label}</span>
             </span>
             {n < steps.length && (
-              <span className="mx-2 h-0.5 flex-1 overflow-hidden rounded-full bg-border sm:mx-3" aria-hidden="true">
-                <span
-                  className={cn(
-                    "block h-full origin-left rounded-full bg-primary transition-transform duration-[400ms] ease-d motion-reduce:transition-none",
-                    n < current ? "scale-x-100" : "scale-x-0",
-                  )}
-                />
-              </span>
+              <Progress value={n < current ? 1 : 0} max={1} size="xs" track="border" decorative className="mx-2 w-auto flex-1 sm:mx-3" />
             )}
           </li>
         );

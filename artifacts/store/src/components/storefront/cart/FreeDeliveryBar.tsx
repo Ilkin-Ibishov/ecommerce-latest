@@ -2,6 +2,7 @@ import { Check, Truck } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
+import { Progress } from "@/components/ui/progress";
 interface FreeDeliveryBarProps {
   /** Goods amount counted towards the threshold. */
   amount: number;
@@ -16,7 +17,6 @@ interface FreeDeliveryBarProps {
 export function FreeDeliveryBar({ amount, threshold, className }: FreeDeliveryBarProps) {
   const { t } = useI18n();
   const reached = amount >= threshold;
-  const ratio = threshold > 0 ? Math.min(1, Math.max(0, amount / threshold)) : 1;
   const remaining = Math.max(0, threshold - amount);
 
   return (
@@ -38,22 +38,15 @@ export function FreeDeliveryBar({ amount, threshold, className }: FreeDeliveryBa
           </>
         )}
       </p>
-      <div
-        className="h-1.5 overflow-hidden rounded-full bg-border"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={Math.round(threshold)}
-        aria-valuenow={Math.round(Math.min(amount, threshold))}
-        aria-label={t("StoreBuy.cart.freeProgress")}
-      >
-        <div
-          className={cn(
-            "h-full origin-left rounded-full transition-[transform,background-color] duration-[600ms] ease-[cubic-bezier(.34,1.56,.64,1)] motion-reduce:transition-none",
-            reached ? "bg-success" : "bg-primary",
-          )}
-          style={{ transform: `scaleX(${ratio})` }}
-        />
-      </div>
+      <Progress
+        value={Math.min(amount, threshold)}
+        max={threshold}
+        label={t("StoreBuy.cart.freeProgress")}
+        tone={reached ? "success" : "accent"}
+        size="sm"
+        track="border"
+        spring
+      />
     </div>
   );
 }

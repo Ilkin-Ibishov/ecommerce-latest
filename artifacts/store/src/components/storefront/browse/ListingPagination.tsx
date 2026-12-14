@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
 import { fill } from "@/lib/i18n/fill";
+import { Progress } from "@/components/ui/progress";
 /** Page numbers to show: first, last, the current page and its neighbours; null marks a gap. */
 export function pageWindow(page: number, total: number, around = 1): Array<number | null> {
   const wanted = new Set([1, total, page - around, page, page + around].filter((p) => p >= 1 && p <= total));
@@ -61,12 +62,7 @@ export function ListingPagination({ page, totalPages, count, pageSize, hrefFor }
     <div className="mt-12 flex flex-col items-center gap-4 md:mt-16">
       <div className="flex flex-col items-center gap-2.5">
         <span className="text-[13px] text-muted-foreground tabular-nums">{fill(t("StoreBrowse.listing.showing"), { shown, count })}</span>
-        <span className="block h-0.5 w-[200px] overflow-hidden rounded-full bg-border">
-          <span
-            className="block h-full w-full origin-left bg-foreground transition-transform duration-[400ms] ease-(--ease-d) motion-reduce:transition-none"
-            style={{ transform: `scaleX(${count ? shown / count : 0})` }}
-          />
-        </span>
+        <Progress value={shown} max={count} tone="ink" size="xs" track="border" decorative className="w-[200px]" />
       </div>
       <nav aria-label={t("StoreBrowse.listing.pagination")} className="flex items-center gap-1 sm:gap-1.5">
         {arrow(page - 1, t("StoreBrowse.listing.prevPage"), <ChevronLeft size={18} />)}

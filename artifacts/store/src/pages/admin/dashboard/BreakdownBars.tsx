@@ -1,6 +1,6 @@
-import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 
+import { Progress } from "@/components/ui/progress";
 export interface BreakdownRow {
   key: string;
   label: string;
@@ -27,12 +27,15 @@ export function BreakdownBars({ title, rows, empty }: { title: string; rows: Bre
                 <span className="truncate text-text-2">{r.label}</span>
                 <span className="shrink-0 font-medium text-ink tabular-nums">{r.display}</span>
               </span>
-              <span aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-secondary">
-                <span
-                  style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, "--i": i } as CSSProperties}
-                  className={cn("admin-bar-x block h-full rounded-full", i === 0 ? "bg-foreground" : "bg-foreground/55")}
-                />
-              </span>
+              <Progress
+                value={Math.max(2, (r.value / max) * 100)}
+                tone="ink"
+                size="sm"
+                growIn
+                delayMs={i * 40}
+                decorative
+                fillClassName={i === 0 ? undefined : "bg-foreground/55"}
+              />
             </li>
           ))}
         </ul>

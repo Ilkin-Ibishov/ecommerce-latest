@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { MapPin, Phone } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
