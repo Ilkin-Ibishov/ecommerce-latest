@@ -103,7 +103,7 @@ describe("counter_sale_payments integration (spec §6)", () => {
   });
 
   it("backfill produces one row per existing sale with matching sum", async () => {
-    // Audit M1: no counter_sales row without a payment row, and no sale whose payments differ from its total.
+    // Audit M1 (S4: payments + deposit_amount = total; a pick-up whose deposit covers it has no payment row).
     // The table outgrows PostgREST's 1000-row cap on the shared test project, so neither check
     // may read it in one select: the first compares two exact counts, the second pages by id.
 
@@ -116,7 +116,7 @@ describe("counter_sale_payments integration (spec §6)", () => {
     const unpaid = await db
       .from("counter_sales")
       .select("id, counter_sale_payments(sale_id)", { count: "exact", head: true })
-      .is("counter_sale_payments", null);
+      .is("counter_sale_payments", null).eq("deposit_amount", 0);
     expect(unpaid.error).toBeNull();
     expect(unpaid.count).toBe(0);
 
@@ -128,7 +128,7 @@ describe("counter_sale_payments integration (spec §6)", () => {
     for (;;) {
       let page = db
         .from("counter_sales")
-        .select("id, total_amount, counter_sale_payments(amount)")
+        .select("id, total_amount, deposit_amount, counter_sale_payments(amount)")
         .order("id")
         .limit(1000);
       if (lastId) page = page.gt("id", lastId);
@@ -136,7 +136,7 @@ describe("counter_sale_payments integration (spec §6)", () => {
       expect(error).toBeNull();
       const rows = data ?? [];
       for (const s of rows) {
-        const sum = s.counter_sale_payments.reduce((acc, p) => acc + Number(p.amount), 0);
+        const sum = s.counter_sale_payments.reduce((acc, p) => acc + Number(p.amount), Number(s.deposit_amount));
         if (Math.round(sum * 100) !== Math.round(Number(s.total_amount) * 100)) mismatchedSum.push(s.id);
       }
       seen += rows.length;
