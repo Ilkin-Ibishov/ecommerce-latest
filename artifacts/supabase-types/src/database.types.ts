@@ -4144,7 +4144,7 @@ export type Database = {
         Args: {
           p_actor: string;
           p_confirm: boolean;
-          p_note: string;
+          p_note?: string;
           p_order: string;
           p_outcome: string;
         };
@@ -4181,13 +4181,13 @@ export type Database = {
           p_customer_name: string;
           p_customer_phone: string;
           p_delivery_address: string;
-          p_delivery_fee: number;
+          p_delivery_fee?: number;
           p_items: Json;
-          p_notes: string;
+          p_notes?: string;
           p_order_id: string;
           p_source: string;
           p_subtotal: number;
-          p_user_id: string;
+          p_user_id?: string;
         };
         Returns: string;
       };
@@ -4271,7 +4271,7 @@ export type Database = {
         Args: {
           p_actor: string;
           p_amount: number;
-          p_note: string;
+          p_note?: string;
           p_order: string;
         };
         Returns: Json;

@@ -1,12 +1,12 @@
 -- S9 (rules §4 and §6, design note §2): "paid, transfer". Staff record a card-to-card or bank transfer the customer
 -- made, from pending to shipped (OR005); the transfers that are not voided cannot sum above the order total (OR006).
 -- The courier then collects only what is left. Only the owner voids a transfer, with a reason (the API checks the
--- role, OR011; the table trigger refuses a second void, OR007). Lock order: the order row first.
+-- role; the table trigger refuses a second void, OR007). Lock order: the order row first.
 CREATE FUNCTION public.record_order_transfer(
   p_order uuid,
   p_actor uuid,
   p_amount numeric,
-  p_note text
+  p_note text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -51,6 +51,7 @@ END;
 $function$;
 
 CREATE FUNCTION public.void_order_transfer(
+  p_order uuid,
   p_transfer uuid,
   p_actor uuid,
   p_reason text
@@ -73,7 +74,8 @@ BEGIN
     RAISE EXCEPTION 'A void needs a reason' USING ERRCODE = '22023';
   END IF;
 
-  SELECT t.order_id INTO v_order FROM public.order_transfers AS t WHERE t.id = p_transfer;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT t.order_id INTO v_order FROM public.order_transfers AS t WHERE t.id = p_transfer AND t.order_id = p_order;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Transfer not found: %', p_transfer USING ERRCODE = 'OR012';
   END IF;
@@ -89,5 +91,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.record_order_transfer(uuid, uuid, numeric, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_order_transfer(uuid, uuid, numeric, text) TO service_role, store_api;
-REVOKE ALL ON FUNCTION public.void_order_transfer(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.void_order_transfer(uuid, uuid, text) TO service_role, store_api;
+REVOKE ALL ON FUNCTION public.void_order_transfer(uuid, uuid, uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.void_order_transfer(uuid, uuid, uuid, text) TO service_role, store_api;

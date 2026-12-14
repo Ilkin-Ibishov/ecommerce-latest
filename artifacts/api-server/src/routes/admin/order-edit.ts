@@ -1,0 +1,156 @@
+import { Router, type Request, type Response } from "express";
+import { EditOrderBody } from "@workspace/api-zod";
+import type { Json } from "@workspace/supabase-types";
+import { orderTotal } from "@workspace/order-pricing";
+import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
+import { couponDiscount, priceLines, storeFee } from "../../services/order-lines-price";
+import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
+import { param } from "../../lib/param";
+
+// S9 (rules §4, design note s9-manual-orders §3): staff change an order before a courier is assigned. Kept lines keep
+// their price; a new line takes the current list price (one already on a kept line adds to it); the order's coupon
+// discount and the store's fee follow the new subtotal (a store with no fee rule keeps the order's fee); a contact-only
+// edit changes no money. preview
+// answers the totals without saving; saving new lines needs the total staff saw. edit_order does the rest in one
+// transaction (status, holds, "confirm again").
+const router = Router();
+
+const EDITABLE = new Set(["pending", "phone_verified"]);
+const cents = (n: number) => Math.round(n * 100);
+
+type Line = Record<string, unknown> & { line_total: number };
+
+router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = EditOrderBody.safeParse(req.body);
+  const body = parsed.success ? parsed.data : null;
+  const badLine = body?.items?.some((l) => !Number.isInteger(l.quantity) || (!l.item_id && !l.product_id));
+  if (!body || badLine || (!body.items && !body.contact)) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  const orderId = param(req, "id");
+  const db = req.admin!;
+  const { data: order, error: orderErr } = await db
+    .from("orders")
+    .select("id, status, total_azn, discount_azn, delivery_fee_azn, coupon_id")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (orderErr) {
+    sendDbError(req, res, orderErr, { logMessage: "Failed to load order for edit" });
+    return;
+  }
+  if (!order) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  if (!EDITABLE.has(order.status)) {
+    res.status(409).json({ error: "order_not_editable", code: "OR001" });
+    return;
+  }
+
+  const { data: current, error: linesErr } = await db
+    .from("order_items")
+    .select("id, variant_id, product_price_snapshot, line_total")
+    .eq("order_id", orderId);
+  if (linesErr || !current) {
+    sendDbError(req, res, linesErr, { logMessage: "Failed to load order lines for edit" });
+    return;
+  }
+
+  // The new list: kept lines (with their own price) and new lines priced now; a new line for a kept variant adds to it.
+  let items: Line[] | null = null;
+  if (body.items) {
+    const byId = new Map(current.map((l) => [l.id, l]));
+    const kept = new Map<string, { item_id: string; quantity: number; price: number; variant_id: string | null }>();
+    for (const l of body.items.filter((x) => x.item_id)) {
+      const row = byId.get(l.item_id!);
+      if (!row || kept.has(row.id)) {
+        res.status(404).json({ error: "not_found", code: "OR012" });
+        return;
+      }
+      kept.set(row.id, { item_id: row.id, quantity: l.quantity, price: Number(row.product_price_snapshot), variant_id: row.variant_id });
+    }
+    const priced = await priceLines(db, body.items.filter((x) => !x.item_id).map((l) => ({
+      product_id: l.product_id!, variant_id: l.variant_id, quantity: l.quantity,
+    })));
+    if (!priced.ok) {
+      res.status(priced.status).json(priced.body);
+      return;
+    }
+    const fresh: Line[] = [];
+    for (const p of priced.items) {
+      const into = [...kept.values()].find((k) => k.variant_id !== null && k.variant_id === p.variant_id);
+      if (into) into.quantity += p.quantity;
+      else fresh.push({ ...p });
+    }
+    if ([...kept.values()].some((k) => k.quantity > 99)) {
+      res.status(400).json({ error: "invalid_input" });
+      return;
+    }
+    items = [
+      ...[...kept.values()].map((k) => ({ item_id: k.item_id, quantity: k.quantity, line_total: cents(k.price * k.quantity) / 100 })),
+      ...fresh,
+    ];
+  }
+
+  const subtotal = items
+    ? items.reduce((s, l) => s + cents(Number(l.line_total)), 0) / 100
+    : current.reduce((s, l) => s + cents(Number(l.line_total)), 0) / 100;
+  // A contact-only edit leaves the money as it is.
+  const discount = items ? await couponDiscount(db, order.coupon_id, subtotal) : Number(order.discount_azn ?? 0);
+  const ruleFee = items ? await storeFee(db, subtotal) : null;
+  const fee = ruleFee ?? (order.delivery_fee_azn === null ? null : Number(order.delivery_fee_azn));
+  const newTotal = orderTotal(subtotal, discount, fee ?? 0);
+  const oldTotal = Number(order.total_azn);
+  const answer = {
+    status: order.status,
+    old_total: oldTotal,
+    new_total: newTotal,
+    subtotal,
+    discount,
+    delivery_fee: fee,
+    reconfirm: order.status === "phone_verified" && cents(newTotal) > cents(oldTotal),
+  };
+  if (body.preview) {
+    res.json({ ...answer, preview: true });
+    return;
+  }
+  if (items && (typeof body.displayed_total !== "number" || cents(body.displayed_total) !== cents(newTotal))) {
+    res.status(409).json({ error: "total_changed", ...answer, preview: true });
+    return;
+  }
+
+  const { data, error } = await db.rpc("edit_order", {
+    p_order: orderId,
+    p_actor: req.user!.id,
+    p_contact: (body.contact ?? null) as unknown as Json,
+    p_items: (items ?? null) as unknown as Json,
+    p_subtotal: subtotal,
+    p_discount: discount,
+    p_set_fee: ruleFee !== null,
+    p_fee: ruleFee ?? 0,
+  });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to edit order" });
+    return;
+  }
+  const saved = (data ?? {}) as { new_total?: number; reconfirm?: boolean };
+  writeAudit({
+    admin: db,
+    req,
+    actorId: req.user!.id,
+    action: "edit_order",
+    entityType: "order",
+    entityId: orderId,
+    details: {
+      contact: body.contact ? Object.keys(body.contact) : [],
+      lines: items ? items.length : null,
+      old_total: oldTotal,
+      new_total: Number(saved.new_total ?? newTotal),
+    },
+  });
+  res.json({ ...answer, new_total: Number(saved.new_total ?? newTotal), reconfirm: Boolean(saved.reconfirm), preview: false });
+});
+
+export default router;

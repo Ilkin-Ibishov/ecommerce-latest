@@ -7,14 +7,14 @@ CREATE FUNCTION public.place_manual_order(
   p_order_id uuid,
   p_actor uuid,
   p_source text,
-  p_user_id uuid,
   p_customer_name text,
   p_customer_phone text,
   p_delivery_address text,
-  p_notes text,
   p_subtotal numeric,
-  p_delivery_fee numeric,
-  p_items jsonb
+  p_items jsonb,
+  p_user_id uuid DEFAULT NULL,
+  p_notes text DEFAULT NULL,
+  p_delivery_fee numeric DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -94,7 +94,7 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.place_manual_order(uuid, uuid, text, uuid, text, text, text, text, numeric, numeric, jsonb)
+REVOKE ALL ON FUNCTION public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.place_manual_order(uuid, uuid, text, uuid, text, text, text, text, numeric, numeric, jsonb)
+GRANT EXECUTE ON FUNCTION public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)
   TO service_role, store_api;

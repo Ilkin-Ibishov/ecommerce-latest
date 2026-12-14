@@ -348,6 +348,180 @@ export const OrderStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export interface ManualOrderItem {
+  product_id: string;
+  variant_id?: string;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+}
+
+export type ManualOrderRequestSource = typeof ManualOrderRequestSource[keyof typeof ManualOrderRequestSource];
+
+
+export const ManualOrderRequestSource = {
+  phone: 'phone',
+  whatsapp: 'whatsapp',
+} as const;
+
+export interface ManualOrderRequest {
+  source: ManualOrderRequestSource;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customer_name: string;
+  /**
+     * @minLength 1
+     * @maxLength 30
+     */
+  customer_phone: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  delivery_address: string;
+  /** @maxLength 1000 */
+  notes?: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items: ManualOrderItem[];
+  /** The goods total staff saw (subtotal); a different server price answers 409 total_changed. */
+  displayed_total: number;
+  /** The fee staff saw; null or missing when the store has no fee rule. */
+  displayed_delivery_fee?: number | null;
+}
+
+export interface ManualOrderResult {
+  order_id: string;
+  total: number;
+  delivery_fee: number | null;
+  /** True when the order was linked to the store's customer account with this phone. */
+  customer_linked?: boolean;
+  replayed?: boolean;
+}
+
+/**
+ * A kept line names item_id; a new line names product_id (and variant_id when it has one).
+ */
+export interface EditOrderLine {
+  item_id?: string;
+  product_id?: string;
+  variant_id?: string;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+}
+
+export interface EditOrderContact {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  customer_name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 30
+     */
+  customer_phone?: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  delivery_address?: string;
+  /** @maxLength 1000 */
+  notes?: string | null;
+}
+
+export interface EditOrderRequest {
+  contact?: EditOrderContact;
+  /**
+     * @minItems 1
+     * @maxItems 50
+     */
+  items?: EditOrderLine[];
+  preview?: boolean;
+  /** The new total staff saw in the preview; required when saving new lines. */
+  displayed_total?: number;
+}
+
+export interface EditOrderResult {
+  status?: string;
+  old_total: number;
+  new_total: number;
+  subtotal: number;
+  discount: number;
+  delivery_fee: number | null;
+  reconfirm: boolean;
+  preview: boolean;
+}
+
+export type OrderCallRequestOutcome = typeof OrderCallRequestOutcome[keyof typeof OrderCallRequestOutcome];
+
+
+export const OrderCallRequestOutcome = {
+  answered: 'answered',
+  no_answer: 'no_answer',
+} as const;
+
+export interface OrderCallRequest {
+  outcome: OrderCallRequestOutcome;
+  /** @maxLength 500 */
+  note?: string | null;
+  confirm?: boolean;
+}
+
+export type OrderCallOutcome = typeof OrderCallOutcome[keyof typeof OrderCallOutcome];
+
+
+export const OrderCallOutcome = {
+  answered: 'answered',
+  no_answer: 'no_answer',
+} as const;
+
+export interface OrderCall {
+  id: string;
+  order_id: string;
+  outcome: OrderCallOutcome;
+  note?: string | null;
+  called_by: string;
+  created_at: string;
+  confirmed?: boolean;
+}
+
+export interface OrderTransferRequest {
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface VoidOrderTransferRequest {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface OrderTransfer {
+  id: string;
+  order_id: string;
+  amount: number;
+  note?: string | null;
+  recorded_by: string;
+  created_at: string;
+  voided_at?: string | null;
+  voided_by?: string | null;
+  void_reason?: string | null;
+}
+
 export interface RefusedLine {
   item_id: string;
   /** @minimum 1 */

@@ -6,8 +6,8 @@ CREATE FUNCTION public.log_order_call(
   p_order uuid,
   p_actor uuid,
   p_outcome text,
-  p_note text,
-  p_confirm boolean
+  p_confirm boolean,
+  p_note text DEFAULT NULL
 )
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -56,5 +56,5 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.log_order_call(uuid, uuid, text, text, boolean) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.log_order_call(uuid, uuid, text, text, boolean) TO service_role, store_api;
+REVOKE ALL ON FUNCTION public.log_order_call(uuid, uuid, text, boolean, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.log_order_call(uuid, uuid, text, boolean, text) TO service_role, store_api;

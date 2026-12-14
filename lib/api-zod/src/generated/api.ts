@@ -2506,6 +2506,160 @@ export const ExportOrdersCsvQueryParams = zod.object({
 
 
 /**
+ * S9. Staff and owner. Priced with the current list prices and the store's fee rule; starts as phone_verified and holds its stock. An Idempotency-Key header (UUID) makes a retry return the first order.
+ * @summary Enter a phone or WhatsApp order
+ */
+export const createManualOrderBodyCustomerNameMax = 200;
+
+export const createManualOrderBodyCustomerPhoneMax = 30;
+
+export const createManualOrderBodyDeliveryAddressMax = 500;
+
+export const createManualOrderBodyNotesMax = 1000;
+
+export const createManualOrderBodyItemsItemQuantityMax = 99;
+
+export const createManualOrderBodyItemsMax = 50;
+
+
+
+export const CreateManualOrderBody = zod.object({
+  "source": zod.enum(['phone', 'whatsapp']),
+  "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
+  "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
+  "delivery_address": zod.string().min(1).max(createManualOrderBodyDeliveryAddressMax),
+  "notes": zod.string().max(createManualOrderBodyNotesMax).nullish(),
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "variant_id": zod.string().uuid().optional(),
+  "quantity": zod.number().min(1).max(createManualOrderBodyItemsItemQuantityMax)
+})).min(1).max(createManualOrderBodyItemsMax),
+  "displayed_total": zod.number().describe('The goods total staff saw (subtotal); a different server price answers 409 total_changed.'),
+  "displayed_delivery_fee": zod.number().nullish().describe('The fee staff saw; null or missing when the store has no fee rule.')
+})
+
+
+/**
+ * S9. Staff and owner. Contact and lines; kept lines keep their price, new lines take the current price; holds, discount, fee and total are recomputed. preview answers the new totals without saving. A raised total on a confirmed order waits for the customer's yes (reconfirm).
+ * @summary Change an order before a courier is assigned
+ */
+export const EditOrderParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const editOrderBodyContactCustomerNameMax = 200;
+
+export const editOrderBodyContactCustomerPhoneMax = 30;
+
+export const editOrderBodyContactDeliveryAddressMax = 500;
+
+export const editOrderBodyContactNotesMax = 1000;
+
+export const editOrderBodyItemsItemQuantityMax = 99;
+
+export const editOrderBodyItemsMax = 50;
+
+
+
+export const EditOrderBody = zod.object({
+  "contact": zod.object({
+  "customer_name": zod.string().min(1).max(editOrderBodyContactCustomerNameMax).optional(),
+  "customer_phone": zod.string().min(1).max(editOrderBodyContactCustomerPhoneMax).optional(),
+  "delivery_address": zod.string().min(1).max(editOrderBodyContactDeliveryAddressMax).optional(),
+  "notes": zod.string().max(editOrderBodyContactNotesMax).nullish()
+}).optional(),
+  "items": zod.array(zod.object({
+  "item_id": zod.string().uuid().optional(),
+  "product_id": zod.string().uuid().optional(),
+  "variant_id": zod.string().uuid().optional(),
+  "quantity": zod.number().min(1).max(editOrderBodyItemsItemQuantityMax)
+}).describe('A kept line names item_id; a new line names product_id (and variant_id when it has one).')).min(1).max(editOrderBodyItemsMax).optional(),
+  "preview": zod.boolean().optional(),
+  "displayed_total": zod.number().optional().describe('The new total staff saw in the preview; required when saving new lines.')
+})
+
+export const EditOrderResponse = zod.object({
+  "status": zod.string().optional(),
+  "old_total": zod.number(),
+  "new_total": zod.number(),
+  "subtotal": zod.number(),
+  "discount": zod.number(),
+  "delivery_fee": zod.number().nullable(),
+  "reconfirm": zod.boolean(),
+  "preview": zod.boolean()
+})
+
+
+/**
+ * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
+ * @summary Log a call to the customer
+ */
+export const LogOrderCallParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const logOrderCallBodyNoteMax = 500;
+
+
+
+export const LogOrderCallBody = zod.object({
+  "outcome": zod.enum(['answered', 'no_answer']),
+  "note": zod.string().max(logOrderCallBodyNoteMax).nullish(),
+  "confirm": zod.boolean().optional()
+})
+
+
+/**
+ * S9. Staff and owner. The transfers that count cannot pass the order total; the courier collects the rest.
+ * @summary Mark part or all of an order paid by transfer
+ */
+export const RecordOrderTransferParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const recordOrderTransferBodyAmountExclusiveMin = 0;
+
+export const recordOrderTransferBodyNoteMax = 500;
+
+
+
+export const RecordOrderTransferBody = zod.object({
+  "amount": zod.number().gt(recordOrderTransferBodyAmountExclusiveMin),
+  "note": zod.string().max(recordOrderTransferBodyNoteMax).nullish()
+})
+
+
+/**
+ * S9. Owner only, with a reason. The row is kept; a void transfer no longer counts.
+ * @summary Void a transfer entered by mistake
+ */
+export const VoidOrderTransferParams = zod.object({
+  "id": zod.coerce.string(),
+  "transferId": zod.coerce.string()
+})
+
+export const voidOrderTransferBodyReasonMax = 500;
+
+
+
+export const VoidOrderTransferBody = zod.object({
+  "reason": zod.string().min(1).max(voidOrderTransferBodyReasonMax)
+})
+
+export const VoidOrderTransferResponse = zod.object({
+  "id": zod.string().uuid(),
+  "order_id": zod.string().uuid(),
+  "amount": zod.number(),
+  "note": zod.string().nullish(),
+  "recorded_by": zod.string().uuid(),
+  "created_at": zod.coerce.date(),
+  "voided_at": zod.coerce.date().nullish(),
+  "voided_by": zod.string().uuid().nullish(),
+  "void_reason": zod.string().nullish()
+})
+
+
+/**
  * Send status, delivery_fee_azn, or both. Transitions follow ORDER_STATUS_TRANSITIONS; a fee change is refused once the order is closed.
  * @summary Change order status and/or delivery fee
  */

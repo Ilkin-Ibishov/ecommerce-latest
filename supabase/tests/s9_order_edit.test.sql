@@ -26,9 +26,10 @@ insert into public.stock_movements (variant_id, quantity_delta, reason) values
 
 -- Order E1: phone order, 2 x V1 at 8 (an old price) and 1 x V2 at 8, fee 3, total 27.
 select public.place_manual_order('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'whatsapp',
-  null, 'Edit buyer', '+994500000093', 'Baku', null, 24, 3,
+  'Edit buyer', '+994500000093', 'Baku', 24,
   '[{"product_id":"00000000-0000-4000-8000-000000092b00","variant_id":"00000000-0000-4000-8000-000000092b01","quantity":2,"product_price_snapshot":8,"product_title_snapshot":"E","line_total":16},
-    {"product_id":"00000000-0000-4000-8000-000000092b00","variant_id":"00000000-0000-4000-8000-000000092b02","quantity":1,"product_price_snapshot":8,"product_title_snapshot":"E","line_total":8}]');
+    {"product_id":"00000000-0000-4000-8000-000000092b00","variant_id":"00000000-0000-4000-8000-000000092b02","quantity":1,"product_price_snapshot":8,"product_title_snapshot":"E","line_total":8}]',
+  null, null, 3);
 create function pg_temp.line(p_order uuid, p_v text) returns uuid language sql as $$
   select id from public.order_items where order_id = p_order and variant_id = ('00000000-0000-4000-8000-000000092b0' || p_v)::uuid $$;
 create function pg_temp.held(p_v text) returns numeric language sql as $$
@@ -79,10 +80,10 @@ select is((select reconfirm_total from public.orders where id = '00000000-0000-4
   'AC13 the order waits for the customer''s yes');
 select throws_ok($$select public.set_order_status('00000000-0000-4000-8000-000000092c01', 'courier_assigned', '00000000-0000-4000-8000-000000092a01')$$,
   'OR008', null, 'AC13 no courier before the customer confirms');
-select public.log_order_call('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'no_answer', null, false);
+select public.log_order_call('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'no_answer', false);
 select is((select reconfirm_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), 37.00::numeric,
   'AC13 a call without an answer changes nothing');
-select public.log_order_call('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'answered', 'ok 37', false);
+select public.log_order_call('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'answered', false, 'ok 37');
 select is((select reconfirm_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), null,
   'AC13 an answered call clears it');
 select is(pg_temp.edit(jsonb_build_array(

@@ -3,7 +3,7 @@
 -- 00000000-0000-4000-8000-000000091. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(48);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000091a01', 's9-owner@example.invalid'),
@@ -28,13 +28,12 @@ insert into public.stock_movements (variant_id, quantity_delta, reason) values
 
 -- A manual order by the seller: p_lines is [{"v": variant, "q": quantity}] at 10 a unit, fee 3.
 create function pg_temp.manual(p_id uuid, p_lines jsonb, p_user uuid default null) returns uuid language sql as $$
-  select public.place_manual_order(p_id, '00000000-0000-4000-8000-000000091a02', 'phone', p_user, 'Phone buyer',
-    '+994500000091', 'Baku', null,
-    (select sum((l->>'q')::int * 10) from jsonb_array_elements(p_lines) l), 3,
+  select public.place_manual_order(p_id, '00000000-0000-4000-8000-000000091a02', 'phone', 'Phone buyer',
+    '+994500000091', 'Baku', (select sum((l->>'q')::int * 10) from jsonb_array_elements(p_lines) l),
     (select jsonb_agg(jsonb_build_object('product_id', '00000000-0000-4000-8000-000000091b00', 'variant_id', l->>'v',
        'quantity', (l->>'q')::int, 'product_price_snapshot', 10, 'product_title_snapshot', 'S9 item',
        'variant_title_snapshot', null, 'sku_snapshot', null, 'line_total', (l->>'q')::int * 10))
-     from jsonb_array_elements(p_lines) l)) $$;
+     from jsonb_array_elements(p_lines) l), p_user, null, 3) $$;
 create function pg_temp.online(p_id uuid) returns uuid language sql as $$
   select public.place_order(p_id, '00000000-0000-4000-8000-000000091a03', 'Buyer S9', '+994500000092', 'Baku',
     10, 0, 15, jsonb_build_array(jsonb_build_object('product_id', '00000000-0000-4000-8000-000000091b00',
@@ -42,7 +41,7 @@ create function pg_temp.online(p_id uuid) returns uuid language sql as $$
       'product_title_snapshot', 'S9 item', 'variant_title_snapshot', null, 'sku_snapshot', null, 'line_total', 10)),
     null, 5, null) $$;
 create function pg_temp.call(p_id uuid, p_outcome text, p_confirm boolean default false) returns jsonb language sql as $$
-  select public.log_order_call(p_id, '00000000-0000-4000-8000-000000091a02', p_outcome, null, p_confirm) $$;
+  select public.log_order_call(p_id, '00000000-0000-4000-8000-000000091a02', p_outcome, p_confirm) $$;
 create function pg_temp.mark(p_id uuid) returns public.order_marks language sql as $$
   select * from public.order_marks where order_id = p_id $$;
 create function pg_temp.holds(p_order uuid) returns integer language sql as $$
@@ -53,15 +52,15 @@ create function pg_temp.holds(p_order uuid) returns integer language sql as $$
 select has_column('public', 'orders', 'source', 'orders say where they came from');
 select is((select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'orders'
   and column_name = 'user_id'), 'YES', 'a manual order may have no customer account');
-select is(has_function_privilege('store_api', 'public.place_manual_order(uuid, uuid, text, uuid, text, text, text, text, numeric, numeric, jsonb)', 'EXECUTE'),
+select is(has_function_privilege('store_api', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)', 'EXECUTE'),
   true, 'the API may place a manual order');
-select is(has_function_privilege('authenticated', 'public.place_manual_order(uuid, uuid, text, uuid, text, text, text, text, numeric, numeric, jsonb)', 'EXECUTE'),
+select is(has_function_privilege('authenticated', 'public.place_manual_order(uuid, uuid, text, text, text, text, numeric, jsonb, uuid, text, numeric)', 'EXECUTE'),
   false, 'a signed-in client may not');
-select is(has_function_privilege('authenticated', 'public.log_order_call(uuid, uuid, text, text, boolean)', 'EXECUTE'),
+select is(has_function_privilege('authenticated', 'public.log_order_call(uuid, uuid, text, boolean, text)', 'EXECUTE'),
   false, 'a signed-in client may not log a call');
 select is(has_function_privilege('authenticated', 'public.record_order_transfer(uuid, uuid, numeric, text)', 'EXECUTE'),
   false, 'a signed-in client may not record a transfer');
-select is(has_function_privilege('authenticated', 'public.void_order_transfer(uuid, uuid, text)', 'EXECUTE'),
+select is(has_function_privilege('authenticated', 'public.void_order_transfer(uuid, uuid, uuid, text)', 'EXECUTE'),
   false, 'a signed-in client may not void a transfer');
 select throws_ok($$insert into public.orders (user_id, customer_name, customer_phone, delivery_address, subtotal_azn,
   total_azn) values (null, 'X', '1', 'Baku', 1, 1)$$, '23514', null, 'an online order needs its customer account');
@@ -80,10 +79,10 @@ select throws_ok($$select pg_temp.manual('00000000-0000-4000-8000-000000091c02',
 select is((select count(*)::int from public.orders where id = '00000000-0000-4000-8000-000000091c02'), 0,
   'AC2 nothing is kept of a refused order');
 select throws_ok($$select public.place_manual_order('00000000-0000-4000-8000-000000091c03', '00000000-0000-4000-8000-000000091a02',
-  'online', null, 'X', '1', 'Baku', null, 10, 0, '[{"product_id":"00000000-0000-4000-8000-000000091b00","quantity":1,"product_price_snapshot":10,"line_total":10}]')$$,
+  'online', 'X', '1', 'Baku', 10, '[{"product_id":"00000000-0000-4000-8000-000000091b00","quantity":1,"product_price_snapshot":10,"line_total":10}]')$$,
   '22023', null, 'AC1 a manual order comes by phone or whatsapp');
 select throws_ok($$select public.place_manual_order('00000000-0000-4000-8000-000000091c03', '00000000-0000-4000-8000-000000091a02',
-  'phone', null, 'X', '1', 'Baku', null, 9, 0, '[{"product_id":"00000000-0000-4000-8000-000000091b00","quantity":1,"product_price_snapshot":10,"line_total":9}]')$$,
+  'phone', 'X', '1', 'Baku', 9, '[{"product_id":"00000000-0000-4000-8000-000000091b00","quantity":1,"product_price_snapshot":10,"line_total":9}]')$$,
   '22023', null, 'AC1 a line total is its price times its quantity');
 select lives_ok($$select pg_temp.manual('00000000-0000-4000-8000-000000091c04', '[{"v":"00000000-0000-4000-8000-000000091b01","q":1}]',
   '00000000-0000-4000-8000-000000091a03')$$, 'AC4 a manual order may link the customer account');
@@ -125,11 +124,14 @@ select throws_ok($$update public.order_transfers set amount = 1 where order_id =
   'OR009', null, 'AC10 a transfer amount never changes');
 select throws_ok($$delete from public.order_transfers where order_id = '00000000-0000-4000-8000-000000091c01'$$,
   'OR009', null, 'AC10 a transfer is never deleted');
-select lives_ok($$select public.void_order_transfer((select id from public.order_transfers where order_id = '00000000-0000-4000-8000-000000091c01'),
+select lives_ok($$select public.void_order_transfer('00000000-0000-4000-8000-000000091c01', (select id from public.order_transfers where order_id = '00000000-0000-4000-8000-000000091c01'),
   '00000000-0000-4000-8000-000000091a01', 'typed twice')$$, 'AC10 the owner voids it with a reason');
 select is((pg_temp.mark('00000000-0000-4000-8000-000000091c01')).to_collect, 23.00::numeric, 'AC10 a void transfer does not count');
-select throws_ok($$select public.void_order_transfer((select id from public.order_transfers where order_id = '00000000-0000-4000-8000-000000091c01'),
+select throws_ok($$select public.void_order_transfer('00000000-0000-4000-8000-000000091c01', (select id from public.order_transfers where order_id = '00000000-0000-4000-8000-000000091c01'),
   '00000000-0000-4000-8000-000000091a01', 'again')$$, 'OR007', null, 'AC10 a transfer is voided once');
+select throws_ok($$select public.void_order_transfer('00000000-0000-4000-8000-000000091c10', (select id from public.order_transfers
+  where order_id = '00000000-0000-4000-8000-000000091c01'), '00000000-0000-4000-8000-000000091a01', 'x')$$, 'OR012', null,
+  'AC10 a transfer is voided only on its own order');
 select pg_temp.call('00000000-0000-4000-8000-000000091c04', 'answered');
 select public.set_order_status('00000000-0000-4000-8000-000000091c04', 'cancelled', '00000000-0000-4000-8000-000000091a01');
 select throws_ok($$select public.record_order_transfer('00000000-0000-4000-8000-000000091c04', '00000000-0000-4000-8000-000000091a02', 1, null)$$,

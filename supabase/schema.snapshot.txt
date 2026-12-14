@@ -3344,7 +3344,7 @@ BEGIN
 END;
 $function$
 
-function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_note text, p_confirm boolean) | CREATE OR REPLACE FUNCTION public.log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_note text, p_confirm boolean)
+function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | CREATE OR REPLACE FUNCTION public.log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -3490,7 +3490,7 @@ BEGIN
   RETURN NEW;
 END $function$
 
-function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_notes text, p_subtotal numeric, p_delivery_fee numeric, p_items jsonb) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_notes text, p_subtotal numeric, p_delivery_fee numeric, p_items jsonb)
+function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric) | CREATE OR REPLACE FUNCTION public.place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_delivery_fee numeric DEFAULT NULL::numeric)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -4682,7 +4682,7 @@ BEGIN
 END;
 $function$
 
-function | record_order_transfer(p_order uuid, p_actor uuid, p_amount numeric, p_note text) | CREATE OR REPLACE FUNCTION public.record_order_transfer(p_order uuid, p_actor uuid, p_amount numeric, p_note text)
+function | record_order_transfer(p_order uuid, p_actor uuid, p_amount numeric, p_note text) | CREATE OR REPLACE FUNCTION public.record_order_transfer(p_order uuid, p_actor uuid, p_amount numeric, p_note text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -6789,7 +6789,7 @@ BEGIN
 END;
 $function$
 
-function | void_order_transfer(p_transfer uuid, p_actor uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.void_order_transfer(p_transfer uuid, p_actor uuid, p_reason text)
+function | void_order_transfer(p_order uuid, p_transfer uuid, p_actor uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.void_order_transfer(p_order uuid, p_transfer uuid, p_actor uuid, p_reason text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -6808,7 +6808,8 @@ BEGIN
     RAISE EXCEPTION 'A void needs a reason' USING ERRCODE = '22023';
   END IF;
 
-  SELECT t.order_id INTO v_order FROM public.order_transfers AS t WHERE t.id = p_transfer;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT t.order_id INTO v_order FROM public.order_transfers AS t WHERE t.id = p_transfer AND t.order_id = p_order;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Transfer not found: %', p_transfer USING ERRCODE = 'OR012';
   END IF;
@@ -6894,13 +6895,13 @@ grant function | is_admin() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXEC
 grant function | is_store_admin(p_store_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | jwt_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_owner_only boolean, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
-grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_note text, p_confirm boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | order_item_variants(p_order_id uuid) | postgres:EXECUTE
 grant function | order_items_taken_out(p_order_id uuid) | postgres:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_notes text, p_subtotal numeric, p_delivery_fee numeric, p_items jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | place_order(p_order_id uuid, p_user_id uuid, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_discount numeric, p_total numeric, p_items jsonb, p_notes text, p_delivery_fee numeric, p_coupon_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_counter_sale(p_sale jsonb, p_payload_hash text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | post_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -6972,7 +6973,7 @@ grant function | update_product_search_vector() | anon:EXECUTE, authenticated:EX
 grant function | update_reservation_price(p_reservation_id uuid, p_agreed_price numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | verify_stock_integrity() | service_role:EXECUTE, store_api:EXECUTE
 grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | void_order_transfer(p_transfer uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | void_order_transfer(p_order uuid, p_transfer uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | waive_courier_owed(p_item_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant relation | admin_inbox_seen | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | audit_log | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
