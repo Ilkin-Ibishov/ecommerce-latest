@@ -30,7 +30,7 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | ~~S14~~ | ~~Offline till~~ | moved after v1 on 2026-12-13 | — |
 | **Phase 5** | **Platform and launch** | | |
 | S15 | Plans and onboarding (done) | trial, plan choice, own domain on Pro (#260, bible §7); `docs/archive/tasks/s15-plans-and-trial.md`; plan page, checklist, paused page | P |
-| S16 | Launch gate | smoke test on a real subdomain, store isolation check, production setup (#168, #229, #230) | all |
+| S16 | Launch gate (done) | isolation review and fixes (`docs/archive/audits/s16-isolation-review.md`), production startup checks, runbook `docs/knowledgebase/production-setup.md`, preflight and smoke scripts (`scripts/launch/`); the production run waits for the owner's steps (#168, #230) | all |
 
 The pilot runs in two shops once v1 is finished. The owner passes on their reviews, and each fix they need
 becomes a GitHub issue (owner, 2026-12-13).

@@ -1,6 +1,6 @@
 # One database and one deployment serve every store
 
-Status: active — T0–T5 merged by 2026-12-08 (#69–#225). Left: launch gate #168, isolation review #229, production environment #230, the owner turning on `MULTI_TENANT_ACTIVATION`, and the platform name and domain (#138).
+Status: done — T0–T5 merged by 2026-12-08 (#69–#225); launch gate S16 (#229 review) merged 2026-12-14. Left for the owner: the production run (#168, #230) in `docs/knowledgebase/production-setup.md`, and the domain (#138).
 
 Spec, 2026-11-30. Written by the architect.
 

@@ -1,6 +1,6 @@
 # Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3)
 
-Spec: `docs/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. Gap list: items 2.3, 2.4, 2.5, 3.3 (admin part), 4.3.
+Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. Gap list: items 2.3, 2.4, 2.5, 3.3 (admin part), 4.3.
 Every name below was read in the file cited. Scope: auth, OTP and messaging files only. Routes and RLS belong to other threads.
 
 ## 1. What exists today (read)

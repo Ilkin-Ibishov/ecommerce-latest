@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-35 files. The subject column is the file's own first sentence, so a
+37 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -25,6 +25,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s12d-storefront-screens.md`](s12d-storefront-screens.md) | Slice S12d: storefront category and review screens | (#329). What is left of S12: `docs/audits/s12-open-items.md`. | 2 KB |
 | [`s13-gift-boxes.md`](s13-gift-boxes.md) | Slice S13: gift boxes | Plan row: `docs/planning/v1-slices.md` S13. | 6 KB |
 | [`s15-plans-and-trial.md`](s15-plans-and-trial.md) | Slice S15: plans, trial and own domain (backend) | Plan row: `docs/planning/v1-slices.md` S15. | 3 KB |
+| [`s16-launch-gate.md`](s16-launch-gate.md) | Slice S16: launch gate | Plan row: `docs/planning/v1-slices.md` S16. | 4 KB |
 | [`s2-roles.md`](s2-roles.md) | Slice S2: roles in the database | Plan row: `docs/planning/v1-slices.md` S2. | 5 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | Slice S3: freeze cost | Plan row: `docs/planning/v1-slices.md` S3. | 6 KB |
 | [`s4-stock-flows.md`](s4-stock-flows.md) | Slice S4: stock flows | Plan row: `docs/planning/v1-slices.md` S4 (S5's concurrency tests, lock order and `verify_stock_integrity` in CI folded in on 2026-12-13). | 11 KB |
@@ -33,6 +34,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s8-money-page.md`](s8-money-page.md) | Slice S8: bank, expenses, profit (the money page) | Decided by Claude under the owner's delegation of 2026-12-13 20:55; the owner may veto (`docs/decisions.md`). | 6 KB |
 | [`s9-manual-orders.md`](s9-manual-orders.md) | Slice S9: Manual orders | Plan row: `docs/planning/v1-slices.md` S9. | 6 KB |
 | [`search-autocomplete.md`](search-autocomplete.md) | Search with Autocomplete & Suggestions | The current search bar submits a full page and queries Supabase with a basic `ilike` filter. | 3 KB |
+| [`shared-multi-tenancy.md`](shared-multi-tenancy.md) | One database and one deployment serve every store | Spec, 2026-11-30. Written by the architect. | 13 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning: the owner gives a person a role | Spec, 2026-11-15. Written by the architect. | 10 KB |
 | [`store-provisioning.md`](store-provisioning.md) | One command creates a new store | Spec, 2026-11-25. Written by the architect. | 13 KB |
 | [`user-profile-page.md`](user-profile-page.md) | User Profile Page Enhancements | Improve the profile page with editable user info, a saved default delivery address, and a richer order detail view. | 3 KB |

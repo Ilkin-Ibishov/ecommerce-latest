@@ -19,6 +19,8 @@ dated entry — this is a reference, not a log.
   Playwright/SPA timing, locators that the wrong element can satisfy, test-data orphans.
 - [supabase-projects.md](supabase-projects.md) — which Supabase projects exist, what's actually in
   them, and which one (if any) is safe to use for what.
+- [production-setup.md](production-setup.md): the steps and settings (names only) for the first production
+  environment, and the preflight and smoke commands to run before the first shop (S16).
 - [test-deployment.md](test-deployment.md): the free test deployment of `main` (Vercel, Railway, the
   Supabase test project), its settings by name, and how to redeploy it.
 - [agy-builder.md](agy-builder.md): how to launch the AGY builder, its quirks, the model quota and the open security

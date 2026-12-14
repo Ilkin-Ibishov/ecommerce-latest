@@ -1,6 +1,6 @@
 # Design note: multi-tenancy T4/T5 (runtime branding, per-host SEO, provisioning, control plane)
 
-Status: for review. Written 2026-12-06. Spec: `docs/tasks/shared-multi-tenancy.md` §6–7. Gap list: items 4.4, 4.7, 5.2, 5.3.
+Status: for review. Written 2026-12-06. Spec: `docs/archive/tasks/shared-multi-tenancy.md` §6–7. Gap list: items 4.4, 4.7, 5.2, 5.3.
 These parts do not need DB or API isolation (T2/T3) to be built, but **activation of a second real store does** (§3 gate).
 
 ## 1. Runtime branding (small, done in the same PR)

@@ -2,7 +2,7 @@
 
 Status: PR 1 (helpers) ships with this note; later PRs follow the order in §6. Written 2026-12-06.
 Basis: `docs/archive/design-notes/shared-multi-tenancy-t0.md` (spike passed, GO on `store_api`),
-`docs/tasks/shared-multi-tenancy.md` §4. Owner wants multi-tenancy finished, with no per-instance shortcut.
+`docs/archive/tasks/shared-multi-tenancy.md` §4. Owner wants multi-tenancy finished, with no per-instance shortcut.
 Deviation from `AGENTS.md`: the note and PR 1 go out together, because the API thread is blocked on the helpers
 and they are additive. The owner delegated merging (2026-12-07 memory note); later PRs are small and independent.
 

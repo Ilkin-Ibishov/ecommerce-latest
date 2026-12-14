@@ -18,7 +18,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 - Product import with dry run and variants: API (#267, #271) and admin page (#270), merged. Design system M1 (#289),
   counter price change (#277), cash and expense design note (#278) and categories/delivery rules (#291) are merged.
 - v1 slices S1, S2, P (UI parts), S3 (#312), S4 (stock), S6 (till sales), S7 (till close), S8 (money page:
-  bank, expenses, profit), S9 (phone orders), S10 (delivery, couriers), S11 (returns) and S13 (gift boxes) are done;
+  bank, expenses, profit), S9 (phone orders), S10 (delivery, couriers), S11 (returns), S13 (gift boxes) and S16 (launch gate) are done;
   S15 (plans, trial, domain, onboarding) is built.
 - 2026-12-13 merges: stock safety fixes (#297), stock audit decisions (#298, #304), debt cap (#296), v1 slice
   cycle with `ba`/`qa` agents (#299), rules split into `docs/rules/` and Render removed (#300).
@@ -41,8 +41,8 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
 
 ## Next
 
-1. Launch gate #168: smoke test on a real subdomain, sign-up to first cash-on-delivery order. Then #229
-   (independent review of store isolation) and #230 (production environment).
+1. S16 built: isolation review passed (#229); runbook `docs/knowledgebase/production-setup.md` with
+   preflight and smoke commands. The production run (#168, #230) waits on the owner's steps there.
 2. Courier cash settlement and daily close (#280; design note `docs/design-notes/cash-and-expenses.md`, merged). With no online card, all money passes
    through couriers and the counter, so this is the first v1 feature.
 3. Redesign M2 and M3 (#283, #284); M1 merged in #289.
@@ -56,7 +56,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
   2026-12-13; no move).
 - Carried from 2026-12-06, not re-checked: may staff record the delivery fee; `AnnouncementBar` text; three M4
   minors that need migrations; the "not selling" date floor, the SHL-010 banner; replace
-  the `google-developer-knowledge` API key; the `ensure_rls` origin and the `anon`/`authenticated` grants review.
+  the `google-developer-knowledge` API key.
 
 ## Open engineering items
 

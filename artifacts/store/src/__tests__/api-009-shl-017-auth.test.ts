@@ -125,7 +125,8 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
       upsert: async () => ({ error: null }),
     };
     const listUsersSpy = vi.fn(async ({ page }: { page: number }) => ({
-      data: { users: page === 1 ? page1Users : [{ id: "u-page2", email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal" }] },
+      // Server-made users carry their store in app_metadata (S16): only such a user is adopted.
+      data: { users: page === 1 ? page1Users : [{ id: "u-page2", email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal", app_metadata: { store_id: "00000000-0000-4000-8000-000000000001" } }] },
       error: null,
     }));
     mocks.adminMock = {
@@ -166,6 +167,40 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     const rpcRes = await invokeAuth(authRouter, "/auth/otp/verify", { phone: "+994550000001", code: "999999" });
     expect(rpcRes.status).toBe(200);
     expect(rpcSpy).toHaveBeenCalledWith("find_auth_user_id_by_email", { p_email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal" });
+  });
+
+  it("S16 review A2: does not adopt an Auth user someone made through the public sign-up API", async () => {
+    vi.resetModules();
+    const usersTable = {
+      select: () => usersTable,
+      eq: () => usersTable,
+      maybeSingle: async () => ({ data: null, error: null }),
+      upsert: async () => ({ error: null }),
+    };
+    const generateLink = vi.fn(async () => ({ data: { properties: { hashed_token: "hash" } }, error: null }));
+    mocks.adminMock = {
+      from: () => usersTable,
+      auth: {
+        admin: {
+          createUser: async () => ({ data: null, error: { message: "already registered" } }),
+          // Same address, no app_metadata: made with the anon key, not by the server.
+          listUsers: vi.fn(async () => ({
+            data: { users: [{ id: "u-self-made", email: "994550000001.00000000-0000-4000-8000-000000000001@phoneauth.internal" }] },
+            error: null,
+          })),
+          updateUserById: async () => ({ data: {}, error: null }),
+          generateLink,
+        },
+      },
+    };
+    mocks.anonMock = {
+      auth: { verifyOtp: async () => ({ data: { session: { access_token: "tok", refresh_token: "ref" } }, error: null }) },
+    };
+    const { default: authRouter } = await import("../../../api-server/src/routes/auth");
+    const res = await invokeAuth(authRouter, "/auth/otp/verify", { phone: "+994550000001", code: "999999" });
+    expect(res.status).toBe(500);
+    expect(res.body.access_token).toBeUndefined();
+    expect(generateLink).not.toHaveBeenCalled();
   });
 
   it("enforces per-phone rate limit across varying client IPs when bypass is off", async () => {

@@ -16,7 +16,7 @@ It is not ready in three ways that decide the order of work:
 1. **No production exists**, and the database cannot be rebuilt from the repository alone
    (`docs/knowledgebase/supabase-projects.md`). Nothing can be sold until store #1 runs in production.
 2. **The code serves one store per stack.** On 2026-11-30 the owner chose the shared model before
-   first production (`docs/tasks/shared-multi-tenancy.md`): one database and one deployment for
+   first production (`docs/archive/tasks/shared-multi-tenancy.md`): one database and one deployment for
    every store. Its spec is approved; it is not built.
 3. **No price and no signed customer** (`docs/STATUS.md`, "Open — business"). A sign-up page sells a
    price; there is none yet.
@@ -62,7 +62,7 @@ mobile app (`docs/tasks/mobile-app.md`, not built), templates/themes (one design
 
 - A **"New store requests"** queue in the platform console: request details, phone verified, a
   duplicate check (same phone or similar name), **Approve** / **Reject**.
-- **Approve** runs the resumable store creation of `docs/tasks/shared-multi-tenancy.md` §6 and shows
+- **Approve** runs the resumable store creation of `docs/archive/tasks/shared-multi-tenancy.md` §6 and shows
   each step's status.
 - Existing control-plane tools then apply: plans, invoices, grace periods, suspension, offboarding,
   impersonation for support.

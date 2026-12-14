@@ -59,8 +59,11 @@ select is(
 );
 
 reset role;
-insert into auth.users (id, phone, email)
-values ('00000000-0000-4000-8000-00000000f001', '994509998877', '994509998877@phoneauth.internal');
+-- S16: the email lookup returns only server-made users (app_metadata names the store in the address).
+insert into auth.users (id, phone, email, raw_app_meta_data)
+values ('00000000-0000-4000-8000-00000000f001', '994509998877',
+        '994509998877.00000000-0000-4000-8000-000000000001@phoneauth.internal',
+        '{"store_id": "00000000-0000-4000-8000-000000000001"}');
 set local role service_role;
 
 select is(
@@ -72,7 +75,7 @@ select is(
 select is(has_function_privilege('anon', 'public.find_auth_user_id_by_email(text)', 'EXECUTE'), false, 'anon cannot execute find_auth_user_id_by_email');
 select is(has_function_privilege('service_role', 'public.find_auth_user_id_by_email(text)', 'EXECUTE'), true, 'service_role can execute find_auth_user_id_by_email');
 select is(
-  public.find_auth_user_id_by_email('994509998877@PHONEAUTH.internal'),
+  public.find_auth_user_id_by_email('994509998877.00000000-0000-4000-8000-000000000001@PHONEAUTH.internal'),
   '00000000-0000-4000-8000-00000000f001'::uuid,
   'find_auth_user_id_by_email resolves case-insensitively'
 );

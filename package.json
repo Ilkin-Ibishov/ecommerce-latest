@@ -19,7 +19,9 @@
     "docs:index": "node scripts/docs/build-index.mjs",
     "docs:index:check": "node scripts/docs/build-index.mjs --check",
     "docs:size": "node scripts/docs/check-size.mjs",
-    "status:facts": "node scripts/docs/status-facts.mjs"
+    "status:facts": "node scripts/docs/status-facts.mjs",
+    "launch:preflight": "node scripts/launch/preflight.mjs",
+    "launch:smoke": "node scripts/launch/smoke.mjs"
   },
   "private": true,
   "devDependencies": {
