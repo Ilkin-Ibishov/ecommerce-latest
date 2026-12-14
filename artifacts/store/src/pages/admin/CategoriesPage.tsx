@@ -195,12 +195,12 @@ export default function AdminCategoriesPage() {
       {(!loadError || categories.length > 0) && (
         <div className="overflow-hidden border-t border-border">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-cards w-full text-sm">
               <thead>
-                <tr className="border-b border-border text-muted-foreground">
+                <tr className="border-b border-border text-xs text-muted-foreground">
                   <th className="text-left px-4 py-3 font-medium">{t("Admin.Categories.columnName")}</th>
                   <th className="text-right px-4 py-3 font-medium">{t("Admin.Categories.columnProducts")}</th>
-                  <th className="text-left px-4 py-3 font-medium">{t("Admin.Categories.columnSlug")}</th>
+                  <th className="admin-col-secondary text-left px-4 py-3 font-medium">{t("Admin.Categories.columnSlug")}</th>
                   <th className="text-left px-4 py-3 font-medium">{t("Admin.Categories.columnStatus")}</th>
                   <th className="text-right px-4 py-3 font-medium">{t("Admin.Categories.columnActions")}</th>
                 </tr>

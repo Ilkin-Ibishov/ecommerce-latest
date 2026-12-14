@@ -10,7 +10,7 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
 import { formatDate } from "@/lib/format-date";
-import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
+import { dBtnPrimary, dChip } from "@/components/admin/stock-ui/d-styles";
 
 export interface ReceiptListItem {
   id: string;
@@ -98,18 +98,14 @@ export default function ReceiptsPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20 w-fit">
+        <div className="flex flex-wrap gap-2">
           {(["all", "draft", "posted", "reversed"] as const).map((s) => (
             <button
               type="button"
               key={s}
               aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1 text-xs rounded-md font-medium transition ${
-                statusFilter === s
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className={dChip(statusFilter === s)}
             >
               {s === "all" ? t("Admin.Receipts.statusAll") : t(`Admin.Receipts.${s}`)}
             </button>

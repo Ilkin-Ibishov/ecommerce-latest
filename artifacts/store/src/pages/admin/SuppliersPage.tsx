@@ -11,7 +11,7 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SupplierModal, type SupplierItem } from "@/components/admin/SupplierModal";
-import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
+import { dBtnPrimary, dChip } from "@/components/admin/stock-ui/d-styles";
 
 const PAGE_SIZE = 25;
 
@@ -118,18 +118,14 @@ export default function SuppliersPage() {
           placeholder={t("Admin.Suppliers.searchPlaceholder")}
           debounceMs={0}
         />
-        <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20">
+        <div className="flex flex-wrap gap-2">
           {(["all", "active", "inactive"] as const).map((key) => (
             <button
               type="button"
               key={key}
               aria-pressed={statusFilter === key}
               onClick={() => setStatusFilter(key)}
-              className={`px-3 py-1 text-xs rounded-md font-medium transition ${
-                statusFilter === key
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className={dChip(statusFilter === key)}
             >
               {key === "all"
                 ? t("Admin.Suppliers.all")

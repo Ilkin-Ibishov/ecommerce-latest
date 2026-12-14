@@ -12,7 +12,7 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewStocktakeModal } from "@/components/admin/NewStocktakeModal";
 import { formatDate } from "@/lib/format-date";
-import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
+import { dBtnPrimary, dBtnSecondary, dChip } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
 interface StocktakeItem {
@@ -124,19 +124,15 @@ export default function StocktakesPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
           {(["all", "draft", "posted", "cancelled"] as const).map((s) => (
             <button
               type="button"
               key={s}
               aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(s)}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
-                statusFilter === s
-                  ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
+              className={dChip(statusFilter === s)}
             >
               {s === "all" ? t("Admin.Stocktakes.statusAll") : t(`Admin.Stocktakes.${s}`)}
             </button>
