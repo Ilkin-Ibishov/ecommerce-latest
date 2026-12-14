@@ -31,7 +31,7 @@ Slice: phone and password sign-in with WhatsApp reset (Ilkin, 2026-12-14 10:00).
     left test users in the local database, no test failure.
 
 12. After v1 (Ilkin 2026-12-14): a platform admin page that lists blocked IPs (`auth_ip_blocks`) and unblocks them.
-    Until then an unblock is one SQL line (design note, "IP block"). GitHub issue opened for it.
+    Until then an unblock is one SQL line (design note, "IP block"). GitHub issue #374.
 13. A block hits everyone behind the same mobile carrier IP; the scope is sign-in and sign-up only for that reason.
     Blocks do not expire by themselves; if innocent users get blocked in the pilot, consider a 24 hour expiry.
 14. The landing sign-up form shows its generic error for `ip_blocked`, not a specific message.
