@@ -21,12 +21,12 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
       <div
         className={`p-5 rounded-xl border shadow-sm space-y-1 ${
           summary.unvalued_shrinkage_units > 0
-            ? "bg-amber-500/10 border-amber-500/30 text-amber-900 dark:text-amber-200"
+            ? "bg-warning/10 border-warning/30 text-warning"
             : "bg-card border-border"
         }`}
       >
         <div className="flex items-center gap-2 text-xs font-semibold uppercase">
-          <ShieldAlert size={16} className="text-amber-500" />
+          <ShieldAlert size={16} className="text-warning" />
           <span>{t("Admin.Stocktakes.unvaluedShrinkage")}</span>
         </div>
         <div className="text-2xl font-bold font-mono">{t("Admin.Stocktakes.unvaluedUnits").replace("{count}", String(summary.unvalued_shrinkage_units))}</div>
@@ -47,12 +47,12 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
 
       <div className="p-5 rounded-2xl border border-border bg-card shadow-sm space-y-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
-          <Layers size={16} className="text-brand" />
+          <Layers size={16} className="text-muted-foreground" />
           <span>{t("Admin.Stocktakes.conflicts")}</span>
         </div>
         <div
           className={`text-2xl font-bold font-mono ${
-            summary.unresolved_conflicts_count > 0 ? "text-amber-500" : "text-emerald-500"
+            summary.unresolved_conflicts_count > 0 ? "text-warning" : "text-success"
           }`}
         >
           {summary.unresolved_conflicts_count}

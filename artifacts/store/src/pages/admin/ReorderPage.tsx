@@ -1,6 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link } from "wouter";
-import { Building2, ArrowLeft, RefreshCw, AlertCircle, ShieldAlert } from "lucide-react";
+import { Building2, RefreshCw, AlertCircle, ShieldAlert } from "lucide-react";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
@@ -8,7 +7,9 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { Badge } from "@/components/ui/badge";
 import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
-import { cn } from "@/lib/utils";
+import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { StockLevel } from "@/components/admin/stock-ui/StockLevel";
+import { stockTone } from "@/components/admin/stock-ui/stock-tone";
 
 interface ReorderItem {
   variant_id: string; product_id: string; product_title: string; variant_sku: string;
@@ -97,30 +98,27 @@ export default function ReorderPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <Link href="/admin/inventory" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-2 transition">
-            <ArrowLeft size={14} />
-            {t("Admin.Reorder.backToInventory")}
-          </Link>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Reorder.title")}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Reorder.subtitle")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <SearchInput value={search} onChange={setSearch} />
-          <button type="button" onClick={loadData} disabled={loading} className={cn(dBtnSecondary)}>
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            {t("Common.retry")}
-          </button>
-        </div>
-      </div>
+      <StockPageHeader
+        back={{ href: "/admin/inventory", label: t("Admin.Reorder.backToInventory") }}
+        title={t("Admin.Reorder.title")}
+        subtitle={t("Admin.Reorder.subtitle")}
+        actions={
+          <>
+            <SearchInput value={search} onChange={setSearch} />
+            <button type="button" onClick={loadData} disabled={loading} className={dBtnSecondary}>
+              <RefreshCw className={loading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
+              {t("Common.retry")}
+            </button>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
-            <div key={i} className="rounded-2xl border border-border bg-card p-6 space-y-3">
-              <div className="h-5 w-48 bg-muted animate-pulse rounded" />
-              <div className="h-24 bg-muted/50 animate-pulse rounded" />
+            <div key={i} className="space-y-3 rounded-2xl border border-border p-4 sm:p-6" aria-hidden="true">
+              <div className="d-skeleton h-5 w-48 rounded" />
+              <div className="d-skeleton h-24 rounded-[10px]" />
             </div>
           ))}
         </div>
@@ -128,7 +126,7 @@ export default function ReorderPage() {
         <div
           role="alert"
           aria-live="polite"
-          className="bg-destructive/10 border border-destructive/20 text-destructive text-sm p-4 rounded-xl flex items-center justify-between gap-4 flex-wrap"
+          className="d-fade flex flex-wrap items-center justify-between gap-4 rounded-[10px] bg-destructive/10 p-4 text-sm text-destructive"
         >
           <div className="flex items-center gap-2">
             <AlertCircle size={16} />
@@ -137,23 +135,23 @@ export default function ReorderPage() {
           <button
             type="button"
             onClick={loadData}
-            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
+            className={dBtnSecondary}
           >
             {t("Common.retry")}
           </button>
         </div>
       ) : groups.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground text-sm">
+        <div className="d-fade rounded-2xl bg-secondary p-8 text-center text-sm text-muted-foreground">
           {t("Admin.Reorder.emptyState")}
         </div>
       ) : (
         <div className="space-y-6">
           {groups.map((group) => (
-            <div key={group.name} className="overflow-hidden border-t border-border">
-              <div className="px-5 py-3.5 border-b border-border flex items-center justify-between flex-wrap gap-2">
+            <section key={group.name} className="d-rise overflow-hidden rounded-2xl border border-border bg-card">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary px-4 py-3.5 sm:px-5">
                 <div>
-                  <h2 className="font-semibold text-sm flex items-center gap-2">
-                    <Building2 size={16} className="text-brand" />
+                  <h2 className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
+                    <Building2 size={16} aria-hidden="true" className="text-muted-foreground" />
                     {group.name}
                   </h2>
                   {group.contact && <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Reorder.contact")} {group.contact}</p>}
@@ -163,35 +161,37 @@ export default function ReorderPage() {
                 </span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="admin-cards w-full text-sm">
                   <thead>
-                    <tr className="border-b border-border text-muted-foreground text-xs">
+                    <tr className="border-b border-border text-xs text-muted-foreground">
                       <th className="text-left px-4 py-3 font-medium">{t("Admin.Reorder.colProduct")}</th>
                       <th className="text-left px-4 py-3 font-medium">{t("Admin.Reorder.colSku")}</th>
                       <th className="text-right px-4 py-3 font-medium">{t("Admin.Reorder.colAvailable")}</th>
-                      <th className="text-right px-4 py-3 font-medium">{t("Admin.Reorder.colSold")}</th>
-                      <th className="text-right px-4 py-3 font-medium">{t("Admin.Reorder.colSalesCount")}</th>
-                      <th className="text-right px-4 py-3 font-medium">{t("Admin.Reorder.colVelocity")}</th>
+                      <th className="admin-col-secondary text-right px-4 py-3 font-medium">{t("Admin.Reorder.colSold")}</th>
+                      <th className="admin-col-secondary text-right px-4 py-3 font-medium">{t("Admin.Reorder.colSalesCount")}</th>
+                      <th className="admin-col-secondary text-right px-4 py-3 font-medium">{t("Admin.Reorder.colVelocity")}</th>
                       <th className="text-right px-4 py-3 font-medium">{t("Admin.Reorder.colDaysOfCover")}</th>
                       <th className="text-right px-4 py-3 font-medium">{t("Admin.Reorder.colSuggestedQty")}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {group.items.map((row) => (
-                      <tr key={row.variant_id} className="border-b border-border/50 hover:bg-muted/20 transition">
-                        <td className="px-4 py-3 font-medium">{row.product_title}</td>
-                        <td className="px-4 py-3 text-xs font-mono text-muted-foreground">{row.variant_sku}</td>
-                        <td className="px-4 py-3 text-right font-semibold">{row.available_quantity !== null ? row.available_quantity : "—"}</td>
-                        <td className="px-4 py-3 text-right text-muted-foreground">{row.units_sold_window}</td>
-                        <td className="px-4 py-3 text-right text-muted-foreground">{row.sales_count}</td>
-                        <td className="px-4 py-3 text-right font-mono text-muted-foreground">{Number(row.velocity).toFixed(2)}</td>
-                        <td className="px-4 py-3 text-right text-muted-foreground">{row.days_of_cover !== null ? row.days_of_cover : "—"}</td>
-                        <td className="px-4 py-3 text-right">
+                      <tr key={row.variant_id} className="border-b border-border last:border-b-0 transition-colors duration-200 hover:bg-muted/60">
+                        <td data-label="" className="px-4 py-3 font-medium text-foreground">{row.product_title}</td>
+                        <td data-label={t("Admin.Reorder.colSku")} className="px-4 py-3 font-mono text-xs text-muted-foreground">{row.variant_sku}</td>
+                        <td data-label={t("Admin.Reorder.colAvailable")} className="px-4 py-3 text-right">
+                          <StockLevel tone={stockTone(row.available_quantity, true)}>{row.available_quantity !== null ? row.available_quantity : "—"}</StockLevel>
+                        </td>
+                        <td data-label={t("Admin.Reorder.colSold")} className="admin-col-secondary px-4 py-3 text-right tabular-nums text-muted-foreground">{row.units_sold_window}</td>
+                        <td data-label={t("Admin.Reorder.colSalesCount")} className="admin-col-secondary px-4 py-3 text-right tabular-nums text-muted-foreground">{row.sales_count}</td>
+                        <td data-label={t("Admin.Reorder.colVelocity")} className="admin-col-secondary px-4 py-3 text-right font-mono text-muted-foreground">{Number(row.velocity).toFixed(2)}</td>
+                        <td data-label={t("Admin.Reorder.colDaysOfCover")} className="px-4 py-3 text-right tabular-nums text-muted-foreground">{row.days_of_cover !== null ? row.days_of_cover : "—"}</td>
+                        <td data-label={t("Admin.Reorder.colSuggestedQty")} className="px-4 py-3 text-right">
                           {row.has_enough_data ? (
-                            <span className="font-bold text-brand text-base">{row.suggested_qty ?? 0}</span>
+                            <span className="text-lg font-semibold tabular-nums text-foreground">{row.suggested_qty ?? 0}</span>
                           ) : (
                             <span title={t("Admin.Reorder.insufficientDataTooltip")}>
-                              <Badge variant="outline" className="border-amber-500/40 text-amber-500 bg-amber-500/10 text-[11px]">
+                              <Badge variant="outline" className="border-transparent bg-warning/10 text-[11px] text-warning">
                                 {t("Admin.Reorder.insufficientData")}
                               </Badge>
                             </span>
@@ -202,10 +202,10 @@ export default function ReorderPage() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           ))}
 
-          <div className="text-xs text-muted-foreground space-y-1 px-1">
+          <div className="space-y-1 px-1 text-xs text-muted-foreground">
             <p>{t("Admin.Reorder.onOrderFootnote")}</p>
             <p>{t("Admin.Reorder.formulaFootnote")}</p>
           </div>

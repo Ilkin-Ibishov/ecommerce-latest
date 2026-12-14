@@ -70,7 +70,7 @@ export function ReverseReceiptDialog({
             <button
               type="submit"
               disabled={actionLoading || !reason.trim()}
-              className="px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 transition disabled:opacity-50"
+              className="px-4 py-2 rounded-lg bg-destructive text-destructive-foreground text-sm font-medium hover:bg-destructive/90 transition disabled:opacity-50"
             >
               {actionLoading ? t("Admin.Common.saving") : t("Admin.Receipts.reverse")}
             </button>

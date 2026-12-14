@@ -136,7 +136,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
               type="button"
               onClick={handlePost}
               disabled={actionLoading || lines.length === 0 || missingCostCount > 0}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition"
             >
               <CheckCircle2 size={16} /> {t("Admin.Receipts.post")}
             </button>
@@ -164,9 +164,9 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         <div
           role="status"
           aria-live="polite"
-          className="p-3 text-sm text-amber-800 dark:text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-center gap-2"
+          className="p-3 text-sm text-warning bg-warning/10 border border-warning/30 rounded-xl flex items-center gap-2"
         >
-          <AlertTriangle size={16} className="shrink-0 text-amber-600" aria-hidden="true" />
+          <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden="true" />
           <span>
             {missingCostCount} line(s) are missing a unit cost. Enter a unit cost for every line before posting.
           </span>

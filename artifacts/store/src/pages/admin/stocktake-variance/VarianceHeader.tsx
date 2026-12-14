@@ -40,7 +40,7 @@ export function VarianceHeader({
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold text-foreground">{stocktake.title}</h1>
             {stocktake.is_opening_count && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30">
                 <Sparkles size={12} /> {t("Admin.Stocktakes.openingCount")}
               </span>
             )}
@@ -64,7 +64,7 @@ export function VarianceHeader({
               type="button"
               onClick={onSaveCosts}
               disabled={savingCosts || posting}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-primary text-brand font-semibold text-sm hover:bg-primary/10 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-foreground text-foreground font-semibold text-sm hover:bg-primary/10 disabled:opacity-50"
             >
               <Save size={16} />
               {savingCosts ? t("Admin.Common.saving") : t("Admin.Common.save")}

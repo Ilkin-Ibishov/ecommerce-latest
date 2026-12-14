@@ -12,7 +12,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BookmarkCheck, Plus, CheckCircle, DollarSign, Clock } from "lucide-react";
+import { Plus, CheckCircle, DollarSign, Clock } from "lucide-react";
 import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
 import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
@@ -193,14 +193,14 @@ export default function ReservationsPage() {
       key: "paid",
       header: t("Admin.Reservations.colPaid"),
       align: "right",
-      className: "text-green-600 font-medium",
+      className: "text-success font-medium",
       cell: (r) => `${Number(r.paid_amount).toFixed(2)} AZN`,
     },
     {
       key: "shortfall",
       header: t("Admin.Reservations.colShortfall"),
       align: "right",
-      className: "font-medium text-amber-600",
+      className: "font-medium text-warning",
       cell: (r) => `${computeShortfall(r.agreed_price, r.paid_amount).toFixed(2)} AZN`,
     },
     {
@@ -208,10 +208,10 @@ export default function ReservationsPage() {
       header: t("Admin.Reservations.colState"),
       cell: (r) => (
         <span className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-          r.effective_status === "fulfilled" ? "bg-green-500/10 text-green-600" :
-          r.effective_status === "expired" ? "bg-red-500/10 text-red-600" :
+          r.effective_status === "fulfilled" ? "bg-success/10 text-success" :
+          r.effective_status === "expired" ? "bg-destructive/10 text-destructive" :
           r.effective_status === "released" ? "bg-muted text-muted-foreground" :
-          "bg-primary/10 text-brand"
+          "bg-secondary text-foreground"
         }`}>
           {["active", "fulfilled", "expired", "released"].includes(r.effective_status) ? t(`Admin.Reservations.status_${r.effective_status}`) : r.effective_status}
         </span>
@@ -230,7 +230,7 @@ export default function ReservationsPage() {
               type="button"
               onClick={() => handlePayAndCollect(r)}
               disabled={fulfillingId !== null}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-green-600 text-white font-semibold hover:bg-green-700 shadow-sm disabled:opacity-50"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary text-primary-foreground font-semibold hover:bg-primary/90 shadow-sm disabled:opacity-50"
               title={t("Admin.Reservations.payCollectTitle")}
             >
               <CheckCircle size={11} /> {fulfillingId === r.id ? t("Admin.Reservations.processing") : t("Admin.Reservations.payCollect")}
@@ -257,11 +257,10 @@ export default function ReservationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px] flex items-center gap-2">
-            <BookmarkCheck className="text-brand" />
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
             {t("Admin.Reservations.title")}
           </h1>
-          <p className="text-xs text-muted-foreground">{t("Admin.Reservations.subtitle")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Reservations.subtitle")}</p>
         </div>
         <button
           type="button"
@@ -276,21 +275,21 @@ export default function ReservationsPage() {
         <button
           type="button"
           onClick={() => setTab("active")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "active" ? "border-primary text-brand" : "border-transparent text-muted-foreground"}`}
+          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "active" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
         >
           {t("Admin.Reservations.tabActive")}
         </button>
         <button
           type="button"
           onClick={() => setTab("aged")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1 ${tab === "aged" ? "border-primary text-brand" : "border-transparent text-muted-foreground"}`}
+          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1 ${tab === "aged" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
         >
           <Clock size={13} /> {t("Admin.Reservations.tabAged")}
         </button>
         <button
           type="button"
           onClick={() => setTab("all")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "all" ? "border-primary text-brand" : "border-transparent text-muted-foreground"}`}
+          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "all" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
         >
           {t("Admin.Reservations.tabAll")}
         </button>

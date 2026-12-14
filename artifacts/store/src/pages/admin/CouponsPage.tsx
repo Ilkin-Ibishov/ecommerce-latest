@@ -237,7 +237,7 @@ export default function AdminCouponsPage() {
           type="button"
           aria-pressed={c.is_active}
           onClick={() => toggleActive(c)}
-          className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"}`}
+          className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
         >
           {c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
         </button>
@@ -250,7 +250,7 @@ export default function AdminCouponsPage() {
       cell: (c) => (
         <div className="flex items-center justify-end gap-1">
           <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
-          <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition disabled:opacity-50"><Trash2 size={13} /></button>
+          <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition disabled:opacity-50"><Trash2 size={13} /></button>
         </div>
       ),
     },

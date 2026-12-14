@@ -166,7 +166,7 @@ export default function AdminCategoriesPage() {
       </div>
 
       {uncategorized !== null && uncategorized > 0 && (
-        <p className="text-sm bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3">
+        <p className="text-sm bg-warning/10 border border-warning/30 rounded-xl px-4 py-3">
           {t("Admin.Categories.uncategorized").replace("{count}", String(uncategorized))}
         </p>
       )}

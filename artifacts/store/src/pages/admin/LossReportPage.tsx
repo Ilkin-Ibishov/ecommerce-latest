@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ShieldAlert, TrendingDown } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import type { LossReportResponse } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -72,11 +72,10 @@ export default function LossReportPage() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px] flex items-center gap-2">
-          <TrendingDown size={24} className="text-brand" aria-hidden="true" />
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
           {t("Admin.StockLoss.title")}
         </h1>
-        <p className="text-sm text-muted-foreground">{t("Admin.StockLoss.subtitle")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("Admin.StockLoss.subtitle")}</p>
       </div>
 
       <form

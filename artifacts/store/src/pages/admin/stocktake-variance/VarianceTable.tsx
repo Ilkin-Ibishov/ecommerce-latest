@@ -112,14 +112,14 @@ export function VarianceTable({
               return (
                 <tr
                   key={it.variant_id}
-                  className={missingCost ? "bg-amber-500/5 hover:bg-amber-500/10" : "hover:bg-muted/20"}
+                  className={missingCost ? "bg-warning/10 hover:bg-warning/10" : "hover:bg-muted/20"}
                 >
                   <td className="px-4 py-3">
                     <div className="font-semibold text-foreground">{titleOf(it)}</div>
                     <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
                       <span>{it.sku || t("Admin.Stocktakes.noSku")}</span>
                       {it.has_interleaved_movements && (
-                        <span className="text-[10px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded font-sans">
+                        <span className="text-[10px] bg-warning/10 text-warning px-1.5 py-0.5 rounded font-sans">
                           ⚠️ {t("Admin.Stocktakes.tradeDuringCount").replace("{from}", formatLocalTime(it.interleaved_window?.start)).replace("{to}", formatLocalTime(it.interleaved_window?.end))}
                         </span>
                       )}
@@ -133,7 +133,7 @@ export function VarianceTable({
                         it.variance_quantity < 0
                           ? "text-destructive"
                           : it.variance_quantity > 0
-                            ? "text-emerald-500"
+                            ? "text-success"
                             : "text-muted-foreground"
                       }
                     >
@@ -152,7 +152,7 @@ export function VarianceTable({
                         onEdited={() => setCostSavedMsg(null)}
                       />
                     ) : it.is_unvalued ? (
-                      <span className="text-amber-500 text-xs">{t("Admin.Stocktakes.unvalued")}</span>
+                      <span className="text-warning text-xs">{t("Admin.Stocktakes.unvalued")}</span>
                     ) : (
                       `${it.unit_cost.toFixed(2)} ₼`
                     )}
@@ -163,7 +163,7 @@ export function VarianceTable({
                         it.variance_value < 0
                           ? "text-destructive"
                           : it.variance_value > 0
-                            ? "text-emerald-500"
+                            ? "text-success"
                             : "text-muted-foreground"
                       }
                     >

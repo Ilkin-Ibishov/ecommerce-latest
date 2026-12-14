@@ -49,7 +49,7 @@ export function OpeningCostCell({ item, title, costInputs, setCostInputs, freeIn
             onEdited();
           }}
           className={`w-24 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary ${
-            missing ? "border-amber-500" : "border-border"
+            missing ? "border-warning/30" : "border-border"
           }`}
         />
         <span className="text-xs">₼</span>

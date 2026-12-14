@@ -52,9 +52,9 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
           <span
             className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
               isDraft
-                ? "bg-amber-500/10 text-amber-600"
+                ? "bg-warning/10 text-warning"
                 : isPosted
-                  ? "bg-emerald-500/10 text-emerald-600"
+                  ? "bg-success/10 text-success"
                   : "bg-destructive/10 text-destructive"
             }`}
           >

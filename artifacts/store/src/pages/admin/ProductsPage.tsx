@@ -374,7 +374,7 @@ export default function AdminProductsPage() {
                 message={
                   searchQuery || flagFilter || categoryFilter
                     ? t("Admin.Products.emptyFiltered")
-                    : <span>{t("Admin.Products.emptyState")} <Link href="/admin/products/new" className="text-brand hover:underline">{t("Admin.Products.emptyAction")}</Link></span>
+                    : <span>{t("Admin.Products.emptyState")} <Link href="/admin/products/new" className="text-foreground underline-offset-2 hover:underline">{t("Admin.Products.emptyAction")}</Link></span>
                 }
               />
             ) : products.map((p: ProductListItem, i: number) => (

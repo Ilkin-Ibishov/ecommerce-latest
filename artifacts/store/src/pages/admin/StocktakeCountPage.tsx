@@ -268,12 +268,12 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
           <h1 className="text-base font-bold text-foreground leading-tight truncate">{stocktake.title}</h1>
           <p className="text-xs text-muted-foreground font-mono">{stocktake.stocktake_number}</p>
         </div>
-        <div className="px-2.5 py-1 rounded-full bg-primary/10 text-brand font-bold text-xs">{t("Admin.Stocktakes.scansCount").replace("{count}", String(visibleLines.length))}</div>
+        <div className="px-2.5 py-1 rounded-full bg-secondary text-foreground font-bold text-xs">{t("Admin.Stocktakes.scansCount").replace("{count}", String(visibleLines.length))}</div>
       </div>
 
       <div className="rounded-2xl border border-border bg-card p-3 flex items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-          <MapPin size={16} className="text-brand" />
+          <MapPin size={16} className="text-muted-foreground" />
           <span>{t("Admin.Stocktakes.location")}</span>
         </div>
         <div className="flex gap-1.5 overflow-x-auto">
@@ -321,7 +321,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
                 <div className="text-sm font-bold text-foreground">{activeVariant.product_title}</div>
                 <div className="text-xs font-mono text-muted-foreground">{t("Admin.Stocktakes.skuLabel").replace("{sku}", activeVariant.sku)}</div>
                 {recountingLine && (
-                  <div className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+                  <div className="text-[11px] text-warning mt-1">
                     {t("Admin.Stocktakes.recounting").replace("{qty}", String(recountingLine.counted_quantity))}
                   </div>
                 )}

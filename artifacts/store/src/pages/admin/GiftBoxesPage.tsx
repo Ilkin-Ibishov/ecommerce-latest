@@ -9,7 +9,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { GiftBoxForm } from "@/components/admin/gift-boxes/GiftBoxForm";
 import { draftBody, emptyDraft, giftBoxError, money, type GiftBoxDraft, type GiftBoxRow } from "@/lib/gift-boxes";
-import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
+import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 
 const PAGE_SIZE = 25;
 
@@ -59,7 +59,7 @@ export default function GiftBoxesPage() {
           <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
           {isOwner && !draft && (
             <button type="button" onClick={() => { setError(null); setDraft({ ...emptyDraft, parts: [] }); }}
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">{t("Admin.GiftBoxes.new")}</button>
+              className={dBtnPrimary}>{t("Admin.GiftBoxes.new")}</button>
           )}
         </div>
       </div>
@@ -84,7 +84,7 @@ export default function GiftBoxesPage() {
           {rows.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center gap-3 py-3">
               <div className="flex-1 min-w-48">
-                <Link href={`/admin/gift-boxes/${b.id}`} className="font-medium text-brand underline">{b.name}</Link>
+                <Link href={`/admin/gift-boxes/${b.id}`} className="font-medium text-foreground underline underline-offset-2">{b.name}</Link>
                 <p className="text-sm text-muted-foreground">
                   {[b.sku, `${money(b.price)} AZN`, t("Admin.GiftBoxes.onHand").replace("{n}", String(b.on_hand))].filter(Boolean).join(" · ")}
                 </p>

@@ -103,11 +103,10 @@ export default function StocktakesPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px] flex items-center gap-2">
-            <ClipboardCheck size={24} className="text-brand" />
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
             {t("Admin.Stocktakes.title")}
           </h1>
-          <p className="text-sm text-muted-foreground">{t("Admin.Stocktakes.subtitle")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Stocktakes.subtitle")}</p>
         </div>
         <button
           type="button"
@@ -195,7 +194,7 @@ export default function StocktakesPage() {
                     <div className="flex items-center gap-2">
                       <span>{st.title}</span>
                       {st.is_opening_count && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 text-warning border border-warning/30">
                           <Sparkles size={11} />
                           {t("Admin.Stocktakes.openingCount")}
                         </span>
@@ -206,9 +205,9 @@ export default function StocktakesPage() {
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
                         st.status === "posted"
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          ? "bg-success/10 text-success"
                           : st.status === "draft"
-                            ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                            ? "bg-secondary text-foreground"
                             : "bg-muted text-muted-foreground"
                       }`}
                     >

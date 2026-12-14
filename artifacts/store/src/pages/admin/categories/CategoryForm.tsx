@@ -82,7 +82,7 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
         )}
       </div>
       {badSize && (
-        <p className="text-xs text-amber-600">
+        <p className="text-xs text-warning">
           {t("Admin.Categories.imageSizeWarning").replace("{width}", String(badSize.width)).replace("{height}", String(badSize.height))}
         </p>
       )}
