@@ -4,10 +4,11 @@ import { fetchPublicCategories, buildMenu, type MenuCategory } from "@/lib/queri
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { D_CONTAINER, fill } from "@/components/storefront/browse/layout";
 import { EmptyState } from "@/components/storefront/browse/EmptyState";
 import { chipClass } from "@/components/storefront/browse/FilterChip";
 
+import { D_CONTAINER } from "@/lib/design/d-classes";
+import { fill } from "@/lib/i18n/fill";
 const SUBS_SHOWN = 5;
 
 export default function CategoriesPage({ locale }: { locale: string }) {

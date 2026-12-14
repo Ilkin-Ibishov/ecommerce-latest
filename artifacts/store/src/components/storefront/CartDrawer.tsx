@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils";
 import { CartLine } from "./cart/CartLine";
 import { CartPromo, type AppliedPromo } from "./cart/CartPromo";
 import { FreeDeliveryBar } from "./cart/FreeDeliveryBar";
-import { EmptyState, stateActionPrimary } from "./states/EmptyState";
+import { EmptyState } from "./states/EmptyState";
 
+import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
 
 interface CartDrawerProps {
@@ -161,7 +162,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
                 title={t("CartDrawer.emptyCart")}
                 message={t("StoreBuy.cart.emptyHint")}
               >
-                <button type="button" onClick={onClose} className={stateActionPrimary}>
+                <button type="button" onClick={onClose} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>
                   {t("CartDrawer.continueShopping")}
                 </button>
               </EmptyState>
@@ -217,7 +218,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
               <Link
                 href={checkoutHref}
                 onClick={onClose}
-                className="d-press flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                className={dButtonVariants({ size: "xl", className: "w-full px-4" })}
               >
                 {t("CartDrawer.placeOrder")}{promo ? ` · ${total.toFixed(2)} AZN` : ""}
                 <ArrowRight size={18} aria-hidden="true" />

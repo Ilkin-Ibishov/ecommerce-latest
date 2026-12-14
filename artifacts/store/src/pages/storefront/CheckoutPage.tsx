@@ -23,8 +23,9 @@ import { CheckoutSubmit } from "@/components/storefront/checkout/CheckoutSubmit"
 import { CheckoutPayBar } from "@/components/storefront/checkout/CheckoutPayBar";
 import { CheckoutSuccess } from "@/components/storefront/checkout/CheckoutSuccess";
 import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
-import { EmptyState, stateActionPrimary } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/storefront/states/EmptyState";
 
+import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
 const CHECKOUT_DRAFT_KEY = "checkout_form_draft";
 const FORM_ID = "checkout-form";
@@ -296,7 +297,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       title={t("Checkout.emptyCart")}
       message={t("StoreBuy.cart.emptyHint")}
     >
-      <Link href={`/${locale}/products`} className={stateActionPrimary}>{t("Checkout.viewProducts")}</Link>
+      <Link href={`/${locale}/products`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("Checkout.viewProducts")}</Link>
     </EmptyState>
   );
 

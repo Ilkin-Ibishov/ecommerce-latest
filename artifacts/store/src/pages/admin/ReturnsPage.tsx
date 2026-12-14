@@ -10,9 +10,9 @@ import { Plus } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
-import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
 import { STATUS_LABEL, type ReturnRow, type ReturnStatus } from "@/lib/returns";
 
+import { dButtonVariants } from "@/components/ui/button";
 type Filter = "all" | ReturnStatus;
 const RETURN_TONE: Record<ReturnStatus, StatusTone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
 
@@ -47,7 +47,7 @@ export default function ReturnsPage() {
         title={t("Admin.Returns.title")}
         subtitle={t("Admin.SellUi.returnsSubtitle")}
         actions={
-          <Link href="/admin/returns/new" className={BUTTON_ACCENT}>
+          <Link href="/admin/returns/new" className={dButtonVariants()}>
             <Plus className="size-4" aria-hidden="true" />
             {t("Admin.Returns.new")}
           </Link>

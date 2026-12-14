@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { fill } from "../browse/layout";
 
+import { fill } from "@/lib/i18n/fill";
 /** Design D star picker (MShopReview board): five 48px tiles, the picked stars turn amber. */
 export function StarInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   const { t } = useI18n();

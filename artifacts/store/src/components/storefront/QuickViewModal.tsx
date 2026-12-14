@@ -9,7 +9,6 @@ import { toastCartAdd } from "@/hooks/use-toast";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { Shimmer } from "@/components/ui/shimmer";
 import { ProxiedImage } from "./product-detail/ProxiedImage";
-import { fill } from "./browse/layout";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { fill } from "@/lib/i18n/fill";
 export interface QuickViewModalProps {
   productSlug: string;
   open: boolean;

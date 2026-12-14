@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { UserPlus, X } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -18,6 +17,7 @@ import { AddStaffModal } from "@/components/admin/AddStaffModal";
 import { userErrorKey } from "@/components/admin/user-error-key";
 import { type AdminUser, type AssignableRole, type StoreRole, createUsersColumns } from "@/components/admin/UserRoleControl";
 
+import { dButtonVariants } from "@/components/ui/button";
 const VALID_ROLES = new Set(["admin", "staff", "courier", "customer"]);
 
 export function parseUsersRoleFilter(rawSearch: string): string {
@@ -216,7 +216,7 @@ export default function AdminUsersPage() {
           <button
             type="button"
             onClick={() => setAddStaffOpen(true)}
-            className={BUTTON_ACCENT}
+            className={dButtonVariants()}
           >
             <UserPlus className="size-4" aria-hidden="true" />
             {t("Admin.Users.addStaff")}

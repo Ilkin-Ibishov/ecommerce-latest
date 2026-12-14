@@ -3,6 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson, AdminApiError } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface Reservation {
   id: string;
   reservation_number: string;
@@ -67,7 +68,7 @@ export function PickupPanel() {
           placeholder={t("Admin.Counter.pickupPlaceholder")} aria-label={t("Admin.Counter.pickupPlaceholder")}
           className="h-11 min-w-0 flex-1 rounded-[10px] border border-input bg-background px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10 md:text-sm" />
         <button type="button" onClick={() => void search()} disabled={!query.trim()}
-          className="d-press min-h-11 rounded-[10px] border border-input bg-background px-4 text-sm font-medium text-ink hover:bg-muted disabled:opacity-50 md:min-h-10">{t("Admin.Counter.pickupSearch")}</button>
+          className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.pickupSearch")}</button>
       </div>
       {found.length > 0 && (
       <fieldset className="mt-2 flex flex-wrap items-center gap-3 text-sm">
@@ -90,7 +91,7 @@ export function PickupPanel() {
               <br />{t("Admin.Counter.pickupBalance").replace("{amount}", Math.max(0, Number(r.agreed_price) - Number(r.paid_amount)).toFixed(2))}
             </span>
             <button type="button" onClick={() => void fulfil(r)}
-              className="d-press min-h-11 rounded-[10px] bg-primary px-4 font-semibold text-primary-foreground hover:bg-primary/90 md:min-h-10">{t("Admin.Counter.pickupHandOver")}</button>
+              className={dButtonVariants()}>{t("Admin.Counter.pickupHandOver")}</button>
           </li>
         ))}
       </ul>

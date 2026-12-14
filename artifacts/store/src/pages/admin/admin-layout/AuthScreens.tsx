@@ -7,8 +7,9 @@ import { cn } from "@/lib/utils";
 import { CourierDeliveriesScreen } from "../courier/CourierDeliveriesScreen";
 import { BrandMark } from "./BrandMark";
 
-const PRIMARY = "d-press flex h-[52px] w-full items-center justify-center rounded-xl bg-primary px-5 text-base font-semibold text-primary-foreground outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:h-12 md:rounded-[10px] md:text-[15px]";
-const SECONDARY = "d-press flex h-12 w-full items-center justify-center rounded-xl border border-input bg-card px-5 text-[15px] font-semibold text-ink outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:h-11 md:rounded-[10px] md:text-sm";
+import { dButtonVariants } from "@/components/ui/button";
+const PRIMARY = dButtonVariants({ size: "xl", className: "w-full px-5 md:min-h-12 md:text-[15px]" });
+const SECONDARY = dButtonVariants({ variant: "outline", size: "touch", className: "w-full font-semibold md:min-h-11 md:text-sm" });
 const QUIET = "self-center text-sm text-muted-foreground transition-colors hover:text-ink";
 
 /**

@@ -3,9 +3,9 @@ import { Send } from "lucide-react";
 import { apiFetch, apiJson } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { fill } from "../browse/layout";
 import { StarInput } from "./StarInput";
 
+import { fill } from "@/lib/i18n/fill";
 const MAX = 2000;
 
 type Eligibility = "ok" | "already_reviewed" | "no_delivered_order";

@@ -4,9 +4,10 @@ import { useI18n } from "@/lib/i18n/context";
 import { formatLocalTime, type VarianceItemResponse } from "./types";
 import { OpeningCostCell } from "./OpeningCostCell";
 import { missingOpeningCost, type FreeInputs } from "./opening-costs";
-import { dBtnPrimary, dInput } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 interface Props {
   items: VarianceItemResponse[];
   isOpeningDraft: boolean;
@@ -59,7 +60,7 @@ export function VarianceTable({
             onChange={(e) => setVarianceSearch(e.target.value)}
             placeholder={t("Admin.Common.search")}
             aria-label={t("Admin.Common.search")}
-            className={cn(dInput, "w-44")}
+            className={cn(controlVariantsD(), "w-44")}
           />
           <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
             <input
@@ -75,7 +76,7 @@ export function VarianceTable({
           <button
             type="submit"
             disabled={savingCosts}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <Save size={13} />
             {savingCosts ? t("Admin.Common.saving") : t("Admin.Common.save")}

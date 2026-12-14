@@ -13,9 +13,10 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useSearch } from "wouter";
 import { formatDate } from "@/lib/format-date";
-import { dBtnPrimary, dInput } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 interface Coupon {
   id: string; code: string; description: string | null;
   discount_type: "percentage" | "fixed"; discount_value: number;
@@ -268,7 +269,7 @@ export default function AdminCouponsPage() {
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={openNew} className={dBtnPrimary}>
+        <button type="button" onClick={openNew} className={dButtonVariants()}>
           <Plus size={16} /> {t("Admin.Coupons.newCoupon")}
         </button>
         <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
@@ -293,7 +294,7 @@ export default function AdminCouponsPage() {
             <div>
               <label htmlFor="coupon-discount-type" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelType")}</label>
               <select id="coupon-discount-type" name="discount_type" value={form.discount_type} onChange={(e) => setForm((f) => ({ ...f, discount_type: e.target.value as "percentage" | "fixed" }))}
-                className={cn(dInput, "w-full")}>
+                className={cn(controlVariantsD(), "w-full")}>
                 <option value="percentage">{t("Admin.Coupons.typePercentage")}</option>
                 <option value="fixed">{t("Admin.Coupons.typeFixed")}</option>
               </select>
@@ -304,7 +305,7 @@ export default function AdminCouponsPage() {
             <div>
               <label htmlFor="coupon-expires-at" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelExpires")}</label>
               <input id="coupon-expires-at" name="expires_at" type="date" value={form.expires_at ?? ""} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value || null }))}
-                className={cn(dInput, "w-full")} />
+                className={cn(controlVariantsD(), "w-full")} />
             </div>
             <div className="flex items-center gap-2 mt-5">
               <input type="checkbox" id="is_active" name="is_active" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4" />
@@ -312,7 +313,7 @@ export default function AdminCouponsPage() {
             </div>
           </div>
           <button type="submit" disabled={saving}
-            className={dBtnPrimary}>
+            className={dButtonVariants()}>
             {saving ? t("Admin.Common.saving") : t("Admin.Coupons.saveCoupon")}
           </button>
         </form>
@@ -374,7 +375,7 @@ function F({
         autoCorrect={autoCorrect}
         autoCapitalize={autoCapitalize}
         spellCheck={spellCheck}
-        className={cn(dInput, "w-full")}
+        className={cn(controlVariantsD(), "w-full")}
       />
     </div>
   );
@@ -392,7 +393,7 @@ function N({ id, name, label, value, max, step = "any", onChange }: { id: string
         step={step}
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
-        className={cn(dInput, "w-full")}
+        className={cn(controlVariantsD(), "w-full")}
       />
     </div>
   );

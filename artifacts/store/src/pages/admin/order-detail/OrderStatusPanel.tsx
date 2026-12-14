@@ -3,6 +3,7 @@ import { getStatusLabelFactory } from "./status-label";
 import { RefusedLinesInput } from "./RefusedLinesInput";
 import { Notice } from "@/components/ui/notice";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function OrderStatusPanel({
   order, newStatus, setNewStatus, saving, saved, deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved,
   selectableStatuses, isTerminalStatus, stockNoticeKey, handleSaveFee, handleSaveStatus, refused, setRefused,
@@ -53,7 +54,7 @@ export function OrderStatusPanel({
             type="button"
             onClick={handleSaveFee}
             disabled={feeSaving || deliveryFeeInput.trim() === ""}
-            className="d-press inline-flex min-h-11 items-center justify-center rounded-[10px] border border-input bg-background px-4 text-sm font-medium text-ink hover:bg-muted disabled:opacity-50 md:min-h-10"
+            className={dButtonVariants({ variant: "outline" })}
           >
             {feeSaving ? t("Admin.Common.saving") : feeSaved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.setFee")}
           </button>
@@ -76,7 +77,7 @@ export function OrderStatusPanel({
             type="button"
             onClick={handleSaveStatus}
             disabled={isTerminalStatus || saving || newStatus === order.status}
-            className="d-press inline-flex min-h-11 items-center justify-center rounded-[10px] bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 md:min-h-10"
+            className={dButtonVariants({ className: "px-5" })}
           >
             {saving ? t("Admin.Common.saving") : saved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.saveStatus")}
           </button>

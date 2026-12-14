@@ -7,10 +7,11 @@ import { FileQuestion, RefreshCw, WifiOff } from "lucide-react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { EmptyState, stateActionPrimary } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/storefront/states/EmptyState";
 import { cmsContentClass } from "@/components/storefront/info/cmsContentClass";
 import { getCanonicalOrigin } from "@/lib/store-context";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface PageTranslation {
   id: string;
   locale: string;
@@ -165,7 +166,7 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
   if (state === "not-found") {
     return (
       <EmptyState icon={FileQuestion} as="h1" title={t("CmsPage.notFound")} message={t("CmsPage.notFoundDescription")}>
-        <Link href={`/${locale}`} className={stateActionPrimary}>{t("StoreBuy.states.goHome")}</Link>
+        <Link href={`/${locale}`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("StoreBuy.states.goHome")}</Link>
       </EmptyState>
     );
   }
@@ -173,7 +174,7 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
   if (state === "error") {
     return (
       <EmptyState icon={WifiOff} as="h1" title={t("Common.error")} message={t("CmsPage.loadError")} role="alert">
-        <button type="button" onClick={fetchPage} className={stateActionPrimary}>
+        <button type="button" onClick={fetchPage} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>
           <RefreshCw className="size-4" aria-hidden="true" />
           {t("Common.retry")}
         </button>

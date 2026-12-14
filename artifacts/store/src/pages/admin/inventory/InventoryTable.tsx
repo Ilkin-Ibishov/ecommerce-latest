@@ -3,12 +3,12 @@ import { SortableHeader } from "@/components/admin/SortableHeader";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dTable, dTableWrap, dTd, dThead } from "@/components/admin/stock-ui/d-styles";
 import { InventoryRow } from "./InventoryRow";
 import { formatMoney } from "./format";
 import { INVENTORY_PAGE_SIZE } from "./types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./types";
 
+import { D_TABLE, D_TABLE_WRAP, D_TD, D_THEAD } from "@/lib/design/d-classes";
 interface Props {
   loading: boolean;
   isAdmin: boolean;
@@ -46,9 +46,9 @@ export function InventoryTable({
   );
 
   return (
-    <div className={dTableWrap}>
-      <table className={cn("admin-cards md:min-w-[760px]", dTable)}>
-        <thead className={dThead}>
+    <div className={D_TABLE_WRAP}>
+      <table className={cn("admin-cards md:min-w-[760px]", D_TABLE)}>
+        <thead className={D_THEAD}>
           <tr>
             {head(t("Admin.Inventory.colProduct"), "name", "left")}
             {head(t("Admin.Inventory.colPrice"), "price")}
@@ -62,14 +62,14 @@ export function InventoryTable({
           {loading ? (
             [...Array(8)].map((_, i) => (
               <tr key={i} className="border-b border-border" aria-hidden="true">
-                <td className={dTd}>
+                <td className={D_TD}>
                   <div className="flex items-center gap-3">
                     <div className="d-skeleton size-11 rounded-[10px]" />
                     <div className="space-y-2"><div className="d-skeleton h-3.5 w-44 rounded" /><div className="d-skeleton h-3 w-24 rounded" /></div>
                   </div>
                 </td>
                 {[...Array(cols - 1)].map((__, j) => (
-                  <td key={j} className={cn(dTd, "max-md:hidden")}><div className="d-skeleton ml-auto h-4 w-14 rounded" /></td>
+                  <td key={j} className={cn(D_TD, "max-md:hidden")}><div className="d-skeleton ml-auto h-4 w-14 rounded" /></td>
                 ))}
               </tr>
             ))

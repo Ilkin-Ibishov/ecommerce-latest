@@ -2,8 +2,8 @@ import { Link } from "wouter";
 import { ArrowLeft, CheckCircle2, Sparkles, Save, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import type { StocktakeVarianceResponse } from "./types";
-import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface Props {
   stocktake: StocktakeVarianceResponse["stocktake"];
   hasItems: boolean;
@@ -74,7 +74,7 @@ export function VarianceHeader({
             type="button"
             onClick={onPost}
             disabled={posting || savingCosts || postDisabledByState}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <CheckCircle2 size={18} />
             {posting ? t("Admin.Stocktakes.posting") : t("Admin.Stocktakes.postStocktake")}

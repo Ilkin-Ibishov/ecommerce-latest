@@ -17,12 +17,12 @@ import { ProductFormSkeleton } from "./product-form/ProductFormSkeleton";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
 import { DPanel } from "@/components/admin/stock-ui/DPanel";
-import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 import { TranslationsSection, SpecsSection, CategoriesSection } from "./product-form/FormSections";
 import { NewProductImages } from "./product-form/NewProductImages";
 import { useBrandSuggestions } from "./product-form/useBrandSuggestions";
 import { useProductLoader } from "./product-form/useProductLoader";
 
+import { dButtonVariants } from "@/components/ui/button";
 export default function ProductFormPage({ productId }: { productId?: string }) {
   const { t, locale } = useI18n();
   const { role: adminRole } = useAdminRole();
@@ -223,7 +223,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       />
       <ErrorNotice
         action={
-          <button type="button" onClick={() => { setLoadError(null); setLoadingProduct(true); setRetryCount(c => c + 1); }} className={dBtnSecondary}>
+          <button type="button" onClick={() => { setLoadError(null); setLoadingProduct(true); setRetryCount(c => c + 1); }} className={dButtonVariants({ variant: "outline" })}>
             {t("Admin.Common.retry")}
           </button>
         }

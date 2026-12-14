@@ -1,7 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface Props {
   dirty: boolean;
   saving: boolean;
@@ -16,7 +16,7 @@ export function SettingsSaveBar({ dirty, saving, onSave }: Props) {
       <p aria-live="polite" className={cn("text-[13px]", dirty ? "font-medium text-warning" : "text-muted-foreground")}>
         {saving ? t("Admin.StockUi.common.saving") : dirty ? t("Admin.StockUi.common.unsaved") : t("Admin.StockUi.common.allSaved")}
       </p>
-      <button type="button" onClick={onSave} disabled={saving} className={dBtnPrimary}>
+      <button type="button" onClick={onSave} disabled={saving} className={dButtonVariants()}>
         {saving ? t("Admin.Common.saving") : t("Admin.Settings.saveChanges")}
       </button>
     </div>

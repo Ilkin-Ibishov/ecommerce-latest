@@ -3,8 +3,8 @@ import { Link } from "wouter";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { fill } from "./layout";
 
+import { fill } from "@/lib/i18n/fill";
 /** Page numbers to show: first, last, the current page and its neighbours; null marks a gap. */
 export function pageWindow(page: number, total: number, around = 1): Array<number | null> {
   const wanted = new Set([1, total, page - around, page, page + around].filter((p) => p >= 1 && p <= total));

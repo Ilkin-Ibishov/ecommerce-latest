@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
-import { dInput, dLabel } from "@/components/admin/stock-ui/d-styles";
 
+import { controlVariantsD } from "@/components/ui/input";
+import { D_LABEL } from "@/lib/design/d-classes";
 function FieldError({ id, error }: { id: string; error?: string }) {
   if (!error) return null;
   return <p id={id} role="alert" className="d-fade mt-1.5 text-xs text-destructive">{error}</p>;
@@ -15,7 +16,7 @@ export function F({ id, label, value, onChange, placeholder, error, list }: {
   const errId = `${inputId}-err`;
   return (
     <div>
-      <label htmlFor={inputId} className={dLabel}>{label}</label>
+      <label htmlFor={inputId} className={D_LABEL}>{label}</label>
       <input
         id={inputId}
         type="text"
@@ -25,7 +26,7 @@ export function F({ id, label, value, onChange, placeholder, error, list }: {
         placeholder={placeholder}
         aria-invalid={error ? "true" : "false"}
         aria-describedby={error ? errId : undefined}
-        className={dInput}
+        className={controlVariantsD()}
       />
       <FieldError id={errId} error={error} />
     </div>
@@ -42,7 +43,7 @@ export function DecimalField({ id, label, value, onChange, placeholder, error, m
   const errId = `${inputId}-err`;
   return (
     <div className={className}>
-      <label htmlFor={inputId} className={dLabel}>{label}</label>
+      <label htmlFor={inputId} className={D_LABEL}>{label}</label>
       <div className="relative">
         <input
           id={inputId}
@@ -56,7 +57,7 @@ export function DecimalField({ id, label, value, onChange, placeholder, error, m
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? "true" : "false"}
           aria-describedby={error ? errId : undefined}
-          className={cn(dInput, "tabular-nums", suffix && "pr-14")}
+          className={cn(controlVariantsD(), "tabular-nums", suffix && "pr-14")}
         />
         {suffix && (
           <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-muted-foreground">
@@ -73,10 +74,10 @@ export function N({ label, value, onChange, integer, placeholder }: { label: str
   const inputId = useId();
   return (
     <div>
-      <label htmlFor={inputId} className={dLabel}>{label}</label>
+      <label htmlFor={inputId} className={D_LABEL}>{label}</label>
       <input id={inputId} type="number" inputMode={integer ? "numeric" : "decimal"} min={0} step={integer ? 1 : 0.01} value={value || ""} placeholder={placeholder}
         onChange={(e) => onChange(integer ? parseInt(e.target.value) || 0 : parseFloat(e.target.value) || 0)}
-        className={cn(dInput, "tabular-nums")} />
+        className={cn(controlVariantsD(), "tabular-nums")} />
     </div>
   );
 }

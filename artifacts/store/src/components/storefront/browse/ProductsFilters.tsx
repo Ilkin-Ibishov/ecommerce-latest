@@ -3,8 +3,8 @@ import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { D_BTN_SECONDARY } from "./layout";
 
+import { dButtonVariants } from "@/components/ui/button";
 type UrlPatch = Record<string, string | null>;
 
 export interface ProductsFiltersProps {
@@ -100,7 +100,7 @@ export function ProductsFilters(p: ProductsFiltersProps) {
             <input type="number" inputMode="decimal" min={0} value={p.priceMax} onChange={(e) => p.onPriceMax(e.target.value)}
               placeholder={t("StoreBrowse.listing.priceMax")} aria-label={t("StoreBrowse.listing.priceMax")} className={field} />
           </div>
-          <button type="submit" className={cn(D_BTN_SECONDARY, "h-11 w-full text-sm")}>{t("StoreBrowse.listing.priceApply")}</button>
+          <button type="submit" className={cn(dButtonVariants({ variant: "outline", size: "touch" }), "h-11 w-full text-sm")}>{t("StoreBrowse.listing.priceApply")}</button>
           {p.hasPrice && (
             <button type="button" onClick={p.onClearPrice} className="d-link self-start text-sm text-muted-foreground hover:text-foreground">
               {t("Products.clearPriceFilter")}

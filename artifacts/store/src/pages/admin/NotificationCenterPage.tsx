@@ -1,6 +1,5 @@
 import { CheckCheck } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { BUTTON_OUTLINE } from "@/components/admin/sell-ui/panel-classes";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
@@ -10,6 +9,7 @@ import { NeedsYouSection } from "@/components/admin/notifications/NeedsYouSectio
 import { HappenedSection } from "@/components/admin/notifications/HappenedSection";
 import { PlatformSection } from "@/components/admin/notifications/PlatformSection";
 
+import { dButtonVariants } from "@/components/ui/button";
 export default function NotificationCenterPage() {
   const { t } = useI18n();
   const [data, setData] = useState<InboxResponse | null>(null);
@@ -67,7 +67,7 @@ export default function NotificationCenterPage() {
         title={t("Notifications.title")}
         subtitle={t("Admin.SellUi.notificationsSubtitle")}
         actions={data?.events && data.events.length > 0 ? (
-          <button type="button" onClick={handleMarkSeen} disabled={markingSeen} className={BUTTON_OUTLINE}>
+          <button type="button" onClick={handleMarkSeen} disabled={markingSeen} className={dButtonVariants({ variant: "outline" })}>
             <CheckCheck className="size-4" aria-hidden="true" />
             {t("Notifications.markAllSeen")}
           </button>

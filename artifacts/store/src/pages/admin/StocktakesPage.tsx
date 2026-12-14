@@ -13,9 +13,10 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewStocktakeModal } from "@/components/admin/NewStocktakeModal";
 import { formatDate } from "@/lib/format-date";
-import { dBtnPrimary, dBtnSecondary, dChip } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { dChip } from "@/lib/design/d-classes";
 interface StocktakeItem {
   id: string;
   stocktake_number: string;
@@ -109,7 +110,7 @@ export default function StocktakesPage() {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <Plus size={18} />
             {t("Admin.Stocktakes.newCount")}
@@ -224,7 +225,7 @@ export default function StocktakesPage() {
                     {st.status === "draft" && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/count`}
-                        className={dBtnPrimary}
+                        className={dButtonVariants()}
                       >
                         {t("Admin.Stocktakes.countAction")}
                       </Link>
@@ -232,7 +233,7 @@ export default function StocktakesPage() {
                     {isAdmin && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/review`}
-                        className={cn(dBtnSecondary)}
+                        className={cn(dButtonVariants({ variant: "outline" }))}
                       >
                         {st.status === "draft"
                           ? t("Admin.Stocktakes.reviewAction")

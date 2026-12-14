@@ -10,9 +10,10 @@ import { selectCategoryTitles } from "@/lib/queries/admin-reads";
 import { getTranslatedField } from "@/lib/utils";
 import { MarginKpis, type MarginKpiData } from "@/components/admin/MarginKpis";
 import { MarginContributorsTable, type MarginContributor } from "@/components/admin/MarginContributorsTable";
-import { dBtnPrimary, dInput } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 export interface MarginCategoryBreakdown {
   category_id: string | null;
   category_name: string;
@@ -256,7 +257,7 @@ export default function MarginReportPage() {
             aria-label={t("Admin.Margins.from")}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className={cn(dInput, "w-auto min-h-10 text-sm")}
+            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
           />
           <span className="text-xs text-muted-foreground">—</span>
           <input
@@ -264,7 +265,7 @@ export default function MarginReportPage() {
             aria-label={t("Admin.Margins.to")}
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className={cn(dInput, "w-auto min-h-10 text-sm")}
+            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
           />
         </div>
 
@@ -272,7 +273,7 @@ export default function MarginReportPage() {
           aria-label={t("Admin.Margins.category")}
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className={cn(dInput, "w-auto min-h-10 text-sm")}
+          className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
         >
           <option value="">{t("Admin.Margins.allCategories")}</option>
           {categories.map((c) => (
@@ -282,7 +283,7 @@ export default function MarginReportPage() {
 
         <button
           type="submit"
-          className={cn(dBtnPrimary, "ml-auto")}
+          className={cn(dButtonVariants(), "ml-auto")}
         >
           {t("Admin.Margins.apply")}
         </button>

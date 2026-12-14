@@ -12,12 +12,13 @@ import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } f
 import { getCategoriesTree } from "@/lib/queries/categories";
 import { createClient } from "@/lib/supabase/client";
 import { CategoryChips } from "@/components/storefront/category/CategoryChips";
-import { D_BTN_SECONDARY, D_CONTAINER } from "@/components/storefront/browse/layout";
 import { ListingHead } from "@/components/storefront/browse/ListingHead";
 import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortControl";
 import { EmptyState } from "@/components/storefront/browse/EmptyState";
 import { ListingPagination } from "@/components/storefront/browse/ListingPagination";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
 export default function CategoryPage({ locale, slug }: { locale: string; slug: string }) {
   const search = useSearch();
   const { t } = useI18n();
@@ -126,7 +127,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
     <div className={cn(D_CONTAINER, "py-16 md:py-24")}>
       <h1 className="sr-only">{t("CategoryPage.notFound")}</h1>
       <EmptyState title={t("CategoryPage.notFound")}>
-        <Link href={`/${locale}/categories`} className={D_BTN_SECONDARY}>{t("CategoryPage.backToCategories")}</Link>
+        <Link href={`/${locale}/categories`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("CategoryPage.backToCategories")}</Link>
       </EmptyState>
     </div>
   );
@@ -168,7 +169,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
       <div aria-busy={loading} className={cn("mt-6 transition-opacity duration-[220ms] md:mt-8", loading && "opacity-50")}>
         {products.length === 0 ? (
           <EmptyState title={t("StoreBrowse.listing.emptyCategoryTitle")} body={t("StoreBrowse.listing.emptyCategoryBody")}>
-            <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("CategoryPage.browseAll")}</Link>
+            <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("CategoryPage.browseAll")}</Link>
           </EmptyState>
         ) : (
           <ProductGrid

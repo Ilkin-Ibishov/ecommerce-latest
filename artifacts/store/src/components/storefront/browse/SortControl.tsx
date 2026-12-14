@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { BottomSheet } from "./BottomSheet";
-import { fill } from "./layout";
 
+import { fill } from "@/lib/i18n/fill";
 /** The listing sort values the products and category reads accept. */
 export const LISTING_SORTS = ["sort_order", "price_asc", "price_desc", "newest"] as const;
 

@@ -5,6 +5,7 @@ import { ReservedTakeConfirm } from "./ReservedTakeConfirm";
 import { TillPaymentSection } from "./TillPaymentSection";
 import type { TillPayment } from "./useTillPayment";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function CounterCheckoutPanel({
   priced,
   isOwner,
@@ -117,7 +118,7 @@ export function CounterCheckoutPanel({
         type="button"
         onClick={onCompleteClick}
         disabled={!hasLines || lookupBusy || reservedBlocked || till.problem !== null || (pending && outcome?.kind !== "error")}
-        className="d-press min-h-14 w-full rounded-[12px] bg-primary px-4 text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-lg"
+        className={dButtonVariants({ size: "xl", className: "min-h-14 w-full rounded-[12px] px-4 md:text-lg" })}
       >
         {pending && outcome?.kind === "error" ? t("Admin.Counter.resend") : t("Admin.Counter.complete")}
       </button>

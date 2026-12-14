@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { LEG_LABEL_KEYS } from "./SplitPaymentEditor";
 import type { TillPayment } from "./useTillPayment";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function PaymentConfirmationModal({
   open,
   onClose,
@@ -173,7 +174,7 @@ export function PaymentConfirmationModal({
             type="button"
             disabled={!canConfirm}
             onClick={onConfirm}
-            className="d-press flex min-h-12 items-center justify-center gap-2 rounded-[10px] bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
+            className={dButtonVariants({ size: "lg" })}
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("Admin.Counter.confirmAndComplete")}

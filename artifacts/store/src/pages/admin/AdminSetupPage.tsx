@@ -5,9 +5,11 @@ import { ShieldCheck, Loader2, Eye, EyeOff } from "lucide-react";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { getStoredLocale } from "@/lib/admin-locale";
 import type { MessageKey } from "@/lib/i18n/messages";
-import { dBtnPrimary, dHint, dInput, dLabel } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_HINT, D_LABEL } from "@/lib/design/d-classes";
+import { controlVariantsD } from "@/components/ui/input";
 export function bootstrapErrorKey(error: unknown, status?: number): MessageKey {
   if (typeof error === "string") {
     if (error === "invalid_phone") return "Admin.Users.error.invalid_phone";
@@ -106,7 +108,7 @@ function AdminSetupForm() {
               <button
                 type="button"
                 onClick={handleSignIn}
-                className={cn(dBtnPrimary, "w-full")}
+                className={cn(dButtonVariants(), "w-full")}
               >
                 {t("Admin.Setup.signInNow")}
               </button>
@@ -114,7 +116,7 @@ function AdminSetupForm() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label htmlFor="setup-phone" className={dLabel}>
+                <label htmlFor="setup-phone" className={D_LABEL}>
                   {t("Admin.Setup.phoneLabel")} <span className="text-destructive" aria-hidden="true">*</span>
                 </label>
                 <input
@@ -127,15 +129,15 @@ function AdminSetupForm() {
                   placeholder="+994501234567"
                   aria-describedby="setup-phone-hint"
                   required
-                  className={cn(dInput, "w-full")}
+                  className={cn(controlVariantsD(), "w-full")}
                 />
-                <p id="setup-phone-hint" className={dHint}>
+                <p id="setup-phone-hint" className={D_HINT}>
                   {t("Admin.Setup.phoneHint")}
                 </p>
               </div>
 
               <div>
-                <label htmlFor="setup-name" className={dLabel}>
+                <label htmlFor="setup-name" className={D_LABEL}>
                   {t("Admin.Setup.nameLabel")}
                 </label>
                 <input
@@ -146,12 +148,12 @@ function AdminSetupForm() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("Admin.Setup.namePlaceholder")}
-                  className={cn(dInput, "w-full")}
+                  className={cn(controlVariantsD(), "w-full")}
                 />
               </div>
 
               <div>
-                <label htmlFor="setup-secret" className={dLabel}>
+                <label htmlFor="setup-secret" className={D_LABEL}>
                   {t("Admin.Coupons.labelCode")} <span className="text-destructive" aria-hidden="true">*</span>
                 </label>
                 <div className="relative">
@@ -167,7 +169,7 @@ function AdminSetupForm() {
                     onChange={(e) => setSecret(e.target.value)}
                     placeholder={t("Auth.enterCode")}
                     required
-                    className={cn(dInput, "w-full pr-12")}
+                    className={cn(controlVariantsD(), "w-full pr-12")}
                   />
                   <button
                     type="button"
@@ -193,7 +195,7 @@ function AdminSetupForm() {
               <button
                 type="submit"
                 disabled={status === "loading" || !phone.trim() || !secret.trim()}
-                className={cn(dBtnPrimary, "w-full")}
+                className={cn(dButtonVariants(), "w-full")}
               >
                 {status === "loading" ? (
                   <><Loader2 size={16} className="animate-spin" /> {t("Admin.Setup.creatingAccount")}</>

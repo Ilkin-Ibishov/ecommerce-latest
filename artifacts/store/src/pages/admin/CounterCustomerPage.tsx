@@ -14,8 +14,8 @@ import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
-import { PANEL, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
+import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
 interface CustomerCard extends TillCustomer {
   sales: { id: string; sale_number: number; posting_date: string; status: string; total_amount: number; counter_sale_payments: { method: string; amount: number }[] }[];
   entries: DebtEntry[];
@@ -63,8 +63,8 @@ export default function CounterCustomerPage({ id }: { id: string }) {
 
       <CustomerDebtActions customer={card} isOwner={isOwner} onDone={load} />
 
-      <section className={PANEL}>
-        <h2 className={cn(PANEL_TITLE, "mb-3")}>{t("Admin.Counter.customerSales")}</h2>
+      <section className={D_PANEL}>
+        <h2 className={cn(D_PANEL_TITLE, "mb-3")}>{t("Admin.Counter.customerSales")}</h2>
         <ul className="divide-y divide-border text-sm">
           {card.sales.length === 0 && <li className="py-3 text-muted-foreground">{t("Admin.Common.noResults")}</li>}
           {card.sales.map((s) => (
@@ -80,7 +80,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
         </ul>
       </section>
       <section className="space-y-3">
-        <h2 className={PANEL_TITLE}>{t("Admin.Counter.customerEntries")}</h2>
+        <h2 className={D_PANEL_TITLE}>{t("Admin.Counter.customerEntries")}</h2>
         <DebtEntryList entries={card.entries} isOwner={isOwner} onDone={load} />
       </section>
     </div>

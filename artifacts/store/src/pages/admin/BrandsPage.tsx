@@ -15,8 +15,8 @@ import type { BrandEntry } from "./brands/types";
 import { BrandBannerToggle } from "./brands/BrandBannerToggle";
 import { BrandEditDialog, useBrandEditor } from "./brands/BrandEditDialog";
 import { buildBrandColumns } from "./brands/brandColumns";
-import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 /**
  * Admin brand management page. Uses useAdminList + DataTable pattern.
  * Provides CRUD operations for brand entries and a global brand banner toggle.
@@ -196,7 +196,7 @@ export default function BrandsPage() {
         actions={
           <button
             onClick={editor.openNew}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <Plus size={16} /> {t("Admin.Brands.addBrand")}
           </button>
@@ -220,7 +220,7 @@ export default function BrandsPage() {
           <button
             onClick={handleSaveOrder}
             disabled={savingOrder}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             {savingOrder ? t("Admin.Brands.saveOrder") + "..." : t("Admin.Brands.saveOrder")}
           </button>
@@ -230,7 +230,7 @@ export default function BrandsPage() {
       {listError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{listError.message}</span>
-          <button type="button" onClick={refetch} className={dBtnSecondary}>
+          <button type="button" onClick={refetch} className={dButtonVariants({ variant: "outline" })}>
             {t("Admin.Common.retry")}
           </button>
         </div>

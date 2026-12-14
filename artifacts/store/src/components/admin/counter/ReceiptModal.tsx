@@ -7,6 +7,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { ReceiptBody, type ReceiptSaleData } from "@/components/admin/counter/ReceiptBody";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface ReceiptSale extends ReceiptSaleData {
   id: string;
 }
@@ -166,7 +167,7 @@ export function ReceiptModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="d-press flex min-h-12 items-center gap-1.5 rounded-[10px] bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90"
+                className={dButtonVariants({ size: "touch", className: "gap-1.5" })}
               >
                 <PlusCircle className="h-4 w-4" />
                 {t("Admin.Counter.newSale")}

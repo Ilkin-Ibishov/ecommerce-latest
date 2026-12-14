@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useI18n } from "@/lib/i18n/context";
 
+import { dButtonVariants } from "@/components/ui/button";
 export type CourierStep = "receive" | "not-returned" | "waive";
 
 const STEP_LABEL: Record<CourierStep, string> = {
@@ -60,7 +61,7 @@ export function CourierUnitAction({
           className="tabular h-11 w-20 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring user-invalid:border-destructive md:h-9"
         />
       )}
-      <button type="submit" disabled={busy} className="d-press inline-flex min-h-11 items-center rounded-[10px] bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 md:min-h-9">
+      <button type="submit" disabled={busy} className={dButtonVariants()}>
         {t(STEP_LABEL[step])}
       </button>
       <button type="button" onClick={onCancel} disabled={busy} className="d-press inline-flex min-h-11 items-center rounded-[10px] border border-input px-3 text-sm text-ink hover:bg-muted md:min-h-9">

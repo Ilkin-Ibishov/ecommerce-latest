@@ -13,8 +13,9 @@ import { Notice } from "@/components/ui/notice";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { formatDate } from "@/lib/format-date";
-import { addDomain, checkDomain, fill, loadDomain, refusal, removeDomain } from "@/lib/admin-plan";
+import { addDomain, checkDomain, loadDomain, refusal, removeDomain } from "@/lib/admin-plan";
 
+import { fill } from "@/lib/i18n/fill";
 export function OwnDomainSection({ allowed, until }: { allowed: boolean; until: string | null }) {
   const { t } = useI18n();
   const { confirm, dialogProps } = useConfirm();

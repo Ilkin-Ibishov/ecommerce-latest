@@ -4,9 +4,10 @@ import { useI18n } from "@/lib/i18n/context";
 import type { ReceiptDetailResponse } from "./types";
 import type { ReceiptHeaderEdit } from "./useReceiptHeaderEdit";
 import { formatDate } from "@/lib/format-date";
-import { dBtnPrimary, dBtnSecondary, dInput } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 interface Props {
   receipt: ReceiptDetailResponse;
   isDraft: boolean;
@@ -79,7 +80,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
                 name="supplier_id"
                 value={editSupplierId}
                 onChange={(e) => setEditSupplierId(e.target.value)}
-                className={cn(dInput, "w-full")}
+                className={cn(controlVariantsD(), "w-full")}
               >
                 <option value="">{t("Admin.Receipts.selectSupplier")}</option>
                 {suppliers.map((s) => (
@@ -99,7 +100,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
                 type="date"
                 value={editPostingDate}
                 onChange={(e) => setEditPostingDate(e.target.value)}
-                className={cn(dInput, "w-full")}
+                className={cn(controlVariantsD(), "w-full")}
               />
             </div>
             <div>
@@ -112,7 +113,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
                 type="text"
                 value={editReferenceNote}
                 onChange={(e) => setEditReferenceNote(e.target.value)}
-                className={cn(dInput, "w-full font-mono")}
+                className={cn(controlVariantsD(), "w-full font-mono")}
               />
             </div>
             {isAdmin && (
@@ -129,7 +130,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
                   step="0.01"
                   value={editAdditionalCosts}
                   onChange={(e) => setEditAdditionalCosts(e.target.value)}
-                  className={cn(dInput, "w-full font-mono")}
+                  className={cn(controlVariantsD(), "w-full font-mono")}
                 />
               </div>
             )}
@@ -144,21 +145,21 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, isAdmin, actionL
               rows={2}
               value={editNote}
               onChange={(e) => setEditNote(e.target.value)}
-              className={cn(dInput, "w-full")}
+              className={cn(controlVariantsD(), "w-full")}
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setEditingHeader(false)}
-              className={cn(dBtnSecondary, "text-muted-foreground")}
+              className={cn(dButtonVariants({ variant: "outline" }), "text-muted-foreground")}
             >
               {t("Admin.Common.cancel")}
             </button>
             <button
               type="submit"
               disabled={actionLoading}
-              className={dBtnPrimary}
+              className={dButtonVariants()}
             >
               {actionLoading ? t("Admin.Common.saving") : t("Admin.Common.save")}
             </button>

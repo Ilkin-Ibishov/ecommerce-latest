@@ -2,8 +2,8 @@ import { Link } from "wouter";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface Props {
   title: string;
   dirty: boolean;
@@ -45,10 +45,10 @@ export function SaveBar({ title, dirty, saving, onSave, backHref, backLabel }: P
       >
         {state}
       </span>
-      <Link href={backHref} className={cn(dBtnSecondary, "hidden sm:inline-flex")}>
+      <Link href={backHref} className={cn(dButtonVariants({ variant: "outline" }), "hidden sm:inline-flex")}>
         {t("Admin.Common.cancel")}
       </Link>
-      <button type="button" onClick={onSave} disabled={saving} className={cn(dBtnPrimary, "min-w-32")}>
+      <button type="button" onClick={onSave} disabled={saving} className={cn(dButtonVariants(), "min-w-32")}>
         {saving && <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
         {saving ? t("Admin.Common.saving") : t("Admin.ProductForm.saveProduct")}
       </button>

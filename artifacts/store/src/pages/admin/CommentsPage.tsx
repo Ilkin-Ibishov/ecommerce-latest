@@ -3,7 +3,6 @@ import { CheckCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
-import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
 import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
@@ -15,6 +14,7 @@ import { SearchInput } from "@/components/admin/SearchInput";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { CommentRow, type AdminCommentRow, type CommentTab } from "./comments/CommentRow";
 
+import { dButtonVariants } from "@/components/ui/button";
 // S12c: reviews are read through GET /admin/comments (the API's page size), so sellers see waiting reviews too.
 const PAGE_SIZE = 50;
 const TABS: CommentTab[] = ["pending", "approved", "hidden"];
@@ -113,7 +113,7 @@ export default function AdminCommentsPage() {
         title={t("Admin.Comments.title")}
         subtitle={t("Admin.SellUi.reviewsSubtitle")}
         actions={tab === "pending" && selected.size > 0 ? (
-          <button type="button" disabled={bulkApproving} onClick={approveSelected} className={cn(BUTTON_ACCENT, "d-pop")}>
+          <button type="button" disabled={bulkApproving} onClick={approveSelected} className={cn(dButtonVariants(), "d-pop")}>
             <CheckCircle size={16} aria-hidden="true" />
             {t("Admin.Comments.approveSelected").replace("{count}", String(selected.size))}
           </button>

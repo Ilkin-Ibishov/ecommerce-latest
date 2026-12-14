@@ -1,6 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
 export interface CheckoutSubmitProps {
   loading: boolean;
   /** Set for a copy of the button outside the form (the phone bar): it asks the form to submit itself. */
@@ -22,11 +23,10 @@ export function CheckoutSubmit({ loading, onPress, label, className }: CheckoutS
       onClick={onPress}
       disabled={loading}
       aria-busy={loading || undefined}
-      className={cn(
-        "d-press flex h-14 w-full items-center justify-center gap-2.5 rounded-[10px] bg-primary px-5 text-base font-semibold text-primary-foreground",
-        "hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-80",
-        className,
-      )}
+      className={dButtonVariants({
+        size: "xl",
+        className: cn("min-h-14 w-full gap-2.5 px-5 disabled:cursor-wait disabled:opacity-80", className),
+      })}
     >
       {loading && (
         <span

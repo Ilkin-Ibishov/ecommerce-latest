@@ -18,8 +18,9 @@ import { AccountMenu } from "./header/AccountMenu";
 import { CartIconButton } from "./header/CartIconButton";
 import { useHeaderPages } from "./header/useHeaderPages";
 import { useScrolledPast } from "./header/useScrolledPast";
-import { HEADER_ICON_BUTTON, STORE_CONTAINER } from "./header/header-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
 /**
  * Shop window header (design D, StoreHeader board). A thin promo line, then a white sticky bar
  * with a 1 px bottom line that gains a soft shadow and blur only once the page is scrolled.
@@ -83,10 +84,10 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
             scrolled && "bg-background/85 backdrop-blur-md backdrop-saturate-150",
           )}
         />
-        <div className={cn(STORE_CONTAINER, "flex h-14 items-center gap-1 sm:gap-2 md:h-[68px] md:gap-4 lg:gap-6")}>
+        <div className={cn(D_CONTAINER, "flex h-14 items-center gap-1 sm:gap-2 md:h-[68px] md:gap-4 lg:gap-6")}>
           <button
             type="button"
-            className={cn(HEADER_ICON_BUTTON, "-ml-2 lg:hidden")}
+            className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "-ml-2 lg:hidden")}
             onClick={() => setMobileOpen(true)}
             aria-label={t("Aria.openMenu")}
             aria-expanded={mobileOpen}
@@ -106,7 +107,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
-              className={cn(HEADER_ICON_BUTTON, "md:hidden", searchOpen && "bg-muted")}
+              className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "md:hidden", searchOpen && "bg-muted")}
               aria-label={t("Aria.search")}
               aria-expanded={searchOpen}
             >
@@ -114,7 +115,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
             </button>
 
             {user && (
-              <Link href={`/${locale}/wishlist`} className={cn(HEADER_ICON_BUTTON, "hidden sm:inline-flex")} aria-label={t("Aria.wishlist")}>
+              <Link href={`/${locale}/wishlist`} className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "hidden sm:inline-flex")} aria-label={t("Aria.wishlist")}>
                 <Heart size={22} strokeWidth={1.6} aria-hidden="true" />
               </Link>
             )}
@@ -127,7 +128,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
         {/* Phone search row */}
         {searchOpen && (
-          <div className={cn(STORE_CONTAINER, "d-fade pb-3 md:hidden")}>
+          <div className={cn(D_CONTAINER, "d-fade pb-3 md:hidden")}>
             <SearchBar locale={locale} onClose={() => setSearchOpen(false)} autoFocus dark />
           </div>
         )}

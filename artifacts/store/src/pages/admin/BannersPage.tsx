@@ -10,9 +10,10 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import imageCompression from "browser-image-compression";
-import { dBtnPrimary, dBtnSecondary, dInput } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 /**
  * Validates banner URLs (`cta_url` / `image_url`): allows empty strings, safe
  * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects
@@ -74,7 +75,7 @@ function BannerTextField({ label, value, onChange, placeholder, name }: BannerTe
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={cn(dInput, "w-full")}
+        className={cn(controlVariantsD(), "w-full")}
       />
     </div>
   );
@@ -245,7 +246,7 @@ export default function BannersPage() {
         subtitle={t("Admin.Banners.description")}
         actions={
           <button onClick={openNew}
-            className={dBtnPrimary}>
+            className={dButtonVariants()}>
             <Plus size={16} /> {t("Admin.Banners.addBanner")}
           </button>
         }
@@ -347,13 +348,13 @@ export default function BannersPage() {
                 </div>
                 <div className="flex-1 space-y-2">
                   <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-                    className={cn(dBtnSecondary, "w-full")}>
+                    className={cn(dButtonVariants({ variant: "outline" }), "w-full")}>
                     <Upload size={14} aria-hidden="true" /> {uploading ? t("Admin.Banners.uploading") : t("Admin.Banners.uploadImage")}
                   </button>
                   <input id={imageUrlId} type="text" value={form.image_url}
                     onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
                     placeholder={t("Admin.Banners.placeholderImageUrl")}
-                    className={cn(dInput, "w-full")} />
+                    className={cn(controlVariantsD(), "w-full")} />
                 </div>
               </div>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
@@ -377,7 +378,7 @@ export default function BannersPage() {
                 <label htmlFor={sortOrderId} className="block text-sm font-medium mb-1">{t("Admin.Banners.labelSortOrder")}</label>
                 <input id={sortOrderId} type="number" min={0} step={1} value={form.sort_order}
                   onChange={(e) => setForm((f) => ({ ...f, sort_order: parseInt(e.target.value) || 0 }))}
-                  className={cn(dInput, "w-full")} />
+                  className={cn(controlVariantsD(), "w-full")} />
               </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer pb-2">
                 <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
@@ -388,7 +389,7 @@ export default function BannersPage() {
           </div>
           <div className="flex gap-3 px-6 pb-6">
             <button type="button" onClick={handleSave} disabled={saving}
-              className={cn(dBtnPrimary, "flex-1")}>
+              className={cn(dButtonVariants(), "flex-1")}>
               {saving ? t("Admin.Common.saving") : modal.editing ? t("Admin.Banners.saveChanges") : t("Admin.Banners.createBanner")}
             </button>
             <button type="button" onClick={requestCloseModal}

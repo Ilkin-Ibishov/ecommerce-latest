@@ -11,9 +11,9 @@ import { StocktakeTypoModal } from "@/components/admin/StocktakeTypoModal";
 import { BarcodeVariantPicker } from "@/components/admin/BarcodeVariantPicker";
 import { scanBarcode } from "@/lib/barcode-scan";
 import type { BarcodeScanMatch } from "@workspace/api-client-react";
-import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
 /** What is being counted: from a scan match, or from a line being recounted. */
 const LOCATIONS = ["shelf_a", "shelf_b", "store_room", "front"] as const; // neutral values stored as location_note
 
@@ -307,7 +307,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-input bg-background font-mono focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
-          <button type="submit" disabled={searching} className={dBtnPrimary}>
+          <button type="submit" disabled={searching} className={dButtonVariants()}>
             {searching ? "…" : t("Admin.Stocktakes.find")}
           </button>
         </form>
@@ -354,7 +354,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               type="button"
               disabled={saving}
               onClick={handleSaveCount}
-              className={cn(dBtnPrimary, "w-full")}
+              className={cn(dButtonVariants(), "w-full")}
             >
               <Check size={18} /> {saving ? t("Admin.Common.saving") : t("Admin.Stocktakes.saveCount").replace("{qty}", countedQty)}
             </button>

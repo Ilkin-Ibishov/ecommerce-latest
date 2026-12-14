@@ -13,8 +13,9 @@ import { feeOf } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { PhoneActionBar } from "@/components/admin/sell-ui/PhoneActionBar";
-import { BUTTON_ACCENT, PANEL, PANEL_MUTED, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_PANEL, D_PANEL_MUTED, D_PANEL_TITLE } from "@/lib/design/d-classes";
 /** S9: a seller types a phone or WhatsApp order. It is saved confirmed, with stock held for it. */
 export default function NewOrderPage() {
   const { t } = useI18n();
@@ -45,8 +46,8 @@ export default function NewOrderPage() {
         className="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]"
       >
         <div className="min-w-0 space-y-5 md:space-y-6">
-        <section className={cn(PANEL, "space-y-4")} aria-labelledby="order-customer">
-          <h2 id="order-customer" className={PANEL_TITLE}>{t("Admin.SellUi.customerSection")}</h2>
+        <section className={cn(D_PANEL, "space-y-4")} aria-labelledby="order-customer">
+          <h2 id="order-customer" className={D_PANEL_TITLE}>{t("Admin.SellUi.customerSection")}</h2>
           <div className="space-y-2">
             <p aria-hidden="true" className="text-sm font-medium text-ink">{t("Admin.OrderDesk.source")}</p>
             <SegmentedControl<ManualSource>
@@ -92,16 +93,16 @@ export default function NewOrderPage() {
           </Field>
         </section>
 
-        <section className={cn(PANEL, "space-y-4")} aria-labelledby="order-products">
-          <h2 id="order-products" className={PANEL_TITLE}>{t("Admin.OrderDesk.products")}</h2>
+        <section className={cn(D_PANEL, "space-y-4")} aria-labelledby="order-products">
+          <h2 id="order-products" className={D_PANEL_TITLE}>{t("Admin.OrderDesk.products")}</h2>
           <VariantSearch onPick={(item) => form.setLines(addVariantLine(form.lines, lineFromLookup(item)))} />
           <OrderLinesEditor lines={form.lines} onChange={form.setLines} disabled={form.saving} />
         </section>
         </div>
 
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
-          <section className={cn(PANEL_MUTED, "space-y-3")} aria-labelledby="order-totals">
-            <h2 id="order-totals" className={PANEL_TITLE}>{t("Admin.SellUi.summarySection")}</h2>
+          <section className={cn(D_PANEL_MUTED, "space-y-3")} aria-labelledby="order-totals">
+            <h2 id="order-totals" className={D_PANEL_TITLE}>{t("Admin.SellUi.summarySection")}</h2>
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted-foreground">{t("Admin.OrderDesk.subtotal")}</dt>
@@ -133,7 +134,7 @@ export default function NewOrderPage() {
         </aside>
 
         <PhoneActionBar className="lg:col-start-2 lg:-mt-1">
-          <button type="submit" disabled={form.saving} className={cn(BUTTON_ACCENT, "min-h-12 w-full text-base md:min-h-12")}>
+          <button type="submit" disabled={form.saving} className={cn(dButtonVariants(), "min-h-12 w-full text-base md:min-h-12")}>
             {form.saving
               ? t("Admin.OrderDesk.saving")
               : form.serverTotals

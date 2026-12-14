@@ -9,11 +9,13 @@ import { LoginModal } from "@/components/auth/LoginModal";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { D_BTN_PRIMARY, D_BTN_SECONDARY, D_CONTAINER, fill } from "@/components/storefront/browse/layout";
 import { EmptyState } from "@/components/storefront/browse/EmptyState";
 import { gridColumns } from "@/components/storefront/ProductGrid";
 import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
+import { fill } from "@/lib/i18n/fill";
 export default function WishlistPage({ locale }: { locale: string }) {
   const [user, setUser] = useState<any>(null);
   const [items, setItems] = useState<any[]>([]);
@@ -80,7 +82,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
       <div className={cn(D_CONTAINER, "py-12 md:py-20")}>
         <h1 className="sr-only">{t("Wishlist.title")}</h1>
         <EmptyState title={t("Wishlist.title")} body={t("Wishlist.signInPrompt")} className="mx-auto max-w-[640px]">
-          <button onClick={() => setShowLogin(true)} className={D_BTN_PRIMARY}>
+          <button onClick={() => setShowLogin(true)} className={dButtonVariants({ size: "touch" })}>
             {t("Wishlist.signInButton")}
           </button>
         </EmptyState>
@@ -102,7 +104,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
         showSkeleton ? <ProductSkeletonGrid count={4} className={gridColumns()} /> : <div className="min-h-[40vh]" />
       ) : items.length === 0 ? (
         <EmptyState title={t("StoreBrowse.wishlist.emptyTitle")} body={t("StoreBrowse.wishlist.emptyBody")}>
-          <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("Wishlist.browseProducts")}</Link>
+          <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Wishlist.browseProducts")}</Link>
         </EmptyState>
       ) : (
         <ul className={gridColumns()}>
@@ -142,7 +144,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
                 <button
                   type="button"
                   onClick={() => addToCart(item)}
-                  className={cn(D_BTN_PRIMARY, "mt-auto h-11 w-full px-3 text-sm", added && "bg-success text-white hover:bg-success")}
+                  className={cn(dButtonVariants({ size: "touch" }), "mt-auto h-11 w-full px-3 text-sm", added && "bg-success text-white hover:bg-success")}
                 >
                   {added ? <><Check size={16} aria-hidden className="d-pop" />{t("StoreBrowse.product.inCart")}</> : t("StoreBrowse.wishlist.addToCart")}
                 </button>

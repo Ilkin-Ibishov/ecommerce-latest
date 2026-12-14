@@ -7,13 +7,15 @@ import { useI18n } from "@/lib/i18n/context";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { D_BTN_SECONDARY, D_CONTAINER, fill } from "@/components/storefront/browse/layout";
 import { SearchField } from "@/components/storefront/browse/SearchField";
 import { RecentSearches } from "@/components/storefront/browse/RecentSearches";
 import { EmptyState } from "@/components/storefront/browse/EmptyState";
 import { FilterChip, chipClass } from "@/components/storefront/browse/FilterChip";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "@/components/storefront/browse/recentSearches";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
+import { fill } from "@/lib/i18n/fill";
 interface SearchResult {
   id: string;
   slug: string;
@@ -144,8 +146,8 @@ export default function SearchPage({ locale }: { locale: string }) {
         ) : results.length === 0 ? (
           <div className="flex flex-col gap-8">
             <EmptyState align="start" title={t("StoreBrowse.search.noResultsTitle")} body={t("StoreBrowse.search.noResultsBody")}>
-              <Link href={`/${locale}/categories`} className={D_BTN_SECONDARY}>{t("StoreBrowse.search.browseCategories")}</Link>
-              <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("Search.browseAll")}</Link>
+              <Link href={`/${locale}/categories`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("StoreBrowse.search.browseCategories")}</Link>
+              <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Search.browseAll")}</Link>
             </EmptyState>
             <RecentSearches locale={locale} items={others} onClear={clearRecent} className="max-w-[640px]" />
           </div>

@@ -19,7 +19,6 @@ import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { OrderTimeline } from "@/components/admin/sell-ui/OrderTimeline";
 import { OrderDetailSkeleton } from "@/components/admin/sell-ui/OrderDetailSkeleton";
 import { orderStatusTone } from "@/components/admin/sell-ui/status-tones";
-import { BUTTON_OUTLINE, PANEL_MUTED } from "@/components/admin/sell-ui/panel-classes";
 import { useOrderDesk } from "./order-detail/useOrderDesk";
 import { OrderMarkNotices } from "./order-detail/OrderMarkNotices";
 import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
@@ -27,6 +26,8 @@ import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_PANEL_MUTED } from "@/lib/design/d-classes";
 const RETURN_STATUSES = new Set(["delivered", "cancelled", "refused_at_delivery"]);
 
 export default function OrderDetailPage({ id }: { id: string }) {
@@ -50,7 +51,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       <Notice
         tone="danger"
         action={
-          <button type="button" onClick={() => void loadOrder()} className={BUTTON_OUTLINE}>
+          <button type="button" onClick={() => void loadOrder()} className={dButtonVariants({ variant: "outline" })}>
             {t("Admin.Common.retry")}
           </button>
         }
@@ -80,12 +81,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
         subtitle={<span className="tabular">{formatDateTime(order.created_at)} · {order.customer_name}</span>}
         actions={
           <div className="flex flex-wrap gap-2 no-print">
-            <button type="button" onClick={() => window.print()} className={BUTTON_OUTLINE}>
+            <button type="button" onClick={() => window.print()} className={dButtonVariants({ variant: "outline" })}>
               <Printer size={15} aria-hidden="true" /> {t("Admin.OrderDetail.print")}
             </button>
             {/* S11: a delivered order takes a return; a cancelled or refused one can send a transfer back. */}
             {RETURN_STATUSES.has(order.status) && (
-              <Link href={`/admin/returns/new?order=${order.id}`} className={BUTTON_OUTLINE}>
+              <Link href={`/admin/returns/new?order=${order.id}`} className={dButtonVariants({ variant: "outline" })}>
                 {t("Admin.Returns.returnAction")}
               </Link>
             )}
@@ -99,7 +100,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
         <p className="text-sm text-gray-500">{new Date(order.created_at).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" })}</p>
       </div>
 
-      <section aria-label={t("Admin.SellUi.orderRoad")} className={cn(PANEL_MUTED, "no-print")}>
+      <section aria-label={t("Admin.SellUi.orderRoad")} className={cn(D_PANEL_MUTED, "no-print")}>
         <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} />
       </section>
 

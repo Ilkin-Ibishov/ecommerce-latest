@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { HeroControls } from "@/components/storefront/home/HeroControls";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface Banner {
   id: string;
   title: string;
@@ -28,7 +29,7 @@ const AUTOPLAY_MS = 5000;
 
 const HEADLINE = "text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[56px] xl:text-[64px]";
 const CTA =
-  "d-press inline-flex h-[52px] items-center rounded-[10px] bg-primary px-6 text-base font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  dButtonVariants({ size: "xl" });
 const LINK = "d-link pb-0.5 text-base font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm";
 const SETTLE = "motion-safe:animate-[d-settle_1400ms_var(--d-ease)_both]";
 

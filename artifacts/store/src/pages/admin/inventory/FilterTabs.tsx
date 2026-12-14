@@ -1,8 +1,8 @@
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dChip } from "@/components/admin/stock-ui/d-styles";
 import type { Filter } from "./types";
 
+import { dChip } from "@/lib/design/d-classes";
 interface Props {
   filters: { key: Filter; label: string }[];
   filter: Filter;

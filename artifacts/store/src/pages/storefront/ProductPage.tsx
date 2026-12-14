@@ -15,8 +15,9 @@ import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { EmptyState } from "@/components/storefront/browse/EmptyState";
-import { D_CONTAINER, D_BTN_SECONDARY } from "@/components/storefront/browse/layout";
 
+import { D_CONTAINER } from "@/lib/design/d-classes";
+import { dButtonVariants } from "@/components/ui/button";
 export default function ProductPage({ locale, slug }: { locale: string; slug: string }) {
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -134,7 +135,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   if (notFound) return (
     <div className={cn(D_CONTAINER, "py-12 md:py-20")}>
       <EmptyState title={t("ProductPage.notFound")} titleAs="h1">
-        <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("ProductPage.notFoundBack")}</Link>
+        <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("ProductPage.notFoundBack")}</Link>
       </EmptyState>
     </div>
   );

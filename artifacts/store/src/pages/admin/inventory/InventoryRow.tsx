@@ -4,12 +4,12 @@ import { StockCell } from "@/components/admin/StockCell";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dTd, dTr } from "@/components/admin/stock-ui/d-styles";
 import { StockLevel } from "@/components/admin/stock-ui/StockLevel";
 import { stockTone } from "@/components/admin/stock-ui/stock-tone";
 import { formatMoney } from "./format";
 import type { DeadStockVariant, Filter, InventoryProduct } from "./types";
 
+import { D_TD, D_TR } from "@/lib/design/d-classes";
 interface Props {
   p: InventoryProduct;
   index: number;
@@ -26,10 +26,10 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
   const tone = isOutOfStock ? "out" : stockTone(p.available_quantity, isLowStock);
   return (
     <tr
-      className={cn(dTr, "d-rise group")}
+      className={cn(D_TR, "d-rise group")}
       style={{ "--i": Math.min(index, 12) } as React.CSSProperties}
     >
-      <td data-label="" className={cn(dTd, "max-md:pb-2")}>
+      <td data-label="" className={cn(D_TD, "max-md:pb-2")}>
         <div className="flex items-center gap-3">
           <div className="size-11 shrink-0 overflow-hidden rounded-[10px] bg-muted">
             {p.image && (
@@ -56,8 +56,8 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
           </div>
         </div>
       </td>
-      <td data-label={t("Admin.Inventory.colPrice")} className={cn(dTd, "text-right tabular-nums")}>{formatMoney(p.price)}</td>
-      <td data-label={t("Admin.Inventory.colOnHand")} className={cn(dTd, "text-right")}>
+      <td data-label={t("Admin.Inventory.colPrice")} className={cn(D_TD, "text-right tabular-nums")}>{formatMoney(p.price)}</td>
+      <td data-label={t("Admin.Inventory.colOnHand")} className={cn(D_TD, "text-right")}>
         <StockCell
           productId={p.id}
           initialStock={p.on_hand}
@@ -66,10 +66,10 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
           onSaved={onStockSaved}
         />
       </td>
-      <td data-label={t("Admin.Inventory.colReserved")} className={cn(dTd, "admin-col-secondary text-right tabular-nums text-muted-foreground")}>
+      <td data-label={t("Admin.Inventory.colReserved")} className={cn(D_TD, "admin-col-secondary text-right tabular-nums text-muted-foreground")}>
         {p.reserved_quantity}
       </td>
-      <td data-label={t("Admin.Inventory.colAvailable")} className={cn(dTd, "text-right")}>
+      <td data-label={t("Admin.Inventory.colAvailable")} className={cn(D_TD, "text-right")}>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
           <StockLevel tone={tone}>{p.available_quantity === null ? "—" : p.available_quantity}</StockLevel>
           {p.deficit_quantity > 0 && (
@@ -86,7 +86,7 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
       {isAdmin && (
         <td
           data-label={filter === "not_selling" ? t("Admin.Inventory.capitalTiedUp") : t("Admin.Inventory.colValue")}
-          className={cn(dTd, "text-right tabular-nums text-muted-foreground")}
+          className={cn(D_TD, "text-right tabular-nums text-muted-foreground")}
         >
           {filter === "not_selling" && deadInfo?.capital_tied_up !== undefined
             ? formatMoney(deadInfo.capital_tied_up)

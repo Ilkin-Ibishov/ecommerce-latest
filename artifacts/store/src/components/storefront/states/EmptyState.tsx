@@ -50,13 +50,3 @@ export function EmptyState({
   );
 }
 
-/** Shared class for the main action in an empty or error state (accent fill). */
-export const stateActionPrimary =
-  "d-press inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-6 text-[15px] font-semibold " +
-  "text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
-  "focus-visible:ring-offset-2 sm:w-auto";
-
-/** Shared class for the second action in an empty or error state (outline). */
-export const stateActionSecondary =
-  "d-press inline-flex h-12 w-full items-center justify-center gap-2 rounded-[10px] border border-input bg-background px-6 " +
-  "text-[15px] font-semibold text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-auto";

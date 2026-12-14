@@ -3,8 +3,8 @@ import { Link } from "wouter";
 import { Heart, LogOut, Package, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { HEADER_ICON_BUTTON } from "./header-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 export interface AccountUser {
   phone?: string | null;
   email?: string | null;
@@ -54,7 +54,7 @@ export function AccountMenu({
         ref={buttonRef}
         type="button"
         onClick={() => (user ? setOpen((v) => !v) : onSignIn())}
-        className={HEADER_ICON_BUTTON}
+        className={dButtonVariants({ variant: "ghost", size: "iconBare" })}
         aria-label={t("Aria.account")}
         aria-haspopup={user ? "true" : undefined}
         aria-expanded={user ? open : undefined}

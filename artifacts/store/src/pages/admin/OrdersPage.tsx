@@ -18,9 +18,9 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { orderStatusTone } from "@/components/admin/sell-ui/status-tones";
-import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
 import { useOrdersExport } from "@/components/admin/sell-ui/useOrdersExport";
 
+import { dButtonVariants } from "@/components/ui/button";
 const STATUSES = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery", "cancelled"];
 
 const STATUS_KEYS = ORDER_STATUS_KEYS;
@@ -240,7 +240,7 @@ export default function AdminOrdersPage() {
         actions={
           <>
             {isAdmin && exporter.button}
-            <Link href="/admin/orders/new" className={BUTTON_ACCENT}>
+            <Link href="/admin/orders/new" className={dButtonVariants()}>
               <Plus size={16} aria-hidden="true" /> {t("Admin.OrderDesk.newOrder")}
             </Link>
           </>

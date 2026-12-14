@@ -15,8 +15,8 @@ import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, CheckCircle, DollarSign, Clock } from "lucide-react";
 import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
-import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface ReservationItem {
   id: string;
   reservation_number: string;
@@ -263,7 +263,7 @@ export default function ReservationsPage() {
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <Plus size={14} /> {t("Admin.Reservations.newDeposit")}
           </button>
@@ -387,7 +387,7 @@ export default function ReservationsPage() {
                 <button
                   type="submit"
                   disabled={paying}
-                  className={dBtnPrimary}
+                  className={dButtonVariants()}
                 >
                   {paying ? t("Admin.Reservations.recording") : t("Admin.Reservations.recordPayment")}
                 </button>

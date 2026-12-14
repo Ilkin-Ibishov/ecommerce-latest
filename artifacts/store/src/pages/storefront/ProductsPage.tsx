@@ -9,7 +9,6 @@ import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { D_BTN_PRIMARY, D_BTN_SECONDARY, D_CONTAINER, fill } from "@/components/storefront/browse/layout";
 import { ListingHead } from "@/components/storefront/browse/ListingHead";
 import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortControl";
 import { ProductsFilters } from "@/components/storefront/browse/ProductsFilters";
@@ -18,6 +17,9 @@ import { RemovableChip } from "@/components/storefront/browse/FilterChip";
 import { EmptyState } from "@/components/storefront/browse/EmptyState";
 import { ListingPagination } from "@/components/storefront/browse/ListingPagination";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
+import { fill } from "@/lib/i18n/fill";
 export default function ProductsPage({ locale }: { locale: string }) {
   const [, setLocation] = useLocation();
   const search = useSearch();
@@ -212,7 +214,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
           type="button"
           onClick={() => setFilterOpen(true)}
           aria-haspopup="dialog"
-          className={cn(D_BTN_SECONDARY, "h-11 flex-1 px-3 text-sm font-semibold md:flex-none md:px-5")}
+          className={cn(dButtonVariants({ variant: "outline", size: "touch" }), "h-11 flex-1 px-3 text-sm font-semibold md:flex-none md:px-5")}
         >
           <SlidersHorizontal size={16} aria-hidden />
           {activeFilterCount > 0
@@ -272,7 +274,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
               title={activeFilterCount > 0 ? t("StoreBrowse.listing.emptyFilteredTitle") : t("Products.noProductsFound")}
               body={activeFilterCount > 0 ? t("StoreBrowse.listing.emptyFilteredBody") : undefined}
             >
-              <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("Products.resetFilters")}</Link>
+              <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Products.resetFilters")}</Link>
             </EmptyState>
           )}
         </div>
@@ -288,7 +290,7 @@ export default function ProductsPage({ locale }: { locale: string }) {
           </Link>
         ) : undefined}
         footer={
-          <button type="button" onClick={() => setFilterOpen(false)} className={cn(D_BTN_PRIMARY, "h-14 w-full text-base")}>
+          <button type="button" onClick={() => setFilterOpen(false)} className={cn(dButtonVariants({ size: "touch" }), "h-14 w-full text-base")}>
             {loading ? t("StoreBrowse.listing.showResultsLoading") : fill(t("StoreBrowse.listing.showResults"), { count })}
           </button>
         }

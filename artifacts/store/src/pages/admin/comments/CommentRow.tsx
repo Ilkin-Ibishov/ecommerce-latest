@@ -3,6 +3,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
 import { formatDate } from "@/lib/format-date";
 
+import { dButtonVariants } from "@/components/ui/button";
 export type CommentTab = "pending" | "approved" | "hidden";
 
 export interface AdminCommentRow {
@@ -59,7 +60,7 @@ export function CommentRow({ comment: c, tab, canDelete, selected, onToggleSelec
       <div className="flex shrink-0 flex-wrap items-start gap-2">
         {tab !== "approved" && (
           <button type="button" onClick={() => onModerate(c.id, true)} title={t("Admin.Comments.approve")} aria-label={t("Admin.Comments.approve")}
-            className="d-press inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 md:min-h-9">
+            className={dButtonVariants({ className: "px-3.5" })}>
             <CheckCircle size={16} aria-hidden="true" />
             <span aria-hidden="true">{t("Admin.Comments.approve")}</span>
           </button>

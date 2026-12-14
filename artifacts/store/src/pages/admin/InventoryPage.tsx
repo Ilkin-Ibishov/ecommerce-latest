@@ -9,7 +9,6 @@ import { CSVExportButton } from "@/components/admin/CSVExportButton";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { useI18n } from "@/lib/i18n/context";
 import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
-import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 import { FilterTabs } from "./inventory/FilterTabs";
 import { InventoryHeader } from "./inventory/InventoryHeader";
 import { InventorySummary } from "./inventory/InventorySummary";
@@ -19,6 +18,7 @@ import { useInventoryData } from "./inventory/useInventoryData";
 import { INVENTORY_PAGE_SIZE } from "./inventory/types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./inventory/types";
 
+import { dButtonVariants } from "@/components/ui/button";
 export default function AdminInventoryPage() {
   const { t, locale } = useI18n();
   const { isAdmin } = useAdminRole();
@@ -171,7 +171,7 @@ export default function AdminInventoryPage() {
       {loadError ? (
         <ErrorNotice
           action={
-            <button type="button" onClick={loadData} className={dBtnSecondary}>
+            <button type="button" onClick={loadData} className={dButtonVariants({ variant: "outline" })}>
               {t("Admin.Common.retry")}
             </button>
           }

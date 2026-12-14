@@ -2,11 +2,12 @@ import { Link } from "wouter";
 import { Copy, ImagePlus, Pencil, Trash2 } from "lucide-react";
 import { StockCell } from "@/components/admin/StockCell";
 import { PriceCell } from "@/components/admin/PriceCell";
-import { dIconBtn, dIconBtnDanger, dTd } from "@/components/admin/stock-ui/d-styles";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_TD } from "@/lib/design/d-classes";
 /** One product as the list API returns it; only the fields this row reads. */
 export interface ProductListItem {
   id: string;
@@ -51,7 +52,7 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
       )}
       style={{ "--i": Math.min(index, 12) } as React.CSSProperties}
     >
-      <td className={cn(dTd, "w-10 max-md:absolute max-md:right-3 max-md:top-3 max-md:z-[1]")}>
+      <td className={cn(D_TD, "w-10 max-md:absolute max-md:right-3 max-md:top-3 max-md:z-[1]")}>
         <input
           type="checkbox"
           checked={selected}
@@ -60,7 +61,7 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
           className="size-5 cursor-pointer rounded-md accent-foreground"
         />
       </td>
-      <td className={dTd}>
+      <td className={D_TD}>
         <div className="flex items-center gap-3 max-md:pr-10">
           <Link
             href={editHref}
@@ -96,10 +97,10 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
           </div>
         </div>
       </td>
-      <td data-label={t("Admin.Products.colPrice")} className={cn(dTd, "text-right tabular-nums text-[15px]")}>
+      <td data-label={t("Admin.Products.colPrice")} className={cn(D_TD, "text-right tabular-nums text-[15px]")}>
         <PriceCell productId={p.id} initialPrice={Number(p.price)} onSaved={onPriceSaved} />
       </td>
-      <td data-label={t("Admin.Products.colStock")} className={cn(dTd, "text-right tabular-nums")}>
+      <td data-label={t("Admin.Products.colStock")} className={cn(D_TD, "text-right tabular-nums")}>
         <StockCell
           productId={p.id}
           initialStock={Number(p.on_hand ?? 0)}
@@ -107,15 +108,15 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
           onSaved={onStockSaved}
         />
       </td>
-      <td className={cn(dTd, "md:pr-2")}>
+      <td className={cn(D_TD, "md:pr-2")}>
         <div className="flex items-center justify-end gap-0.5">
-          <button type="button" onClick={onDuplicate} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")} className={dIconBtn}>
+          <button type="button" onClick={onDuplicate} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")} className={dButtonVariants({ variant: "quiet", size: "iconRow" })}>
             <Copy size={15} aria-hidden="true" />
           </button>
-          <Link href={editHref} aria-label={`${t("Admin.Common.edit")} ${title}`} className={dIconBtn}>
+          <Link href={editHref} aria-label={`${t("Admin.Common.edit")} ${title}`} className={dButtonVariants({ variant: "quiet", size: "iconRow" })}>
             <Pencil size={15} aria-hidden="true" />
           </Link>
-          <button type="button" onClick={onDelete} aria-label={`${t("Admin.Common.delete")} ${title}`} className={dIconBtnDanger}>
+          <button type="button" onClick={onDelete} aria-label={`${t("Admin.Common.delete")} ${title}`} className={dButtonVariants({ variant: "quietDanger", size: "iconRow" })}>
             <Trash2 size={15} aria-hidden="true" />
           </button>
         </div>

@@ -3,6 +3,7 @@ import { Check, X, Pencil } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
 const FIELD =
   "min-h-12 w-full flex-1 rounded-[10px] border border-input bg-background px-3.5 py-2.5 text-base text-ink placeholder:text-subtle " +
   "transition-colors duration-[120ms] focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
@@ -108,7 +109,7 @@ export function InlineEditor({
               type="button"
               onClick={() => setEditing(true)}
               aria-label={`${t("StoreBuy.account.edit")}: ${label}`}
-              className="d-press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-input px-3.5 text-sm font-medium text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10"
+              className={dButtonVariants({ variant: "outline", className: "shrink-0 gap-1.5 px-3.5" })}
             >
               <Pencil size={14} aria-hidden="true" />
               <span aria-hidden="true">{t("StoreBuy.account.edit")}</span>

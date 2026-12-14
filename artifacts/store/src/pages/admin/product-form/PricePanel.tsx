@@ -2,11 +2,11 @@ import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { DPanel } from "@/components/admin/stock-ui/DPanel";
-import { dHint, dLabel } from "@/components/admin/stock-ui/d-styles";
 import { DecimalField, N } from "./fields";
 import { FlagSwitch } from "./FlagSwitch";
 import type { FORM_COPY, FormFieldErrors } from "./constants";
 
+import { D_HINT, D_LABEL } from "@/lib/design/d-classes";
 interface Props {
   formIdPrefix: string;
   productId?: string;
@@ -59,11 +59,11 @@ export function PricePanel(p: Props) {
           <div className="border-t border-border pt-4">
             {productId ? (
               <div>
-                <span className={dLabel}>{t("Admin.ProductForm.labelStock")}</span>
+                <span className={D_LABEL}>{t("Admin.ProductForm.labelStock")}</span>
                 <div data-testid="product-stock-readonly" className="flex min-h-11 items-center rounded-[10px] bg-background px-3 text-[17px] font-semibold tabular-nums">
                   {p.stock}
                 </div>
-                <p className={dHint}>
+                <p className={D_HINT}>
                   {copy.stockManagedInInventory}{" "}
                   <Link href="/admin/inventory" className="font-medium text-foreground underline underline-offset-2 hover:no-underline">
                     {t("Admin.Nav.inventory")}

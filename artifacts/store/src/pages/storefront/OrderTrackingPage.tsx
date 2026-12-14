@@ -6,12 +6,13 @@ import { userFetch } from "@/lib/user-fetch";
 import { StatusStepper } from "@/components/storefront/order/StatusStepper";
 import { OrderTrackSkeleton } from "@/components/storefront/order/OrderTrackSkeleton";
 import { OrderDetailsCard } from "@/components/storefront/order/OrderDetailsCard";
-import { EmptyState, stateActionPrimary, stateActionSecondary } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/storefront/states/EmptyState";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { cn } from "@/lib/utils";
 import { Check, LogIn, RotateCw, SearchX, WifiOff, X } from "lucide-react";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface OrderTrackingPageProps {
   locale: string;
   shortId: string;
@@ -140,7 +141,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
   }, [fetchOrder]);
 
   const backLink = (
-    <Link href={`/${locale}/profile`} className={stateActionSecondary}>
+    <Link href={`/${locale}/profile`} className={dButtonVariants({ variant: "outline", size: "touch", className: "w-full px-6 font-semibold sm:w-auto" })}>
       {t("OrderTracking.backToProfile")}
     </Link>
   );
@@ -169,7 +170,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
   if (error?.type === "network") {
     return (
       <EmptyState as="h1" icon={WifiOff} title={t("OrderTracking.orderTracking")} message={t("OrderTracking.networkError")} role="alert">
-        <button type="button" onClick={fetchOrder} className={stateActionPrimary}>
+        <button type="button" onClick={fetchOrder} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>
           <RotateCw size={16} aria-hidden="true" />
           {t("OrderTracking.retry")}
         </button>
@@ -221,7 +222,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
         <OrderDetailsCard order={order} feeKnown={feeKnown} />
 
         <div className="d-rise flex flex-col gap-2 pt-1 sm:flex-row" style={{ "--i": 3 } as React.CSSProperties}>
-          <Link href={`/${locale}`} className={stateActionPrimary}>{t("Checkout.continueShopping")}</Link>
+          <Link href={`/${locale}`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("Checkout.continueShopping")}</Link>
           {backLink}
         </div>
       </div>

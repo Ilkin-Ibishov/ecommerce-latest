@@ -4,6 +4,7 @@ import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 
+import { dButtonVariants } from "@/components/ui/button";
 /**
  * Search box at the top of the search page (MShopSearch board): ink outline on focus, a clear cross
  * and Enter to search. It only changes the address; the page reads the term from there.
@@ -57,7 +58,7 @@ export function SearchField({ locale, initial, autoFocus, className }: {
       </label>
       <button
         type="submit"
-        className="d-press hidden h-12 shrink-0 items-center rounded-[10px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:inline-flex"
+        className={dButtonVariants({ size: "touch", className: "hidden shrink-0 sm:inline-flex" })}
       >
         {t("StoreBrowse.search.submit")}
       </button>

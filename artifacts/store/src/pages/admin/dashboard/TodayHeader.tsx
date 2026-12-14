@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { dButtonVariants } from "@/components/ui/button";
 
 function greetingKey(hour: number): string {
   if (hour >= 5 && hour < 12) return "Admin.Shell.todayMorning";
@@ -52,13 +53,13 @@ export function TodayHeader({ waiting, loading }: { waiting: number; loading: bo
         <div className="flex gap-2.5 max-md:hidden">
           <Link
             href="/admin/orders"
-            className="d-press flex h-11 items-center rounded-[10px] border border-input px-4 text-[15px] font-medium text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={dButtonVariants({ variant: "outline", className: "min-h-11 text-[15px]" })}
           >
             {t("Admin.Nav.orders")}
           </Link>
           <Link
             href="/admin/counter"
-            className="d-press flex h-11 items-center gap-2 rounded-[10px] bg-primary px-[18px] text-[15px] font-semibold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={dButtonVariants({ className: "min-h-11 px-[18px] text-[15px] [&_svg]:size-[18px]" })}
           >
             <Plus size={18} strokeWidth={2.2} aria-hidden="true" />
             {t("Admin.Shell.todayNewSale")}

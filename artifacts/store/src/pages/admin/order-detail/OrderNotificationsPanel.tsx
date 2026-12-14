@@ -4,6 +4,7 @@ import type { useOrderNotifications } from "./useOrderNotifications";
 import { formatDateTime } from "@/lib/format-date";
 import { ChevronDown } from "lucide-react";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof useOrderNotifications> }) {
   const { t, locale } = useI18n();
   const {
@@ -80,7 +81,7 @@ export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof us
                 <button
                   onClick={handleTestSend}
                   disabled={testSending || !testPhone}
-                  className="d-press inline-flex min-h-11 items-center justify-center rounded-[10px] border border-input bg-background px-4 text-sm font-medium text-ink hover:bg-muted disabled:opacity-50 md:min-h-10"
+                  className={dButtonVariants({ variant: "outline" })}
                 >
                   {testSending ? "…" : t("Admin.OrderDetail.send")}
                 </button>

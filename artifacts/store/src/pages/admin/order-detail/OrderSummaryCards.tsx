@@ -3,8 +3,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
 import { Money } from "@/components/ui/money";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
-import { PANEL, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
+import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
 /** One label and value row; the label keeps its trailing colon in the text for screen readers. */
 function Row({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
   return (
@@ -22,8 +22,8 @@ export function OrderSummaryCards({ order }: { order: any }) {
   return (
     <>
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
-        <section className={PANEL}>
-          <h2 className={PANEL_TITLE}>{t("Admin.OrderDetail.sectionCustomer")}</h2>
+        <section className={D_PANEL}>
+          <h2 className={D_PANEL_TITLE}>{t("Admin.OrderDetail.sectionCustomer")}</h2>
           <dl className="mt-3 text-sm">
             <Row label={t("Admin.OrderDetail.fieldName")}>{order.customer_name}</Row>
             <Row label={t("Admin.OrderDetail.fieldPhone")}>
@@ -34,8 +34,8 @@ export function OrderSummaryCards({ order }: { order: any }) {
           </dl>
         </section>
 
-        <section className={PANEL}>
-          <h2 className={PANEL_TITLE}>{t("Admin.OrderDetail.sectionOrderInfo")}</h2>
+        <section className={D_PANEL}>
+          <h2 className={D_PANEL_TITLE}>{t("Admin.OrderDetail.sectionOrderInfo")}</h2>
           <dl className="mt-3 text-sm">
             <Row label={t("Admin.OrderDetail.fieldPlaced")}><span className="tabular">{formatDateTime(order.created_at)}</span></Row>
             <Row label={t("Admin.OrderDetail.fieldSubtotal")}><Money value={order.subtotal_azn ?? order.total_azn} /></Row>
@@ -62,9 +62,9 @@ export function OrderSummaryCards({ order }: { order: any }) {
       </div>
 
       {/* Items */}
-      <section className={PANEL}>
+      <section className={D_PANEL}>
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className={PANEL_TITLE}>{t("Admin.OrderDetail.sectionItems")}</h2>
+          <h2 className={D_PANEL_TITLE}>{t("Admin.OrderDetail.sectionItems")}</h2>
           <span className="text-sm text-muted-foreground">{t("Admin.SellUi.itemsCount").replace("{count}", String(items.length))}</span>
         </div>
         <ul className="mt-2 divide-y divide-border">

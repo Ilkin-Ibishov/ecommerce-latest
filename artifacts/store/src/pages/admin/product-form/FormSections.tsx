@@ -3,11 +3,13 @@ import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { DPanel } from "@/components/admin/stock-ui/DPanel";
-import { dBtnGhost, dIconBtnDanger, dInput, dLabel } from "@/components/admin/stock-ui/d-styles";
 import { F } from "./fields";
 import { LANGS } from "./constants";
 import type { FormFieldErrors, SpecRow } from "./constants";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
+import { D_LABEL } from "@/lib/design/d-classes";
 interface TranslationsProps {
   formIdPrefix: string;
   activeLang: string;
@@ -58,10 +60,10 @@ export function TranslationsSection({
       <div key={activeLang} className="d-fade space-y-4">
         <F id={`${formIdPrefix}-title`} label={t("Admin.ProductForm.labelTitle")} value={currentT.title} onChange={(v) => { setTranslationField(activeLang, "title", v); clearTitleError(); }} placeholder={t("Admin.ProductForm.placeholderTitle").replace("{lang}", activeLang)} error={fieldErrors.title} />
         <div>
-          <label htmlFor={`${formIdPrefix}-desc`} className={dLabel}>{t("Admin.ProductForm.labelDescription")}</label>
+          <label htmlFor={`${formIdPrefix}-desc`} className={D_LABEL}>{t("Admin.ProductForm.labelDescription")}</label>
           <textarea id={`${formIdPrefix}-desc`} value={currentT.description} onChange={(e) => setTranslationField(activeLang, "description", e.target.value)}
             rows={5} placeholder={t("Admin.ProductForm.placeholderDescription").replace("{lang}", activeLang)}
-            className={cn(dInput, "min-h-28 resize-y py-2.5 leading-relaxed")} />
+            className={cn(controlVariantsD(), "min-h-28 resize-y py-2.5 leading-relaxed")} />
         </div>
         {activeLang !== "az" && !currentT.title.trim() && (
           <p className="text-[13px] text-warning">{t("Admin.StockUi.productForm.emptyLanguage")}</p>
@@ -84,7 +86,7 @@ export function SpecsSection({ specs, addSpec, removeSpec, setSpecField }: Specs
     <DPanel
       title={t("Admin.ProductForm.technicalSpecs")}
       action={
-        <button type="button" onClick={addSpec} className={dBtnGhost}>
+        <button type="button" onClick={addSpec} className={dButtonVariants({ variant: "ghost" })}>
           <Plus aria-hidden="true" /> {t("Admin.ProductForm.addRow")}
         </button>
       }
@@ -100,13 +102,13 @@ export function SpecsSection({ specs, addSpec, removeSpec, setSpecField }: Specs
                 type="text" value={spec.key} placeholder={t("Admin.ProductForm.placeholderSpecKey")}
                 aria-label={t("Admin.ProductForm.placeholderSpecKey")}
                 onChange={(e) => setSpecField(i, "key", e.target.value)}
-                className={cn(dInput, "min-w-0 flex-1")} />
+                className={cn(controlVariantsD(), "min-w-0 flex-1")} />
               <input
                 type="text" value={spec.value} placeholder={t("Admin.ProductForm.placeholderSpecValue")}
                 aria-label={t("Admin.ProductForm.placeholderSpecValue")}
                 onChange={(e) => setSpecField(i, "value", e.target.value)}
-                className={cn(dInput, "min-w-0 flex-1")} />
-              <button type="button" onClick={() => removeSpec(i)} aria-label={t("Admin.Common.delete")} className={dIconBtnDanger}>
+                className={cn(controlVariantsD(), "min-w-0 flex-1")} />
+              <button type="button" onClick={() => removeSpec(i)} aria-label={t("Admin.Common.delete")} className={dButtonVariants({ variant: "quietDanger", size: "iconRow" })}>
                 <Trash2 size={15} aria-hidden="true" />
               </button>
             </div>

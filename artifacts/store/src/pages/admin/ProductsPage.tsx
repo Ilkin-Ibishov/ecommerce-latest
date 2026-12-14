@@ -18,9 +18,10 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
-import { dBtnPrimary, dBtnSecondary, dTable, dTableWrap, dTh, dThead } from "@/components/admin/stock-ui/d-styles";
 import { ProductRow, type ProductListItem } from "./products/ProductRow";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_TABLE, D_TABLE_WRAP, D_TH, D_THEAD } from "@/lib/design/d-classes";
 const PAGE_SIZE = 25;
 type FlagFilter = "" | "featured" | "sale" | "deal" | "low_stock" | "out_of_stock";
 
@@ -294,10 +295,10 @@ export default function AdminProductsPage() {
         }
         actions={
           <>
-            <Link href="/admin/products/import" className={dBtnSecondary}>
+            <Link href="/admin/products/import" className={dButtonVariants({ variant: "outline" })}>
               <FileSpreadsheet aria-hidden="true" /> {t("Admin.ProductImport.importButton")}
             </Link>
-            <Link href="/admin/products/new" className={dBtnPrimary}>
+            <Link href="/admin/products/new" className={dButtonVariants()}>
               <Plus aria-hidden="true" /> {t("Admin.Products.newProduct")}
             </Link>
           </>
@@ -333,7 +334,7 @@ export default function AdminProductsPage() {
       />
 
       {loadError && (
-        <ErrorNotice action={<button type="button" onClick={load} className={dBtnSecondary}>{t("Admin.Common.retry")}</button>}>
+        <ErrorNotice action={<button type="button" onClick={load} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}>
           {loadError}
         </ErrorNotice>
       )}
@@ -350,17 +351,17 @@ export default function AdminProductsPage() {
         </ErrorNotice>
       )}
 
-      <div className={dTableWrap}>
-        <table className={cn(dTable, "admin-cards md:min-w-[720px]")}>
-          <thead className={dThead}>
+      <div className={D_TABLE_WRAP}>
+        <table className={cn(D_TABLE, "admin-cards md:min-w-[720px]")}>
+          <thead className={D_THEAD}>
             <tr>
-              <th className={cn(dTh, "w-10")}>
+              <th className={cn(D_TH, "w-10")}>
                 <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("Admin.Common.selected").replace("{count}", String(products.length))} className="size-5 cursor-pointer rounded-md accent-foreground" />
               </th>
               <SortableHeader label={t("Admin.Products.colProduct")} sortKey="name" currentSort={sortField} currentDir={sortDir} onSort={handleSort} className="text-left text-xs" />
               <SortableHeader label={t("Admin.Products.colPrice")} sortKey="price" currentSort={sortField} currentDir={sortDir} onSort={handleSort} className="w-28 text-right text-xs" />
               <SortableHeader label={t("Admin.Products.colStock")} sortKey="stock" currentSort={sortField} currentDir={sortDir} onSort={handleSort} className="w-28 text-right text-xs" />
-              <th className={cn(dTh, "w-32 text-right")}>{t("Admin.Products.colActions")}</th>
+              <th className={cn(D_TH, "w-32 text-right")}>{t("Admin.Products.colActions")}</th>
             </tr>
           </thead>
           <tbody>

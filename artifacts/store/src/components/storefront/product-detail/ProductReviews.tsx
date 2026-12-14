@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 import { Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { fill } from "../browse/layout";
 import { ReviewForm } from "./ReviewForm";
 
+import { fill } from "@/lib/i18n/fill";
 export interface ReviewItem {
   id: string;
   content: string;

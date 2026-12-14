@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import type { SignalsSummary } from "@/components/admin/dashboard/dashboard-summary";
 import type { LowStockSignalVariant } from "./types";
 
+import { dButtonVariants } from "@/components/ui/button";
 /**
  * Products running low or sold out (from /signals/low-stock, SHL-010), as hairline rows with the
  * amount left on the right. Sold out reads in red, low in amber; "Manage" opens the stock list.
@@ -39,7 +40,7 @@ export function LowStockAlert({ signals, lowStockSignals }: { signals: SignalsSu
               </span>
               <Link
                 href={`/admin/products/${item.product_id}/edit`}
-                className="d-press flex h-9 shrink-0 items-center rounded-lg border border-input px-3 text-[13px] font-medium text-ink hover:bg-background max-md:h-11"
+                className={dButtonVariants({ variant: "outline", size: "sm", className: "shrink-0 bg-transparent hover:bg-background max-md:min-h-11" })}
               >
                 {t("Admin.Common.edit")}
               </Link>

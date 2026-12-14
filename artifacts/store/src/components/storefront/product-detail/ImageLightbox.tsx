@@ -3,9 +3,9 @@ import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { fill } from "../browse/layout";
 import { ProxiedImage } from "./ProxiedImage";
 
+import { fill } from "@/lib/i18n/fill";
 interface LightboxImage {
   url: string;
   alt_text?: string | null;

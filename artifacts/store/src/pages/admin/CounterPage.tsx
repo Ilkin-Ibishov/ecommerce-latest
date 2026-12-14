@@ -18,8 +18,9 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { BUTTON_ACCENT, BUTTON_OUTLINE, PANEL, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
 // live in useCounterSale.
 export default function CounterPage() {
@@ -93,7 +94,7 @@ export default function CounterPage() {
           subtitle={t("Admin.SellUi.counterSubtitle")}
           actions={pending
             ? <span className="text-sm text-muted-foreground">{t("Admin.Counter.salesLink")}</span>
-            : <Link href="/admin/counter/sales" className={BUTTON_OUTLINE}>{t("Admin.Counter.salesLink")}</Link>}
+            : <Link href="/admin/counter/sales" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.salesLink")}</Link>}
         />
         <LookupBox
           disabled={pending || !!picker || showConfirm || !!completedReceipt}
@@ -104,9 +105,9 @@ export default function CounterPage() {
             items.length === 1 ? addItem(items[0]) : setPicker(items);
           }}
         />
-        <section aria-labelledby="till-cart" className={cn(PANEL, "md:p-5")}>
+        <section aria-labelledby="till-cart" className={cn(D_PANEL, "md:p-5")}>
           <div className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
-            <h2 id="till-cart" className={PANEL_TITLE}>{t("Admin.SellUi.cartTitle")}</h2>
+            <h2 id="till-cart" className={D_PANEL_TITLE}>{t("Admin.SellUi.cartTitle")}</h2>
             <span className="tabular text-sm text-muted-foreground">{t("Admin.SellUi.cartCount").replace("{count}", String(itemCount))}</span>
           </div>
           <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
@@ -118,7 +119,7 @@ export default function CounterPage() {
         {/* Phone: the total stays in reach at the bottom and jumps to the payment block below the cart. */}
         {lines.length > 0 && (
           <div className="sticky bottom-0 z-10 -mx-4 border-t border-border bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:-mx-6 md:px-6 lg:hidden">
-            <a href="#till-checkout" className={cn(BUTTON_ACCENT, "min-h-12 w-full justify-between text-base md:min-h-12")}>
+            <a href="#till-checkout" className={cn(dButtonVariants(), "min-h-12 w-full justify-between text-base md:min-h-12")}>
               <span>{t("Admin.SellUi.goToPayment")}</span>
               <Money value={priced.total_amount} />
             </a>

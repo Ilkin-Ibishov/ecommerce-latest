@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ReactNode, type PointerEvent } from "
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { fill } from "./browse/layout";
 import { ProxiedImage } from "./product-detail/ProxiedImage";
 import { ImageLightbox } from "./product-detail/ImageLightbox";
 
+import { fill } from "@/lib/i18n/fill";
 interface ProductImage {
   id: string;
   url: string;

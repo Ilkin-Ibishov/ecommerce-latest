@@ -6,13 +6,13 @@ import HomeSkeleton from "@/components/storefront/HomeSkeleton";
 import Reveal from "@/components/ui/Reveal";
 import TrustBadges from "@/components/storefront/TrustBadges";
 import HeroCarousel, { type HeroSpotlight } from "@/components/storefront/HeroCarousel";
-import { STORE_CONTAINER } from "@/components/storefront/header/header-styles";
 import { HomeCategories } from "@/components/storefront/home/HomeCategories";
 import { HomeShelf } from "@/components/storefront/home/HomeShelf";
 import { DealOfDayCard } from "@/components/storefront/home/DealOfDayCard";
 import { BrandStrip } from "@/components/storefront/home/BrandStrip";
 import { useHomeData, useBrandBanner } from "@/components/storefront/home/useHomeData";
 
+import { D_CONTAINER } from "@/lib/design/d-classes";
 function SetupBanner() {
   return (
     <div className="rounded-2xl border-2 border-dashed border-primary/30 bg-primary/5 p-10 text-center">
@@ -50,7 +50,7 @@ export default function HomePage({ locale }: { locale: string }) {
     : null;
 
   return (
-    <div className={cn(STORE_CONTAINER, "flex flex-col gap-14 pb-4 md:gap-20 lg:gap-[88px]")}>
+    <div className={cn(D_CONTAINER, "flex flex-col gap-14 pb-4 md:gap-20 lg:gap-[88px]")}>
       <HeroCarousel locale={locale} spotlight={spotlight} />
 
       {!configured && import.meta.env.DEV && <SetupBanner />}

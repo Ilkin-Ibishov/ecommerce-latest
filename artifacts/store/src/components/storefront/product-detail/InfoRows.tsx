@@ -3,8 +3,8 @@ import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
-import { fill } from "../browse/layout";
 
+import { fill } from "@/lib/i18n/fill";
 function Row({ dot, children }: { dot: string; children: ReactNode }) {
   return (
     <li className="grid grid-cols-[24px_1fr] gap-3 border-b border-border py-3.5 text-sm leading-[1.45]">

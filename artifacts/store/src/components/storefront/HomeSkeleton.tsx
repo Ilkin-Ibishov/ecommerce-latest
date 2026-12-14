@@ -1,12 +1,12 @@
 import { Shimmer } from "@/components/ui/shimmer";
 import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
-import { STORE_CONTAINER } from "@/components/storefront/header/header-styles";
 import { cn } from "@/lib/utils";
 
+import { D_CONTAINER } from "@/lib/design/d-classes";
 /** Layout-matched placeholder for the home page while data loads (keeps CLS low). */
 export default function HomeSkeleton() {
   return (
-    <div className={cn(STORE_CONTAINER, "flex flex-col gap-14 pb-16 md:gap-20 lg:gap-[88px]")} aria-busy="true">
+    <div className={cn(D_CONTAINER, "flex flex-col gap-14 pb-16 md:gap-20 lg:gap-[88px]")} aria-busy="true">
       <div className="grid gap-6 pt-2 md:gap-8 md:pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:gap-10 lg:pt-10">
         <div className="order-2 flex flex-col gap-5 lg:order-1 lg:pb-6">
           <Shimmer className="h-10 w-4/5 rounded-[10px] lg:h-14" />

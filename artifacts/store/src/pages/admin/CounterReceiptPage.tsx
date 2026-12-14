@@ -7,8 +7,8 @@ import { ReceiptBody, type ReceiptSaleData } from "@/components/admin/counter/Re
 import { useI18n } from "@/lib/i18n/context";
 import { Printer } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { BUTTON_ACCENT, BUTTON_OUTLINE } from "@/components/admin/sell-ui/panel-classes";
 
+import { dButtonVariants } from "@/components/ui/button";
 // A plain receipt (M3 spec §11): a view of the sale document, printed by the browser on narrow
 // paper. No fiscal fields; if the accountant's written answer adds any, they go here only.
 export default function CounterReceiptPage() {
@@ -37,11 +37,11 @@ export default function CounterReceiptPage() {
       actions={
         <>
           {sale.status === "posted" && (
-            <Link href={`/admin/returns/new?sale=${sale.sale_number}`} className={BUTTON_OUTLINE}>
+            <Link href={`/admin/returns/new?sale=${sale.sale_number}`} className={dButtonVariants({ variant: "outline" })}>
               {t("Admin.Returns.returnAction")}
             </Link>
           )}
-          <button type="button" onClick={() => window.print()} className={BUTTON_ACCENT}>
+          <button type="button" onClick={() => window.print()} className={dButtonVariants()}>
             <Printer className="size-4" aria-hidden="true" />
             {t("Admin.Counter.printReceipt")}
           </button>

@@ -1,23 +1,22 @@
 import { Link } from "wouter";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { dChip } from "@/lib/design/d-classes";
 import { useI18n } from "@/lib/i18n/context";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import { HeaderBrand } from "./HeaderBrand";
-import { HEADER_ICON_BUTTON } from "./header-styles";
 import { MenuCategoryList } from "./MenuCategoryList";
 import { useMenuCategories } from "./useMenuCategories";
 import type { HeaderLink } from "./HeaderNav";
 import type { AccountUser } from "./AccountMenu";
 
+import { dButtonVariants } from "@/components/ui/button";
 const LABEL = "px-1 pb-1.5 pt-4 text-xs font-semibold text-muted-foreground";
 const ROW =
   "flex min-h-11 w-full items-center rounded-[10px] px-1 text-left text-[15px] text-foreground transition-colors " +
   "hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-const CHIP =
-  "d-press inline-flex h-10 items-center rounded-full border border-input px-3.5 text-sm font-medium text-foreground " +
-  "hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const CHIP = cn(dChip(false), "min-h-10 font-medium");
 
 /**
  * Menu drawer for phones and tablets (MShopMenu board): slides in from the left, traps focus,
@@ -56,7 +55,7 @@ export function HeaderMenuDrawer({
         <div className="flex items-center justify-between gap-2 border-b border-border py-2 pl-4 pr-2">
           <SheetTitle className="sr-only">{t("StoreChrome.drawer.title")}</SheetTitle>
           <HeaderBrand locale={locale} storeName={storeName} logoUrl={logoUrl} onNavigate={close} />
-          <SheetClose className={HEADER_ICON_BUTTON} aria-label={t("Aria.closeMenu")}>
+          <SheetClose className={dButtonVariants({ variant: "ghost", size: "iconBare" })} aria-label={t("Aria.closeMenu")}>
             <X size={20} aria-hidden="true" />
           </SheetClose>
         </div>

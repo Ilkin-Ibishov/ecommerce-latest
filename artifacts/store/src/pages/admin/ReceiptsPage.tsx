@@ -11,8 +11,9 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
 import { formatDate } from "@/lib/format-date";
-import { dBtnPrimary, dChip } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { dChip } from "@/lib/design/d-classes";
 export interface ReceiptListItem {
   id: string;
   receipt_number: string;
@@ -88,7 +89,7 @@ export default function ReceiptsPage() {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <Plus size={16} />
             {t("Admin.Receipts.newReceipt")}

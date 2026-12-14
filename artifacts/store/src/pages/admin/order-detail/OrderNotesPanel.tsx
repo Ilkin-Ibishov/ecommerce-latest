@@ -1,5 +1,6 @@
 import { useI18n } from "@/lib/i18n/context";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function OrderNotesPanel({
   adminNotes, setAdminNotes, notesSaving, notesSaved, handleSaveNotes,
 }: {
@@ -24,7 +25,7 @@ export function OrderNotesPanel({
         <button
           onClick={handleSaveNotes}
           disabled={notesSaving}
-          className="d-press inline-flex min-h-11 items-center justify-center rounded-[10px] border border-input bg-background px-4 text-sm font-medium text-ink hover:bg-muted disabled:opacity-50 md:min-h-10"
+          className={dButtonVariants({ variant: "outline" })}
         >
           {notesSaving ? t("Admin.Common.saving") : notesSaved ? t("Admin.OrderDetail.saved") : t("Admin.OrderDetail.saveNotes")}
         </button>

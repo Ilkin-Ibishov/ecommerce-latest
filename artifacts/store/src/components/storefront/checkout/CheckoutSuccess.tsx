@@ -3,8 +3,8 @@ import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
-import { stateActionPrimary, stateActionSecondary } from "@/components/storefront/states/EmptyState";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface CheckoutSuccessProps {
   locale: string;
   name: string;
@@ -95,10 +95,10 @@ export function CheckoutSuccess({ locale, name, phone, orderId, total, fee }: Ch
         </section>
 
         <div className="d-rise flex flex-col gap-2 pt-2 sm:flex-row" style={{ "--i": 3 } as React.CSSProperties}>
-          <Link href={`/${locale}/profile`} className={cn(stateActionPrimary, "sm:flex-1")}>
+          <Link href={`/${locale}/profile`} className={cn(dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" }), "sm:flex-1")}>
             {t("Checkout.trackOrder")}
           </Link>
-          <Link href={`/${locale}`} className={cn(stateActionSecondary, "sm:flex-1")}>
+          <Link href={`/${locale}`} className={cn(dButtonVariants({ variant: "outline", size: "touch", className: "w-full px-6 font-semibold sm:w-auto" }), "sm:flex-1")}>
             {t("Checkout.continueShopping")}
           </Link>
         </div>

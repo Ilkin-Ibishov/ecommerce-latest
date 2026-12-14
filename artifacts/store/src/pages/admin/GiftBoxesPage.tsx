@@ -10,8 +10,8 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { GiftBoxForm } from "@/components/admin/gift-boxes/GiftBoxForm";
 import { draftBody, emptyDraft, giftBoxError, money, type GiftBoxDraft, type GiftBoxRow } from "@/lib/gift-boxes";
-import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 const PAGE_SIZE = 25;
 
 // S13 gift boxes list (AC 1-3): every seller sees the boxes and their stock; the owner also sees the average
@@ -61,7 +61,7 @@ export default function GiftBoxesPage() {
             <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
             {isOwner && !draft && (
               <button type="button" onClick={() => { setError(null); setDraft({ ...emptyDraft, parts: [] }); }}
-                className={dBtnPrimary}>{t("Admin.GiftBoxes.new")}</button>
+                className={dButtonVariants()}>{t("Admin.GiftBoxes.new")}</button>
             )}
           </>
         }
@@ -70,7 +70,7 @@ export default function GiftBoxesPage() {
       {loadError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{loadError.message}</span>
-          <button type="button" onClick={() => void refetch()} className={dBtnSecondary}>{t("Admin.Common.retry")}</button>
+          <button type="button" onClick={() => void refetch()} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>
         </div>
       )}
 

@@ -12,8 +12,9 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SupplierModal, type SupplierItem } from "@/components/admin/SupplierModal";
-import { dBtnPrimary, dChip } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { dChip } from "@/lib/design/d-classes";
 const PAGE_SIZE = 25;
 
 export default function SuppliersPage() {
@@ -96,7 +97,7 @@ export default function SuppliersPage() {
               setEditingSupplier(null);
               setModalOpen(true);
             }}
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <Plus size={16} />
             {t("Admin.Suppliers.addSupplier")}

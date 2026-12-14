@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/context";
-import { fill } from "./layout";
 
+import { fill } from "@/lib/i18n/fill";
 /**
  * Listing page head (Listing board): optional breadcrumb, big title, product count and, on the right,
  * the sort tabs. On phone the count sits under the title and the right slot drops below.

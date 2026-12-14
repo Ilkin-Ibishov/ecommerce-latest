@@ -2,9 +2,10 @@ import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { CATEGORY_LANGS, type Translation } from "./category-tree";
-import { dBtnPrimary, dInput } from "@/components/admin/stock-ui/d-styles";
 import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 export interface CategoryFormState {
   slug: string;
   icon_url: string;
@@ -98,7 +99,7 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
         {t("Admin.Categories.labelActive")}
       </label>
       <button onClick={onSave} disabled={saving}
-        className={dBtnPrimary}>
+        className={dButtonVariants()}>
         {saving ? t("Admin.Common.saving") : t("Admin.Common.save")}
       </button>
     </div>
@@ -111,7 +112,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
     <div>
       <label htmlFor={id} className="block text-xs text-muted-foreground mb-1">{label}</label>
       <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className={cn(dInput, "w-full")} />
+        className={cn(controlVariantsD(), "w-full")} />
     </div>
   );
 }

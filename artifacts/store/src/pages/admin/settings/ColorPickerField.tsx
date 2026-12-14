@@ -1,8 +1,8 @@
 import { useId } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dInput } from "@/components/admin/stock-ui/d-styles";
 
+import { controlVariantsD } from "@/components/ui/input";
 interface Props {
   label: string;
   hexValue: string;
@@ -40,7 +40,7 @@ export function ColorPickerField({ label, hexValue, onChange, error, fieldId }: 
             onChange={(e) => onChange(e.target.value.replace(/[^0-9a-fA-F]/g, "").slice(0, 6))}
             maxLength={6}
             placeholder="000000"
-            className={cn(dInput, "pl-7 font-mono uppercase")}
+            className={cn(controlVariantsD(), "pl-7 font-mono uppercase")}
           />
         </div>
       </div>

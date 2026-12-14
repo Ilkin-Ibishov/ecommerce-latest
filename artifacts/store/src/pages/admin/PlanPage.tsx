@@ -12,7 +12,7 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { formatDate } from "@/lib/format-date";
-import { choosePlan, fill, loadPlan, markInvoicePaid, refusal, type Interval, type PlanId } from "@/lib/admin-plan";
+import { choosePlan, loadPlan, markInvoicePaid, refusal, type Interval, type PlanId } from "@/lib/admin-plan";
 import { OwnDomainSection } from "@/components/admin/OwnDomainSection";
 import { AdminApiError } from "@/lib/admin-fetch";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -20,6 +20,7 @@ import { DPanel } from "@/components/admin/stock-ui/DPanel";
 import { PlanUsage } from "./plan/PlanUsage";
 import { PlanCard } from "./plan/PlanCard";
 
+import { fill } from "@/lib/i18n/fill";
 type T = (k: TranslationKey) => string;
 const planName = (t: T, id: string) => t(`Admin.Plan.plan_${id}` as TranslationKey);
 

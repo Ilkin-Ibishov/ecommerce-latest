@@ -4,8 +4,8 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { Notice } from "@/components/ui/notice";
-import { BUTTON_OUTLINE } from "./panel-classes";
 
+import { dButtonVariants } from "@/components/ui/button";
 /** The owner's CSV export of the orders list, for the filters in the URL (status, search, dates). */
 export function useOrdersExport({ status, q, fromIso, toIso }: { status: string; q: string; fromIso?: string; toIso?: string }) {
   const { t } = useI18n();
@@ -42,7 +42,7 @@ export function useOrdersExport({ status, q, fromIso, toIso }: { status: string;
   };
 
   const button = (
-    <button type="button" disabled={exporting} onClick={() => void run()} className={BUTTON_OUTLINE}>
+    <button type="button" disabled={exporting} onClick={() => void run()} className={dButtonVariants({ variant: "outline" })}>
       <Download size={15} aria-hidden="true" /> {t("Admin.Orders.exportCsv")}
     </button>
   );

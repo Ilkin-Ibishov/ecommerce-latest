@@ -4,6 +4,7 @@ import { Money } from "@/components/ui/money";
 import { useI18n } from "@/lib/i18n/context";
 import { cashGet, type CashBoxState } from "../cash/cash-api";
 
+import { dButtonVariants } from "@/components/ui/button";
 // The cash box now (S8 AC 14): the owner's expected cash, with a link to Kassa where it is counted and closed.
 export function CashNowCard({ refresh }: { refresh: unknown }) {
   const { t } = useI18n();
@@ -20,7 +21,7 @@ export function CashNowCard({ refresh }: { refresh: unknown }) {
           : box && !box.started ? <p className="text-muted-foreground">{t("Admin.Money.cashNotStarted")}</p>
           : box ? <Money value={box.expected ?? 0} className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink" /> : null}
       </div>
-      <Link href="/admin/cash" className="d-press inline-flex min-h-11 items-center justify-center rounded-[10px] border border-input bg-background px-4 text-sm font-medium text-ink hover:bg-card md:min-h-10">{t("Admin.Money.openCashBox")}</Link>
+      <Link href="/admin/cash" className={dButtonVariants({ variant: "outline", className: "hover:bg-card" })}>{t("Admin.Money.openCashBox")}</Link>
     </section>
   );
 }

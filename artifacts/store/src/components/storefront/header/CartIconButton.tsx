@@ -3,8 +3,8 @@ import { ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
-import { HEADER_ICON_BUTTON } from "./header-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 /** Accent-filled count on the cart icon. It pops when the count changes (keyed remount + `.d-pop`). */
 export function CartCountBadge({
   count,
@@ -59,7 +59,7 @@ export function CartIconButton({ onClick }: { onClick: () => void }) {
   }, [handleBadgeBounce]);
 
   return (
-    <button type="button" onClick={onClick} className={cn(HEADER_ICON_BUTTON, "hidden md:inline-flex")} aria-label={t("Aria.cart")}>
+    <button type="button" onClick={onClick} className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "hidden md:inline-flex")} aria-label={t("Aria.cart")}>
       <ShoppingBag size={22} strokeWidth={1.6} aria-hidden="true" />
       <CartCountBadge count={itemCount} badgeRef={badgeRef} className="right-0.5 top-1" />
     </button>

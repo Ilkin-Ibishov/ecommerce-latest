@@ -7,8 +7,9 @@ import { Link, useLocation } from "wouter";
 import type { StorePlanOverview } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
 import { Notice } from "@/components/ui/notice";
-import { fill, loadPlan } from "@/lib/admin-plan";
+import { loadPlan } from "@/lib/admin-plan";
 
+import { fill } from "@/lib/i18n/fill";
 const TRIAL_WARN_DAYS = 3;
 
 export function PlanBanner() {

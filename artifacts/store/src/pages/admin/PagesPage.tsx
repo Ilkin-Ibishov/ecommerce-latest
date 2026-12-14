@@ -9,8 +9,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { getTranslatedField } from "@/lib/utils";
-import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface PageTranslation {
   id: string;
   locale: string;
@@ -140,7 +140,7 @@ export default function PagesPage() {
         actions={
           <Link
             href="/admin/pages/new/edit"
-            className={dBtnPrimary}
+            className={dButtonVariants()}
           >
             <Plus size={16} /> {t("Admin.Pages.createPage")}
           </Link>

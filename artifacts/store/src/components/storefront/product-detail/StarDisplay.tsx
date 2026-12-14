@@ -1,7 +1,7 @@
 import { Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { fill } from "../browse/layout";
 
+import { fill } from "@/lib/i18n/fill";
 /** Design D rating line under the product title: "★ 4.7 · 128 rəy". */
 export function StarDisplay({ rating, count }: { rating: number; count: number }) {
   const { t } = useI18n();

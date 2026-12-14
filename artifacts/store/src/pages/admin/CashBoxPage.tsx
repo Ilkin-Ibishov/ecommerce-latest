@@ -13,9 +13,9 @@ import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { BUTTON_OUTLINE } from "@/components/admin/sell-ui/panel-classes";
 import type { CashMessage } from "@/components/admin/cash/use-cash-action";
 
+import { dButtonVariants } from "@/components/ui/button";
 // "Kassa" (S7, docs/archive/design-notes/s7-till-close.md §5): start the box, count it blind, close it, and record
 // cash put in or taken out. The owner also sees where expected cash comes from and what waits for them.
 export default function CashBoxPage() {
@@ -44,8 +44,8 @@ export default function CashBoxPage() {
         subtitle={t("Admin.Cash.subtitle")}
         actions={
           <>
-            <Link href="/admin/cash/courier" className={BUTTON_OUTLINE}>{t("Admin.Cash.courierLink")}</Link>
-            {isOwner && <Link href="/admin/cash/history" className={BUTTON_OUTLINE}>{t("Admin.Cash.historyLink")}</Link>}
+            <Link href="/admin/cash/courier" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.courierLink")}</Link>
+            {isOwner && <Link href="/admin/cash/history" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.historyLink")}</Link>}
           </>
         }
       />

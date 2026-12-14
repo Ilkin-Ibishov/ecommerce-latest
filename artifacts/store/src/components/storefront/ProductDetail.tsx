@@ -20,11 +20,11 @@ import { QuantityStepper } from "./product-detail/QuantityStepper";
 import { InfoRows } from "./product-detail/InfoRows";
 import { Disclosure } from "./product-detail/Disclosure";
 import { ProductReviews } from "./product-detail/ProductReviews";
-import { fill } from "./browse/layout";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
 
+import { fill } from "@/lib/i18n/fill";
 interface Props {
   product: any;
   images: any[];

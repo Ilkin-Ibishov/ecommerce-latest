@@ -7,8 +7,8 @@ import { useSettings } from "@/lib/settings/context";
 import { resolveNavPages } from "@/lib/nav-pages";
 import { cn } from "@/lib/utils";
 import { FooterColumn } from "./footer/FooterColumn";
-import { STORE_CONTAINER } from "./header/header-styles";
 
+import { D_CONTAINER } from "@/lib/design/d-classes";
 interface FooterPage {
   id: string;
   slug: string;
@@ -79,7 +79,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
 
   return (
     <footer className="mt-16 w-full max-w-full overflow-x-clip border-t border-border bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] text-sm md:mt-24 md:pb-0">
-      <div className={cn(STORE_CONTAINER, "pt-10 md:pt-14")}>
+      <div className={cn(D_CONTAINER, "pt-10 md:pt-14")}>
         <div className="grid gap-8 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] md:gap-8">
 
           {/* Brand column */}

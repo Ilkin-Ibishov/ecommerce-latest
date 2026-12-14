@@ -1,9 +1,9 @@
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { dIconBtn, dIconBtnDanger } from "@/components/admin/stock-ui/d-styles";
 import { categoryTitle, missingLanguages, type CategoryNode } from "./category-tree";
 
+import { dButtonVariants } from "@/components/ui/button";
 export interface RowHandlers {
   canReorder: boolean;
   canDelete: boolean;
@@ -14,7 +14,7 @@ export interface RowHandlers {
   onDelete: (node: CategoryNode) => void;
 }
 
-const iconBtn = cn(dIconBtn, "disabled:opacity-30");
+const iconBtn = cn(dButtonVariants({ variant: "quiet", size: "iconRow" }), "disabled:opacity-30");
 
 function Row({ node, siblings, index, isSub, h }: { node: CategoryNode; siblings: CategoryNode[]; index: number; isSub: boolean; h: RowHandlers }) {
   const { t, locale } = useI18n();
@@ -67,7 +67,7 @@ function Row({ node, siblings, index, isSub, h }: { node: CategoryNode; siblings
           </button>
           {h.canDelete && (
             <button type="button" onClick={() => h.onDelete(node)} aria-label={`${t("Admin.Common.delete")} ${title}`}
-              className={dIconBtnDanger}>
+              className={dButtonVariants({ variant: "quietDanger", size: "iconRow" })}>
               <Trash2 size={15} aria-hidden="true" />
             </button>
           )}

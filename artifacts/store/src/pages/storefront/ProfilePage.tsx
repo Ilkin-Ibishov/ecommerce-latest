@@ -9,10 +9,11 @@ import { OrderCard } from "@/components/storefront/profile/OrderCard";
 import { InlineEditor } from "@/components/storefront/profile/InlineEditor";
 import { AccountNav, type AccountTab } from "@/components/storefront/profile/AccountNav";
 import { AccountSkeleton } from "@/components/storefront/profile/AccountSkeleton";
-import { EmptyState, stateActionPrimary } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/storefront/states/EmptyState";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { Package, UserRound } from "lucide-react";
 
+import { dButtonVariants } from "@/components/ui/button";
 export default function ProfilePage({ locale }: { locale: string }) {
   const [user, setUser] = useState<any>(null);
   const [orders, setOrders] = useState<any[]>([]);
@@ -66,7 +67,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
     return (
       <>
         <EmptyState as="h1" icon={UserRound} title={t("Profile.signInTitle")} message={t("Profile.signInPrompt")}>
-          <button type="button" onClick={() => setShowLogin(true)} className={stateActionPrimary}>
+          <button type="button" onClick={() => setShowLogin(true)} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>
             {t("Profile.signInButton")}
           </button>
         </EmptyState>
@@ -109,7 +110,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
               <div aria-busy="true">{showOrdersSkeleton && <AccountSkeleton variant="orders" />}</div>
             ) : orders.length === 0 ? (
               <EmptyState variant="panel" icon={Package} title={t("Profile.noOrders")} message={t("StoreBuy.account.noOrdersHint")} className="max-w-none rounded-2xl bg-muted">
-                <Link href={`/${locale}/products`} className={stateActionPrimary}>{t("Profile.startShopping")}</Link>
+                <Link href={`/${locale}/products`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("Profile.startShopping")}</Link>
               </EmptyState>
             ) : (
               <div className="-mx-4 flex flex-col gap-2.5 bg-muted px-4 py-3 sm:mx-0 sm:gap-0 sm:border-t sm:border-border sm:bg-transparent sm:p-0">

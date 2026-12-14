@@ -6,11 +6,11 @@ import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { Badge } from "@/components/ui/badge";
-import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StockLevel } from "@/components/admin/stock-ui/StockLevel";
 import { stockTone } from "@/components/admin/stock-ui/stock-tone";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface ReorderItem {
   variant_id: string; product_id: string; product_title: string; variant_sku: string;
   barcode: string | null; unit_of_measure: string; supplier_id: string | null;
@@ -105,7 +105,7 @@ export default function ReorderPage() {
         actions={
           <>
             <SearchInput value={search} onChange={setSearch} />
-            <button type="button" onClick={loadData} disabled={loading} className={dBtnSecondary}>
+            <button type="button" onClick={loadData} disabled={loading} className={dButtonVariants({ variant: "outline" })}>
               <RefreshCw className={loading ? "motion-safe:animate-spin" : ""} aria-hidden="true" />
               {t("Common.retry")}
             </button>
@@ -135,7 +135,7 @@ export default function ReorderPage() {
           <button
             type="button"
             onClick={loadData}
-            className={dBtnSecondary}
+            className={dButtonVariants({ variant: "outline" })}
           >
             {t("Common.retry")}
           </button>

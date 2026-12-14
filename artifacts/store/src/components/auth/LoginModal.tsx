@@ -10,6 +10,7 @@ import { formatPhone, isValidPhone, passwordSignIn, requestCode, startSession, v
 import { NewPasswordFields } from "./NewPasswordFields";
 import { OtpBoxes } from "./OtpBoxes";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface LoginModalProps {
   open: boolean;
   onClose: () => void;
@@ -138,8 +139,7 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
     "h-[52px] w-full rounded-[10px] border border-input bg-background px-4 text-base text-ink placeholder:text-subtle transition-colors duration-[120ms] " +
     "focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
   const submitClass =
-    "d-press flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-base font-semibold text-primary-foreground " +
-    "hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60";
+    dButtonVariants({ size: "xl", className: "w-full" });
   const linkClass =
     "min-h-11 w-full rounded-[10px] text-center text-sm text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const spinner = <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground motion-reduce:animate-none" />;
