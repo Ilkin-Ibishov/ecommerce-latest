@@ -23,7 +23,7 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | **Phase 3** | **Orders and delivery** | | |
 | S9 | Manual orders (done) | phone and WhatsApp orders, call note, "paid by transfer", edits before dispatch (`docs/archive/tasks/s9-manual-orders.md`; open items in `docs/archive/audits/s9-manual-orders-notes.md`) | S4 |
 | S10 | Delivery (done) | methods, cities, courier assignment and the courier's own screen (#259) (`docs/archive/tasks/s10-delivery.md`; open items in `docs/archive/audits/s10-delivery-notes.md`) | S9, S2 |
-| S11 | Returns | returns and refunds by payment method (bible §4) | S6, S10 |
+| S11 | Returns (done) | returns and refunds by payment method (bible §4) | S6, S10 |
 | **Phase 4** | **Catalog and storefront** | | |
 | S12 | Catalog and storefront | categories, reviews with approval, product import (#270), storefront redesign (#283, #284); S12a backend, S12b one category per product, S12c admin screens and S12d storefront screens done (`docs/archive/tasks/s12-catalog-backend.md`, `s12b-one-category.md`, `s12c-admin-screens.md`, `s12d-storefront-screens.md`); redesign #283/#284 after v1; rest in `docs/audits/s12-open-items.md` | P |
 | S13 | Gift boxes (done) | prepared boxes in batches (bible §11): box with a parts list, batch holds, confirm, damage, break, box parts on till sales; coupons and till discounts skip box lines (`docs/archive/tasks/s13-gift-boxes.md`; open items in `docs/archive/audits/s13-gift-boxes-notes.md`) | S3, S6 |

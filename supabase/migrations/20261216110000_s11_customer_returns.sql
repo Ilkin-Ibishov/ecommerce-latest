@@ -1,4 +1,4 @@
--- S11 returns (docs/tasks/s11-returns.md, design note s11-returns §1, rules §5): a customer return of a till sale or
+-- S11 returns (docs/archive/tasks/s11-returns.md, design note s11-returns §1, rules §5): a customer return of a till sale or
 -- an online order, its lines and its refunds.
 --   customer_returns         one row per return. status: posted (moved stock and money), needs_owner (a seller's
 --                            return waiting; nothing moved), rejected (the owner said no, with a reason). The only

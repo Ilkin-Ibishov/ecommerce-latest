@@ -7,7 +7,7 @@ import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 
 /**
- * S11 returns through Express (docs/tasks/s11-returns.md): the source lookup, the preview, a seller's return that waits
+ * S11 returns through Express (docs/archive/tasks/s11-returns.md): the source lookup, the preview, a seller's return that waits
  * and the owner's approval or rejection, the Idempotency-Key, and a sale with a return that can no longer be voided.
  * Needs the API server (CI integration-e2e). Sales and returns stay in the test project; each run uses its own sale.
  */

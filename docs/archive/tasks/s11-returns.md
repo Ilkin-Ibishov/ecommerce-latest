@@ -1,6 +1,6 @@
 # Slice S11: Returns
 
-Status: active
+Status: done (2026-12-14, PR to follow). Notes: `docs/archive/audits/s11-returns-notes.md`.
 Plan row: `docs/planning/v1-slices.md` S11. Depends on: S6 (till payment legs, debt), S10 (delivered orders).
 
 ## Purpose

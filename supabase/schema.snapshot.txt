@@ -3695,9 +3695,9 @@ BEGIN
     END IF;
     PERFORM public.assert_row_in_store('counter_sales', (p_payload->>'sale_id')::uuid);
     IF p_lock THEN
-      SELECT cs.* INTO v_sale FROM public.counter_sales cs WHERE cs.id = (p_payload->>'sale_id')::uuid FOR UPDATE;
+      SELECT cs.* INTO v_sale FROM public.counter_sales cs WHERE cs.id = (p_payload->>'sale_id')::uuid AND cs.store_id = public.default_store_id() FOR UPDATE;
     ELSE
-      SELECT cs.* INTO v_sale FROM public.counter_sales cs WHERE cs.id = (p_payload->>'sale_id')::uuid;
+      SELECT cs.* INTO v_sale FROM public.counter_sales cs WHERE cs.id = (p_payload->>'sale_id')::uuid AND cs.store_id = public.default_store_id();
     END IF;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Counter sale not found' USING ERRCODE = 'ST016';
@@ -3734,9 +3734,9 @@ BEGIN
     END IF;
     PERFORM public.assert_row_in_store('orders', (p_payload->>'order_id')::uuid);
     IF p_lock THEN
-      SELECT o.* INTO v_order FROM public.orders o WHERE o.id = (p_payload->>'order_id')::uuid FOR UPDATE;
+      SELECT o.* INTO v_order FROM public.orders o WHERE o.id = (p_payload->>'order_id')::uuid AND o.store_id = public.default_store_id() FOR UPDATE;
     ELSE
-      SELECT o.* INTO v_order FROM public.orders o WHERE o.id = (p_payload->>'order_id')::uuid;
+      SELECT o.* INTO v_order FROM public.orders o WHERE o.id = (p_payload->>'order_id')::uuid AND o.store_id = public.default_store_id();
     END IF;
     IF NOT FOUND THEN
       RAISE EXCEPTION 'Order not found' USING ERRCODE = 'ST016';

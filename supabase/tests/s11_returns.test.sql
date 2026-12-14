@@ -1,4 +1,4 @@
--- Slice S11 (docs/tasks/s11-returns.md): customer returns of till sales and orders, their refunds by payment method,
+-- Slice S11 (docs/archive/tasks/s11-returns.md): customer returns of till sales and orders, their refunds by payment method,
 -- the seller's return that waits for the owner, the transfer back of a prepaid order and gift boxes coming back.
 -- Ids use the prefix 00000000-0000-4000-8000-0000000116..; every row is rolled back.
 begin;

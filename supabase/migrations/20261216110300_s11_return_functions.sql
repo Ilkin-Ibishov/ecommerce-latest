@@ -1,4 +1,4 @@
--- S11 returns (docs/tasks/s11-returns.md, design note s11-returns §2–§4, rules §5, §4, §11): record, post, approve
+-- S11 returns (docs/archive/tasks/s11-returns.md, design note s11-returns §2–§4, rules §5, §4, §11): record, post, approve
 -- and reject a customer return.
 --   create_customer_return(payload, request_key, payload_hash, actor)
 --       The owner's return posts at once; a seller's return waits for the owner (needs_owner), moving nothing.
