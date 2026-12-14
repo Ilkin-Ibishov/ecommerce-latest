@@ -18,6 +18,7 @@ export default {
     periodTopUp: "Kassaya qoyulan",
     periodOwnerTakeOut: "Sahibkarın götürdüyü",
     periodDepositRefund: "Qaytarılan behlər",
+    periodReturnRefunds: "Qaytarmalara verilən nağd",
     closesWaiting: "Təsdiq gözləyən bağlanış: {n}",
     handoversWaiting: "Təsdiq gözləyən kuryer təhvili: {n}",
     countLegend: "Əskinaslar və qəpiklər",

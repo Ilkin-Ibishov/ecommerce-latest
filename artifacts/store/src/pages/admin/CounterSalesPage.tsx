@@ -171,6 +171,7 @@ export default function CounterSalesPage() {
       // ST079: a posted sale is voided only on its Asia/Baku day; later it is undone by a return (S4 AC 15).
       const msg = e instanceof AdminApiError && e.code === "ST079" ? t("Admin.Counter.voidDayClosed")
         : e instanceof AdminApiError && e.code === "ST087" ? t("Admin.Counter.voidWouldOverpayDebt")
+        : e instanceof AdminApiError && e.code === "ST169" ? t("Admin.Returns.err_ST169")
         : e instanceof AdminApiError && e.code === "ST001" ? t("Admin.Counter.outOfStock")
         : e instanceof AdminApiError && e.code === "ST091" ? t("Admin.Counter.debtTurnedOff")
         : e instanceof Error && e.message ? e.message : t("Admin.Common.error");
@@ -259,6 +260,10 @@ export default function CounterSalesPage() {
       className: "space-x-2",
       cell: (s: Sale) => (
         <>
+          {/* S11: a posted sale is undone by a return, unit by unit. */}
+          {s.status === "posted" && (
+            <Link href={`/admin/returns/new?sale=${s.sale_number}`} className="text-brand underline">{t("Admin.Returns.returnAction")}</Link>
+          )}
           {isOwner && s.status === "needs_owner" && (
             <button
               type="button"

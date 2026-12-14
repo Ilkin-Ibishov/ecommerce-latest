@@ -2,7 +2,7 @@ import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
   MessageSquare, FileText, Image, Settings2,
   BookOpen, Award, ScanLine, Gift, Bell, Truck, PackageCheck, TrendingUp, TrendingDown, Undo2, CreditCard, HandCoins,
-  Wallet, Bike, History,
+  Wallet, Bike, History, RotateCcw,
 } from "lucide-react";
 
 export function isStaffAllowedAdminPath(path: string): boolean {
@@ -21,6 +21,9 @@ export function isStaffAllowedAdminPath(path: string): boolean {
     path === "/admin/cash" ||
     path.startsWith("/admin/cash/") ||
     path.startsWith("/admin/stocktakes") ||
+    // S11: sellers record returns; the owner approves them.
+    path === "/admin/returns" ||
+    path.startsWith("/admin/returns/") ||
     path.startsWith("/admin/notifications") ||
     // S9: sellers take phone and WhatsApp orders, confirm by phone and record transfers.
     path === "/admin/orders" ||
@@ -41,6 +44,7 @@ export const navItems = [
   { href: "/admin/reservations", labelKey: "Admin.Nav.reservations", icon: BookmarkCheck },
   { href: "/admin/courier-units", labelKey: "Admin.Nav.courierUnits", icon: Undo2 },
   { href: "/admin/gift-boxes", labelKey: "Admin.Nav.giftBoxes", icon: Gift },
+  { href: "/admin/returns", labelKey: "Admin.Nav.returns", icon: RotateCcw },
   { href: "/admin/stocktakes", labelKey: "Admin.Nav.stocktakes", icon: ClipboardCheck },
   { href: "/admin/receipts", labelKey: "Admin.Nav.receipts", icon: PackageCheck, adminOnly: true },
   { href: "/admin/suppliers", labelKey: "Admin.Nav.suppliers", icon: Truck, adminOnly: true },

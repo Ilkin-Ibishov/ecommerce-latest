@@ -20,6 +20,8 @@ import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
 import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 import { OrderCourierPanel } from "./order-detail/OrderCourierPanel";
 
+const RETURN_STATUSES = new Set(["delivered", "cancelled", "refused_at_delivery"]);
+
 export default function OrderDetailPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
   const getStatusLabel = getStatusLabelFactory(t);
@@ -78,6 +80,12 @@ export default function OrderDetailPage({ id }: { id: string }) {
         >
           <Printer size={14} /> {t("Admin.OrderDetail.print")}
         </button>
+        {/* S11: a delivered order takes a return; a cancelled or refused one can send a transfer back. */}
+        {RETURN_STATUSES.has(order.status) && (
+          <Link href={`/admin/returns/new?order=${order.id}`} className="rounded-lg border border-border px-3 py-1.5 text-sm no-print hover:bg-muted">
+            {t("Admin.Returns.returnAction")}
+          </Link>
+        )}
       </div>
 
       {/* Print-only store header */}

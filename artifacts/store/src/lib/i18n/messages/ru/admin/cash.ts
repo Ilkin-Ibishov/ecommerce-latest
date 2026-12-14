@@ -18,6 +18,7 @@ export default {
     periodTopUp: "Внесено в кассу",
     periodOwnerTakeOut: "Взято владельцем",
     periodDepositRefund: "Возвращённые предоплаты",
+    periodReturnRefunds: "Наличные по возвратам",
     closesWaiting: "Закрытий ждут подтверждения: {n}",
     handoversWaiting: "Передач от курьеров ждут подтверждения: {n}",
     countLegend: "Купюры и монеты",

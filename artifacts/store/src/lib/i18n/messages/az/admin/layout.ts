@@ -23,6 +23,7 @@ export default {
     reservations: "Rezervasiyalar",
     bundles: "Dəstlər",
     giftBoxes: "Hədiyyə qutuları",
+    returns: "Qaytarmalar",
     reorder: "Təkrar sifariş",
     notifications: "Bildirişlər",
     courierUnits: "Kuryerdəki məhsullar",

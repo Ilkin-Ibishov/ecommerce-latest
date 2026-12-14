@@ -11,7 +11,7 @@ import type { LegMethod } from "./payments";
 
 export interface DebtEntry {
   id: string;
-  kind: "repayment" | "write_off" | "reversal";
+  kind: "repayment" | "write_off" | "reversal" | "return";
   amount: number;
   method: string | null;
   reason: string | null;
@@ -25,6 +25,7 @@ const ENTRY_TITLE: Record<DebtEntry["kind"], string> = {
   repayment: "Admin.Counter.repaymentTitle",
   write_off: "Admin.Counter.writeOffTitle",
   reversal: "Admin.Counter.reversalTitle",
+  return: "Admin.Returns.debtEntryTitle", // S11: a return lowered the debt; undone only by its own rules
 };
 
 // A customer's repayments, write-offs and reversals (S6 AC 15, audit M1). The owner can undo a repayment or write-off
@@ -65,7 +66,7 @@ export function DebtEntryList({ entries, isOwner, onDone }: { entries: DebtEntry
             </span>
             <span className="tabular-nums">{e.kind === "reversal" ? "+" : "−"}{Number(e.amount).toFixed(2)} AZN</span>
             <span className="text-muted-foreground">{formatDateTime(e.created_at)} · {e.actor?.full_name ?? ""}</span>
-            {isOwner && e.kind !== "reversal" && !reversed.has(e.id) && target !== e.id && (
+            {isOwner && e.kind !== "reversal" && e.kind !== "return" && !reversed.has(e.id) && target !== e.id && (
               <button type="button" className="text-destructive underline" disabled={busy} onClick={() => { setTarget(e.id); setReason(""); }}>
                 {t("Admin.Counter.reversalAction")}
               </button>

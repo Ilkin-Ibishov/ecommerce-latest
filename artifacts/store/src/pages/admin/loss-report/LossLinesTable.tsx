@@ -6,6 +6,7 @@ import type { LossLine } from "./group";
 /** The label of a write-off reason code; a code outside the six (notes written before S4) reads as "other". */
 export function reasonLabel(t: (key: string) => string, reason: string | null): string {
   if (!reason) return "";
+  if (reason === "faulty") return t("Admin.Returns.reason_faulty"); // S11: a faulty item a customer brought back
   const known = (WRITE_OFF_REASONS as ReadonlyArray<string>).includes(reason);
   return known ? t(`Admin.WriteOffReasons.${reason}`) : t("Admin.WriteOffReasons.other");
 }

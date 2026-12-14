@@ -25,6 +25,7 @@ const part = {
     reservations: "Бронирования",
     bundles: "Наборы",
     giftBoxes: "Подарочные наборы",
+    returns: "Возвраты",
     reorder: "Повторный заказ",
     notifications: "Уведомления",
     courierUnits: "Товары у курьера",

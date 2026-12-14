@@ -25,6 +25,7 @@ const part = {
     reservations: "Reservations",
     bundles: "Bundles",
     giftBoxes: "Gift boxes",
+    returns: "Returns",
     reorder: "Reorder",
     notifications: "Notifications",
     courierUnits: "Courier units",
