@@ -12,6 +12,6 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`claude-s4-stock-flows-audit-counts-cost-proof.md`](claude-s4-stock-flows-audit-counts-cost-proof.md) | Audit: claude/s4-stock-flows (counts, losses, cost guard, proof) | Spec: docs/tasks/s4-stock-flows.md Reviewed: c9d2c9f61dc73ce4b7fbe430e092677e662a7c49 Date: 2026-12-14 Scope of this half: stocktakes (AC 17–20), loss report (A | 16 KB |
 | [`claude-s4-stock-flows-audit-orders-till.md`](claude-s4-stock-flows-audit-orders-till.md) | Audit: claude/s4-stock-flows (online orders, courier units, till and holds) | Spec: docs/tasks/s4-stock-flows.md (AC 1-16) Reviewed: c9d2c9f Date: 2026-12-14 Scope: migrations 20261214100000-100600, 110000-110300, 130200 (and 130500, the | 13 KB |
 | [`s12-open-items.md`](s12-open-items.md) | S12 open items | What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). | 2 KB |
-| [`s4-stock-flows-notes.md`](s4-stock-flows-notes.md) | S4 stock flows: builder notes | Orders and courier units (AC 1-10). | 29 KB |
+| [`s4-stock-flows-notes.md`](s4-stock-flows-notes.md) | S4 stock flows: builder notes | Orders and courier units (AC 1-10). | 30 KB |
 | [`s4-stock-flows-qa.md`](s4-stock-flows-qa.md) | S4 stock flows: QA plan (G1) | Spec: `docs/tasks/s4-stock-flows.md` (26 criteria). | 12 KB |
 | [`stock-audit-open-items.md`](stock-audit-open-items.md) | Stock audit 2026-12-13: open items in order | Every gap from the stock audit ("Stok idarəetməsi: tam audit" Claude Doc), by its number there, in fix order. | 2 KB |

@@ -371,3 +371,14 @@ other fixer's migrations (`20261214140000`–`…140500`) replace neither.
 pgTAP `s4_stocktake_opening_cost` (15), `s4_stocktake_confirm_zones` (17), `s4_receipt_cancel_holds` (9),
 `s4_receipt_cost_zero` (4); unit `s4-audit-stocktake-rules.test.ts` (10); store `s4-audit-opening-cost-ui.test.ts` (3);
 API `s4-audit-stocktake.integration.test.ts` (2).
+Also changed on purpose: `9853284` (STK-011 expects the review page's movement window from the snapshots' times,
+finding 5) and `3f7dea0` (the stock fuzz model keeps held units on a receipt cancel, finding 8).
+
+### Checks run (audit fixes)
+
+- `pnpm run typecheck`: pass. `pnpm test:unit`: `Test Files 190 passed (190)`, `Tests 1437 passed (1437)`.
+- `pnpm run audit:invariants`: `All invariant checks passed.`
+- pgTAP, every file in `supabase/tests` (69) on the shared database, one by one: all pass.
+- API integration project (`--maxWorkers=2`): `Test Files 152 passed (152)`, `Tests 1410 passed | 5 skipped (1415)`.
+  `s4-concurrency.integration.test.ts` passed four times in a row.
+- `scripts/db/verify-integrity.sql` on the shared database: no rows in any store.
