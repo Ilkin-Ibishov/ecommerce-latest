@@ -94,6 +94,8 @@ export default {
     err_order_changed: "Sifariş başqa yerdə dəyişdi. Səhifəni yeniləyin.",
     err_total_changed: "Cəm dəyişdi. Yeni cəmə baxıb yenidən saxlayın.",
     err_insufficient_available_stock: "Satışa hazır say kifayət etmir.",
+    shortLine: "{title}: lazımdır {needed}, boşdadır {available}",
+    err_store_paused: "Mağaza fasilədədir: yeni sifariş qəbul olunmur.",
     err_invalid_input: "Məlumatları yoxlayın: say 1-dən 99-a qədər, məbləğ qəpiklə olmalıdır.",
     err_idempotency_conflict: "Bu sifariş artıq başqa məlumatla saxlanılıb. Səhifəni yeniləyin.",
     err_void_reason_required: "Ləğv səbəbini yazın.",

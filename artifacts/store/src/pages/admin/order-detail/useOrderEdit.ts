@@ -4,7 +4,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import type { DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
-import { makeApiError } from "./constants";
+import { deskErrorText } from "./constants";
 
 export interface EditableOrder {
   id: string;
@@ -42,7 +42,6 @@ function linesOf(order: EditableOrder): DeskLine[] {
  */
 export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
   const { t } = useI18n();
-  const apiError = makeApiError(t);
   const [name, setName] = useState(order.customer_name);
   const [phone, setPhone] = useState(order.customer_phone);
   const [address, setAddress] = useState(order.delivery_address);
@@ -92,7 +91,7 @@ export function useOrderEdit(order: EditableOrder, onSaved: () => void) {
         return null;
       }
       if (!res.ok) {
-        setError(apiError(data?.error, t("Admin.Common.error")));
+        setError(deskErrorText(t, data));
         return null;
       }
       return data as EditOrderResult;

@@ -56,3 +56,21 @@ export function makeApiError(t: (key: string) => string) {
     return typeof code === "string" && code ? code : fallback;
   };
 }
+
+/**
+ * S9: a phone order or order edit refusal as text. A short-stock refusal names every short line, so staff can tell
+ * the customer; a paused store says so.
+ */
+export function deskErrorText(t: (key: string) => string, body: unknown): string {
+  const b = (body ?? {}) as { error?: unknown; reason?: unknown; items?: unknown };
+  if (b.reason === "store_paused") return t("Admin.OrderDesk.err_store_paused");
+  const base = makeApiError(t)(b.error, t("Admin.Common.error"));
+  if (b.error !== "insufficient_available_stock" || !Array.isArray(b.items) || b.items.length === 0) return base;
+  const lines = (b.items as { title?: unknown; needed?: unknown; available?: unknown }[]).map((i) =>
+    t("Admin.OrderDesk.shortLine")
+      .replace("{title}", String(i.title ?? ""))
+      .replace("{needed}", String(i.needed ?? ""))
+      .replace("{available}", String(i.available ?? "")),
+  );
+  return `${base} ${lines.join("; ")}.`;
+}

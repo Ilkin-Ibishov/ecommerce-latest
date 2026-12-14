@@ -3,7 +3,7 @@ import type { ManualOrderResult } from "@workspace/api-client-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
-import { makeApiError } from "../order-detail/constants";
+import { deskErrorText } from "../order-detail/constants";
 import { linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
 
 export type ManualSource = "phone" | "whatsapp";
@@ -21,7 +21,6 @@ export interface ServerTotals {
  */
 export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   const { t } = useI18n();
-  const apiError = makeApiError(t);
   const [source, setSource] = useState<ManualSource>("phone");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -74,7 +73,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
         return;
       }
       if (!res.ok) {
-        setError(apiError(body?.error, t("Admin.Common.error")));
+        setError(deskErrorText(t, body));
         return;
       }
       onCreated(body as ManualOrderResult);

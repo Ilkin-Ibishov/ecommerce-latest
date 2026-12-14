@@ -96,6 +96,8 @@ const part = {
     err_order_changed: "Заказ изменился в другом месте. Обновите страницу.",
     err_total_changed: "Сумма изменилась. Проверьте новую сумму и сохраните снова.",
     err_insufficient_available_stock: "Недостаточно свободных единиц.",
+    shortLine: "{title}: нужно {needed}, свободно {available}",
+    err_store_paused: "Магазин приостановлен: новые заказы не принимаются.",
     err_invalid_input: "Проверьте данные: количество от 1 до 99, сумма в гяпиках.",
     err_idempotency_conflict: "Этот заказ уже сохранён с другими данными. Обновите страницу.",
     err_void_reason_required: "Укажите причину отмены.",

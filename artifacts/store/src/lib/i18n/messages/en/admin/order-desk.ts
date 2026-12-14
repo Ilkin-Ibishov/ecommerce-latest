@@ -96,6 +96,8 @@ const part = {
     err_order_changed: "The order changed elsewhere. Reload the page.",
     err_total_changed: "The total changed. Check the new total and save again.",
     err_insufficient_available_stock: "Not enough units are free to sell.",
+    shortLine: "{title}: needs {needed}, {available} free",
+    err_store_paused: "The store is paused: it takes no new orders.",
     err_invalid_input: "Check the details: a quantity is 1 to 99 and an amount is in qəpik.",
     err_idempotency_conflict: "This order was already saved with other details. Reload the page.",
     err_void_reason_required: "Write the reason for voiding.",
