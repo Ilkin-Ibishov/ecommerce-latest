@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n/context";
-import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { Panel } from "@/components/ui/panel";
 import { F, N } from "./fields";
 import type { FormFieldErrors } from "./constants";
 
@@ -19,7 +19,7 @@ export function IdentityPanel(p: Props) {
   const { t } = useI18n();
   const { formIdPrefix, fieldErrors, clearFieldError } = p;
   return (
-    <DPanel title={t("Admin.StockUi.productForm.codeTitle")} description={t("Admin.StockUi.productForm.codeHint")}>
+    <Panel title={t("Admin.StockUi.productForm.codeTitle")} description={t("Admin.StockUi.productForm.codeHint")}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         <F id={`${formIdPrefix}-sku`} label={t("Admin.ProductForm.labelSku")} value={p.sku} onChange={(v) => { p.setSku(v); clearFieldError("sku"); }} placeholder={t("Admin.ProductForm.placeholderSku")} error={fieldErrors.sku} />
         <F id={`${formIdPrefix}-slug`} label={t("Admin.ProductForm.labelSlug")} value={p.slug} onChange={(v) => { p.setSlug(v); clearFieldError("slug"); }} placeholder={t("Admin.ProductForm.placeholderSlug")} error={fieldErrors.slug} />
@@ -31,6 +31,6 @@ export function IdentityPanel(p: Props) {
         </div>
         <N label={t("Admin.ProductForm.labelSortOrder")} value={p.sortOrder} onChange={p.setSortOrder} integer />
       </div>
-    </DPanel>
+    </Panel>
   );
 }

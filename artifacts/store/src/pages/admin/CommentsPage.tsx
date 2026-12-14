@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle, X } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
@@ -16,6 +16,7 @@ import { CommentRow, type AdminCommentRow, type CommentTab } from "./comments/Co
 
 import { dButtonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 // S12c: reviews are read through GET /admin/comments (the API's page size), so sellers see waiting reviews too.
 const PAGE_SIZE = 50;
 const TABS: CommentTab[] = ["pending", "approved", "hidden"];
@@ -126,13 +127,13 @@ export default function AdminCommentsPage() {
         <div className="md:w-72"><SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} /></div>
       </div>
       {error && (
-        <div role="alert" className="d-fade flex items-center justify-between gap-4 rounded-[10px] bg-destructive/10 py-1 pl-4 pr-1 text-sm text-destructive">
-          <span>{error}</span>
-          <div className="flex items-center gap-3 shrink-0">
-            {loadFailed && <button type="button" onClick={refetch} className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-sm font-medium underline-offset-2 hover:underline md:min-h-9">{t("Admin.Common.retry")}</button>}
-            <button type="button" onClick={() => setActionError("")} aria-label={t("Admin.Common.close")} className="inline-flex size-11 items-center justify-center rounded-[10px] hover:bg-destructive/10 md:size-9"><X className="size-4" aria-hidden="true" /></button>
-          </div>
-        </div>
+        <Notice
+          tone="danger"
+          action={loadFailed ? <button type="button" onClick={refetch} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button> : undefined}
+          onDismiss={() => setActionError("")}
+        >
+          {error}
+        </Notice>
       )}
       {shownTab !== tab && !loadFailed && <p role="status" className="text-sm text-muted-foreground">{t("Admin.Common.loading")}</p>}
       {shownTab === tab && (!loadFailed || comments.length > 0) && (

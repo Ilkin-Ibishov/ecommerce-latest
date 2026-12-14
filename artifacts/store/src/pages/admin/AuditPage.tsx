@@ -16,6 +16,8 @@ import {
   getAuditEntityHref,
 } from "@/components/admin/audit-action-labels";
 import { formatDateTime } from "@/lib/format-date";
+import { dButtonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 
 export { KNOWN_AUDIT_ACTIONS };
 
@@ -263,12 +265,12 @@ export default function AdminAuditPage() {
       </div>
 
       {error && (
-        <div role="alert" className="d-fade flex items-center justify-between gap-3 rounded-[10px] bg-destructive/10 py-1 pl-4 pr-1 text-sm text-destructive">
-          <span>{error.message || t("Admin.Common.error")}</span>
-          <button type="button" onClick={refetch} className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-sm font-medium underline-offset-2 hover:underline md:min-h-9">
-            {t("Admin.Common.retry")}
-          </button>
-        </div>
+        <Notice
+          tone="danger"
+          action={<button type="button" onClick={refetch} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
+        >
+          {error.message || t("Admin.Common.error")}
+        </Notice>
       )}
 
       <DataTable<AuditLogRow>

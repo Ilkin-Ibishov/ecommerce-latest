@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SectionNav } from "@/components/admin/stock-ui/SectionNav";
-import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
+import { Notice } from "@/components/ui/notice";
 import { SettingsSaveBar } from "./SettingsSaveBar";
 
 interface Props<T extends string> {
@@ -47,7 +47,7 @@ export function SettingsShell<const T extends string>({
           {successMsg}
         </p>
       )}
-      {errorMsg && <ErrorNotice>{errorMsg}</ErrorNotice>}
+      {errorMsg && <Notice tone="danger">{errorMsg}</Notice>}
 
       <div className="grid gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
         <SectionNav

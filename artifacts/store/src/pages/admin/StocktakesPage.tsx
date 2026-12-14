@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { dChip } from "@/lib/design/d-classes";
+import { Notice } from "@/components/ui/notice";
 interface StocktakeItem {
   id: string;
   stocktake_number: string;
@@ -119,9 +120,7 @@ export default function StocktakesPage() {
       />
 
       {actionError && (
-        <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">
-          {actionError}
-        </div>
+        <Notice tone="danger">{actionError}</Notice>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -144,23 +143,13 @@ export default function StocktakesPage() {
       {loading ? (
         <div className="p-12 text-center text-muted-foreground">{t("Admin.Common.loading")}</div>
       ) : loadError ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className="bg-destructive/10 border border-destructive/30 text-destructive rounded-xl px-5 py-4 flex items-center justify-between gap-4 flex-wrap"
+        <Notice
+          tone="danger"
+          title={t("Admin.Common.error")}
+          action={<button type="button" onClick={() => void fetchStocktakes()} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
         >
-          <div className="space-y-0.5">
-            <p className="text-sm font-semibold">{t("Admin.Common.error")}</p>
-            <p className="text-xs opacity-90">{loadError}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void fetchStocktakes()}
-            className="px-3 py-1.5 rounded-lg border border-destructive/40 bg-background text-foreground text-xs font-medium hover:bg-muted transition"
-          >
-            {t("Admin.Common.retry")}
-          </button>
-        </div>
+          {loadError}
+        </Notice>
       ) : stocktakes.length === 0 ? (
         <div className="p-12 text-center rounded-2xl border border-border bg-card">
           <ClipboardCheck size={36} className="mx-auto text-muted-foreground/50 mb-3" />

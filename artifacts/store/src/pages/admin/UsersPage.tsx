@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { UserPlus, X } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -18,6 +18,7 @@ import { userErrorKey } from "@/components/admin/user-error-key";
 import { type AdminUser, type AssignableRole, type StoreRole, createUsersColumns } from "@/components/admin/UserRoleControl";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 const VALID_ROLES = new Set(["admin", "staff", "courier", "customer"]);
 
 export function parseUsersRoleFilter(rawSearch: string): string {
@@ -126,16 +127,7 @@ function UsersListView({
   return (
     <div className="space-y-6">
       {actionError && (
-        <div
-          role="alert"
-          className="d-fade flex items-center justify-between gap-3 rounded-[10px] bg-destructive/10 py-1 pl-4 pr-1 text-sm text-destructive"
-        >
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} aria-label={t("Admin.Common.close")}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] hover:bg-destructive/10 md:size-9">
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
+        <Notice tone="danger" onDismiss={() => setActionError(null)}>{actionError}</Notice>
       )}
       <SearchInput
         value={searchInput}

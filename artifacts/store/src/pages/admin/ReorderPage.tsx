@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Building2, RefreshCw, AlertCircle, ShieldAlert } from "lucide-react";
+import { Building2, RefreshCw, ShieldAlert } from "lucide-react";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
@@ -11,6 +11,7 @@ import { stockTone } from "@/lib/design/tones";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Notice } from "@/components/ui/notice";
 interface ReorderItem {
   variant_id: string; product_id: string; product_title: string; variant_sku: string;
   barcode: string | null; unit_of_measure: string; supplier_id: string | null;
@@ -123,23 +124,12 @@ export default function ReorderPage() {
           ))}
         </div>
       ) : error ? (
-        <div
-          role="alert"
-          aria-live="polite"
-          className="d-fade flex flex-wrap items-center justify-between gap-4 rounded-[10px] bg-destructive/10 p-4 text-sm text-destructive"
+        <Notice
+          tone="danger"
+          action={<button type="button" onClick={loadData} className={dButtonVariants({ variant: "outline" })}>{t("Common.retry")}</button>}
         >
-          <div className="flex items-center gap-2">
-            <AlertCircle size={16} />
-            <span>{error}</span>
-          </div>
-          <button
-            type="button"
-            onClick={loadData}
-            className={dButtonVariants({ variant: "outline" })}
-          >
-            {t("Common.retry")}
-          </button>
-        </div>
+          {error}
+        </Notice>
       ) : groups.length === 0 ? (
         <div className="d-fade rounded-2xl bg-secondary p-8 text-center text-sm text-muted-foreground">
           {t("Admin.Reorder.emptyState")}

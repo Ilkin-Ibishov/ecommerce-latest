@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
+import { Notice } from "@/components/ui/notice";
 const PAGE_SIZE = 25;
 
 function matches(node: CategoryNode, q: string, locale: string): boolean {
@@ -176,19 +177,16 @@ export default function AdminCategoriesPage() {
       )}
 
       {loadError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
-          <span>{loadError.message}</span>
-          <button type="button" onClick={() => void load()} className={dButtonVariants({ variant: "outline" })}>
-            {t("Admin.Common.retry")}
-          </button>
-        </div>
+        <Notice
+          tone="danger"
+          action={<button type="button" onClick={() => void load()} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
+        >
+          {loadError.message}
+        </Notice>
       )}
 
       {actionError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline hover:no-underline shrink-0">{t("Admin.Common.cancel")}</button>
-        </div>
+        <Notice tone="danger" onDismiss={() => setActionError(null)}>{actionError}</Notice>
       )}
 
       {showForm && (

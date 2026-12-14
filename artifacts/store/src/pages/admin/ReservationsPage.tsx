@@ -17,6 +17,8 @@ import { Plus, CheckCircle, DollarSign, Clock } from "lucide-react";
 import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 interface ReservationItem {
   id: string;
   reservation_number: string;
@@ -270,34 +272,18 @@ export default function ReservationsPage() {
         }
       />
 
-      <div className="flex gap-2 border-b border-border">
-        <button
-          type="button"
-          onClick={() => setTab("active")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "active" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
-        >
-          {t("Admin.Reservations.tabActive")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("aged")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1 ${tab === "aged" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
-        >
-          <Clock size={13} /> {t("Admin.Reservations.tabAged")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("all")}
-          className={`pb-2 px-3 text-xs font-semibold border-b-2 transition ${tab === "all" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
-        >
-          {t("Admin.Reservations.tabAll")}
-        </button>
-      </div>
+      <UnderlineTabs
+        ariaLabel={t("Admin.Reservations.title")}
+        active={tab}
+        items={[
+          { key: "active", label: t("Admin.Reservations.tabActive"), onSelect: () => setTab("active") },
+          { key: "aged", label: <span className="inline-flex items-center gap-1"><Clock size={13} aria-hidden="true" /> {t("Admin.Reservations.tabAged")}</span>, onSelect: () => setTab("aged") },
+          { key: "all", label: t("Admin.Reservations.tabAll"), onSelect: () => setTab("all") },
+        ]}
+      />
 
       {actionError && (
-        <div role="alert" className="p-3 text-xs rounded-lg bg-destructive/10 text-destructive">
-          {actionError}
-        </div>
+        <Notice tone="danger">{actionError}</Notice>
       )}
 
       {tab === "aged" ? (

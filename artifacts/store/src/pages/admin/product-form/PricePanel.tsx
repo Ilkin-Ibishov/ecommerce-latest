@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { Panel } from "@/components/ui/panel";
 import { DecimalField, N } from "./fields";
 import { FlagSwitch } from "./FlagSwitch";
 import type { FORM_COPY, FormFieldErrors } from "./constants";
@@ -37,7 +37,7 @@ export function PricePanel(p: Props) {
 
   return (
     <div className="space-y-4">
-      <DPanel tone="muted" title={t("Admin.StockUi.productForm.priceTitle")}>
+      <Panel tone="muted" title={t("Admin.StockUi.productForm.priceTitle")}>
         <div className="space-y-4">
           <DecimalField id={`${formIdPrefix}-price`} label={t("Admin.ProductForm.labelPrice")} value={p.priceInput} onChange={(v) => { p.setPriceInput(v); clearFieldError("price"); }} error={fieldErrors.price} min={0.01} required suffix="AZN" />
           <DecimalField id={`${formIdPrefix}-originalPrice`} label={t("Admin.ProductForm.labelOriginalPrice")} value={p.originalPriceInput} onChange={(v) => { p.setOriginalPriceInput(v); clearFieldError("originalPrice"); }} placeholder={t("Admin.ProductForm.placeholderOriginalPrice")} error={fieldErrors.originalPrice} suffix="AZN" />
@@ -75,13 +75,13 @@ export function PricePanel(p: Props) {
             )}
           </div>
         </div>
-      </DPanel>
+      </Panel>
 
-      <DPanel title={t("Admin.StockUi.productForm.showTitle")} className="py-2 sm:py-3">
+      <Panel title={t("Admin.StockUi.productForm.showTitle")} className="py-2 sm:py-3 md:py-3">
         <FlagSwitch label={t("Admin.ProductForm.checkFeatured")} hint={t("Admin.StockUi.productForm.featuredHint")} checked={p.isFeatured} onChange={p.setIsFeatured} />
         <FlagSwitch label={t("Admin.ProductForm.checkOnSale")} hint={t("Admin.StockUi.productForm.saleHint")} checked={p.isOnSale} onChange={p.setIsOnSale} />
         <FlagSwitch label={t("Admin.ProductForm.checkDealOfDay")} hint={t("Admin.StockUi.productForm.dealHint")} checked={p.isDeal} onChange={p.setIsDeal} />
-      </DPanel>
+      </Panel>
     </div>
   );
 }

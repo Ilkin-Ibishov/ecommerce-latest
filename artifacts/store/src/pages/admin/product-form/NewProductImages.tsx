@@ -5,7 +5,7 @@ import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { Panel } from "@/components/ui/panel";
 import type { ImageItem } from "./constants";
 
 interface Props {
@@ -50,7 +50,7 @@ export function NewProductImages({ images, setImages, setError }: Props) {
   };
 
   return (
-    <DPanel title={t("Admin.ProductForm.images")} description={t("Admin.ProductForm.imageHint")}>
+    <Panel title={t("Admin.ProductForm.images")} description={t("Admin.ProductForm.imageHint")}>
       <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
         {images.map((img, i) => (
           <div key={img.url} className={cn("group d-rise relative aspect-square overflow-hidden rounded-xl bg-muted", i === 0 && "col-span-2 row-span-2")}>
@@ -88,6 +88,6 @@ export function NewProductImages({ images, setImages, setError }: Props) {
         </button>
       </div>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-    </DPanel>
+    </Panel>
   );
 }

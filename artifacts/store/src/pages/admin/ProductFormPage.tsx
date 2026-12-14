@@ -15,8 +15,8 @@ import { IdentityPanel } from "./product-form/IdentityPanel";
 import { SaveBar } from "./product-form/SaveBar";
 import { ProductFormSkeleton } from "./product-form/ProductFormSkeleton";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
-import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { Notice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 import { TranslationsSection, SpecsSection, CategoriesSection } from "./product-form/FormSections";
 import { NewProductImages } from "./product-form/NewProductImages";
 import { useBrandSuggestions } from "./product-form/useBrandSuggestions";
@@ -221,7 +221,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         title={t("Admin.ProductForm.editProduct")}
         back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
       />
-      <ErrorNotice
+      <Notice tone="danger"
         action={
           <button type="button" onClick={() => { setLoadError(null); setLoadingProduct(true); setRetryCount(c => c + 1); }} className={dButtonVariants({ variant: "outline" })}>
             {t("Admin.Common.retry")}
@@ -230,7 +230,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       >
         <p className="font-medium">{t("Admin.ProductForm.loadError")}</p>
         <p className="text-muted-foreground">{loadError}</p>
-      </ErrorNotice>
+      </Notice>
     </div>
   );
 
@@ -254,14 +254,14 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
       />
 
-      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {error && <Notice tone="danger">{error}</Notice>}
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
         <div className="min-w-0 space-y-6">
           {productId ? (
-            <DPanel title={t("Admin.ProductForm.images")}>
+            <Panel title={t("Admin.ProductForm.images")}>
               <ProductImagePanel productId={productId} />
-            </DPanel>
+            </Panel>
           ) : (
             <NewProductImages images={images} setImages={setImages} setError={setError} />
           )}

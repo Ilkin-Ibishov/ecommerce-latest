@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 /**
  * Validates banner URLs (`cta_url` / `image_url`): allows empty strings, safe
  * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects
@@ -254,15 +255,13 @@ export default function BannersPage() {
       />
 
       {pageError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">
-          <span>{pageError}</span>
-          <div className="flex items-center gap-3 shrink-0">
-            <button type="button" onClick={() => void load()} className="text-xs underline">
-              {t("Admin.Common.retry")}
-            </button>
-            <button type="button" onClick={() => setPageError("")} className="text-xs underline">✕</button>
-          </div>
-        </div>
+        <Notice
+          tone="danger"
+          action={<button type="button" onClick={() => void load()} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
+          onDismiss={() => setPageError("")}
+        >
+          {pageError}
+        </Notice>
       )}
 
       {loading ? (

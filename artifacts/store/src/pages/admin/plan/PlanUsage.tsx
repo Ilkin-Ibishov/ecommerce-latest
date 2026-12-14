@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n/context";
-import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 
 import { Progress } from "@/components/ui/progress";
@@ -14,7 +14,7 @@ interface Row {
 export function PlanUsage({ rows }: { rows: Row[] }) {
   const { t } = useI18n();
   return (
-    <DPanel title={t("Admin.Plan.usageTitle")}>
+    <Panel title={t("Admin.Plan.usageTitle")}>
       <ul className="space-y-4">
         {rows.map((row) => {
           const pct = row.limit ? (row.usage / row.limit) * 100 : 0;
@@ -34,6 +34,6 @@ export function PlanUsage({ rows }: { rows: Row[] }) {
           );
         })}
       </ul>
-    </DPanel>
+    </Panel>
   );
 }

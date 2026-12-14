@@ -4,7 +4,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { ValidationErrors } from "./validate-settings";
 import { AssetPicker } from "./AssetPicker";
 import { ColorPickerField } from "./ColorPickerField";
-import { SettingsSection } from "./SettingsSection";
+import { Panel } from "@/components/ui/panel";
 
 interface Props {
   settings: SiteSettings;
@@ -20,7 +20,7 @@ export function BrandingTab({ settings, colorHexes, errors, uploadingTarget, onU
   const { t } = useI18n();
   return (
     <div className="space-y-6">
-      <SettingsSection title={t("Admin.Settings.brandAssets")}>
+      <Panel title={t("Admin.Settings.brandAssets")}>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <AssetPicker
             inputId="upload-logo-input"
@@ -45,9 +45,9 @@ export function BrandingTab({ settings, colorHexes, errors, uploadingTarget, onU
             onChange={(e) => onUpload("favicon", e)}
           />
         </div>
-      </SettingsSection>
+      </Panel>
 
-      <SettingsSection title={t("Admin.Settings.colorPalette")}>
+      <Panel title={t("Admin.Settings.colorPalette")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {(Object.keys(colorHexes) as Array<keyof ColorPalette>).map((key) => (
             <ColorPickerField
@@ -60,7 +60,7 @@ export function BrandingTab({ settings, colorHexes, errors, uploadingTarget, onU
             />
           ))}
         </div>
-      </SettingsSection>
+      </Panel>
     </div>
   );
 }

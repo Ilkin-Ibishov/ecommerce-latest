@@ -11,6 +11,7 @@ import { PlatformSection } from "@/components/admin/notifications/PlatformSectio
 
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Notice } from "@/components/ui/notice";
 export default function NotificationCenterPage() {
   const { t } = useI18n();
   const [data, setData] = useState<InboxResponse | null>(null);
@@ -83,9 +84,7 @@ export default function NotificationCenterPage() {
       )}
 
       {error && !loading && (
-        <div role="alert" className="rounded-[10px] bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
-        </div>
+        <Notice tone="danger">{error}</Notice>
       )}
 
       {!loading && !error && data && (

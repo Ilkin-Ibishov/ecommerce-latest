@@ -2,7 +2,7 @@ import { Plus, Trash2, GripVertical } from "lucide-react";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
-import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { Panel } from "@/components/ui/panel";
 import { F } from "./fields";
 import { LANGS } from "./constants";
 import type { FormFieldErrors, SpecRow } from "./constants";
@@ -27,7 +27,7 @@ export function TranslationsSection({
   const currentT = translations.find((t) => t.lang_code === activeLang)!;
   const index = Math.max(0, LANGS.indexOf(activeLang));
   return (
-    <DPanel
+    <Panel
       title={t("Admin.ProductForm.translations")}
       action={
         <div role="group" aria-label={t("Admin.StockUi.productForm.language")} className="relative grid grid-cols-3 rounded-[10px] bg-secondary p-[3px]">
@@ -69,7 +69,7 @@ export function TranslationsSection({
           <p className="text-[13px] text-warning">{t("Admin.StockUi.productForm.emptyLanguage")}</p>
         )}
       </div>
-    </DPanel>
+    </Panel>
   );
 }
 
@@ -83,7 +83,7 @@ interface SpecsProps {
 export function SpecsSection({ specs, addSpec, removeSpec, setSpecField }: SpecsProps) {
   const { t } = useI18n();
   return (
-    <DPanel
+    <Panel
       title={t("Admin.ProductForm.technicalSpecs")}
       action={
         <button type="button" onClick={addSpec} className={dButtonVariants({ variant: "ghost" })}>
@@ -115,7 +115,7 @@ export function SpecsSection({ specs, addSpec, removeSpec, setSpecField }: Specs
           ))}
         </div>
       )}
-    </DPanel>
+    </Panel>
   );
 }
 
@@ -130,7 +130,7 @@ interface CategoriesProps {
 export function CategoriesSection({ allCategories, categoryIds, setCategoryIds, formIdPrefix, error }: CategoriesProps) {
   const { t, locale } = useI18n();
   return (
-    <DPanel
+    <Panel
       id={`${formIdPrefix}-category`}
       tabIndex={-1}
       title={t("Admin.ProductForm.category")}
@@ -169,6 +169,6 @@ export function CategoriesSection({ allCategories, categoryIds, setCategoryIds, 
           );
         })}
       </div>
-    </DPanel>
+    </Panel>
   );
 }

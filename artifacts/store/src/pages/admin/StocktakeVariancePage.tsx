@@ -24,6 +24,7 @@ import {
   readOpeningCostsFailure,
   type FreeInputs,
 } from "./stocktake-variance/opening-costs";
+import { Notice } from "@/components/ui/notice";
 
 export { formatLocalTime } from "./stocktake-variance/types";
 export type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktake-variance/types";
@@ -217,9 +218,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       />
 
       {errorMsg && (
-        <div role="alert" aria-live="polite" className="p-4 text-sm text-destructive bg-destructive/10 rounded-xl">
-          {errorMsg}
-        </div>
+        <Notice tone="danger">{errorMsg}</Notice>
       )}
 
       {costSavedMsg && (

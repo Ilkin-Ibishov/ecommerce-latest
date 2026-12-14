@@ -16,7 +16,7 @@ import { choosePlan, loadPlan, markInvoicePaid, refusal, type Interval, type Pla
 import { OwnDomainSection } from "@/components/admin/OwnDomainSection";
 import { AdminApiError } from "@/lib/admin-fetch";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { Panel } from "@/components/ui/panel";
 import { PlanUsage } from "./plan/PlanUsage";
 import { PlanCard } from "./plan/PlanCard";
 
@@ -104,7 +104,7 @@ export default function PlanPage() {
       />
 
       {pending && (
-        <DPanel
+        <Panel
           tone="muted"
           title={fill(t("Admin.Plan.invoiceTitle"), { plan: planName(t, pending.plan), interval: t(pending.billing_interval === "yearly" ? "Admin.Plan.perYear" : "Admin.Plan.perMonth") })}
           description={pending.status === "claimed"
@@ -126,7 +126,7 @@ export default function PlanPage() {
               <Button className="min-h-11 w-full sm:w-auto" disabled={busy} onClick={() => act(() => markInvoicePaid(pending.id), t("Admin.Plan.paidDone"))}>{t("Admin.Plan.paid")}</Button>
             )}
           </div>
-        </DPanel>
+        </Panel>
       )}
 
       <section className="space-y-4">

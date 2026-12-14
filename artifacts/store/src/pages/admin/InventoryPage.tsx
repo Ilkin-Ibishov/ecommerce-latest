@@ -8,7 +8,7 @@ import { CategoryFilter } from "@/components/admin/CategoryFilter";
 import { CSVExportButton } from "@/components/admin/CSVExportButton";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { useI18n } from "@/lib/i18n/context";
-import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
+import { Notice } from "@/components/ui/notice";
 import { FilterTabs } from "./inventory/FilterTabs";
 import { InventoryHeader } from "./inventory/InventoryHeader";
 import { InventorySummary } from "./inventory/InventorySummary";
@@ -169,7 +169,7 @@ export default function AdminInventoryPage() {
       />
 
       {loadError ? (
-        <ErrorNotice
+        <Notice tone="danger"
           action={
             <button type="button" onClick={loadData} className={dButtonVariants({ variant: "outline" })}>
               {t("Admin.Common.retry")}
@@ -177,7 +177,7 @@ export default function AdminInventoryPage() {
           }
         >
           {loadError}
-        </ErrorNotice>
+        </Notice>
       ) : (
         <>
           {/* Summary cards */}
@@ -210,7 +210,7 @@ export default function AdminInventoryPage() {
 
       {/* Toolbar: Search, Category Filter, CSV Export */}
       {filter === "not_selling" && deadStockError && (
-        <ErrorNotice>{deadStockError}</ErrorNotice>
+        <Notice tone="danger">{deadStockError}</Notice>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput

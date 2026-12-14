@@ -11,12 +11,13 @@ import { LEG_LABEL_KEYS } from "@/components/admin/counter/SplitPaymentEditor";
 import type { LegMethod } from "@/components/admin/counter/payments";
 import type { TillCustomer } from "@/components/admin/counter/till-customers";
 import { Money } from "@/components/ui/money";
-import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Badge } from "@/components/ui/badge";
 
-import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
+import { D_PANEL_TITLE } from "@/lib/design/d-classes";
 import { StatTile } from "@/components/ui/stat-tile";
+import { Notice } from "@/components/ui/notice";
+import { Panel } from "@/components/ui/panel";
 interface CustomerCard extends TillCustomer {
   sales: { id: string; sale_number: number; posting_date: string; status: string; total_amount: number; counter_sale_payments: { method: string; amount: number }[] }[];
   entries: DebtEntry[];
@@ -60,12 +61,11 @@ export default function CounterCustomerPage({ id }: { id: string }) {
         <StatTile inList index={2} label={t("Admin.Counter.debtColSince")} value={card.owed_since ? formatDateTime(card.owed_since) : "—"} size="sm" />
         <StatTile inList index={3} label={t("Admin.Counter.debtColPaid")} value={<Money value={card.paid_total} />} />
       </dl>
-      {card.overdue && <p className="rounded-[10px] bg-warning/10 px-4 py-3 text-sm font-semibold text-warning">{t("Admin.Counter.debtOverdue")}</p>}
+      {card.overdue && <Notice tone="warning" role={undefined} className="font-semibold">{t("Admin.Counter.debtOverdue")}</Notice>}
 
       <CustomerDebtActions customer={card} isOwner={isOwner} onDone={load} />
 
-      <section className={D_PANEL}>
-        <h2 className={cn(D_PANEL_TITLE, "mb-3")}>{t("Admin.Counter.customerSales")}</h2>
+      <Panel title={t("Admin.Counter.customerSales")}>
         <ul className="divide-y divide-border text-sm">
           {card.sales.length === 0 && <li className="py-3 text-muted-foreground">{t("Admin.Common.noResults")}</li>}
           {card.sales.map((s) => (
@@ -79,7 +79,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
       <section className="space-y-3">
         <h2 className={D_PANEL_TITLE}>{t("Admin.Counter.customerEntries")}</h2>
         <DebtEntryList entries={card.entries} isOwner={isOwner} onDone={load} />

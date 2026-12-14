@@ -16,7 +16,7 @@ import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
-import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
+import { Notice } from "@/components/ui/notice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
 import { ProductRow, type ProductListItem } from "./products/ProductRow";
 
@@ -334,13 +334,13 @@ export default function AdminProductsPage() {
       />
 
       {loadError && (
-        <ErrorNotice action={<button type="button" onClick={load} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}>
+        <Notice tone="danger" action={<button type="button" onClick={load} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}>
           {loadError}
-        </ErrorNotice>
+        </Notice>
       )}
 
       {actionError && (
-        <ErrorNotice
+        <Notice tone="danger"
           action={
             <button type="button" onClick={() => setActionError(null)} className="min-h-9 text-xs font-medium underline hover:no-underline">
               {t("Admin.Common.cancel")}
@@ -348,7 +348,7 @@ export default function AdminProductsPage() {
           }
         >
           {actionError}
-        </ErrorNotice>
+        </Notice>
       )}
 
       <div className={D_TABLE_WRAP}>
