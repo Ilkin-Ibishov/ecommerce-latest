@@ -112,7 +112,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     : Number(order.discount_azn ?? 0);
   // S10: an order placed with a delivery method (or given one now) takes its fee from the method, recomputed on a
   // change of lines or delivery; the database prices it again. Other orders keep the store's old fee rule.
-  const methodMode = changesDelivery || order.delivery_method_name !== null;
+  const methodMode = changesDelivery || Boolean(order.delivery_method_name);
   const moneyChanges = Boolean(items) || changesDelivery;
   let delivery: { city: string; methodId: string } | null = null;
   let ruleFee: number | null = null;

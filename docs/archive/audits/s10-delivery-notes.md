@@ -32,6 +32,9 @@ Spec `docs/archive/tasks/s10-delivery.md`, design note `docs/archive/design-note
    anyone who is not a courier of the store (DL020), with a pgTAP test.
 6. Unused texts of the old courier placeholder screen: removed.
 7. The unit test that imports the whole app (request id) timed out at 5 s in the full run: given 20 s (#338).
+8. CI: the new tables were not on the store-scoped list, so checkout answered 500 on a real database; both are
+   listed now and in the per-store export. Older server tests now know the seller status route and delivery
+   methods; the settings screen survives an unexpected answer.
 
 ## Open items
 

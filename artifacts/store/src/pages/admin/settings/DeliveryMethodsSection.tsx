@@ -50,6 +50,7 @@ export function DeliveryMethodsSection({ onCountChange }: { onCountChange?: (cou
   const load = useCallback(async () => {
     try {
       const list = await adminJson<AdminDeliveryMethod[]>(apiUrl("/admin/delivery-methods"));
+      if (!Array.isArray(list)) throw new Error("Unexpected delivery methods answer");
       setMethods(list);
       onCountChange?.(list.length);
     } catch {
@@ -59,7 +60,9 @@ export function DeliveryMethodsSection({ onCountChange }: { onCountChange?: (cou
 
   useEffect(() => {
     void load();
-    apiJson<DeliveryCity[]>("/delivery-cities").then(setCities).catch(() => setCities([]));
+    apiJson<DeliveryCity[]>("/delivery-cities")
+      .then((c) => setCities(Array.isArray(c) ? c : []))
+      .catch(() => setCities([]));
   }, [load]);
 
   const call = async (path: string, init: RequestInit) => {
