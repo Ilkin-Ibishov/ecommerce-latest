@@ -25,12 +25,16 @@ export function SlidingTabs({
   active,
   ariaLabel,
   className,
+  asTabs = false,
 }: {
   items: SlidingTab[];
   active: string;
   ariaLabel: string;
   className?: string;
+  /** Buttons that switch views in place keep the tab pattern (role tablist, tab, aria-selected). */
+  asTabs?: boolean;
 }) {
+  const Wrapper = asTabs ? "div" : "nav";
   const scroller = useRef<HTMLDivElement>(null);
   const refs = useRef(new Map<string, HTMLElement>());
   const [bar, setBar] = useState<{ x: number; w: number } | null>(null);
@@ -57,9 +61,11 @@ export function SlidingTabs({
   }, [active, items.length]);
 
   return (
-    <nav aria-label={ariaLabel} className={cn("relative -mx-4 md:mx-0", className)}>
+    <Wrapper aria-label={asTabs ? undefined : ariaLabel} className={cn("relative -mx-4 md:mx-0", className)}>
       <div
         ref={scroller}
+        role={asTabs ? "tablist" : undefined}
+        aria-label={asTabs ? ariaLabel : undefined}
         className="relative flex overflow-x-auto px-4 [scrollbar-width:none] md:px-0 [&::-webkit-scrollbar]:hidden"
       >
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-border" />
@@ -108,7 +114,9 @@ export function SlidingTabs({
               key={item.key}
               ref={setRef}
               type="button"
-              aria-pressed={selected}
+              role={asTabs ? "tab" : undefined}
+              aria-selected={asTabs ? selected : undefined}
+              aria-pressed={asTabs ? undefined : selected}
               data-testid={item.testId}
               disabled={item.disabled}
               onClick={item.onSelect}
@@ -126,6 +134,6 @@ export function SlidingTabs({
           />
         )}
       </div>
-    </nav>
+    </Wrapper>
   );
 }

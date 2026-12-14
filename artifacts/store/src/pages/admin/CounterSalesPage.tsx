@@ -4,6 +4,9 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson, AdminApiError } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
+import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { SlidingTabs } from "@/components/admin/sell-ui/SlidingTabs";
+import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
@@ -31,6 +34,7 @@ interface FlaggedLine {
 }
 
 const PAGE_SIZE = 25;
+const SALE_TONE: Record<Sale["status"], StatusTone> = { posted: "success", needs_owner: "warning", voided: "neutral" };
 
 export default function CounterSalesPage() {
   const { t, locale } = useI18n();
@@ -217,7 +221,7 @@ export default function CounterSalesPage() {
       key: "sale_number",
       header: "№",
       cell: (s) => (
-        <Link href={`/admin/counter/receipt/${s.id}`} className="font-medium underline">
+        <Link href={`/admin/counter/receipt/${s.id}`} className="d-link tabular font-semibold text-ink">
           #{s.sale_number}
         </Link>
       ),
@@ -237,39 +241,39 @@ export default function CounterSalesPage() {
       key: "total_amount",
       header: t("Admin.Counter.colAmount"),
       align: "right",
-      className: "font-medium tabular-nums",
+      className: "font-semibold tabular-nums text-ink whitespace-nowrap",
       cell: (s) => `${Number(s.total_amount).toFixed(2)} AZN`,
     },
     {
       key: "status",
       header: t("Admin.Counter.colStatus"),
       cell: (s) => (
-        <>
-          {getStatusText(s.status)}
-          {s.total_mismatch && ` · ${t("Admin.Counter.amountMismatch")}`}
+        <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <StatusBadge tone={SALE_TONE[s.status] ?? "neutral"}>{getStatusText(s.status)}</StatusBadge>
+          {s.total_mismatch && <span className="text-xs text-warning">{t("Admin.Counter.amountMismatch")}</span>}
           {s.status === "needs_owner" && s.approval_reasons?.length
-            ? ` · ${s.approval_reasons.map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}`
+            ? <span className="text-xs text-muted-foreground">{s.approval_reasons.map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}</span>
             : null}
-        </>
+        </span>
       ),
     },
     {
       key: "actions",
       header: t("Admin.Counter.colActions"),
       align: "right" as const,
-      className: "space-x-2",
+      className: "whitespace-nowrap",
       cell: (s: Sale) => (
         <>
           {/* S11: a posted sale is undone by a return, unit by unit. */}
           {s.status === "posted" && (
-            <Link href={`/admin/returns/new?sale=${s.sale_number}`} className="text-brand underline">{t("Admin.Returns.returnAction")}</Link>
+            <Link href={`/admin/returns/new?sale=${s.sale_number}`} className="inline-flex min-h-9 items-center rounded-[8px] px-2 text-sm font-medium underline-offset-2 hover:underline disabled:opacity-50 disabled:cursor-not-allowed text-ink">{t("Admin.Returns.returnAction")}</Link>
           )}
           {isOwner && s.status === "needs_owner" && (
             <button
               type="button"
               disabled={pendingId !== null}
               onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/post-pending`)}
-              className="text-brand underline disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex min-h-9 items-center rounded-[8px] px-2 text-sm font-medium underline-offset-2 hover:underline disabled:opacity-50 disabled:cursor-not-allowed text-ink"
             >
               {t(s.needs_owner_reason === "approval" ? "Admin.Counter.approveSale" : "Admin.Counter.postPendingStock")}
             </button>
@@ -279,7 +283,7 @@ export default function CounterSalesPage() {
               type="button"
               disabled={pendingId !== null}
               onClick={() => openVoidDialog(s)}
-              className="text-destructive underline disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex min-h-9 items-center rounded-[8px] px-2 text-sm font-medium underline-offset-2 hover:underline disabled:opacity-50 disabled:cursor-not-allowed text-destructive"
             >
               {t("Admin.Counter.voidSale")}
             </button>
@@ -290,7 +294,7 @@ export default function CounterSalesPage() {
               type="button"
               disabled={pendingId !== null}
               onClick={() => void act(s.id, `/admin/counter/sales/${s.id}/withdraw`)}
-              className="text-destructive underline disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex min-h-9 items-center rounded-[8px] px-2 text-sm font-medium underline-offset-2 hover:underline disabled:opacity-50 disabled:cursor-not-allowed text-destructive"
             >
               {t("Admin.Counter.withdrawSale")}
             </button>
@@ -317,23 +321,26 @@ export default function CounterSalesPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Counter.salesTitle")}</h1>
-        <Link href="/admin/counter" className="text-sm text-brand underline">{t("Admin.Counter.backToCounter")}</Link>
-      </div>
+    <div className="space-y-5 md:space-y-6">
+      <SellPageHeader
+        back={{ href: "/admin/counter", label: t("Admin.Counter.backToCounter") }}
+        title={t("Admin.Counter.salesTitle")}
+        subtitle={t("Admin.SellUi.salesSubtitle")}
+      />
       {isOwner && (
-        <div className="flex gap-2" role="tablist">
-          {(["all", "flagged"] as const).map((tTab) => (
-            <button key={tTab} type="button" role="tab" aria-selected={tab === tTab} onClick={() => setTab(tTab)}
-              className={`rounded-lg px-3 py-1.5 text-sm ${tab === tTab ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
-              {tTab === "all" ? t("Admin.Counter.tabAll") : t("Admin.Counter.tabFlagged").replace("{count}", String(flagged.sales.length + flagged.lines.length))}
-            </button>
-          ))}
-        </div>
+        <SlidingTabs
+          asTabs
+          ariaLabel={t("Admin.Counter.salesTitle")}
+          active={tab}
+          items={(["all", "flagged"] as const).map((tTab) => ({
+            key: tTab,
+            label: tTab === "all" ? t("Admin.Counter.tabAll") : t("Admin.Counter.tabFlagged").replace("{count}", String(flagged.sales.length + flagged.lines.length)),
+            onSelect: () => setTab(tTab),
+          }))}
+        />
       )}
       {tab === "all" && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} placeholder="№" />
           <div className="flex items-center gap-2">
             <input
@@ -341,19 +348,20 @@ export default function CounterSalesPage() {
               aria-label={t("Admin.Orders.fromDate")}
               value={fromDate}
               onChange={(e) => updateDateFilter(e.target.value, toDate)}
-              className="px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs"
+              className="h-11 min-w-0 flex-1 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none md:h-10"
             />
+            <span aria-hidden="true" className="text-subtle">–</span>
             <input
               type="date"
               aria-label={t("Admin.Orders.toDate")}
               value={toDate}
               onChange={(e) => updateDateFilter(fromDate, e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-border bg-background text-xs"
+              className="h-11 min-w-0 flex-1 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none md:h-10"
             />
           </div>
         </div>
       )}
-      {message && <p role="alert" className="text-sm text-destructive">{message}</p>}
+      {message && <p role="alert" className="d-fade rounded-[10px] bg-destructive/10 px-4 py-3 text-sm text-destructive">{message}</p>}
       <DataTable<Sale>
         columns={columns}
         rows={visibleRows}
@@ -371,12 +379,12 @@ export default function CounterSalesPage() {
         />
       )}
       {tab === "flagged" && flagged.lines.length > 0 && (
-        <section>
-          <h2 className="mb-2 font-semibold">{t("Admin.Counter.flaggedLinesTitle")}</h2>
-          <ul className="space-y-1 text-sm">
+        <section className="rounded-2xl border border-border bg-card p-4 md:p-6">
+          <h2 className="mb-3 text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Counter.flaggedLinesTitle")}</h2>
+          <ul className="divide-y divide-border text-sm">
             {flagged.lines.map((l) => (
-              <li key={`${l.sale_id}-${l.line_no}`}>
-                <Link href={`/admin/counter/receipt/${l.sale_id}`} className="underline">#{l.counter_sales?.sale_number}</Link>
+              <li key={`${l.sale_id}-${l.line_no}`} className="py-2.5 text-text-2">
+                <Link href={`/admin/counter/receipt/${l.sale_id}`} className="d-link tabular font-semibold text-ink">#{l.counter_sales?.sale_number}</Link>
                 {" "}{t("Admin.Counter.linePrefix")} {l.line_no}:
                 {l.price_mismatch && ` ${t("Admin.Counter.flagPriceMismatch").replace("{charged}", Number(l.charged_unit_price).toFixed(2)).replace("{list}", Number(l.list_unit_price).toFixed(2))}`}
                 {l.reservation_override && ` ${t("Admin.Counter.flagReservationOverride")}`}
@@ -394,10 +402,10 @@ export default function CounterSalesPage() {
             if (pendingId) e.preventDefault();
             else closeVoidDialog();
           }}
-          className="m-auto p-0 bg-transparent border-0 max-w-sm w-[calc(100%-2rem)] overscroll-contain backdrop:bg-black/50 backdrop:overflow-hidden backdrop:overscroll-contain"
+          className="m-auto p-0 bg-transparent border-0 max-w-sm w-[calc(100%-2rem)] overscroll-contain backdrop:bg-foreground/40 backdrop:overflow-hidden backdrop:overscroll-contain"
         >
-          <form onSubmit={(e) => void handleConfirmVoid(e)} className="bg-card border border-border rounded-xl p-6 shadow-xl space-y-4">
-            <h1 id={voidTitleId} className="font-semibold text-lg">
+          <form onSubmit={(e) => void handleConfirmVoid(e)} className="d-pop space-y-4 rounded-2xl bg-card p-6 shadow-lg motion-reduce:animate-none">
+            <h1 id={voidTitleId} className="text-lg font-semibold tracking-[-0.01em] text-ink">
               {t("Admin.Counter.voidSale")} #{voidTarget.sale_number}
             </h1>
             <div className="space-y-1.5">
@@ -414,7 +422,7 @@ export default function CounterSalesPage() {
                 }}
                 disabled={pendingId !== null}
                 required
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="h-11 w-full rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
             {voidError && <p role="alert" className="text-xs text-destructive">{voidError}</p>}
@@ -424,14 +432,14 @@ export default function CounterSalesPage() {
                 autoFocus
                 onClick={closeVoidDialog}
                 disabled={pendingId !== null}
-                className="px-4 py-2 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted transition disabled:opacity-50"
+                className="d-press min-h-11 rounded-[10px] border border-input px-4 text-sm font-medium text-ink hover:bg-muted disabled:opacity-50"
               >
                 {t("Admin.Common.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={pendingId !== null || !voidReason.trim()}
-                className="px-4 py-2 rounded-lg text-sm font-medium bg-red-500 text-white hover:bg-red-600 transition disabled:opacity-50"
+                className="d-press min-h-11 rounded-[10px] bg-destructive px-4 text-sm font-semibold text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
               >
                 {pendingId === voidTarget.id ? t("Admin.Common.saving") : t("Admin.Counter.voidSale")}
               </button>

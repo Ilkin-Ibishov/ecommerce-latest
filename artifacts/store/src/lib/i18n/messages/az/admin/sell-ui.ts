@@ -9,5 +9,12 @@ export default {
     newOrderSubtitle: "Müştəri zəng və ya WhatsApp ilə yazıbsa, sifarişi burada yazın. Sonra adi sifariş kimi gedir.",
     customerSection: "Müştəri və çatdırılma",
     summarySection: "Yekun",
+    counterSubtitle: "Barkodu oxudun və ya adı yazın — məhsul çekə düşür.",
+    cartTitle: "Çek",
+    cartCount: "{count} ədəd",
+    cartEmptyHint: "Skan edin və ya yuxarıda adını yazın.",
+    goToPayment: "Ödənişə keç",
+    paymentTitle: "Ödəniş",
+    salesSubtitle: "Kassada vurulan bütün satışlar. Çeki açın, qaytarın və ya ləğv edin.",
   },
 };

@@ -70,8 +70,10 @@ export function ReceiptModal({
     <Dialog open={!!saleId} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-lg text-green-600 dark:text-green-400">
-            <CheckCircle2 className="h-5 w-5" />
+          <DialogTitle className="flex items-center gap-3 text-xl font-semibold tracking-[-0.02em] text-ink">
+            <span className="d-pop flex size-10 shrink-0 items-center justify-center rounded-full bg-success text-white motion-reduce:animate-none">
+              <CheckCircle2 className="h-5 w-5" aria-hidden />
+            </span>
             {t("Admin.Counter.saleCompletedTitle")}
           </DialogTitle>
           <DialogDescription className="sr-only">
@@ -85,7 +87,7 @@ export function ReceiptModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted"
+              className="d-press min-h-11 rounded-[10px] border border-input px-4 text-sm font-medium text-ink hover:bg-muted"
             >
               {t("Admin.Counter.close")}
             </button>
@@ -116,7 +118,7 @@ export function ReceiptModal({
             {/* Visual Receipt Paper View */}
             <ReceiptBody
               id="inpage-receipt"
-              className="mx-auto max-w-[80mm] rounded-lg border border-border bg-muted/20 p-4 font-mono text-[12px] text-foreground print:bg-white print:text-black"
+              className="mx-auto max-w-[80mm] rounded-[12px] bg-muted p-4 font-mono text-[12px] text-foreground print:bg-white print:text-black"
               sale={sale}
               shop={shop}
               locale={locale}
@@ -156,7 +158,7 @@ export function ReceiptModal({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary py-2.5 font-medium text-primary-foreground hover:bg-primary/90"
+                className="d-press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-[10px] border border-input bg-background font-medium text-ink hover:bg-muted"
               >
                 <Printer className="h-4 w-4" />
                 {t("Admin.Counter.printReceipt")}
@@ -164,7 +166,7 @@ export function ReceiptModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex items-center gap-1.5 rounded-lg border border-border px-4 py-2.5 font-medium hover:bg-muted"
+                className="d-press flex min-h-12 items-center gap-1.5 rounded-[10px] bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90"
               >
                 <PlusCircle className="h-4 w-4" />
                 {t("Admin.Counter.newSale")}

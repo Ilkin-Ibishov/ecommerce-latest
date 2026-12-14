@@ -9,5 +9,12 @@ export default {
     newOrderSubtitle: "Если клиент позвонил или написал в WhatsApp, оформите заказ здесь. Дальше он идёт как обычный.",
     customerSection: "Клиент и доставка",
     summarySection: "Итог",
+    counterSubtitle: "Отсканируйте штрихкод или введите название — товар попадёт в чек.",
+    cartTitle: "Чек",
+    cartCount: "{count} шт.",
+    cartEmptyHint: "Отсканируйте или введите название выше.",
+    goToPayment: "К оплате",
+    paymentTitle: "Оплата",
+    salesSubtitle: "Все продажи на кассе. Откройте чек, оформите возврат или отмените.",
   },
 };

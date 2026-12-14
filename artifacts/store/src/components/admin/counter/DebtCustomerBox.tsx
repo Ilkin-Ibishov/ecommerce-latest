@@ -67,10 +67,10 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
     const warn = !isOwner && (overLimit(customer, debtAmount) || customer.overdue);
     const capWarn = customer.effective_limit > 0 && overCap(cap, debtAmount);
     return (
-      <div className="space-y-1 rounded-lg border border-border p-2.5 text-sm">
+      <div className="d-fade space-y-1 rounded-[12px] bg-background p-3 text-sm">
         <p className="flex items-center justify-between gap-2">
-          <span className="font-semibold">{customer.name} · {customer.phone}</span>
-          <button type="button" disabled={disabled} onClick={() => onCustomerChange(null)} className="text-xs underline">
+          <span className="font-semibold text-ink">{customer.name} · {customer.phone}</span>
+          <button type="button" disabled={disabled} onClick={() => onCustomerChange(null)} className="min-h-9 px-1 text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-ink">
             {t("Admin.Counter.customerChange")}
           </button>
         </p>
@@ -78,25 +78,25 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
           {t("Admin.Counter.customerDebtLine").replace("{balance}", customer.balance.toFixed(2)).replace("{limit}", customer.effective_limit.toFixed(2))}
         </p>
         {customer.effective_limit === 0 && <p className="text-destructive">{t("Admin.Counter.debtTurnedOff")}</p>}
-        {warn && customer.effective_limit > 0 && <p className="text-amber-700">{t(customer.overdue ? "Admin.Counter.debtOverdueWarn" : "Admin.Counter.debtLimitWarn")}</p>}
-        {capWarn && <p className="text-amber-700">{t(isOwner ? "Admin.Counter.debtCapOwnerWarn" : "Admin.Counter.debtCapWarn")}</p>}
+        {warn && customer.effective_limit > 0 && <p className="text-warning">{t(customer.overdue ? "Admin.Counter.debtOverdueWarn" : "Admin.Counter.debtLimitWarn")}</p>}
+        {capWarn && <p className="text-warning">{t(isOwner ? "Admin.Counter.debtCapOwnerWarn" : "Admin.Counter.debtCapWarn")}</p>}
       </div>
     );
   }
 
   return (
-    <fieldset className="space-y-2 rounded-lg border border-border p-2.5 text-sm" disabled={disabled}>
-      <legend className="px-1 text-xs font-semibold uppercase text-muted-foreground">{t("Admin.Counter.debtCustomerTitle")}</legend>
+    <fieldset className="space-y-3 rounded-[12px] bg-background p-3 text-sm" disabled={disabled}>
+      <legend className="float-left mb-1 w-full text-sm font-semibold text-ink">{t("Admin.Counter.debtCustomerTitle")}</legend>
       {!adding ? (
         <>
           <Field label={t("Admin.Counter.customerSearch")}>
             <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
           </Field>
           {found.length > 0 && (
-            <ul className="max-h-40 overflow-auto rounded border border-border">
+            <ul className="max-h-48 divide-y divide-border overflow-auto rounded-[10px] border border-border">
               {found.map((c) => (
                 <li key={c.customer_id}>
-                  <button type="button" onClick={() => onCustomerChange(c)} className="flex w-full justify-between px-2 py-1.5 text-left hover:bg-muted">
+                  <button type="button" onClick={() => onCustomerChange(c)} className="flex min-h-11 w-full items-center justify-between gap-3 px-3 text-left text-ink transition-colors hover:bg-muted">
                     <span>{c.name} · {c.phone}</span>
                     <span className="tabular-nums text-muted-foreground">{c.balance.toFixed(2)}</span>
                   </button>

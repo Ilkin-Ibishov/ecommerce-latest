@@ -9,5 +9,12 @@ export default {
     newOrderSubtitle: "If a customer called or wrote on WhatsApp, enter the order here. It then runs like any other order.",
     customerSection: "Customer and delivery",
     summarySection: "Summary",
+    counterSubtitle: "Scan a barcode or type a name — the item lands on the receipt.",
+    cartTitle: "Receipt",
+    cartCount: "{count} pcs",
+    cartEmptyHint: "Scan, or type a name above.",
+    goToPayment: "Go to payment",
+    paymentTitle: "Payment",
+    salesSubtitle: "Every till sale. Open a receipt, return it or void it.",
   },
 };
