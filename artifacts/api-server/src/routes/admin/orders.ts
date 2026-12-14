@@ -4,7 +4,7 @@ import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStat
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
-import { setOrderStatus } from "../../lib/rpc";
+import { setOrderStatus, setOrderStatusWithFee } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
@@ -175,9 +175,11 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
     }
   }
 
-  // 1. Fee present -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed)
+  // 1. Fee alone -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed). A fee sent with
+  //    a status goes in the status call below, in one transaction, so a refused step saves no fee (S4 audit #6).
+  const toQ = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v) * 100));
   let feeChanged = false;
-  if (delivery_fee_azn !== undefined) {
+  if (delivery_fee_azn !== undefined && status === undefined) {
     const { data: feeRows, error: feeErr } = await admin.rpc("set_order_delivery_fee", {
       p_actor: ctx.user.id,
       p_order: rawId,
@@ -201,23 +203,21 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       return;
     }
     const feeRow = Array.isArray(feeRows) ? feeRows[0] : feeRows;
-    const toQ = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v) * 100));
     feeChanged = feeRow ? toQ(feeRow.old_fee) !== toQ(feeRow.new_fee) : true;
   }
 
-  // 2. Status present -> atomic transition + history + the order's stock steps (S4) in one RPC
+  // 2. Status present -> atomic transition + history + the order's stock steps (S4) in one RPC, with the fee when sent
   let oldStatus: string | null = null;
   let currentFee: number | null = null;
   let currentTotal: number | null = null;
 
   if (status !== undefined) {
-    const { data: statusRes, error: statusErr } = await setOrderStatus(
-      admin,
-      rawId,
-      status,
-      ctx.user.id,
-      refused_lines,
-    );
+    const withFee = delivery_fee_azn !== undefined
+      ? await setOrderStatusWithFee(admin, rawId, status, ctx.user.id, Number(delivery_fee_azn), refused_lines)
+      : null;
+    const { data: statusRes, error: statusErr } = withFee
+      ?? await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines);
+    if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
 
     if (statusErr) {
       const code = statusErr.code ?? "";
@@ -236,6 +236,10 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       }
       if (code === "ST052" || msg.includes("ST052")) {
         res.status(409).json({ error: "invalid_status_transition" });
+        return;
+      }
+      if (code === "ST051" || msg.includes("ST051")) {
+        res.status(409).json({ error: "fee_closed" });
         return;
       }
       if (

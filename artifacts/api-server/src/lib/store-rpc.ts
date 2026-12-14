@@ -28,6 +28,8 @@ const STORE_AWARE: Record<string, boolean> = {
   update_reservation_price: true,
   release_reservation: true,
   set_order_status: true,
+  // S4 audit finding 6: calls assert_row_in_store on the order first, then the two functions above.
+  set_order_status_with_fee: true,
   // S4 courier unit actions: each calls assert_row_in_store on the order line first.
   receive_courier_units: true,
   mark_courier_units_not_returned: true,

@@ -131,6 +131,12 @@ export interface SetOrderStatusResult {
   restocked_count: number;
 }
 
+/** set_order_status_with_fee adds the fee before and after (S4 audit finding 6). */
+export interface SetOrderStatusWithFeeResult extends SetOrderStatusResult {
+  old_fee: number | null;
+  new_fee: number | null;
+}
+
 export interface RpcErrorLike {
   code?: string;
   message?: string;
@@ -174,24 +180,57 @@ export async function setOrderStatus(
   if (error) {
     return { data: null, error };
   }
-  const raw = Array.isArray(data) ? data[0] : data;
-  if (!raw || typeof raw !== "object") {
+  const row = firstRow(data);
+  if (!row) {
     return { data: null, error: { message: "Empty response from set_order_status" } };
   }
-  const row = raw as Record<string, unknown>;
+  return { data: statusResult(row), error: null };
+}
+
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
+function firstRow(data: unknown): Record<string, unknown> | null {
+  const raw = Array.isArray(data) ? data[0] : data;
+  return raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+}
+
+function statusResult(row: Record<string, unknown>): SetOrderStatusResult {
   return {
-    data: {
-      old_status: String(row.old_status),
-      new_status: String(row.new_status),
-      delivery_fee_azn:
-        row.delivery_fee_azn === null || row.delivery_fee_azn === undefined
-          ? null
-          : Number(row.delivery_fee_azn),
-      total_azn: Number(row.total_azn),
-      restocked_count: Number(row.restocked_count ?? 0),
-    },
-    error: null,
+    old_status: String(row.old_status),
+    new_status: String(row.new_status),
+    delivery_fee_azn: numOrNull(row.delivery_fee_azn),
+    total_azn: Number(row.total_azn),
+    restocked_count: Number(row.restocked_count ?? 0),
   };
+}
+
+/**
+ * Sets the delivery fee and changes the status in one transaction (S4 audit finding 6): a refused step (ST070
+ * short on hand, ST052, ST051 fee closed, ...) rolls both back, so the order keeps its fee and total.
+ */
+export async function setOrderStatusWithFee(
+  c: DbHandle,
+  orderId: string,
+  status: string,
+  actorId: string,
+  fee: number,
+  refusedLines?: { item_id: string; quantity: number }[],
+): Promise<{ data: SetOrderStatusWithFeeResult | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "set_order_status_with_fee", {
+    p_order: orderId,
+    p_status: status,
+    p_actor: actorId,
+    p_fee: fee,
+    ...(refusedLines !== undefined ? { p_refused: refusedLines } : {}),
+  });
+  if (error) {
+    return { data: null, error };
+  }
+  const row = firstRow(data);
+  if (!row) {
+    return { data: null, error: { message: "Empty response from set_order_status_with_fee" } };
+  }
+  return { data: { ...statusResult(row), old_fee: numOrNull(row.old_fee), new_fee: numOrNull(row.new_fee) }, error: null };
 }
 
 export interface CreateReservationRpcParams {
