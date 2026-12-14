@@ -10,6 +10,6 @@ file that opens with a banner reads as one — fix the file, not the index.
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`s12-open-items.md`](s12-open-items.md) | S12 open items | What is left of slice S12 after S12a (catalog backend, `docs/archive/tasks/s12-catalog-backend.md`). | 2 KB |
-| [`s4-stock-flows-notes.md`](s4-stock-flows-notes.md) | S4 stock flows: builder notes | Orders and courier units (AC 1-10). | 16 KB |
+| [`s4-stock-flows-notes.md`](s4-stock-flows-notes.md) | S4 stock flows: builder notes | Orders and courier units (AC 1-10). | 24 KB |
 | [`s4-stock-flows-qa.md`](s4-stock-flows-qa.md) | S4 stock flows: QA plan (G1) | Spec: `docs/tasks/s4-stock-flows.md` (26 criteria). | 12 KB |
 | [`stock-audit-open-items.md`](stock-audit-open-items.md) | Stock audit 2026-12-13: open items in order | Every gap from the stock audit ("Stok idarəetməsi: tam audit" Claude Doc), by its number there, in fix order. | 2 KB |
