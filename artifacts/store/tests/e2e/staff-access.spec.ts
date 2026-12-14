@@ -7,8 +7,8 @@ import { STAFF_STATE } from "../helpers/admin-auth";
  * Verifies that a staff user (+994550000002 bypass phone):
  * - Signs in via phone OTP
  * - Lands on /admin/counter when visiting /admin
- * - Sees only staff-permitted navigation items (counter, inventory)
- * - Cannot see admin-only navigation items (Users, Orders, Settings)
+ * - Sees only staff-permitted navigation items (counter, inventory, orders since S9)
+ * - Cannot see admin-only navigation items (Users, Settings)
  * - Is blocked by the access guard when attempting to reach admin-only routes directly
  */
 
@@ -33,10 +33,11 @@ test.describe("Staff Access Controls", () => {
     await expect(nav.getByRole("link", { name: /inventory|anbar/i })).toBeVisible({ timeout: 10000 });
   });
 
-  test("does not show Users, Orders, or Settings in navigation", async ({ page }) => {
+  test("shows Orders but not Users or Settings in navigation", async ({ page }) => {
     const nav = page.locator("nav");
     await expect(nav.getByRole("link", { name: /customers|users/i })).not.toBeVisible();
-    await expect(nav.getByRole("link", { name: /orders|sifarişlər/i })).not.toBeVisible();
+    // S9: sellers open orders to type phone orders, log calls, mark transfers and edit before a courier.
+    await expect(nav.getByRole("link", { name: /orders|sifarişlər/i })).toBeVisible({ timeout: 10000 });
     await expect(nav.getByRole("link", { name: /settings|tənzimləmələr/i })).not.toBeVisible();
   });
 
