@@ -174,5 +174,7 @@ describe("STK-016: ReceiptScannerBar resets cost & quantity and guards picker do
     fireEvent.click(pickBtn);
     await waitFor(() => expect(onAddLine).toHaveBeenCalledTimes(2));
     expect(onAddLine).toHaveBeenLastCalledWith("v-2", 1, undefined);
+    // #355: let the pending add finish (the picker closes after it) before the test environment is torn down.
+    await waitFor(() => expect(screen.queryByText("Item 2A")).toBeNull());
   });
 });
