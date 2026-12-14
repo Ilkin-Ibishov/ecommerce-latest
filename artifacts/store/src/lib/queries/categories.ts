@@ -19,7 +19,7 @@ type CategoryFlatRow = Pick<Tables<"categories">, "id" | "slug" | "parent_id" | 
 
 /**
  * Centralized category-tree query. Fetches every category once with the shared
- * {@link CATEGORY_TREE_SELECT} fragment (ordered by `id`), then assembles the
+ * {@link CATEGORY_TREE_SELECT} fragment (in `position` order, then `id`), then assembles the
  * root → subcategories tree in memory. Root categories (`parent_id === null`)
  * become top-level nodes; each child is nested under its parent's
  * `subcategories` array.
@@ -30,6 +30,7 @@ export async function getCategoriesTree(
   const { data } = await client
     .from("categories")
     .select(CATEGORY_TREE_SELECT)
+    .order("position", { ascending: true })
     .order("id", { ascending: true });
 
   const flat = (data ?? []) as unknown as CategoryFlatRow[];

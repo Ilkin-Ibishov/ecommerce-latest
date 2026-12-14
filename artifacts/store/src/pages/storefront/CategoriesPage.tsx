@@ -1,31 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { createClient } from "@/lib/supabase/client";
-import { selectAllCategoriesWithTitles } from "@/lib/queries/storefront-reads";
+import { fetchPublicCategories, buildMenu, type MenuCategory } from "@/lib/queries/public-categories";
 import { useI18n } from "@/lib/i18n/context";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 
 export default function CategoriesPage({ locale }: { locale: string }) {
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const { t } = useI18n();
 
   useEffect(() => {
-    const supabase = createClient();
-    selectAllCategoriesWithTitles(supabase)
-      .then(({ data }: any) => {
-        const rows: any[] = data ?? [];
-        const byParent = new Map<string, any[]>();
-        for (const row of rows) {
-          if (row.parent_id) {
-            const list = byParent.get(row.parent_id) ?? [];
-            list.push(row);
-            byParent.set(row.parent_id, list);
-          }
-        }
-        setCategories(rows.filter((row) => !row.parent_id).map((row) => ({ ...row, subcategories: byParent.get(row.id) ?? [] })));
-        setLoading(false);
-      });
+    let live = true;
+    fetchPublicCategories()
+      .then((rows) => { if (live) setCategories(buildMenu(rows)); })
+      .catch((e: unknown) => console.error("[CategoriesPage]", e))
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
   }, []);
 
   const getTitle = (translations: any[] | null) =>

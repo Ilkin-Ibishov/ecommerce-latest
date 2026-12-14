@@ -70,8 +70,10 @@ describe("S12 category pages", () => {
   });
 
   it("sub narrows the page to one subcategory", async () => {
-    const body = (await (await get(`/categories/${slug("main")}/products?sub=${slug("sub")}`)).json()) as { total: number };
+    const body = (await (await get(`/categories/${slug("main")}/products?sub=${slug("sub")}`)).json()) as { total: number; category: { product_count: number } };
     expect(body.total).toBe(1);
+    // S12d: the "Hamısı" chip keeps the whole category's count while a subcategory is chosen.
+    expect(body.category.product_count).toBe(2);
     expect((await get(`/categories/${slug("main")}/products?sub=nope-${run}`)).status).toBe(404);
   });
 

@@ -1,5 +1,8 @@
 export default {
 ProductDetail: {
+  reviewAlreadyDone: "Bu məhsula rəyiniz var. Təşəkkürlər!",
+  reviewNeedsDelivery: "Rəy yazmaq üçün bu məhsulun sifarişi sizə çatdırılmış olmalıdır.",
+  reviewCheckFailed: "Rəy yazmaq imkanını yoxlaya bilmədik. Səhifəni yeniləyin.",
   addToCart: "Səbətə əlavə et",
   addedToCart: "Səbətə əlavə edildi",
   updateCart: "Səbəti yenilə",
@@ -66,6 +69,8 @@ SortDropdown: {
   name: "Ad: A-Z",
 },
 CategoryPage: {
+  allChip: "Hamısı",
+  subcategoriesLabel: "Alt kateqoriyalar",
   loading: "Yüklənir…",
   notFound: "Kateqoriya tapılmadı",
   backToCategories: "Kateqoriyalara qayıt",

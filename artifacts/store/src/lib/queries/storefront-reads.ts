@@ -7,20 +7,6 @@ import type { createClient } from "@/lib/supabase/client";
  */
 type Client = ReturnType<typeof createClient>;
 
-/** Every category, children included; the page groups them under their parent. */
-export function selectAllCategoriesWithTitles(supabase: Client) {
-  return supabase.from("categories").select("*, category_translations(*)").order("id");
-}
-
-export function selectRootCategories(supabase: Client, limit?: number) {
-  const q = supabase.from("categories").select("*, category_translations(*)").is("parent_id", null);
-  return limit ? q.limit(limit) : q;
-}
-
-export function selectRootCategoryTitles(supabase: Client) {
-  return supabase.from("categories").select("id, slug, category_translations(*)").is("parent_id", null);
-}
-
 export function selectProductBySlug(supabase: Client, slug: string) {
   return supabase
     .from("products")

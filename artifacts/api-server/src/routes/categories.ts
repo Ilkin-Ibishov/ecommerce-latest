@@ -79,7 +79,8 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
     }
   }
 
-  return res.json({ category: publicCategory(cat), subcategories, products, total, page, pageSize });
+  // product_count: the whole category (own and visible subcategories), so the "Hamısı" chip keeps it when `sub` narrows.
+  return res.json({ category: { ...publicCategory(cat), product_count: counts.get(cat.id) ?? 0 }, subcategories, products, total, page, pageSize });
 });
 
 // GET /api/categories: the visible categories in menu order, each with its visible product count (a main
