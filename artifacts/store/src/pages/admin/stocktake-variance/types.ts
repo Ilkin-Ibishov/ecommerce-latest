@@ -24,6 +24,10 @@ export interface VarianceItemResponse {
   variance_quantity: number;
   unit_cost: number;
   opening_unit_cost: number | null;
+  /** Audit finding 1: the saved opening cost of 0 carries the "pulsuz" tick. */
+  opening_cost_is_free?: boolean;
+  /** Audit finding 4: the item already has a cost, so the opening count takes none for it. */
+  has_cost?: boolean;
   variance_value: number;
   is_unvalued: boolean;
   has_interleaved_movements: boolean;

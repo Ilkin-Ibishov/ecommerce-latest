@@ -2,6 +2,8 @@ import { type Dispatch, type SetStateAction } from "react";
 import { Save } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { formatLocalTime, type VarianceItemResponse } from "./types";
+import { OpeningCostCell } from "./OpeningCostCell";
+import { missingOpeningCost, type FreeInputs } from "./opening-costs";
 
 interface Props {
   items: VarianceItemResponse[];
@@ -9,6 +11,8 @@ interface Props {
   savingCosts: boolean;
   costInputs: Record<string, string>;
   setCostInputs: Dispatch<SetStateAction<Record<string, string>>>;
+  freeInputs: FreeInputs;
+  setFreeInputs: Dispatch<SetStateAction<FreeInputs>>;
   setCostSavedMsg: (msg: string | null) => void;
   titleOf: (it: VarianceItemResponse) => string;
   onSubmit: (e?: React.FormEvent) => void;
@@ -25,6 +29,8 @@ export function VarianceTable({
   savingCosts,
   costInputs,
   setCostInputs,
+  freeInputs,
+  setFreeInputs,
   setCostSavedMsg,
   titleOf,
   onSubmit,
@@ -100,7 +106,7 @@ export function VarianceTable({
                 return true;
               })
               .map((it) => {
-              const missingCost = isOpeningDraft && it.opening_unit_cost == null;
+              const missingCost = isOpeningDraft && missingOpeningCost(it);
               return (
                 <tr
                   key={it.variant_id}
@@ -134,30 +140,15 @@ export function VarianceTable({
                   </td>
                   <td className="px-4 py-3 text-muted-foreground font-mono">
                     {isOpeningDraft ? (
-                      <div className="inline-flex items-center gap-1.5">
-                        <input
-                          type="number"
-                          name={`opening_cost_${it.variant_id}`}
-                          inputMode="decimal"
-                          min="0"
-                          step="0.01"
-                          placeholder="0.00"
-                          aria-label={`${t("Admin.Receipts.unitCost")} ${titleOf(it)}`}
-                          aria-invalid={missingCost || undefined}
-                          value={costInputs[it.variant_id] ?? ""}
-                          onChange={(e) => {
-                            setCostInputs((prev) => ({
-                              ...prev,
-                              [it.variant_id]: e.target.value,
-                            }));
-                            setCostSavedMsg(null);
-                          }}
-                          className={`w-24 px-2 py-1 text-right text-xs font-mono bg-background border rounded focus:outline-none focus:ring-1 focus:ring-primary ${
-                            missingCost ? "border-amber-500" : "border-border"
-                          }`}
-                        />
-                        <span className="text-xs">₼</span>
-                      </div>
+                      <OpeningCostCell
+                        item={it}
+                        title={titleOf(it)}
+                        costInputs={costInputs}
+                        setCostInputs={setCostInputs}
+                        freeInputs={freeInputs}
+                        setFreeInputs={setFreeInputs}
+                        onEdited={() => setCostSavedMsg(null)}
+                      />
                     ) : it.is_unvalued ? (
                       <span className="text-amber-500 text-xs">{t("Admin.Stocktakes.unvalued")}</span>
                     ) : (

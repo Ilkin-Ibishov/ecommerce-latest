@@ -14,10 +14,14 @@ export function uncountedBlocksPost(state: UncountedState): boolean {
   return state.items.length > 0 && !state.confirmed;
 }
 
-/** POST /admin/stocktakes/:id/post: a full count sends the ids it confirmed; a partial one sends no body. */
+/**
+ * POST /admin/stocktakes/:id/post: a full count sends each item it confirmed with the quantity shown, so a quantity
+ * that changed since the tick is refused (ST082, audit finding 2); a partial one sends no body.
+ */
 export function postStocktakeInit(isFull: boolean, items: ReadonlyArray<StockErrorItem>): RequestInit {
   if (!isFull) return { method: "POST" };
-  return { method: "POST", body: JSON.stringify({ confirmed_uncounted: items.map((i) => i.variant_id) }) };
+  const confirmed = items.map((i) => ({ variant_id: i.variant_id, on_hand: i.on_hand ?? 0 }));
+  return { method: "POST", body: JSON.stringify({ confirmed_uncounted: confirmed }) };
 }
 
 export type PostFailure =
