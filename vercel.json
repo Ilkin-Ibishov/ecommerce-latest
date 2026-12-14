@@ -1,9 +1,16 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm install --ignore-scripts && pnpm rebuild esbuild && pnpm --filter @workspace/store run build",
   "outputDirectory": "artifacts/store/dist/public",
   "installCommand": "pnpm install --ignore-scripts",
   "framework": "vite",
   "ignoreCommand": "bash scripts/vercel-ignore.sh store",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
   "redirects": [
     {
       "source": "/",
