@@ -744,3 +744,41 @@ body.theme-d {
   .theme-d .d-press, .theme-d .d-link { transition: none !important; }
   .theme-d .d-press:active { transform: none; }
 }
+
+/* ───────────────────────── Shop window A (design D): base parts, header, product card ─────────────────────────
+   Keyframes for the Radix dialog, sheet and toast parts in components/ui (used through Tailwind
+   `animate-[name_…]` classes, always behind `motion-safe:`), and the D product card hover. */
+@keyframes d-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes d-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes d-scale-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes d-scale-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.97); } }
+@keyframes d-sheet-left-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes d-sheet-left-out { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes d-sheet-right-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes d-sheet-right-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes d-sheet-up-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes d-sheet-up-out { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes d-toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes d-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* The old card lift (translateY + coloured shadow) is not part of D: cards have no shadow. */
+.theme-d .product-card:hover { transform: none; box-shadow: none; }
+
+/* Devices with a real hover (mouse, trackpad): the product card shows its quick-add bar on hover;
+   touch screens get a permanent 44 px "+" instead. */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
+/* Stagger for grids: put `d-stagger` on the grid and `d-rise` on its children. */
+.theme-d .d-stagger > :nth-child(2) { --i: 1; }
+.theme-d .d-stagger > :nth-child(3) { --i: 2; }
+.theme-d .d-stagger > :nth-child(4) { --i: 3; }
+.theme-d .d-stagger > :nth-child(5) { --i: 4; }
+.theme-d .d-stagger > :nth-child(6) { --i: 5; }
+.theme-d .d-stagger > :nth-child(7) { --i: 6; }
+.theme-d .d-stagger > :nth-child(8) { --i: 7; }
+.theme-d .d-stagger > :nth-child(n + 9) { --i: 8; }
+
+/* Home hero: the picture settles from a slight zoom when its slide appears. */
+@keyframes d-settle { from { transform: scale(1.06); } to { transform: none; } }
+/* The brand marquee stands still for reduced motion. */
+@media (prefers-reduced-motion: reduce) { .theme-d .animate-marquee { animation: none; } }

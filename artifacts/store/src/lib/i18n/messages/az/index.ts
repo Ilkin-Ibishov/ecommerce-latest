@@ -21,9 +21,10 @@ import adminMoney from "./admin/money";
 import adminDelivery from "./admin/delivery";
 import delivery from "./delivery";
 import signIn from "./sign-in";
+import storeChrome from "./store-chrome";
 
 const az = {
-  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn,
+  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn, ...storeChrome,
   Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney },
 };
 

@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { Search } from "lucide-react";
 import SearchSuggestions from "./SearchSuggestions";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 
 export function SearchBar({ locale, onClose, inline, autoFocus, dark }: {
   locale: string;
@@ -106,73 +107,82 @@ export function SearchBar({ locale, onClose, inline, autoFocus, dark }: {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
   }, []);
 
+  const suggestionsList = (
+    <SearchSuggestions
+      products={suggestions.products}
+      categories={suggestions.categories}
+      query={query}
+      locale={locale}
+      visible={showSuggestions}
+      activeIndex={activeIndex}
+      onClose={closeSuggestions}
+      onSelect={closeSuggestions}
+    />
+  );
+
+  // Design D: one pill field on the muted surface; the line turns accent on focus. Enter submits,
+  // so the submit button is kept for screen readers and keyboard users but not drawn.
+  const field = (
+    <div className="relative min-w-0 flex-1">
+      <Search
+        size={18}
+        strokeWidth={1.75}
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+      />
+      <input
+        autoFocus={autoFocus}
+        type="search"
+        value={query}
+        onChange={handleChange}
+        onKeyDown={handleKeyDown}
+        onFocus={() => { if (query.trim().length >= 2) fetchSuggestions(query.trim()); }}
+        placeholder={t("Header.searchPlaceholder")}
+        aria-label={t("Aria.search")}
+        className={cn(
+          "h-11 w-full rounded-full border border-transparent bg-muted pl-10 pr-4 text-[15px] text-foreground",
+          "placeholder:text-muted-foreground transition-[border-color,background-color,box-shadow] duration-200 ease-d",
+          "hover:border-input focus:border-primary focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary",
+          "max-md:text-base [&::-webkit-search-cancel-button]:appearance-none",
+          loading && "pr-10",
+        )}
+        autoComplete="off"
+      />
+      {loading && (
+        <span
+          aria-hidden="true"
+          className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground motion-reduce:animate-none"
+        />
+      )}
+    </div>
+  );
+
   if (inline) {
     return (
       <div ref={containerRef} className="relative w-full">
-        <form onSubmit={handleSubmit} className="flex w-full gap-2">
-          <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[hsl(var(--muted))] pointer-events-none" />
-            <input
-              type="search"
-              value={query}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              onFocus={() => { if (query.trim().length >= 2) fetchSuggestions(query.trim()); }}
-              placeholder={t("Header.searchPlaceholder")}
-              className="w-full pl-9 pr-4 py-2 rounded-lg border border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.1)] text-[hsl(var(--foreground))] placeholder-[hsl(var(--muted))] text-sm focus:outline-none focus:ring-2 focus:ring-[hsl(var(--primary))] focus:border-[hsl(var(--primary))] transition"
-              autoComplete="off"
-            />
-          </div>
-          <button type="submit"
-            className="px-4 py-2 rounded-lg bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground,0_0%_100%))] text-sm font-semibold hover:bg-[hsl(var(--primary)/0.9)] transition shrink-0">
-            {t("Header.search")}
-          </button>
+        <form role="search" onSubmit={handleSubmit} className="flex w-full">
+          {field}
+          <button type="submit" className="sr-only">{t("Header.search")}</button>
         </form>
-        <SearchSuggestions
-          products={suggestions.products}
-          categories={suggestions.categories}
-          query={query}
-          locale={locale}
-          visible={showSuggestions}
-          activeIndex={activeIndex}
-          onClose={closeSuggestions}
-          onSelect={closeSuggestions}
-        />
+        {suggestionsList}
       </div>
     );
   }
 
   return (
     <div ref={containerRef} className="relative">
-      <form onSubmit={handleSubmit} className="flex gap-2">
-        <input
-          autoFocus={autoFocus}
-          type="search"
-          value={query}
-          onChange={handleChange}
-          onKeyDown={handleKeyDown}
-          onFocus={() => { if (query.trim().length >= 2) fetchSuggestions(query.trim()); }}
-          placeholder={t("Header.searchPlaceholder")}
-          className={`flex-1 px-4 py-2 rounded-lg border text-sm focus:outline-none focus:ring-2 transition ${dark ? "border-[hsl(var(--border))] bg-[hsl(var(--muted)/0.1)] text-[hsl(var(--foreground))] placeholder-[hsl(var(--muted))] focus:ring-[hsl(var(--primary))]" : "border-border bg-background focus:ring-ring"}`}
-          autoComplete="off"
-        />
-        <button type="submit"
-          className="px-4 py-2 rounded-lg bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground,0_0%_100%))] text-sm font-semibold hover:bg-[hsl(var(--primary)/0.9)] transition">
-          {t("Header.search")}
+      <form role="search" onSubmit={handleSubmit} className="flex items-center gap-1">
+        {field}
+        <button type="submit" className="sr-only">{t("Header.search")}</button>
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-11 shrink-0 rounded-[10px] px-3 text-[15px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t("Header.cancel")}
         </button>
-        <button type="button" onClick={onClose}
-          className={`px-3 py-2 rounded-lg text-sm transition ${dark ? "text-[hsl(var(--muted))] hover:bg-[hsl(var(--muted)/0.2)]" : "hover:bg-accent"}`}>{t("Header.cancel")}</button>
       </form>
-      <SearchSuggestions
-        products={suggestions.products}
-        categories={suggestions.categories}
-        query={query}
-        locale={locale}
-        visible={showSuggestions}
-        activeIndex={activeIndex}
-        onClose={closeSuggestions}
-        onSelect={closeSuggestions}
-      />
+      {suggestionsList}
     </div>
   );
 }
