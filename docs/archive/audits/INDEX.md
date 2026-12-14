@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-93 files. The subject column is the file's own first sentence, so a
+95 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -82,6 +82,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s12-catalog-backend-qa.md`](s12-catalog-backend-qa.md) | S12a catalog backend: QA plan | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 1 KB |
 | [`s13-gift-boxes-notes.md`](s13-gift-boxes-notes.md) | Slice S13 gift boxes: audit and open items | bundles route and the `Admin.Nav.bundles` key. | 2 KB |
 | [`s13-gift-boxes-qa.md`](s13-gift-boxes-qa.md) | Slice S13 gift boxes: QA plan | Spec `docs/archive/tasks/s13-gift-boxes.md`. | 2 KB |
+| [`s15-plans-and-trial-notes.md`](s15-plans-and-trial-notes.md) | Slice S15 plans and trial: builder notes | Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan `docs/archive/audits/s15-plans-and-trial-qa.md`. | 4 KB |
+| [`s15-plans-and-trial-qa.md`](s15-plans-and-trial-qa.md) | Slice S15 plans and trial: QA plan | Spec `docs/archive/tasks/s15-plans-and-trial.md`. | 1 KB |
 | [`s16-isolation-review.md`](s16-isolation-review.md) | S16 store isolation review: verdict (issue #229) | Verdict: **PASS after fixes.** Two independent reviewers (one for the API, one for the database), fresh sessions with no part in building the code, read the sto | 4 KB |
 | [`s16-launch-gate-notes.md`](s16-launch-gate-notes.md) | Slice S16 launch gate: builder notes | Spec `docs/archive/tasks/s16-launch-gate.md`. | 4 KB |
 | [`s2-roles-notes.md`](s2-roles-notes.md) | S2 roles: builder notes | Spec `docs/archive/tasks/s2-roles.md`, design note `docs/archive/design-notes/s2-roles.md`, QA plan `docs/archive/audits/s2-roles-qa.md`. | 2 KB |

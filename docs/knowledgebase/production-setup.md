@@ -6,10 +6,10 @@ agent does not do them. Everything else is in the repo already. Test deployment 
 `test-deployment.md`.
 
 ## 1. Database (owner)
-1. Create a new Supabase project on a paid plan (the free plan pauses after 7 days without activity). Region near
-   Baku (Frankfurt). Record its project ref in `supabase-projects.md`.
-2. Apply the migrations from `main`: `pnpm exec supabase link --project-ref <ref>` and `pnpm exec supabase db push`.
-   Never edit a migration to make it apply; a failure is a bug to fix in a new migration.
+1. Project: `satio-prod` (`hitzpsmcgyehhngakalg`, Frankfurt, free plan; `prod-keepalive.yml` stops it pausing,
+   `db-backup.yml` backs it up). It exists; no paid plan is needed.
+2. Migrations: `prod-migrate.yml` applies them. Never edit a migration to make it apply; a failure is a bug to fix
+   in a new migration.
 3. Auth settings (Supabase dashboard, Authentication): **turn off "Allow new users to sign up"**. The API makes
    every user itself; an open sign-up lets anyone with the public anon key make Auth users (S16 review A2, D8c,
    #366). Keep the **Email provider itself on**: the API signs users in with an email link it makes on the server.

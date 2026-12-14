@@ -1,6 +1,6 @@
 # Project status: current state only
 
-Last updated: 2026-12-14 (`main` & `production` at `dec94f27`; CI green: Test `49373935072`, Schema Replay `49373934474`). Under 5 KB.
+Last updated: 2026-12-15. Test API redeployed; `purge-due` green. Under 5 KB.
 Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `docs/agent-workflow.md` · Tasks/bugs: GitHub Issues.
 
 ## Where things stand
@@ -34,23 +34,21 @@ Decisions: `docs/decisions.md` · Rules: `docs/business-rules.md` · Process: `d
 
 ## Next
 
-1. **Production API backend:** provision a separate Production Railway `api` service connected to `satio-prod`
-   (`hitzpsmcgyehhngakalg`), then point `satio-storefront` (`VITE_API_URL`, `wrangler.jsonc` `API_ORIGIN`) to it.
-2. **Test Railway redeploy:** run manual `railway up` on `ecommerce-test` so `/api/delivery-*` and `control_plane`
-   `purge-due` go live (fixes scheduled `Purge due stores` failures).
-3. **Production launch (#168, #230):** complete `docs/knowledgebase/production-setup.md` preflight & smoke checks.
-4. **Design D follow-ups:** #390–#392 (`docs/design-notes/shop-redesign.md`) and `docs/audits/s12-open-items.md`.
+1. **Production API:** the owner runs `scripts/setup-prod-api.ps1` (#400), then point `satio-storefront`
+   (`VITE_API_URL`, `wrangler.jsonc` `API_ORIGIN`, `DEFAULT_API_ORIGIN`) at the new URL.
+2. **Production launch (#168, #230):** `docs/knowledgebase/production-setup.md` preflight and smoke checks.
+3. **After launch:** own shop domains are still coded for Vercel; `docs/audits/s12-open-items.md`.
 
 ## Waiting on the owner (`blocked:owner`)
 
 - Optional `satio.az` domain (#138; `satio.website` active), seller interviews (#261), demo outreach (#265).
-- Railway env vars (#136), `purge-due` secrets (#135), Railway Hobby plan when trial ends ~2027-01-03 (PR #375).
+- Run the production API script (#230), Railway Hobby plan when trial ends ~2027-01-03 (PR #375).
 - Carried from 2026-12-06: staff delivery fee, `AnnouncementBar` text, 3 M4 minors, "not selling" floor, SHL-010 banner,
   `google-developer-knowledge` API key.
 
 ## Open engineering & business items
 
-- DB hardening #246–#250; S16 SQL leftovers #366 (D8c/D8e) & #367 (D6); redesign #390–#392; refactors #140, #152–#154.
+- DB hardening #246–#250; S16 SQL leftovers #366 (D8c/D8e) & #367 (D6); refactors #140, #152–#154.
 - Carried: `track_stock` minor-10 race, `chk_orders_fee_before_dispatch` (`NOT VALID`), `m4-stock-signals.unit.test.ts`,
   `stk-receipts-ui.contract.test.ts:117` one-off flake.
 - Business: 500-product catalog owner; design-partner agreement.

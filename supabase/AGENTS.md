@@ -9,7 +9,7 @@ production project — local or branch database only.
 
 ## Non-negotiable
 - One concern per migration file. Do not bundle a table creation with an unrelated backfill.
-- Use the timestamped filenames of `supabase/migrations/`.
+- Name files like the ones in `supabase/migrations/`, dated after the newest one (some run ahead of today).
 - Every new table: enable row level security, add policies and grant anon/authenticated what they
   need (no default grants since S16). Copy the store scoping around it, never weaker.
 - No `IF EXISTS` or `IF NOT EXISTS` in a migration's DDL, and no check of `pg_*` or
