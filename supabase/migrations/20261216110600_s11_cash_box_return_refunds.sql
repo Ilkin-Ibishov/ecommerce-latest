@@ -1,5 +1,6 @@
 -- S11 returns (design note docs/design-notes/s11-returns.md): cash handed back for a return leaves the cash box.
--- S7 made cash_box_totals the one place the cash kinds live and left S11 to replace it. The new kind
+-- S7 made cash_box_totals the one place the cash kinds live and left S11 to replace it (copied from
+-- 20261215151300, pickup_cash kept). The new kind
 -- return_refund_cash counts every cash refund row of a posted return, signed as money out. A refund row exists only
 -- once its return is posted (owner's return, or a seller's return the owner approved), and the table is new, so an
 -- older close snapshot without the key counts it as 0. Card and card-to-card refunds are not cash; a debt refund
@@ -31,6 +32,8 @@ AS $function$
                       WHERE r.store_id = p_store_id AND r.method = 'cash'),
     'courier_cash', (SELECT COALESCE(sum(h.cash_amount), 0) FROM public.courier_handovers h
                      WHERE h.store_id = p_store_id AND h.status <> 'reopened'),
+    'pickup_cash', (SELECT COALESCE(sum(p.amount), 0) FROM public.pickup_payments p
+                    WHERE p.store_id = p_store_id AND p.method = 'cash'),
     'top_up', (SELECT COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'top_up'),
     'owner_take_out', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'owner_take_out'),
     'deposit_refund', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'deposit_refund'),

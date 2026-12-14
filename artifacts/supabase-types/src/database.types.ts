@@ -3354,6 +3354,13 @@ export type Database = {
             foreignKeyName: "pickup_payments_order_id_fkey";
             columns: ["store_id", "order_id"];
             isOneToOne: true;
+            referencedRelation: "order_marks";
+            referencedColumns: ["store_id", "order_id"];
+          },
+          {
+            foreignKeyName: "pickup_payments_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: true;
             referencedRelation: "orders";
             referencedColumns: ["store_id", "id"];
           },
