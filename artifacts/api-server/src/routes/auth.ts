@@ -132,7 +132,11 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
             res.status(500).json({ error: "Session creation failed" });
             return;
           }
-          const match = listData.users.find((u) => u.email === tempEmail);
+          // Same rule as find_auth_user_id_by_email (S16 review A2): only a user the server created for this
+          // store (app_metadata names it) is adopted, never one made through the public sign-up API.
+          const match = listData.users.find(
+            (u) => u.email === tempEmail && (u.app_metadata as { store_id?: unknown } | undefined)?.store_id === storeId,
+          );
           if (match) {
             foundUserId = match.id;
             break;
@@ -155,12 +159,17 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
     // Ensure public.users row exists. No `role` here: a new row gets the column
     // default ('customer'), and an existing row stored under a legacy phone format
     // (which the lookup above misses) must keep its staff/admin role.
-    await (admin as any).from("users").upsert({
+    const { error: upsertErr } = await (admin as any).from("users").upsert({
       id: userId,
       store_id: storeId,
       phone: normalizedPhone,
       email: null, // the internal Auth address is not a contact address
     }, { onConflict: "id" });
+    if (upsertErr) {
+      req.log.error({ err: upsertErr }, "[OTP Verify] users upsert failed");
+      res.status(500).json({ error: "Session creation failed" });
+      return;
+    }
   }
 
   // 3. Issue a session token without any stored password. The server asks Auth for a
