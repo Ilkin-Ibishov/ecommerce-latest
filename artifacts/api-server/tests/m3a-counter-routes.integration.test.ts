@@ -95,14 +95,15 @@ describe("M3a counter routes", () => {
     expect((await voided.json()).status).toBe("voided");
   });
 
-  it("the owner creates a bundle and the till prices it", async () => {
+  it("the till refuses a line tagged with an old bundle (#335, #341: gift boxes replaced them)", async () => {
     await setRole("admin");
     const created = await call("POST", "/admin/bundles", { name: `Test box ${Date.now()}`, bundle_price: 15, lines: [{ variant_id: variantId, quantity: 2 }] });
     expect(created.status).toBe(201);
     const { id: bundleId } = await created.json();
     const body = saleBody({ displayed_total: 15, lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 10, bundle_id: bundleId }] });
-    const posted = await (await call("POST", "/admin/counter/sales", body)).json();
-    expect(posted).toMatchObject({ status: "posted", total_amount: 15, total_mismatch: false });
+    const refused = await call("POST", "/admin/counter/sales", body);
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toBe("old_bundle");
     expect((await call("DELETE", `/admin/bundles/${bundleId}`)).status).toBe(200);
   });
 });

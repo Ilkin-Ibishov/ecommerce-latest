@@ -15,6 +15,7 @@ export type PostCounterSaleRequestLinesItem = {
   quantity: number;
   /** @minimum 0 */
   charged_unit_price: number;
+  /** Old till bundles are gone (S13 gift boxes); a line with a bundle_id is refused (400 old_bundle). */
   bundle_id?: string | null;
   /**
      * The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above on hand and at most the cart's quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid / till_correction_reserved).

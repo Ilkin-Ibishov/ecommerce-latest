@@ -1419,7 +1419,7 @@ export const PostCounterSaleBody = zod.object({
   "variant_id": zod.string().uuid(),
   "quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemQuantityMax),
   "charged_unit_price": zod.number().min(postCounterSaleBodyLinesItemChargedUnitPriceMin),
-  "bundle_id": zod.string().uuid().nullish(),
+  "bundle_id": zod.string().uuid().nullish().describe('Old till bundles are gone (S13 gift boxes); a line with a bundle_id is refused (400 old_bundle).'),
   "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).')
 })).min(1).max(postCounterSaleBodyLinesMax)
 })

@@ -33,26 +33,13 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
   const body = parsed.data;
   const admin = req.admin!;
 
-  // Bundles the cart is tagged with must exist and be active (audit A3.3, A3.5).
-  const bundleIds = [...new Set(body.lines.map((l) => l.bundle_id).filter((id): id is string => !!id))];
-  let bundles: BundleDefinition[] = [];
-  if (bundleIds.length) {
-    const { data, error } = await admin.from("bundles")
-      .select("id, bundle_price, bundle_lines ( variant_id, quantity )").in("id", bundleIds).eq("is_active", true);
-    if (error) {
-      sendDbError(req, res, error);
-      return;
-    }
-    if ((data ?? []).length !== bundleIds.length) {
-      res.status(400).json({ error: "Unknown or inactive bundle" });
-      return;
-    }
-    bundles = (data ?? []).map((b) => ({
-      id: b.id,
-      bundle_price: b.bundle_price === null ? null : Number(b.bundle_price),
-      lines: b.bundle_lines.map((bl) => ({ variant_id: bl.variant_id, quantity: bl.quantity })),
-    }));
+  // S13 replaced the old till bundles with gift boxes, and the till no longer offers them (#341). A line tagged with
+  // an old bundle is refused: its price cut used to count against the seller's discount limit (#335).
+  if (body.lines.some((l) => !!l.bundle_id)) {
+    res.status(400).json({ error: "old_bundle", details: "Old bundles are no longer sold; sell a gift box instead" });
+    return;
   }
+  const bundles: BundleDefinition[] = [];
 
   // S13: gift box lines take no share of the sale discount.
   const { data: boxRows, error: boxErr } = await admin.from("product_variants")
