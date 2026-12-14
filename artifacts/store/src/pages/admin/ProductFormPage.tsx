@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
-import { Link, useLocation } from "wouter";
-import { AlertTriangle } from "lucide-react";
+import { useLocation } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { AdminApiError, adminJson } from "@/lib/admin-fetch";
 import { ProductImagePanel } from "@/components/admin/ProductImagePanel";
@@ -11,7 +10,14 @@ import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import { useI18n } from "@/lib/i18n/context";
 import { FORM_COPY, SLUG_REGEX, defaultTranslations } from "./product-form/constants";
 import type { FormFieldErrors, ImageItem, SpecRow } from "./product-form/constants";
-import { BasicInfoSection } from "./product-form/BasicInfoSection";
+import { PricePanel } from "./product-form/PricePanel";
+import { IdentityPanel } from "./product-form/IdentityPanel";
+import { SaveBar } from "./product-form/SaveBar";
+import { ProductFormSkeleton } from "./product-form/ProductFormSkeleton";
+import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
+import { DPanel } from "@/components/admin/stock-ui/DPanel";
+import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 import { TranslationsSection, SpecsSection, CategoriesSection } from "./product-form/FormSections";
 import { NewProductImages } from "./product-form/NewProductImages";
 import { useBrandSuggestions } from "./product-form/useBrandSuggestions";
@@ -101,6 +107,8 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     setOriginalPriceInput, setBrand, setStock, setSortOrder, setIsFeatured, setIsOnSale,
     setIsDeal, setTranslations, setImages, setCategoryIds, setSpecs, setInitialSnapshot,
   });
+
+  const clearFieldError = (key: keyof FormFieldErrors) => setFieldErrors((fe) => ({ ...fe, [key]: undefined }));
 
   const setTranslationField = (lang: string, field: "title" | "description", value: string) => {
     setTranslations((prev) => prev.map((t) => t.lang_code === lang ? { ...t, [field]: value } : t));
@@ -205,82 +213,94 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
     }
   };
 
-  if (loadingProduct) return <div className="text-muted-foreground">{t("Admin.Common.loading")}</div>;
+  if (loadingProduct) return <ProductFormSkeleton />;
 
   if (loadError) return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-4">
-        <Link href="/admin/products" className="text-muted-foreground hover:text-foreground text-sm">{t("Admin.ProductForm.backToProducts")}</Link>
-        <h1 className="text-2xl font-bold">{t("Admin.ProductForm.editProduct")}</h1>
-      </div>
-      <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex items-center gap-3">
-        <AlertTriangle className="text-red-400 shrink-0" size={20} />
-        <div className="flex-1">
-          <p className="font-medium text-red-400">{t("Admin.ProductForm.loadError")}</p>
-          <p className="text-sm text-muted-foreground">{loadError}</p>
-        </div>
-        <button onClick={() => { setLoadError(null); setLoadingProduct(true); setRetryCount(c => c + 1); }}
-          className="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-sm hover:bg-red-500/30 transition">
-          {t("Admin.Common.retry")}
-        </button>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <StockPageHeader
+        title={t("Admin.ProductForm.editProduct")}
+        back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
+      />
+      <ErrorNotice
+        action={
+          <button type="button" onClick={() => { setLoadError(null); setLoadingProduct(true); setRetryCount(c => c + 1); }} className={dBtnSecondary}>
+            {t("Admin.Common.retry")}
+          </button>
+        }
+      >
+        <p className="font-medium">{t("Admin.ProductForm.loadError")}</p>
+        <p className="text-muted-foreground">{loadError}</p>
+      </ErrorNotice>
     </div>
   );
 
+  const pageTitle = productId
+    ? (translations.find((tr) => tr.lang_code === locale)?.title.trim() || translations.find((tr) => tr.title.trim())?.title || t("Admin.ProductForm.editProduct"))
+    : t("Admin.ProductForm.newProduct");
+
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-4">
-        <Link href="/admin/products" className="text-muted-foreground hover:text-foreground text-sm transition">{t("Admin.ProductForm.backToProducts")}</Link>
-        <h1 className="text-2xl font-bold">{productId ? t("Admin.ProductForm.editProduct") : t("Admin.ProductForm.newProduct")}</h1>
-      </div>
-
-      {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
-
-      <BasicInfoSection
-        formIdPrefix={formIdPrefix} productId={productId} copy={copy} fieldErrors={fieldErrors}
-        clearFieldError={(key) => setFieldErrors((fe) => ({ ...fe, [key]: undefined }))}
-        sku={sku} setSku={setSku} slug={slug} setSlug={setSlug}
-        priceInput={priceInput} setPriceInput={setPriceInput}
-        originalPriceInput={originalPriceInput} setOriginalPriceInput={setOriginalPriceInput}
-        brand={brand} setBrand={setBrand} brandSuggestions={brandSuggestions}
-        stock={stock} setStock={setStock} sortOrder={sortOrder} setSortOrder={setSortOrder}
-        costInput={costInput} setCostInput={setCostInput} costIsFree={costIsFree} setCostIsFree={setCostIsFree}
-        isFeatured={isFeatured} setIsFeatured={setIsFeatured}
-        isOnSale={isOnSale} setIsOnSale={setIsOnSale} isDeal={isDeal} setIsDeal={setIsDeal}
+    <div className="flex flex-col gap-6">
+      <SaveBar
+        title={pageTitle}
+        dirty={dirty}
+        saving={saving}
+        onSave={handleSave}
+        backHref="/admin/products"
+        backLabel={t("Admin.ProductForm.backToProducts")}
+      />
+      <StockPageHeader
+        className="lg:hidden"
+        title={pageTitle}
+        back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
       />
 
-      <TranslationsSection
-        formIdPrefix={formIdPrefix} activeLang={activeLang} setActiveLang={setActiveLang}
-        translations={translations} setTranslationField={setTranslationField} fieldErrors={fieldErrors}
-        clearTitleError={() => setFieldErrors((fe) => ({ ...fe, title: undefined }))}
-      />
+      {error && <ErrorNotice>{error}</ErrorNotice>}
 
-      {/* Technical Specs */}
-      <SpecsSection specs={specs} addSpec={addSpec} removeSpec={removeSpec} setSpecField={setSpecField} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
+        <div className="min-w-0 space-y-6">
+          {productId ? (
+            <DPanel title={t("Admin.ProductForm.images")}>
+              <ProductImagePanel productId={productId} />
+            </DPanel>
+          ) : (
+            <NewProductImages images={images} setImages={setImages} setError={setError} />
+          )}
 
-      {productId && (
-        <ProductVariantManager productId={productId} userRole={adminRole ?? undefined} />
-      )}
+          <TranslationsSection
+            formIdPrefix={formIdPrefix} activeLang={activeLang} setActiveLang={setActiveLang}
+            translations={translations} setTranslationField={setTranslationField} fieldErrors={fieldErrors}
+            clearTitleError={() => setFieldErrors((fe) => ({ ...fe, title: undefined }))}
+          />
 
-      {productId ? (
-        <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-          <ProductImagePanel productId={productId} />
+          {productId && (
+            <div className="overflow-hidden rounded-2xl border border-border bg-card">
+              <ProductVariantManager productId={productId} userRole={adminRole ?? undefined} />
+            </div>
+          )}
+
+          <SpecsSection specs={specs} addSpec={addSpec} removeSpec={removeSpec} setSpecField={setSpecField} />
         </div>
-      ) : (
-        <NewProductImages images={images} setImages={setImages} setError={setError} />
-      )}
 
-      <CategoriesSection allCategories={allCategories} categoryIds={categoryIds} setCategoryIds={setCategoryIds}
-        formIdPrefix={formIdPrefix} error={fieldErrors.category} />
-
-      <div className="flex gap-3">
-        <button onClick={handleSave} disabled={saving}
-          className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50">
-          {saving ? t("Admin.Common.saving") : t("Admin.ProductForm.saveProduct")}
-        </button>
-        <Link href="/admin/products" className="px-6 py-2.5 bg-muted/50 text-muted-foreground rounded-lg hover:bg-muted transition text-sm">
-          {t("Admin.Common.cancel")}
-        </Link>
+        <aside className="min-w-0 space-y-6">
+          <PricePanel
+            formIdPrefix={formIdPrefix} productId={productId} copy={copy} fieldErrors={fieldErrors}
+            clearFieldError={clearFieldError}
+            priceInput={priceInput} setPriceInput={setPriceInput}
+            originalPriceInput={originalPriceInput} setOriginalPriceInput={setOriginalPriceInput}
+            stock={stock} setStock={setStock}
+            costInput={costInput} setCostInput={setCostInput} costIsFree={costIsFree} setCostIsFree={setCostIsFree}
+            isFeatured={isFeatured} setIsFeatured={setIsFeatured}
+            isOnSale={isOnSale} setIsOnSale={setIsOnSale} isDeal={isDeal} setIsDeal={setIsDeal}
+          />
+          <CategoriesSection allCategories={allCategories} categoryIds={categoryIds} setCategoryIds={setCategoryIds}
+            formIdPrefix={formIdPrefix} error={fieldErrors.category} />
+          <IdentityPanel
+            formIdPrefix={formIdPrefix} fieldErrors={fieldErrors} clearFieldError={clearFieldError}
+            sku={sku} setSku={setSku} slug={slug} setSlug={setSlug}
+            brand={brand} setBrand={setBrand} brandSuggestions={brandSuggestions}
+            sortOrder={sortOrder} setSortOrder={setSortOrder}
+          />
+        </aside>
       </div>
       <ConfirmDialog {...unsavedDialogProps} />
     </div>

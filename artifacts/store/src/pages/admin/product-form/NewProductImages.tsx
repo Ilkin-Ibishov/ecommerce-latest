@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
-import { Upload, X } from "lucide-react";
+import { useRef, useState, type DragEvent } from "react";
+import { ImagePlus, Loader2, X } from "lucide-react";
 import imageCompression from "browser-image-compression";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { DPanel } from "@/components/admin/stock-ui/DPanel";
 import type { ImageItem } from "./constants";
 
 interface Props {
@@ -17,9 +19,9 @@ export function NewProductImages({ images, setImages, setError }: Props) {
   const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]; if (!file) return;
+  const uploadFile = async (file: File) => {
     setUploading(true); setError("");
     try {
       const compressed = await imageCompression(file, {
@@ -35,30 +37,57 @@ export function NewProductImages({ images, setImages, setError }: Props) {
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = ""; }
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    await uploadFile(file);
+  };
+
+  const onDrop = (e: DragEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/") && !uploading) void uploadFile(file);
+  };
+
   return (
-    <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">{t("Admin.ProductForm.images")}</h2>
-        <p className="text-xs text-muted-foreground">{t("Admin.ProductForm.imageHint")}</p>
-      </div>
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+    <DPanel title={t("Admin.ProductForm.images")} description={t("Admin.ProductForm.imageHint")}>
+      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
         {images.map((img, i) => (
-          <div key={i} className="relative aspect-square rounded-lg overflow-hidden border border-border bg-muted">
-            <img src={img.url} alt="" className="object-cover w-full h-full" />
+          <div key={img.url} className={cn("group d-rise relative aspect-square overflow-hidden rounded-xl bg-muted", i === 0 && "col-span-2 row-span-2")}>
+            <img src={img.url} alt="" className="size-full object-cover transition-transform duration-300 ease-d group-hover:scale-[1.03] motion-reduce:transition-none" />
+            {i === 0 && (
+              <span className="absolute left-2.5 top-2.5 rounded-md bg-background px-2 py-0.5 text-xs font-semibold text-foreground">
+                {t("Admin.StockUi.productForm.mainImage")}
+              </span>
+            )}
             <button type="button" onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
               aria-label={t("Admin.Common.delete")}
-              className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center text-xs">
-              <X size={10} aria-hidden="true" />
+              className="absolute right-1.5 top-1.5 flex size-9 items-center justify-center rounded-full bg-foreground/70 text-background opacity-100 backdrop-blur transition-opacity duration-200 hover:bg-destructive focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:opacity-0 md:group-hover:opacity-100">
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         ))}
-        <button onClick={() => fileRef.current?.click()} disabled={uploading}
-          className="aspect-square rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center gap-1 hover:border-primary/50 transition text-muted-foreground disabled:opacity-50">
-          <Upload size={20} />
-          <span className="text-xs">{uploading ? t("Admin.ProductForm.uploading") : t("Admin.ProductForm.upload")}</span>
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          onDragOver={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={onDrop}
+          className={cn(
+            "flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-dashed p-2 text-center text-[13px] transition-[background-color,border-color,color,transform] duration-200 ease-d focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-progress",
+            images.length === 0 && "col-span-3 aspect-auto min-h-40 sm:col-span-4",
+            dragOver
+              ? "scale-[1.01] border-foreground bg-secondary text-foreground"
+              : "border-subtle bg-background text-muted-foreground hover:border-foreground/60 hover:bg-muted hover:text-foreground",
+          )}
+        >
+          {uploading ? <Loader2 size={20} aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <ImagePlus size={20} aria-hidden="true" />}
+          <span className="font-medium text-foreground">{uploading ? t("Admin.ProductForm.uploading") : t("Admin.StockUi.productForm.dropTitle")}</span>
+          {images.length === 0 && !uploading && <span className="text-xs text-muted-foreground">{t("Admin.StockUi.productForm.dropHint")}</span>}
         </button>
       </div>
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
-    </div>
+    </DPanel>
   );
 }
