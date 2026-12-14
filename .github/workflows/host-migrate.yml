@@ -1,7 +1,7 @@
 # Applies new supabase/migrations to the hosted test project after a merge to main.
 # Only versions <= supabase/host-migrate-cutoff.txt are applied (delete the file to apply everything).
 # Raise the cutoff in a PR when a held migration is safe to ship, e.g. after the frontend that needs it is deployed.
-# Needs repository secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD. The control plane DB is not touched.
+# Needs repository secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD. The control plane is schema control_plane of the same DB, so its migrations go too.
 
 name: Host Migrate
 

@@ -5,8 +5,8 @@
 // (`SupabaseClient<Database>`) and `Tables<"products">`-derived row types
 // resolve to one generated schema.
 //
-// The `ControlPlaneDatabase` type represents the CONTROL_PLANE Supabase
-// project's schema — a completely separate database from the store `Database`.
+// The `ControlPlaneDatabase` type represents schema `control_plane` of the
+// shared database, kept apart from the store `Database` (schema `public`).
 
 export type { Database } from "./database.types";
 export type { Json } from "./database.types";

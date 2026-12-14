@@ -1,12 +1,13 @@
 // =============================================================================
 // Control_Plane Database types
 // -----------------------------------------------------------------------------
-// This type represents the CONTROL_PLANE Supabase project's schema — completely
-// separate from the store `Database` type.
+// This type represents the control plane: schema `control_plane` of the shared
+// database (design note control-plane-schema), separate from the store `Database`
+// type (schema `public`).
 //
 // GENERATION METHOD: hand-written from design doc (Phase 0 tables).
 // Future: regenerate via `pnpm --filter @workspace/supabase-types run gen:control-plane`
-// once the Control_Plane Supabase project is provisioned.
+// (with --schema control_plane) once the hosted project has the control_plane schema.
 //
 // Phase 0 tables: stores, platform_admins, control_plane_sessions, audit_log
 // Phase 1 tables: store_metrics_cache, platform_notifications, platform_notification_targets, platform_notification_reads
@@ -23,7 +24,7 @@ export type ControlPlanJson =
   | ControlPlanJson[];
 
 export type ControlPlaneDatabase = {
-  public: {
+  control_plane: {
     Tables: {
       stores: {
         Row: {
@@ -684,5 +685,5 @@ export type ControlPlaneDatabase = {
  *   type StoreRow = ControlPlaneTables<"stores">;
  */
 export type ControlPlaneTables<
-  T extends keyof ControlPlaneDatabase["public"]["Tables"]
-> = ControlPlaneDatabase["public"]["Tables"][T]["Row"];
+  T extends keyof ControlPlaneDatabase["control_plane"]["Tables"]
+> = ControlPlaneDatabase["control_plane"]["Tables"][T]["Row"];

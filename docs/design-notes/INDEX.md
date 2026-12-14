@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-10 files. The subject column is the file's own first sentence, so a
+11 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -12,6 +12,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
 | [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`categories-and-delivery-methods.md`](categories-and-delivery-methods.md) | Design note: categories and delivery methods (#259) | The category rules below are proposed from dukanim.az plus our own analysis; the bible marks them P until built. | 7 KB |
+| [`control-plane-schema.md`](control-plane-schema.md) | Control plane in schema `control_plane` | Decided 2026-12-14: Ilkin said "Köçür" to moving the control plane into the store project, so test and production fit the Supabase free plan's two projects. | 3 KB |
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 13 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |

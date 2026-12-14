@@ -348,7 +348,7 @@ describe("SEC-005 migration rewrites in-scope policies to public.is_admin() (Fix
 
 // ───────────────────────────────────────────────────────────────────────────
 // SEC-007 — control-plane deny-by-default (Property 7 [3.7])
-//   (a) Structural: the assertion migration 009_assert_deny_by_default.sql is
+//   (a) Structural: the control_plane assertion migration (old chain 009) is
 //       present + structurally correct (raises on RLS-disabled / policy-present).
 //   (b) Live (when a control-plane connection is available to the harness): anon
 //       `select stores` returns [] — deny-by-default holds. The CI integration-e2e
@@ -356,11 +356,12 @@ describe("SEC-005 migration rewrites in-scope policies to public.is_admin() (Fix
 //       and runs only where CONTROL_PLANE_SUPABASE_* are present (documented).
 // ───────────────────────────────────────────────────────────────────────────
 describe("SEC-007 control-plane deny-by-default (task 23, Property 7 [3.7])", () => {
+  // Schema control_plane of the shared database since design note control-plane-schema.
   const CP_MIGRATIONS_DIR = resolve(
     import.meta.dirname,
-    "../../../supabase/control-plane/supabase/migrations",
+    "../../../supabase/migrations",
   );
-  const CANONICAL = "009_assert_deny_by_default.sql";
+  const CANONICAL = "20261218100400_control_plane_assert_deny_by_default.sql";
 
   function findDenyByDefaultMigration(): { file: string; sqlNorm: string } | null {
     if (!existsSync(CP_MIGRATIONS_DIR)) return null;
@@ -373,11 +374,11 @@ describe("SEC-007 control-plane deny-by-default (task 23, Property 7 [3.7])", ()
     return { file: chosen, sqlNorm: sql.replace(/\s+/g, " ").toLowerCase() };
   }
 
-  it("009_assert_deny_by_default.sql is present and structurally correct (Fix-Checking)", (ctx) => {
+  it("the control_plane deny-by-default assertion migration is present and structurally correct (Fix-Checking)", (ctx) => {
     const migration = findDenyByDefaultMigration();
     if (!migration) {
       ctx.skip(
-        `Control-plane deny-by-default migration not found in supabase/control-plane/supabase/migrations ` +
+        `Control-plane deny-by-default migration not found in supabase/migrations ` +
           `(looked for ${CANONICAL} or a *assert*deny*.sql file) — pending task 20.2, the ` +
           "expected test-first state.",
       );
@@ -388,9 +389,9 @@ describe("SEC-007 control-plane deny-by-default (task 23, Property 7 [3.7])", ()
     expect(/do\s+\$\$/.test(sqlNorm) || sqlNorm.includes("do $$")).toBe(true);
     // It raises if the deny-by-default contract is violated.
     expect(/raise exception/.test(sqlNorm)).toBe(true);
-    // It inspects RLS-enabled state (relrowsecurity / rowsecurity) for `public` tables.
+    // It inspects RLS-enabled state (relrowsecurity / rowsecurity) for control_plane tables.
     expect(/relrowsecurity|rowsecurity/.test(sqlNorm)).toBe(true);
-    // ...and the presence of any policy on the `public` schema (pg_policies / pg_policy).
+    // ...and the presence of any policy on schema control_plane (pg_policies / pg_policy).
     expect(/pg_policies|pg_policy\b/.test(sqlNorm)).toBe(true);
   });
 
@@ -403,20 +404,20 @@ describe("SEC-007 control-plane deny-by-default (task 23, Property 7 [3.7])", ()
           "(CONTROL_PLANE_SUPABASE_URL / CONTROL_PLANE_SUPABASE_ANON_KEY unset). The CI " +
           "integration-e2e job only provisions the store-DB secrets, so this live leg runs " +
           "only where the control-plane anon credential is present; structural coverage of " +
-          "deny-by-default is provided by the 009_assert_deny_by_default.sql assertion above.",
+          "deny-by-default is provided by the control_plane deny-by-default assertion above.",
       );
       return;
     }
 
-    // A plain anon client against the SEPARATE control-plane project. With RLS
-    // enabled and zero policies, anon `select` is filtered to zero rows (no error).
+    // A plain anon client against schema control_plane. Anon has no USAGE on the
+    // schema, so the read is refused; at most it could see zero rows.
     const cpAnon = createClient(cpUrl, cpAnonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
+      db: { schema: "control_plane" },
     });
-    const { data, error } = await cpAnon.from("stores").select("id");
+    const { data } = await cpAnon.from("stores").select("id");
 
-    // Deny-by-default: no rows returned to anon, and no privileged data leaks.
-    expect(error).toBeNull();
+    // Deny-by-default: no rows reach anon, and no privileged data leaks.
     expect(data ?? []).toEqual([]);
   });
 });

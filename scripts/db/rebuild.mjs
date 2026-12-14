@@ -5,10 +5,6 @@ import { spawnSync } from "node:child_process";
 import { runApiTests, assertNoEnvFiles } from "./api-tests.mjs";
 import { redactText } from "./redact.mjs";
 
-const CP_START = "pnpm exec supabase db start --workdir supabase/control-plane";
-const CP_RESET = "pnpm exec supabase db reset --workdir supabase/control-plane --no-seed";
-const CP_UP = "pnpm exec supabase migration up --workdir supabase/control-plane --output-format json";
-const CP_STOP = "pnpm exec supabase stop --project-id ecommerce-control-plane";
 const STORE_START = "pnpm exec supabase start --workdir . -x realtime -x imgproxy -x mailpit -x postgres-meta -x studio -x edge-runtime -x logflare -x vector -x supavisor";
 const STORE_RESET = "pnpm exec supabase db reset --workdir . --no-seed";
 const STORE_UP = "pnpm exec supabase migration up --workdir . --output-format json";
@@ -153,24 +149,11 @@ async function main() {
 
   if (!skipApi) assertNoEnvFiles();
 
-  const cpChain = { name: "Control plane", startCmd: CP_START, resetCmd: CP_RESET, upCmd: CP_UP, projectId: "ecommerce-control-plane", snapshotPath: "supabase/control-plane/schema.snapshot.txt" };
+  // One chain: the control plane is schema control_plane of this database (design note control-plane-schema).
   const storeChain = { name: "Store", startCmd: STORE_START, resetCmd: STORE_RESET, upCmd: STORE_UP, projectId: "ecommerce-latest", snapshotPath: "supabase/schema.snapshot.txt" };
 
-  let cpOk = false;
-  try {
-    const res = await runChain(cpChain, isCheck);
-    cpOk = res.ok;
-  } finally {
-    console.log("Control plane: stopping...");
-    const stopRes = runCli(CP_STOP);
-    if (stopRes.status !== 0) {
-      printSafeError(stopRes.status, stopRes.output);
-      process.exitCode = 1;
-    }
-  }
-
   const storeRes = await runChain(storeChain, isCheck);
-  if (!cpOk || !storeRes.ok) {
+  if (!storeRes.ok) {
     process.exitCode = 1;
     return;
   }

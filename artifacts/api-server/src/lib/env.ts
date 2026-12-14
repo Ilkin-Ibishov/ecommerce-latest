@@ -31,8 +31,10 @@ export function resolveSupabaseEnv(source: Record<string, string | undefined>): 
 /**
  * Control_Plane Supabase environment resolution (R9.1, R9.7, R9.8).
  *
- * The Control_Plane uses a SEPARATE Supabase project from any Store.
- * These vars point to the Control_Plane database only — never a store DB.
+ * The control plane lives in schema `control_plane` (design note control-plane-schema),
+ * normally of the same Supabase project as the stores: these vars then hold the same
+ * URL and service key as SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY. They stay separate
+ * so the control plane can move to a project of its own by changing env only.
  */
 export function resolveControlPlaneEnv(source: Record<string, string | undefined>): {
   url: string;

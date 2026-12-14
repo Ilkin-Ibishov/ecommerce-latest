@@ -24,7 +24,7 @@ import path from "node:path";
  *     SEC-007 `vercel.json` credential-absence contract.
  *   • THIS file owns the ONE task-22 piece neither of the above covers: the
  *     STRUCTURAL assertion over the control-plane deny-by-default migration
- *     `supabase/control-plane/supabase/migrations/009_assert_deny_by_default.sql`
+ *     `supabase/migrations/20261218100400_control_plane_assert_deny_by_default.sql` (was the old chain's 009)
  *     (authored by task 20.2). It does not re-assert anything in those files.
  *
  * ── Why a file read, not a DB run (mirrors sec00{1,2,4}-migration-structure) ──
@@ -39,11 +39,13 @@ import path from "node:path";
  * assertion migration lands. No fix is implemented by this task.
  */
 
+// The control plane lives in schema control_plane of the shared database since design note
+// control-plane-schema; its deny-by-default assertion is a migration of the main chain.
 const CONTROL_PLANE_MIGRATIONS_DIR = path.resolve(
   import.meta.dirname,
-  "../../../supabase/control-plane/supabase/migrations",
+  "../../../supabase/migrations",
 );
-const CANONICAL_NAME = "009_assert_deny_by_default.sql";
+const CANONICAL_NAME = "20261218100400_control_plane_assert_deny_by_default.sql";
 
 type Migration = { file: string; sql: string };
 
@@ -86,7 +88,7 @@ describe("SEC-007 control-plane deny-by-default assertion migration (Property 7 
     if (!migration) {
       throw new Error(
         `SEC-007 control-plane deny-by-default migration not found in ` +
-          `supabase/control-plane/supabase/migrations (looked for ${CANONICAL_NAME} or a ` +
+          `supabase/migrations (looked for ${CANONICAL_NAME} or a ` +
           `*deny_by_default*.sql file — pending task 20.2, the expected RED state).`,
       );
     }
@@ -120,8 +122,8 @@ describe("SEC-007 control-plane deny-by-default assertion migration (Property 7 
         sqlNorm,
       ),
     ).toBe(true);
-    // Scoped to the public schema (control-plane tables live in public).
-    expect(/'public'|"public"|\bpublic\b/.test(sqlNorm)).toBe(true);
+    // Scoped to schema control_plane (control-plane tables live there).
+    expect(/nspname\s*=\s*'control_plane'/.test(sqlNorm)).toBe(true);
   });
 
   it("raises if ANY policy EXISTS on a control-plane public table", () => {
@@ -129,8 +131,8 @@ describe("SEC-007 control-plane deny-by-default assertion migration (Property 7 
     // Policy-existence detection keys off the catalog (pg_policies / pg_policy).
     expect(/pg_policies|pg_policy\b/.test(sqlNorm)).toBe(true);
     // Deny-by-default means ZERO policies — the assertion looks for any policy
-    // in the public schema (count > 0 / exists) to fail closed.
-    expect(/schemaname\s*=\s*'public'|\bpublic\b/.test(sqlNorm)).toBe(true);
+    // in schema control_plane (count > 0 / exists) to fail closed.
+    expect(/schemaname\s*=\s*'control_plane'/.test(sqlNorm)).toBe(true);
   });
 
   it("combined: asserts BOTH invariants (RLS enabled AND no policies) in one migration", () => {

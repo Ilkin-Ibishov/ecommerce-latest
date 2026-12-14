@@ -10,7 +10,7 @@ of one file per section in `docs/rules/`. Process: `docs/agent-workflow.md`.
 pnpm workspaces · Node 24 · TypeScript 5.9 · Express 5 API · React + wouter storefront/admin ·
 Supabase/Postgres with RLS · Zod · Orval codegen from OpenAPI · Vitest · Playwright E2E.
 Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, generated),
-`supabase/migrations` (schema), `supabase/control-plane`.
+`supabase/migrations` (schema, control plane in schema `control_plane`).
 
 ## Commands
 - `pnpm run typecheck`, `pnpm test:unit` (offline: `store-unit` + `env-validation`) and `pnpm run audit:invariants`
