@@ -11,8 +11,8 @@ Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes
   hiding lands, `countPlanUsage` counts hidden products only while they have stock (stock audit Q11).
 
 ### G-S15-2: the platform owner has no screen to confirm transfers   status: ruled
-- Ruling: the platform routes take the service token too, so the owner can confirm with one command until the
-  platform admin screen exists (after v1 unless S16 needs it). Recorded in `docs/decisions.md`.
+- Ruling: the platform routes take the service token too, so the owner can confirm with one command. The
+  screen was built on 2026-12-14: `/platform/plan-payments` (`docs/archive/design-notes/platform-plan-payments.md`).
 
 ## Blocked
 - Nothing in the backend.

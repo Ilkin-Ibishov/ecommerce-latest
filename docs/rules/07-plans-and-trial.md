@@ -36,4 +36,6 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   keep an own domain they already have; choosing a plan changes nothing until it is paid. Adding a new own
   domain needs paid Pro.
 - D [delegated 2026-12-13] A rejected transfer pauses the store at once unless it is in its trial or paid time.
-  The platform owner confirms with the platform admin session or the platform service token.
+  The platform owner confirms with the platform admin session or the platform service token. B The platform
+  admin's Plan payments page (`/platform/plan-payments`) lists waiting invoices, "I paid" first, with Confirm and,
+  after "I paid", Reject [delegated 2026-12-14, `docs/archive/design-notes/platform-plan-payments.md`].

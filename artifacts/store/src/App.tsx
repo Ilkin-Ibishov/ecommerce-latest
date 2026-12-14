@@ -83,6 +83,7 @@ const CreateStorePage = lazy(() => import("@/pages/platform/CreateStorePage"));
 const StoreDetailPage = lazy(() => import("@/pages/platform/StoreDetailPage"));
 const PlansPage = lazy(() => import("@/pages/platform/PlansPage"));
 const BillingPage = lazy(() => import("@/pages/platform/BillingPage"));
+const PlanPaymentsPage = lazy(() => import("@/pages/platform/PlanPaymentsPage"));
 const AnalyticsPage = lazy(() => import("@/pages/platform/AnalyticsPage"));
 const PlatformLoginPage = lazy(() => import("@/pages/platform/PlatformLoginPage"));
 import { PlatformAuthProvider, usePlatformAuth } from "@/lib/platform/context";
@@ -239,6 +240,7 @@ function PlatformLayout({ children }: { children: React.ReactNode }) {
               <a href="/platform" className="hover:underline">Stores</a>
               <a href="/platform/plans" className="hover:underline">Plans</a>
               <a href="/platform/billing" className="hover:underline">Billing</a>
+              <a href="/platform/plan-payments" className="hover:underline">Plan payments</a>
               <a href="/platform/analytics" className="hover:underline">Analytics</a>
               {user && (
                 <button
@@ -290,6 +292,7 @@ function PlatformRoutes() {
             <Route path="/platform/stores/:id">{() => <StoreDetailPage />}</Route>
             <Route path="/platform/plans" component={PlansPage} />
             <Route path="/platform/billing" component={BillingPage} />
+            <Route path="/platform/plan-payments" component={PlanPaymentsPage} />
             <Route path="/platform/analytics" component={AnalyticsPage} />
             <Route>{() => <Redirect to="/platform" />}</Route>
           </Switch>
