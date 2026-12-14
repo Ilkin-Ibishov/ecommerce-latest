@@ -46,6 +46,13 @@ const fromBytea = (v: unknown): Buffer =>
   Buffer.isBuffer(v) ? v : Buffer.from(String(v).replace(/^\\x/, ""), "hex");
 const toBytea = (b: Buffer): string => `\\x${b.toString("hex")}`;
 
+/** Platform UltraMsg credentials from env, or null when unset. */
+export function platformCredentials(): Credentials | null {
+  const instanceId = config.ultramsgInstance;
+  const token = config.ultramsgToken;
+  return instanceId && token ? { instanceId, token, source: "platform" } : null;
+}
+
 /** Store row first, then platform env (legacy fallback), else null. Read on every send; no cache. */
 export async function resolveCredentials(storeId: string): Promise<Credentials | null> {
   try {
@@ -66,9 +73,7 @@ export async function resolveCredentials(storeId: string): Promise<Credentials |
     // A broken row or key must not stop messages: log it and fall through to the platform sender.
     logger.warn({ err }, "Per-store messaging credentials unusable, using platform sender");
   }
-  const instanceId = config.ultramsgInstance;
-  const token = config.ultramsgToken;
-  return instanceId && token ? { instanceId, token, source: "platform" } : null;
+  return platformCredentials();
 }
 
 export type MaskedState = {
