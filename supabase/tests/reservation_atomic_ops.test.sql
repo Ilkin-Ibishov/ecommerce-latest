@@ -24,13 +24,13 @@ select public.set_opening_cost(v, 1) from unnest(array['00000000-0000-4000-8000-
 select public.set_variant_stock_safe('00000000-0000-4000-8000-0000000003b1'::uuid, 2::numeric);
 
 -- 1. Privilege checks: anon and authenticated cannot execute any of the 3 RPCs
-select is(has_function_privilege('anon', 'public.create_reservation(uuid, numeric, text, text, numeric, numeric, text, text, timestamp with time zone, uuid, text)', 'EXECUTE'), false,
+select is(has_function_privilege('anon', 'public.create_reservation(uuid, numeric, text, text, numeric, numeric, text, text, timestamp with time zone, uuid, text, text)', 'EXECUTE'), false,
   'anon cannot execute create_reservation');
-select is(has_function_privilege('authenticated', 'public.create_reservation(uuid, numeric, text, text, numeric, numeric, text, text, timestamp with time zone, uuid, text)', 'EXECUTE'), false,
+select is(has_function_privilege('authenticated', 'public.create_reservation(uuid, numeric, text, text, numeric, numeric, text, text, timestamp with time zone, uuid, text, text)', 'EXECUTE'), false,
   'authenticated cannot execute create_reservation');
-select is(has_function_privilege('anon', 'public.record_reservation_payment(uuid, numeric, uuid)', 'EXECUTE'), false,
+select is(has_function_privilege('anon', 'public.record_reservation_payment(uuid, numeric, uuid, text)', 'EXECUTE'), false,
   'anon cannot execute record_reservation_payment');
-select is(has_function_privilege('authenticated', 'public.record_reservation_payment(uuid, numeric, uuid)', 'EXECUTE'), false,
+select is(has_function_privilege('authenticated', 'public.record_reservation_payment(uuid, numeric, uuid, text)', 'EXECUTE'), false,
   'authenticated cannot execute record_reservation_payment');
 select is(has_function_privilege('anon', 'public.update_reservation_price(uuid, numeric, uuid)', 'EXECUTE'), false,
   'anon cannot execute update_reservation_price');
