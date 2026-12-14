@@ -1,6 +1,6 @@
 # Slice S16: launch gate
 
-Status: in build (branch `claude/s16-launch-gate`).
+Status: done (S16 PR, 2026-12-14).
 Plan row: `docs/planning/v1-slices.md` S16. Issues: #168 (smoke test), #229 (independent isolation review),
 #230 (production environment). Rules: `docs/rules/01-stores-and-accounts.md`, `docs/tasks/shared-multi-tenancy.md` §8.
 Owner sign-off: delegated (Ilkin, 2026-12-13 20:55: "all decisions yours, every PR approved").

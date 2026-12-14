@@ -3,7 +3,7 @@
 -- calls the database. Store B holds the rows. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(15);
+select plan(19);
 
 insert into public.stores (id, slug) values ('00000000-0000-4000-8000-0000000016e0', 'pgtap-s16-b');
 insert into auth.users (id, email, raw_app_meta_data) values
@@ -39,6 +39,16 @@ select throws_ok(
   $$select public.place_order('00000000-0000-4000-8000-0000000016c9', null, 'A', '+994500000017', 'x', 10, 1, 9,
     '[]'::jsonb, null, null, '00000000-0000-4000-8000-0000000016d1')$$,
   '42501', 'row belongs to another store', 'place_order refuses another store''s coupon');
+
+-- D4: the legacy stock writers treat another store's variant or product as unknown (ST002), like a missing id.
+select throws_ok($$select public.set_variant_stock_safe('00000000-0000-4000-8000-0000000016b1', 10)$$,
+  'ST002', null, 'set_variant_stock_safe: another store''s variant is not found');
+select throws_ok($$select public.set_product_stock_safe('00000000-0000-4000-8000-0000000016b0', 10)$$,
+  'ST002', null, 'set_product_stock_safe: another store''s product is not found');
+select throws_ok($$select public.decrement_stock_safe('00000000-0000-4000-8000-0000000016b1', 1)$$,
+  'ST002', null, 'decrement_stock_safe: another store''s variant is not found');
+select throws_ok($$select public.increment_stock('00000000-0000-4000-8000-0000000016b1', 1)$$,
+  'ST002', null, 'increment_stock: another store''s variant is not found');
 
 -- Store B sees its own stock (the filter is not "nothing for everyone").
 set local request.headers = '{"x-store-id":"00000000-0000-4000-8000-0000000016e0"}';
@@ -77,11 +87,15 @@ select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c
 
 -- New objects get nothing for the browser roles unless a migration grants it.
 create table public.pgtap_s16_new_table (id int);
+alter table public.pgtap_s16_new_table enable row level security;
 create function public.pgtap_s16_new_fn() returns int language sql as 'select 1';
 select ok(not has_table_privilege('anon', 'public.pgtap_s16_new_table', 'SELECT'), 'a new table grants anon nothing');
 select ok(not has_table_privilege('authenticated', 'public.pgtap_s16_new_table', 'TRUNCATE'),
   'a new table grants authenticated no TRUNCATE');
-select ok(not has_function_privilege('anon', 'public.pgtap_s16_new_fn()', 'EXECUTE'), 'a new function grants anon no EXECUTE');
+select ok(not exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+           where p.oid = 'public.pgtap_s16_new_fn()'::regprocedure
+             and a.grantee in ('anon'::regrole, 'authenticated'::regrole)),
+  'a new function grants anon and authenticated nothing by name');
 select ok(has_function_privilege('service_role', 'public.pgtap_s16_new_fn()', 'EXECUTE'), 'service_role keeps EXECUTE on new functions');
 
 -- Criterion 4: SECURITY DEFINER functions the browser roles may call are exactly the reviewed ones.

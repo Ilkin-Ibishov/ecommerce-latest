@@ -4,6 +4,7 @@ import { logger } from "./lib/logger";
 import { getAdminSupabase } from "./lib/supabase";
 import { assertSessionSecret } from "./lib/session-secret";
 import { config } from "./lib/config";
+import { checkProductionConfig } from "./lib/production-config";
 
 // SEC-006: eager service-role probe. getAdminSupabase() throws when
 // SUPABASE_SERVICE_ROLE_KEY is unset, so the process aborts BEFORE listen()
@@ -29,6 +30,17 @@ try {
     "SESSION_SECRET is required and must be at least 32 characters; aborting startup before listen()",
   );
   throw err;
+}
+
+// S16: a real deployment refuses to start with a dangerous or missing setting (rate limit
+// switched off, no Supabase URL or anon key) and logs each recommended setting that is missing.
+{
+  const report = checkProductionConfig(process.env);
+  for (const warning of report.warnings) logger.warn({ setting: warning }, "Production setting missing");
+  if (report.errors.length > 0) {
+    logger.error({ errors: report.errors }, "Production settings are unsafe; aborting startup before listen()");
+    throw new Error(`Unsafe production settings: ${report.errors.join("; ")}`);
+  }
 }
 
 const rawPort = config.port;

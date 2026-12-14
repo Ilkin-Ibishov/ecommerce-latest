@@ -1,0 +1,53 @@
+import { isProductionRuntime } from "./runtime-env";
+import { resolveSupabaseEnv } from "./env";
+
+/**
+ * S16 launch gate: settings a real deployment must have, checked once before listen().
+ *
+ * errors   -> the API refuses to start (a dangerous or broken setting).
+ * warnings -> the API starts but logs each one, because the shared test host on Railway runs
+ *             as production without a platform domain and must keep working.
+ *
+ * SUPABASE_SERVICE_ROLE_KEY, SESSION_SECRET and DEV_LOGIN_PHONES already have their own
+ * startup checks (supabase.ts, session-secret.ts, otp.ts), so they are not repeated here.
+ */
+export interface ProductionConfigReport {
+  production: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+const RATE_LIMIT_SWITCHES = ["E2E_DISABLE_GLOBAL_RATELIMIT", "E2E_DISABLE_AUTH_RATELIMIT"] as const;
+
+const RECOMMENDED = [
+  ["PLATFORM_DOMAIN", "store subdomains and the store-not-found page need it"],
+  ["ALLOWED_ORIGINS", "the platform's own site is refused by CORS without it (store subdomains need only PLATFORM_DOMAIN)"],
+  ["MESSAGING_CREDENTIALS_KEY", "owners cannot save their WhatsApp sender without it"],
+  ["ULTRAMSG_INSTANCE", "sign-in codes cannot be sent without the platform WhatsApp sender"],
+  ["ULTRAMSG_TOKEN", "sign-in codes cannot be sent without the platform WhatsApp sender"],
+  ["SENTRY_DSN", "errors in production are not reported anywhere"],
+] as const;
+
+export function checkProductionConfig(env: NodeJS.ProcessEnv): ProductionConfigReport {
+  const production = isProductionRuntime(env);
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (!production) return { production, errors, warnings };
+
+  for (const name of RATE_LIMIT_SWITCHES) {
+    if ((env[name] ?? "").trim() !== "" && env[name] !== "0") {
+      errors.push(`${name} must not be set in production: it turns off the request rate limit`);
+    }
+  }
+  const supabase = resolveSupabaseEnv(env);
+  if (!supabase.url) errors.push("SUPABASE_URL is required in production");
+  if (!supabase.anonKey) errors.push("SUPABASE_ANON_KEY is required in production");
+  if (supabase.url && !supabase.url.startsWith("https://")) {
+    errors.push("SUPABASE_URL must use https:// in production");
+  }
+
+  for (const [name, why] of RECOMMENDED) {
+    if ((env[name] ?? "").trim() === "") warnings.push(`${name} is not set: ${why}`);
+  }
+  return { production, errors, warnings };
+}

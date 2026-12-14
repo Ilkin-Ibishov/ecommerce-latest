@@ -3,16 +3,15 @@
 This directory (`supabase`) holds the schema: `migrations/` (the pulled baseline and everything
 after it), the control plane (its own chain, in `control-plane/supabase/migrations/`), the generated
 `schema.snapshot.txt` of each chain (read it first), and `archive/pre-baseline/` (the old
-`schema.sql` and 79 migrations:
-read-only history, never applied and never edited).
+`schema.sql` and 79 migrations: read-only history, never applied or edited).
 Loaded by scope, so these rules apply to any SQL work here. Never run a migration against a
 production project — local or branch database only.
 
 ## Non-negotiable
 - One concern per migration file. Do not bundle a table creation with an unrelated backfill.
-- Use the timestamped filename convention of `supabase/migrations/`.
-- Every new table: `alter table ... enable row level security` plus explicit policies.
-  Copy the tenant-scoping shape used by the tables around it — never weaker.
+- Use the timestamped filenames of `supabase/migrations/`.
+- Every new table: enable row level security, add policies and grant anon/authenticated what they
+  need (no default grants since S16). Copy the store scoping around it, never weaker.
 - No `IF EXISTS` or `IF NOT EXISTS` in a migration's DDL, and no check of `pg_*` or
   `information_schema` that skips an object. Each migration runs once per database, so a skip only
   hides a conflict, and the CLI does not print Postgres's notice.

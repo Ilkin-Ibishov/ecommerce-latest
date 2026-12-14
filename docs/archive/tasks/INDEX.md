@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-35 files. The subject column is the file's own first sentence, so a
+36 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -25,6 +25,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s12d-storefront-screens.md`](s12d-storefront-screens.md) | Slice S12d: storefront category and review screens | (#329). What is left of S12: `docs/audits/s12-open-items.md`. | 2 KB |
 | [`s13-gift-boxes.md`](s13-gift-boxes.md) | Slice S13: gift boxes | Plan row: `docs/planning/v1-slices.md` S13. | 6 KB |
 | [`s15-plans-and-trial.md`](s15-plans-and-trial.md) | Slice S15: plans, trial and own domain (backend) | Plan row: `docs/planning/v1-slices.md` S15. | 3 KB |
+| [`s16-launch-gate.md`](s16-launch-gate.md) | Slice S16: launch gate | Plan row: `docs/planning/v1-slices.md` S16. | 4 KB |
 | [`s2-roles.md`](s2-roles.md) | Slice S2: roles in the database | Plan row: `docs/planning/v1-slices.md` S2. | 5 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | Slice S3: freeze cost | Plan row: `docs/planning/v1-slices.md` S3. | 6 KB |
 | [`s4-stock-flows.md`](s4-stock-flows.md) | Slice S4: stock flows | Plan row: `docs/planning/v1-slices.md` S4 (S5's concurrency tests, lock order and `verify_stock_integrity` in CI folded in on 2026-12-13). | 11 KB |
