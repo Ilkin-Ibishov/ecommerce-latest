@@ -1,0 +1,219 @@
+import { createHash } from "node:crypto";
+import { Router, type Request, type Response } from "express";
+import type { Json } from "@workspace/supabase-types";
+import {
+  CreateCustomerReturnBody,
+  GetCustomerReturnSourceQueryParams,
+  ListCustomerReturnsQueryParams,
+  PreviewCustomerReturnBody,
+  RejectCustomerReturnBody,
+} from "@workspace/api-zod";
+import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
+import { writeAudit } from "../../lib/audit";
+import { sendDbError } from "../../lib/db-error";
+import { readIdempotencyKey } from "../../lib/idempotency";
+import { param } from "../../lib/param";
+
+// S11 (rules §5, §4 and §11, design note s11-returns §4): customer returns. Staff and owner look up a sale or order,
+// preview and record a return; the owner's posts at once, a seller's waits. Only the owner approves or rejects. The
+// database checks every rule (quantity left, 14 days, payment split, box parts) and writes stock and money together.
+const router = Router();
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isQepik = (n: number) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6;
+
+type ReturnBody = ReturnType<typeof CreateCustomerReturnBody.parse>;
+
+// The body the database checks, with only the fields that belong to its source.
+function toPayload(body: ReturnBody): { [key: string]: Json | undefined } {
+  const note = body.note?.trim() || undefined;
+  if (body.source === "counter_sale") {
+    return {
+      source: body.source,
+      sale_id: body.sale_id,
+      lines: body.lines.map((l) => ({ line_no: l.line_no, quantity: l.quantity, reason: l.reason })),
+      ...(note ? { note } : {}),
+    };
+  }
+  return {
+    source: body.source,
+    order_id: body.order_id,
+    ...(body.method ? { method: body.method } : {}),
+    ...(body.transfer_amount !== undefined ? { transfer_amount: body.transfer_amount } : {}),
+    lines: body.lines.map((l) => ({ order_item_id: l.order_item_id, quantity: l.quantity, reason: l.reason })),
+    ...(note ? { note } : {}),
+  };
+}
+
+function validBody(body: ReturnBody): boolean {
+  if (body.transfer_amount !== undefined && !isQepik(body.transfer_amount)) return false;
+  if (body.source === "counter_sale") {
+    return !!body.sale_id && body.lines.length > 0 && body.lines.every((l) => Number.isInteger(l.line_no));
+  }
+  return !!body.order_id && body.lines.every((l) => !!l.order_item_id && Number.isInteger(l.quantity));
+}
+
+router.get("/admin/returns/source", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = GetCustomerReturnSourceQueryParams.safeParse(req.query);
+  const q = parsed.success ? parsed.data : undefined;
+  if (!q || (q.sale_number === undefined) === (q.order_id === undefined)) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  const { data, error } = await req.admin!.rpc("customer_return_source", {
+    p_source: q.sale_number !== undefined ? "counter_sale" : "order",
+    p_sale_number: q.sale_number ?? undefined,
+    p_order_id: q.order_id ?? undefined,
+  });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to load a return source" });
+    return;
+  }
+  res.json(data);
+});
+
+router.post("/admin/returns/preview", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = PreviewCustomerReturnBody.safeParse(req.body);
+  if (!parsed.success || !validBody(parsed.data)) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  const { data, error } = await req.admin!.rpc("preview_customer_return", {
+    p_payload: toPayload(parsed.data),
+    p_actor: req.user!.id,
+  });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to preview a return" });
+    return;
+  }
+  res.json(data);
+});
+
+router.post("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const idem = readIdempotencyKey(req);
+  if (!idem.ok) {
+    res.status(idem.status).json(idem.body);
+    return;
+  }
+  if (!idem.key) {
+    res.status(400).json({ error: "idempotency_key_required" });
+    return;
+  }
+  const parsed = CreateCustomerReturnBody.safeParse(req.body);
+  if (!parsed.success || !validBody(parsed.data)) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  const payload = toPayload(parsed.data);
+  const hash = createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  const db = req.admin!;
+  const { data, error } = await db.rpc("create_customer_return", {
+    p_payload: payload,
+    p_request_key: `${req.user!.id}:${idem.key}`,
+    p_payload_hash: hash,
+    p_actor: req.user!.id,
+  });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to record a return" });
+    return;
+  }
+  const ret = (data ?? {}) as Record<string, unknown>;
+  if (ret.replayed !== true) {
+    writeAudit({
+      admin: db,
+      req,
+      actorId: req.user!.id,
+      action: "create_customer_return",
+      entityType: "customer_return",
+      entityId: String(ret.id),
+      details: { source: parsed.data.source, status: ret.status, refund_total: ret.refund_total },
+    });
+  }
+  res.status(201).json(ret);
+});
+
+router.get("/admin/returns", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const parsed = ListCustomerReturnsQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: "invalid_input" });
+    return;
+  }
+  let query = req
+    .admin!.from("customer_returns")
+    .select("*, counter_sales(sale_number)")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (parsed.data.status) query = query.eq("status", parsed.data.status);
+  // A seller sees the returns they recorded (rules §1).
+  if (req.userRole !== "admin") query = query.eq("created_by", req.user!.id);
+  const { data, error } = await query;
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to list returns" });
+    return;
+  }
+  res.json(
+    (data ?? []).map(({ counter_sales: sale, ...r }) => ({
+      ...r,
+      sale_number: (sale as { sale_number: number } | null)?.sale_number ?? null,
+    })),
+  );
+});
+
+router.get("/admin/returns/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const id = param(req, "id");
+  if (!UUID_RE.test(id)) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  const { data, error } = await req.admin!.rpc("customer_return_json", { p_id: id });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to load a return" });
+    return;
+  }
+  const ret = data as Record<string, unknown> | null;
+  if (!ret || (req.userRole !== "admin" && ret.created_by !== req.user!.id)) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  res.json(ret);
+});
+
+async function decide(req: Request, res: Response, reject: boolean): Promise<void> {
+  const id = param(req, "id");
+  let reason: string | undefined;
+  if (reject) {
+    const parsed = RejectCustomerReturnBody.safeParse(req.body);
+    reason = parsed.success ? parsed.data.reason.trim() : "";
+    if (!reason) {
+      res.status(400).json({ error: "reject_reason_required" });
+      return;
+    }
+  }
+  if (!UUID_RE.test(id)) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  const db = req.admin!;
+  const { data, error } = reject
+    ? await db.rpc("reject_customer_return", { p_id: id, p_reason: reason!, p_actor: req.user!.id })
+    : await db.rpc("approve_customer_return", { p_id: id, p_actor: req.user!.id });
+  if (error) {
+    sendDbError(req, res, error, { logMessage: `Failed to ${reject ? "reject" : "approve"} a return` });
+    return;
+  }
+  writeAudit({
+    admin: db,
+    req,
+    actorId: req.user!.id,
+    action: reject ? "reject_customer_return" : "approve_customer_return",
+    entityType: "customer_return",
+    entityId: id,
+    details: reject ? { reason } : {},
+  });
+  res.json(data);
+}
+
+router.post("/admin/returns/:id/approve", requireStaffOrAdmin, ownerOnly, (req, res) => decide(req, res, false));
+router.post("/admin/returns/:id/reject", requireStaffOrAdmin, ownerOnly, (req, res) => decide(req, res, true));
+
+export default router;

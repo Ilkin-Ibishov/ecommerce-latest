@@ -3,7 +3,7 @@
 -- Ids use the prefix 00000000-0000-4000-8000-0000000116..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(94);
+select plan(99);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000116a01', 's11-owner@example.invalid'),
@@ -106,6 +106,14 @@ select throws_ok($$select pg_temp.ret(pg_temp.s('01'), 1, 'change_of_mind', pg_t
 select is((select count(*)::int from public.customer_returns where request_key = 's11-k3'), 0, 'and nothing is kept');
 select isnt((select return_number from public.customer_returns where id = (select id from k where name = 'r1')),
   (select return_number from public.customer_returns where id = (select id from k where name = 'r2')), 'each return has its own number');
+
+-- AC 15: the screen's view of a sale: lines with what came back, and the returns so far.
+select is((public.customer_return_source('counter_sale', (select sale_number from public.counter_sales where id = pg_temp.s('01')), null)
+  ->'lines'->0->>'returned')::int, 3, 'AC 15: the sale shows all 3 units back');
+select is(jsonb_array_length(public.customer_return_source('counter_sale',
+  (select sale_number from public.counter_sales where id = pg_temp.s('01')), null)->'returns'), 2, 'AC 15: with its two returns');
+select throws_ok($$select public.customer_return_source('counter_sale', 999999, null)$$, 'ST016', null,
+  'AC 15: an unknown receipt number is not found');
 
 -- AC 6: a sale with a return is never voided, even on its day.
 select throws_ok($$select public.void_counter_sale(pg_temp.s('01'), 'mistake', pg_temp.u('01'))$$, 'ST169', null,
@@ -258,6 +266,8 @@ select is((select smc.unit_cost from public.stock_movements sm join public.stock
 insert into k values ('o2', (pg_temp.oret(pg_temp.o('01'), 2, 'change_of_mind', 'cash', 's11-k16')->>'id')::uuid);
 select is((select refund_total || ' ' || fee_refund from public.customer_returns where id = (select id from k where name = 'o2')),
   '23.00 5.00', 'AC 8: the rest refunds 18 and the fee of 5 with the whole order back');
+select is((public.customer_return_source('order', null, pg_temp.o('01'))->'lines'->0->>'paid_total')::numeric, 27.00,
+  'AC 15: the order line shows what was paid after the coupon');
 select throws_ok($$select pg_temp.oret(pg_temp.o('01'), 1, 'change_of_mind', 'cash', 's11-k17')$$, 'ST166', null,
   'AC 4: nothing more comes back from the order');
 
@@ -265,6 +275,8 @@ select throws_ok($$select pg_temp.oret(pg_temp.o('01'), 1, 'change_of_mind', 'ca
 select lives_ok($$select pg_temp.place(pg_temp.o('02'), 2, 0)$$, 'an order of 25');
 select lives_ok($$select public.record_order_transfer(pg_temp.o('02'), pg_temp.u('01'), 25, null)$$, 'paid 25 by transfer');
 select lives_ok($$select public.set_order_status(pg_temp.o('02'), 'cancelled', pg_temp.u('01'))$$, 'then cancelled');
+select is((public.customer_return_source('order', null, pg_temp.o('02'))->>'transfer_refundable')::numeric, 25.00,
+  'AC 15: the cancelled order shows 25 to transfer back');
 select throws_ok($$select public.create_customer_return(jsonb_build_object('source', 'order', 'order_id', pg_temp.o('02'),
     'transfer_amount', 26, 'lines', '[]'::jsonb), 's11-k18', 'h18', pg_temp.u('01'))$$, 'ST168', null,
   'AC 8b: more than was paid is refused');

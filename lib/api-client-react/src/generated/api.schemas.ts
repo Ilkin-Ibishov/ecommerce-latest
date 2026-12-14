@@ -3042,6 +3042,161 @@ export interface PurgeStoreRequest {
   confirmation: string;
 }
 
+export type CustomerReturnLineInputReason = typeof CustomerReturnLineInputReason[keyof typeof CustomerReturnLineInputReason];
+
+
+export const CustomerReturnLineInputReason = {
+  change_of_mind: 'change_of_mind',
+  faulty: 'faulty',
+  damaged: 'damaged',
+} as const;
+
+export interface CustomerReturnLineInput {
+  /** @minimum 1 */
+  line_no?: number;
+  order_item_id?: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  quantity: number;
+  reason: CustomerReturnLineInputReason;
+}
+
+export type CustomerReturnRequestSource = typeof CustomerReturnRequestSource[keyof typeof CustomerReturnRequestSource];
+
+
+export const CustomerReturnRequestSource = {
+  counter_sale: 'counter_sale',
+  order: 'order',
+} as const;
+
+export type CustomerReturnRequestMethod = typeof CustomerReturnRequestMethod[keyof typeof CustomerReturnRequestMethod];
+
+
+export const CustomerReturnRequestMethod = {
+  cash: 'cash',
+  card_to_card: 'card_to_card',
+} as const;
+
+export interface CustomerReturnRequest {
+  source: CustomerReturnRequestSource;
+  sale_id?: string;
+  order_id?: string;
+  method?: CustomerReturnRequestMethod;
+  /** @exclusiveMinimum 0 */
+  transfer_amount?: number;
+  /** @maxItems 200 */
+  lines: CustomerReturnLineInput[];
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface RejectCustomerReturnRequest {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export type CustomerReturnRefundMethod = typeof CustomerReturnRefundMethod[keyof typeof CustomerReturnRefundMethod];
+
+
+export const CustomerReturnRefundMethod = {
+  cash: 'cash',
+  card: 'card',
+  card_to_card: 'card_to_card',
+  debt: 'debt',
+} as const;
+
+export interface CustomerReturnRefund {
+  method: CustomerReturnRefundMethod;
+  amount: number;
+}
+
+export interface CustomerReturnLine {
+  id?: string;
+  line_no?: number | null;
+  order_item_id?: string | null;
+  variant_id: string;
+  sku?: string | null;
+  quantity: number;
+  reason: string;
+  refund_amount: number;
+}
+
+export type CustomerReturnSourceProperty = typeof CustomerReturnSourceProperty[keyof typeof CustomerReturnSourceProperty];
+
+
+export const CustomerReturnSourceProperty = {
+  counter_sale: 'counter_sale',
+  order: 'order',
+} as const;
+
+export type CustomerReturnStatus = typeof CustomerReturnStatus[keyof typeof CustomerReturnStatus];
+
+
+export const CustomerReturnStatus = {
+  posted: 'posted',
+  needs_owner: 'needs_owner',
+  rejected: 'rejected',
+} as const;
+
+export interface CustomerReturn {
+  id: string;
+  return_number: number;
+  source: CustomerReturnSourceProperty;
+  sale_id?: string | null;
+  sale_number?: number | null;
+  order_id?: string | null;
+  status: CustomerReturnStatus;
+  refund_total: number;
+  fee_refund?: number;
+  order_method?: string | null;
+  note?: string | null;
+  created_by?: string;
+  created_at?: string;
+  posted_at?: string | null;
+  resolved_by?: string | null;
+  resolved_at?: string | null;
+  reject_reason?: string | null;
+  lines?: CustomerReturnLine[];
+  refunds?: CustomerReturnRefund[];
+  replayed?: boolean;
+  [key: string]: unknown;
+ }
+
+export type CustomerReturnPreviewLinesItem = { [key: string]: unknown };
+
+export interface CustomerReturnPreview {
+  refund_total: number;
+  fee_refund?: number;
+  waits_for_owner: boolean;
+  lines?: CustomerReturnPreviewLinesItem[];
+  refunds: CustomerReturnRefund[];
+  [key: string]: unknown;
+ }
+
+export type CustomerReturnSourceSource = typeof CustomerReturnSourceSource[keyof typeof CustomerReturnSourceSource];
+
+
+export const CustomerReturnSourceSource = {
+  counter_sale: 'counter_sale',
+  order: 'order',
+} as const;
+
+export type CustomerReturnSourceLinesItem = { [key: string]: unknown };
+
+export type CustomerReturnSourceReturnsItem = { [key: string]: unknown };
+
+export interface CustomerReturnSource {
+  source: CustomerReturnSourceSource;
+  lines: CustomerReturnSourceLinesItem[];
+  returns: CustomerReturnSourceReturnsItem[];
+  [key: string]: unknown;
+ }
+
 /**
  * Page size, 1 to 200
  */
@@ -3777,5 +3932,26 @@ export type ListDeliveryMethodsParams = {
  * @maxLength 60
  */
 city?: string;
+};
+
+export type ListCustomerReturnsParams = {
+status?: ListCustomerReturnsStatus;
+};
+
+export type ListCustomerReturnsStatus = typeof ListCustomerReturnsStatus[keyof typeof ListCustomerReturnsStatus];
+
+
+export const ListCustomerReturnsStatus = {
+  posted: 'posted',
+  needs_owner: 'needs_owner',
+  rejected: 'rejected',
+} as const;
+
+export type GetCustomerReturnSourceParams = {
+/**
+ * @minimum 1
+ */
+sale_number?: number;
+order_id?: string;
 };
 

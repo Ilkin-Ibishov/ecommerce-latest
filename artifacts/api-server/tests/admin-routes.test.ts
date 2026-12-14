@@ -231,6 +231,14 @@ const EXPECTED_ROUTES = [
   "POST /admin/assembly-batches/:id/close",
   "POST /admin/assembly-batches/:id/cancel",
   "POST /admin/gift-boxes/:id/break",
+  // returns.ts (S11)
+  "GET /admin/returns/source",
+  "POST /admin/returns/preview",
+  "POST /admin/returns",
+  "GET /admin/returns",
+  "GET /admin/returns/:id",
+  "POST /admin/returns/:id/approve",
+  "POST /admin/returns/:id/reject",
   // inventory-signals.ts (M4)
   "GET /admin/inventory/signals/summary",
   "GET /admin/inventory/signals/low-stock",
