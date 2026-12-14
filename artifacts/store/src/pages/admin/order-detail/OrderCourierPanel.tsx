@@ -25,11 +25,15 @@ interface CourierOrder {
   courier_note?: string | null;
 }
 
-// A pickup order moves by the seller's hand: ready, being collected, handed over (S10 design note §5).
-const PICKUP_NEXT: Record<string, { status: string; labelKey: string }> = {
-  phone_verified: { status: "courier_assigned", labelKey: "Admin.Delivery.pickupReady" },
-  courier_assigned: { status: "shipped", labelKey: "Admin.Delivery.pickupCollecting" },
-  shipped: { status: "delivered", labelKey: "Admin.Delivery.pickupHandedOver" },
+// A pickup order moves by the seller's hand: ready, being collected, handed over (S10 design note §5). At the hand-over
+// the seller says how the customer paid; cash counts into the cash box (S7, #346).
+const PICKUP_NEXT: Record<string, { status: string; labelKey: string; method?: "cash" | "card" }[]> = {
+  phone_verified: [{ status: "courier_assigned", labelKey: "Admin.Delivery.pickupReady" }],
+  courier_assigned: [{ status: "shipped", labelKey: "Admin.Delivery.pickupCollecting" }],
+  shipped: [
+    { status: "delivered", labelKey: "Admin.Delivery.pickupPaidCash", method: "cash" },
+    { status: "delivered", labelKey: "Admin.Delivery.pickupPaidCard", method: "card" },
+  ],
 };
 
 /**
@@ -43,7 +47,7 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canAssign = !order.is_pickup && (order.status === "phone_verified" || order.status === "courier_assigned");
-  const pickupStep = order.is_pickup ? PICKUP_NEXT[order.status] : undefined;
+  const pickupSteps = order.is_pickup ? PICKUP_NEXT[order.status] : undefined;
 
   useEffect(() => setChoice(order.courier_id ?? ""), [order.courier_id]);
   useEffect(() => {
@@ -115,16 +119,26 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
           </Button>
         </form>
       )}
-      {pickupStep && (
-        <Button
-          type="button"
-          variant="secondary"
-          className="no-print"
-          disabled={busy}
-          onClick={() => void send(`/admin/orders/${order.id}/status`, { method: "PATCH", body: JSON.stringify({ status: pickupStep.status }) })}
-        >
-          {t(pickupStep.labelKey)}
-        </Button>
+      {pickupSteps && (
+        <div className="flex flex-wrap gap-2 no-print">
+          {pickupSteps.map((step) => (
+            <Button
+              key={step.labelKey}
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => void send(`/admin/orders/${order.id}/status`, {
+                method: "PATCH",
+                body: JSON.stringify(step.method ? { status: step.status, pickup_payment_method: step.method } : { status: step.status }),
+              })}
+            >
+              {t(step.labelKey)}
+            </Button>
+          ))}
+        </div>
+      )}
+      {order.is_pickup && order.status === "shipped" && (
+        <p className="text-xs text-muted-foreground">{t("Admin.Delivery.pickupPaidHint")}</p>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
     </section>

@@ -399,6 +399,7 @@ export * from './updateGiftBox200';
 export * from './updateGiftBox409';
 export * from './updateOrderNotesRequest';
 export * from './updateOrderStatusRequest';
+export * from './updateOrderStatusRequestPickupPaymentMethod';
 export * from './updatePage200';
 export * from './updatePageRequest';
 export * from './updateProductPrice200';

@@ -14,6 +14,7 @@ export default {
     periodDebtRepaid: "Погашение долгов наличными",
     periodDeposits: "Предоплаты наличными",
     periodCourierCash: "Наличные от курьеров",
+    periodPickupCash: "Наличные за самовывоз",
     periodTopUp: "Внесено в кассу",
     periodOwnerTakeOut: "Взято владельцем",
     periodDepositRefund: "Возвращённые предоплаты",

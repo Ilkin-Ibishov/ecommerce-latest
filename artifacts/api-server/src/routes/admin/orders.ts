@@ -5,7 +5,7 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
-import { setOrderStatus, setOrderStatusWithFee } from "../../lib/rpc";
+import { setOrderStatus, setOrderStatusWithFee, setPickupOrderDelivered } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
 import { shortOnHandItems } from "../../lib/order-stock-errors";
@@ -137,6 +137,11 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
   })
   .refine((data) => data.refused_lines === undefined || data.status === "delivered", {
     message: "refused_lines are only accepted with status delivered",
+  })
+  // S7 (#346): a pickup order's payment at the shop goes with delivered, not with refused lines or a fee.
+  .refine((data) => data.pickup_payment_method === undefined
+    || (data.status === "delivered" && data.refused_lines === undefined && data.delivery_fee_azn === undefined), {
+    message: "pickup_payment_method is only accepted with status delivered, without refused lines or a fee",
   });
 
 // S10 (rules §1): sellers move an order along its delivery; a cancel and a typed fee stay with the owner.
@@ -150,7 +155,7 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { status, delivery_fee_azn, refused_lines } = parsed.data;
+  const { status, delivery_fee_azn, refused_lines, pickup_payment_method } = parsed.data;
   if (req.userRole !== "admin" && (delivery_fee_azn !== undefined || (status !== undefined && !SELLER_STATUSES.has(status)))) {
     res.status(403).json({ error: "owner_only" });
     return;
@@ -228,7 +233,9 @@ router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): 
       ? await setOrderStatusWithFee(admin, rawId, status, ctx.user.id, Number(delivery_fee_azn), refused_lines)
       : null;
     const { data: statusRes, error: statusErr } = withFee
-      ?? await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines);
+      ?? (pickup_payment_method !== undefined
+        ? await setPickupOrderDelivered(admin, rawId, pickup_payment_method, ctx.user.id)
+        : await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines));
     if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
 
     if (statusErr) {

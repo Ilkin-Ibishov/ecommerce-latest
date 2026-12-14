@@ -7457,6 +7457,10 @@ components:
           description: S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.
           items:
             $ref: "#/components/schemas/RefusedLine"
+        pickup_payment_method:
+          type: string
+          enum: [cash, card]
+          description: S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.
       minProperties: 1
     RefusedLine:
       type: object

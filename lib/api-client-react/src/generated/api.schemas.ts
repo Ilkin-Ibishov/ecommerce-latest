@@ -678,6 +678,17 @@ export interface OrderTransfer {
   void_reason?: string | null;
 }
 
+/**
+ * S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.
+ */
+export type UpdateOrderStatusRequestPickupPaymentMethod = typeof UpdateOrderStatusRequestPickupPaymentMethod[keyof typeof UpdateOrderStatusRequestPickupPaymentMethod];
+
+
+export const UpdateOrderStatusRequestPickupPaymentMethod = {
+  cash: 'cash',
+  card: 'card',
+} as const;
+
 export interface UpdateOrderStatusRequest {
   status?: OrderStatus;
   /**
@@ -687,6 +698,8 @@ export interface UpdateOrderStatusRequest {
   delivery_fee_azn?: string;
   /** S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received. */
   refused_lines?: RefusedLine[];
+  /** S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box. */
+  pickup_payment_method?: UpdateOrderStatusRequestPickupPaymentMethod;
 }
 
 export interface ShortOnHandItem {

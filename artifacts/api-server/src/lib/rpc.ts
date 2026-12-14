@@ -187,6 +187,23 @@ export async function setOrderStatus(
   return { data: statusResult(row), error: null };
 }
 
+/**
+ * S7 (#346): hands a pickup order over at the shop with how the customer paid (cash counts into the cash box), then
+ * moves it to delivered with set_order_status's stock steps, in one transaction (set_pickup_order_delivered).
+ */
+export async function setPickupOrderDelivered(
+  c: DbHandle,
+  orderId: string,
+  method: "cash" | "card",
+  actorId: string,
+): Promise<{ data: SetOrderStatusResult | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "set_pickup_order_delivered", { p_order: orderId, p_method: method, p_actor: actorId });
+  if (error) return { data: null, error };
+  const row = firstRow(data);
+  if (!row) return { data: null, error: { message: "Empty response from set_pickup_order_delivered" } };
+  return { data: statusResult(row), error: null };
+}
+
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
 function firstRow(data: unknown): Record<string, unknown> | null {
