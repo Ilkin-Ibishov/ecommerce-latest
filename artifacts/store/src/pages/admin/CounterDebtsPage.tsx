@@ -6,6 +6,10 @@ import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
+import { Money } from "@/components/ui/money";
+import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { StatTile } from "@/components/admin/sell-ui/StatTile";
+import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import type { TillCustomer } from "@/components/admin/counter/till-customers";
 
 interface DebtsResponse { items: TillCustomer[]; open_debt: number; cap_enabled: boolean; cap_amount: number }
@@ -31,34 +35,40 @@ export default function CounterDebtsPage() {
     {
       key: "name",
       header: t("Admin.Counter.debtColCustomer"),
-      cell: (c) => <Link href={`/admin/counter/customers/${c.customer_id}`} className="text-brand underline">{c.name}</Link>,
+      cell: (c) => <Link href={`/admin/counter/customers/${c.customer_id}`} className="d-link font-semibold text-ink">{c.name}</Link>,
     },
-    { key: "phone", header: t("Admin.Counter.customerPhone"), cell: (c) => c.phone },
-    { key: "balance", header: t("Admin.Counter.debtColBalance"), align: "right", cell: (c) => `${c.balance.toFixed(2)} AZN` },
-    { key: "limit", header: t("Admin.Counter.debtColLimit"), align: "right", cell: (c) => `${c.effective_limit.toFixed(2)} AZN` },
+    { key: "phone", header: t("Admin.Counter.customerPhone"), className: "tabular text-text-2 whitespace-nowrap", cell: (c) => c.phone },
+    { key: "balance", header: t("Admin.Counter.debtColBalance"), align: "right", cell: (c) => <Money value={c.balance} className="font-semibold text-ink" /> },
+    { key: "limit", header: t("Admin.Counter.debtColLimit"), align: "right", cell: (c) => <Money value={c.effective_limit} className="text-text-2" /> },
     {
       key: "since",
       header: t("Admin.Counter.debtColSince"),
       cell: (c) => (
-        <>
-          {c.owed_since ? formatDateTime(c.owed_since) : "—"}
-          {c.overdue && <span className="ml-2 font-semibold text-destructive">{t("Admin.Counter.debtOverdue")}</span>}
-        </>
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="text-text-2">{c.owed_since ? formatDateTime(c.owed_since) : "—"}</span>
+          {c.overdue && <StatusBadge tone="danger">{t("Admin.Counter.debtOverdue")}</StatusBadge>}
+        </span>
       ),
     },
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Counter.debtsTitle")}</h1>
-        <Link href="/admin/counter" className="text-sm text-brand underline">{t("Admin.Counter.backToCounter")}</Link>
-      </div>
+    <div className="space-y-5 md:space-y-6">
+      <SellPageHeader
+        back={{ href: "/admin/counter", label: t("Admin.Counter.backToCounter") }}
+        title={t("Admin.Counter.debtsTitle")}
+        subtitle={t("Admin.SellUi.debtsSubtitle")}
+      />
       {data && (
-        <p className="text-sm">
-          {t("Admin.Counter.openDebtTotal").replace("{amount}", data.open_debt.toFixed(2))}
-          {data.cap_enabled && ` · ${t("Admin.Counter.openDebtCap").replace("{amount}", data.cap_amount.toFixed(2))}`}
-        </p>
+        <div className="grid grid-cols-2 gap-3 md:max-w-xl">
+          <StatTile
+            index={0}
+            label={t("Admin.SellUi.openDebtLabel")}
+            value={<Money value={data.open_debt} />}
+            hint={data.cap_enabled ? t("Admin.Counter.openDebtCap").replace("{amount}", data.cap_amount.toFixed(2)) : undefined}
+          />
+          <StatTile index={1} label={t("Admin.SellUi.debtorsLabel")} value={data.items.length} />
+        </div>
       )}
       <DataTable
         columns={columns}

@@ -54,9 +54,9 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
 
   const cents = (v: string) => toCents(v) ?? 0;
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <fieldset className="space-y-2 rounded-lg border border-border p-3" disabled={busy || customer.balance <= 0}>
-        <legend className="px-1 text-sm font-semibold">{t("Admin.Counter.repaymentTitle")}</legend>
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <fieldset className="min-w-0 space-y-3 rounded-2xl bg-muted p-4 disabled:opacity-60 md:p-5" disabled={busy || customer.balance <= 0}>
+        <legend className="float-left mb-1 w-full text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Counter.repaymentTitle")}</legend>
         <Field label={t("Admin.Counter.amountAzn")}>
           <Input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
@@ -65,21 +65,21 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
             {(["cash", "card", "card_to_card"] as const).map((m) => <option key={m} value={m}>{t(LEG_LABEL_KEYS[m])}</option>)}
           </NativeSelect>
         </Field>
-        <Button type="button" disabled={cents(amount) <= 0}
+        <Button type="button" variant="accent" className="min-h-11 w-full rounded-[10px] md:min-h-10" disabled={cents(amount) <= 0}
           onClick={() => void send("repayments", "POST", { amount: cents(amount) / 100, method, client_key: repayKey }, () => setAmount(""))}>
           {t("Admin.Counter.repaymentSave")}
         </Button>
       </fieldset>
       {isOwner && (
-        <fieldset className="space-y-2 rounded-lg border border-border p-3" disabled={busy || customer.balance <= 0}>
-          <legend className="px-1 text-sm font-semibold">{t("Admin.Counter.writeOffTitle")}</legend>
+        <fieldset className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-4 disabled:opacity-60 md:p-5" disabled={busy || customer.balance <= 0}>
+          <legend className="float-left mb-1 w-full text-base font-semibold tracking-[-0.01em] text-destructive">{t("Admin.Counter.writeOffTitle")}</legend>
           <Field label={t("Admin.Counter.amountAzn")}>
             <Input type="text" inputMode="decimal" value={offAmount} onChange={(e) => setOffAmount(e.target.value)} />
           </Field>
           <Field label={t("Admin.Counter.writeOffReason")}>
             <Input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
           </Field>
-          <Button type="button" variant="destructive" disabled={cents(offAmount) <= 0 || !reason.trim()}
+          <Button type="button" variant="destructive" className="min-h-11 w-full rounded-[10px] md:min-h-10" disabled={cents(offAmount) <= 0 || !reason.trim()}
             onClick={() => void send("write-offs", "POST", { amount: cents(offAmount) / 100, reason: reason.trim() }, () => {
               setOffAmount("");
               setReason("");
@@ -89,19 +89,19 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
         </fieldset>
       )}
       {isOwner && (
-        <fieldset className="space-y-2 rounded-lg border border-border p-3" disabled={busy}>
-          <legend className="px-1 text-sm font-semibold">{t("Admin.Counter.limitTitle")}</legend>
+        <fieldset className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-4 md:p-5" disabled={busy}>
+          <legend className="float-left mb-1 w-full text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Counter.limitTitle")}</legend>
           <Field label={t("Admin.Counter.amountAzn")} hint={t("Admin.Counter.limitHint")}
             error={toCents(limit) === null ? t("Admin.Counter.splitBadAmount") : undefined}>
             <Input type="text" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} />
           </Field>
-          <Button type="button" variant="outline" disabled={toCents(limit) === null}
+          <Button type="button" variant="outline" className="min-h-11 w-full rounded-[10px] md:min-h-10" disabled={toCents(limit) === null}
             onClick={() => void send("limit", "PATCH", { debt_limit: limit.trim() === "" ? null : cents(limit) / 100 }, () => {})}>
             {t("Admin.Counter.limitSave")}
           </Button>
         </fieldset>
       )}
-      {message && <p role="status" className="text-sm md:col-span-3">{message}</p>}
+      {message && <p role="status" className="d-fade text-sm text-ink md:col-span-2 xl:col-span-3">{message}</p>}
     </div>
   );
 }

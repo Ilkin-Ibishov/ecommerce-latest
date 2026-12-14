@@ -16,5 +16,9 @@ export default {
     goToPayment: "Go to payment",
     paymentTitle: "Payment",
     salesSubtitle: "Every till sale. Open a receipt, return it or void it.",
+    debtsSubtitle: "Goods sold on credit at the till. They close here as the customer pays.",
+    openDebtLabel: "Total owed",
+    debtorsLabel: "Customers",
+    receiptTitle: "Receipt",
   },
 };

@@ -16,5 +16,9 @@ export default {
     goToPayment: "К оплате",
     paymentTitle: "Оплата",
     salesSubtitle: "Все продажи на кассе. Откройте чек, оформите возврат или отмените.",
+    debtsSubtitle: "Товары, проданные на кассе в долг. Закрываются здесь, когда клиент платит.",
+    openDebtLabel: "Общий долг",
+    debtorsLabel: "Клиентов",
+    receiptTitle: "Чек",
   },
 };

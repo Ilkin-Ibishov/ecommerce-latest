@@ -16,5 +16,9 @@ export default {
     goToPayment: "Ödənişə keç",
     paymentTitle: "Ödəniş",
     salesSubtitle: "Kassada vurulan bütün satışlar. Çeki açın, qaytarın və ya ləğv edin.",
+    debtsSubtitle: "Kassada “Borc” ilə satılan mallar. Müştəri ödədikcə burada bağlanır.",
+    openDebtLabel: "Ümumi borc",
+    debtorsLabel: "Müştəri",
+    receiptTitle: "Çek",
   },
 };
