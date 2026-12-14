@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-36 files. The subject column is the file's own first sentence, so a
+37 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -34,6 +34,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s8-money-page.md`](s8-money-page.md) | Slice S8: bank, expenses, profit (the money page) | Decided by Claude under the owner's delegation of 2026-12-13 20:55; the owner may veto (`docs/decisions.md`). | 6 KB |
 | [`s9-manual-orders.md`](s9-manual-orders.md) | Slice S9: Manual orders | Plan row: `docs/planning/v1-slices.md` S9. | 6 KB |
 | [`search-autocomplete.md`](search-autocomplete.md) | Search with Autocomplete & Suggestions | The current search bar submits a full page and queries Supabase with a basic `ilike` filter. | 3 KB |
+| [`shared-multi-tenancy.md`](shared-multi-tenancy.md) | One database and one deployment serve every store | Spec, 2026-11-30. Written by the architect. | 13 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Staff provisioning: the owner gives a person a role | Spec, 2026-11-15. Written by the architect. | 10 KB |
 | [`store-provisioning.md`](store-provisioning.md) | One command creates a new store | Spec, 2026-11-25. Written by the architect. | 13 KB |
 | [`user-profile-page.md`](user-profile-page.md) | User Profile Page Enhancements | Improve the profile page with editable user info, a saved default delivery address, and a richer order detail view. | 3 KB |

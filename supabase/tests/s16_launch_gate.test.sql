@@ -95,7 +95,7 @@ select ok(not has_table_privilege('authenticated', 'public.pgtap_s16_new_table',
 select ok(not exists (select 1 from pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
            where p.oid = 'public.pgtap_s16_new_fn()'::regprocedure
              and a.grantee in ('anon'::regrole, 'authenticated'::regrole)),
-  'a new function grants anon and authenticated nothing by name');
+  'a new function grants anon and authenticated nothing by name (EXECUTE through PUBLIC stays, see the migration)');
 select ok(has_function_privilege('service_role', 'public.pgtap_s16_new_fn()', 'EXECUTE'), 'service_role keeps EXECUTE on new functions');
 
 -- Criterion 4: SECURITY DEFINER functions the browser roles may call are exactly the reviewed ones.

@@ -20,12 +20,19 @@ order by 1;
 select 'forbidden_grant | ' || r.role || ' ' || p.priv || ' on ' || n.nspname || '.' || c.relname
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
 cross join (values ('anon'), ('authenticated')) r(role)
-cross join (values ('TRUNCATE'), ('TRIGGER'), ('REFERENCES')) p(priv)
+cross join (values ('TRUNCATE'), ('TRIGGER'), ('REFERENCES'), ('MAINTAIN')) p(priv)
 where n.nspname in ('public', 'private') and c.relkind in ('r', 'p', 'v', 'm')
   and has_table_privilege(r.role, c.oid, p.priv)
 order by 1;
 
--- 4. SECURITY DEFINER functions the browser roles may call are exactly the reviewed ones.
+select 'forbidden_grant | ' || r.role || ' UPDATE on sequence ' || n.nspname || '.' || c.relname
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+cross join (values ('anon'), ('authenticated')) r(role)
+where n.nspname in ('public', 'private') and c.relkind = 'S' and has_sequence_privilege(r.role, c.oid, 'UPDATE')
+order by 1;
+
+-- 4. SECURITY DEFINER functions the browser roles may call are exactly the reviewed ones (same list as
+--    supabase/tests/s16_launch_gate.test.sql; change both together).
 select 'unreviewed_definer | ' || n.nspname || '.' || p.proname
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where p.prosecdef and n.nspname in ('public', 'private')

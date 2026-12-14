@@ -1,6 +1,6 @@
 # Design note — Shared Multi-Tenancy T0 (Spike & Architecture)
 
-Spec: `docs/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12).
+Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12).
 Branch: `feat/shared-multi-tenancy-t0` · Date: 2026-12-06 · **Verdict: GO on §4.2 (`store_api` + signed JWT).**
 
 ## 1. T0 Spike Results (Local Postgres 17 + PostgREST + GoTrue + Hosted Docs)

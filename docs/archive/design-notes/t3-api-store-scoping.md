@@ -1,6 +1,6 @@
 # Design note: T3 API store scoping
 
-Status: for review. Written 2026-12-06. Spec: `docs/tasks/shared-multi-tenancy.md` §4.2 (T3).
+Status: for review. Written 2026-12-06. Spec: `docs/archive/tasks/shared-multi-tenancy.md` §4.2 (T3).
 Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. Owner: Ilkin wants multi-tenancy fully finished.
 Scope: `artifacts/api-server` only. Not touched: auth/OTP/WhatsApp files (other thread), admin UI, migrations (DB thread).
 

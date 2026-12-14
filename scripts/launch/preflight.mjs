@@ -15,15 +15,27 @@ const apiUrl = (process.env.API_URL ?? "").replace(/\/+$/, "");
 const problems = [];
 const notes = [];
 
+// Connection details go to psql through PG* variables, so the password is not in the process list.
+function pgEnv(url) {
+  const u = new URL(url);
+  const env = { ...process.env, PGHOST: u.hostname, PGPORT: u.port || "5432", PGUSER: decodeURIComponent(u.username),
+    PGPASSWORD: decodeURIComponent(u.password), PGDATABASE: decodeURIComponent(u.pathname.slice(1)) || "postgres",
+    PGOPTIONS: "-c default_transaction_read_only=on" };
+  const sslmode = u.searchParams.get("sslmode");
+  if (sslmode) env.PGSSLMODE = sslmode;
+  return env;
+}
+
+// Every query runs inside BEGIN READ ONLY as well, because a connection pooler may drop PGOPTIONS.
 function psql(sql) {
-  const r = spawnSync("psql", [dbUrl, "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"], {
-    input: sql,
+  const r = spawnSync("psql", ["-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"], {
+    input: `begin read only;\n${sql}\nrollback;\n`,
     encoding: "utf8",
-    env: { ...process.env, PGOPTIONS: "-c default_transaction_read_only=on" },
+    env: pgEnv(dbUrl),
     maxBuffer: 20 * 1024 * 1024,
   });
-  if (r.error) throw new Error(`psql could not run: ${r.error.message}`);
-  if (r.status !== 0) throw new Error(`psql failed: ${(r.stderr || "").replace(dbUrl, "<DATABASE_URL>").trim()}`);
+  if (r.error) throw new Error(`psql could not run (is it installed and on PATH?): ${r.error.message}`);
+  if (r.status !== 0) throw new Error(`psql failed: ${(r.stderr || "").trim()}`);
   return r.stdout.split("\n").map((l) => l.trim()).filter(Boolean);
 }
 

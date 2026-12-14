@@ -12,7 +12,7 @@ the job, and remove `concurrency: supabase-test-project`.
 - **S3a gate met:** `Schema Replay` has been green on 8+ consecutive PRs and pushes to `main`
   (spec §6 requires 5 consecutive PRs). Latest `main` runs: `47658807844` (2m 48s), `47658402487`
   (2m 27s).
-- **Why S3b before Shared Multi-Tenancy T0:** `docs/tasks/shared-multi-tenancy.md` explicitly
+- **Why S3b before Shared Multi-Tenancy T0:** `docs/archive/tasks/shared-multi-tenancy.md` explicitly
   starts after S3a and S3b. Without S3b, every schema/RLS PR queues on one hosted database that
   does not yet have the PR's migrations.
 - **Benchmark to measure against (§6):** spec baseline `6 min 23 s` (run `46183269191`); recent

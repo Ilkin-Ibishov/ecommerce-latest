@@ -33,9 +33,18 @@ describe("checkProductionConfig (S16 launch gate)", () => {
     },
   );
 
-  it("allows a rate-limit switch explicitly set to 0", () => {
-    const r = checkProductionConfig({ ...BASE, NODE_ENV: "production", E2E_DISABLE_AUTH_RATELIMIT: "0" });
+  it("allows a rate-limit switch set to anything but 1, as the app only treats 1 as off", () => {
+    const r = checkProductionConfig({ ...BASE, NODE_ENV: "production", E2E_DISABLE_AUTH_RATELIMIT: "0", E2E_DISABLE_GLOBAL_RATELIMIT: "" });
     expect(r.errors).toEqual([]);
+  });
+
+  it("refuses VITE_SUPABASE_URL or the anon key differing from the plain name", () => {
+    const url = checkProductionConfig({ ...BASE, NODE_ENV: "production", VITE_SUPABASE_URL: "https://other.supabase.co" });
+    expect(url.errors.join(" ")).toContain("VITE_SUPABASE_URL");
+    const key = checkProductionConfig({ ...BASE, NODE_ENV: "production", VITE_SUPABASE_ANON_KEY: "other" });
+    expect(key.errors.join(" ")).toContain("VITE_SUPABASE_ANON_KEY");
+    const same = checkProductionConfig({ ...BASE, NODE_ENV: "production", VITE_SUPABASE_URL: BASE.SUPABASE_URL });
+    expect(same.errors).toEqual([]);
   });
 
   it("refuses a missing Supabase URL or anon key and a plain-http URL", () => {

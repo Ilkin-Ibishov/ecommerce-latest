@@ -10,9 +10,12 @@ agent does not do them. Everything else is in the repo already. Test deployment 
    Baku (Frankfurt). Record its project ref in `supabase-projects.md`.
 2. Apply the migrations from `main`: `pnpm exec supabase link --project-ref <ref>` and `pnpm exec supabase db push`.
    Never edit a migration to make it apply; a failure is a bug to fix in a new migration.
-3. Auth settings (Supabase dashboard, Authentication): **turn off email sign-ups** ("Allow new users to sign up"
-   for email). The API makes every user itself; an open email sign-up lets anyone with the public anon key make Auth
-   users (S16 review A2, D8c, #366). Phone provider stays off (codes go through WhatsApp from the API).
+3. Auth settings (Supabase dashboard, Authentication): **turn off "Allow new users to sign up"**. The API makes
+   every user itself; an open sign-up lets anyone with the public anon key make Auth users (S16 review A2, D8c,
+   #366). Keep the **Email provider itself on**: the API signs users in with an email link it makes on the server.
+   Phone provider stays off (codes go through WhatsApp from the API). If a phone's sign-in ever answers 500 with
+   "Session creation failed" in the log, an Auth user someone else made holds its address: delete that user in the
+   dashboard (the preflight counts such users).
 4. Do not run the "auto-enable RLS for new tables" recipe from the Supabase docs (event trigger `ensure_rls`,
    function `rls_auto_enable`). The test project has it because someone ran that recipe by hand; it is not in the
    migrations and not needed: pgTAP and the preflight check that every table has RLS.
@@ -52,6 +55,9 @@ setting (`artifacts/api-server/src/lib/production-config.ts`). Read the start-up
   its log after setting them.
 
 ## 5. Checks before the first shop
+The commands below use bash syntax. In Windows PowerShell set each variable first (`$env:API_URL="https://..."`) and
+then run the `pnpm run ...` part; Git Bash cannot type the codes in prompt mode, use PowerShell or cmd. The preflight
+needs `psql` (PostgreSQL client tools for Windows, or run it from WSL).
 1. Preflight, read-only: `DATABASE_URL=<direct connection URL> API_URL=<API URL> pnpm run launch:preflight`.
    It checks every migration is applied, RLS on every table, a policy on every store table, no TRUNCATE-like grants
    for the browser roles, the reviewed SECURITY DEFINER list, views running as the caller, sign-in users carrying their
@@ -60,6 +66,8 @@ setting (`artifacts/api-server/src/lib/production-config.ts`). Read the start-up
    SMOKE_PHONE_OWNER_B=<phone> SMOKE_PHONE_SHOPPER=<phone> pnpm run launch:smoke`. It signs up two stores, signs in,
    adds a product with stock and a coupon, places a cash-on-delivery order with the coupon, checks the owner sees it,
    stock went down, the other store cannot see it, and an unknown subdomain answers "store not found". You type each
-   WhatsApp code. Each phone can sign up only one store, so use fresh numbers; the run leaves two test stores behind
+   WhatsApp code. The API must run with `MULTI_TENANT_ACTIVATION=1` and reach the control plane, or sign-up stops at
+   "provisioning". Add `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the public key) to also check the order list the way
+   the admin page reads it; without them that extra check is skipped and the script says so. Each phone can sign up only one store, so use fresh numbers; the run leaves two test stores behind
    to remove by hand.
 3. Open `shop.ilk-electronics.xyz` (the first store) and check it still works.

@@ -35,11 +35,22 @@ export function checkProductionConfig(env: NodeJS.ProcessEnv): ProductionConfigR
   if (!production) return { production, errors, warnings };
 
   for (const name of RATE_LIMIT_SWITCHES) {
-    if ((env[name] ?? "").trim() !== "" && env[name] !== "0") {
+    if (env[name] === "1") {
       errors.push(`${name} must not be set in production: it turns off the request rate limit`);
     }
   }
   const supabase = resolveSupabaseEnv(env);
+  // resolveSupabaseEnv prefers VITE_SUPABASE_URL; a stale copy from the test host would point at the wrong project.
+  const viteUrl = (env.VITE_SUPABASE_URL ?? "").trim();
+  const plainUrl = (env.SUPABASE_URL ?? "").trim();
+  if (viteUrl && plainUrl && viteUrl !== plainUrl) {
+    errors.push("VITE_SUPABASE_URL and SUPABASE_URL differ; the API would use VITE_SUPABASE_URL");
+  }
+  const viteKey = (env.VITE_SUPABASE_ANON_KEY ?? "").trim();
+  const plainKey = (env.SUPABASE_ANON_KEY ?? "").trim();
+  if (viteKey && plainKey && viteKey !== plainKey) {
+    errors.push("VITE_SUPABASE_ANON_KEY and SUPABASE_ANON_KEY differ; the API would use VITE_SUPABASE_ANON_KEY");
+  }
   if (!supabase.url) errors.push("SUPABASE_URL is required in production");
   if (!supabase.anonKey) errors.push("SUPABASE_ANON_KEY is required in production");
   if (supabase.url && !supabase.url.startsWith("https://")) {

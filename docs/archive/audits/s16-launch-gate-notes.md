@@ -27,5 +27,40 @@ Spec `docs/archive/tasks/s16-launch-gate.md`. Verdict `docs/archive/audits/s16-i
 - The preflight against a hosted project (none exists for production; the test project was not touched).
 - WhatsApp delivery of codes: locally the smoke test reads the code from the API's development log.
 
+## Local smoke run (criterion 10), 2026-12-14
+Local stack (store and control-plane databases, API in development with `MULTI_TENANT_ACTIVATION=1`, codes read
+from the API log), two runs in a row with fresh stores; the last one:
+```
+PASS signup-store-a
+PASS owner-sign-in
+PASS product-stock-coupon
+PASS shopper-cod-order
+PASS owner-sees-order
+PASS stock-held
+PASS second-store-isolated
+PASS unknown-host
+```
+The smoke checks what a shop and shopper see. That the order, its hold and the coupon use land in one transaction is
+covered by pgTAP (`place_order*.test.sql`, `reservations.test.sql`), not by the smoke.
+
+## Sizes
+- `20261217100100_s16_rpc_store_asserts.sql` is 294 lines: it copies four whole function bodies (the rule is to replace
+  a function from its latest definition); only five lines are new.
+
+## Known limits left
+- A2 fix: an Auth user made by someone else at a phone's address now blocks that phone's sign-in (500, logged) until it
+  is deleted by hand. The runbook says how; with sign-ups off in production nobody can make one.
+- A view that is dropped and recreated, or a new `serial` sequence, also gets no browser-role grants by default now;
+  the migration must grant them (the pgTAP and app tests fail otherwise).
+- The API refuses to start when `VITE_SUPABASE_URL` and `SUPABASE_URL` (or the anon keys) differ. The test host sets
+  both URLs to the test project, so it is not affected; not checked on Railway itself.
+
 ## Audit
-- Pending.
+- Adversarial audit 2026-12-14: FIX, no blockers, 1 major and 7 minor, 7 nits. Fixed: notes lacked the smoke output
+  (major); preflight now runs in `BEGIN READ ONLY` and keeps the password out of psql's arguments; checks MAINTAIN
+  and sequence UPDATE; the start-up check refuses differing `VITE_*`/plain Supabase settings and treats only "1" as a
+  rate limit switched off; the runbook covers Windows, `MULTI_TENANT_ACTIVATION=1` for the smoke, keeping the Email
+  provider on and removing a squatted Auth user; the smoke says when the optional order-list read is skipped.
+  Left as is: store_api may call `find_auth_user_id_by_email` for any store (the server is the only store_api caller);
+  the reviewed SECURITY DEFINER list lives in both the pgTAP test and the preflight (each says to change both); no
+  separate design note (the spec and this file carry the design).

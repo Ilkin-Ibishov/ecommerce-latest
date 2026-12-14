@@ -61,7 +61,11 @@ async function availability(store, token, productId) {
 async function uiOrderIds(token, orderId) {
   const url = (process.env.SUPABASE_URL ?? "").replace(/\/+$/, "");
   const anon = process.env.SUPABASE_ANON_KEY ?? "";
-  if (!url || !anon) return null;
+  if (!url || !anon) {
+    if (!uiOrderIds.warned) console.log("NOTE  SUPABASE_URL/SUPABASE_ANON_KEY not set: the admin page's order read is skipped");
+    uiOrderIds.warned = true;
+    return null;
+  }
   const res = await fetch(`${url}/rest/v1/orders?select=id&id=eq.${orderId}`, { headers: { apikey: anon, Authorization: `Bearer ${token}` } });
   if (res.status !== 200) throw new StepError(`order list via Supabase: HTTP ${res.status}`);
   return (await res.json()).map((o) => o.id);

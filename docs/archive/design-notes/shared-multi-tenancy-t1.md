@@ -1,6 +1,6 @@
 # Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill)
 
-Spec: `docs/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`.
+Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`.
 Branch: `feat/shared-multi-tenancy-t1` · Date: 2026-12-06.
 
 ## 1. Goal & Gate
