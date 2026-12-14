@@ -159,4 +159,13 @@ describe("S6 till payments", () => {
     }
     expect(changes).toMatchObject({ old: null, new: 50 });
   });
+
+  it("the owner sets the courier cash debt limit (S7 #345); a save without it keeps it", async () => {
+    await setRole("admin");
+    const set = await call("PUT", "/admin/counter/settings", settingsBody({ courier_debt_limit: 150 }));
+    expect((await set.json()).courier_debt_limit).toBe(150);
+    const kept = await call("PUT", "/admin/counter/settings", settingsBody());
+    expect((await kept.json()).courier_debt_limit).toBe(150);
+    expect((await call("PUT", "/admin/counter/settings", settingsBody({ courier_debt_limit: -1 }))).status).toBe(400);
+  });
 });

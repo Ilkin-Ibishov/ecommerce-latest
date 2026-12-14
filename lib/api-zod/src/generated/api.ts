@@ -1863,6 +1863,8 @@ export const updateCounterSettingsBodyDebtCapAmountMin = 0;
 
 export const updateCounterSettingsBodyCardToCardLabelMax = 80;
 
+export const updateCounterSettingsBodyCourierDebtLimitMin = 0;
+
 
 
 export const UpdateCounterSettingsBody = zod.object({
@@ -1873,7 +1875,8 @@ export const UpdateCounterSettingsBody = zod.object({
   "debt_overdue_days": zod.number().min(1).max(updateCounterSettingsBodyDebtOverdueDaysMax),
   "debt_cap_enabled": zod.boolean(),
   "debt_cap_amount": zod.number().min(updateCounterSettingsBodyDebtCapAmountMin),
-  "card_to_card_label": zod.string().max(updateCounterSettingsBodyCardToCardLabelMax).nullable()
+  "card_to_card_label": zod.string().max(updateCounterSettingsBodyCardToCardLabelMax).nullable(),
+  "courier_debt_limit": zod.number().min(updateCounterSettingsBodyCourierDebtLimitMin).optional().describe('A courier owing more cash than this gets no new order with cash to collect (default 200 AZN).')
 })
 
 export const UpdateCounterSettingsResponse = zod.record(zod.string(), zod.unknown())

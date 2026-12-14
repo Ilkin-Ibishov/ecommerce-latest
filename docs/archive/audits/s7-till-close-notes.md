@@ -37,8 +37,9 @@ Spec `docs/archive/tasks/s7-till-close.md`, design note `docs/archive/design-not
 ## Open items
 - A hand-over whose shortfall was written off, or paid by a later hand-over's extra cash, cannot be reopened while
   that holds (the courier's debt would go below 0); the owner reopens the later hand-over first.
-- Courier debt limit (default 200 AZN) blocking new cash orders: neither S7 nor S10 built it; issue #345, an S7
-  follow-up PR from this thread (`assign_order_courier` reads `courier_cash_debts`).
+- Courier debt limit: built in the S7 follow-up (#345). `counter_settings.courier_debt_limit` (default 200 AZN, owner
+  sets it in Settings); `assign_order_courier` refuses (ST145) a courier whose debt is over it for an order with cash
+  to collect. An order already with the courier keeps them; the courier screens do not show the debt before choosing.
 - Cash from a pickup order paid at the shop is in no courier's hand-over and not in the cash box's expected cash:
   issue #346.
 - Expenses in expected cash: S8 (`expense` kind). Cash refunds: S11 (`cash_refund` kind).

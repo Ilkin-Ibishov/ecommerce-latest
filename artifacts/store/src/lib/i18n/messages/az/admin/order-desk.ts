@@ -104,6 +104,7 @@ export default {
     err_courier_required: "Əvvəlcə kuryer təyin edin.",
     err_pickup_no_courier: "Mağazadan götürmə sifarişinə kuryer təyin olunmur.",
     err_not_a_courier: "Bu istifadəçi kuryer deyil.",
+    err_courier_debt_over_limit: "Bu kuryerin nağd borcu mağazanın limitindən çoxdur. Borcu təhvillə bağlayın və ya silin, yaxud başqa kuryer seçin.",
     err_courier_not_allowed_now: "Kuryer yalnız telefon təsdiqindən sonra və sifariş yola çıxmamış təyin olunur.",
     err_owner_only: "Bunu yalnız sahibkar edə bilər.",
     err_invalid_input: "Məlumatları yoxlayın: say 1-dən 99-a qədər, məbləğ qəpiklə olmalıdır.",

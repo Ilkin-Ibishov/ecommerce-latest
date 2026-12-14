@@ -1531,6 +1531,7 @@ export type Database = {
           above_list_max_pct: number | null;
           allow_above_list: boolean;
           card_to_card_label: string | null;
+          courier_debt_limit: number;
           debt_cap_amount: number;
           debt_cap_enabled: boolean;
           debt_default_limit: number;
@@ -1545,6 +1546,7 @@ export type Database = {
           above_list_max_pct?: number | null;
           allow_above_list?: boolean;
           card_to_card_label?: string | null;
+          courier_debt_limit?: number;
           debt_cap_amount?: number;
           debt_cap_enabled?: boolean;
           debt_default_limit?: number;
@@ -1558,6 +1560,7 @@ export type Database = {
           above_list_max_pct?: number | null;
           allow_above_list?: boolean;
           card_to_card_label?: string | null;
+          courier_debt_limit?: number;
           debt_cap_amount?: number;
           debt_cap_enabled?: boolean;
           debt_default_limit?: number;
@@ -5327,6 +5330,7 @@ export type Database = {
           above_list_max_pct: number | null;
           allow_above_list: boolean;
           card_to_card_label: string | null;
+          courier_debt_limit: number;
           debt_cap_amount: number;
           debt_cap_enabled: boolean;
           debt_default_limit: number;

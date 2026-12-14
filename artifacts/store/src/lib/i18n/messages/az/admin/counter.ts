@@ -206,6 +206,8 @@ export default {
     setOverdueDays: "Neçə gündən sonra borc gecikmiş sayılır",
     setCapEnabled: "Mağazanın ümumi borc həddi",
     setCapAmount: "Ümumi borc həddi (AZN)",
+    setCourierDebtLimit: "Kuryerin nağd borc limiti (AZN)",
+    setCourierDebtLimitHint: "Borcu bundan çox olan kuryerə nağd ödənişli yeni sifariş verilmir.",
     setCardToCardLabel: "Kartdan karta mətni",
     setCardToCardHint: "Kassada göstərilir, məs: kartın son rəqəmləri və sahibi. 80 simvola qədər.",
     debtTurnedOff: "Bu müştəri üçün borc bağlıdır (limit 0). Limiti sahibkar dəyişə bilər.",
