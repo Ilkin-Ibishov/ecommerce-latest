@@ -25,6 +25,8 @@ export function OtpBoxes({ value, onChange, label }: OtpBoxesProps) {
         pattern="[0-9]{6}"
         maxLength={6}
         autoComplete="one-time-code"
+        placeholder="------"
+        data-testid="login-otp"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
         onFocus={() => setFocused(true)}
