@@ -90,6 +90,10 @@ const STORE_AWARE: Record<string, boolean> = {
   password_login_blocked_until: true,
   password_login_record: true,
   revoke_user_sessions: true,
+  // IP block (Ilkin 2026-12-14): both take the IP in their signature, return only allowed/blocked flags and
+  // write rows under the store passed in; the count across stores is the point of the block.
+  auth_ip_blocked: true,
+  otp_ip_gate: true,
   get_dashboard_summary: true,
   get_dead_stock_signals: true,
   get_low_stock_signals: true,

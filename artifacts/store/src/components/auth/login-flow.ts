@@ -55,6 +55,7 @@ const minutesOf = (data: Record<string, unknown>): number => Math.max(1, Math.ce
 export async function passwordSignIn(phone: string, password: string): Promise<SignInResult> {
   const { status, data } = await post("/auth/password/login", { phone, password });
   if (status === 200) return session(data);
+  if (data.error === "ip_blocked") return { ok: false, key: "PasswordLogin.ipBlocked" };
   if (status === 429 || data.retry_after !== undefined) return { ok: false, key: "PasswordLogin.tooManyAttempts", minutes: minutesOf(data) };
   if (status === 401) return { ok: false, key: "PasswordLogin.wrongCredentials" };
   if (status === 400) return { ok: false, key: "PasswordLogin.invalidPhone" };
@@ -65,6 +66,7 @@ export async function passwordSignIn(phone: string, password: string): Promise<S
 export async function requestCode(phone: string): Promise<MessageKey | null> {
   const { status, data } = await post("/auth/otp/request", { phone });
   if (status === 200) return null;
+  if (data.error === "ip_blocked") return "PasswordLogin.ipBlocked";
   if (data.reason === "cooldown") return "PasswordLogin.cooldown";
   if (typeof data.reason === "string" && data.reason.startsWith("rate_limit")) return "PasswordLogin.rateLimit";
   if (status === 429) return "PasswordLogin.rateLimit";
@@ -77,6 +79,7 @@ export async function verifyCode(phone: string, code: string, newPassword?: stri
   const body = newPassword ? { phone, code, new_password: newPassword } : { phone, code };
   const { status, data } = await post("/auth/otp/verify", body);
   if (status === 200) return session(data);
+  if (data.error === "ip_blocked") return { ok: false, key: "PasswordLogin.ipBlocked" };
   if (data.error === "weak_password") return { ok: false, key: WEAK_KEYS[String(data.reason)] ?? "PasswordLogin.tooSimple" };
   if (data.reason === "invalid_code") return { ok: false, key: "PasswordLogin.codeInvalid" };
   if (data.reason === "max_attempts") return { ok: false, key: "PasswordLogin.codeMaxAttempts", restart: true };

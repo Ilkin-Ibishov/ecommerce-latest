@@ -4,7 +4,9 @@ import { getAdminSupabase } from "../lib/supabase";
 import { validateAzPhone, isAzMobile, requestOTP, verifyOTP } from "../lib/otp";
 import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
-import { authRateLimit, authPhoneRateLimit, otpSendDailyIpLimit } from "../middlewares/rateLimits";
+import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
+import { ipBlockGuard } from "../middlewares/ip-block";
+import { ipCodeGateApplies, passIpCodeGate } from "../lib/ip-block";
 import { runProvisioning } from "../lib/platform/provision";
 import { buildSteps } from "../lib/platform/provision-steps";
 import { trialEndsAt } from "../lib/trial";
@@ -46,7 +48,7 @@ function signupInputError(issues: ReadonlyArray<{ path: ReadonlyArray<string | n
   return { error: "Terms must be accepted", reason: "terms_required" };
 }
 
-router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, otpSendDailyIpLimit, async (req, res): Promise<void> => {
+router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, ipBlockGuard, async (req, res): Promise<void> => {
   const parsed = RequestSignupOtpBody.safeParse(req.body);
   const phone = parsed.success ? parsed.data.phone : "";
   // Codes go only to Azerbaijani mobile numbers (design note password-sign-in.md, case 1).
@@ -60,6 +62,10 @@ router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, otpSendDail
     res.status(409).json({ error: "Phone already used", reason: "phone_used" });
     return;
   }
+  if (ipCodeGateApplies(phone) && !(await passIpCodeGate(req.log, PLATFORM_OTP_STORE_ID, req.ip))) {
+    res.status(403).json({ error: "ip_blocked", reason: "ip_blocked" });
+    return;
+  }
   // Atomic cooldown and hourly cap (request_otp_code), same as store sign-in: parallel requests cannot all pass.
   const issued = await requestOTP(PLATFORM_OTP_STORE_ID, phone);
   if (!issued.allowed || !issued.code) {
@@ -70,7 +76,7 @@ router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, otpSendDail
   res.json({ success: true });
 });
 
-router.post("/public/signup", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
+router.post("/public/signup", authRateLimit, authPhoneRateLimit, ipBlockGuard, async (req, res): Promise<void> => {
   const domain = config.platformDomain?.trim().toLowerCase();
   if (!domain) {
     res.status(503).json({ error: "Sign-up is not configured" });

@@ -143,6 +143,8 @@ paths:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
           description: Missing or invalid phone number
+        "403":
+          description: ip_blocked (this IP asked for more than 20 codes in a day and waits for an unblock)
         "429":
           description: Rate limit exceeded
         "503":
@@ -164,6 +166,8 @@ paths:
           description: Code accepted, session started. has_password says whether the account has a password.
         "400":
           description: Invalid input, wrong code, or weak_password (reason names the rule) when new_password is given
+        "403":
+          description: ip_blocked (this IP asked for more than 20 codes in a day and waits for an unblock)
         "404":
           description: Store not found
   /auth/password/login:
@@ -187,6 +191,8 @@ paths:
           description: Invalid input
         "401":
           description: invalid_credentials
+        "403":
+          description: ip_blocked (this IP asked for more than 20 codes in a day and waits for an unblock)
         "404":
           description: Store not found
         "429":
@@ -6718,6 +6724,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: ip_blocked (this IP asked for more than 20 codes in a day and waits for an unblock)
 
   /public/signup:
     post:
@@ -6744,6 +6752,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: ip_blocked (this IP asked for more than 20 codes in a day and waits for an unblock)
 
   /platform/store-domains:
     post:

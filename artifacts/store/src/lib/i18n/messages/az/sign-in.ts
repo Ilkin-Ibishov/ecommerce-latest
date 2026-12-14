@@ -26,6 +26,7 @@ PasswordLogin: {
   codeInvalid: "Kod yanlışdır. Yenidən yoxlayın.",
   codeExpired: "Kodun vaxtı bitib. Yeni kod istəyin.",
   codeMaxAttempts: "Çox səhv cəhd. Yeni kod istəyin.",
+  ipBlocked: "Bu internet ünvanından çox kod istənilib, giriş bağlanıb. Mağaza ilə əlaqə saxlayın.",
   failed: "Alınmadı. Yenidən yoxlayın.",
   networkError: "Şəbəkə xətası. Yenidən yoxlayın.",
 },

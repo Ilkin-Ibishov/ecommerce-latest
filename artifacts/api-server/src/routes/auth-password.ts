@@ -13,6 +13,7 @@ import {
   savePasswordHash,
 } from "../lib/auth-security";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
+import { ipBlockGuard } from "../middlewares/ip-block";
 
 /**
  * Phone and password sign-in (design note password-sign-in.md §2). A wrong phone, a wrong password and an
@@ -23,7 +24,7 @@ const router = Router();
 
 const secondsUntil = (when: Date): number => Math.max(1, Math.ceil((when.getTime() - Date.now()) / 1000));
 
-router.post("/auth/password/login", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
+router.post("/auth/password/login", authRateLimit, authPhoneRateLimit, ipBlockGuard, async (req, res): Promise<void> => {
   const parsed = PasswordLoginBody.safeParse(req.body);
   if (!parsed.success || !validateAzPhone(normalizePhone(parsed.data.phone))) {
     res.status(400).json({ error: "Invalid input" });

@@ -441,6 +441,45 @@ export type Database = {
           },
         ];
       };
+      auth_ip_blocks: {
+        Row: {
+          blocked_at: string;
+          codes_24h: number;
+          id: number;
+          ip: string;
+          store_id: string;
+          unblocked_at: string | null;
+          unblocked_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_at?: string;
+          codes_24h: number;
+          id?: number;
+          ip: string;
+          store_id: string;
+          unblocked_at?: string | null;
+          unblocked_by?: string | null;
+        };
+        Update: {
+          blocked_at?: string;
+          codes_24h?: number;
+          id?: number;
+          ip?: string;
+          store_id?: string;
+          unblocked_at?: string | null;
+          unblocked_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "auth_ip_blocks_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       banners: {
         Row: {
           active: boolean;
@@ -3229,6 +3268,36 @@ export type Database = {
           },
         ];
       };
+      otp_ip_log: {
+        Row: {
+          created_at: string;
+          id: number;
+          ip: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: number;
+          ip: string;
+          store_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: number;
+          ip?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "otp_ip_log_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       otp_send_log: {
         Row: {
           created_at: string;
@@ -5667,6 +5736,7 @@ export type Database = {
         Args: { p_actor_id: string; p_order_id: string; p_store_id: string };
         Returns: undefined;
       };
+      auth_ip_blocked: { Args: { p_ip: string }; Returns: boolean };
       break_gift_boxes: {
         Args: {
           p_actor_id: string;
@@ -6133,6 +6203,10 @@ export type Database = {
           item_id: string;
           quantity: number;
         }[];
+      };
+      otp_ip_gate: {
+        Args: { p_ip: string; p_max?: number; p_store_id: string };
+        Returns: Json;
       };
       password_login_blocked_until: {
         Args: { p_phone: string; p_store_id: string };

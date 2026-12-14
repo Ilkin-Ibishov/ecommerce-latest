@@ -72,7 +72,7 @@ export async function sendWhatsAppOTP(storeId: string, phone: string, code: stri
   const ctx = await storeContext(storeId);
   const message =
     `${ctx.name}: Doğrulama kodunuz *${code}*. ` +
-    `10 dəqiqə ərzində etibarlıdır. Heç kimlə paylaşmayın.`;
+    `5 dəqiqə ərzində etibarlıdır. Heç kimlə paylaşmayın.`;
   return sendMessage(storeId, phone, message);
 }
 

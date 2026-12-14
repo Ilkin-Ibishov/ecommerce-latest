@@ -65,8 +65,8 @@ access token keeps working until that token expires (at most an hour).
 
 | # | Abuse | Defence |
 |---|---|---|
-| 1 | Code pumping: requesting codes for many numbers to cost the store money or get its WhatsApp number banned | Existing 60 s cooldown and 5/hour per (store, phone); new 10/day per (store, phone); new 20 code sends a day per IP; new daily cap per store (300, `OTP_STORE_DAILY_CAP`); codes go only to Azerbaijani mobile prefixes (10, 50, 51, 55, 60, 70, 77, 99) |
-| 2 | Guessing a code | 5 tries per code, 10 minutes, single use, latest code only; with 10 codes a day that is 50 guesses in a million |
+| 1 | Code pumping: requesting codes for many numbers to cost the store money or get its WhatsApp number banned | Existing 60 s cooldown and 5/hour per (store, phone); new 10/day per (store, phone); an IP that asks for more than 20 codes in 24 hours, across all stores, is blocked (`auth_ip_blocks`, Ilkin 2026-12-14, see below); new daily cap per store (300, `OTP_STORE_DAILY_CAP`); codes go only to Azerbaijani mobile prefixes (10, 50, 51, 55, 60, 70, 77, 99) |
+| 2 | Guessing a code | 5 tries per code, 5 minutes (Ilkin 2026-12-14; was 10), single use, latest code only; with 10 codes a day that is 50 guesses in a million |
 | 3 | Finding out which phones have accounts | Same login answer for every failure, a dummy hash check when there is no account (same timing); a code is sent to any number, as today; the throttle is kept per phone whether or not an account exists |
 | 4 | Password guessing on one account, credential stuffing, spraying | 10 tries a minute per IP and per phone (existing); after 5 wrong passwords in a row the phone waits 15 minutes, then 30, then 60 (`password_login_throttle`); a good sign-in or a reset clears it |
 | 5 | Locking a victim out with wrong passwords | A delay, never a hard lock, and the code flow always works and clears the delay |
@@ -74,11 +74,26 @@ access token keeps working until that token expires (at most an hour).
 | 7 | Stolen session sets a password | No endpoint sets a password from a session alone; only a fresh code can |
 | 8 | Phone or WhatsApp takeover (SIM swap, a recycled number) | Same exposure as today (the code is the root). The reset notice goes to WhatsApp and the audit log records it; the owner can reset a seller and remove them (sessions end); owner second step after v1 |
 | 9 | Going around the API to Supabase Auth | Auth users have no password, public sign-up is off |
-| 10 | Leaked database | scrypt hashes with salts; codes expire in 10 minutes; the password table has RLS and no grants to anon or authenticated |
+| 10 | Leaked database | scrypt hashes with salts; codes expire in 5 minutes; the password table has RLS and no grants to anon or authenticated |
 | 11 | Former staff keep access | Removal and owner reset end their sessions |
 
 The platform sign-up code (`/public/signup/otp`) still answers "phone already used" for a phone that owns a store.
 That tells a stranger the phone has a store; it is kept because the sign-up page needs it (open item).
+
+## IP block (Ilkin, 2026-12-14)
+
+Ilkin: an IP that asks for more than 20 codes in a day is blocked from the system, and he unblocks it from his admin
+page (after v1). Built: `otp_ip_gate` logs every code request with its IP in `otp_ip_log` and counts the last 24 hours
+across all stores, so the count holds across API instances and shops. The 21st request writes a row to
+`auth_ip_blocks` and an `ip_blocked` row to `auth_events`. The block stays until `unblocked_at` is set; the row stays as
+the record. Test phones and the CI run with auth limits off do not count.
+
+Scope, decided by Claude: a blocked IP cannot ask for a code, check a code, sign in with a password or sign up
+(`ipBlockGuard` answers 403 `ip_blocked`). Shop pages and people already signed in on that IP keep working, because
+Azerbaijani mobile carriers put many customers behind one shared IP, and a whole-site block would shut a shop for
+all of them. Widening it to every route is one middleware line. Both checks fail open on a database error.
+Unblock until the admin page exists: `update public.auth_ip_blocks set unblocked_at = now() where ip = '<ip>' and
+unblocked_at is null;` in the Supabase SQL editor.
 
 ## Audit log
 

@@ -26,6 +26,7 @@ PasswordLogin: {
   codeInvalid: "Incorrect code. Please try again.",
   codeExpired: "The code expired. Ask for a new one.",
   codeMaxAttempts: "Too many wrong tries. Ask for a new code.",
+  ipBlocked: "Too many codes were requested from this network, so sign-in is blocked here. Please contact the shop.",
   failed: "That didn't work. Please try again.",
   networkError: "Network error. Please try again.",
 },

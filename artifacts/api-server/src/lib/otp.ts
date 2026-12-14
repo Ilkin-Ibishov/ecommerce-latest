@@ -9,7 +9,8 @@ function asJsonObject(value: Json | null | undefined): { [key: string]: Json | u
   return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 }
 
-const OTP_TTL_MINUTES = 10;
+// A code is valid 5 minutes and used once (Ilkin, 2026-12-14).
+const OTP_TTL_MINUTES = 5;
 const COOLDOWN_SECONDS = 60;
 const MAX_REQUESTS_PER_HOUR = 5;
 const MAX_REQUESTS_PER_DAY = 10;

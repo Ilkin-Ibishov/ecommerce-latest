@@ -15254,7 +15254,7 @@ export const requestSignupOtp = async (signupOtpRequest: SignupOtpRequest, optio
 
 
 
-export const getRequestSignupOtpMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getRequestSignupOtpMutationOptions = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSignupOtp>>, TError,{data: BodyType<SignupOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof requestSignupOtp>>, TError,{data: BodyType<SignupOtpRequest>}, TContext> => {
 
@@ -15283,12 +15283,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RequestSignupOtpMutationResult = NonNullable<Awaited<ReturnType<typeof requestSignupOtp>>>
     export type RequestSignupOtpMutationBody = BodyType<SignupOtpRequest>
-    export type RequestSignupOtpMutationError = ErrorType<ErrorResponse>
+    export type RequestSignupOtpMutationError = ErrorType<ErrorResponse | void>
 
     /**
  * @summary Send a sign-up code to a new owner's phone (rate limited)
  */
-export const useRequestSignupOtp = <TError = ErrorType<ErrorResponse>,
+export const useRequestSignupOtp = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSignupOtp>>, TError,{data: BodyType<SignupOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof requestSignupOtp>>,
@@ -15325,7 +15325,7 @@ export const createSignup = async (createSignupRequest: CreateSignupRequest, opt
 
 
 
-export const getCreateSignupMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getCreateSignupMutationOptions = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSignup>>, TError,{data: BodyType<CreateSignupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createSignup>>, TError,{data: BodyType<CreateSignupRequest>}, TContext> => {
 
@@ -15354,12 +15354,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateSignupMutationResult = NonNullable<Awaited<ReturnType<typeof createSignup>>>
     export type CreateSignupMutationBody = BodyType<CreateSignupRequest>
-    export type CreateSignupMutationError = ErrorType<ErrorResponse>
+    export type CreateSignupMutationError = ErrorType<ErrorResponse | void>
 
     /**
  * @summary Reserve a store slug for a verified phone
  */
-export const useCreateSignup = <TError = ErrorType<ErrorResponse>,
+export const useCreateSignup = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSignup>>, TError,{data: BodyType<CreateSignupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof createSignup>>,

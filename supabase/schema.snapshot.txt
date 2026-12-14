@@ -62,6 +62,13 @@ column | auth_events.id | bigint not null identity=a
 column | auth_events.ip | text
 column | auth_events.store_id | uuid not null
 column | auth_events.user_id | uuid
+column | auth_ip_blocks.blocked_at | timestamp with time zone not null default now()
+column | auth_ip_blocks.codes_24h | integer not null
+column | auth_ip_blocks.id | bigint not null identity=a
+column | auth_ip_blocks.ip | text not null
+column | auth_ip_blocks.store_id | uuid not null
+column | auth_ip_blocks.unblocked_at | timestamp with time zone
+column | auth_ip_blocks.unblocked_by | uuid
 column | bank_checks.actor_id | uuid not null
 column | bank_checks.actual_balance | numeric(14,2) not null
 column | bank_checks.created_at | timestamp with time zone not null default now()
@@ -660,6 +667,10 @@ column | orders.subtotal_azn | numeric(10,2) not null
 column | orders.total_azn | numeric(10,2) not null
 column | orders.updated_at | timestamp with time zone not null default now()
 column | orders.user_id | uuid
+column | otp_ip_log.created_at | timestamp with time zone not null default now()
+column | otp_ip_log.id | bigint not null identity=a
+column | otp_ip_log.ip | text not null
+column | otp_ip_log.store_id | uuid not null
 column | otp_requests.attempts | integer not null default 0
 column | otp_requests.code_hash | text not null
 column | otp_requests.created_at | timestamp with time zone not null default now()
@@ -1054,9 +1065,11 @@ constraint | assembly_losses.chk_assembly_losses_quantity | CHECK ((quantity > 0
 constraint | audit_log.audit_log_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE SET NULL (actor_id)
 constraint | audit_log.audit_log_pkey | PRIMARY KEY (id)
 constraint | audit_log.audit_log_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
-constraint | auth_events.auth_events_event_check | CHECK ((event = ANY (ARRAY['password_login_ok'::text, 'password_login_failed'::text, 'password_login_throttled'::text, 'password_set'::text, 'password_reset'::text, 'otp_login'::text, 'staff_password_reset'::text, 'sessions_revoked'::text])))
+constraint | auth_events.auth_events_event_check | CHECK ((event = ANY (ARRAY['password_login_ok'::text, 'password_login_failed'::text, 'password_login_throttled'::text, 'password_set'::text, 'password_reset'::text, 'otp_login'::text, 'staff_password_reset'::text, 'sessions_revoked'::text, 'ip_blocked'::text])))
 constraint | auth_events.auth_events_pkey | PRIMARY KEY (id)
 constraint | auth_events.auth_events_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | auth_ip_blocks.auth_ip_blocks_pkey | PRIMARY KEY (id)
+constraint | auth_ip_blocks.auth_ip_blocks_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | bank_checks.bank_checks_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | bank_checks.bank_checks_kind_check | CHECK ((kind = ANY (ARRAY['start'::text, 'check'::text])))
 constraint | bank_checks.bank_checks_note_check | CHECK (((note IS NULL) OR (char_length(note) <= 500)))
@@ -1493,6 +1506,8 @@ constraint | orders.orders_pkey | PRIMARY KEY (id)
 constraint | orders.orders_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | orders.orders_store_id_id_key | UNIQUE (store_id, id)
 constraint | orders.orders_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id)
+constraint | otp_ip_log.otp_ip_log_pkey | PRIMARY KEY (id)
+constraint | otp_ip_log.otp_ip_log_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | otp_requests.otp_requests_pkey | PRIMARY KEY (id)
 constraint | otp_requests.otp_requests_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | otp_send_log.otp_send_log_pkey | PRIMARY KEY (id)
@@ -2775,6 +2790,15 @@ BEGIN
   WHERE l.track_stock
   ORDER BY l.variant_id, l.item_id;
 END;
+$function$
+
+function | auth_ip_blocked(p_ip text) | CREATE OR REPLACE FUNCTION public.auth_ip_blocked(p_ip text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT EXISTS (SELECT 1 FROM public.auth_ip_blocks AS b WHERE b.ip = p_ip AND b.unblocked_at IS NULL);
 $function$
 
 function | bank_expected(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.bank_expected(p_store_id uuid)
@@ -6651,6 +6675,41 @@ BEGIN
     + CASE WHEN NEW.delivery_fee_azn IS NULL THEN 0 ELSE NEW.delivery_fee_azn END;
   RETURN NEW;
 END $function$
+
+function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | CREATE OR REPLACE FUNCTION public.otp_ip_gate(p_store_id uuid, p_ip text, p_max integer DEFAULT 20)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_count integer;
+BEGIN
+  IF p_store_id IS NULL OR p_ip IS NULL OR btrim(p_ip) = '' OR p_max IS NULL OR p_max < 1 THEN
+    RAISE EXCEPTION 'Store, ip and a positive limit are required' USING ERRCODE = '22023';
+  END IF;
+
+  PERFORM pg_advisory_xact_lock(hashtext('otp_ip:' || p_ip));
+
+  IF EXISTS (SELECT 1 FROM public.auth_ip_blocks AS b WHERE b.ip = p_ip AND b.unblocked_at IS NULL) THEN
+    RETURN jsonb_build_object('allowed', false, 'blocked', false);
+  END IF;
+
+  DELETE FROM public.otp_ip_log AS l WHERE l.ip = p_ip AND l.created_at < now() - interval '2 days';
+
+  SELECT COUNT(*)::integer INTO v_count
+  FROM public.otp_ip_log AS l
+  WHERE l.ip = p_ip AND l.created_at >= now() - interval '1 day';
+
+  IF v_count >= p_max THEN
+    INSERT INTO public.auth_ip_blocks (store_id, ip, codes_24h) VALUES (p_store_id, p_ip, v_count + 1);
+    RETURN jsonb_build_object('allowed', false, 'blocked', true);
+  END IF;
+
+  INSERT INTO public.otp_ip_log (store_id, ip) VALUES (p_store_id, p_ip);
+  RETURN jsonb_build_object('allowed', true, 'blocked', false);
+END;
+$function$
 
 function | password_login_blocked_until(p_store_id uuid, p_phone text) | CREATE OR REPLACE FUNCTION public.password_login_blocked_until(p_store_id uuid, p_phone text)
  RETURNS timestamp with time zone
@@ -12112,6 +12171,7 @@ grant function | assert_row_in_store(p_table text, p_id uuid) | postgres:EXECUTE
 grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
+grant function | auth_ip_blocked(p_ip text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | bank_expected(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | bank_money_items(p_store_id uuid) | postgres:EXECUTE
@@ -12202,6 +12262,7 @@ grant function | order_item_paid_totals(p_order uuid) | postgres:EXECUTE, servic
 grant function | order_item_variants(p_order_id uuid) | postgres:EXECUTE
 grant function | order_items_taken_out(p_order_id uuid) | postgres:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | otp_ip_gate(p_store_id uuid, p_ip text, p_max integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_blocked_until(p_store_id uuid, p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | password_login_record(p_store_id uuid, p_phone text, p_ok boolean) | postgres:EXECUTE, service_role:EXECUTE
 grant function | place_manual_order(p_order_id uuid, p_actor uuid, p_source text, p_customer_name text, p_customer_phone text, p_delivery_address text, p_subtotal numeric, p_items jsonb, p_user_id uuid, p_notes text, p_delivery_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -12340,6 +12401,7 @@ grant relation | assembly_confirms | authenticated:SELECT, postgres:DELETE, post
 grant relation | assembly_losses | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | audit_log | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | auth_events | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | auth_ip_blocks | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | bank_checks | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | bank_movements | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | bank_payouts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -12406,6 +12468,7 @@ grant relation | order_marks | authenticated:SELECT, postgres:DELETE, postgres:I
 grant relation | order_status_history | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | order_transfers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | orders | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | otp_ip_log | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | otp_requests | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | otp_send_log | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | page_translations | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -12455,7 +12518,9 @@ grant schema | control_plane | postgres:CREATE, postgres:USAGE, service_role:USA
 grant schema | private | anon:USAGE, authenticated:USAGE, postgres:CREATE, postgres:USAGE, service_role:USAGE, store_api:USAGE
 grant schema | public | anon:USAGE, authenticated:USAGE, pg_database_owner:CREATE, pg_database_owner:USAGE, postgres:USAGE, service_role:USAGE, store_api:USAGE, public:USAGE
 grant sequence | auth_events_id_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
+grant sequence | auth_ip_blocks_id_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant sequence | counter_sale_number_seq | anon:SELECT, anon:USAGE, authenticated:SELECT, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
+grant sequence | otp_ip_log_id_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant sequence | otp_send_log_id_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant sequence | stock_movement_costs_seq_seq | anon:SELECT, anon:USAGE, authenticated:SELECT, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
 grant sequence | stocktake_number_seq | postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
@@ -12487,6 +12552,9 @@ index | audit_log.audit_log_pkey | CREATE UNIQUE INDEX audit_log_pkey ON public.
 index | auth_events.auth_events_pkey | CREATE UNIQUE INDEX auth_events_pkey ON public.auth_events USING btree (id)
 index | auth_events.auth_events_store_created_idx | CREATE INDEX auth_events_store_created_idx ON public.auth_events USING btree (store_id, created_at DESC)
 index | auth_events.auth_events_user_idx | CREATE INDEX auth_events_user_idx ON public.auth_events USING btree (user_id) WHERE (user_id IS NOT NULL)
+index | auth_ip_blocks.auth_ip_blocks_active_ip_idx | CREATE UNIQUE INDEX auth_ip_blocks_active_ip_idx ON public.auth_ip_blocks USING btree (ip) WHERE (unblocked_at IS NULL)
+index | auth_ip_blocks.auth_ip_blocks_pkey | CREATE UNIQUE INDEX auth_ip_blocks_pkey ON public.auth_ip_blocks USING btree (id)
+index | auth_ip_blocks.auth_ip_blocks_store_idx | CREATE INDEX auth_ip_blocks_store_idx ON public.auth_ip_blocks USING btree (store_id, blocked_at DESC)
 index | bank_checks.bank_checks_pkey | CREATE UNIQUE INDEX bank_checks_pkey ON public.bank_checks USING btree (id)
 index | bank_checks.bank_checks_store_id_id_key | CREATE UNIQUE INDEX bank_checks_store_id_id_key ON public.bank_checks USING btree (store_id, id)
 index | bank_checks.idx_bank_checks_actor | CREATE INDEX idx_bank_checks_actor ON public.bank_checks USING btree (store_id, actor_id)
@@ -12702,6 +12770,9 @@ index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders US
 index | orders.orders_status_idx | CREATE INDEX orders_status_idx ON public.orders USING btree (status)
 index | orders.orders_store_id_id_key | CREATE UNIQUE INDEX orders_store_id_id_key ON public.orders USING btree (store_id, id)
 index | orders.orders_user_idx | CREATE INDEX orders_user_idx ON public.orders USING btree (user_id)
+index | otp_ip_log.otp_ip_log_ip_created_idx | CREATE INDEX otp_ip_log_ip_created_idx ON public.otp_ip_log USING btree (ip, created_at DESC)
+index | otp_ip_log.otp_ip_log_pkey | CREATE UNIQUE INDEX otp_ip_log_pkey ON public.otp_ip_log USING btree (id)
+index | otp_ip_log.otp_ip_log_store_idx | CREATE INDEX otp_ip_log_store_idx ON public.otp_ip_log USING btree (store_id)
 index | otp_requests.otp_requests_expires_idx | CREATE INDEX otp_requests_expires_idx ON public.otp_requests USING btree (expires_at)
 index | otp_requests.otp_requests_phone_idx | CREATE INDEX otp_requests_phone_idx ON public.otp_requests USING btree (phone)
 index | otp_requests.otp_requests_pkey | CREATE UNIQUE INDEX otp_requests_pkey ON public.otp_requests USING btree (id)
@@ -13296,7 +13367,9 @@ schema | control_plane | postgres
 schema | private | postgres
 schema | public | pg_database_owner
 sequence | auth_events_id_seq | bigint 1 1 1 9223372036854775807 f
+sequence | auth_ip_blocks_id_seq | bigint 1 1 1 9223372036854775807 f
 sequence | counter_sale_number_seq | bigint 1 1 1 9223372036854775807 f
+sequence | otp_ip_log_id_seq | bigint 1 1 1 9223372036854775807 f
 sequence | otp_send_log_id_seq | bigint 1 1 1 9223372036854775807 f
 sequence | stock_movement_costs_seq_seq | bigint 1 1 1 9223372036854775807 f
 sequence | stocktake_number_seq | bigint 1000001 1 1 9223372036854775807 f
@@ -13307,6 +13380,7 @@ table | assembly_confirms | rls=true forced=false replica=d
 table | assembly_losses | rls=true forced=false replica=d
 table | audit_log | rls=true forced=false replica=d
 table | auth_events | rls=true forced=false replica=d
+table | auth_ip_blocks | rls=true forced=false replica=d
 table | bank_checks | rls=true forced=false replica=d
 table | bank_movements | rls=true forced=false replica=d
 table | bank_payouts | rls=true forced=false replica=d
@@ -13371,6 +13445,7 @@ table | order_items | rls=true forced=false replica=d
 table | order_status_history | rls=true forced=false replica=d
 table | order_transfers | rls=true forced=false replica=d
 table | orders | rls=true forced=false replica=d
+table | otp_ip_log | rls=true forced=false replica=d
 table | otp_requests | rls=true forced=false replica=d
 table | otp_send_log | rls=true forced=false replica=d
 table | page_translations | rls=true forced=false replica=d
@@ -13435,6 +13510,8 @@ trigger | public.audit_log.trg_audit_log_guard_store_id | CREATE TRIGGER trg_aud
 trigger | public.audit_log.trg_audit_log_store_api_guard | CREATE TRIGGER trg_audit_log_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.auth_events.trg_auth_events_guard_store_id | CREATE TRIGGER trg_auth_events_guard_store_id BEFORE UPDATE ON public.auth_events FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.auth_events.trg_auth_events_store_api_guard | CREATE TRIGGER trg_auth_events_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.auth_events FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.auth_ip_blocks.trg_auth_ip_blocks_guard_store_id | CREATE TRIGGER trg_auth_ip_blocks_guard_store_id BEFORE UPDATE ON public.auth_ip_blocks FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.auth_ip_blocks.trg_auth_ip_blocks_store_api_guard | CREATE TRIGGER trg_auth_ip_blocks_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.auth_ip_blocks FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.bank_checks.trg_bank_checks_append_only | CREATE TRIGGER trg_bank_checks_append_only BEFORE DELETE OR UPDATE ON public.bank_checks FOR EACH ROW EXECUTE FUNCTION public.trg_s8_money_append_only() enabled=O
 trigger | public.bank_checks.trg_bank_checks_guard_store_id | CREATE TRIGGER trg_bank_checks_guard_store_id BEFORE UPDATE ON public.bank_checks FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.bank_checks.trg_bank_checks_store_api_guard | CREATE TRIGGER trg_bank_checks_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.bank_checks FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -13577,6 +13654,8 @@ trigger | public.orders.trg_orders_pickup_payment_guard | CREATE TRIGGER trg_ord
 trigger | public.orders.trg_orders_reconfirm_guard | CREATE TRIGGER trg_orders_reconfirm_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_reconfirm() enabled=O
 trigger | public.orders.trg_orders_store_api_guard | CREATE TRIGGER trg_orders_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_updated_at | CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.otp_ip_log.trg_otp_ip_log_guard_store_id | CREATE TRIGGER trg_otp_ip_log_guard_store_id BEFORE UPDATE ON public.otp_ip_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.otp_ip_log.trg_otp_ip_log_store_api_guard | CREATE TRIGGER trg_otp_ip_log_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.otp_ip_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.otp_requests.trg_otp_requests_guard_store_id | CREATE TRIGGER trg_otp_requests_guard_store_id BEFORE UPDATE ON public.otp_requests FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.otp_requests.trg_otp_requests_store_api_guard | CREATE TRIGGER trg_otp_requests_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.otp_requests FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.otp_send_log.trg_otp_send_log_guard_store_id | CREATE TRIGGER trg_otp_send_log_guard_store_id BEFORE UPDATE ON public.otp_send_log FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

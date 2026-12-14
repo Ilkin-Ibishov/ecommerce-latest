@@ -8,7 +8,9 @@ import { findOrCreateStoreUser, issueSession } from "../lib/auth-session";
 import { passwordProblem } from "../lib/password";
 import { recordAuthEvent } from "../lib/auth-security";
 import { applyNewPassword, readHasPassword } from "../lib/password-change";
-import { authRateLimit, authPhoneRateLimit, otpSendDailyIpLimit } from "../middlewares/rateLimits";
+import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
+import { ipBlockGuard } from "../middlewares/ip-block";
+import { ipCodeGateApplies, passIpCodeGate } from "../lib/ip-block";
 
 const router = Router();
 
@@ -17,7 +19,7 @@ const RequestOtpSchema = RequestOtpBody;
 const VerifyOtpSchema = VerifyOtpBody;
 
 // ─── OTP Request ──────────────────────────────────────────────────────────────
-router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, otpSendDailyIpLimit, async (req, res) => {
+router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, ipBlockGuard, async (req, res) => {
   const parsed = RequestOtpSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "Phone number is required" });
@@ -32,6 +34,9 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, otpSendDaily
   }
   const store = await resolveRequestStore(req);
   if (!store) return res.status(404).json({ error: "store_not_found" });
+  if (ipCodeGateApplies(phone) && !(await passIpCodeGate(req.log, store.storeId, req.ip))) {
+    return res.status(403).json({ error: "ip_blocked", reason: "ip_blocked" });
+  }
   const issued = await requestOTP(store.storeId, phone);
   req.log.info({ event: "otp_request", store_id: store.storeId, allowed: issued.allowed, reason: issued.reason }, "otp_request");
   if (!issued.allowed || !issued.code) {
@@ -47,7 +52,7 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, otpSendDaily
 // ─── OTP Verify ───────────────────────────────────────────────────────────────
 // A correct code signs the user in. With new_password it also sets or replaces the password (sign-up, first
 // sign-in, "forgot password"): the strength check runs before the code is used, so a weak password never burns it.
-router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
+router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard, async (req, res): Promise<void> => {
   const parsed = VerifyOtpSchema.safeParse(req.body);
   if (!parsed.success) {
     // A missing, null or empty phone or code keeps its own answer; any other bad value reads as a wrong code.

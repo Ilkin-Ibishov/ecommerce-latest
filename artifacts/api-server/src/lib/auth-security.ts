@@ -15,7 +15,8 @@ export type AuthEvent =
   | "password_reset"
   | "otp_login"
   | "staff_password_reset"
-  | "sessions_revoked";
+  | "sessions_revoked"
+  | "ip_blocked";
 
 const db = (storeId: string) => getAdminSupabase(storeId) as any;
 

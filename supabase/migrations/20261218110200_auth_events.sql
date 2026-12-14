@@ -1,5 +1,5 @@
 -- Sign-in audit log (design note password-sign-in.md): sign-ins, failures, delays, password set and
--- reset, owner resets of a seller, ended sessions. API only for now: no client grants, no policies.
+-- reset, owner resets of a seller, ended sessions, IP blocks. API only for now: no client grants, no policies.
 -- An owner screen and a retention purge come after v1.
 CREATE TABLE public.auth_events (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -8,7 +8,7 @@ CREATE TABLE public.auth_events (
   actor_id uuid,
   event text NOT NULL CHECK (event IN (
     'password_login_ok', 'password_login_failed', 'password_login_throttled', 'password_set',
-    'password_reset', 'otp_login', 'staff_password_reset', 'sessions_revoked')),
+    'password_reset', 'otp_login', 'staff_password_reset', 'sessions_revoked', 'ip_blocked')),
   ip text,
   created_at timestamptz NOT NULL DEFAULT now()
 );

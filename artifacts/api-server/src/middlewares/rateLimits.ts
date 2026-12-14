@@ -1,5 +1,5 @@
 import rateLimit from "express-rate-limit";
-import { isBypassPhone, normalizePhone } from "../lib/otp";
+import { normalizePhone } from "../lib/otp";
 import { config } from "../lib/config";
 
 /**
@@ -42,20 +42,6 @@ export const authPhoneRateLimit = rateLimit({
   skip: (req) =>
     authRateLimitDisabled ||
     !(req.body && typeof req.body === "object" && typeof req.body.phone === "string" && req.body.phone.trim()),
-});
-
-// Password sign-in (design note password-sign-in.md case 1): one address may ask for at most 20 WhatsApp codes a
-// day, across all phones, so a script cannot spread code pumping over many numbers. In memory per API instance.
-export const otpSendDailyIpLimit = rateLimit({
-  windowMs: 24 * 60 * 60_000,
-  max: 20,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { error: "Rate limit exceeded", reason: "rate_limit_ip_day" },
-  // The fixed test phones (outside production only) do not count, so a day of local test runs is not locked out.
-  skip: (req) =>
-    authRateLimitDisabled ||
-    (req.body && typeof req.body === "object" && typeof req.body.phone === "string" && isBypassPhone(req.body.phone)),
 });
 
 // SEC-004: Rate limit for order creation (10 req/min per IP)
