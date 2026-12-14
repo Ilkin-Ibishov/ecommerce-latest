@@ -5483,6 +5483,25 @@ BEGIN
           AND sm.reference_id = o.id::text
           AND sm.variant_id = oi.variant_id
       )
+    UNION ALL
+    -- #353: a returned line that moved no stock (a service, wrapping) comes off revenue on the day its return posted.
+    SELECT
+      rl.variant_id,
+      -rl.quantity::numeric AS units,
+      -rl.refund_amount::numeric AS revenue
+    FROM public.customer_return_lines rl
+    JOIN public.customer_returns cr ON cr.id = rl.return_id
+    JOIN public.product_variants pv ON pv.id = rl.variant_id
+    WHERE cr.status = 'posted'
+      AND cr.posted_at >= p_start_date AND cr.posted_at < p_end_date
+      AND pv.track_stock = false
+      AND NOT EXISTS (
+        SELECT 1 FROM public.stock_movements sm
+        WHERE sm.reason = 'customer_return'
+          AND sm.variant_id = rl.variant_id
+          AND (sm.transaction_id = cr.id
+               OR (sm.transaction_id = cr.sale_id AND sm.note = 'return:' || cr.return_number))
+      )
   ),
   aggregated_metrics AS (
     SELECT
