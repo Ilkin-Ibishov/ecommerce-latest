@@ -25,6 +25,11 @@ Slice: phone and password sign-in with WhatsApp reset (Ilkin, 2026-12-14 10:00).
 9. The API still accepts a code sign-in without a password for staff (as strong as a reset). Only the admin window
    insists on a password. Refusing it in the API needs the integration test helpers to send a password first.
 
+10. Docs size budget: non-archive docs are at 349889 of 350000 bytes after this PR, so the next PR that adds a
+    docs line must first move a finished note to `docs/archive/`.
+11. Test cleanup logs "Failed to delete auth user" for several suites (seen before this PR too, e.g. stock tests);
+    left test users in the local database, no test failure.
+
 ## Audit (end of slice)
 
 - Password never logged or returned; only the hash is stored (`scrypt$14$8$5$…`), compared with `timingSafeEqual`.
