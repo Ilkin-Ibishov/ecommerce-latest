@@ -11,7 +11,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   confirmation call [Ilkin 2026-12-13; built S9, `/admin/orders/new`].
 - D Delivery works exactly as in dukanim.az: the store lists delivery methods (price, free-over amount, days, cities
   reached, pickup flag); the customer picks a city from a fixed list of 73 and sees only methods reaching it; the fee
-  is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259, not built]. Details:
+  is computed, copied onto the order and never typed by hand [owner 2026-12-10, #259]. Built in S10; a store with no
+  methods keeps the old settings fee until the owner adds one (removed after v1). Details:
   `docs/design-notes/categories-and-delivery-methods.md` §1, board 39.
 - D The free-delivery threshold is set per delivery method, not per store [owner 2026-12-10]. The courier fee is
   never a fixed amount: the owner sets each method's fee in settings [Ilkin 2026-12-13].
@@ -30,8 +31,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   one sequence per store and never reused [delegated 2026-12-13].
 - D Before a courier is assigned, staff may change items, quantities, address, city and method. The server
   recomputes stock, fee and total; if the total goes up, the customer confirms by phone again. After a courier is
-  assigned the order is not edited: it is cancelled and placed again [delegated 2026-12-13]. Built in S9 (city and
-  method with S10; a fee typed on a status change does not ask again yet, S10).
+  assigned the order is not edited: it is cancelled and placed again [delegated 2026-12-13]. Built in S9 and S10 (city and
+  method; on an old order a typed fee that raises an existing fee asks again; a method order takes no typed fee).
 - D An item missing at the phone confirmation (stock was wrong): with the customer's yes the line is swapped or
   removed; the stock gets a correction with a reason; if the customer says no, the order is cancelled [delegated 2026-12-13].
 - D Partial refusal at the door: the courier marks the refused lines, the order is delivered and those lines go back
@@ -42,3 +43,9 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D The owner's WhatsApp gets: new order, refusal at delivery, an item reaching its low-stock level, a cash close with
   a difference, a staff approval request (always on). Each is a switch in Settings; no daily digests
   [delegated 2026-12-10, board 30].
+- D Couriers (built S10) [delegated 2026-12-13]: owner or seller assigns a staff member with the courier role to a
+  confirmed delivery order; it moves to `courier_assigned` in the same step, and the courier can be changed until it
+  leaves. A pickup order takes no courier. The courier sees only their own open deliveries and those finished in
+  the last 24 hours (the phone hidden once finished), starts, marks delivered or refused, and writes a note. A
+  courier whose role changes leaves their open deliveries for the owner to reassign. Sellers move orders along;
+  cancel and a typed fee stay with the owner.

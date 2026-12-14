@@ -59,6 +59,8 @@ export const ScanBarcodeResponse = zod.array(ScanBarcodeResponseItem)
  * Customer checkout. Requires a signed-in user. Rate limited. The displayed totals must match the server's calculation.
  * @summary Place a storefront order
  */
+export const createOrderBodyCityMax = 60;
+
 export const createOrderBodyItemsItemQuantityMax = 99;
 
 export const createOrderBodyItemsMax = 50;
@@ -80,6 +82,8 @@ export const createOrderBodyDisplayedDeliveryFeeMin = 0;
 
 
 export const CreateOrderBody = zod.object({
+  "city": zod.string().max(createOrderBodyCityMax).optional().describe('S10. A name from GET \/delivery-cities. Required when the store has delivery methods.'),
+  "delivery_method_id": zod.string().uuid().optional().describe('S10. A delivery method that reaches the city. Required when the store has delivery methods.'),
   "items": zod.array(zod.object({
   "product_id": zod.string().uuid(),
   "variant_id": zod.string().uuid().optional(),
@@ -3149,6 +3153,8 @@ export const ExportOrdersCsvQueryParams = zod.object({
  * S9. Staff and owner. Priced with the current list prices and the store's fee rule; starts as phone_verified and holds its stock. An Idempotency-Key header (UUID) makes a retry return the first order.
  * @summary Enter a phone or WhatsApp order
  */
+export const createManualOrderBodyCityMax = 60;
+
 export const createManualOrderBodyCustomerNameMax = 200;
 
 export const createManualOrderBodyCustomerPhoneMax = 30;
@@ -3164,6 +3170,8 @@ export const createManualOrderBodyItemsMax = 50;
 
 
 export const CreateManualOrderBody = zod.object({
+  "city": zod.string().max(createManualOrderBodyCityMax).optional().describe('S10. A name from GET \/delivery-cities. Required when the store has delivery methods.'),
+  "delivery_method_id": zod.string().uuid().optional().describe('S10. A delivery method that reaches the city. Required when the store has delivery methods.'),
   "source": zod.enum(['phone', 'whatsapp']),
   "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
@@ -3187,6 +3195,8 @@ export const EditOrderParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const editOrderBodyCityMax = 60;
+
 export const editOrderBodyContactCustomerNameMax = 200;
 
 export const editOrderBodyContactCustomerPhoneMax = 30;
@@ -3202,6 +3212,8 @@ export const editOrderBodyItemsMax = 50;
 
 
 export const EditOrderBody = zod.object({
+  "city": zod.string().max(editOrderBodyCityMax).optional().describe('S10. A name from GET \/delivery-cities. Changes the order\'s delivery; the fee follows the method.'),
+  "delivery_method_id": zod.string().uuid().optional().describe('S10. A delivery method that reaches the city. Changes the order\'s delivery; the fee follows the method.'),
   "contact": zod.object({
   "customer_name": zod.string().min(1).max(editOrderBodyContactCustomerNameMax).optional(),
   "customer_phone": zod.string().min(1).max(editOrderBodyContactCustomerPhoneMax).optional(),
@@ -4491,5 +4503,281 @@ export const PurgeStoreBody = zod.object({
 })
 
 export const PurgeStoreResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * S10. Public. The fixed list of 73 cities in 13 groups, in display order.
+ * @summary The cities an order can go to
+ */
+export const ListDeliveryCitiesResponseItem = zod.object({
+  "name": zod.string(),
+  "region": zod.string()
+})
+export const ListDeliveryCitiesResponse = zod.array(ListDeliveryCitiesResponseItem)
+
+
+/**
+ * S10. Public. With city, only the methods that reach it. has_methods is false for a store that has set up no method yet (checkout then keeps the store's old fee rule).
+ * @summary The store's active delivery methods for checkout
+ */
+export const listDeliveryMethodsQueryCityMax = 60;
+
+
+
+export const ListDeliveryMethodsQueryParams = zod.object({
+  "city": zod.coerce.string().max(listDeliveryMethodsQueryCityMax).optional()
+})
+
+export const ListDeliveryMethodsResponse = zod.object({
+  "has_methods": zod.boolean().describe('False when the store has set up no delivery method; checkout then keeps the old fee rule.'),
+  "methods": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "price": zod.number(),
+  "free_over": zod.number().nullable(),
+  "eta_min_days": zod.number().nullable(),
+  "eta_max_days": zod.number().nullable(),
+  "reach_all": zod.boolean(),
+  "is_pickup": zod.boolean(),
+  "is_active": zod.boolean(),
+  "position": zod.number(),
+  "cities": zod.array(zod.string())
+}))
+})
+
+
+/**
+ * S10. Owner and sellers (sellers need them to take a phone order).
+ * @summary All delivery methods of the store
+ */
+export const ListAdminDeliveryMethodsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "price": zod.number(),
+  "free_over": zod.number().nullable(),
+  "eta_min_days": zod.number().nullable(),
+  "eta_max_days": zod.number().nullable(),
+  "reach_all": zod.boolean(),
+  "is_pickup": zod.boolean(),
+  "is_active": zod.boolean(),
+  "position": zod.number(),
+  "cities": zod.array(zod.string())
+})
+export const ListAdminDeliveryMethodsResponse = zod.array(ListAdminDeliveryMethodsResponseItem)
+
+
+/**
+ * S10. Owner only.
+ * @summary Add a delivery method
+ */
+export const createDeliveryMethodBodyNameMax = 60;
+
+export const createDeliveryMethodBodyPriceMin = 0;
+export const createDeliveryMethodBodyPriceMax = 10000;
+
+export const createDeliveryMethodBodyFreeOverExclusiveMin = 0;
+export const createDeliveryMethodBodyFreeOverMax = 1000000;
+
+export const createDeliveryMethodBodyEtaMinDaysMin = 0;
+export const createDeliveryMethodBodyEtaMinDaysMax = 60;
+
+export const createDeliveryMethodBodyEtaMaxDaysMin = 0;
+export const createDeliveryMethodBodyEtaMaxDaysMax = 60;
+
+export const createDeliveryMethodBodyPositionMin = 0;
+export const createDeliveryMethodBodyPositionMax = 1000;
+
+export const createDeliveryMethodBodyCitiesItemMax = 60;
+
+export const createDeliveryMethodBodyCitiesMax = 73;
+
+
+
+export const CreateDeliveryMethodBody = zod.object({
+  "name": zod.string().min(1).max(createDeliveryMethodBodyNameMax),
+  "price": zod.number().min(createDeliveryMethodBodyPriceMin).max(createDeliveryMethodBodyPriceMax),
+  "free_over": zod.number().gt(createDeliveryMethodBodyFreeOverExclusiveMin).max(createDeliveryMethodBodyFreeOverMax).nullish(),
+  "eta_min_days": zod.number().min(createDeliveryMethodBodyEtaMinDaysMin).max(createDeliveryMethodBodyEtaMinDaysMax).nullish(),
+  "eta_max_days": zod.number().min(createDeliveryMethodBodyEtaMaxDaysMin).max(createDeliveryMethodBodyEtaMaxDaysMax).nullish(),
+  "reach_all": zod.boolean().optional(),
+  "is_pickup": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.number().min(createDeliveryMethodBodyPositionMin).max(createDeliveryMethodBodyPositionMax).optional(),
+  "cities": zod.array(zod.string().max(createDeliveryMethodBodyCitiesItemMax)).max(createDeliveryMethodBodyCitiesMax).optional()
+})
+
+
+/**
+ * S10. Owner only. Send the whole method. Orders already placed keep the delivery they were placed with.
+ * @summary Change a delivery method
+ */
+export const UpdateDeliveryMethodParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const updateDeliveryMethodBodyNameMax = 60;
+
+export const updateDeliveryMethodBodyPriceMin = 0;
+export const updateDeliveryMethodBodyPriceMax = 10000;
+
+export const updateDeliveryMethodBodyFreeOverExclusiveMin = 0;
+export const updateDeliveryMethodBodyFreeOverMax = 1000000;
+
+export const updateDeliveryMethodBodyEtaMinDaysMin = 0;
+export const updateDeliveryMethodBodyEtaMinDaysMax = 60;
+
+export const updateDeliveryMethodBodyEtaMaxDaysMin = 0;
+export const updateDeliveryMethodBodyEtaMaxDaysMax = 60;
+
+export const updateDeliveryMethodBodyPositionMin = 0;
+export const updateDeliveryMethodBodyPositionMax = 1000;
+
+export const updateDeliveryMethodBodyCitiesItemMax = 60;
+
+export const updateDeliveryMethodBodyCitiesMax = 73;
+
+
+
+export const UpdateDeliveryMethodBody = zod.object({
+  "name": zod.string().min(1).max(updateDeliveryMethodBodyNameMax),
+  "price": zod.number().min(updateDeliveryMethodBodyPriceMin).max(updateDeliveryMethodBodyPriceMax),
+  "free_over": zod.number().gt(updateDeliveryMethodBodyFreeOverExclusiveMin).max(updateDeliveryMethodBodyFreeOverMax).nullish(),
+  "eta_min_days": zod.number().min(updateDeliveryMethodBodyEtaMinDaysMin).max(updateDeliveryMethodBodyEtaMinDaysMax).nullish(),
+  "eta_max_days": zod.number().min(updateDeliveryMethodBodyEtaMaxDaysMin).max(updateDeliveryMethodBodyEtaMaxDaysMax).nullish(),
+  "reach_all": zod.boolean().optional(),
+  "is_pickup": zod.boolean().optional(),
+  "is_active": zod.boolean().optional(),
+  "position": zod.number().min(updateDeliveryMethodBodyPositionMin).max(updateDeliveryMethodBodyPositionMax).optional(),
+  "cities": zod.array(zod.string().max(updateDeliveryMethodBodyCitiesItemMax)).max(updateDeliveryMethodBodyCitiesMax).optional()
+})
+
+export const UpdateDeliveryMethodResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "price": zod.number(),
+  "free_over": zod.number().nullable(),
+  "eta_min_days": zod.number().nullable(),
+  "eta_max_days": zod.number().nullable(),
+  "reach_all": zod.boolean(),
+  "is_pickup": zod.boolean(),
+  "is_active": zod.boolean(),
+  "position": zod.number(),
+  "cities": zod.array(zod.string())
+})
+
+
+/**
+ * S10. Owner only. Orders keep their copy of the method's name and fee.
+ * @summary Delete a delivery method
+ */
+export const DeleteDeliveryMethodParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+/**
+ * S10. Owner and sellers. Users with the courier role, with how many open deliveries each carries.
+ * @summary The store's couriers
+ */
+export const ListCouriersResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "open_orders": zod.number()
+})
+export const ListCouriersResponse = zod.array(ListCouriersResponseItem)
+
+
+/**
+ * S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+ * @summary Assign or change the courier of an order
+ */
+export const AssignOrderCourierParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const AssignOrderCourierBody = zod.object({
+  "courier_id": zod.string().uuid()
+})
+
+export const AssignOrderCourierResponse = zod.object({
+  "old_status": zod.string(),
+  "new_status": zod.string(),
+  "courier_id": zod.string().uuid()
+})
+
+
+/**
+ * S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+ * @summary The signed-in courier's deliveries
+ */
+export const ListCourierOrdersResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "status": zod.string(),
+  "customer_name": zod.string(),
+  "customer_phone": zod.string().nullable().describe('Null once the delivery has finished.'),
+  "delivery_address": zod.string(),
+  "city": zod.string().nullable(),
+  "delivery_method_name": zod.string().nullable(),
+  "notes": zod.string().nullable(),
+  "courier_note": zod.string().nullable(),
+  "total": zod.number(),
+  "to_collect": zod.number().describe('The total minus transfers recorded on the order.'),
+  "created_at": zod.string(),
+  "updated_at": zod.string(),
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "title": zod.string(),
+  "quantity": zod.number()
+}))
+})
+export const ListCourierOrdersResponse = zod.array(ListCourierOrdersResponseItem)
+
+
+/**
+ * S10. Couriers only, on orders assigned to them.
+ * @summary Mark the courier's own delivery on the way, delivered or refused
+ */
+export const SetCourierOrderStatusParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+export const setCourierOrderStatusBodyRefusedLinesMax = 50;
+
+
+
+export const SetCourierOrderStatusBody = zod.object({
+  "status": zod.enum(['shipped', 'delivered', 'refused_at_delivery']),
+  "refused_lines": zod.array(zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})).max(setCourierOrderStatusBodyRefusedLinesMax).optional().describe('Only with status delivered, as on the owner\'s status change.')
+})
+
+export const SetCourierOrderStatusResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * S10. Couriers only, on orders assigned to them. An empty note clears it.
+ * @summary The courier's note on their own delivery
+ */
+export const SetCourierOrderNoteParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setCourierOrderNoteBodyNoteMax = 500;
+
+
+
+export const SetCourierOrderNoteBody = zod.object({
+  "note": zod.string().max(setCourierOrderNoteBodyNoteMax).nullable()
+})
+
+export const SetCourierOrderNoteResponse = zod.object({
+  "success": zod.boolean()
+})
 
 

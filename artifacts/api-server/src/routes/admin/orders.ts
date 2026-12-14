@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStatusBody } from "@workspace/api-zod";
 import { requireAdmin } from "../../middlewares/requireAdmin";
+import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
 import { setOrderStatus, setOrderStatusWithFee } from "../../lib/rpc";
@@ -138,7 +139,10 @@ const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => da
     message: "refused_lines are only accepted with status delivered",
   });
 
-router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise<void> => {
+// S10 (rules §1): sellers move an order along its delivery; a cancel and a typed fee stay with the owner.
+const SELLER_STATUSES = new Set(["phone_verified", "courier_assigned", "shipped", "delivered", "refused_at_delivery"]);
+
+router.patch("/admin/orders/:id/status", requireStaffOrAdmin, async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
   const parsed = UpdateOrderStatusBody.safeParse(req.body);
@@ -147,6 +151,10 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
     return;
   }
   const { status, delivery_fee_azn, refused_lines } = parsed.data;
+  if (req.userRole !== "admin" && (delivery_fee_azn !== undefined || (status !== undefined && !SELLER_STATUSES.has(status)))) {
+    res.status(403).json({ error: "owner_only" });
+    return;
+  }
   const admin = ctx.admin;
 
   // Pre-validate status transition before committing delivery_fee_azn when both are sent.
@@ -193,6 +201,10 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       }
       if (feeErr.code === "ST051" || feeErr.message?.includes("ST051")) {
         res.status(409).json({ error: "fee_closed" });
+        return;
+      }
+      if (feeErr.code === "DL010") {
+        res.status(409).json({ error: "fee_from_delivery_method", code: "DL010" });
         return;
       }
       if (feeErr.code === "22P02") {

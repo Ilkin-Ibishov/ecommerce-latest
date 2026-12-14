@@ -82,7 +82,7 @@ repayments take `client_key`. Couriers get 403 on all of these.
   that they saw it. A closed day is never reopened.
 - Courier extra cash pays the courier's open debt first; only the rest is flagged (rule "extra is recorded and
   marked" wins over the older "excess is not accepted").
-- The courier is any store user with role courier; S10's assignment may later narrow the list per courier.
+- A courier settles the orders S10 gave them (`orders.courier_id`) and older orders with no courier; never a pickup.
 
 ## 7. Notes for reviewers
 - Two function migrations are over 200 lines (`…200600_s7_cash_box_functions.sql`, `…200800_s7_courier_handover_functions.sql`):
@@ -92,5 +92,5 @@ repayments take `client_key`. Couriers get 403 on all of these.
   the two keys made a cycle the store purge cannot delete in one pass. The function writes it from the count it read.
 - A new kind of cash (S8 `expense`, S11 `cash_refund`) starts from a new table and a replaced `cash_box_totals`;
   the stored `totals` of older closes simply lack the key, which counts as 0.
-- Couriers to settle are every store user with role courier, until S10 assigns orders to couriers
-  (`orders.courier_id`); then `courier_orders_to_settle` and `record_courier_handover` filter by it.
+- `courier_orders_to_settle` and `record_courier_handover` filter by S10's `orders.courier_id`; an order with no
+  courier that is not a pickup (delivered before S10) is open to every courier.

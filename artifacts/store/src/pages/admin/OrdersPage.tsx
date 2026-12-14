@@ -123,7 +123,8 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
       header: t("Admin.Orders.columnAddress"),
       align: "left",
       className: "admin-col-secondary text-muted-foreground text-xs max-w-[160px] truncate",
-      cell: (o) => o.delivery_address,
+      // S10: city and delivery method under the address.
+      cell: (o) => (o.city || o.delivery_method_name ? `${o.delivery_address} · ${[o.city, o.delivery_method_name].filter(Boolean).join(", ")}` : o.delivery_address),
     },
     {
       key: "status",

@@ -3,16 +3,18 @@
 -- (AC 13-17). Fixed id prefix 00000000-0000-4000-8000-0000000e7...; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(115);
+select plan(118);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e7a01', 's7-owner@example.invalid'),
   ('00000000-0000-4000-8000-0000000e7a02', 's7-seller@example.invalid'),
-  ('00000000-0000-4000-8000-0000000e7a03', 's7-courier@example.invalid');
+  ('00000000-0000-4000-8000-0000000e7a03', 's7-courier@example.invalid'),
+  ('00000000-0000-4000-8000-0000000e7a04', 's7-courier2@example.invalid');
 set local session_replication_role = replica;
 update public.users set role = 'admin' where id = '00000000-0000-4000-8000-0000000e7a01';
 update public.users set role = 'staff' where id = '00000000-0000-4000-8000-0000000e7a02';
-update public.users set role = 'courier' where id = '00000000-0000-4000-8000-0000000e7a03';
+update public.users set role = 'courier'
+where id in ('00000000-0000-4000-8000-0000000e7a03', '00000000-0000-4000-8000-0000000e7a04');
 set local session_replication_role = origin;
 
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-0000000e7b00', 'pgtap-s7-till', 10);
@@ -248,6 +250,16 @@ insert into public.order_status_history (order_id, old_status, new_status, chang
   ('00000000-0000-4000-8000-0000000e7f03', 'shipped', 'delivered', now() - interval '1 day');
 insert into public.order_items (id, order_id, product_title_snapshot, product_price_snapshot, quantity, line_total)
 values ('00000000-0000-4000-8000-0000000e7f12', '00000000-0000-4000-8000-0000000e7f02', 'Lamp', 20, 2, 40);
+-- Order 5 was carried by the second courier (S10's courier_id); order 6 was a pickup at the shop.
+insert into public.orders (id, user_id, customer_name, customer_phone, delivery_address, status, subtotal_azn, discount_azn,
+  delivery_fee_azn, total_azn, courier_id, is_pickup) values
+  ('00000000-0000-4000-8000-0000000e7f05', pg_temp.owner(), 'E', '+994501117015', 'Baku', 'delivered', 25, 0, 0, 25,
+   '00000000-0000-4000-8000-0000000e7a04', false),
+  ('00000000-0000-4000-8000-0000000e7f06', pg_temp.owner(), 'F', '+994501117016', 'Baku', 'delivered', 15, 0, 0, 15,
+   null, true);
+insert into public.order_status_history (order_id, old_status, new_status, changed_at) values
+  ('00000000-0000-4000-8000-0000000e7f05', 'shipped', 'delivered', now()),
+  ('00000000-0000-4000-8000-0000000e7f06', 'courier_assigned', 'delivered', now());
 -- One of the two lamps was refused at delivery: it is with the courier, not paid.
 insert into public.order_courier_events (order_id, item_id, kind, quantity, actor_id)
 values ('00000000-0000-4000-8000-0000000e7f02', '00000000-0000-4000-8000-0000000e7f12', 'out', 1, pg_temp.owner());
@@ -259,6 +271,18 @@ select results_eq($$select (e ->> 'order_id')::uuid, (e ->> 'due')::numeric
   'AC 13: delivered since the start, with what is due less refused lines');
 select throws_ok($$select public.courier_orders_to_settle(pg_temp.seller(), pg_temp.owner())$$, 'ST141', null,
   'AC 14: only a courier hands over');
+select results_eq($$select (e ->> 'order_id')::uuid
+  from jsonb_array_elements(public.courier_orders_to_settle('00000000-0000-4000-8000-0000000e7a04', pg_temp.owner())) e
+  order by 1$$,
+  $$values ('00000000-0000-4000-8000-0000000e7f01'::uuid), ('00000000-0000-4000-8000-0000000e7f02'::uuid),
+           ('00000000-0000-4000-8000-0000000e7f05'::uuid)$$,
+  'AC 13: a courier settles their own orders and those with no courier, never a pickup');
+select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
+  '[{"order_id":"00000000-0000-4000-8000-0000000e7f05","method":"cash"}]', 25, null, null, pg_temp.owner())$$,
+  'ST141', null, 'AC 13: an order carried by another courier is refused');
+select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
+  '[{"order_id":"00000000-0000-4000-8000-0000000e7f06","method":"cash"}]', 15, null, null, pg_temp.owner())$$,
+  'ST141', null, 'AC 13: a pickup order is not a courier''s');
 select pg_temp.keep('h1', public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"},
     {"order_id":"00000000-0000-4000-8000-0000000e7f02","method":"card"}]', 50, null,

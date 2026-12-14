@@ -11,7 +11,7 @@ rules (extra cash shown to the owner, debt after a reopen) also do not hold.
 ## Findings
 
 ### 1. A cash deposit refund on an active hold leaves paid_amount unchanged, and pickup still credits the refunded deposit  [severity: blocker]
-- Where: supabase/migrations/20261215140700_s7_cash_movement_functions.sql:57-76 (it refuses only `status = 'fulfilled'`
+- Where: supabase/migrations/20261215150700_s7_cash_movement_functions.sql:57-76 (it refuses only `status = 'fulfilled'`
   and never touches `reservations.paid_amount` or the status); fulfil_reservation in
   supabase/migrations/20261214140400_hold_pickup_zero_price.sql:58 (`v_new_paid := v_res.paid_amount + v_final`) and :75
   (`deposit_amount = v_res.paid_amount`); artifacts/store/src/components/admin/cash/ReservationPicker.tsx:24 (offers
@@ -28,7 +28,7 @@ rules (extra cash shown to the owner, debt after a reopen) also do not hold.
   or close the hold under the same lock.
 
 ### 2. Reopening a hand-over whose shortfall was already paid by later extra cash leaves the courier with a negative debt, and the extra cash is never flagged  [severity: major]
-- Where: supabase/migrations/20261215140800_s7_courier_handover_functions.sql:107-112 (balance = Σshortfall −
+- Where: supabase/migrations/20261215150800_s7_courier_handover_functions.sql:107-112 (balance = Σshortfall −
   Σdebt_paid over hand-overs that are not reopened), :210-216 (surplus first pays `GREATEST(balance,0)`), :285-288
   (a reopen only flips the status and the order rows); write_off at :318 refuses any amount when the balance is
   negative.
@@ -47,7 +47,7 @@ rules (extra cash shown to the owner, debt after a reopen) also do not hold.
 ### 3. Extra cash is never shown or flagged to the owner anywhere  [severity: major]
 - Where: artifacts/store/src/components/admin/cash/history/CourierHandoversTable.tsx:13-16 and its columns (no
   extra_amount or debt_paid column); artifacts/store/src/pages/admin/CourierHandoverPage.tsx:72 (the result shows only
-  the shortfall, and only to the owner); supabase/migrations/20261215140600_s7_cash_box_functions.sql:180-184
+  the shortfall, and only to the owner); supabase/migrations/20261215150600_s7_cash_box_functions.sql:180-184
   (cash_box_state counts waiting closes and hand-overs, not hand-overs with extra cash).
 - Failing scenario: the owner takes a hand-over with expected 50 and cash 65 from a courier with no debt. The row is
   stored with extra_amount 15 and status confirmed at once, so it never shows as waiting. The result says only
@@ -59,7 +59,7 @@ rules (extra cash shown to the owner, debt after a reopen) also do not hold.
   "extra cash handed over is recorded and marked for the owner to check, never kept silently".
 
 ### 4. The recount is not blind, and the owner can never see the counts behind a close, so a seller's shortage over 5 AZN can close as difference 0  [severity: major]
-- Where: supabase/migrations/20261215140600_s7_cash_box_functions.sql:244-251 (each count answers with expected and the
+- Where: supabase/migrations/20261215150600_s7_cash_box_functions.sql:244-251 (each count answers with expected and the
   difference), :284-296 (a close uses only the latest count); artifacts/api-server/src/routes/admin/cash-box.ts:59-61
   (the closes list has no counts); no route or screen reads cash_counts (grep over api-server and store finds it only
   in store-export-tables.ts).
@@ -74,7 +74,7 @@ rules (extra cash shown to the owner, debt after a reopen) also do not hold.
   close, or send a close to the owner when any count of the period differed by more than 5.
 
 ### 5. A seller's close answer carries the store's lifetime cash totals and the period's breakdown by kind  [severity: minor]
-- Where: supabase/migrations/20261215140600_s7_cash_box_functions.sql:315 (`to_jsonb(v_row) || {'period': …}`, and the
+- Where: supabase/migrations/20261215150600_s7_cash_box_functions.sql:315 (`to_jsonb(v_row) || {'period': …}`, and the
   row holds `totals`); artifacts/api-server/src/routes/admin/cash-box.ts:53-56 (no `shape` for a seller, unlike the
   hand-over route).
 - Failing scenario: a seller POSTs /admin/cash/closes. The 201 body includes `totals` (all-time cash sales, cash debt
@@ -84,9 +84,9 @@ rules (extra cash shown to the owner, debt after a reopen) also do not hold.
   the owner sees the money page (… the cash box …)".
 
 ### 6. Client-key replays compare only some fields, so a resend with other details returns the first record as success  [severity: minor]
-- Where: supabase/migrations/20261215140700_s7_cash_movement_functions.sql:50-51 (not person, not reason);
-  20261215140800_s7_courier_handover_functions.sql:179 (not the orders or their methods);
-  20261215140500_s7_debt_entry_client_key.sql:50 (not the method).
+- Where: supabase/migrations/20261215150700_s7_cash_movement_functions.sql:50-51 (not person, not reason);
+  20261215150800_s7_courier_handover_functions.sql:179 (not the orders or their methods);
+  20261215150500_s7_debt_entry_client_key.sql:50 (not the method).
 - Failing scenario: a client calls POST /admin/courier-handovers twice with key K, the same courier and 0 cash. The
   first call has orders A and B. The second has orders C and D. The second call returns the A and B hand-over with
   `replayed: true` and 201, so C and D are never settled while the caller thinks they are. The same applies to a
@@ -104,7 +104,7 @@ rules (extra cash shown to the owner, debt after a reopen) also do not hold.
 - Invariant or spec clause violated: AC 8 "The owner approves it with an optional note".
 
 ### 8. "A courier's delivered orders" is every delivered order of the store, for every courier  [severity: minor]
-- Where: supabase/migrations/20261215140800_s7_courier_handover_functions.sql:69-79 and :189-199 (nothing ties an order
+- Where: supabase/migrations/20261215150800_s7_courier_handover_functions.sql:69-79 and :189-199 (nothing ties an order
   to the courier).
 - Failing scenario: courier A delivers order X (50 AZN cash). A seller picks courier B by mistake, ticks X and types
   0 cash. The hand-over is accepted: B gets 50 AZN of debt and X leaves the list, so A's cash for X is never asked for.

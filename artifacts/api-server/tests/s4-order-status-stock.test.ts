@@ -32,6 +32,27 @@ vi.mock("../src/middlewares/requireAdmin", () => ({
     next();
   },
 }));
+// S10: the status route takes sellers too (requireStaffOrAdmin); this suite signs in as the owner.
+vi.mock("../src/middlewares/requireStaffOrAdmin", async (orig) => ({
+  ...(await orig<typeof import("../src/middlewares/requireStaffOrAdmin")>()),
+  requireStaffOrAdmin: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
+    req.user = { id: "owner-1" };
+    req.userRole = "admin";
+    req.admin = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            single: async () => ({
+              data: { id: "o1", customer_phone: null, status: "delivered", delivery_fee_azn: 5, total_azn: 35 },
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    };
+    next();
+  },
+}));
 vi.mock("../src/lib/rpc", () => ({
   setOrderStatus: async (...args: unknown[]) => {
     h.state.calls.push(args.slice(1));

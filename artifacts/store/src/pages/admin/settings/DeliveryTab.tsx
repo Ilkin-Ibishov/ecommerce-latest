@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { DeliveryMethodsSection } from "./DeliveryMethodsSection";
 import type { SiteSettings } from "@/lib/settings/context";
 import { useI18n } from "@/lib/i18n/context";
 import type { ValidationErrors } from "./validate-settings";
@@ -12,6 +13,8 @@ interface DeliveryTabProps {
 export default function DeliveryTab({ settings, onChange, errors = {} }: DeliveryTabProps) {
   const { t } = useI18n();
   const feeId = useId();
+  // S10: once the store has delivery methods, the old flat fee below no longer applies and is hidden.
+  const [methodCount, setMethodCount] = useState<number | null>(null);
   const thresholdId = useId();
 
   const handleFeeChange = (val: string) => {
@@ -56,6 +59,10 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
         {t("Admin.Settings.deliverySettings")}
       </h2>
 
+      <DeliveryMethodsSection onCountChange={setMethodCount} />
+
+      {methodCount === 0 && (<>
+      <h3 className="font-semibold text-sm border-t border-border pt-4">{t("Admin.Delivery.legacyTitle")}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1" data-field="delivery_fee_azn">
           <label htmlFor={feeId} className="block text-sm font-medium">
@@ -103,6 +110,7 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
       <div className="bg-muted/40 p-3 rounded-lg text-sm text-muted-foreground border border-border/50">
         <p className="font-medium text-foreground">{summarySentence}</p>
       </div>
+      </>)}
     </div>
   );
 }

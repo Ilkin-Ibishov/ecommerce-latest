@@ -34,6 +34,8 @@ import type {
   AdminCommentList,
   AdminProductList,
   ApproveCashClose200,
+  AssignCourierRequest,
+  AssignCourierResult,
   Banner,
   BannerInput,
   BarcodeImageLookupRequest,
@@ -82,6 +84,10 @@ import type {
   CouponPatch,
   CourierDebtWriteOffRequest,
   CourierHandoverRequest,
+  CourierList,
+  CourierNoteRequest,
+  CourierOrderList,
+  CourierStatusRequest,
   CourierUnitBalance,
   CourierUnitList,
   CourierUnitsQuantityRequest,
@@ -106,6 +112,10 @@ import type {
   DamageAssemblyPart409,
   DamageAssemblyPartRequest,
   DeleteBundle200,
+  DeliveryCityList,
+  DeliveryMethod,
+  DeliveryMethodInput,
+  DeliveryMethodList,
   EditOrderRequest,
   EditOrderResult,
   ErrorResponse,
@@ -169,6 +179,7 @@ import type {
   ListCourierOrdersToSettle200,
   ListDeadStockSignals200,
   ListDeadStockSignalsParams,
+  ListDeliveryMethodsParams,
   ListGiftBoxes200,
   ListGiftBoxes409,
   ListGiftBoxesParams,
@@ -212,6 +223,7 @@ import type {
   ProductPricesRequest,
   ProductStockResult,
   ProductWriteInput,
+  PublicDeliveryMethods,
   PurgeStore200,
   PurgeStoreRequest,
   ReasonRequest,
@@ -14440,5 +14452,908 @@ export const usePurgeStore = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getPurgeStoreMutationOptions(options));
+    }
+
+export const getListDeliveryCitiesUrl = () => {
+
+
+
+
+  return `/api/delivery-cities`
+}
+
+/**
+ * S10. Public. The fixed list of 73 cities in 13 groups, in display order.
+ * @summary The cities an order can go to
+ */
+export const listDeliveryCities = async ( options?: RequestInit): Promise<DeliveryCityList> => {
+
+  return customFetch<DeliveryCityList>(getListDeliveryCitiesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeliveryCitiesQueryKey = () => {
+    return [
+    `/api/delivery-cities`
+    ] as const;
+    }
+
+
+export const getListDeliveryCitiesQueryOptions = <TData = Awaited<ReturnType<typeof listDeliveryCities>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryCities>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeliveryCitiesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeliveryCities>>> = ({ signal }) => listDeliveryCities({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeliveryCities>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeliveryCitiesQueryResult = NonNullable<Awaited<ReturnType<typeof listDeliveryCities>>>
+export type ListDeliveryCitiesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The cities an order can go to
+ */
+
+export function useListDeliveryCities<TData = Awaited<ReturnType<typeof listDeliveryCities>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryCities>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeliveryCitiesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListDeliveryMethodsUrl = (params?: ListDeliveryMethodsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/delivery-methods?${stringifiedParams}` : `/api/delivery-methods`
+}
+
+/**
+ * S10. Public. With city, only the methods that reach it. has_methods is false for a store that has set up no method yet (checkout then keeps the store's old fee rule).
+ * @summary The store's active delivery methods for checkout
+ */
+export const listDeliveryMethods = async (params?: ListDeliveryMethodsParams, options?: RequestInit): Promise<PublicDeliveryMethods> => {
+
+  return customFetch<PublicDeliveryMethods>(getListDeliveryMethodsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDeliveryMethodsQueryKey = (params?: ListDeliveryMethodsParams,) => {
+    return [
+    `/api/delivery-methods`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListDeliveryMethodsQueryOptions = <TData = Awaited<ReturnType<typeof listDeliveryMethods>>, TError = ErrorType<unknown>>(params?: ListDeliveryMethodsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryMethods>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDeliveryMethodsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDeliveryMethods>>> = ({ signal }) => listDeliveryMethods(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDeliveryMethods>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDeliveryMethodsQueryResult = NonNullable<Awaited<ReturnType<typeof listDeliveryMethods>>>
+export type ListDeliveryMethodsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary The store's active delivery methods for checkout
+ */
+
+export function useListDeliveryMethods<TData = Awaited<ReturnType<typeof listDeliveryMethods>>, TError = ErrorType<unknown>>(
+ params?: ListDeliveryMethodsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDeliveryMethods>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDeliveryMethodsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListAdminDeliveryMethodsUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-methods`
+}
+
+/**
+ * S10. Owner and sellers (sellers need them to take a phone order).
+ * @summary All delivery methods of the store
+ */
+export const listAdminDeliveryMethods = async ( options?: RequestInit): Promise<DeliveryMethodList> => {
+
+  return customFetch<DeliveryMethodList>(getListAdminDeliveryMethodsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminDeliveryMethodsQueryKey = () => {
+    return [
+    `/api/admin/delivery-methods`
+    ] as const;
+    }
+
+
+export const getListAdminDeliveryMethodsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminDeliveryMethods>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminDeliveryMethods>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminDeliveryMethodsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminDeliveryMethods>>> = ({ signal }) => listAdminDeliveryMethods({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminDeliveryMethods>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminDeliveryMethodsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminDeliveryMethods>>>
+export type ListAdminDeliveryMethodsQueryError = ErrorType<void>
+
+
+/**
+ * @summary All delivery methods of the store
+ */
+
+export function useListAdminDeliveryMethods<TData = Awaited<ReturnType<typeof listAdminDeliveryMethods>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminDeliveryMethods>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminDeliveryMethodsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateDeliveryMethodUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-methods`
+}
+
+/**
+ * S10. Owner only.
+ * @summary Add a delivery method
+ */
+export const createDeliveryMethod = async (deliveryMethodInput: DeliveryMethodInput, options?: RequestInit): Promise<DeliveryMethod> => {
+
+  return customFetch<DeliveryMethod>(getCreateDeliveryMethodUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliveryMethodInput,)
+  }
+);}
+
+
+
+
+export const getCreateDeliveryMethodMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliveryMethod>>, TError,{data: BodyType<DeliveryMethodInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDeliveryMethod>>, TError,{data: BodyType<DeliveryMethodInput>}, TContext> => {
+
+const mutationKey = ['createDeliveryMethod'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDeliveryMethod>>, {data: BodyType<DeliveryMethodInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDeliveryMethod(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDeliveryMethodMutationResult = NonNullable<Awaited<ReturnType<typeof createDeliveryMethod>>>
+    export type CreateDeliveryMethodMutationBody = BodyType<DeliveryMethodInput>
+    export type CreateDeliveryMethodMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Add a delivery method
+ */
+export const useCreateDeliveryMethod = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDeliveryMethod>>, TError,{data: BodyType<DeliveryMethodInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDeliveryMethod>>,
+        TError,
+        {data: BodyType<DeliveryMethodInput>},
+        TContext
+      > => {
+      return useMutation(getCreateDeliveryMethodMutationOptions(options));
+    }
+
+export const getAddDeliveryPresetUrl = () => {
+
+
+
+
+  return `/api/admin/delivery-methods/preset`
+}
+
+/**
+ * S10. Owner only. Only on a store with no delivery method yet.
+ * @summary Add the ready-made set of four methods
+ */
+export const addDeliveryPreset = async ( options?: RequestInit): Promise<DeliveryMethodList> => {
+
+  return customFetch<DeliveryMethodList>(getAddDeliveryPresetUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAddDeliveryPresetMutationOptions = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addDeliveryPreset>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof addDeliveryPreset>>, TError,void, TContext> => {
+
+const mutationKey = ['addDeliveryPreset'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addDeliveryPreset>>, void> = () => {
+
+
+          return  addDeliveryPreset(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddDeliveryPresetMutationResult = NonNullable<Awaited<ReturnType<typeof addDeliveryPreset>>>
+
+    export type AddDeliveryPresetMutationError = ErrorType<void | ErrorResponse>
+
+    /**
+ * @summary Add the ready-made set of four methods
+ */
+export const useAddDeliveryPreset = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addDeliveryPreset>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof addDeliveryPreset>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getAddDeliveryPresetMutationOptions(options));
+    }
+
+export const getUpdateDeliveryMethodUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/delivery-methods/${id}`
+}
+
+/**
+ * S10. Owner only. Send the whole method. Orders already placed keep the delivery they were placed with.
+ * @summary Change a delivery method
+ */
+export const updateDeliveryMethod = async (id: string,
+    deliveryMethodInput: DeliveryMethodInput, options?: RequestInit): Promise<DeliveryMethod> => {
+
+  return customFetch<DeliveryMethod>(getUpdateDeliveryMethodUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      deliveryMethodInput,)
+  }
+);}
+
+
+
+
+export const getUpdateDeliveryMethodMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryMethod>>, TError,{id: string;data: BodyType<DeliveryMethodInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryMethod>>, TError,{id: string;data: BodyType<DeliveryMethodInput>}, TContext> => {
+
+const mutationKey = ['updateDeliveryMethod'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDeliveryMethod>>, {id: string;data: BodyType<DeliveryMethodInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateDeliveryMethod(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDeliveryMethodMutationResult = NonNullable<Awaited<ReturnType<typeof updateDeliveryMethod>>>
+    export type UpdateDeliveryMethodMutationBody = BodyType<DeliveryMethodInput>
+    export type UpdateDeliveryMethodMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Change a delivery method
+ */
+export const useUpdateDeliveryMethod = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDeliveryMethod>>, TError,{id: string;data: BodyType<DeliveryMethodInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDeliveryMethod>>,
+        TError,
+        {id: string;data: BodyType<DeliveryMethodInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateDeliveryMethodMutationOptions(options));
+    }
+
+export const getDeleteDeliveryMethodUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/delivery-methods/${id}`
+}
+
+/**
+ * S10. Owner only. Orders keep their copy of the method's name and fee.
+ * @summary Delete a delivery method
+ */
+export const deleteDeliveryMethod = async (id: string, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getDeleteDeliveryMethodUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+export const getDeleteDeliveryMethodMutationOptions = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliveryMethod>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDeliveryMethod>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deleteDeliveryMethod'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDeliveryMethod>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteDeliveryMethod(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDeliveryMethodMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDeliveryMethod>>>
+
+    export type DeleteDeliveryMethodMutationError = ErrorType<void | ErrorResponse>
+
+    /**
+ * @summary Delete a delivery method
+ */
+export const useDeleteDeliveryMethod = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDeliveryMethod>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDeliveryMethod>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getDeleteDeliveryMethodMutationOptions(options));
+    }
+
+export const getListCouriersUrl = () => {
+
+
+
+
+  return `/api/admin/couriers`
+}
+
+/**
+ * S10. Owner and sellers. Users with the courier role, with how many open deliveries each carries.
+ * @summary The store's couriers
+ */
+export const listCouriers = async ( options?: RequestInit): Promise<CourierList> => {
+
+  return customFetch<CourierList>(getListCouriersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCouriersQueryKey = () => {
+    return [
+    `/api/admin/couriers`
+    ] as const;
+    }
+
+
+export const getListCouriersQueryOptions = <TData = Awaited<ReturnType<typeof listCouriers>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCouriers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCouriersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCouriers>>> = ({ signal }) => listCouriers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCouriers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCouriersQueryResult = NonNullable<Awaited<ReturnType<typeof listCouriers>>>
+export type ListCouriersQueryError = ErrorType<void>
+
+
+/**
+ * @summary The store's couriers
+ */
+
+export function useListCouriers<TData = Awaited<ReturnType<typeof listCouriers>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCouriers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCouriersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getAssignOrderCourierUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/courier`
+}
+
+/**
+ * S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+ * @summary Assign or change the courier of an order
+ */
+export const assignOrderCourier = async (id: string,
+    assignCourierRequest: AssignCourierRequest, options?: RequestInit): Promise<AssignCourierResult> => {
+
+  return customFetch<AssignCourierResult>(getAssignOrderCourierUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      assignCourierRequest,)
+  }
+);}
+
+
+
+
+export const getAssignOrderCourierMutationOptions = <TError = ErrorType<ErrorResponse | void | OrderStatusConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignOrderCourier>>, TError,{id: string;data: BodyType<AssignCourierRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof assignOrderCourier>>, TError,{id: string;data: BodyType<AssignCourierRequest>}, TContext> => {
+
+const mutationKey = ['assignOrderCourier'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof assignOrderCourier>>, {id: string;data: BodyType<AssignCourierRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  assignOrderCourier(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AssignOrderCourierMutationResult = NonNullable<Awaited<ReturnType<typeof assignOrderCourier>>>
+    export type AssignOrderCourierMutationBody = BodyType<AssignCourierRequest>
+    export type AssignOrderCourierMutationError = ErrorType<ErrorResponse | void | OrderStatusConflict>
+
+    /**
+ * @summary Assign or change the courier of an order
+ */
+export const useAssignOrderCourier = <TError = ErrorType<ErrorResponse | void | OrderStatusConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof assignOrderCourier>>, TError,{id: string;data: BodyType<AssignCourierRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof assignOrderCourier>>,
+        TError,
+        {id: string;data: BodyType<AssignCourierRequest>},
+        TContext
+      > => {
+      return useMutation(getAssignOrderCourierMutationOptions(options));
+    }
+
+export const getListCourierOrdersUrl = () => {
+
+
+
+
+  return `/api/courier/orders`
+}
+
+/**
+ * S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+ * @summary The signed-in courier's deliveries
+ */
+export const listCourierOrders = async ( options?: RequestInit): Promise<CourierOrderList> => {
+
+  return customFetch<CourierOrderList>(getListCourierOrdersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCourierOrdersQueryKey = () => {
+    return [
+    `/api/courier/orders`
+    ] as const;
+    }
+
+
+export const getListCourierOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listCourierOrders>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCourierOrdersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCourierOrders>>> = ({ signal }) => listCourierOrders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCourierOrders>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCourierOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listCourierOrders>>>
+export type ListCourierOrdersQueryError = ErrorType<void>
+
+
+/**
+ * @summary The signed-in courier's deliveries
+ */
+
+export function useListCourierOrders<TData = Awaited<ReturnType<typeof listCourierOrders>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierOrders>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCourierOrdersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSetCourierOrderStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/courier/orders/${id}/status`
+}
+
+/**
+ * S10. Couriers only, on orders assigned to them.
+ * @summary Mark the courier's own delivery on the way, delivered or refused
+ */
+export const setCourierOrderStatus = async (id: string,
+    courierStatusRequest: CourierStatusRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getSetCourierOrderStatusUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierStatusRequest,)
+  }
+);}
+
+
+
+
+export const getSetCourierOrderStatusMutationOptions = <TError = ErrorType<ErrorResponse | void | OrderStatusConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCourierOrderStatus>>, TError,{id: string;data: BodyType<CourierStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCourierOrderStatus>>, TError,{id: string;data: BodyType<CourierStatusRequest>}, TContext> => {
+
+const mutationKey = ['setCourierOrderStatus'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCourierOrderStatus>>, {id: string;data: BodyType<CourierStatusRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setCourierOrderStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCourierOrderStatusMutationResult = NonNullable<Awaited<ReturnType<typeof setCourierOrderStatus>>>
+    export type SetCourierOrderStatusMutationBody = BodyType<CourierStatusRequest>
+    export type SetCourierOrderStatusMutationError = ErrorType<ErrorResponse | void | OrderStatusConflict>
+
+    /**
+ * @summary Mark the courier's own delivery on the way, delivered or refused
+ */
+export const useSetCourierOrderStatus = <TError = ErrorType<ErrorResponse | void | OrderStatusConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCourierOrderStatus>>, TError,{id: string;data: BodyType<CourierStatusRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setCourierOrderStatus>>,
+        TError,
+        {id: string;data: BodyType<CourierStatusRequest>},
+        TContext
+      > => {
+      return useMutation(getSetCourierOrderStatusMutationOptions(options));
+    }
+
+export const getSetCourierOrderNoteUrl = (id: string,) => {
+
+
+
+
+  return `/api/courier/orders/${id}/note`
+}
+
+/**
+ * S10. Couriers only, on orders assigned to them. An empty note clears it.
+ * @summary The courier's note on their own delivery
+ */
+export const setCourierOrderNote = async (id: string,
+    courierNoteRequest: CourierNoteRequest, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getSetCourierOrderNoteUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierNoteRequest,)
+  }
+);}
+
+
+
+
+export const getSetCourierOrderNoteMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCourierOrderNote>>, TError,{id: string;data: BodyType<CourierNoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCourierOrderNote>>, TError,{id: string;data: BodyType<CourierNoteRequest>}, TContext> => {
+
+const mutationKey = ['setCourierOrderNote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCourierOrderNote>>, {id: string;data: BodyType<CourierNoteRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setCourierOrderNote(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCourierOrderNoteMutationResult = NonNullable<Awaited<ReturnType<typeof setCourierOrderNote>>>
+    export type SetCourierOrderNoteMutationBody = BodyType<CourierNoteRequest>
+    export type SetCourierOrderNoteMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary The courier's note on their own delivery
+ */
+export const useSetCourierOrderNote = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCourierOrderNote>>, TError,{id: string;data: BodyType<CourierNoteRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setCourierOrderNote>>,
+        TError,
+        {id: string;data: BodyType<CourierNoteRequest>},
+        TContext
+      > => {
+      return useMutation(getSetCourierOrderNoteMutationOptions(options));
     }
 

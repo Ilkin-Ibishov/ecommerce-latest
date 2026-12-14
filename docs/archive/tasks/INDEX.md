@@ -4,7 +4,7 @@
 
 Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-32 files. The subject column is the file's own first sentence, so a
+33 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -17,6 +17,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`m4b-store-notifications.md`](m4b-store-notifications.md) | M4b — Notifications: the admin's inbox | Spec, 2026-11-15. Written by the architect after the owner asked for a notification system in the product (recorded in `docs/archive/audits/m4-design-note-review.md`, "Owner's decision on D1"). | 10 KB |
 | [`p-design-system-base.md`](p-design-system-base.md) | Slice P: design system base | Plan row: `docs/planning/v1-slices.md` P. | 3 KB |
 | [`reproducible-database.md`](reproducible-database.md) | One command builds the database from the repository | Spec, 2026-11-29. Written by the architect. | 9 KB |
+| [`s10-delivery.md`](s10-delivery.md) | Slice S10: Delivery | Plan row: `docs/planning/v1-slices.md` S10. | 6 KB |
 | [`s12-catalog-backend.md`](s12-catalog-backend.md) | Slice S12a: catalog backend (categories and reviews) | rest of S12 (screens, product import, one category per product, storefront redesign) is listed in `docs/audits/s12-open-items.md`. | 3 KB |
 | [`s12b-one-category.md`](s12b-one-category.md) | Slice S12b: one category per product, import categories | (#312, product import cost rule). | 2 KB |
 | [`s12c-admin-screens.md`](s12c-admin-screens.md) | Slice S12c: category and review admin screens | (#327). What is left of S12: `docs/audits/s12-open-items.md`. | 2 KB |

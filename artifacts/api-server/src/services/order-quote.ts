@@ -1,6 +1,7 @@
 import { calculateDiscount } from "../lib/coupon-calc";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import type { storeDb } from "../lib/store-db";
+import { chooseDelivery, loadDeliveryMethods } from "./delivery-methods";
 
 export type OrderDb = ReturnType<typeof storeDb>;
 
@@ -15,6 +16,9 @@ export interface OrderQuoteInput {
   couponCode?: string | null;
   displayedTotal: unknown;
   displayedDeliveryFee?: unknown;
+  /** S10: the city and method chosen; required once the store has delivery methods. */
+  city?: string | null;
+  deliveryMethodId?: string | null;
 }
 
 export type QuotedOrderItem = {
@@ -36,6 +40,8 @@ export interface OrderQuote {
   total: number;
   couponId: string | null;
   items: QuotedOrderItem[];
+  /** S10: set when the store has delivery methods; the order is placed with this city and method. */
+  delivery: { city: string; methodId: string } | null;
 }
 
 export type OrderQuoteResult =
@@ -143,20 +149,26 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     }
   }
 
-  const { data: siteSettings } = await db
-    .from("site_settings")
-    .select("delivery_fee_azn, free_delivery_threshold_azn")
-    .maybeSingle();
-
-  const settings = {
-    delivery_fee_azn: siteSettings?.delivery_fee_azn !== undefined ? siteSettings.delivery_fee_azn : null,
-    free_delivery_threshold_azn:
-      siteSettings?.free_delivery_threshold_azn !== undefined ? siteSettings.free_delivery_threshold_azn : null,
-  };
-
-  const quote = quoteDelivery(subtotal, settings);
-  const deliveryFee = quote !== null ? quote.fee : null;
   const netGoods = goodsTotal(subtotal, discountAmount);
+  // S10: a store with delivery methods prices the delivery from the chosen method; one without keeps its fee rule.
+  const choice = chooseDelivery(await loadDeliveryMethods(db), input.city, input.deliveryMethodId, netGoods);
+  if (choice.kind === "refused") return { ok: false, status: choice.status, body: choice.body };
+  let deliveryFee: number | null;
+  if (choice.kind === "ok") {
+    deliveryFee = choice.fee;
+  } else {
+    const { data: siteSettings } = await db
+      .from("site_settings")
+      .select("delivery_fee_azn, free_delivery_threshold_azn")
+      .maybeSingle();
+    const quote = quoteDelivery(subtotal, {
+      delivery_fee_azn: siteSettings?.delivery_fee_azn !== undefined ? siteSettings.delivery_fee_azn : null,
+      free_delivery_threshold_azn:
+        siteSettings?.free_delivery_threshold_azn !== undefined ? siteSettings.free_delivery_threshold_azn : null,
+    });
+    deliveryFee = quote !== null ? quote.fee : null;
+  }
+  const delivery = choice.kind === "ok" ? { city: choice.city, methodId: choice.method.id } : null;
   const totalAzn = deliveryFee !== null ? orderTotal(subtotal, discountAmount, deliveryFee) : netGoods;
 
   // Verify displayed_total (and optional displayed_delivery_fee) before mutating stock
@@ -184,6 +196,6 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   return {
     ok: true,
-    quote: { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems },
+    quote: { subtotal, discount: discountAmount, deliveryFee, netGoods, total: totalAzn, couponId, items: orderItems, delivery },
   };
 }

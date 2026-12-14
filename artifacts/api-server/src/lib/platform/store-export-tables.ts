@@ -38,6 +38,8 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["courier_debt_writeoffs", ["id"]],
   ["courier_handover_orders", ["handover_id", "order_id"]],
   ["courier_handovers", ["id"]],
+  ["delivery_method_cities", ["method_id", "city"]],
+  ["delivery_methods", ["id"]],
   ["goods_receipt_costs", ["receipt_id"]],
   ["goods_receipt_line_costs", ["line_id"]],
   ["goods_receipt_lines", ["id"]],

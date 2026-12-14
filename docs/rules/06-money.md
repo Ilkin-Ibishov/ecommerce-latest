@@ -33,8 +33,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   hold date the owner decides to refund or keep it, with a reason; the reservation slip says so [delegated 2026-12-13].
 - D Courier cash: extra cash handed over is recorded and marked for the owner to check, never kept silently. A
   courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
-  Built in S7: the extra amount and the courier's debt (owner write-off with a reason). The limit block waits for
-  S10's courier assignment. Courier debt is never a customer's debt.
+  Built in S7: the extra amount and the courier's debt (owner write-off with a reason). Each courier settles their own orders.
+  The limit block is #345. Courier debt is never a customer's debt.
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
 - D Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)

@@ -17,13 +17,15 @@ import adminPlan from "./admin/plan";
 import adminOrderDesk from "./admin/order-desk";
 import adminGiftBoxes from "./admin/gift-boxes";
 import adminCash from "./admin/cash";
+import adminDelivery from "./admin/delivery";
+import delivery from "./delivery";
 
 // Typed against the az schema so a key missing from this locale is a typecheck error,
 // not a raw key rendered in the UI.
 const ru: MessageSchema = {
-  ...core, ...catalog, ...account, ...platform,
+  ...core, ...catalog, ...account, ...platform, ...delivery,
 
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminCash },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash },
 };
 
 export default ru;

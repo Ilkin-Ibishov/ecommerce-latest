@@ -87,6 +87,14 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/orders/:id/courier-units/not-returned": "owner",
   "POST /admin/orders/:id/courier-units/receive": "seller",
   "POST /admin/orders/:id/courier-units/waive": "owner",
+  // admin/delivery-methods.ts and admin/order-courier.ts (S10)
+  "GET /admin/delivery-methods": "seller",
+  "POST /admin/delivery-methods": "owner",
+  "POST /admin/delivery-methods/preset": "owner",
+  "PATCH /admin/delivery-methods/:id": "owner",
+  "DELETE /admin/delivery-methods/:id": "owner",
+  "GET /admin/couriers": "seller",
+  "POST /admin/orders/:id/courier": "seller",
   // admin/dashboard.ts
   "GET /admin/dashboard/summary": "owner",
   // admin/inbox.ts
@@ -112,7 +120,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   // admin/orders.ts
   "PATCH /admin/orders/:id/notes": "owner",
   "GET /admin/orders/:id/notifications": "owner",
-  "PATCH /admin/orders/:id/status": "owner",
+  "PATCH /admin/orders/:id/status": "seller",
   "GET /admin/orders/export": "owner",
   // admin/products-bulk.ts
   "DELETE /admin/products/bulk": "owner",

@@ -3,8 +3,9 @@
 --   courier_order_due(order): what the courier collects on a delivered order: order_marks.to_collect (total less
 --     bank transfers) less the value of lines refused at delivery (units 'out' x line total / quantity, rounded to 2).
 --   courier_orders_to_settle(courier, user): delivered orders (latest 'delivered' in order_status_history after the
---     cash box start) with money due and in no active hand-over. Orders carry no courier yet: until S10 records who
---     delivered an order, every courier sees every such order (open item in the S7 notes).
+--     cash box start) with money due and in no active hand-over, carried by this courier (S10's orders.courier_id).
+--     An order with no courier that is not a pickup (delivered before S10) shows for every courier; a pickup order
+--     never does.
 --   courier_cash_debts(store): per courier of the store, shortfalls less debt paid back by extra cash in hand-overs
 --     that are not reopened, less write-offs; and the hand-overs waiting for the owner. S10 reads it for the courier
 --     debt limit. Courier debt is never part of the customer debt cap (rules §5).
@@ -76,6 +77,7 @@ BEGIN
       FROM public.orders o
       JOIN public.order_marks m ON m.order_id = o.id
       WHERE o.store_id = v_store AND o.status = 'delivered'::public.order_status
+        AND (o.courier_id = p_courier_id OR (o.courier_id IS NULL AND NOT o.is_pickup))
         AND NOT EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = o.id AND ho.active)
     ) x
     WHERE x.delivered_at >= v_start AND x.due > 0), '[]'::jsonb);
@@ -200,6 +202,10 @@ BEGIN
                    AND o.status = 'delivered'::public.order_status)
        OR public.order_delivered_at(v_line.order_id) < v_start THEN
       RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST141';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = v_line.order_id
+                   AND (o.courier_id = p_courier_id OR (o.courier_id IS NULL AND NOT o.is_pickup))) THEN
+      RAISE EXCEPTION 'Order % was not carried by this courier', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = v_line.order_id AND ho.active) THEN
       RAISE EXCEPTION 'Order % is already in a hand-over', v_line.order_id USING ERRCODE = 'ST141';

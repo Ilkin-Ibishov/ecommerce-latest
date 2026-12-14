@@ -31,15 +31,16 @@ Spec `docs/archive/tasks/s7-till-close.md`, design note `docs/archive/design-not
 
 ## Audit
 - Adversarial audit `docs/archive/audits/claude-s7-till-close-audit.md`: BLOCK with 1 blocker, 3 major, 4 minor.
-  Findings 1-7 fixed on this branch (see the builder's response there); finding 8 is the courier filter below.
+  Findings 1-7 fixed on this branch (see the builder's response there); finding 8 (courier filter) fixed after S10 merged:
+  each courier settles the orders S10 gave them plus older orders with no courier, never a pickup order.
 
 ## Open items
 - A hand-over whose shortfall was written off, or paid by a later hand-over's extra cash, cannot be reopened while
   that holds (the courier's debt would go below 0); the owner reopens the later hand-over first.
-- Courier debt limit (default 200 AZN) blocking new cash orders: S10 reads `courier_cash_debts` when it assigns
-  orders to couriers.
-- Couriers to settle are all store users with role courier; S10's `orders.courier_id` narrows
-  `courier_orders_to_settle` and `record_courier_handover` per courier.
+- Courier debt limit (default 200 AZN) blocking new cash orders: neither S7 nor S10 built it; issue #345, an S7
+  follow-up PR from this thread (`assign_order_courier` reads `courier_cash_debts`).
+- Cash from a pickup order paid at the shop is in no courier's hand-over and not in the cash box's expected cash:
+  issue #346.
 - Expenses in expected cash: S8 (`expense` kind). Cash refunds: S11 (`cash_refund` kind).
 - #335 (bundle line cut below the bundle price still holds the sale) stays open; not in S7's scope.
 - The courier's receipt is a WhatsApp link with the hand-over summary, not a printed or PDF receipt.

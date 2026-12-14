@@ -112,6 +112,13 @@ const EXPECTED_ROUTES = [
   "POST /admin/orders/:id/courier-units/receive",
   "POST /admin/orders/:id/courier-units/not-returned",
   "POST /admin/orders/:id/courier-units/waive",
+  "GET /admin/delivery-methods",
+  "POST /admin/delivery-methods",
+  "POST /admin/delivery-methods/preset",
+  "PATCH /admin/delivery-methods/:id",
+  "DELETE /admin/delivery-methods/:id",
+  "GET /admin/couriers",
+  "POST /admin/orders/:id/courier",
   // categories.ts
   "POST /admin/categories",
   "PUT /admin/categories/reorder",

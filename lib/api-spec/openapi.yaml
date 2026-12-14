@@ -54,6 +54,8 @@ tags:
     description: Super-admin platform operations
   - name: gift-boxes
     description: Gift boxes, assembly batches and breaking boxes (S13)
+  - name: delivery
+    description: Delivery cities and methods, courier assignment and the courier's own deliveries (S10)
 paths:
   /healthz:
     get:
@@ -6219,6 +6221,311 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /delivery-cities:
+    get:
+      operationId: listDeliveryCities
+      tags: [delivery]
+      summary: The cities an order can go to
+      description: S10. Public. The fixed list of 73 cities in 13 groups, in display order.
+      responses:
+        "200":
+          description: The cities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryCityList"
+  /delivery-methods:
+    get:
+      operationId: listDeliveryMethods
+      tags: [delivery]
+      summary: The store's active delivery methods for checkout
+      description: S10. Public. With city, only the methods that reach it. has_methods is false for a store that has set up no method yet (checkout then keeps the store's old fee rule).
+      parameters:
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 60
+      responses:
+        "200":
+          description: Active methods in the owner's order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicDeliveryMethods"
+  /admin/delivery-methods:
+    get:
+      operationId: listAdminDeliveryMethods
+      tags: [delivery]
+      summary: All delivery methods of the store
+      description: S10. Owner and sellers (sellers need them to take a phone order).
+      responses:
+        "200":
+          description: Methods in the owner's order, switched-off ones included
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryMethodList"
+        "403":
+          description: Forbidden
+    post:
+      operationId: createDeliveryMethod
+      tags: [delivery]
+      summary: Add a delivery method
+      description: S10. Owner only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryMethodInput"
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryMethod"
+        "400":
+          description: invalid_delivery_method (DL040)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+  /admin/delivery-methods/preset:
+    post:
+      operationId: addDeliveryPreset
+      tags: [delivery]
+      summary: Add the ready-made set of four methods
+      description: S10. Owner only. Only on a store with no delivery method yet.
+      responses:
+        "201":
+          description: Added; the store's methods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryMethodList"
+        "403":
+          description: Forbidden
+        "409":
+          description: delivery_methods_exist (DL041)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/delivery-methods/{id}:
+    patch:
+      operationId: updateDeliveryMethod
+      tags: [delivery]
+      summary: Change a delivery method
+      description: S10. Owner only. Send the whole method. Orders already placed keep the delivery they were placed with.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryMethodInput"
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryMethod"
+        "400":
+          description: invalid_delivery_method (DL040)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found (DL042)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteDeliveryMethod
+      tags: [delivery]
+      summary: Delete a delivery method
+      description: S10. Owner only. Orders keep their copy of the method's name and fee.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/couriers:
+    get:
+      operationId: listCouriers
+      tags: [delivery]
+      summary: The store's couriers
+      description: S10. Owner and sellers. Users with the courier role, with how many open deliveries each carries.
+      responses:
+        "200":
+          description: Couriers by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierList"
+        "403":
+          description: Forbidden
+  /admin/orders/{id}/courier:
+    post:
+      operationId: assignOrderCourier
+      tags: [delivery]
+      summary: Assign or change the courier of an order
+      description: S10. Owner and sellers. A phone_verified order moves to courier_assigned with its stock steps; a courier_assigned order changes courier. A pickup order takes none.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignCourierRequest"
+      responses:
+        "200":
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignCourierResult"
+        "400":
+          description: invalid_input or not_a_courier (DL020)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: not_found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: pickup_no_courier (DL021), courier_not_allowed_now (DL022), reconfirm_required (OR008), delivery_fee_required or short_on_hand (with the short items)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStatusConflict"
+  /courier/orders:
+    get:
+      operationId: listCourierOrders
+      tags: [delivery]
+      summary: The signed-in courier's deliveries
+      description: S10. Couriers only. Open deliveries (courier_assigned, shipped) and those finished in the last 24 hours, with the amount to collect (total minus recorded transfers).
+      responses:
+        "200":
+          description: Deliveries, open ones first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierOrderList"
+        "401":
+          description: Sign-in required
+        "403":
+          description: Not a courier
+  /courier/orders/{id}/status:
+    post:
+      operationId: setCourierOrderStatus
+      tags: [delivery]
+      summary: Mark the courier's own delivery on the way, delivered or refused
+      description: S10. Couriers only, on orders assigned to them.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierStatusRequest"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input or invalid_refused_lines
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not a courier, or not their delivery (DL030)
+        "409":
+          description: invalid_status_transition or short_on_hand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStatusConflict"
+  /courier/orders/{id}/note:
+    patch:
+      operationId: setCourierOrderNote
+      tags: [delivery]
+      summary: The courier's note on their own delivery
+      description: S10. Couriers only, on orders assigned to them. An empty note clears it.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierNoteRequest"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not a courier, or not their delivery (DL030)
 components:
   parameters:
     PageLimit:
@@ -6247,6 +6554,223 @@ components:
       schema:
         type: string
   schemas:
+    DeliveryCity:
+      type: object
+      properties:
+        name:
+          type: string
+        region:
+          type: string
+      required: [name, region]
+    DeliveryCityList:
+      type: array
+      items:
+        $ref: "#/components/schemas/DeliveryCity"
+    DeliveryMethod:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price:
+          type: number
+        free_over:
+          type: number
+          nullable: true
+        eta_min_days:
+          type: integer
+          nullable: true
+        eta_max_days:
+          type: integer
+          nullable: true
+        reach_all:
+          type: boolean
+        is_pickup:
+          type: boolean
+        is_active:
+          type: boolean
+        position:
+          type: integer
+        cities:
+          type: array
+          items:
+            type: string
+      required: [id, name, price, free_over, eta_min_days, eta_max_days, reach_all, is_pickup, is_active, position, cities]
+    DeliveryMethodList:
+      type: array
+      items:
+        $ref: "#/components/schemas/DeliveryMethod"
+    PublicDeliveryMethods:
+      type: object
+      properties:
+        has_methods:
+          type: boolean
+          description: False when the store has set up no delivery method; checkout then keeps the old fee rule.
+        methods:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryMethod"
+      required: [has_methods, methods]
+    DeliveryMethodInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        price:
+          type: number
+          minimum: 0
+          maximum: 10000
+        free_over:
+          type: number
+          nullable: true
+          exclusiveMinimum: 0
+          maximum: 1000000
+        eta_min_days:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 60
+        eta_max_days:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 60
+        reach_all:
+          type: boolean
+        is_pickup:
+          type: boolean
+        is_active:
+          type: boolean
+        position:
+          type: integer
+          minimum: 0
+          maximum: 1000
+        cities:
+          type: array
+          maxItems: 73
+          items:
+            type: string
+            maxLength: 60
+      required: [name, price]
+    Courier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        open_orders:
+          type: integer
+      required: [id, name, phone, open_orders]
+    CourierList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Courier"
+    AssignCourierRequest:
+      type: object
+      properties:
+        courier_id:
+          type: string
+          format: uuid
+      required: [courier_id]
+    AssignCourierResult:
+      type: object
+      properties:
+        old_status:
+          type: string
+        new_status:
+          type: string
+        courier_id:
+          type: string
+          format: uuid
+      required: [old_status, new_status, courier_id]
+    CourierOrderLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        quantity:
+          type: integer
+      required: [id, title, quantity]
+    CourierOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        customer_name:
+          type: string
+        customer_phone:
+          type: string
+          nullable: true
+          description: Null once the delivery has finished.
+        delivery_address:
+          type: string
+        city:
+          type: string
+          nullable: true
+        delivery_method_name:
+          type: string
+          nullable: true
+        notes:
+          type: string
+          nullable: true
+        courier_note:
+          type: string
+          nullable: true
+        total:
+          type: number
+        to_collect:
+          type: number
+          description: The total minus transfers recorded on the order.
+        created_at:
+          type: string
+        updated_at:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourierOrderLine"
+      required: [id, status, customer_name, customer_phone, delivery_address, city, delivery_method_name, notes, courier_note, total, to_collect, created_at, updated_at, items]
+    CourierOrderList:
+      type: array
+      items:
+        $ref: "#/components/schemas/CourierOrder"
+    CourierStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [shipped, delivered, refused_at_delivery]
+        refused_lines:
+          type: array
+          maxItems: 50
+          description: Only with status delivered, as on the owner's status change.
+          items:
+            $ref: "#/components/schemas/RefusedLine"
+      required: [status]
+    CourierNoteRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: [note]
     AdminProductList:
       type: object
       properties:
@@ -6691,6 +7215,14 @@ components:
     ManualOrderRequest:
       type: object
       properties:
+        city:
+          type: string
+          maxLength: 60
+          description: S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+        delivery_method_id:
+          type: string
+          format: uuid
+          description: S10. A delivery method that reaches the city. Required when the store has delivery methods.
         source:
           type: string
           enum: [phone, whatsapp]
@@ -6781,6 +7313,14 @@ components:
     EditOrderRequest:
       type: object
       properties:
+        city:
+          type: string
+          maxLength: 60
+          description: S10. A name from GET /delivery-cities. Changes the order's delivery; the fee follows the method.
+        delivery_method_id:
+          type: string
+          format: uuid
+          description: S10. A delivery method that reaches the city. Changes the order's delivery; the fee follows the method.
         contact:
           $ref: "#/components/schemas/EditOrderContact"
         items:
@@ -8594,6 +9134,14 @@ components:
     CreateOrderRequest:
       type: object
       properties:
+        city:
+          type: string
+          maxLength: 60
+          description: S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+        delivery_method_id:
+          type: string
+          format: uuid
+          description: S10. A delivery method that reaches the city. Required when the store has delivery methods.
         items:
           type: array
           minItems: 1

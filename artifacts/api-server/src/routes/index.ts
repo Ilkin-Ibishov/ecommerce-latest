@@ -26,6 +26,8 @@ import inventoryRouter from "./inventory";
 import storeByHostRouter from "./store-by-host";
 import publicSignupRouter from "./public-signup";
 import seoRouter from "./seo";
+import deliveryRouter from "./delivery";
+import courierRouter from "./courier";
 
 import { storefrontOrderGate } from "../middlewares/billingGate";
 
@@ -38,6 +40,8 @@ router.use(profileRouter);
 router.post("/orders", storefrontOrderGate);
 router.use(ordersRouter);
 router.use(couponsRouter);
+router.use(deliveryRouter);
+router.use(courierRouter);
 router.use(adminRouter);
 router.use(inventoryRouter);
 router.use(wishlistRouter);

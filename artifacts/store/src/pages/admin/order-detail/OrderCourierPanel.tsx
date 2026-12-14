@@ -1,0 +1,132 @@
+import { useEffect, useState } from "react";
+import { apiUrl } from "@/lib/api";
+import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { useI18n } from "@/lib/i18n/context";
+import { Field } from "@/components/ui/field";
+import { NativeSelect } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
+import { deskErrorText } from "./constants";
+
+interface Courier {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  open_orders: number;
+}
+
+interface CourierOrder {
+  id: string;
+  status: string;
+  city?: string | null;
+  delivery_method_name?: string | null;
+  is_pickup?: boolean | null;
+  courier_id?: string | null;
+  courier_note?: string | null;
+}
+
+// A pickup order moves by the seller's hand: ready, being collected, handed over (S10 design note §5).
+const PICKUP_NEXT: Record<string, { status: string; labelKey: string }> = {
+  phone_verified: { status: "courier_assigned", labelKey: "Admin.Delivery.pickupReady" },
+  courier_assigned: { status: "shipped", labelKey: "Admin.Delivery.pickupCollecting" },
+  shipped: { status: "delivered", labelKey: "Admin.Delivery.pickupHandedOver" },
+};
+
+/**
+ * S10: the order's city and delivery method, and who delivers it. A seller or the owner picks a courier once the
+ * phone check is done (the order moves to courier_assigned) and may change the courier until it leaves.
+ */
+export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; onChanged: () => void }) {
+  const { t } = useI18n();
+  const [couriers, setCouriers] = useState<Courier[] | null>(null);
+  const [choice, setChoice] = useState(order.courier_id ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const canAssign = !order.is_pickup && (order.status === "phone_verified" || order.status === "courier_assigned");
+  const pickupStep = order.is_pickup ? PICKUP_NEXT[order.status] : undefined;
+
+  useEffect(() => setChoice(order.courier_id ?? ""), [order.courier_id]);
+  useEffect(() => {
+    if (order.is_pickup || !order.delivery_method_name) return;
+    adminJson<Courier[]>(apiUrl("/admin/couriers")).then(setCouriers).catch(() => setCouriers([]));
+  }, [order.is_pickup, order.delivery_method_name]);
+
+  if (!order.delivery_method_name) return null;
+  const current = couriers?.find((c) => c.id === order.courier_id);
+
+  const send = async (path: string, init: RequestInit) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await adminFetch(apiUrl(path), init);
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(deskErrorText(t, body));
+        return;
+      }
+      onChanged();
+    } catch {
+      setError(t("Admin.Common.networkError"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="order-courier" className="space-y-4 rounded-xl border border-border bg-card p-5">
+      <h2 id="order-courier" className="text-sm font-semibold">{t("Admin.Delivery.panelTitle")}</h2>
+      <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-3">
+        <div><dt className="text-muted-foreground">{t("Admin.Delivery.city")}</dt><dd>{order.city ?? "—"}</dd></div>
+        <div><dt className="text-muted-foreground">{t("Admin.Delivery.method")}</dt><dd>{order.delivery_method_name}</dd></div>
+        {!order.is_pickup && (
+          <div>
+            <dt className="text-muted-foreground">{t("Admin.Delivery.courier")}</dt>
+            <dd>{order.courier_id ? (current?.name ?? current?.phone ?? t("Admin.Delivery.courierAssigned")) : "—"}</dd>
+          </div>
+        )}
+      </dl>
+      {order.courier_note && (
+        <p className="text-sm"><span className="text-muted-foreground">{t("Admin.Delivery.courierNote")}</span> {order.courier_note}</p>
+      )}
+      {order.is_pickup && <p className="text-xs text-muted-foreground">{t("Admin.Delivery.pickupNoCourier")}</p>}
+
+      {canAssign && couriers !== null && couriers.length === 0 && <Notice tone="info">{t("Admin.Delivery.noCouriers")}</Notice>}
+      {canAssign && couriers !== null && couriers.length > 0 && (
+        <form
+          className="flex flex-wrap items-end gap-3 no-print"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!choice || choice === order.courier_id) return;
+            void send(`/admin/orders/${order.id}/courier`, { method: "POST", body: JSON.stringify({ courier_id: choice }) });
+          }}
+        >
+          <Field label={t("Admin.Delivery.chooseCourier")} className="min-w-56 flex-1">
+            <NativeSelect value={choice} onChange={(e) => setChoice(e.target.value)} disabled={busy}>
+              <option value="">{t("Admin.Delivery.chooseCourierPlaceholder")}</option>
+              {couriers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {`${c.name ?? c.phone ?? c.id.slice(0, 8)} · ${t("Admin.Delivery.openOrders").replace("{count}", String(c.open_orders))}`}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Button type="submit" disabled={busy || !choice || choice === order.courier_id}>
+            {order.courier_id ? t("Admin.Delivery.reassign") : t("Admin.Delivery.assign")}
+          </Button>
+        </form>
+      )}
+      {pickupStep && (
+        <Button
+          type="button"
+          variant="secondary"
+          className="no-print"
+          disabled={busy}
+          onClick={() => void send(`/admin/orders/${order.id}/status`, { method: "PATCH", body: JSON.stringify({ status: pickupStep.status }) })}
+        >
+          {t(pickupStep.labelKey)}
+        </Button>
+      )}
+      {error && <Notice tone="danger">{error}</Notice>}
+    </section>
+  );
+}

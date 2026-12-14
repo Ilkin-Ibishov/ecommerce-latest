@@ -1916,6 +1916,97 @@ export type Database = {
           },
         ];
       };
+      delivery_method_cities: {
+        Row: {
+          city: string;
+          method_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          city: string;
+          method_id: string;
+          store_id?: string;
+        };
+        Update: {
+          city?: string;
+          method_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delivery_method_cities_method_id_fkey";
+            columns: ["store_id", "method_id"];
+            isOneToOne: false;
+            referencedRelation: "delivery_methods";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "delivery_method_cities_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      delivery_methods: {
+        Row: {
+          created_at: string;
+          eta_max_days: number | null;
+          eta_min_days: number | null;
+          free_over: number | null;
+          id: string;
+          is_active: boolean;
+          is_pickup: boolean;
+          name: string;
+          position: number;
+          price: number;
+          reach_all: boolean;
+          store_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          eta_max_days?: number | null;
+          eta_min_days?: number | null;
+          free_over?: number | null;
+          id?: string;
+          is_active?: boolean;
+          is_pickup?: boolean;
+          name: string;
+          position?: number;
+          price: number;
+          reach_all?: boolean;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          eta_max_days?: number | null;
+          eta_min_days?: number | null;
+          free_over?: number | null;
+          id?: string;
+          is_active?: boolean;
+          is_pickup?: boolean;
+          name?: string;
+          position?: number;
+          price?: number;
+          reach_all?: boolean;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "delivery_methods_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       goods_receipt_costs: {
         Row: {
           additional_costs: number | null;
@@ -2689,16 +2780,22 @@ export type Database = {
       };
       orders: {
         Row: {
+          city: string | null;
           confirmed_total: number | null;
           coupon_id: string | null;
+          courier_id: string | null;
+          courier_note: string | null;
           created_at: string;
           customer_name: string;
           customer_phone: string;
           delivery_address: string;
           delivery_fee_azn: number | null;
+          delivery_method_id: string | null;
+          delivery_method_name: string | null;
           discount_azn: number;
           entered_by: string | null;
           id: string;
+          is_pickup: boolean;
           notes: string | null;
           source: string;
           status: Database["public"]["Enums"]["order_status"];
@@ -2711,16 +2808,22 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
+          courier_id?: string | null;
+          courier_note?: string | null;
           created_at?: string;
           customer_name: string;
           customer_phone: string;
           delivery_address: string;
           delivery_fee_azn?: number | null;
+          delivery_method_id?: string | null;
+          delivery_method_name?: string | null;
           discount_azn?: number;
           entered_by?: string | null;
           id?: string;
+          is_pickup?: boolean;
           notes?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
@@ -2732,16 +2835,22 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          city?: string | null;
           confirmed_total?: number | null;
           coupon_id?: string | null;
+          courier_id?: string | null;
+          courier_note?: string | null;
           created_at?: string;
           customer_name?: string;
           customer_phone?: string;
           delivery_address?: string;
           delivery_fee_azn?: number | null;
+          delivery_method_id?: string | null;
+          delivery_method_name?: string | null;
           discount_azn?: number;
           entered_by?: string | null;
           id?: string;
+          is_pickup?: boolean;
           notes?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
@@ -2758,6 +2867,20 @@ export type Database = {
             columns: ["store_id", "coupon_id"];
             isOneToOne: false;
             referencedRelation: "coupons";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "orders_courier_id_fkey";
+            columns: ["store_id", "courier_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "orders_delivery_method_id_fkey";
+            columns: ["store_id", "delivery_method_id"];
+            isOneToOne: false;
+            referencedRelation: "delivery_methods";
             referencedColumns: ["store_id", "id"];
           },
           {
@@ -5002,6 +5125,10 @@ export type Database = {
       };
     };
     Functions: {
+      add_delivery_preset: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       add_store_isolation: {
         Args: { p_append_only?: boolean; p_table: unknown };
         Returns: undefined;
@@ -5046,6 +5173,10 @@ export type Database = {
         Args: { p_actor_id: string; p_payload: Json; p_product_id: string };
         Returns: string;
       };
+      apply_order_delivery: {
+        Args: { p_city: string; p_method: string; p_order: string };
+        Returns: number;
+      };
       approve_cash_close: {
         Args: { p_close_id: string; p_note: string; p_session_user: string };
         Returns: Json;
@@ -5076,6 +5207,10 @@ export type Database = {
       assert_rows_in_store: {
         Args: { p_ids: string[]; p_table: string };
         Returns: undefined;
+      };
+      assign_order_courier: {
+        Args: { p_actor: string; p_courier: string; p_order: string };
+        Returns: Json;
       };
       assign_order_stock: {
         Args: { p_actor_id: string; p_order_id: string; p_store_id: string };
@@ -5231,6 +5366,21 @@ export type Database = {
         Args: { p_courier_id: string; p_session_user: string };
         Returns: Json;
       };
+      courier_set_order_status: {
+        Args: {
+          p_courier: string;
+          p_order: string;
+          p_refused?: Json;
+          p_status: Database["public"]["Enums"]["order_status"];
+        };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
       create_reservation: {
         Args: {
           p_actor_id?: string;
@@ -5273,6 +5423,18 @@ export type Database = {
         Returns: undefined;
       };
       default_store_id: { Args: Record<PropertyKey, never>; Returns: string };
+      delivery_cities: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          name: string;
+          region: string;
+          sort_order: number;
+        }[];
+      };
+      delivery_fee_for: {
+        Args: { p_free_over: number; p_goods: number; p_price: number };
+        Returns: number;
+      };
       edit_order: {
         Args: {
           p_actor: string;
@@ -5282,6 +5444,19 @@ export type Database = {
           p_items: Json;
           p_order: string;
           p_set_fee: boolean;
+          p_subtotal: number;
+        };
+        Returns: Json;
+      };
+      edit_order_with_delivery: {
+        Args: {
+          p_actor: string;
+          p_city: string;
+          p_contact: Json;
+          p_discount: number;
+          p_items: Json;
+          p_method: string;
+          p_order: string;
           p_subtotal: number;
         };
         Returns: Json;
@@ -5423,6 +5598,7 @@ export type Database = {
         Returns: undefined;
       };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_delivery_city: { Args: { p_name: string }; Returns: boolean };
       is_store_admin: { Args: { p_store_id: string }; Returns: boolean };
       jwt_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       lock_courier_line: {
@@ -5448,6 +5624,10 @@ export type Database = {
         Returns: number;
       };
       order_delivered_at: { Args: { p_order_id: string }; Returns: string };
+      order_delivery_mark: {
+        Args: { p_agreed: number; p_order: string };
+        Returns: boolean;
+      };
       order_item_variants: {
         Args: { p_order_id: string };
         Returns: {
@@ -5481,6 +5661,24 @@ export type Database = {
         };
         Returns: string;
       };
+      place_manual_order_with_delivery: {
+        Args: {
+          p_actor: string;
+          p_city: string;
+          p_customer_name: string;
+          p_customer_phone: string;
+          p_delivery_address: string;
+          p_delivery_fee?: number;
+          p_items: Json;
+          p_method: string;
+          p_notes?: string;
+          p_order_id: string;
+          p_source: string;
+          p_subtotal: number;
+          p_user_id?: string;
+        };
+        Returns: string;
+      };
       place_order: {
         Args: {
           p_coupon_id?: string;
@@ -5490,6 +5688,25 @@ export type Database = {
           p_delivery_fee?: number;
           p_discount: number;
           p_items: Json;
+          p_notes?: string;
+          p_order_id: string;
+          p_subtotal: number;
+          p_total: number;
+          p_user_id: string;
+        };
+        Returns: string;
+      };
+      place_order_with_delivery: {
+        Args: {
+          p_city: string;
+          p_coupon_id?: string;
+          p_customer_name: string;
+          p_customer_phone: string;
+          p_delivery_address: string;
+          p_delivery_fee?: number;
+          p_discount: number;
+          p_items: Json;
+          p_method: string;
           p_notes?: string;
           p_order_id: string;
           p_subtotal: number;
@@ -5669,6 +5886,10 @@ export type Database = {
         Args: { p_actor_id: string; p_reason?: string; p_receipt_id: string };
         Returns: undefined;
       };
+      save_delivery_method: {
+        Args: { p_data: Json; p_id?: string };
+        Returns: string;
+      };
       save_gift_box: {
         Args: { p_actor_id: string; p_payload: Json; p_product_id: string };
         Returns: string;
@@ -5686,6 +5907,10 @@ export type Database = {
       };
       set_opening_cost: {
         Args: { p_cost: number; p_is_free?: boolean; p_variant_id: string };
+        Returns: undefined;
+      };
+      set_order_courier_note: {
+        Args: { p_courier: string; p_note: string; p_order: string };
         Returns: undefined;
       };
       set_order_delivery_fee: {

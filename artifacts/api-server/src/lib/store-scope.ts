@@ -1,10 +1,10 @@
 import { isProductionRuntime } from "./runtime-env";
-// Store tables made after T1 that routes read and write through storeDb() (S6 till payments). Each has store_id,
-// RLS and a store_isolation policy in its own migration.
-// S7 adds the cash box lists the owner reads (cash_closes, cash_movements, courier_handovers).
+// Store tables made after T1 that routes read and write through storeDb() (S6 till payments, S7 cash box lists,
+// S10 delivery methods, S13 gift boxes). Each has store_id, RLS and a store_isolation policy in its own migration.
 export const STORE_SCOPED_TABLES_AFTER_T1: readonly string[] = [
   "assembly_batches", "assembly_breaks", "assembly_confirms", "assembly_losses", "bundle_parts",
   "cash_closes", "cash_movements", "counter_customers", "counter_debt_entries", "counter_settings", "courier_handovers",
+  "delivery_method_cities", "delivery_methods",
   "sale_line_parts",
 ];
 // Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql), plus the ones above.
