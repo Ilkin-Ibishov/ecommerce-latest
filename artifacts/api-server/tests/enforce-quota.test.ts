@@ -16,11 +16,24 @@ vi.mock('../src/lib/store-hooks/quota-io', async (importOriginal) => ({
   resetQuotaLimitsCache: vi.fn(),
 }));
 
-import { enforceQuota } from '../src/middlewares/enforceQuota';
+// The store's own plan (S15) is checked first; by default it sets no limit, so the control plane decides.
+vi.mock('../src/lib/platform/plan-io', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/lib/platform/plan-io')>()),
+  loadPlanState: vi.fn(),
+  countPlanUsage: vi.fn(),
+  writePlanLimits: vi.fn(async () => undefined),
+}));
+
+import { enforceQuota, checkQuota } from '../src/middlewares/enforceQuota';
+import { loadPlanState, countPlanUsage } from '../src/lib/platform/plan-io';
 import { fetchQuotaLimits, countLiveUsage } from '../src/lib/store-hooks/quota-io';
 
 const mockedFetchQuotaLimits = vi.mocked(fetchQuotaLimits);
 const mockedCountLiveUsage = vi.mocked(countLiveUsage);
+const mockedLoadPlanState = vi.mocked(loadPlanState);
+const mockedCountPlanUsage = vi.mocked(countPlanUsage);
+type PlanState = Awaited<ReturnType<typeof loadPlanState>>;
+const noPlan = { state: 'none', plan: null, limits: null } as unknown as PlanState;
 
 function mockReq(): Request {
   return {} as Request;
@@ -40,6 +53,7 @@ function mockNext(): NextFunction {
 describe('enforceQuota middleware', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedLoadPlanState.mockResolvedValue(noPlan);
     // The middleware short-circuits (calls next()) when PLATFORM_QUOTA_URL is not set.
     // Set it so quota enforcement is actually exercised.
     process.env.PLATFORM_QUOTA_URL = 'http://mock-control-plane/quota';
@@ -185,5 +199,47 @@ describe('enforceQuota middleware', () => {
     await middleware(req, res, next);
 
     expect(next).toHaveBeenCalled();
+  });
+});
+
+describe('checkQuota with a control plane set (#326)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.PLATFORM_QUOTA_URL = 'http://mock-control-plane/quota';
+  });
+  afterEach(() => {
+    delete process.env.PLATFORM_QUOTA_URL;
+  });
+
+  const startPlan = { state: 'paid', plan: 'start', limits: { products: 200, staff: 2 } } as unknown as PlanState;
+
+  it('refuses by the store plan even when the control plane would allow it', async () => {
+    mockedLoadPlanState.mockResolvedValue(startPlan);
+    mockedCountPlanUsage.mockResolvedValue(200);
+    mockedFetchQuotaLimits.mockResolvedValue({ products: 10_000 });
+    mockedCountLiveUsage.mockResolvedValue(200);
+
+    const result = await checkQuota('store-1', 'products');
+    expect(result).toMatchObject({ allowed: false, httpStatus: 403, reason: 'plan_limit', limit: 200, usage: 200, plan: 'start' });
+    expect(mockedFetchQuotaLimits).not.toHaveBeenCalled();
+  });
+
+  it('limits staff seats by the store plan', async () => {
+    mockedLoadPlanState.mockResolvedValue(startPlan);
+    mockedCountPlanUsage.mockResolvedValue(2);
+
+    const result = await checkQuota('store-1', 'staff_seats');
+    expect(result).toMatchObject({ allowed: false, reason: 'plan_limit', resource: 'staff_seats', limit: 2 });
+  });
+
+  it('still applies the control-plane limit when the store plan allows it', async () => {
+    mockedLoadPlanState.mockResolvedValue(startPlan);
+    mockedCountPlanUsage.mockResolvedValue(10);
+    mockedFetchQuotaLimits.mockResolvedValue({ products: 10 });
+    mockedCountLiveUsage.mockResolvedValue(10);
+
+    const result = await checkQuota('store-1', 'products');
+    expect(result).toMatchObject({ allowed: false, httpStatus: 403 });
+    expect(result).not.toHaveProperty('reason');
   });
 });

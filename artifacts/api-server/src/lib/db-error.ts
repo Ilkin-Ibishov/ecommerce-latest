@@ -55,6 +55,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST061: { status: 400, error: "cost_free_tick_required" },
   ST062: { status: 409, error: "cost_immutable" },
   ST063: { status: 409, error: "receipt_goods_moved_out" },
+  ST152: { status: 403, error: "plan_limit_reached" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {

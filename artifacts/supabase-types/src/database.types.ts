@@ -2877,6 +2877,36 @@ export type Database = {
           },
         ];
       };
+      store_plan_limits: {
+        Row: {
+          products: number | null;
+          staff: number | null;
+          store_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          products?: number | null;
+          staff?: number | null;
+          store_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          products?: number | null;
+          staff?: number | null;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "store_plan_limits_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: true;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       store_settings: {
         Row: {
           description: string | null;
