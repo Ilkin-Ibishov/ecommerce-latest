@@ -21,5 +21,8 @@ export default {
     debtorsLabel: "Customers",
     receiptTitle: "Receipt",
     cashHistorySubtitle: "Closes to approve, box movements and couriers' cash.",
+    tileNetProfit: "Net profit",
+    tileRevenue: "Sales",
+    tileGrossProfit: "Gross profit",
   },
 };

@@ -21,5 +21,8 @@ export default {
     debtorsLabel: "Клиентов",
     receiptTitle: "Чек",
     cashHistorySubtitle: "Закрытия на подтверждение, движения кассы и деньги курьеров.",
+    tileNetProfit: "Чистая прибыль",
+    tileRevenue: "Выручка",
+    tileGrossProfit: "Валовая прибыль",
   },
 };

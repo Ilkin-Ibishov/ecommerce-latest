@@ -31,8 +31,8 @@ export function BankMovementForm({ onSaved }: { onSaved: () => void }) {
     });
   };
   return (
-    <form onSubmit={save} aria-labelledby="bank-move-title" className="space-y-3 rounded-lg border border-border p-4">
-      <h3 id="bank-move-title" className="font-semibold">{t("Admin.Money.bankMoveTitle")}</h3>
+    <form onSubmit={save} aria-labelledby="bank-move-title" className="space-y-3 rounded-2xl border border-border p-4 md:p-5">
+      <h3 id="bank-move-title" className="font-semibold text-ink">{t("Admin.Money.bankMoveTitle")}</h3>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={t("Admin.Money.moveKindLabel")}>
           <NativeSelect name="kind" value={kind} onChange={(e) => edit(setKind)(e.target.value as "transfer_out" | "transfer_in")}>

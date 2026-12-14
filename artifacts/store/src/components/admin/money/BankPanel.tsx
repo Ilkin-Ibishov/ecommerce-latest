@@ -15,11 +15,11 @@ export function BankPanel({ bank, activity, onChanged }: { bank: BankState; acti
   if (!bank.started) return <BankStart onStarted={onChanged} />;
   const expected = Number(bank.expected_in_bank ?? 0);
   return (
-    <section aria-labelledby="bank-title" className="space-y-4 rounded-lg border border-border p-4">
-      <h2 id="bank-title" className="text-base font-semibold">{t("Admin.Money.bankTitle")}</h2>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
-        <dt className="font-semibold">{t("Admin.Money.expectedInBank")}</dt>
-        <dd className="text-right font-semibold"><Money value={expected} /></dd>
+    <section aria-labelledby="bank-title" className="space-y-5 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <h2 id="bank-title" className="text-lg font-semibold tracking-[-0.02em] text-ink">{t("Admin.Money.bankTitle")}</h2>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 rounded-2xl bg-muted p-4 text-sm text-text-2 md:max-w-lg">
+        <dt className="font-semibold text-ink">{t("Admin.Money.expectedInBank")}</dt>
+        <dd className="text-right"><Money value={expected} className="text-xl font-semibold tracking-[-0.02em] text-ink" /></dd>
         <dt>{t("Admin.Money.inTransit")}</dt>
         <dd className="text-right"><Money value={bank.in_transit} /></dd>
         <dt>{t("Admin.Money.inTransitCommission")}</dt>

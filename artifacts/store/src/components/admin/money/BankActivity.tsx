@@ -11,7 +11,7 @@ export function BankActivity({ activity, onChanged }: { activity: MoneyActivity;
   return (
     <div className="space-y-4 text-sm">
       <section aria-labelledby="payouts-title" className="space-y-1">
-        <h3 id="payouts-title" className="font-semibold">{t("Admin.Money.payoutsTitle")}</h3>
+        <h3 id="payouts-title" className="font-semibold text-ink">{t("Admin.Money.payoutsTitle")}</h3>
         {payouts.length === 0 ? <p className="text-muted-foreground">{t("Admin.Money.none")}</p> : (
           <ul className="divide-y divide-border">
             {payouts.map((p) => (
@@ -27,7 +27,7 @@ export function BankActivity({ activity, onChanged }: { activity: MoneyActivity;
         )}
       </section>
       <section aria-labelledby="moves-title" className="space-y-1">
-        <h3 id="moves-title" className="font-semibold">{t("Admin.Money.movesTitle")}</h3>
+        <h3 id="moves-title" className="font-semibold text-ink">{t("Admin.Money.movesTitle")}</h3>
         {movements.length === 0 ? <p className="text-muted-foreground">{t("Admin.Money.none")}</p> : (
           <ul className="divide-y divide-border">
             {movements.map((m) => (
@@ -44,7 +44,7 @@ export function BankActivity({ activity, onChanged }: { activity: MoneyActivity;
         )}
       </section>
       <section aria-labelledby="checks-title" className="space-y-1">
-        <h3 id="checks-title" className="font-semibold">{t("Admin.Money.checksTitle")}</h3>
+        <h3 id="checks-title" className="font-semibold text-ink">{t("Admin.Money.checksTitle")}</h3>
         <ul className="divide-y divide-border">
           {checks.map((c) => (
             <li key={c.id} className="py-1">

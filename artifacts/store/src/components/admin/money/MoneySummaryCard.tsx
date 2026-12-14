@@ -11,8 +11,8 @@ export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
   const { t } = useI18n();
   const row = (label: TranslationKey | string, value: number, opts: { strong?: boolean; minus?: boolean; raw?: boolean } = {}) => (
     <div key={label} className="contents">
-      <dt className={opts.strong ? "font-semibold" : undefined}>{opts.raw ? label : t(label as TranslationKey)}</dt>
-      <dd className={`text-right ${opts.strong ? "font-semibold" : ""}`}>
+      <dt className={opts.strong ? "font-semibold text-ink" : "text-text-2"}>{opts.raw ? label : t(label as TranslationKey)}</dt>
+      <dd className={opts.strong ? "border-b border-border pb-2 text-right font-semibold" : "text-right text-ink"}>
         <Money value={opts.minus ? -value : value} tone={opts.strong ? "auto" : "ink"} />
       </dd>
     </div>
@@ -21,9 +21,9 @@ export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
   const inKeys = Object.keys(summary.money_in);
   const backKeys = Object.keys(summary.refunds ?? {});
   return (
-    <section aria-labelledby="money-profit-title" className="space-y-3 rounded-lg border border-border p-4 text-sm">
-      <h2 id="money-profit-title" className="text-base font-semibold">{t("Admin.Money.profitTitle")}</h2>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+    <section aria-labelledby="money-profit-title" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6 text-sm">
+      <h2 id="money-profit-title" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Money.profitTitle")}</h2>
+      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
         {row("Admin.Money.tillRevenue", summary.till.revenue)}
         {row("Admin.Money.onlineGoods", summary.online.goods)}
         {row("Admin.Money.deliveryFees", summary.online.delivery_fees)}
@@ -40,17 +40,17 @@ export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
       {summary.lines_without_cost > 0 && (
         <Notice tone="warning">{t("Admin.Money.linesWithoutCost").replace("{n}", String(summary.lines_without_cost))}</Notice>
       )}
-      <h3 className="pt-2 font-semibold">{t("Admin.Money.moneyInTitle")}</h3>
+      <h3 className="border-t border-border pt-4 font-semibold text-ink">{t("Admin.Money.moneyInTitle")}</h3>
       {inKeys.length === 0 ? <p className="text-muted-foreground">{t("Admin.Money.nothingIn")}</p> : (
-        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
           {inKeys.map((k) => row(k in MONEY_IN_KEYS ? MONEY_IN_KEYS[k as keyof typeof MONEY_IN_KEYS] : k, summary.money_in[k],
             { raw: !(k in MONEY_IN_KEYS) }))}
         </dl>
       )}
       {backKeys.length > 0 && (
         <>
-          <h3 className="pt-2 font-semibold">{t("Admin.Money.moneyBackTitle")}</h3>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+          <h3 className="border-t border-border pt-4 font-semibold text-ink">{t("Admin.Money.moneyBackTitle")}</h3>
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
             {backKeys.map((k) => row(k in REFUND_KEYS ? REFUND_KEYS[k as keyof typeof REFUND_KEYS] : k, summary.refunds[k],
               { raw: !(k in REFUND_KEYS), minus: true }))}
           </dl>
