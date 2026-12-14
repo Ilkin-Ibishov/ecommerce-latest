@@ -31,6 +31,12 @@ jobs:
           fi
           code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
             -H "apikey: $ANON_KEY" \
-            "https://${PROJECT_REF}.supabase.co/rest/v1/")
-          echo "HTTP $code"
+            "https://${PROJECT_REF}.supabase.co/rest/v1/products?select=id&limit=1")
+          echo "REST products HTTP $code"
+          if [ "$code" -eq 404 ]; then
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+              -H "apikey: $ANON_KEY" \
+              "https://${PROJECT_REF}.supabase.co/auth/v1/health")
+            echo "Auth health HTTP $code"
+          fi
           [ "$code" -ge 200 ] && [ "$code" -lt 400 ]

@@ -7,6 +7,10 @@ import { renderLegal } from "../src/lib/landing/render-legal.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const cfg = JSON.parse(readFileSync(join(root, "landing/platform-config.json"), "utf8")) as PlatformConfig;
+const domainOverride = process.env.VITE_PLATFORM_DOMAIN?.trim();
+if (domainOverride) cfg.domain = domainOverride;
+const apiOverride = process.env.VITE_API_URL?.trim();
+if (apiOverride) cfg.apiBase = apiOverride;
 const out = join(root, "public/landing");
 for (const [locale, dir] of [["az", out], ["ru", join(out, "ru")]] as const) {
   mkdirSync(dir, { recursive: true });
