@@ -27,39 +27,26 @@ agent does not do them. Everything else is in the repo already. Test deployment 
      `insert into control_plane.platform_admins (user_id) values ('<that user id>');`. The insert removes the
      account's automatic shopper row and refuses an account that works in a shop.
 
-## 2. API on Railway (owner buys Hobby)
-Variables, by name:
-- `NODE_ENV=production`, `PORT` (Railway sets it), `RAILPACK_NODE_VERSION=24`, build and start commands as in
-  `test-deployment.md`.
-- Database: `SUPABASE_URL` (https), `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`; control plane:
-  `CONTROL_PLANE_SUPABASE_URL`, `CONTROL_PLANE_SUPABASE_SERVICE_KEY`, set to the same values as `SUPABASE_URL` and
-  `SUPABASE_SERVICE_ROLE_KEY` (kept separate so the control plane could move by env alone).
-- `SESSION_SECRET` (64 random characters), `PLATFORM_SCHEDULER_SECRET`, `STORE_PLATFORM_SECRET`,
-  `PLATFORM_SECRET_MASTER`, `MESSAGING_CREDENTIALS_KEY` (32 random bytes, base64), `BOOTSTRAP_SECRET`.
-- `PLATFORM_DOMAIN` (the bought domain), `PUBLIC_API_URL`, `ALLOWED_ORIGINS` (the platform's own site,
-  `https://<domain>`; store subdomains and verified own domains are allowed without listing them), `MULTI_TENANT_ACTIVATION=1` when stores may activate themselves.
-- WhatsApp sender for sign-in codes: `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`.
-- Plans: `PLAN_BANK_DETAILS` (the text shown on a plan invoice); own domains on Pro: `VERCEL_TOKEN`,
-  `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`.
-- Sentry: `SENTRY_DSN` (project `satio-api`), `SENTRY_ENVIRONMENT=production`.
-- Never set in production: `DEV_LOGIN_PHONES`, `E2E_DISABLE_GLOBAL_RATELIMIT`, `E2E_DISABLE_AUTH_RATELIMIT`.
+## 2. API on Railway (owner)
+1. Run `.\scripts\setup-prod-api.ps1` from the repo root. It prompts for Supabase and UltraMsg keys (and optional
+   `SENTRY_DSN`, `PLAN_BANK_DETAILS`), creates Railway project `satio-prod` / service `api`, sets all production vars
+   with generated secrets, deploys from `origin/main`, sets GitHub secrets, and checks `/api/healthz`.
+2. Never set `DEV_LOGIN_PHONES`, `E2E_DISABLE_GLOBAL_RATELIMIT`, or `E2E_DISABLE_AUTH_RATELIMIT`. Read the start-up log
+   after deploy (`artifacts/api-server/src/lib/production-config.ts`).
+3. Own shop domains are still coded against Vercel (`artifacts/api-server/src/lib/custom-domain.ts`), so `VERCEL_*`
+   stay unset and own domains do not work in production yet.
 
-The API refuses to start in production with a rate limit switched off, `DEV_LOGIN_PHONES` set, a missing Supabase
-URL or key, a non-https Supabase URL, or a short session secret, and logs a warning for each missing recommended
-setting (`artifacts/api-server/src/lib/production-config.ts`). Read the start-up log after the first deploy.
+## 3. Storefront on Cloudflare Workers (owner)
+Worker `satio-storefront` deploys from branch `production` (not Vercel).
+- In Workers Builds, set `VITE_API_URL` to the API URL plus `/api` (alongside the existing `VITE_*` build vars; redeploy
+  after any change).
+- Set `API_ORIGIN` in `wrangler.jsonc` (top-level `vars`, not `env.test`) and `DEFAULT_API_ORIGIN` in
+  `cloudflare/worker.ts` to the API URL.
 
-## 3. Storefront on Vercel (owner: Vercel Pro and the domain)
-- Buy the domain (#138) and point the apex and a wildcard `*.<domain>` at Vercel; add both to the project.
-  Own shop domains on Pro need Vercel Pro (owner's decision, 2026-12-13).
-- Variables: `VITE_API_URL` (API URL plus `/api`), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
-  `VITE_PLATFORM_DOMAIN`, `VITE_CONTROL_PLANE_SUPABASE_URL`, `VITE_CONTROL_PLANE_SUPABASE_ANON_KEY`,
-  `VITE_SENTRY_DSN` (project `satio-store`). The two `VITE_CONTROL_PLANE_*` take the same values as `VITE_SUPABASE_*`.
-  `VITE_*` values are read at build time: redeploy after changing one.
-
-## 4. Scheduled jobs (owner: GitHub secrets, #135)
-- `purge-due` (`.github/workflows/purge-due.yml`) needs the repository secrets `PLATFORM_API_URL` and
-  `PLATFORM_SCHEDULER_SECRET` (same value as the API's). It has failed daily since 2026-12-10 on the test setup; check
-  its log after setting them.
+## 4. Scheduled jobs
+`.github/workflows/purge-due.yml` runs daily for both environments: `test` (`PLATFORM_API_URL` /
+`PLATFORM_SCHEDULER_SECRET`) and `production` (`PROD_PLATFORM_API_URL` / `PROD_PLATFORM_SCHEDULER_SECRET`, set by
+`scripts/setup-prod-api.ps1`). Missing secrets skip cleanly.
 
 ## 5. Checks before the first shop
 The commands below use bash syntax. In Windows PowerShell set each variable first (`$env:API_URL="https://..."`) and
