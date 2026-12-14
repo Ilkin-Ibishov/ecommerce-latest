@@ -4,7 +4,7 @@ import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOr
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 
-// S6 till limits (docs/design-notes/s6-till-payments.md §1.5, §4; rules §2, §5). A store without a saved row reads the
+// S6 till limits (docs/archive/design-notes/s6-till-payments.md §1.5, §4; rules §2, §5). A store without a saved row reads the
 // defaults from counter_settings_effective. Sellers read them (the till warns before Complete); only the owner
 // changes them, and every change is logged with the old and the new values.
 const router = Router();

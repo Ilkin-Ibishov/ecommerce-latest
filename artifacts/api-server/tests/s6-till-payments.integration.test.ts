@@ -7,7 +7,7 @@ import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 
 /**
- * S6 till payments through Express (docs/tasks/s6-till-payments.md): split legs, till customers and debt, a seller's
+ * S6 till payments through Express (docs/archive/tasks/s6-till-payments.md): split legs, till customers and debt, a seller's
  * sale held for the owner and withdrawn, repayments, write-offs and the till's limits. Needs the API server (CI
  * integration-e2e). The test project keeps every sale, so each test pays off the debt it makes, and the store's
  * till settings are put back as they were.

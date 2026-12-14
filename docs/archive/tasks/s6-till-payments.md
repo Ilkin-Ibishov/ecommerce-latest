@@ -1,6 +1,6 @@
 # Slice S6: till payments
 
-Status: in build (2026-12-14)
+Status: done (2026-12-14), archived
 Plan row: `docs/planning/v1-slices.md` S6. Depends on: S4 (stock flows), P (base UI parts).
 
 ## Purpose
@@ -49,8 +49,10 @@ component test.
    with `debt_cap`, even inside the customer's limit. Cap off means no cap; cap 0 holds every seller debt sale.
 10. The owner's own debt sales are never held for these reasons.
 11. A repayment (cash, card or card_to_card) by a seller or the owner lowers the balance; a repayment above the
-    balance is refused (ST086). Only the owner writes debt off, with a reason; a seller gets 403.
-12. Balance = posted debt legs − repayments − write-offs. A held or voided sale counts nothing. Repayments pay the
+    balance is refused (ST086). Only the owner writes debt off, with a reason; a seller gets 403. Only the owner
+    reverses a repayment or write-off typed by mistake, once, with a reason; the amount goes back on the balance
+    (ST092 for a reversal or an entry reversed already; added after the audit, finding M1).
+12. Balance = posted debt legs − repayments − write-offs + reversals. A held or voided sale counts nothing. Repayments pay the
     oldest debt first: "owed since" is the date of the oldest debt sale not yet covered.
 13. Voiding a debt sale lowers the balance; a void that would take the balance below 0 is refused (ST087).
 14. Only the owner changes the default limit, a customer's limit, the overdue days and the cap; each change writes an
@@ -68,13 +70,15 @@ component test.
 19. A seller's sale whose total is below the cost of its lines is held with `below_cost`.
 20. The owner approves a held sale (stock and cost move at approval, as for a short-stock hold) or declines it (void
     with a reason). The seller who rang it up may withdraw it while it waits; it is then voided with the reason
-    "withdrawn by the seller".
+    "withdrawn by the seller". A till count typed on a held sale is written at once; at approval a debt sale is
+    refused when the customer's limit is now 0 (ST091).
 
 **Screens**
 21. The till shows four method buttons and a "split" mode where the seller types an amount per method; Complete waits
     until the amounts sum to the total. Debt opens a customer search/add box and shows the customer's balance, limit
     and whether the sale will need the owner.
-22. A held sale shows the seller which approval it waits for, with a "withdraw" button.
+22. A held sale shows the seller which approval it waits for, with a "withdraw" button, at the till and in the
+    seller's own sales list.
 23. The receipt lists each payment leg and, for debt, the customer's name.
 24. The owner sets the discount limit, selling above the standard price and its maximum, the debt default, overdue
     days, the cap and its switch, and the kartdan karta card name in Settings.

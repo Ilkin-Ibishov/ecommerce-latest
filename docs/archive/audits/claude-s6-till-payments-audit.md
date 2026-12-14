@@ -1,6 +1,7 @@
 # S6 till payments: independent audit
 
-Verdict: **ship after fixes** (no blocker found; 3 major, 9 minor).
+Verdict: **ship after fixes** (no blocker found; 3 major, 9 minor). What was fixed and what stays open (#335,
+#336): `docs/archive/audits/s6-till-payments-notes.md`, section Audit.
 
 Scope: `git diff fd558cb` (commits 7c5345d, 4596c4b, 8b29c50 plus the working tree), generated files and
 `schema.snapshot.txt` excluded. Read: spec, design note, rules 05 and 06, AGENTS.md, every S6 migration, the

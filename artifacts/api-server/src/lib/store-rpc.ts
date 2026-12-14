@@ -26,6 +26,8 @@ const STORE_AWARE: Record<string, boolean> = {
   // S6: record_counter_debt_entry calls assert_row_in_store on the customer first; the two debt readers and the
   // settings reader read only the request's own store (default_store_id()), whatever store id is passed.
   record_counter_debt_entry: true,
+  // Audit M1: reads the entry only in default_store_id() and calls assert_row_in_store on it first.
+  reverse_counter_debt_entry: true,
   withdraw_counter_sale: true,
   counter_customer_debts: true,
   counter_store_open_debt: true,

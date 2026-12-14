@@ -15,3 +15,4 @@ Spec `docs/archive/tasks/s6-till-payments.md`. One row per acceptance criterion 
 | UI | Five choices, split holds Complete until it adds up, debt asks for a customer | `artifacts/store/src/__tests__/s6-till-panel.test.ts` |
 | all | Every new admin route has a guard row and is in OpenAPI | `tests/admin-route-guards.test.ts`, `tests/admin-routes.test.ts`, `audit:invariants` |
 | RLS | New tables store-scoped; readers take the request's store only | pgTAP (store isolation), `tenant_isolation` suite through `db:rebuild` |
+| Audit | Owner reversal once with a reason (M1), limit 0 at approval (M3), till count on a held sale (m1), cap warning (m5), one phone form (m7), Reverse button rules | pgTAP "M1", "M3", "m1"; integration (reverse 400/403/201/409); unit `till-phone.test.ts`, `s6-till-payments.test.ts` (overCap), `s6-debt-entries.test.ts` |

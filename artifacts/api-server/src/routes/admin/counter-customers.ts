@@ -8,7 +8,7 @@ import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { normalisePhone, phoneDigits } from "../../lib/till-phone";
 
-// S6 till customers, their debt and the till's limits (docs/design-notes/s6-till-payments.md §4, rules §5–§6).
+// S6 till customers, their debt and the till's limits (docs/archive/design-notes/s6-till-payments.md §4, rules §5–§6).
 // Debt figures come from counter_customer_debts, computed when a page opens; balances change only through
 // post_counter_sale, void_counter_sale, record_counter_debt_entry and reverse_counter_debt_entry, which take the
 // store's debt lock.

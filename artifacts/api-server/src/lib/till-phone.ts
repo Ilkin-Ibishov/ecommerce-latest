@@ -1,4 +1,4 @@
-// S6 till customers: one form for a phone typed at the till (docs/design-notes/s6-till-payments.md §4).
+// S6 till customers: one form for a phone typed at the till (docs/archive/design-notes/s6-till-payments.md §4).
 /**
  * A phone as typed at the till, in one form so one person cannot be added twice (S6 audit m7): separators go,
  * "00" becomes "+", and an Azerbaijani number typed locally ("050 111 22 33", "50 111 22 33") or without the plus

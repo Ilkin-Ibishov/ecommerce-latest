@@ -1,4 +1,4 @@
--- Slice S6 (docs/tasks/s6-till-payments.md): split payments and kartdan karta (AC 1-4), debt with its limits, overdue
+-- Slice S6 (docs/archive/tasks/s6-till-payments.md): split payments and kartdan karta (AC 1-4), debt with its limits, overdue
 -- and store cap (AC 5-15), and a seller's price rules (AC 16-20) in post_counter_sale, post_pending_counter_sale,
 -- void_counter_sale, record_counter_debt_entry and reverse_counter_debt_entry (audit M1, M3, m1 at the end). Fixed id prefix 00000000-0000-4000-8000-0000000e6...;
 -- every row is rolled back.

@@ -1,6 +1,6 @@
 # Design note: S6 till payments
 
-Spec: `docs/tasks/s6-till-payments.md`. G1 passed under the owner's delegation (Ilkin 2026-12-13 20:55, "decide
+Spec: `docs/archive/tasks/s6-till-payments.md`. G1 passed under the owner's delegation (Ilkin 2026-12-13 20:55, "decide
 everything yourself until v1"); every choice below is in `docs/decisions.md`, the owner may veto.
 
 ## 1. Schema (all migrations apply the same way to an empty database and to one with rows)
