@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { variantHasCost, writeOffNote, WRITE_OFF_REASONS } from "../../src/services/stock-adjust";
 import { stockItemsFromDetail } from "../../src/lib/stock-item-errors";
 import { bakuWeek } from "../../src/routes/admin/loss-report";
+import { TITLE_LOOKUP_CHUNK, variantTitles } from "../../src/routes/admin/stocktakes-shared";
 
 describe("S4 write-off notes (rules §6)", () => {
   it("offers the six reasons and no theft code", () => {
@@ -44,5 +45,26 @@ describe("bakuWeek (G-S4-6)", () => {
     expect(bakuWeek(Date.UTC(2026, 0, 11, 21))).toEqual({ from: "2026-01-12", to: "2026-01-18" });
     // Sunday 2026-01-11 19:59 UTC is still Sunday in Baku
     expect(bakuWeek(Date.UTC(2026, 0, 11, 19, 59))).toEqual({ from: "2026-01-05", to: "2026-01-11" });
+  });
+});
+
+describe("variantTitles", () => {
+  it("looks titles up in chunks so a long uncounted list never makes one over-long URL", async () => {
+    const asked: number[] = [];
+    const db = {
+      from: () => ({
+        select: () => ({
+          in: async (_col: string, ids: string[]) => {
+            asked.push(ids.length);
+            return { data: ids.map((id) => ({ id, sku: null, products: { product_translations: [{ lang_code: "az", title: `T ${id}` }] } })), error: null };
+          },
+        }),
+      }),
+    };
+    const ids = Array.from({ length: TITLE_LOOKUP_CHUNK * 2 + 5 }, (_, i) => `v${i}`);
+    const { titles, error } = await variantTitles(db, ids);
+    expect(error).toBeNull();
+    expect(asked).toEqual([TITLE_LOOKUP_CHUNK, TITLE_LOOKUP_CHUNK, 5]);
+    expect(titles.get("v204")).toBe("T v204");
   });
 });
