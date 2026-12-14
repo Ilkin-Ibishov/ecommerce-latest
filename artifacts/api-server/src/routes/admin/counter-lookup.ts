@@ -51,7 +51,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
 
   const [variants, avail, holds] = await Promise.all([
     admin.from("product_variants").select(`
-      id, sku, price, on_hand,
+      id, product_id, sku, price, on_hand,
       products ( product_translations ( lang_code, title ), product_images ( url, sort_order ) ),
       variant_option_values ( product_option_values ( value, product_option_types ( name ) ) )
     `).in("id", ids),
@@ -76,6 +76,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
     const avl = available.has(v.id) ? available.get(v.id)! : Number(v.on_hand);
     return {
       variant_id: v.id,
+      product_id: v.product_id,
       sku: v.sku,
       title,
       image: images[0]?.url ?? null,

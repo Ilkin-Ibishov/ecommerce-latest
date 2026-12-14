@@ -11,6 +11,13 @@ import { OrderSummaryCards } from "./order-detail/OrderSummaryCards";
 import { OrderStatusPanel } from "./order-detail/OrderStatusPanel";
 import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { Notice } from "@/components/ui/notice";
+import { useOrderDesk } from "./order-detail/useOrderDesk";
+import { OrderMarkNotices } from "./order-detail/OrderMarkNotices";
+import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
+import { OrderTransfersPanel } from "./order-detail/OrderTransfersPanel";
+import { OrderEditPanel } from "./order-detail/OrderEditPanel";
 
 export default function OrderDetailPage({ id }: { id: string }) {
   const { t, locale } = useI18n();
@@ -21,6 +28,10 @@ export default function OrderDetailPage({ id }: { id: string }) {
     handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
   } = useOrderDetail(id);
   const notif = useOrderNotifications({ id, saved, feeSaved, setError, apiError });
+  // S9: sellers work the order desk; status, fee, notes and the message log stay the owner's.
+  const { isAdmin } = useAdminRole();
+  const desk = useOrderDesk(id, () => void loadOrder(true));
+  const linked = new URLSearchParams(window.location.search).get("linked") === "1";
 
   if (loading) return <div className="text-muted-foreground">{t("Admin.Common.loading")}</div>;
   if (loadError) return (
@@ -76,8 +87,23 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
       {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg no-print">{error}</div>}
 
+      {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
+      <OrderMarkNotices mark={desk.mark} total={Number(order.total_azn)} />
+      {desk.loadError && <Notice tone="danger" className="no-print">{desk.loadError}</Notice>}
+
       <OrderSummaryCards order={order} />
 
+      <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
+      <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />
+      <OrderTransfersPanel
+        status={order.status}
+        transfers={desk.transfers}
+        isOwner={isAdmin}
+        recordTransfer={desk.recordTransfer}
+        voidTransfer={desk.voidTransfer}
+      />
+
+      {isAdmin && (<>
       {/* Update Delivery Fee & Status — hidden on print */}
       <OrderStatusPanel
         order={order}
@@ -109,6 +135,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
       {/* WhatsApp Notifications Log — hidden on print */}
       <OrderNotificationsPanel notif={notif} />
+      </>)}
     </div>
   );
 }

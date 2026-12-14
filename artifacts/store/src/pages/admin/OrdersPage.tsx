@@ -13,6 +13,8 @@ import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { formatDate } from "@/lib/format-date";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "bg-yellow-500/20 text-yellow-400",
@@ -52,6 +54,8 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
   const [, navigate] = useLocation();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  // S9: sellers see the list and take orders; export stays the owner's.
+  const { isAdmin } = useAdminRole();
 
   const fromIso = toStartOfDayIso(fromDate);
   const toIso = toEndOfDayIso(toDate);
@@ -75,6 +79,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
     pageSize: PAGE_SIZE,
     deps: [status, fromDate, toDate],
   });
+  const marks = useOrderMarks(rows.map((o) => String(o.id)));
 
   // Preserves the prior URL-state behavior, including `status`, `from`, `to` params:
   // page omitted when 1, status/q/from/to omitted when empty.
@@ -134,6 +139,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
               {t("Admin.Orders.feeNotSet")}
             </span>
           )}
+          <OrderMarkBadges mark={marks.get(String(o.id))} />
         </div>
       ),
     },
@@ -163,6 +169,13 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
               ? t("Admin.Orders.resultCount").replace("{count}", String(count)).replace("{query}", search)
               : t("Admin.Orders.totalCount").replace("{count}", String(count))}
           </span>
+          <Link
+            href="/admin/orders/new"
+            className="px-3 py-1.5 rounded-lg bg-foreground text-background text-sm font-medium hover:opacity-90 transition"
+          >
+            {t("Admin.OrderDesk.newOrder")}
+          </Link>
+          {isAdmin && (
           <button
             type="button"
             disabled={exporting}
@@ -198,6 +211,7 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
           >
             <Download size={13} /> {t("Admin.Orders.exportCsv")}
           </button>
+          )}
         </div>
       </div>
 

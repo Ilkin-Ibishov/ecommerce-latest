@@ -42,11 +42,17 @@ export type Notification = {
   error_message: string | null;
 };
 
-/** The API sends machine codes (delivery_fee_required, fee_closed, ...): show a sentence for the known ones. */
+/**
+ * The API sends machine codes (delivery_fee_required, fee_closed, ...): show a sentence for the known ones.
+ * Order detail codes first, then the S9 order desk codes (reconfirm_required, order_not_editable, ...).
+ */
 export function makeApiError(t: (key: string) => string) {
   return (code: unknown, fallback: string): string => {
-    const key = `Admin.OrderDetail.err_${String(code)}`;
-    const msg = t(key);
-    return msg === key ? (typeof code === "string" && code ? code : fallback) : msg;
+    for (const ns of ["OrderDetail", "OrderDesk"]) {
+      const key = `Admin.${ns}.err_${String(code)}`;
+      const msg = t(key);
+      if (msg !== key) return msg;
+    }
+    return typeof code === "string" && code ? code : fallback;
   };
 }

@@ -6579,6 +6579,10 @@ components:
         variant_id:
           type: string
           format: uuid
+        product_id:
+          type: string
+          format: uuid
+          description: The variant's product; a manual order (S9) sends it with the variant.
         sku:
           type: string
           nullable: true
@@ -6625,7 +6629,7 @@ components:
               quantity:
                 type: number
             required: [reservation_number, customer_name, quantity]
-      required: [variant_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
+      required: [variant_id, product_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
     CounterLookupResult:
       type: object
       properties:

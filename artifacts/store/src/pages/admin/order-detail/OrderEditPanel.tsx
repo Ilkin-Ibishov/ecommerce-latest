@@ -1,0 +1,85 @@
+import { useI18n } from "@/lib/i18n/context";
+import { Field } from "@/components/ui/field";
+import { Input, Textarea } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Money } from "@/components/ui/money";
+import { Notice } from "@/components/ui/notice";
+import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
+import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
+import { useOrderEdit, type EditableOrder } from "./useOrderEdit";
+
+const EDITABLE = ["pending", "phone_verified"];
+
+/** S9: change the customer's details, items and quantities until a courier is assigned (rules §4). */
+export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { status: string }; onSaved: () => void }) {
+  const { t } = useI18n();
+  const edit = useOrderEdit(order, onSaved);
+  if (!EDITABLE.includes(order.status)) return null;
+  const legacy = Boolean(order.stock_taken_at_placement);
+  const canSave = edit.linesDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;
+
+  return (
+    <section aria-labelledby="order-edit" className="space-y-4 rounded-xl border border-border bg-card p-5 no-print">
+      <div className="space-y-1">
+        <h2 id="order-edit" className="text-sm font-semibold">{t("Admin.OrderDesk.editTitle")}</h2>
+        <p className="text-xs text-muted-foreground">{legacy ? t("Admin.OrderDesk.legacyLines") : t("Admin.OrderDesk.editHint")}</p>
+      </div>
+      <form
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          void edit.save();
+        }}
+        className="space-y-4"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("Admin.OrderDesk.customerName")} required>
+            <Input value={edit.name} onChange={(e) => edit.setName(e.target.value)} maxLength={200} autoComplete="off" />
+          </Field>
+          <Field label={t("Admin.OrderDesk.customerPhone")} required>
+            <Input type="tel" inputMode="tel" value={edit.phone} onChange={(e) => edit.setPhone(e.target.value)} maxLength={30} autoComplete="off" />
+          </Field>
+        </div>
+        <Field label={t("Admin.OrderDesk.address")} required>
+          <Textarea rows={2} value={edit.address} onChange={(e) => edit.setAddress(e.target.value)} maxLength={500} />
+        </Field>
+        <Field label={t("Admin.OrderDesk.notes")}>
+          <Textarea rows={2} value={edit.notes} onChange={(e) => edit.setNotes(e.target.value)} maxLength={1000} />
+        </Field>
+
+        {!legacy && (
+          <div className="space-y-3">
+            <OrderLinesEditor lines={edit.lines} onChange={edit.setLines} disabled={edit.busy} />
+            <VariantSearch onPick={(item) => edit.setLines(addVariantLine(edit.lines, lineFromLookup(item)))} />
+            {edit.linesDirty && (
+              <Button type="button" variant="outline" onClick={() => void edit.checkTotal()} disabled={edit.busy || !edit.lines.length}>
+                {t("Admin.OrderDesk.checkTotal")}
+              </Button>
+            )}
+            {edit.preview && (
+              <dl className="space-y-1 text-sm">
+                <div className="flex justify-between">
+                  <dt>{t("Admin.OrderDesk.oldTotal")}</dt>
+                  <dd><Money value={edit.preview.old_total} /></dd>
+                </div>
+                <div className="flex justify-between font-semibold">
+                  <dt>{t("Admin.OrderDesk.newTotal")}</dt>
+                  <dd><Money value={edit.preview.new_total} /></dd>
+                </div>
+              </dl>
+            )}
+            {edit.preview?.reconfirm && <Notice tone="warning">{t("Admin.OrderDesk.reconfirmWarn")}</Notice>}
+          </div>
+        )}
+
+        {edit.error && <Notice tone="danger">{edit.error}</Notice>}
+        {edit.done && <Notice tone="success">{edit.done}</Notice>}
+        <Button type="submit" variant="secondary" disabled={edit.busy || !canSave}>
+          {edit.busy
+            ? t("Admin.OrderDesk.saving")
+            : edit.linesDirty ? t("Admin.OrderDesk.saveChanges") : t("Admin.OrderDesk.saveContact")}
+        </Button>
+      </form>
+    </section>
+  );
+}

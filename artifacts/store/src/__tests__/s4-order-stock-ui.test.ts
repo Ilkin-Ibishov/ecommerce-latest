@@ -19,6 +19,15 @@ vi.mock("@/lib/i18n/context", () => ({
 vi.mock("wouter", () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children),
 }));
+// S9: the page shows the owner's panels to the owner, and reads calls, transfers and marks.
+vi.mock("@/lib/hooks/useAdminRole", () => ({
+  useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),
+}));
+vi.mock("@/lib/queries/order-desk", () => ({
+  getOrderCalls: async () => [],
+  getOrderTransfers: async () => [],
+  getOrderMarks: async () => new Map(),
+}));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: mocks.orderRow, error: null }) }) }) }),

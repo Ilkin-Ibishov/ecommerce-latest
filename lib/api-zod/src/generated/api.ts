@@ -1310,6 +1310,7 @@ export const CounterLookupResponse = zod.object({
   "matched_by": zod.enum(['barcode', 'search']),
   "items": zod.array(zod.object({
   "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid().describe('The variant\'s product; a manual order (S9) sends it with the variant.'),
   "sku": zod.string().nullable(),
   "title": zod.string(),
   "image": zod.string().nullable(),

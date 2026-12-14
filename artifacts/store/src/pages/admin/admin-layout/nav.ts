@@ -14,7 +14,10 @@ export function isStaffAllowedAdminPath(path: string): boolean {
     path.startsWith("/admin/reservations") ||
     path.startsWith("/admin/courier-units") ||
     path.startsWith("/admin/stocktakes") ||
-    path.startsWith("/admin/notifications")
+    path.startsWith("/admin/notifications") ||
+    // S9: sellers take phone and WhatsApp orders, confirm by phone and record transfers.
+    path === "/admin/orders" ||
+    path.startsWith("/admin/orders/")
   );
 }
 
@@ -32,7 +35,7 @@ export const navItems = [
   { href: "/admin/suppliers", labelKey: "Admin.Nav.suppliers", icon: Truck, adminOnly: true },
   { href: "/admin/margins", labelKey: "Admin.Nav.margins", icon: TrendingUp, adminOnly: true },
   { href: "/admin/reports/losses", labelKey: "Admin.Nav.lossReport", icon: TrendingDown, adminOnly: true },
-  { href: "/admin/orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart, adminOnly: true },
+  { href: "/admin/orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart },
   { href: "/admin/users", labelKey: "Admin.Nav.customers", icon: Users, adminOnly: true },
   { href: "/admin/coupons", labelKey: "Admin.Nav.coupons", icon: Tag, adminOnly: true },
   { href: "/admin/banners", labelKey: "Admin.Nav.banners", icon: Image, adminOnly: true },
