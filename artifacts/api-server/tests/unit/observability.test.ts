@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import express from "express";
 import { AddressInfo } from "node:net";
-import { reportError } from "../../src/lib/observability";
+import { reportError, nameRequestSpan } from "../../src/lib/observability";
 import { writeAudit } from "../../src/lib/audit";
 
 describe("observability", () => {
@@ -9,6 +9,14 @@ describe("observability", () => {
     expect(() =>
       reportError(new Error("boom"), { requestId: "r1", storeId: "s1" }),
     ).not.toThrow();
+  });
+
+  it("nameRequestSpan calls next and adds no listener while Sentry is not initialised", () => {
+    const next = vi.fn();
+    const on = vi.fn();
+    nameRequestSpan({} as never, { on } as never, next);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(on).not.toHaveBeenCalled();
   });
 
   it("writeAudit emits a structured log line without the details payload", () => {

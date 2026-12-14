@@ -68,6 +68,8 @@ async function buildAll() {
       "firebase-admin",
       "@parcel/watcher",
       "@sentry/profiling-node",
+      // Sentry's diagnostics-channel hooks must stay a real package at runtime, or the API records no spans.
+      "@sentry/server-runtime-injection",
       "@tree-sitter/*",
       "aws-sdk",
       "classic-level",

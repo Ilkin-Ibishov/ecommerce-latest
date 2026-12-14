@@ -41,7 +41,7 @@ Variables, by name:
 - WhatsApp sender for sign-in codes: `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`.
 - Plans: `PLAN_BANK_DETAILS` (the text shown on a plan invoice); own domains on Pro: `VERCEL_TOKEN`,
   `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`.
-- Errors: `SENTRY_DSN`, `SENTRY_ENVIRONMENT=production`.
+- Sentry: `SENTRY_DSN` (project `satio-api`), `SENTRY_ENVIRONMENT=production`.
 - Never set in production: `DEV_LOGIN_PHONES`, `E2E_DISABLE_GLOBAL_RATELIMIT`, `E2E_DISABLE_AUTH_RATELIMIT`.
 
 The API refuses to start in production with a rate limit switched off, `DEV_LOGIN_PHONES` set, a missing Supabase
@@ -53,7 +53,7 @@ setting (`artifacts/api-server/src/lib/production-config.ts`). Read the start-up
   Own shop domains on Pro need Vercel Pro (owner's decision, 2026-12-13).
 - Variables: `VITE_API_URL` (API URL plus `/api`), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
   `VITE_PLATFORM_DOMAIN`, `VITE_CONTROL_PLANE_SUPABASE_URL`, `VITE_CONTROL_PLANE_SUPABASE_ANON_KEY`,
-  `VITE_SENTRY_DSN`. The two `VITE_CONTROL_PLANE_*` take the same values as `VITE_SUPABASE_*`.
+  `VITE_SENTRY_DSN` (project `satio-store`). The two `VITE_CONTROL_PLANE_*` take the same values as `VITE_SUPABASE_*`.
   `VITE_*` values are read at build time: redeploy after changing one.
 
 ## 4. Scheduled jobs (owner: GitHub secrets, #135)
