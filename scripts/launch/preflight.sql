@@ -49,6 +49,19 @@ where n.nspname = 'public' and c.relkind = 'v'
   and not coalesce('security_invoker=true' = any(c.reloptions) or 'security_invoker=on' = any(c.reloptions), false)
 order by 1;
 
+-- 5b. The control plane (schema control_plane, design note control-plane-schema) is server-only: the browser
+--     roles may not even look up the schema, and every table in it has row level security.
+select 'control_plane_open | ' || r.role || ' has USAGE on schema control_plane'
+from (values ('anon'), ('authenticated'), ('store_api')) r(role)
+where exists (select 1 from pg_roles where rolname = r.role)
+  and has_schema_privilege(r.role, 'control_plane', 'USAGE')
+order by 1;
+
+select 'rls_off | control_plane.' || c.relname
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'control_plane' and c.relkind in ('r', 'p') and not c.relrowsecurity
+order by 1;
+
 -- 6. The event trigger from the Supabase docs recipe is reported, not changed (see production-setup.md).
 select 'note_event_trigger | ' || evtname || ' (owner ' || pg_get_userbyid(evtowner) || ')'
 from pg_event_trigger where evtname = 'ensure_rls';

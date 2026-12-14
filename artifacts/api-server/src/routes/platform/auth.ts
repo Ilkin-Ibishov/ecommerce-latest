@@ -20,7 +20,7 @@ import type { Request, Response } from "express";
 import type { ControlPlaneDatabase } from "@workspace/supabase-types";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { validate } from "../../middlewares/validate";
-import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
+import { getControlPlaneSupabase, CONTROL_PLANE_SCHEMA } from "../../lib/control-plane-supabase";
 import { resolveControlPlaneEnv } from "../../lib/env";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { sendInternalError } from "../../lib/db-error";
@@ -38,9 +38,10 @@ const { url: cpUrl } = resolveControlPlaneEnv(process.env);
 function getAuthClient(accessToken: string) {
   const anonKey =
     config.controlPlaneAnonKey;
-  return createClient<ControlPlaneDatabase>(cpUrl, anonKey, {
+  return createClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA>(cpUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { autoRefreshToken: false, persistSession: false },
+    db: { schema: CONTROL_PLANE_SCHEMA },
   });
 }
 

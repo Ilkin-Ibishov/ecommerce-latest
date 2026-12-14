@@ -1,5 +1,5 @@
 # Schema replay workflow
-# Proves every step of db:rebuild: control plane and store migration replays,
+# Proves every step of db:rebuild: the migration replay (store and control_plane schemas),
 # catalog stability across migration up, schema snapshot equality, pgTAP tests,
 # anon RPC probes, seed data, api-server build, standing admin promotion, and API test suites.
 # Does NOT prove anything about the hosted project, and E2E tests do not run on this database.

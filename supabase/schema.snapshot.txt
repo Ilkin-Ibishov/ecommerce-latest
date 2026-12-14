@@ -204,6 +204,121 @@ column | comments.product_id | uuid not null
 column | comments.rating | integer
 column | comments.store_id | uuid not null default public.default_store_id()
 column | comments.user_id | uuid not null
+column | control_plane.audit_log.action | text not null
+column | control_plane.audit_log.actor_id | uuid
+column | control_plane.audit_log.changes | jsonb not null default '{}'::jsonb
+column | control_plane.audit_log.created_at | timestamp with time zone not null default now()
+column | control_plane.audit_log.entity | text not null
+column | control_plane.audit_log.entity_id | uuid
+column | control_plane.audit_log.id | uuid not null default gen_random_uuid()
+column | control_plane.audit_log.scope | text not null default 'platform'::text
+column | control_plane.audit_log.store_id | uuid
+column | control_plane.billing_config.currency | text not null default 'AZN'::text
+column | control_plane.billing_config.due_days | integer not null default 14
+column | control_plane.billing_config.grace_period_days | integer not null default 7
+column | control_plane.billing_config.id | integer not null default 1
+column | control_plane.billing_config.trial_days | integer not null default 14
+column | control_plane.control_plane_sessions.end_reason | text
+column | control_plane.control_plane_sessions.ended_at | timestamp with time zone
+column | control_plane.control_plane_sessions.id | uuid not null default gen_random_uuid()
+column | control_plane.control_plane_sessions.last_seen_at | timestamp with time zone not null default now()
+column | control_plane.control_plane_sessions.mfa_verified | boolean not null default false
+column | control_plane.control_plane_sessions.started_at | timestamp with time zone not null default now()
+column | control_plane.control_plane_sessions.user_id | uuid not null
+column | control_plane.grace_periods.ends_at | timestamp with time zone not null
+column | control_plane.grace_periods.id | uuid not null default gen_random_uuid()
+column | control_plane.grace_periods.invoice_id | uuid not null
+column | control_plane.grace_periods.resolved | boolean not null default false
+column | control_plane.grace_periods.started_at | timestamp with time zone not null
+column | control_plane.grace_periods.store_id | uuid not null
+column | control_plane.impersonation_sessions.end_reason | text
+column | control_plane.impersonation_sessions.ended_at | timestamp with time zone
+column | control_plane.impersonation_sessions.expires_at | timestamp with time zone not null
+column | control_plane.impersonation_sessions.id | uuid not null default gen_random_uuid()
+column | control_plane.impersonation_sessions.started_at | timestamp with time zone not null default now()
+column | control_plane.impersonation_sessions.store_id | uuid not null
+column | control_plane.impersonation_sessions.super_admin_id | uuid not null
+column | control_plane.invoices.amount | numeric(12,2) not null
+column | control_plane.invoices.created_at | timestamp with time zone not null default now()
+column | control_plane.invoices.due_date | date not null
+column | control_plane.invoices.id | uuid not null default gen_random_uuid()
+column | control_plane.invoices.issue_date | date not null
+column | control_plane.invoices.paid_at | timestamp with time zone
+column | control_plane.invoices.period_end | date not null
+column | control_plane.invoices.period_start | date not null
+column | control_plane.invoices.plan_id | uuid not null
+column | control_plane.invoices.status | text not null default 'open'::text
+column | control_plane.invoices.store_id | uuid not null
+column | control_plane.notification_deliveries.attempt_no | integer not null default 1
+column | control_plane.notification_deliveries.attempted_at | timestamp with time zone not null default now()
+column | control_plane.notification_deliveries.channel | text not null
+column | control_plane.notification_deliveries.error | text
+column | control_plane.notification_deliveries.id | uuid not null default gen_random_uuid()
+column | control_plane.notification_deliveries.notification_id | uuid not null
+column | control_plane.notification_deliveries.outcome | text not null
+column | control_plane.notification_deliveries.store_id | uuid not null
+column | control_plane.notification_preferences.channel | text not null
+column | control_plane.notification_preferences.enabled | boolean not null default true
+column | control_plane.notification_preferences.store_id | uuid not null
+column | control_plane.notification_preferences.type | text not null
+column | control_plane.platform_admins.created_at | timestamp with time zone not null default now()
+column | control_plane.platform_admins.mfa_enabled | boolean not null default false
+column | control_plane.platform_admins.user_id | uuid not null
+column | control_plane.platform_notification_reads.notification_id | uuid not null
+column | control_plane.platform_notification_reads.read_at | timestamp with time zone not null default now()
+column | control_plane.platform_notification_reads.store_id | uuid not null
+column | control_plane.platform_notification_targets.notification_id | uuid not null
+column | control_plane.platform_notification_targets.store_id | uuid not null
+column | control_plane.platform_notifications.content | text not null
+column | control_plane.platform_notifications.created_at | timestamp with time zone not null default now()
+column | control_plane.platform_notifications.created_by | uuid
+column | control_plane.platform_notifications.id | uuid not null default gen_random_uuid()
+column | control_plane.platform_notifications.mandatory | boolean not null default false
+column | control_plane.platform_notifications.multichannel | boolean not null default false
+column | control_plane.platform_notifications.scope | text not null
+column | control_plane.platform_notifications.type | text not null
+column | control_plane.store_metrics_cache.available | boolean not null default true
+column | control_plane.store_metrics_cache.fetched_at | timestamp with time zone
+column | control_plane.store_metrics_cache.order_count | integer
+column | control_plane.store_metrics_cache.quota_usage | jsonb not null default '{}'::jsonb
+column | control_plane.store_metrics_cache.revenue_total | numeric(12,2)
+column | control_plane.store_metrics_cache.store_id | uuid not null
+column | control_plane.store_metrics_cache.traffic_count | bigint
+column | control_plane.store_offboarding.initiated_at | timestamp with time zone not null default now()
+column | control_plane.store_offboarding.purged | boolean not null default false
+column | control_plane.store_offboarding.purged_at | timestamp with time zone
+column | control_plane.store_offboarding.restored_at | timestamp with time zone
+column | control_plane.store_offboarding.retention_ends_at | timestamp with time zone not null
+column | control_plane.store_offboarding.status_before | text not null
+column | control_plane.store_offboarding.store_id | uuid not null
+column | control_plane.store_offboarding.teardown_at | timestamp with time zone
+column | control_plane.store_offboarding.teardown_recorded | boolean not null default false
+column | control_plane.stores.created_at | timestamp with time zone not null default now()
+column | control_plane.stores.id | uuid not null default gen_random_uuid()
+column | control_plane.stores.instance_url | text not null
+column | control_plane.stores.locale | text not null default 'az'::text
+column | control_plane.stores.metrics_endpoint_url | text not null
+column | control_plane.stores.name | text not null
+column | control_plane.stores.name_normalized | text not null
+column | control_plane.stores.owner_email | text not null
+column | control_plane.stores.owner_name | text
+column | control_plane.stores.per_store_credential_hash | text not null
+column | control_plane.stores.platform_status | text not null default 'onboarding'::text
+column | control_plane.stores.shared_store_id | uuid
+column | control_plane.stores.status_before_suspend | text
+column | control_plane.stores.subscription_status | text not null default 'trialing'::text
+column | control_plane.stores.suspended_at | timestamp with time zone
+column | control_plane.stores.updated_at | timestamp with time zone not null default now()
+column | control_plane.subscription_plans.archived | boolean not null default false
+column | control_plane.subscription_plans.billing_interval | text not null
+column | control_plane.subscription_plans.created_at | timestamp with time zone not null default now()
+column | control_plane.subscription_plans.feature_flags | jsonb not null default '{}'::jsonb
+column | control_plane.subscription_plans.id | uuid not null default gen_random_uuid()
+column | control_plane.subscription_plans.name | text not null
+column | control_plane.subscription_plans.name_normalized | text not null
+column | control_plane.subscription_plans.price | numeric(12,2) not null
+column | control_plane.subscription_plans.quota_limits | jsonb not null default '{}'::jsonb
+column | control_plane.subscription_plans.updated_at | timestamp with time zone not null default now()
 column | counter_customers.created_at | timestamp with time zone not null default now()
 column | counter_customers.created_by | uuid not null
 column | counter_customers.debt_limit | numeric(12,2)
@@ -1035,6 +1150,58 @@ constraint | comments.comments_product_id_fkey | FOREIGN KEY (store_id, product_
 constraint | comments.comments_rating_check | CHECK (((rating >= 1) AND (rating <= 5)))
 constraint | comments.comments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | comments.comments_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | control_plane.audit_log.audit_log_pkey | PRIMARY KEY (id)
+constraint | control_plane.audit_log.audit_log_scope_check | CHECK ((scope = 'platform'::text))
+constraint | control_plane.audit_log.audit_log_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id)
+constraint | control_plane.billing_config.billing_config_due_days_check | CHECK (((due_days >= 1) AND (due_days <= 90)))
+constraint | control_plane.billing_config.billing_config_grace_period_days_check | CHECK (((grace_period_days >= 0) AND (grace_period_days <= 365)))
+constraint | control_plane.billing_config.billing_config_id_check | CHECK ((id = 1))
+constraint | control_plane.billing_config.billing_config_pkey | PRIMARY KEY (id)
+constraint | control_plane.billing_config.billing_config_trial_days_check | CHECK (((trial_days >= 0) AND (trial_days <= 365)))
+constraint | control_plane.control_plane_sessions.control_plane_sessions_pkey | PRIMARY KEY (id)
+constraint | control_plane.control_plane_sessions.control_plane_sessions_user_id_fkey | FOREIGN KEY (user_id) REFERENCES control_plane.platform_admins(user_id) ON DELETE CASCADE
+constraint | control_plane.grace_periods.grace_periods_invoice_id_fkey | FOREIGN KEY (invoice_id) REFERENCES control_plane.invoices(id) ON DELETE CASCADE
+constraint | control_plane.grace_periods.grace_periods_pkey | PRIMARY KEY (id)
+constraint | control_plane.grace_periods.grace_periods_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.impersonation_sessions.impersonation_sessions_end_reason_check | CHECK ((end_reason = ANY (ARRAY['manual'::text, 'expired'::text])))
+constraint | control_plane.impersonation_sessions.impersonation_sessions_pkey | PRIMARY KEY (id)
+constraint | control_plane.impersonation_sessions.impersonation_sessions_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.impersonation_sessions.impersonation_sessions_super_admin_id_fkey | FOREIGN KEY (super_admin_id) REFERENCES control_plane.platform_admins(user_id) ON DELETE CASCADE
+constraint | control_plane.invoices.invoices_pkey | PRIMARY KEY (id)
+constraint | control_plane.invoices.invoices_plan_id_fkey | FOREIGN KEY (plan_id) REFERENCES control_plane.subscription_plans(id)
+constraint | control_plane.invoices.invoices_status_check | CHECK ((status = ANY (ARRAY['open'::text, 'paid'::text, 'void'::text])))
+constraint | control_plane.invoices.invoices_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.invoices.invoices_store_id_period_start_period_end_key | UNIQUE (store_id, period_start, period_end)
+constraint | control_plane.notification_deliveries.notification_deliveries_attempt_no_check | CHECK ((attempt_no >= 1))
+constraint | control_plane.notification_deliveries.notification_deliveries_channel_check | CHECK ((channel = ANY (ARRAY['in_app'::text, 'email'::text])))
+constraint | control_plane.notification_deliveries.notification_deliveries_notification_id_fkey | FOREIGN KEY (notification_id) REFERENCES control_plane.platform_notifications(id) ON DELETE CASCADE
+constraint | control_plane.notification_deliveries.notification_deliveries_outcome_check | CHECK ((outcome = ANY (ARRAY['succeeded'::text, 'failed'::text])))
+constraint | control_plane.notification_deliveries.notification_deliveries_pkey | PRIMARY KEY (id)
+constraint | control_plane.notification_deliveries.notification_deliveries_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.notification_preferences.notification_preferences_channel_check | CHECK ((channel = ANY (ARRAY['in_app'::text, 'email'::text])))
+constraint | control_plane.notification_preferences.notification_preferences_pkey | PRIMARY KEY (store_id, type, channel)
+constraint | control_plane.notification_preferences.notification_preferences_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.platform_admins.platform_admins_pkey | PRIMARY KEY (user_id)
+constraint | control_plane.platform_notification_reads.platform_notification_reads_notification_id_fkey | FOREIGN KEY (notification_id) REFERENCES control_plane.platform_notifications(id) ON DELETE CASCADE
+constraint | control_plane.platform_notification_reads.platform_notification_reads_pkey | PRIMARY KEY (notification_id, store_id)
+constraint | control_plane.platform_notification_reads.platform_notification_reads_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.platform_notification_targets.platform_notification_targets_notification_id_fkey | FOREIGN KEY (notification_id) REFERENCES control_plane.platform_notifications(id) ON DELETE CASCADE
+constraint | control_plane.platform_notification_targets.platform_notification_targets_pkey | PRIMARY KEY (notification_id, store_id)
+constraint | control_plane.platform_notification_targets.platform_notification_targets_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.platform_notifications.platform_notifications_created_by_fkey | FOREIGN KEY (created_by) REFERENCES control_plane.platform_admins(user_id)
+constraint | control_plane.platform_notifications.platform_notifications_pkey | PRIMARY KEY (id)
+constraint | control_plane.platform_notifications.platform_notifications_scope_check | CHECK ((scope = ANY (ARRAY['single'::text, 'set'::text, 'broadcast'::text])))
+constraint | control_plane.store_metrics_cache.store_metrics_cache_pkey | PRIMARY KEY (store_id)
+constraint | control_plane.store_metrics_cache.store_metrics_cache_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.store_offboarding.store_offboarding_pkey | PRIMARY KEY (store_id)
+constraint | control_plane.store_offboarding.store_offboarding_store_id_fkey | FOREIGN KEY (store_id) REFERENCES control_plane.stores(id) ON DELETE CASCADE
+constraint | control_plane.stores.stores_locale_check | CHECK ((locale = ANY (ARRAY['az'::text, 'ru'::text, 'en'::text])))
+constraint | control_plane.stores.stores_pkey | PRIMARY KEY (id)
+constraint | control_plane.stores.stores_platform_status_check | CHECK ((platform_status = ANY (ARRAY['onboarding'::text, 'active'::text, 'suspended'::text, 'disabled'::text])))
+constraint | control_plane.stores.stores_subscription_status_check | CHECK ((subscription_status = ANY (ARRAY['trialing'::text, 'active'::text, 'past_due'::text, 'cancelled'::text])))
+constraint | control_plane.subscription_plans.subscription_plans_billing_interval_check | CHECK ((billing_interval = ANY (ARRAY['monthly'::text, 'yearly'::text])))
+constraint | control_plane.subscription_plans.subscription_plans_pkey | PRIMARY KEY (id)
+constraint | control_plane.subscription_plans.subscription_plans_price_check | CHECK (((price >= (0)::numeric) AND (price <= 999999999.99)))
 constraint | counter_customers.chk_counter_customers_debt_limit | CHECK (((debt_limit IS NULL) OR (debt_limit >= (0)::numeric)))
 constraint | counter_customers.chk_counter_customers_name | CHECK (((char_length(TRIM(BOTH FROM name)) >= 1) AND (char_length(TRIM(BOTH FROM name)) <= 120)))
 constraint | counter_customers.chk_counter_customers_phone | CHECK ((phone ~ '^\+?[0-9]{7,15}$'::text))
@@ -3370,6 +3537,41 @@ BEGIN
 
   RETURN jsonb_build_object('valid', false, 'reason', 'invalid_code');
 END;
+$function$
+
+function | control_plane.detach_platform_admin_from_stores() | CREATE OR REPLACE FUNCTION control_plane.detach_platform_admin_from_stores()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  perform 1 from public.users u where u.id = new.user_id and u.role <> 'customer';
+  if found then
+    raise exception 'platform admin % is a store member; use a separate account', new.user_id
+      using errcode = '23514';
+  end if;
+
+  begin
+    delete from public.users u where u.id = new.user_id and u.role = 'customer';
+  exception when foreign_key_violation then
+    raise exception 'platform admin % has store history as a customer; use a separate account', new.user_id
+      using errcode = '23514';
+  end;
+
+  return new;
+end;
+$function$
+
+function | control_plane.set_updated_at() | CREATE OR REPLACE FUNCTION control_plane.set_updated_at()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+begin
+  new.updated_at = now();
+  return new;
+end;
 $function$
 
 function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | CREATE OR REPLACE FUNCTION public.correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean DEFAULT false)
@@ -11814,6 +12016,8 @@ grant function | confirm_assembly(p_batch_id uuid, p_boxes integer, p_idempotenc
 grant function | confirm_courier_handover(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | confirm_plan_invoice(p_invoice_id uuid, p_actor text, p_now timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | control_plane.detach_platform_admin_from_stores() | postgres:EXECUTE
+grant function | control_plane.set_updated_at() | postgres:EXECUTE
 grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_debt_lock(p_store_id uuid) | postgres:EXECUTE
@@ -12031,6 +12235,22 @@ grant relation | cash_movements | authenticated:SELECT, postgres:DELETE, postgre
 grant relation | categories | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | category_translations | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | comments | anon:DELETE, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | control_plane.audit_log | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.billing_config | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.control_plane_sessions | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.grace_periods | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.impersonation_sessions | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.invoices | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.notification_deliveries | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.notification_preferences | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.platform_admins | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.platform_notification_reads | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.platform_notification_targets | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.platform_notifications | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.store_metrics_cache | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.store_offboarding | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.stores | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
+grant relation | control_plane.subscription_plans | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:SELECT, service_role:UPDATE
 grant relation | counter_customers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_debt_entries | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sale_line_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -12107,6 +12327,7 @@ grant relation | variant_cost_corrections | authenticated:SELECT, postgres:DELET
 grant relation | variant_costs | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | variant_option_values | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | wishlists | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant schema | control_plane | postgres:CREATE, postgres:USAGE, service_role:USAGE
 grant schema | private | anon:USAGE, authenticated:USAGE, postgres:CREATE, postgres:USAGE, service_role:USAGE, store_api:USAGE
 grant schema | public | anon:USAGE, authenticated:USAGE, pg_database_owner:CREATE, pg_database_owner:USAGE, postgres:USAGE, service_role:USAGE, store_api:USAGE, public:USAGE
 grant sequence | counter_sale_number_seq | anon:SELECT, anon:USAGE, authenticated:SELECT, authenticated:USAGE, postgres:SELECT, postgres:UPDATE, postgres:USAGE, service_role:SELECT, service_role:UPDATE, service_role:USAGE
@@ -12201,6 +12422,31 @@ index | comments.comments_one_per_customer_product | CREATE UNIQUE INDEX comment
 index | comments.comments_pkey | CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (id)
 index | comments.comments_product_idx | CREATE INDEX comments_product_idx ON public.comments USING btree (product_id, approved)
 index | comments.comments_store_waiting_idx | CREATE INDEX comments_store_waiting_idx ON public.comments USING btree (store_id, created_at) WHERE (moderated_at IS NULL)
+index | control_plane.audit_log.audit_log_created_idx | CREATE INDEX audit_log_created_idx ON control_plane.audit_log USING btree (created_at DESC)
+index | control_plane.audit_log.audit_log_pkey | CREATE UNIQUE INDEX audit_log_pkey ON control_plane.audit_log USING btree (id)
+index | control_plane.audit_log.audit_log_store_idx | CREATE INDEX audit_log_store_idx ON control_plane.audit_log USING btree (store_id, created_at DESC)
+index | control_plane.billing_config.billing_config_pkey | CREATE UNIQUE INDEX billing_config_pkey ON control_plane.billing_config USING btree (id)
+index | control_plane.control_plane_sessions.control_plane_sessions_pkey | CREATE UNIQUE INDEX control_plane_sessions_pkey ON control_plane.control_plane_sessions USING btree (id)
+index | control_plane.grace_periods.grace_periods_pkey | CREATE UNIQUE INDEX grace_periods_pkey ON control_plane.grace_periods USING btree (id)
+index | control_plane.impersonation_sessions.impersonation_sessions_pkey | CREATE UNIQUE INDEX impersonation_sessions_pkey ON control_plane.impersonation_sessions USING btree (id)
+index | control_plane.invoices.invoices_pkey | CREATE UNIQUE INDEX invoices_pkey ON control_plane.invoices USING btree (id)
+index | control_plane.invoices.invoices_store_id_period_start_period_end_key | CREATE UNIQUE INDEX invoices_store_id_period_start_period_end_key ON control_plane.invoices USING btree (store_id, period_start, period_end)
+index | control_plane.notification_deliveries.nd_notification_idx | CREATE INDEX nd_notification_idx ON control_plane.notification_deliveries USING btree (notification_id)
+index | control_plane.notification_deliveries.nd_store_idx | CREATE INDEX nd_store_idx ON control_plane.notification_deliveries USING btree (store_id)
+index | control_plane.notification_deliveries.notification_deliveries_pkey | CREATE UNIQUE INDEX notification_deliveries_pkey ON control_plane.notification_deliveries USING btree (id)
+index | control_plane.notification_preferences.notification_preferences_pkey | CREATE UNIQUE INDEX notification_preferences_pkey ON control_plane.notification_preferences USING btree (store_id, type, channel)
+index | control_plane.platform_admins.platform_admins_pkey | CREATE UNIQUE INDEX platform_admins_pkey ON control_plane.platform_admins USING btree (user_id)
+index | control_plane.platform_notification_reads.platform_notification_reads_pkey | CREATE UNIQUE INDEX platform_notification_reads_pkey ON control_plane.platform_notification_reads USING btree (notification_id, store_id)
+index | control_plane.platform_notification_targets.platform_notification_targets_pkey | CREATE UNIQUE INDEX platform_notification_targets_pkey ON control_plane.platform_notification_targets USING btree (notification_id, store_id)
+index | control_plane.platform_notification_targets.pnt_store_idx | CREATE INDEX pnt_store_idx ON control_plane.platform_notification_targets USING btree (store_id)
+index | control_plane.platform_notifications.platform_notifications_pkey | CREATE UNIQUE INDEX platform_notifications_pkey ON control_plane.platform_notifications USING btree (id)
+index | control_plane.store_metrics_cache.store_metrics_cache_pkey | CREATE UNIQUE INDEX store_metrics_cache_pkey ON control_plane.store_metrics_cache USING btree (store_id)
+index | control_plane.store_offboarding.store_offboarding_pkey | CREATE UNIQUE INDEX store_offboarding_pkey ON control_plane.store_offboarding USING btree (store_id)
+index | control_plane.stores.stores_name_norm_uniq | CREATE UNIQUE INDEX stores_name_norm_uniq ON control_plane.stores USING btree (name_normalized)
+index | control_plane.stores.stores_pkey | CREATE UNIQUE INDEX stores_pkey ON control_plane.stores USING btree (id)
+index | control_plane.stores.stores_shared_store_id_uniq | CREATE UNIQUE INDEX stores_shared_store_id_uniq ON control_plane.stores USING btree (shared_store_id)
+index | control_plane.subscription_plans.plans_name_norm_uniq | CREATE UNIQUE INDEX plans_name_norm_uniq ON control_plane.subscription_plans USING btree (name_normalized)
+index | control_plane.subscription_plans.subscription_plans_pkey | CREATE UNIQUE INDEX subscription_plans_pkey ON control_plane.subscription_plans USING btree (id)
 index | counter_customers.counter_customers_pkey | CREATE UNIQUE INDEX counter_customers_pkey ON public.counter_customers USING btree (id)
 index | counter_customers.counter_customers_store_id_id_key | CREATE UNIQUE INDEX counter_customers_store_id_id_key ON public.counter_customers USING btree (store_id, id)
 index | counter_customers.counter_customers_store_phone_key | CREATE UNIQUE INDEX counter_customers_store_phone_key ON public.counter_customers USING btree (store_id, phone)
@@ -12912,6 +13158,7 @@ policy | storage.objects.store_prefix_delete | RESTRICTIVE | DELETE | anon,authe
 policy | storage.objects.store_prefix_insert | RESTRICTIVE | INSERT | anon,authenticated | check ((bucket_id <> ALL (ARRAY['product-images'::text, 'site-assets'::text])) OR ((storage.foldername(name))[1] = (public.current_store_id())::text))
 policy | storage.objects.store_prefix_update | RESTRICTIVE | UPDATE | anon,authenticated | using ((bucket_id <> ALL (ARRAY['product-images'::text, 'site-assets'::text])) OR ((storage.foldername(name))[1] = (public.current_store_id())::text)) | check ((bucket_id <> ALL (ARRAY['product-images'::text, 'site-assets'::text])) OR ((storage.foldername(name))[1] = (public.current_store_id())::text))
 publication | supabase_realtime | postgres alltables=false insert=true update=true delete=true truncate=true viaroot=false
+schema | control_plane | postgres
 schema | private | postgres
 schema | public | pg_database_owner
 sequence | counter_sale_number_seq | bigint 1 1 1 9223372036854775807 f
@@ -12939,6 +13186,22 @@ table | cash_movements | rls=true forced=false replica=d
 table | categories | rls=true forced=false replica=d
 table | category_translations | rls=true forced=false replica=d
 table | comments | rls=true forced=false replica=d
+table | control_plane.audit_log | rls=true forced=false replica=d
+table | control_plane.billing_config | rls=true forced=false replica=d
+table | control_plane.control_plane_sessions | rls=true forced=false replica=d
+table | control_plane.grace_periods | rls=true forced=false replica=d
+table | control_plane.impersonation_sessions | rls=true forced=false replica=d
+table | control_plane.invoices | rls=true forced=false replica=d
+table | control_plane.notification_deliveries | rls=true forced=false replica=d
+table | control_plane.notification_preferences | rls=true forced=false replica=d
+table | control_plane.platform_admins | rls=true forced=false replica=d
+table | control_plane.platform_notification_reads | rls=true forced=false replica=d
+table | control_plane.platform_notification_targets | rls=true forced=false replica=d
+table | control_plane.platform_notifications | rls=true forced=false replica=d
+table | control_plane.store_metrics_cache | rls=true forced=false replica=d
+table | control_plane.store_offboarding | rls=true forced=false replica=d
+table | control_plane.stores | rls=true forced=false replica=d
+table | control_plane.subscription_plans | rls=true forced=false replica=d
 table | counter_customers | rls=true forced=false replica=d
 table | counter_debt_entries | rls=true forced=false replica=d
 table | counter_sale_line_costs | rls=true forced=false replica=d
@@ -13012,6 +13275,9 @@ table | variant_option_values | rls=true forced=false replica=d
 table | wishlists | rls=true forced=false replica=d
 trigger | auth.users.trg_new_user | CREATE TRIGGER trg_new_user AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user() enabled=O
 trigger | auth.users.trg_new_user_store_sync | CREATE TRIGGER trg_new_user_store_sync AFTER UPDATE OF raw_app_meta_data ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user() enabled=O
+trigger | control_plane.platform_admins.trg_platform_admins_detach | CREATE TRIGGER trg_platform_admins_detach AFTER INSERT ON control_plane.platform_admins FOR EACH ROW EXECUTE FUNCTION control_plane.detach_platform_admin_from_stores() enabled=O
+trigger | control_plane.stores.trg_stores_updated_at | CREATE TRIGGER trg_stores_updated_at BEFORE UPDATE ON control_plane.stores FOR EACH ROW EXECUTE FUNCTION control_plane.set_updated_at() enabled=O
+trigger | control_plane.subscription_plans.trg_plans_updated_at | CREATE TRIGGER trg_plans_updated_at BEFORE UPDATE ON control_plane.subscription_plans FOR EACH ROW EXECUTE FUNCTION control_plane.set_updated_at() enabled=O
 trigger | public.admin_inbox_seen.trg_admin_inbox_seen_guard_store_id | CREATE TRIGGER trg_admin_inbox_seen_guard_store_id BEFORE UPDATE ON public.admin_inbox_seen FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.admin_inbox_seen.trg_admin_inbox_seen_store_api_guard | CREATE TRIGGER trg_admin_inbox_seen_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.admin_inbox_seen FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.assembly_batches.trg_assembly_batches_guard_store_id | CREATE TRIGGER trg_assembly_batches_guard_store_id BEFORE UPDATE ON public.assembly_batches FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

@@ -19,15 +19,21 @@ agent does not do them. Everything else is in the repo already. Test deployment 
 4. Do not run the "auto-enable RLS for new tables" recipe from the Supabase docs (event trigger `ensure_rls`,
    function `rls_auto_enable`). The test project has it because someone ran that recipe by hand; it is not in the
    migrations and not needed: pgTAP and the preflight check that every table has RLS.
-5. Control plane: a second Supabase project for `supabase/control-plane` (stores, plans, invoices), migrations
-   applied the same way (#137).
+5. Control plane (stores, plans, invoices): schema `control_plane` in this same project, made by the same
+   migrations, so no second project is needed (docs/design-notes/control-plane-schema.md). Owner steps:
+   - Settings > Data API > Exposed schemas: add `control_plane` (keep `public` and `graphql_public`). Without it the
+     platform pages answer "Invalid schema". It stays server-only: the browser roles have no grant on it.
+   - Make the platform admin with an email no shop uses (Authentication > Add user), then in the SQL editor:
+     `insert into control_plane.platform_admins (user_id) values ('<that user id>');`. The insert removes the
+     account's automatic shopper row and refuses an account that works in a shop.
 
 ## 2. API on Railway (owner buys Hobby)
 Variables, by name:
 - `NODE_ENV=production`, `PORT` (Railway sets it), `RAILPACK_NODE_VERSION=24`, build and start commands as in
   `test-deployment.md`.
 - Database: `SUPABASE_URL` (https), `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`; control plane:
-  `CONTROL_PLANE_SUPABASE_URL`, `CONTROL_PLANE_SUPABASE_SERVICE_KEY`.
+  `CONTROL_PLANE_SUPABASE_URL`, `CONTROL_PLANE_SUPABASE_SERVICE_KEY`, set to the same values as `SUPABASE_URL` and
+  `SUPABASE_SERVICE_ROLE_KEY` (kept separate so the control plane could move by env alone).
 - `SESSION_SECRET` (64 random characters), `PLATFORM_SCHEDULER_SECRET`, `STORE_PLATFORM_SECRET`,
   `PLATFORM_SECRET_MASTER`, `MESSAGING_CREDENTIALS_KEY` (32 random bytes, base64), `BOOTSTRAP_SECRET`.
 - `PLATFORM_DOMAIN` (the bought domain), `PUBLIC_API_URL`, `ALLOWED_ORIGINS` (the platform's own site,
@@ -47,7 +53,8 @@ setting (`artifacts/api-server/src/lib/production-config.ts`). Read the start-up
   Own shop domains on Pro need Vercel Pro (owner's decision, 2026-12-13).
 - Variables: `VITE_API_URL` (API URL plus `/api`), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
   `VITE_PLATFORM_DOMAIN`, `VITE_CONTROL_PLANE_SUPABASE_URL`, `VITE_CONTROL_PLANE_SUPABASE_ANON_KEY`,
-  `VITE_SENTRY_DSN`. `VITE_*` values are read at build time: redeploy after changing one.
+  `VITE_SENTRY_DSN`. The two `VITE_CONTROL_PLANE_*` take the same values as `VITE_SUPABASE_*`.
+  `VITE_*` values are read at build time: redeploy after changing one.
 
 ## 4. Scheduled jobs (owner: GitHub secrets, #135)
 - `purge-due` (`.github/workflows/purge-due.yml`) needs the repository secrets `PLATFORM_API_URL` and

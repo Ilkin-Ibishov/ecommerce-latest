@@ -16,7 +16,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { createClient } from "@supabase/supabase-js";
 import type { ControlPlaneDatabase } from "@workspace/supabase-types";
-import { getControlPlaneSupabase } from "../lib/control-plane-supabase";
+import { getControlPlaneSupabase, CONTROL_PLANE_SCHEMA } from "../lib/control-plane-supabase";
 import { validateSession } from "../lib/platform/session";
 import { resolveControlPlaneEnv } from "../lib/env";
 import { config } from "../lib/config";
@@ -29,9 +29,10 @@ const { url: cpUrl } = resolveControlPlaneEnv(process.env);
  */
 function getControlPlaneAuthClient(accessToken: string) {
   const anonKey = config.controlPlaneAnonKey;
-  return createClient<ControlPlaneDatabase>(cpUrl, anonKey, {
+  return createClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA>(cpUrl, anonKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { autoRefreshToken: false, persistSession: false },
+    db: { schema: CONTROL_PLANE_SCHEMA },
   });
 }
 

@@ -1,9 +1,9 @@
 # Database Agent Guidelines
 
-This directory (`supabase`) holds the schema: `migrations/` (the pulled baseline and everything
-after it), the control plane (its own chain, in `control-plane/supabase/migrations/`), the generated
-`schema.snapshot.txt` of each chain (read it first), and `archive/pre-baseline/` (the old
-`schema.sql` and 79 migrations: read-only history, never applied or edited).
+This directory holds the schema: `migrations/` (the baseline and everything after it), the generated
+`schema.snapshot.txt` (read it first), and `archive/` (old pre-baseline and control-plane chains:
+read-only history, never applied or edited). The control plane is schema `control_plane`, server-only
+(docs/design-notes/control-plane-schema.md).
 Loaded by scope, so these rules apply to any SQL work here. Never run a migration against a
 production project — local or branch database only.
 
@@ -16,8 +16,8 @@ production project — local or branch database only.
   `information_schema` that skips an object. Each migration runs once per database, so a skip only
   hides a conflict, and the CLI does not print Postgres's notice.
 - Run `pnpm db:rebuild --skip-api` and commit the changed `schema.snapshot.txt` with the migration. It
-  shows the migration's effect, and `pnpm db:rebuild --check` fails without it. The control plane has
-  its own snapshot. Snapshots list objects and grants, not rows.
+  shows the migration's effect, and `pnpm db:rebuild --check` fails without it. The snapshot lists
+  objects and grants, not rows.
 - A migration that inserts rows a new store needs also needs a pgTAP test for them
   (`default_rows.test.sql`). The squash once lost all of them, unnoticed.
 - Migrations must be forward-only. Never edit a migration that is already committed to `main`;
