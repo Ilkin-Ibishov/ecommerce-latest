@@ -5,6 +5,8 @@ import { ShieldCheck, Loader2, Eye, EyeOff } from "lucide-react";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
 import { getStoredLocale } from "@/lib/admin-locale";
 import type { MessageKey } from "@/lib/i18n/messages";
+import { dBtnPrimary, dHint, dInput, dLabel } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 export function bootstrapErrorKey(error: unknown, status?: number): MessageKey {
   if (typeof error === "string") {
@@ -77,14 +79,14 @@ function AdminSetupForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background text-foreground p-4">
-      <div className="w-full max-w-md">
-        <div className="bg-card border border-border rounded-2xl p-8 shadow-lg space-y-6">
+    <div className="flex min-h-screen items-center justify-center bg-secondary p-4 text-foreground">
+      <div className="d-rise w-full max-w-md">
+        <div className="space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
           <div className="text-center space-y-2">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-primary/10 mb-2">
-              <ShieldCheck size={28} className="text-brand" />
+            <div className="mb-2 inline-flex size-14 items-center justify-center rounded-full bg-secondary">
+              <ShieldCheck size={28} className="text-foreground" aria-hidden="true" />
             </div>
-            <h1 className="text-2xl font-bold">{t("Admin.Setup.title")}</h1>
+            <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Setup.title")}</h1>
             <p className="text-sm text-muted-foreground">
               {t("Admin.Setup.description")}
             </p>
@@ -94,7 +96,7 @@ function AdminSetupForm() {
             <div className="space-y-4">
               <div
                 role="status"
-                className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 text-sm text-green-400"
+                className="d-pop rounded-[10px] bg-success/10 p-4 text-sm text-success"
               >
                 {message}
               </div>
@@ -104,7 +106,7 @@ function AdminSetupForm() {
               <button
                 type="button"
                 onClick={handleSignIn}
-                className="w-full py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition"
+                className={cn(dBtnPrimary, "w-full")}
               >
                 {t("Admin.Setup.signInNow")}
               </button>
@@ -112,8 +114,8 @@ function AdminSetupForm() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label htmlFor="setup-phone" className="block text-xs text-muted-foreground mb-1.5">
-                  {t("Admin.Setup.phoneLabel")} <span className="text-red-400" aria-hidden="true">*</span>
+                <label htmlFor="setup-phone" className={dLabel}>
+                  {t("Admin.Setup.phoneLabel")} <span className="text-destructive" aria-hidden="true">*</span>
                 </label>
                 <input
                   id="setup-phone"
@@ -125,15 +127,15 @@ function AdminSetupForm() {
                   placeholder="+994501234567"
                   aria-describedby="setup-phone-hint"
                   required
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className={cn(dInput, "w-full")}
                 />
-                <p id="setup-phone-hint" className="text-xs text-muted-foreground mt-1">
+                <p id="setup-phone-hint" className={dHint}>
                   {t("Admin.Setup.phoneHint")}
                 </p>
               </div>
 
               <div>
-                <label htmlFor="setup-name" className="block text-xs text-muted-foreground mb-1.5">
+                <label htmlFor="setup-name" className={dLabel}>
                   {t("Admin.Setup.nameLabel")}
                 </label>
                 <input
@@ -144,13 +146,13 @@ function AdminSetupForm() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t("Admin.Setup.namePlaceholder")}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                  className={cn(dInput, "w-full")}
                 />
               </div>
 
               <div>
-                <label htmlFor="setup-secret" className="block text-xs text-muted-foreground mb-1.5">
-                  {t("Admin.Coupons.labelCode")} <span className="text-red-400" aria-hidden="true">*</span>
+                <label htmlFor="setup-secret" className={dLabel}>
+                  {t("Admin.Coupons.labelCode")} <span className="text-destructive" aria-hidden="true">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -165,14 +167,14 @@ function AdminSetupForm() {
                     onChange={(e) => setSecret(e.target.value)}
                     placeholder={t("Auth.enterCode")}
                     required
-                    className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                    className={cn(dInput, "w-full pr-12")}
                   />
                   <button
                     type="button"
                     onClick={() => setShowSecret((prev) => !prev)}
                     aria-pressed={showSecret}
                     aria-label={`${t("Platform.actions.viewDetail")}: ${t("Admin.Coupons.labelCode")}`}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground transition"
+                    className="absolute right-0 top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {showSecret ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -182,7 +184,7 @@ function AdminSetupForm() {
               {status === "error" && (
                 <div
                   role="alert"
-                  className="bg-red-500/10 border border-red-500/30 rounded-xl p-3 text-sm text-red-400"
+                  className="d-fade rounded-[10px] bg-destructive/10 p-3 text-sm text-destructive"
                 >
                   {message}
                 </div>
@@ -191,7 +193,7 @@ function AdminSetupForm() {
               <button
                 type="submit"
                 disabled={status === "loading" || !phone.trim() || !secret.trim()}
-                className="w-full py-2.5 bg-primary text-primary-foreground rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50 flex items-center justify-center gap-2"
+                className={cn(dBtnPrimary, "w-full")}
               >
                 {status === "loading" ? (
                   <><Loader2 size={16} className="animate-spin" /> {t("Admin.Setup.creatingAccount")}</>

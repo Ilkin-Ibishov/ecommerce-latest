@@ -24,6 +24,7 @@ import adminDelivery from "./admin/delivery";
 import adminShell from "./admin/shell";
 import delivery from "./delivery";
 import signIn from "./sign-in";
+import adminStockUi from "./admin/stock-ui";
 import storeBuy from "./store-buy";
 import storeBrowse from "./store-browse";
 import storeChrome from "./store-chrome";
@@ -33,7 +34,7 @@ import storeChrome from "./store-chrome";
 const ru: MessageSchema = {
   ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn, ...storeBuy, ...storeBrowse, ...storeChrome,
 
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney, ...adminShell, ...adminSellUi },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney, ...adminShell, ...adminSellUi, ...adminStockUi },
 };
 
 export default ru;

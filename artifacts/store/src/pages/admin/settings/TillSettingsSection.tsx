@@ -115,7 +115,7 @@ export default function TillSettingsSection() {
         <Input value={form.label} maxLength={80} onChange={(e) => set({ label: e.target.value })} />
       </Field>
       <Button type="submit" disabled={busy || invalid}>{t("Admin.Counter.tillSettingsSave")}</Button>
-      {message && <p role="status" className={message.error ? "text-destructive" : "text-green-700"}>{message.text}</p>}
+      {message && <p role="status" className={message.error ? "text-destructive" : "text-success"}>{message.text}</p>}
     </form>
   );
 }

@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { CATEGORY_LANGS, type Translation } from "./category-tree";
+import { dBtnPrimary, dInput } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 export interface CategoryFormState {
   slug: string;
@@ -58,7 +60,7 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
     setForm((f) => ({ ...f, translations: f.translations.map((tr) => (tr.lang_code === lang_code ? { ...tr, title } : tr)) }));
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+    <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">
           {editing ? t("Admin.Common.edit") : parentName ? t("Admin.Categories.newSubcategory") : t("Admin.Categories.newCategory")}
@@ -80,7 +82,7 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
         )}
       </div>
       {badSize && (
-        <p className="text-xs text-amber-600">
+        <p className="text-xs text-warning">
           {t("Admin.Categories.imageSizeWarning").replace("{width}", String(badSize.width)).replace("{height}", String(badSize.height))}
         </p>
       )}
@@ -96,7 +98,7 @@ export function CategoryForm({ form, setForm, editing, parentName, error, saving
         {t("Admin.Categories.labelActive")}
       </label>
       <button onClick={onSave} disabled={saving}
-        className="px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
+        className={dBtnPrimary}>
         {saving ? t("Admin.Common.saving") : t("Admin.Common.save")}
       </button>
     </div>
@@ -109,7 +111,7 @@ function Field({ label, value, onChange, placeholder }: { label: string; value: 
     <div>
       <label htmlFor={id} className="block text-xs text-muted-foreground mb-1">{label}</label>
       <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+        className={cn(dInput, "w-full")} />
     </div>
   );
 }

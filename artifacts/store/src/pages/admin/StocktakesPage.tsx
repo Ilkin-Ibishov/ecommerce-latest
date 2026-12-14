@@ -12,6 +12,8 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewStocktakeModal } from "@/components/admin/NewStocktakeModal";
 import { formatDate } from "@/lib/format-date";
+import { dBtnPrimary, dBtnSecondary, dChip } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 interface StocktakeItem {
   id: string;
@@ -101,16 +103,15 @@ export default function StocktakesPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <ClipboardCheck size={24} className="text-brand" />
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
             {t("Admin.Stocktakes.title")}
           </h1>
-          <p className="text-sm text-muted-foreground">{t("Admin.Stocktakes.subtitle")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Stocktakes.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 shadow-sm"
+          className={dBtnPrimary}
         >
           <Plus size={18} />
           {t("Admin.Stocktakes.newCount")}
@@ -123,19 +124,15 @@ export default function StocktakesPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
           {(["all", "draft", "posted", "cancelled"] as const).map((s) => (
             <button
               type="button"
               key={s}
               aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(s)}
-              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
-                statusFilter === s
-                  ? "bg-primary text-primary-foreground font-semibold shadow-sm"
-                  : "text-muted-foreground hover:bg-muted"
-              }`}
+              className={dChip(statusFilter === s)}
             >
               {s === "all" ? t("Admin.Stocktakes.statusAll") : t(`Admin.Stocktakes.${s}`)}
             </button>
@@ -165,13 +162,13 @@ export default function StocktakesPage() {
           </button>
         </div>
       ) : stocktakes.length === 0 ? (
-        <div className="p-12 text-center bg-card border border-border rounded-xl">
+        <div className="p-12 text-center rounded-2xl border border-border bg-card">
           <ClipboardCheck size={36} className="mx-auto text-muted-foreground/50 mb-3" />
           <p className="text-foreground font-medium">{t("Admin.Stocktakes.empty")}</p>
           <p className="text-xs text-muted-foreground mt-1">{t("Admin.Stocktakes.startFirst")}</p>
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+        <div className="overflow-hidden border-t border-border">
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground border-b border-border uppercase tracking-wider">
               <tr>
@@ -193,7 +190,7 @@ export default function StocktakesPage() {
                     <div className="flex items-center gap-2">
                       <span>{st.title}</span>
                       {st.is_opening_count && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-warning/10 text-warning border border-warning/30">
                           <Sparkles size={11} />
                           {t("Admin.Stocktakes.openingCount")}
                         </span>
@@ -204,9 +201,9 @@ export default function StocktakesPage() {
                     <span
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold ${
                         st.status === "posted"
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          ? "bg-success/10 text-success"
                           : st.status === "draft"
-                            ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                            ? "bg-secondary text-foreground"
                             : "bg-muted text-muted-foreground"
                       }`}
                     >
@@ -228,7 +225,7 @@ export default function StocktakesPage() {
                     {st.status === "draft" && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/count`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90"
+                        className={dBtnPrimary}
                       >
                         {t("Admin.Stocktakes.countAction")}
                       </Link>
@@ -236,7 +233,7 @@ export default function StocktakesPage() {
                     {isAdmin && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/review`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-input bg-background hover:bg-muted text-foreground"
+                        className={cn(dBtnSecondary)}
                       >
                         {st.status === "draft"
                           ? t("Admin.Stocktakes.reviewAction")

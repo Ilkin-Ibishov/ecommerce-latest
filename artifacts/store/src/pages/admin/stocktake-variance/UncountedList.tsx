@@ -55,7 +55,7 @@ export function UncountedList({ state, disabled, onConfirmedChange }: Props) {
             onChange={(e) => onConfirmedChange(e.currentTarget.checked)}
           />
           {!state.confirmed && (
-            <p className="text-xs text-amber-700 dark:text-amber-300">{t("Admin.StocktakeScope.confirmFirst")}</p>
+            <p className="text-xs text-warning">{t("Admin.StocktakeScope.confirmFirst")}</p>
           )}
         </>
       )}

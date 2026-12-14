@@ -54,8 +54,8 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
   }
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5 space-y-6">
-      <h2 className="font-semibold text-base border-b border-border pb-2">
+    <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-6">
+      <h2 className="text-base font-semibold tracking-[-0.01em] text-foreground">
         {t("Admin.Settings.deliverySettings")}
       </h2>
 
@@ -65,7 +65,7 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
       <h3 className="font-semibold text-sm border-t border-border pt-4">{t("Admin.Delivery.legacyTitle")}</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1" data-field="delivery_fee_azn">
-          <label htmlFor={feeId} className="block text-sm font-medium">
+          <label htmlFor={feeId} className="block text-[13px] font-medium text-foreground">
             {t("Admin.Settings.deliveryFeeLabel")}
           </label>
           <input
@@ -76,8 +76,8 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
             value={fee === null ? "" : fee}
             onChange={(e) => handleFeeChange(e.target.value)}
             placeholder={t("Admin.Settings.deliveryFeePlaceholder")}
-            className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
-              errors.delivery_fee_azn ? "border-destructive" : "border-border"
+            className={`w-full min-h-11 rounded-[10px] border bg-background px-3 text-[15px] text-foreground placeholder:text-subtle transition-colors duration-200 ease-d hover:border-foreground/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 ${
+              errors.delivery_fee_azn ? "border-destructive" : "border-input"
             }`}
           />
           {errors.delivery_fee_azn && (
@@ -86,7 +86,7 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
         </div>
 
         <div className="space-y-1" data-field="free_delivery_threshold_azn">
-          <label htmlFor={thresholdId} className="block text-sm font-medium">
+          <label htmlFor={thresholdId} className="block text-[13px] font-medium text-foreground">
             {t("Admin.Settings.freeDeliveryThresholdLabel")}
           </label>
           <input
@@ -97,8 +97,8 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
             value={threshold === null ? "" : threshold}
             onChange={(e) => handleThresholdChange(e.target.value)}
             placeholder={t("Admin.Settings.thresholdPlaceholder")}
-            className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
-              errors.free_delivery_threshold_azn ? "border-destructive" : "border-border"
+            className={`w-full min-h-11 rounded-[10px] border bg-background px-3 text-[15px] text-foreground placeholder:text-subtle transition-colors duration-200 ease-d hover:border-foreground/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 ${
+              errors.free_delivery_threshold_azn ? "border-destructive" : "border-input"
             }`}
           />
           {errors.free_delivery_threshold_azn && (

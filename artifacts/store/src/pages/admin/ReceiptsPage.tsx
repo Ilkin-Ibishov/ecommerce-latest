@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { Plus, Truck, FileText } from "lucide-react";
+import { Plus, FileText } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
@@ -10,6 +10,7 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
 import { formatDate } from "@/lib/format-date";
+import { dBtnPrimary, dChip } from "@/components/admin/stock-ui/d-styles";
 
 export interface ReceiptListItem {
   id: string;
@@ -81,16 +82,15 @@ export default function ReceiptsPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Truck size={24} className="text-brand" />
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
             {t("Admin.Receipts.title")}
           </h1>
-          <p className="text-sm text-muted-foreground">{t("Admin.Receipts.subtitle")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Receipts.subtitle")}</p>
         </div>
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
+          className={dBtnPrimary}
         >
           <Plus size={16} />
           {t("Admin.Receipts.newReceipt")}
@@ -98,18 +98,14 @@ export default function ReceiptsPage() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20 w-fit">
+        <div className="flex flex-wrap gap-2">
           {(["all", "draft", "posted", "reversed"] as const).map((s) => (
             <button
               type="button"
               key={s}
               aria-pressed={statusFilter === s}
               onClick={() => setStatusFilter(s)}
-              className={`px-3 py-1 text-xs rounded-md font-medium transition ${
-                statusFilter === s
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+              className={dChip(statusFilter === s)}
             >
               {s === "all" ? t("Admin.Receipts.statusAll") : t(`Admin.Receipts.${s}`)}
             </button>
@@ -146,7 +142,7 @@ export default function ReceiptsPage() {
         <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-muted/40 border-b border-border text-xs text-muted-foreground">
+              <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t("Admin.Receipts.receiptNumber")}</th>
                   <th className="px-4 py-3">{t("Admin.Receipts.supplier")}</th>
@@ -176,9 +172,9 @@ export default function ReceiptsPage() {
                         <span
                           className={`inline-block px-2 py-0.5 text-[11px] font-medium rounded-full ${
                             isDraft
-                              ? "bg-amber-500/10 text-amber-600"
+                              ? "bg-warning/10 text-warning"
                               : isPosted
-                                ? "bg-emerald-500/10 text-emerald-600"
+                                ? "bg-success/10 text-success"
                                 : "bg-destructive/10 text-destructive"
                           }`}
                         >
@@ -193,7 +189,7 @@ export default function ReceiptsPage() {
                         <Link
                           href={`/admin/receipts/${r.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="text-xs text-brand hover:underline inline-flex items-center gap-1"
+                          className="text-xs text-foreground underline-offset-2 hover:underline inline-flex items-center gap-1"
                         >
                           <FileText size={13} /> {t("Admin.Receipts.view")}
                         </Link>

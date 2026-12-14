@@ -14,6 +14,7 @@ import type { BrandEntry } from "./brands/types";
 import { BrandBannerToggle } from "./brands/BrandBannerToggle";
 import { BrandEditDialog, useBrandEditor } from "./brands/BrandEditDialog";
 import { buildBrandColumns } from "./brands/brandColumns";
+import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 
 /**
  * Admin brand management page. Uses useAdminList + DataTable pattern.
@@ -191,10 +192,10 @@ export default function BrandsPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Brands.title")}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Brands.title")}</h1>
         <button
           onClick={editor.openNew}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
+          className={dBtnPrimary}
         >
           <Plus size={16} /> {t("Admin.Brands.addBrand")}
         </button>
@@ -217,7 +218,7 @@ export default function BrandsPage() {
           <button
             onClick={handleSaveOrder}
             disabled={savingOrder}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
+            className={dBtnPrimary}
           >
             {savingOrder ? t("Admin.Brands.saveOrder") + "..." : t("Admin.Brands.saveOrder")}
           </button>
@@ -227,7 +228,7 @@ export default function BrandsPage() {
       {listError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{listError.message}</span>
-          <button type="button" onClick={refetch} className="px-3 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
+          <button type="button" onClick={refetch} className={dBtnSecondary}>
             {t("Admin.Common.retry")}
           </button>
         </div>

@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { getTranslatedField } from "@/lib/utils";
+import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
 interface PageTranslation {
   id: string;
@@ -135,10 +136,10 @@ export default function PagesPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Pages.title")}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Pages.title")}</h1>
         <Link
           href="/admin/pages/new/edit"
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition"
+          className={dBtnPrimary}
         >
           <Plus size={16} /> {t("Admin.Pages.createPage")}
         </Link>
@@ -151,7 +152,7 @@ export default function PagesPage() {
           <p>{t("Admin.Pages.emptyState")}</p>
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="overflow-hidden border-t border-border">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -178,7 +179,7 @@ export default function PagesPage() {
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{title}</span>
                           {page.is_system && (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-500/10 text-blue-600 border border-blue-500/20">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-secondary text-foreground border border-border">
                               {t("Admin.Pages.system")}
                             </span>
                           )}
@@ -195,7 +196,7 @@ export default function PagesPage() {
                         <button
                           onClick={() => handleTogglePublished(page)}
                           className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                            page.published ? "bg-green-500" : "bg-muted-foreground/30"
+                            page.published ? "bg-foreground" : "bg-muted-foreground/30"
                           }`}
                           aria-label={t("Admin.Pages.togglePublished").replace("{title}", title)}
                         >
@@ -211,7 +212,7 @@ export default function PagesPage() {
                       <td className="px-4 py-3 text-center">
                         <span
                           className={`inline-block w-2 h-2 rounded-full ${
-                            page.show_in_header ? "bg-green-500" : "bg-muted-foreground/30"
+                            page.show_in_header ? "bg-foreground" : "bg-muted-foreground/30"
                           }`}
                         />
                       </td>
@@ -220,7 +221,7 @@ export default function PagesPage() {
                       <td className="px-4 py-3 text-center">
                         <span
                           className={`inline-block w-2 h-2 rounded-full ${
-                            page.show_in_footer ? "bg-green-500" : "bg-muted-foreground/30"
+                            page.show_in_footer ? "bg-foreground" : "bg-muted-foreground/30"
                           }`}
                         />
                       </td>
@@ -250,7 +251,7 @@ export default function PagesPage() {
                           {!page.is_system && (
                             <button
                               onClick={() => handleDelete(page)}
-                              className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition"
+                              className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition"
                               title={t("Admin.Common.delete")}
                             >
                               <Trash2 size={14} />
