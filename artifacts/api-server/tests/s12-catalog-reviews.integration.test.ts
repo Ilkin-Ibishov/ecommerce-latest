@@ -123,6 +123,26 @@ describe("S12 reviews", () => {
     expect(await (await get(`/products/${ids.p1}/comments`)).json()).toEqual([]);
   });
 
+  it("S12c: a seller lists the waiting review with its product and finds it by its text", async () => {
+    const seller = await loginTestUser(`http://localhost:${process.env.PORT || "5000"}`, generatePhone());
+    try {
+      expect((await db.from("users").update({ role: "staff" }).eq("id", seller.userId)).error).toBeNull();
+      const list = (q: string) => fetch(`${BASE}/admin/comments?status=pending&q=${encodeURIComponent(q)}`, {
+        headers: { Authorization: `Bearer ${seller.accessToken}` },
+      });
+      const found = await list("goo");
+      expect(found.status).toBe(200);
+      const body = (await found.json()) as { items: Array<Record<string, unknown>>; total: number };
+      const mine = body.items.find((c) => c.product_id === ids.p1);
+      expect(mine).toMatchObject({ content: "Good", rating: 5, products: { slug: slug("p1") } });
+      expect(mine).toHaveProperty("users");
+      const none = (await (await list(`no-such-text-${run}`)).json()) as { items: unknown[]; total: number };
+      expect(none).toEqual({ items: [], total: 0 });
+    } finally {
+      await cleanupTestUser(seller.userId);
+    }
+  });
+
   it("an unknown product is a 404", async () => {
     const res = await authed(`/products/${randomUUID()}/comments`, { method: "POST", body: JSON.stringify({ content: "x" }) });
     expect(res.status).toBe(404);

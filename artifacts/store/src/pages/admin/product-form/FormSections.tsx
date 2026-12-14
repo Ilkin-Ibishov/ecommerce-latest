@@ -112,7 +112,10 @@ export function CategoriesSection({ allCategories, categoryIds, setCategoryIds, 
       )}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {allCategories.map((cat) => {
-          const title = getTranslatedField(cat.category_translations, locale, "title", cat.slug);
+          const own = getTranslatedField(cat.category_translations, locale, "title", cat.slug);
+          const title = cat.parent_translations
+            ? `${getTranslatedField(cat.parent_translations, locale, "title", cat.parent_slug ?? "")} > ${own}`
+            : own;
           const checked = categoryIds.includes(cat.id);
           return (
             <label key={cat.id} className="flex items-center gap-2 text-sm cursor-pointer">

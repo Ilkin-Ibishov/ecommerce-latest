@@ -1835,11 +1835,14 @@ export const DeleteCouponResponse = zod.object({
 export const listAdminCommentsQueryStatusDefault = `pending`;
 export const listAdminCommentsQueryPageDefault = 1;
 
+export const listAdminCommentsQueryQMax = 200;
+
 
 
 export const ListAdminCommentsQueryParams = zod.object({
   "status": zod.enum(['pending', 'approved', 'hidden']).default(listAdminCommentsQueryStatusDefault),
-  "page": zod.coerce.number().min(1).default(listAdminCommentsQueryPageDefault)
+  "page": zod.coerce.number().min(1).default(listAdminCommentsQueryPageDefault),
+  "q": zod.coerce.string().max(listAdminCommentsQueryQMax).optional().describe('Text the review contains (case ignored)')
 })
 
 export const ListAdminCommentsResponse = zod.object({
@@ -1851,7 +1854,17 @@ export const ListAdminCommentsResponse = zod.object({
   "rating": zod.number().nullable(),
   "approved": zod.boolean(),
   "moderated_at": zod.string().nullable(),
-  "created_at": zod.string()
+  "created_at": zod.string(),
+  "users": zod.object({
+  "full_name": zod.string().nullish()
+}).nullish().describe('The reviewer'),
+  "products": zod.object({
+  "slug": zod.string().optional(),
+  "product_translations": zod.array(zod.object({
+  "lang_code": zod.string().optional(),
+  "title": zod.string().optional()
+})).optional()
+}).nullish().describe('The reviewed product')
 })),
   "total": zod.number()
 })
