@@ -7,7 +7,7 @@ import { generatePhone } from "../helpers/isolation.js";
 import { createStockedVariant } from "../helpers/stocked-variant.js";
 
 /**
- * S7 cash box through Express (docs/tasks/s7-till-close.md): start, a seller's blind count and close, a difference
+ * S7 cash box through Express (docs/archive/tasks/s7-till-close.md): start, a seller's blind count and close, a difference
  * over 5 AZN waiting for the owner, cash movements with a client key, deposit refunds by method and the hand-over
  * guard. Serial: cash sales from parallel files would change expected cash between a count and its close.
  */

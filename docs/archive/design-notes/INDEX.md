@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-42 files. The subject column is the file's own first sentence, so a
+43 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -42,6 +42,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | S3 design: freeze cost | Spec: `docs/archive/tasks/s3-freeze-cost.md`. | 6 KB |
 | [`s4-stock-flows.md`](s4-stock-flows.md) | S4 design: stock flows | Online orders reserve and leave on hand at courier assignment, units "with the courier" are tracked to the qəpik, the till gets its correction, void day and hol | 22 KB |
 | [`s6-till-payments.md`](s6-till-payments.md) | Design note: S6 till payments | Spec: `docs/archive/tasks/s6-till-payments.md`. | 6 KB |
+| [`s7-till-close.md`](s7-till-close.md) | Design note: S7 till close and courier hand-over | Spec `docs/archive/tasks/s7-till-close.md`. | 8 KB |
 | [`s9-manual-orders.md`](s9-manual-orders.md) | Design note S9: manual orders | Spec: `docs/archive/tasks/s9-manual-orders.md`. | 6 KB |
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`seller-trial-tracking.md`](seller-trial-tracking.md) | Design note: seller free-trial tracking (#217) | Trial is promised (14 days) but nothing records when it ends. | 2 KB |

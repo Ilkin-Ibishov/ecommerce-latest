@@ -1,4 +1,4 @@
--- Slice S7 (docs/tasks/s7-till-close.md): the cash box start and expected cash (AC 1-3), blind count and close
+-- Slice S7 (docs/archive/tasks/s7-till-close.md): the cash box start and expected cash (AC 1-3), blind count and close
 -- (AC 4-9), cash movements and resent requests (AC 10-11), deposit methods (AC 12) and the courier hand-over
 -- (AC 13-17). Fixed id prefix 00000000-0000-4000-8000-0000000e7...; every row is rolled back.
 begin;

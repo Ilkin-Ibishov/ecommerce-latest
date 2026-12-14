@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// S7 cash box screens (docs/design-notes/s7-till-close.md §5): the count's arithmetic, the close's guards,
+// S7 cash box screens (docs/archive/design-notes/s7-till-close.md §5): the count's arithmetic, the close's guards,
 // and a movement's resend key (a lost answer never records it twice).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";
@@ -15,7 +15,7 @@ vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
 vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
 
 import { AdminApiError } from "@/lib/admin-fetch";
-import { cashErrorKey, countIsValid, countTotal, countsOf } from "@/components/admin/cash/cash-api";
+import { cashErrorKey, countIsValid, countTotal, countsOf, whatsappLink } from "@/components/admin/cash/cash-api";
 import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
 import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
@@ -44,6 +44,16 @@ describe("count arithmetic", () => {
     expect(cashErrorKey(new AdminApiError("x", 409, { code: "ST123" }))).toBe("Admin.Cash.errCountAgain");
     expect(cashErrorKey(new AdminApiError("x", 403))).toBe("Admin.Cash.errNotAllowed");
     expect(cashErrorKey(new Error("x"))).toBe("Admin.Common.error");
+  });
+});
+
+describe("the courier's WhatsApp receipt", () => {
+  it("reads Azerbaijani numbers in their usual forms and gives up on the rest", () => {
+    expect(whatsappLink("+994 50 111 22 33", "a b")).toBe("https://wa.me/994501112233?text=a%20b");
+    expect(whatsappLink("050 111 22 33", "x")).toBe("https://wa.me/994501112233?text=x");
+    expect(whatsappLink("501112233", "x")).toBe("https://wa.me/994501112233?text=x");
+    expect(whatsappLink("12", "x")).toBeNull();
+    expect(whatsappLink(null, "x")).toBeNull();
   });
 });
 

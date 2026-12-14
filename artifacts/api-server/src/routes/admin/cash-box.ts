@@ -4,7 +4,7 @@ import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOr
 import { sendDbError } from "../../lib/db-error";
 import { idParam, limitOf, runCashRpc } from "./cash-shared";
 
-// S7 cash box: start, blind count, close and the owner's approval (docs/design-notes/s7-till-close.md §1, §4).
+// S7 cash box: start, blind count, close and the owner's approval (docs/archive/design-notes/s7-till-close.md §1, §4).
 // The functions decide who may do what: a seller sees no expected cash before counting (rules §6).
 const router = Router();
 

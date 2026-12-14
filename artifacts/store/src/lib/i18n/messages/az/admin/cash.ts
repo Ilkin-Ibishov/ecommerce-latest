@@ -116,6 +116,8 @@ export default {
     handoverSaved: "Təhvil saxlandı.",
     handoverWaits: "Təhvil saxlandı və sahibkarın təsdiqini gözləyir.",
     handoverShortfall: "Çatışmayan {amount} kuryerin borcuna yazıldı.",
+    receiptLink: "Qəbzi kuryerə WhatsApp ilə göndər",
+    receiptText: "Kuryer təhvili {date}: {orders} sifariş, nağd {cash} AZN, kart {card} AZN.",
     paymentMethod: "Ödəniş üsulu",
     errAmount: "Məbləği düzgün yazın, məsələn 12.50.",
     errNotAllowed: "Bunu etməyə icazəniz yoxdur.",

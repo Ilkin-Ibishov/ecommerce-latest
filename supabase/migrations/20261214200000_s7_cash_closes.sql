@@ -1,4 +1,4 @@
--- S7 till close (design note docs/design-notes/s7-till-close.md §1–§2, rules §6): the store's one cash box.
+-- S7 till close (design note docs/archive/design-notes/s7-till-close.md §1–§2, rules §6): the store's one cash box.
 --   cash_closes: the box's start (kind 'start', once per store, by the owner) and every close after it, chained by
 --     prev_close_id so two closes of one period cannot both be saved. Each row keeps the cumulative cash totals it saw
 --     (`totals`), so expected cash never depends on when a transaction committed. A closed day is never edited or

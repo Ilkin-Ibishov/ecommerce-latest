@@ -116,6 +116,8 @@ export default {
     handoverSaved: "Hand-over saved.",
     handoverWaits: "Hand-over saved. It waits for the owner's approval.",
     handoverShortfall: "The missing {amount} was added to the courier's debt.",
+    receiptLink: "Send the receipt to the courier on WhatsApp",
+    receiptText: "Courier hand-over {date}: {orders} orders, cash {cash} AZN, card {card} AZN.",
     paymentMethod: "Payment method",
     errAmount: "Write the amount correctly, for example 12.50.",
     errNotAllowed: "You are not allowed to do this.",

@@ -1,6 +1,6 @@
 # Design note: S7 till close and courier hand-over
 
-Spec `docs/tasks/s7-till-close.md`. Rules §6. Decided by Claude under the owner's delegation (2026-12-13 20:55).
+Spec `docs/archive/tasks/s7-till-close.md`. Rules §6. Decided by Claude under the owner's delegation (2026-12-13 20:55).
 Every migration adds tables, columns or functions: the same on an empty database and on one with rows. Nothing is
 backfilled: a store's cash box starts when its owner starts it, and only money after that counts.
 
@@ -64,9 +64,17 @@ A hand-over locks its order rows (id order) then the courier's advisory lock. Er
 `POST /admin/couriers/:id/debt-write-offs`. Reservation create and payment bodies take `payment_method`;
 repayments take `client_key`. Couriers get 403 on all of these.
 
-## 5. Screens
-`CashClosePage` (blind count; seller and owner), `CashBoxPage` (owner: period, movements, closes, hand-overs,
-courier debts; seller: movement form), `CourierHandoverPage`. Base parts from slice P, current shop look.
+## 5. Screens (base parts from slice P, current shop look)
+- `/admin/cash` `CashBoxPage`, owner and seller: start (owner), blind count, close, cash movement form. Only the
+  owner gets the period breakdown and the waiting counts. `GET /admin/cash/people` lists owners and sellers for
+  "who took the rest" and a movement's person.
+- `/admin/cash/history` `CashHistoryPage`, owner only (nav `adminOnly`, `isStaffAllowedAdminPath` refuses it):
+  closes (approve), movements (reverse with a reason), hand-overs (confirm, reopen with a reason), courier debts
+  (write off with a reason).
+- `/admin/cash/courier` `CourierHandoverPage`, owner and seller. A seller gets couriers without debt, and the
+  hand-over answer without `courier_balance`, `debt_paid` and `extra_amount` (rules §6: only the owner sees money).
+- Deposit create and payment take the method (cash, card, kartdan karta); a repayment sends a client key that stays
+  the same on a resend and changes when the amount or method changes (#336).
 
 ## 6. Decisions (owner may veto)
 - Opening amount = the last close's kept amount; no separate morning count in v1 (a gap shows at the next close).
@@ -75,3 +83,14 @@ courier debts; seller: movement form), `CourierHandoverPage`. Base parts from sl
 - Courier extra cash pays the courier's open debt first; only the rest is flagged (rule "extra is recorded and
   marked" wins over the older "excess is not accepted").
 - The courier is any store user with role courier; S10's assignment may later narrow the list per courier.
+
+## 7. Notes for reviewers
+- Two function migrations are over 200 lines (`…200600_s7_cash_box_functions.sql`, `…200800_s7_courier_handover_functions.sql`):
+  each holds one concern's functions, which reference each other and share grants; splitting them adds ordering
+  risk without making them easier to read.
+- `cash_closes.count_id` has no foreign key: `cash_counts.period_close_id` already points at `cash_closes`, and
+  the two keys made a cycle the store purge cannot delete in one pass. The function writes it from the count it read.
+- A new kind of cash (S8 `expense`, S11 `cash_refund`) starts from a new table and a replaced `cash_box_totals`;
+  the stored `totals` of older closes simply lack the key, which counts as 0.
+- Couriers to settle are every store user with role courier, until S10 assigns orders to couriers
+  (`orders.courier_id`); then `courier_orders_to_settle` and `record_courier_handover` filter by it.

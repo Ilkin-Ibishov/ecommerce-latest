@@ -2,7 +2,7 @@ import { apiUrl } from "@/lib/api";
 import { adminJson, AdminApiError } from "@/lib/admin-fetch";
 import type { TranslationKey } from "@/lib/i18n/messages";
 
-// S7 cash box (docs/design-notes/s7-till-close.md §4-5): the shapes the cash routes return and the one way to call them.
+// S7 cash box (docs/archive/design-notes/s7-till-close.md §4-5): the shapes the cash routes return and the one way to call them.
 
 /** Notes and coins in AZN, largest first; the keys the database takes (cash_count_amount). */
 export const DENOMINATIONS = ["200", "100", "50", "20", "10", "5", "1", "0.50", "0.20", "0.10", "0.05", "0.03", "0.01"] as const;
@@ -67,6 +67,18 @@ export function countIsValid(draft: CountDraft): boolean {
     const v = draft[d];
     return !v || (/^\d+$/.test(v) && Number(v) <= 100000);
   });
+}
+
+/**
+ * A WhatsApp link that opens a chat with the courier holding their hand-over receipt (rules §6, S7 AC 20), or null
+ * when the phone cannot be read. Azerbaijani numbers come as +994…, 994…, 0… or the bare 9 digits.
+ */
+export function whatsappLink(phone: string | null | undefined, text: string): string | null {
+  let digits = (phone ?? "").replace(/\D/g, "");
+  if (digits.startsWith("0")) digits = `994${digits.slice(1)}`;
+  else if (digits.length === 9) digits = `994${digits}`;
+  if (digits.length < 11 || digits.length > 15) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
 /** A fresh key for a write that may be resent (a lost answer never records it twice). */

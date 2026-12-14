@@ -1,4 +1,4 @@
--- S7 till close (design note docs/design-notes/s7-till-close.md §1, §3; rules §6). The cash box's functions:
+-- S7 till close (design note docs/archive/design-notes/s7-till-close.md §1, §3; rules §6). The cash box's functions:
 --   cash_box_lock(store): the store's cash-box lock; a start, a count and a close take it.
 --   cash_box_totals(store): the cumulative cash totals per kind, signed (money out is negative). The one place the
 --     list of kinds lives: S8 adds cash expenses and S11 cash refunds by replacing it. A new kind must start from

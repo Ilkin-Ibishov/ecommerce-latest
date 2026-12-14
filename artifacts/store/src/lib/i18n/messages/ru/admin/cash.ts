@@ -116,6 +116,8 @@ export default {
     handoverSaved: "Передача сохранена.",
     handoverWaits: "Передача сохранена и ждёт подтверждения владельца.",
     handoverShortfall: "Недостающие {amount} добавлены к долгу курьера.",
+    receiptLink: "Отправить квитанцию курьеру в WhatsApp",
+    receiptText: "Передача курьера {date}: заказов {orders}, наличные {cash} AZN, карта {card} AZN.",
     paymentMethod: "Способ оплаты",
     errAmount: "Укажите сумму правильно, например 12.50.",
     errNotAllowed: "У вас нет прав на это действие.",

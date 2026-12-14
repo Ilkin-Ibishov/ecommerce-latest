@@ -13,7 +13,7 @@ import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
 import type { CashMessage } from "@/components/admin/cash/use-cash-action";
 
-// "Kassa" (S7, docs/design-notes/s7-till-close.md §5): start the box, count it blind, close it, and record
+// "Kassa" (S7, docs/archive/design-notes/s7-till-close.md §5): start the box, count it blind, close it, and record
 // cash put in or taken out. The owner also sees where expected cash comes from and what waits for them.
 export default function CashBoxPage() {
   const { t } = useI18n();
