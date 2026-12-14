@@ -3,9 +3,10 @@
 Created 2026-12-04 for the owner to test the app visually. It is not production: it uses the Supabase
 **test** project, which CI also writes to. Do not put real customer data in it.
 
-| Part | Where | Plan |
+| Part | Where | Plan & state |
 |---|---|---|
-| Storefront and admin | Vercel project `ecommerce-test2`, https://ecommerce-test2-pi.vercel.app | Hobby (free) |
+| Storefront and admin (active test site) | Vercel `ilkin-ibishovs-projects/ecommerce-latest`, https://ecommerce-latest-six.vercel.app | Hobby (free); auto-deploys `main`, test Supabase/API env vars configured |
+| Storefront and admin (secondary) | Vercel `ilkin-ibishovs-projects/ecommerce-test2`, https://ecommerce-test2-theta.vercel.app | Hobby (free); **no Vercel env vars configured** (builds fall back to `placeholder.supabase.co`) |
 | API | Railway project `ecommerce-test`, service `api`, https://api-production-2c05c05d.up.railway.app | Trial until about 2027-01-03, then Hobby (owner's decision, 2026-12-13) |
 | Database | Supabase project `jcvsnoiacrknzejouxah` (the CI test project) | Free; pauses after 7 days without activity |
 
@@ -25,9 +26,10 @@ so neither could create a project.
     `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`.
 
   Railway's `railway.json` (config-as-code) is deprecated, so the repository has none.
-- **Vercel:** `VITE_API_URL` (the Railway URL plus `/api`), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-  These variables are marked Sensitive, so `vercel env pull` returns them empty. Copy keys from Supabase,
-  never from Vercel.
+- **Vercel (`ecommerce-latest`):** `VITE_API_URL` (the Railway URL plus `/api`), `VITE_SUPABASE_URL`,
+  `VITE_SUPABASE_ANON_KEY`. These variables are marked Sensitive, so `vercel env pull` returns them empty. Copy
+  keys from Supabase, never from Vercel. `ecommerce-test2` has no Vercel env vars set yet, so builds there fall
+  back to `placeholder.supabase.co`.
 - **Login:** OTP goes through UltraMsg (WhatsApp). With `NODE_ENV=production`, the test phones and their
   fixed code do not work. The owner's number, `+994556195907`, is admin (set 2026-12-04). It is also the
   default `ADMIN_PHONE`, so a code sent to it may appear in the owner's own WhatsApp chat
@@ -35,7 +37,11 @@ so neither could create a project.
 
 ## Redeploying after a merge to `main`
 
-The service has no GitHub link. Deploy from a clean, detached checkout of `main` that has no `.env` files:
+- **Storefront (`ecommerce-latest`):** auto-deploys from `main` on Vercel (`vercel.json` disables PR branch deploys,
+  #369). `VITE_*` values are read at build time, so redeploy after changing them. (`ecommerce-test2` falls back to
+  `placeholder.supabase.co` until its Vercel env vars are configured.)
+- **API (`ecommerce-test` on Railway):** has no automatic deploy until the Hobby plan (`RAILWAY_TOKEN` / PR #375
+  after ~2027-01-03). Deploy manually from a clean, detached checkout of `main` with no `.env` files:
 
 ```bash
 git worktree add --detach <dir> origin/main
@@ -44,17 +50,9 @@ railway link --project ecommerce-test --environment production --service api
 railway up --service api --ci
 ```
 
-Then deploy the storefront from the same checkout. Merges do not reach `ecommerce-test2`, and its dashboard
-"Redeploy" rebuilds old code. `VITE_*` values are read at build time, so deploy again after changing them:
-
-```bash
-vercel link --project ecommerce-test2
-vercel deploy --prod
-```
-
 Check with `curl https://api-production-2c05c05d.up.railway.app/api/healthz`, which should return
-`{"status":"ok"}`. Then open the site and confirm that its requests go to the Railway host and to
-`jcvsnoiacrknzejouxah.supabase.co`.
+`{"status":"ok"}`. Then open https://ecommerce-latest-six.vercel.app and confirm that its requests go to the
+Railway host and to `jcvsnoiacrknzejouxah.supabase.co`.
 
 ## Not verified
 
