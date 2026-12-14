@@ -27,6 +27,9 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
     if (renamed) {
       const qs = new URLSearchParams(req.query as Record<string, string>).toString();
       res.set("Location", `/api/categories/${encodeURIComponent(renamed.slug)}/products${qs ? `?${qs}` : ""}`);
+      // A browser keeps a 301 forever unless told not to; a slug can be renamed back, and store subdomains share
+      // one cache, so the redirect is never stored.
+      res.set("Cache-Control", "no-store");
       return res.status(301).json({ redirect_to: renamed.slug });
     }
     return res.status(404).json({ error: "Category not found" });
@@ -79,7 +82,8 @@ router.get("/categories/:slug/products", platformStatus("storefront_read"), asyn
     }
   }
 
-  return res.json({ category: publicCategory(cat), subcategories, products, total, page, pageSize });
+  // product_count: the whole category (own and visible subcategories), so the "Hamısı" chip keeps it when `sub` narrows.
+  return res.json({ category: { ...publicCategory(cat), product_count: counts.get(cat.id) ?? 0 }, subcategories, products, total, page, pageSize });
 });
 
 // GET /api/categories: the visible categories in menu order, each with its visible product count (a main

@@ -157,10 +157,10 @@ describe("lib/queries data layer", () => {
 
       const roots = await getCategoriesTree(client);
 
-      // Targets categories, uses the shared tree select, ordered by id ascending.
+      // Targets categories, uses the shared tree select, in position order (S12d), then id.
       expect(find(calls, "from")?.args).toEqual(["categories"]);
       expect(find(calls, "select")?.args).toEqual([CATEGORY_TREE_SELECT]);
-      expect(find(calls, "order")?.args).toEqual(["id", { ascending: true }]);
+      expect(find(calls, "order")?.args).toEqual(["position", { ascending: true }]);
 
       // Two roots, in input order.
       expect(roots.map((r) => r.id)).toEqual(["a", "b"]);

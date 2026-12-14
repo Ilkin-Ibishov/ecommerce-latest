@@ -1,7 +1,7 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Minus, Plus, MessageSquare, Send, Star, ZoomIn, Ruler } from "lucide-react";
+import { Minus, Plus, MessageSquare, Star, ZoomIn, Ruler } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
@@ -13,7 +13,7 @@ import { WishlistButton } from "./WishlistButton";
 import { LoginModal } from "@/components/auth/LoginModal";
 import RecentlyViewed from "./RecentlyViewed";
 import ProductCard from "./ProductCard";
-import { StarInput } from "./product-detail/StarInput";
+import { ReviewForm } from "./product-detail/ReviewForm";
 import { StarDisplay } from "./product-detail/StarDisplay";
 import { ImageLightbox } from "./product-detail/ImageLightbox";
 import { AnimatedCartButton } from "./AnimatedCartButton";
@@ -46,10 +46,6 @@ export default function ProductDetail({ product, images, translation, comments: 
   const [showLogin, setShowLogin] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
   const [comments, setComments] = useState(initialComments);
-  const [commentText, setCommentText] = useState("");
-  const [commentRating, setCommentRating] = useState(0);
-  const [commentLoading, setCommentLoading] = useState(false);
-  const [commentStatus, setCommentStatus] = useState<"idle" | "success" | "error">("idle");
   const [user, setUser] = useState<any>(null);
   const { addItem, updateQty, getItemQty } = useCart();
   const { t } = useI18n();
@@ -108,33 +104,6 @@ export default function ProductDetail({ product, images, translation, comments: 
     }
   }, [hasValidPrice, isInCart, updateQty, addItem, product, translation, images, qty, t]);
 
-  const handleSubmitComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!commentText.trim()) return;
-    if (!user) { setShowLogin(true); return; }
-    setCommentLoading(true);
-    setCommentStatus("idle");
-    try {
-      const res = await apiFetch(`/products/${product.id}/comments`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        auth: "user",
-        body: JSON.stringify({ content: commentText.trim(), rating: commentRating || undefined }),
-      });
-      if (res.ok) {
-        setCommentText("");
-        setCommentRating(0);
-        setCommentStatus("success");
-      } else {
-        setCommentStatus("error");
-      }
-    } catch {
-      setCommentStatus("error");
-    }
-    setCommentLoading(false);
-  };
 
   const isUnlimited = product.available_quantity === null || product.availableStock === null;
   const availableStock = typeof product.available_quantity === "number"
@@ -384,39 +353,7 @@ export default function ProductDetail({ product, images, translation, comments: 
           {t("ProductDetail.reviews")} ({comments.length})
         </h2>
 
-        <form onSubmit={handleSubmitComment} className="mb-8 bg-secondary/40 rounded-xl p-4 space-y-3">
-          <p className="text-sm font-medium">{t("ProductDetail.writeReview")}</p>
-          {!user && (
-            <p className="text-xs text-muted-foreground">
-              <button type="button" onClick={() => setShowLogin(true)} className="text-brand underline">{t("ProductDetail.signInToReview")}</button> {t("ProductDetail.signInToReviewSuffix")}
-            </p>
-          )}
-          <div>
-            <p className="text-xs text-muted-foreground mb-1">{t("ProductDetail.ratingLabel")}</p>
-            <StarInput value={commentRating} onChange={setCommentRating} />
-          </div>
-          <textarea
-            value={commentText}
-            onChange={(e) => setCommentText(e.target.value)}
-            placeholder={t("ProductDetail.reviewPlaceholder")}
-            rows={3}
-            className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none"
-          />
-          {commentStatus === "success" && (
-            <p className="text-xs text-green-600 font-medium">{t("ProductDetail.reviewSuccess")}</p>
-          )}
-          {commentStatus === "error" && (
-            <p className="text-xs text-destructive">{t("ProductDetail.reviewError")}</p>
-          )}
-          <button
-            type="submit"
-            disabled={commentLoading || !commentText.trim()}
-            className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
-          >
-            <Send size={14} />
-            {commentLoading ? t("ProductDetail.submittingReview") : t("ProductDetail.submitReview")}
-          </button>
-        </form>
+        <ReviewForm productId={product.id} userId={user?.id ?? null} onSignIn={() => setShowLogin(true)} />
 
         {comments.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("ProductDetail.noReviews")}</p>

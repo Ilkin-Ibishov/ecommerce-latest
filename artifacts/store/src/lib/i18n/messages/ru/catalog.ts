@@ -2,6 +2,9 @@ import type { MessageSchema } from "../schema";
 
 const part = {
 ProductDetail: {
+  reviewAlreadyDone: "Вы уже оставили отзыв об этом товаре. Спасибо!",
+  reviewNeedsDelivery: "Отзыв можно оставить, когда заказ с этим товаром доставлен вам.",
+  reviewCheckFailed: "Не удалось проверить, можно ли оставить отзыв. Обновите страницу.",
   addToCart: "Добавить в корзину",
   addedToCart: "Добавлено в корзину",
   updateCart: "Обновить корзину",
@@ -56,6 +59,7 @@ ProductPage: {
   notFoundBack: "Вернуться ко всем товарам",
 },
 Categories: {
+  loadError: "Не удалось загрузить категории. Обновите страницу.",
   title: "Категории",
   empty: "Категорий нет",
   subcategories: "подкатегорий",
@@ -68,6 +72,8 @@ SortDropdown: {
   name: "Название: А-Я",
 },
 CategoryPage: {
+  allChip: "Все",
+  subcategoriesLabel: "Подкатегории",
   loading: "Загрузка…",
   notFound: "Категория не найдена",
   backToCategories: "Вернуться к категориям",
