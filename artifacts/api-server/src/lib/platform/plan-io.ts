@@ -65,3 +65,14 @@ export async function countPlanUsage(storeId: string, resource: UsageResource): 
   if (error) throw new PlanReadError(`staff count failed: ${error.message}`);
   return count ?? 0;
 }
+
+/**
+ * Writes the limits in force to `store_plan_limits`, which the database checks under a per-store lock when a
+ * product or staff seat is added (#325). NULL is no limit. Called before every create that a limit covers.
+ */
+export async function writePlanLimits(storeId: string, limits: { products: number | null; staff: number | null } | null): Promise<void> {
+  const { error } = await db()
+    .from("store_plan_limits")
+    .upsert({ store_id: storeId, products: limits?.products ?? null, staff: limits?.staff ?? null, updated_at: new Date().toISOString() });
+  if (error) throw new PlanReadError(`plan limits write failed: ${error.message}`);
+}

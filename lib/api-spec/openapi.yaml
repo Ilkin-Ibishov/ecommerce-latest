@@ -4140,6 +4140,37 @@ paths:
                       type: string
                 required: [error]
 
+  /public/store-by-host:
+    get:
+      operationId: getStoreByHost
+      tags: [platform]
+      summary: Which store a verified hostname belongs to (used by the storefront on store domains)
+      parameters:
+        - name: host
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The store behind the host
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreByHost"
+        "400":
+          description: Invalid host
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: No verified store on this host
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /public/signup/otp:
     post:
       operationId: requestSignupOtp
@@ -5238,6 +5269,25 @@ components:
           items:
             $ref: "#/components/schemas/OwnDomainDnsRecord"
       required: [records]
+    StoreByHost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        status:
+          type: string
+        paused:
+          type: boolean
+        pause_reason:
+          type: string
+          nullable: true
+        primary_origin:
+          type: string
+          description: The store's main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host.
+      required: [id, slug, status, paused, pause_reason, primary_origin]
     OnboardingChecklist:
       type: object
       properties:
@@ -5252,6 +5302,10 @@ components:
               status:
                 type: string
                 enum: [done, todo, not_available]
+              reason:
+                type: string
+                enum: [paused, platform]
+                description: Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store.
             required: [id, status]
         done:
           type: boolean

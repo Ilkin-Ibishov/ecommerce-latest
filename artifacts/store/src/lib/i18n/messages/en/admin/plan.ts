@@ -78,6 +78,8 @@ const part = {
     status_waiting_for_dns: "The A and CNAME records are not visible yet.",
     status_active: "The domain is active and is the main address.",
     error_invalid_hostname: "The domain is not valid.",
+    error_invalid_hostname_platform_domain: "The platform's own domain can't be added. Enter your own domain.",
+    error_invalid_hostname_reserved_host: "Hosting addresses (vercel.app, railway.app) can't be added. Enter your own domain.",
     error_hostname_taken: "This domain is already in use.",
     error_domain_exists: "The store already has a domain.",
     error_plan_required: "An own domain comes with the Pro plan only.",
@@ -95,6 +97,7 @@ const part = {
     done: "Done",
     todo: "To do",
     notAvailable: "Coming soon",
+    platformOpens: "The platform opens the store",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

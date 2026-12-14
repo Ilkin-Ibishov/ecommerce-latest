@@ -37,8 +37,9 @@ Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes
 - 6 minor, limit check also on the same or a bigger plan: kept. By rule §7 a store over a plan's limits hides
   products first, whichever plan it picks.
 - 7 minor, import refusal had no `reason`: fixed.
-- 8 minor, two creates at once can pass the limit: issue #325.
-- 9 minor, with `PLATFORM_QUOTA_URL` set the S15 limits are skipped: issue #326 (control plane not deployed).
+- 8 minor, two creates at once can pass the limit: fixed (#325). Each check writes the limits to
+  `store_plan_limits`; triggers on products and staff roles re-check under a per-store lock (ST152, 403).
+- 9 minor, with `PLATFORM_QUOTA_URL` set the S15 limits are skipped: fixed (#326), the store plan is checked first.
 - 10 minor, "active" with no www record: fixed, both records must be in place.
 - 11 minor, store made before plans could add an own domain: fixed, adding needs paid Pro.
 - 12 minor, two adds at once: fixed, the later row is taken back and answers 409.
@@ -46,13 +47,16 @@ Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes
 ## Screen audit (Claude reviewer, S15 screen PR)
 - Fixed: domain status shown on load; no add form for a store from before plans; text for a claimed
   transfer; plan and domain error codes mapped; the plan reloads after a 409; a failed domain read offers a retry.
-- Left (minor): the "store is open" step links to the plan page also when the store is coming soon; the plan
-  banner reads `/admin/plan` on each admin page change; the `reason` of `invalid_hostname` is not shown.
+- Fixed in the follow-up PR: the "store is open" step links to the plan page only when the plan paused the
+  store (otherwise "the platform opens the store"); the plan banner reads once; the `invalid_hostname` reason is shown.
 
 ## Open items (not this PR)
-- #325 and #326 (audit findings 8 and 9).
-- The paused page is drawn by the SPA (`StoreHostGate`), so the browser gets status 200, not 503; the API
-  refuses new orders with 503. A real 503 needs the edge (Vercel) to know the store state: after v1.
-- Primary host in canonical, sitemap and WhatsApp links: `docs/design-notes/custom-domains.md` item 5.
+- The paused page answers 200 by decision (`docs/decisions.md`, 2026-12-14): the storefront is a static SPA, so a
+  503 needs an edge check on every page load; the API refuses new orders with 503 as rule §7 asks.
+- `store_plan_limits` is written only by the API's limit check, so it is missing before a store's first API create
+  and stale after a time change (trial end) until the next check. Every API create runs that check first. An
+  owner's direct database insert of products (existing "Products: admin write" policy) skips both: issue #331.
+- Two checks racing right after an upgrade can write the older limits last; that one create gets 403 and a retry
+  works. Accepted as minor.
 - `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `PLAN_BANK_DETAILS` on the API host, and Vercel Pro: Ilkin.
 - `purge-due.yml` is failing (#135); the new step runs even when earlier steps fail.

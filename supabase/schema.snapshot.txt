@@ -471,6 +471,10 @@ column | store_plan_invoices.plan | text not null
 column | store_plan_invoices.status | text not null default 'open'::text
 column | store_plan_invoices.store_id | uuid not null
 column | store_plan_invoices.updated_at | timestamp with time zone not null default now()
+column | store_plan_limits.products | integer
+column | store_plan_limits.staff | integer
+column | store_plan_limits.store_id | uuid not null
+column | store_plan_limits.updated_at | timestamp with time zone not null default now()
 column | store_settings.description | text
 column | store_settings.key | text not null
 column | store_settings.store_id | uuid not null default public.default_store_id()
@@ -828,6 +832,10 @@ constraint | store_plan_invoices.store_plan_invoices_pkey | PRIMARY KEY (id)
 constraint | store_plan_invoices.store_plan_invoices_plan_check | CHECK ((plan = ANY (ARRAY['start'::text, 'business'::text, 'pro'::text])))
 constraint | store_plan_invoices.store_plan_invoices_status_check | CHECK ((status = ANY (ARRAY['open'::text, 'claimed'::text, 'paid'::text, 'void'::text, 'rejected'::text])))
 constraint | store_plan_invoices.store_plan_invoices_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
+constraint | store_plan_limits.store_plan_limits_pkey | PRIMARY KEY (store_id)
+constraint | store_plan_limits.store_plan_limits_products_check | CHECK (((products IS NULL) OR (products >= 0)))
+constraint | store_plan_limits.store_plan_limits_staff_check | CHECK (((staff IS NULL) OR (staff >= 0)))
+constraint | store_plan_limits.store_plan_limits_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id) ON DELETE CASCADE
 constraint | store_settings.store_settings_pkey | PRIMARY KEY (store_id, key)
 constraint | store_settings.store_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | store_signups.store_signups_pkey | PRIMARY KEY (id)
@@ -5023,6 +5031,60 @@ BEGIN
 END;
 $function$
 
+function | trg_enforce_product_plan_limit() | CREATE OR REPLACE FUNCTION public.trg_enforce_product_plan_limit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_limit integer;
+  v_count integer;
+BEGIN
+  SELECT l.products INTO v_limit FROM public.store_plan_limits l WHERE l.store_id = NEW.store_id;
+  IF v_limit IS NULL THEN
+    RETURN NEW;
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('plan_limit:products:' || NEW.store_id::text, 0));
+  SELECT count(*) INTO v_count FROM public.products p WHERE p.store_id = NEW.store_id;
+  IF v_count >= v_limit THEN
+    RAISE EXCEPTION 'plan_limit_reached' USING ERRCODE = 'ST152', DETAIL = 'products';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | trg_enforce_staff_plan_limit() | CREATE OR REPLACE FUNCTION public.trg_enforce_staff_plan_limit()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_limit integer;
+  v_count integer;
+BEGIN
+  IF NEW.store_id IS NULL OR NEW.role NOT IN ('staff', 'courier') THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.role IN ('staff', 'courier') THEN
+    RETURN NEW;
+  END IF;
+  SELECT l.staff INTO v_limit FROM public.store_plan_limits l WHERE l.store_id = NEW.store_id;
+  IF v_limit IS NULL THEN
+    RETURN NEW;
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('plan_limit:staff:' || NEW.store_id::text, 0));
+  SELECT count(*) INTO v_count
+    FROM public.users u
+    WHERE u.store_id = NEW.store_id AND u.role IN ('staff', 'courier') AND u.id <> NEW.id;
+  IF v_count >= v_limit THEN
+    RAISE EXCEPTION 'plan_limit_reached' USING ERRCODE = 'ST152', DETAIL = 'staff_seats';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_guard_counter_sale_line_change() | CREATE OR REPLACE FUNCTION public.trg_guard_counter_sale_line_change()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -5759,6 +5821,8 @@ grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, servi
 grant function | trg_comments_never_edited() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_cost_stock_movement() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_enforce_product_plan_limit() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_enforce_staff_plan_limit() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_counter_sale_line_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_header_update() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
@@ -5837,6 +5901,7 @@ grant relation | stocktakes | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFE
 grant relation | store_counters | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_domains | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_plan_invoices | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
+grant relation | store_plan_limits | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | store_settings | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | store_signups | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
 grant relation | stores | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE
@@ -6007,6 +6072,7 @@ index | store_domains.store_domains_pkey | CREATE UNIQUE INDEX store_domains_pke
 index | store_plan_invoices.idx_store_plan_invoices_one_pending | CREATE UNIQUE INDEX idx_store_plan_invoices_one_pending ON public.store_plan_invoices USING btree (store_id) WHERE (status = ANY (ARRAY['open'::text, 'claimed'::text]))
 index | store_plan_invoices.idx_store_plan_invoices_store | CREATE INDEX idx_store_plan_invoices_store ON public.store_plan_invoices USING btree (store_id, created_at)
 index | store_plan_invoices.store_plan_invoices_pkey | CREATE UNIQUE INDEX store_plan_invoices_pkey ON public.store_plan_invoices USING btree (id)
+index | store_plan_limits.store_plan_limits_pkey | CREATE UNIQUE INDEX store_plan_limits_pkey ON public.store_plan_limits USING btree (store_id)
 index | store_settings.store_settings_pkey | CREATE UNIQUE INDEX store_settings_pkey ON public.store_settings USING btree (store_id, key)
 index | store_signups.idx_store_signups_phone | CREATE UNIQUE INDEX idx_store_signups_phone ON public.store_signups USING btree (phone)
 index | store_signups.idx_store_signups_store_id | CREATE INDEX idx_store_signups_store_id ON public.store_signups USING btree (store_id)
@@ -6309,6 +6375,7 @@ policy | public.stocktakes.store_isolation | RESTRICTIVE | ALL | anon,authentica
 policy | public.store_counters.StoreCounters: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_domains.StoreDomains: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_plan_invoices.StorePlanInvoices: service_role all | PERMISSIVE | ALL | service_role | using true | check true
+policy | public.store_plan_limits.StorePlanLimits: service_role all | PERMISSIVE | ALL | service_role | using true | check true
 policy | public.store_settings.Admin write store_settings | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users
   WHERE ((users.id = auth.uid()) AND (users.role = 'admin'::text))))
@@ -6435,6 +6502,7 @@ table | stocktakes | rls=true forced=false replica=d
 table | store_counters | rls=true forced=false replica=d
 table | store_domains | rls=true forced=false replica=d
 table | store_plan_invoices | rls=true forced=false replica=d
+table | store_plan_limits | rls=true forced=false replica=d
 table | store_settings | rls=true forced=false replica=d
 table | store_signups | rls=true forced=false replica=d
 table | stores | rls=true forced=false replica=d
@@ -6556,6 +6624,7 @@ trigger | public.products.trg_products_guard_store_id | CREATE TRIGGER trg_produ
 trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products_search_text AFTER INSERT OR UPDATE OF slug, brand ON public.products FOR EACH ROW EXECUTE FUNCTION public.fn_update_search_text() enabled=O
 trigger | public.products.trg_products_store_api_guard | CREATE TRIGGER trg_products_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.products.trg_products_updated_at | CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.products.trg_products_zz_plan_limit | CREATE TRIGGER trg_products_zz_plan_limit BEFORE INSERT ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_product_plan_limit() enabled=O
 trigger | public.reservations.trg_reservations_guard_store_id | CREATE TRIGGER trg_reservations_guard_store_id BEFORE UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.reservations.trg_reservations_store_api_guard | CREATE TRIGGER trg_reservations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.site_settings.trg_site_settings_guard_store_id | CREATE TRIGGER trg_site_settings_guard_store_id BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -6591,6 +6660,8 @@ trigger | public.store_domains.trg_store_domains_guard_store_id | CREATE TRIGGER
 trigger | public.store_plan_invoices.trg_store_plan_invoices_guard_store_id | CREATE TRIGGER trg_store_plan_invoices_guard_store_id BEFORE UPDATE ON public.store_plan_invoices FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_plan_invoices.trg_store_plan_invoices_store_api_guard | CREATE TRIGGER trg_store_plan_invoices_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_plan_invoices FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_plan_invoices.trg_store_plan_invoices_updated_at | CREATE TRIGGER trg_store_plan_invoices_updated_at BEFORE UPDATE ON public.store_plan_invoices FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.store_plan_limits.trg_store_plan_limits_guard_store_id | CREATE TRIGGER trg_store_plan_limits_guard_store_id BEFORE UPDATE ON public.store_plan_limits FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.store_plan_limits.trg_store_plan_limits_store_api_guard | CREATE TRIGGER trg_store_plan_limits_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_plan_limits FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_settings.trg_store_settings_guard_store_id | CREATE TRIGGER trg_store_settings_guard_store_id BEFORE UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.store_settings.trg_store_settings_store_api_guard | CREATE TRIGGER trg_store_settings_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.store_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.store_signups.trg_store_signups_guard_store_id | CREATE TRIGGER trg_store_signups_guard_store_id BEFORE UPDATE ON public.store_signups FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -6602,6 +6673,7 @@ trigger | public.users.trg_users_refuse_truncate | CREATE TRIGGER trg_users_refu
 trigger | public.users.trg_users_role_immutable | CREATE TRIGGER trg_users_role_immutable BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.enforce_role_immutability() enabled=O
 trigger | public.users.trg_users_store_api_guard | CREATE TRIGGER trg_users_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.users.trg_users_updated_at | CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.users.trg_users_zz_staff_plan_limit | CREATE TRIGGER trg_users_zz_staff_plan_limit BEFORE INSERT OR UPDATE OF role ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_staff_plan_limit() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_guard_store_id | CREATE TRIGGER trg_variant_barcodes_guard_store_id BEFORE UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_store_api_guard | CREATE TRIGGER trg_variant_barcodes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_cost_corrections.trg_variant_cost_corrections_guard_store_id | CREATE TRIGGER trg_variant_cost_corrections_guard_store_id BEFORE UPDATE ON public.variant_cost_corrections FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

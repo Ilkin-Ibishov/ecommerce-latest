@@ -76,6 +76,8 @@ export default {
     status_waiting_for_dns: "A və CNAME qeydləri hələ görünmür.",
     status_active: "Domen aktivdir və əsas ünvandır.",
     error_invalid_hostname: "Domen düzgün deyil.",
+    error_invalid_hostname_platform_domain: "Platformanın öz domeni əlavə oluna bilməz. Öz domeninizi yazın.",
+    error_invalid_hostname_reserved_host: "Hostinq ünvanları (vercel.app, railway.app) əlavə oluna bilməz. Öz domeninizi yazın.",
     error_hostname_taken: "Bu domen artıq istifadə olunur.",
     error_domain_exists: "Mağazanın artıq domeni var.",
     error_plan_required: "Öz domen yalnız Pro paketindədir.",
@@ -93,5 +95,6 @@ export default {
     done: "Hazırdır",
     todo: "Edilməyib",
     notAvailable: "Tezliklə",
+    platformOpens: "Mağazanı platforma açır",
   },
 };

@@ -10,6 +10,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import type { CategoryNode } from "@/lib/queries/categories";
+import { getCanonicalOrigin } from "@/lib/store-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -131,7 +132,7 @@ export function StorefrontBreadcrumb({
   };
 
   const allSegments = [homeSegment, ...segments];
-  const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
+  const baseUrl = typeof window !== "undefined" ? getCanonicalOrigin() ?? window.location.origin : "";
 
   const jsonLd = generateBreadcrumbJsonLd(allSegments, currentLabel, baseUrl);
 

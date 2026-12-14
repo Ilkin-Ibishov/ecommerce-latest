@@ -37,9 +37,12 @@ export function OwnDomainSection({ allowed, until }: { allowed: boolean; until: 
     try {
       await fn();
     } catch (err) {
-      const { code } = refusal(err);
+      const { code, body } = refusal(err);
+      // A refused hostname says why (platform domain, reserved name); the plain "not valid" line covers the rest.
+      const reason = code === "invalid_hostname" && typeof body.reason === "string" ? `Admin.Domain.error_${code}_${body.reason}` : "";
       const key = code ? `Admin.Domain.error_${code}` : "";
-      const text = key && t(key as TranslationKey) !== key ? t(key as TranslationKey) : t("Admin.Plan.actionFailed");
+      const pick = [reason, key].find((k) => k && t(k as TranslationKey) !== k);
+      const text = pick ? t(pick as TranslationKey) : t("Admin.Plan.actionFailed");
       setNote({ tone: "danger", text });
     } finally {
       setBusy(false);

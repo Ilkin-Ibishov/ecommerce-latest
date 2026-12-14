@@ -7,7 +7,7 @@ export interface DbErrorOptions {
 
 export interface MappedDbError {
   status: number;
-  body: { error: string; code?: string };
+  body: { error: string; code?: string; reason?: string };
   isInternal: boolean;
 }
 
@@ -55,6 +55,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST061: { status: 400, error: "cost_free_tick_required" },
   ST062: { status: 409, error: "cost_immutable" },
   ST063: { status: 409, error: "receipt_goods_moved_out" },
+  ST152: { status: 403, error: "plan_limit_reached" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
@@ -91,9 +92,10 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
 
   if (stCode && ST_ERROR_MAP[stCode]) {
     const entry = ST_ERROR_MAP[stCode];
+    // ST152 is the database's own plan-limit refusal; it carries the same reason as the API's limit check.
     return {
       status: entry.status,
-      body: { error: entry.error, code: stCode },
+      body: stCode === "ST152" ? { error: entry.error, code: stCode, reason: "plan_limit" } : { error: entry.error, code: stCode },
       isInternal: false,
     };
   }

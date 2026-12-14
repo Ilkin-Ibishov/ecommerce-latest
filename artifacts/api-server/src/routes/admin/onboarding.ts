@@ -15,6 +15,9 @@ const router: IRouter = Router();
 
 export type StepStatus = "done" | "todo" | "not_available";
 
+/** Why the store is not open yet: the owner can renew a paused plan; anything else only the platform can change. */
+export type StepReason = "paused" | "platform";
+
 export interface OnboardingInput {
   products: number;
   whatsappConfigured: boolean;
@@ -22,12 +25,15 @@ export interface OnboardingInput {
   paused: boolean;
 }
 
-export function onboardingSteps(input: OnboardingInput): Array<{ id: string; status: StepStatus }> {
+export function onboardingSteps(input: OnboardingInput): Array<{ id: string; status: StepStatus; reason?: StepReason }> {
+  const live = input.storeStatus === "active" && !input.paused;
   return [
     { id: "first_product", status: input.products > 0 ? "done" : "todo" },
     { id: "whatsapp_sender", status: input.whatsappConfigured ? "done" : "todo" },
     { id: "delivery_methods", status: "not_available" },
-    { id: "store_live", status: input.storeStatus === "active" && !input.paused ? "done" : "todo" },
+    live
+      ? { id: "store_live", status: "done" }
+      : { id: "store_live", status: "todo", reason: input.storeStatus === "active" ? "paused" : "platform" },
   ];
 }
 

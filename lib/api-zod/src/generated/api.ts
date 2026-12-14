@@ -2230,7 +2230,8 @@ export const GetOnboardingChecklistResponse = zod.object({
   "data": zod.object({
   "steps": zod.array(zod.object({
   "id": zod.enum(['first_product', 'whatsapp_sender', 'delivery_methods', 'store_live']),
-  "status": zod.enum(['done', 'todo', 'not_available'])
+  "status": zod.enum(['done', 'todo', 'not_available']),
+  "reason": zod.enum(['paused', 'platform']).optional().describe('Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store.')
 })),
   "done": zod.boolean()
 }).optional()
@@ -3352,6 +3353,23 @@ export const UpdateSiteSettingsBody = zod.object({
 }).describe('Send only the fields to change. colors and fonts keep their own key and contrast checks in the handler.')
 
 export const UpdateSiteSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Which store a verified hostname belongs to (used by the storefront on store domains)
+ */
+export const GetStoreByHostQueryParams = zod.object({
+  "host": zod.coerce.string()
+})
+
+export const GetStoreByHostResponse = zod.object({
+  "id": zod.string().uuid(),
+  "slug": zod.string(),
+  "status": zod.string(),
+  "paused": zod.boolean(),
+  "pause_reason": zod.string().nullable(),
+  "primary_origin": zod.string().describe('The store\'s main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host.')
+})
 
 
 /**
