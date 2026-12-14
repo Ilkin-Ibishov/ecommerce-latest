@@ -12,7 +12,7 @@ import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { ListingHead } from "@/components/storefront/browse/ListingHead";
 import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortControl";
 import { ProductsFilters } from "@/components/storefront/browse/ProductsFilters";
-import { BottomSheet } from "@/components/storefront/browse/BottomSheet";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { RemovableChip } from "@/components/storefront/browse/FilterChip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ListingPagination } from "@/components/storefront/browse/ListingPagination";

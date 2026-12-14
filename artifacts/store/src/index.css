@@ -421,28 +421,6 @@
   animation-delay: 0.3s;
 }
 
-/* ─── Hero CTA button shimmer sweep ─────────────────────── */
-.btn-hero {
-  position: relative;
-  overflow: hidden;
-}
-.btn-hero::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 55%;
-  height: 100%;
-  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.38), transparent);
-  transform: skewX(-20deg);
-  animation: hero-shimmer 3.5s ease-in-out infinite;
-}
-@keyframes hero-shimmer {
-  0%   { left: -100%; }
-  35%  { left: 130%; }
-  100% { left: 130%; }
-}
-
 @layer utilities {
 
   /* Hide ugly search cancel button in Chrome until we can style it properly */
@@ -573,11 +551,9 @@
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes img-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.img-fade-in { animation: img-fade-in 0.25s ease-out both; }
 .hero-rise { animation: hero-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .hero-rise, .img-fade-in { animation: none; }
+  .hero-rise { animation: none; }
 }
 
 body {
@@ -754,7 +730,6 @@ body.theme-d {
 /* ───────────────────────── Shop window A (design D): base parts, header, product card ─────────────────────────
    Keyframes for the Radix dialog, sheet and toast parts in components/ui (used through Tailwind
    `animate-[name_…]` classes, always behind `motion-safe:`), and the D product card hover. */
-@keyframes d-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes d-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes d-scale-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes d-scale-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.97); } }
@@ -789,14 +764,7 @@ body.theme-d {
 /* The brand marquee stands still for reduced motion. */
 @media (prefers-reduced-motion: reduce) { .theme-d .animate-marquee { animation: none; } }
 
-/* ===== Admin A (shell): phone "+" sheet slide-up and grow-in bars. Tailwind has no keyframes for these. ===== */
-@keyframes admin-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+/* ===== Admin A: the dashboard's vertical bars grow in. ===== */
 @keyframes admin-bar-grow { from { transform: scaleY(0); } to { transform: none; } }
-@keyframes admin-bar-x { from { transform: scaleX(0); } to { transform: none; } }
-.theme-d .admin-sheet-up { animation: admin-sheet-up var(--d-change) var(--d-ease) both; }
-@media (min-width: 640px) { .theme-d .admin-sheet-up { animation: d-rise var(--d-change) var(--d-ease) both; } }
 .theme-d .admin-bar-grow { transform-origin: bottom; animation: admin-bar-grow var(--d-appear) var(--d-ease) calc(var(--i, 0) * 30ms) both; }
-.theme-d .admin-bar-x { transform-origin: left; animation: admin-bar-x var(--d-appear) var(--d-ease) calc(var(--i, 0) * 40ms) both; }
-@media (prefers-reduced-motion: reduce) {
-  .theme-d .admin-sheet-up, .theme-d .admin-bar-grow, .theme-d .admin-bar-x { animation: none !important; }
-}
+@media (prefers-reduced-motion: reduce) { .theme-d .admin-bar-grow { animation: none !important; } }

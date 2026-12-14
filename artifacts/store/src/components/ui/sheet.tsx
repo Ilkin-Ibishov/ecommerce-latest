@@ -49,7 +49,7 @@ const SheetContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Co
       <DialogPrimitive.Overlay
         className={cn(
           "fixed inset-0 z-50 bg-foreground/40",
-          "motion-safe:data-[state=open]:animate-[d-fade-in_220ms_var(--d-ease)_both]",
+          "motion-safe:data-[state=open]:animate-[d-fade_220ms_var(--d-ease)_both]",
           "motion-safe:data-[state=closed]:animate-[d-fade-out_200ms_var(--d-ease)_both]",
         )}
       />

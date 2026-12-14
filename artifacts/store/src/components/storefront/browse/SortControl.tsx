@@ -4,7 +4,7 @@ import { Check, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
-import { BottomSheet } from "./BottomSheet";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
 
 import { fill } from "@/lib/i18n/fill";
 /** The listing sort values the products and category reads accept. */

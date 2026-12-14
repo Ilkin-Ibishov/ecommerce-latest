@@ -8,7 +8,7 @@ import { useThemeD } from "@/components/ui/use-theme-d"
 // Design D motion (keyframes in index.css, block "Shop window A"): fade + small scale in 220 ms.
 const D_OVERLAY =
   "fixed inset-0 z-50 bg-foreground/40 backdrop-blur-[2px] " +
-  "motion-safe:data-[state=open]:animate-[d-fade-in_220ms_var(--d-ease)_both] " +
+  "motion-safe:data-[state=open]:animate-[d-fade_220ms_var(--d-ease)_both] " +
   "motion-safe:data-[state=closed]:animate-[d-fade-out_160ms_var(--d-ease)_both]"
 const D_CONTENT =
   "fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 " +
