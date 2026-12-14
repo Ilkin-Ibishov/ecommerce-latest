@@ -66,9 +66,12 @@ How to launch it, its quirks and its open security items: `docs/knowledgebase/ag
 Trunk-based: `main` plus short-lived PR branches named `<type>/<scope>`. No `develop`, no release
 branches. Since 2026-11-28 GitHub enforces the rules that were only written down before:
 
-- **Ruleset `main`**: changes arrive only through a PR, merged as a merge commit, with `invariants`,
-  `unit` and `integration-e2e` green. No force-push, no deletion. Repository admins may bypass on a
+- **Ruleset `main`**: changes arrive only through a PR, merged as a merge commit, with `unit` and
+  `integration-e2e` green (`unit` also runs the invariants since 2026-12-14; a ruleset that still
+  lists `invariants` must drop it). No force-push, no deletion. Repository admins may bypass on a
   PR only (a cancelled `integration-e2e` run, a Supabase quota outage) — say why in the PR.
+  Since the repo went private (2026-12-14) GitHub Free does not enforce rulesets: check CI before
+  every merge yourself.
 - **Automatically delete head branches** is on; squash and rebase merges are off.
 - **Audit and prompt notes merge with their phase branch** (or a docs PR); design notes get their
   own PR as soon as they are written. Side branches that never merge are how records got lost.
