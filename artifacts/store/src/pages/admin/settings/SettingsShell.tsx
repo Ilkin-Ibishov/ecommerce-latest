@@ -2,7 +2,7 @@ import { useState, type ReactNode, type RefObject } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SectionNav } from "@/components/admin/stock-ui/SectionNav";
 import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
 import { SettingsSaveBar } from "./SettingsSaveBar";
@@ -35,7 +35,7 @@ export function SettingsShell<const T extends string>({
 
   return (
     <div ref={containerRef} className="space-y-6">
-      <StockPageHeader
+      <AdminPageHeader
         title={t("Admin.Settings.title")}
         subtitle={t("Admin.StockUi.settings.subtitle")}
         className={cn(open && "max-lg:hidden")}

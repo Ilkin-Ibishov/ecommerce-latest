@@ -7,7 +7,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { Badge } from "@/components/ui/badge";
 import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
-import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StockLevel } from "@/components/admin/stock-ui/StockLevel";
 import { stockTone } from "@/components/admin/stock-ui/stock-tone";
 
@@ -98,7 +98,7 @@ export default function ReorderPage() {
 
   return (
     <div className="space-y-6">
-      <StockPageHeader
+      <AdminPageHeader
         back={{ href: "/admin/inventory", label: t("Admin.Reorder.backToInventory") }}
         title={t("Admin.Reorder.title")}
         subtitle={t("Admin.Reorder.subtitle")}

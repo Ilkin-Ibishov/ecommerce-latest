@@ -4,7 +4,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson, AdminApiError } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
@@ -322,7 +322,7 @@ export default function CounterSalesPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         back={{ href: "/admin/counter", label: t("Admin.Counter.backToCounter") }}
         title={t("Admin.Counter.salesTitle")}
         subtitle={t("Admin.SellUi.salesSubtitle")}

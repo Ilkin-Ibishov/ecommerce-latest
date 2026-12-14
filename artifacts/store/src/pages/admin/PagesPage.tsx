@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Link } from "wouter";
 import { Plus, Pencil, Trash2, FileText } from "lucide-react";
 import { adminJson } from "@/lib/admin-fetch";
@@ -134,16 +135,17 @@ export default function PagesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Pages.title")}</h1>
-        <Link
-          href="/admin/pages/new/edit"
-          className={dBtnPrimary}
-        >
-          <Plus size={16} /> {t("Admin.Pages.createPage")}
-        </Link>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Pages.title")}
+        actions={
+          <Link
+            href="/admin/pages/new/edit"
+            className={dBtnPrimary}
+          >
+            <Plus size={16} /> {t("Admin.Pages.createPage")}
+          </Link>
+        }
+      />
 
       {/* Table */}
       {pages.length === 0 ? (

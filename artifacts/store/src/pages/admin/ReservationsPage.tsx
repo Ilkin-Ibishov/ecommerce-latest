@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -255,21 +256,19 @@ export default function ReservationsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
-            {t("Admin.Reservations.title")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Reservations.subtitle")}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCreateOpen(true)}
-          className={dBtnPrimary}
-        >
-          <Plus size={14} /> {t("Admin.Reservations.newDeposit")}
-        </button>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Reservations.title")}
+        subtitle={t("Admin.Reservations.subtitle")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setCreateOpen(true)}
+            className={dBtnPrimary}
+          >
+            <Plus size={14} /> {t("Admin.Reservations.newDeposit")}
+          </button>
+        }
+      />
 
       <div className="flex gap-2 border-b border-border">
         <button

@@ -11,7 +11,7 @@ import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
 import { feeOf } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { PhoneActionBar } from "@/components/admin/sell-ui/PhoneActionBar";
 import { BUTTON_ACCENT, PANEL, PANEL_MUTED, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
@@ -30,7 +30,7 @@ export default function NewOrderPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         back={{ href: "/admin/orders", label: t("Admin.OrderDesk.backToOrders") }}
         title={t("Admin.OrderDesk.newOrderTitle")}
         subtitle={t("Admin.SellUi.newOrderSubtitle")}

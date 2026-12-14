@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus } from "lucide-react";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -190,16 +191,17 @@ export default function BrandsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Brands.title")}</h1>
-        <button
-          onClick={editor.openNew}
-          className={dBtnPrimary}
-        >
-          <Plus size={16} /> {t("Admin.Brands.addBrand")}
-        </button>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Brands.title")}
+        actions={
+          <button
+            onClick={editor.openNew}
+            className={dBtnPrimary}
+          >
+            <Plus size={16} /> {t("Admin.Brands.addBrand")}
+          </button>
+        }
+      />
 
       {/* Brand Banner Toggle */}
       <BrandBannerToggle onError={setActionError} />

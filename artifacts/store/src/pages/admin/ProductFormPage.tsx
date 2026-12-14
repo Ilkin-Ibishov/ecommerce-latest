@@ -14,7 +14,7 @@ import { PricePanel } from "./product-form/PricePanel";
 import { IdentityPanel } from "./product-form/IdentityPanel";
 import { SaveBar } from "./product-form/SaveBar";
 import { ProductFormSkeleton } from "./product-form/ProductFormSkeleton";
-import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
 import { DPanel } from "@/components/admin/stock-ui/DPanel";
 import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
@@ -217,7 +217,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
 
   if (loadError) return (
     <div className="max-w-3xl space-y-6">
-      <StockPageHeader
+      <AdminPageHeader
         title={t("Admin.ProductForm.editProduct")}
         back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}
       />
@@ -248,7 +248,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
         backHref="/admin/products"
         backLabel={t("Admin.ProductForm.backToProducts")}
       />
-      <StockPageHeader
+      <AdminPageHeader
         className="lg:hidden"
         title={pageTitle}
         back={{ href: "/admin/products", label: t("Admin.ProductForm.backToProducts") }}

@@ -7,7 +7,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/lib/i18n/context";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BUTTON_OUTLINE } from "@/components/admin/sell-ui/panel-classes";
 import { MoneyTiles } from "@/components/admin/sell-ui/MoneyTiles";
 import { cashErrorKey, cashGet, type CashPerson } from "@/components/admin/cash/cash-api";
@@ -56,7 +56,7 @@ export default function MoneyPage() {
   ] as const;
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         title={t("Admin.Money.title")}
         subtitle={t("Admin.Money.subtitle")}
         actions={<Link href="/admin/cash" className={BUTTON_OUTLINE}>{t("Admin.Money.openCashBox")}</Link>}

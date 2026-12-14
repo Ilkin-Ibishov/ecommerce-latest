@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "wouter";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -57,22 +57,24 @@ export default function GiftBoxPage({ id }: { id: string }) {
 
   return (
     <div className="space-y-5">
-      <Link href="/admin/gift-boxes" className="text-sm text-foreground underline underline-offset-2">{t("Admin.GiftBoxes.back")}</Link>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{box.name}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+      <AdminPageHeader
+        back={{ href: "/admin/gift-boxes", label: t("Admin.GiftBoxes.back") }}
+        title={box.name}
+        subtitle={
+          <>
             {[box.sku, box.barcode, `${money(box.price)} AZN`, t("Admin.GiftBoxes.onHand").replace("{n}", String(box.on_hand))].filter(Boolean).join(" · ")}
-          </p>
-          {isOwner && box.avg_cost != null && (
-            <p className="text-sm text-muted-foreground">{t("Admin.GiftBoxes.avgCost").replace("{n}", money(box.avg_cost))}</p>
-          )}
-        </div>
-        {isOwner && !draft && (
-          <button type="button" onClick={() => { setError(null); setDraft(draftFromDetail(box)); }}
-            className="rounded-lg bg-muted px-3 py-2 text-sm">{t("Admin.GiftBoxes.edit")}</button>
-        )}
-      </div>
+            {isOwner && box.avg_cost != null && (
+              <span className="block">{t("Admin.GiftBoxes.avgCost").replace("{n}", money(box.avg_cost))}</span>
+            )}
+          </>
+        }
+        actions={
+          isOwner && !draft && (
+            <button type="button" onClick={() => { setError(null); setDraft(draftFromDetail(box)); }}
+              className="rounded-lg bg-muted px-3 py-2 text-sm">{t("Admin.GiftBoxes.edit")}</button>
+          )
+        }
+      />
 
       {draft && (
         <GiftBoxForm draft={draft} onChange={setDraft} onSave={() => void save()} onCancel={() => setDraft(null)}

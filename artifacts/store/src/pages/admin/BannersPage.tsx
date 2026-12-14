@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, useRef } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus, Pencil, Trash2, Upload, X, ImageIcon, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { selectAdminBanners } from "@/lib/queries/admin-reads";
@@ -239,14 +240,16 @@ export default function BannersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Banners.title")}</h1>
-        <button onClick={openNew}
-          className={dBtnPrimary}>
-          <Plus size={16} /> {t("Admin.Banners.addBanner")}
-        </button>
-      </div>
-      <p className="text-sm text-muted-foreground">{t("Admin.Banners.description")}</p>
+      <AdminPageHeader
+        title={t("Admin.Banners.title")}
+        subtitle={t("Admin.Banners.description")}
+        actions={
+          <button onClick={openNew}
+            className={dBtnPrimary}>
+            <Plus size={16} /> {t("Admin.Banners.addBanner")}
+          </button>
+        }
+      />
 
       {pageError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">

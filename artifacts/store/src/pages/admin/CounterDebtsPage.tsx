@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/format-date";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { Money } from "@/components/ui/money";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatTile } from "@/components/admin/sell-ui/StatTile";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import type { TillCustomer } from "@/components/admin/counter/till-customers";
@@ -54,7 +54,7 @@ export default function CounterDebtsPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         back={{ href: "/admin/counter", label: t("Admin.Counter.backToCounter") }}
         title={t("Admin.Counter.debtsTitle")}
         subtitle={t("Admin.SellUi.debtsSubtitle")}

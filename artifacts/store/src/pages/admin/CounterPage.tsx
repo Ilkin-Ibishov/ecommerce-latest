@@ -17,7 +17,7 @@ import { reservedTakes, reservedTakesSignature } from "@/components/admin/counte
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { Money } from "@/components/ui/money";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BUTTON_ACCENT, BUTTON_OUTLINE, PANEL, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
@@ -88,7 +88,7 @@ export default function CounterPage() {
   return (
     <div className="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
       <div className="min-w-0 space-y-4 md:space-y-5">
-        <SellPageHeader
+        <AdminPageHeader
           title={t("Admin.Counter.title")}
           subtitle={t("Admin.SellUi.counterSubtitle")}
           actions={pending

@@ -12,7 +12,7 @@ import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
 import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BUTTON_OUTLINE } from "@/components/admin/sell-ui/panel-classes";
 import type { CashMessage } from "@/components/admin/cash/use-cash-action";
 
@@ -39,7 +39,7 @@ export default function CashBoxPage() {
   const last = counts.at(-1);
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         title={t("Admin.Cash.title")}
         subtitle={t("Admin.Cash.subtitle")}
         actions={

@@ -6,7 +6,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { ReceiptBody, type ReceiptSaleData } from "@/components/admin/counter/ReceiptBody";
 import { useI18n } from "@/lib/i18n/context";
 import { Printer } from "lucide-react";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BUTTON_ACCENT, BUTTON_OUTLINE } from "@/components/admin/sell-ui/panel-classes";
 
 // A plain receipt (M3 spec §11): a view of the sale document, printed by the browser on narrow
@@ -30,7 +30,7 @@ export default function CounterReceiptPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-    <SellPageHeader
+    <AdminPageHeader
       className="print:hidden"
       back={{ href: "/admin/counter/sales", label: t("Admin.Counter.salesTitle") }}
       title={`${t("Admin.SellUi.receiptTitle")} #${sale.sale_number}`}

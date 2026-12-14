@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Notice } from "@/components/ui/notice";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -82,7 +82,7 @@ export default function CourierHandoverPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         back={{ href: "/admin/cash", label: t("Admin.Cash.title") }}
         title={t("Admin.Cash.courierTitle")}
         subtitle={t("Admin.Cash.courierSubtitle")}

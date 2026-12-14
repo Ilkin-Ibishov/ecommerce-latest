@@ -14,7 +14,7 @@ import { formatDate } from "@/lib/format-date";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { orderStatusTone } from "@/components/admin/sell-ui/status-tones";
@@ -234,7 +234,7 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         title={t("Admin.Orders.title")}
         subtitle={t("Admin.SellUi.ordersSubtitle")}
         actions={

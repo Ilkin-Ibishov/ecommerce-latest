@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
 import { useSearch } from "wouter";
@@ -109,7 +109,7 @@ export default function AdminCommentsPage() {
 
   return (
     <div className="max-w-4xl space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         title={t("Admin.Comments.title")}
         subtitle={t("Admin.SellUi.reviewsSubtitle")}
         actions={tab === "pending" && selected.size > 0 ? (

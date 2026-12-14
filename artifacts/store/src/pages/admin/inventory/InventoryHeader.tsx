@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { BookmarkCheck, ClipboardCheck, Plus, RotateCcw } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 import { formatMoney } from "./format";
 
@@ -31,7 +31,7 @@ export function InventoryHeader({ isAdmin, showTotals, productCount, totalValue,
   ) : undefined;
 
   return (
-    <StockPageHeader
+    <AdminPageHeader
       title={t("Admin.Inventory.title")}
       subtitle={subtitle}
       actions={

@@ -5,7 +5,7 @@ import { selectAuditLog } from "@/lib/queries/admin-reads";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
 import { DataTable, type Column } from "@/components/admin/DataTable";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
 import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
@@ -217,7 +217,7 @@ export default function AdminAuditPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         title={t("Admin.Audit.title")}
         subtitle={<><span>{t("Admin.SellUi.auditSubtitle")}</span>{" "}<span className="tabular">{t("Admin.Audit.entries").replace("{count}", String(count))}</span></>}
       />

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ShieldAlert, Calendar, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -242,12 +243,10 @@ export default function MarginReportPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
-          {t("Admin.Margins.title")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Margins.subtitle")}</p>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Margins.title")}
+        subtitle={t("Admin.Margins.subtitle")}
+      />
 
       <form onSubmit={handleApply} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center gap-2">

@@ -4,7 +4,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
@@ -140,7 +140,7 @@ export default function CourierUnitsPage() {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader title={t("Admin.CourierUnits.title")} subtitle={t("Admin.CourierUnits.subtitle")} />
+      <AdminPageHeader title={t("Admin.CourierUnits.title")} subtitle={t("Admin.CourierUnits.subtitle")} />
       {actionError && <div role="alert" className="d-fade rounded-[10px] bg-destructive/10 px-4 py-3 text-sm text-destructive">{actionError}</div>}
       <DataTable
         columns={columns}

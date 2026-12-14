@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ShieldAlert } from "lucide-react";
 import type { LossReportResponse } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -71,12 +72,10 @@ export default function LossReportPage() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
-          {t("Admin.StockLoss.title")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("Admin.StockLoss.subtitle")}</p>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.StockLoss.title")}
+        subtitle={t("Admin.StockLoss.subtitle")}
+      />
 
       <form
         onSubmit={(e) => {

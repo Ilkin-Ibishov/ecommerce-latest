@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -258,7 +259,9 @@ export default function AdminCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Coupons.title")}</h1>
+      <AdminPageHeader
+        title={t("Admin.Coupons.title")}
+      />
       {error && (
         <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">
           {error}

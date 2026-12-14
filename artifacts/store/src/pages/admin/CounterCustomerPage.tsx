@@ -12,7 +12,7 @@ import type { LegMethod } from "@/components/admin/counter/payments";
 import type { TillCustomer } from "@/components/admin/counter/till-customers";
 import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { PANEL, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
@@ -46,7 +46,7 @@ export default function CounterCustomerPage({ id }: { id: string }) {
   const backToDebts = { href: "/admin/counter/debts", label: t("Admin.Counter.debtsTitle") };
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         back={backToDebts}
         title={card.name}
         subtitle={<span className="tabular">{card.phone}</span>}

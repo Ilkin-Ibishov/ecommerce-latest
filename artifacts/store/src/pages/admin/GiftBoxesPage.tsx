@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
@@ -53,16 +54,18 @@ export default function GiftBoxesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.GiftBoxes.title")}</h1>
-        <div className="flex items-center gap-3">
-          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
-          {isOwner && !draft && (
-            <button type="button" onClick={() => { setError(null); setDraft({ ...emptyDraft, parts: [] }); }}
-              className={dBtnPrimary}>{t("Admin.GiftBoxes.new")}</button>
-          )}
-        </div>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.GiftBoxes.title")}
+        actions={
+          <>
+            <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+            {isOwner && !draft && (
+              <button type="button" onClick={() => { setError(null); setDraft({ ...emptyDraft, parts: [] }); }}
+                className={dBtnPrimary}>{t("Admin.GiftBoxes.new")}</button>
+            )}
+          </>
+        }
+      />
 
       {loadError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">

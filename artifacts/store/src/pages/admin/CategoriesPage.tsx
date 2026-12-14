@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useRef, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus } from "lucide-react";
 import { useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
@@ -155,15 +156,17 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Categories.title")}</h1>
-        <div className="flex items-center gap-3">
-          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
-          <button onClick={() => openForm(null, null)} className={dBtnPrimary}>
-            <Plus size={16} /> {t("Admin.Categories.newCategory")}
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Categories.title")}
+        actions={
+          <>
+            <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+            <button onClick={() => openForm(null, null)} className={dBtnPrimary}>
+              <Plus size={16} /> {t("Admin.Categories.newCategory")}
+            </button>
+          </>
+        }
+      />
 
       {uncategorized !== null && uncategorized > 0 && (
         <p className="text-sm bg-warning/10 border border-warning/30 rounded-xl px-4 py-3">

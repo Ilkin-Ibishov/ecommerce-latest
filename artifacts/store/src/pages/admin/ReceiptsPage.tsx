@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Link, useLocation, useSearch } from "wouter";
 import { Plus, FileText } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -80,22 +81,20 @@ export default function ReceiptsPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
-            {t("Admin.Receipts.title")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Receipts.subtitle")}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className={dBtnPrimary}
-        >
-          <Plus size={16} />
-          {t("Admin.Receipts.newReceipt")}
-        </button>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Receipts.title")}
+        subtitle={t("Admin.Receipts.subtitle")}
+        actions={
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className={dBtnPrimary}
+          >
+            <Plus size={16} />
+            {t("Admin.Receipts.newReceipt")}
+          </button>
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">

@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format-date";
 import { choosePlan, fill, loadPlan, markInvoicePaid, refusal, type Interval, type PlanId } from "@/lib/admin-plan";
 import { OwnDomainSection } from "@/components/admin/OwnDomainSection";
 import { AdminApiError } from "@/lib/admin-fetch";
-import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DPanel } from "@/components/admin/stock-ui/DPanel";
 import { PlanUsage } from "./plan/PlanUsage";
 import { PlanCard } from "./plan/PlanCard";
@@ -89,7 +89,7 @@ export default function PlanPage() {
 
   return (
     <div className="max-w-5xl space-y-6">
-      <StockPageHeader title={t("Admin.Plan.title")} subtitle={t("Admin.StockUi.plan.subtitle")} />
+      <AdminPageHeader title={t("Admin.Plan.title")} subtitle={t("Admin.StockUi.plan.subtitle")} />
       <div className="d-rise" style={{ "--i": 1 } as React.CSSProperties}>
         <StateNotice s={s} t={t} />
       </div>

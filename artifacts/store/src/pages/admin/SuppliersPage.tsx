@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useSearch } from "wouter";
 import { Plus, Edit2, Trash2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
@@ -85,25 +86,23 @@ export default function SuppliersPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">
-            {t("Admin.Suppliers.title")}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("Admin.Suppliers.subtitle")}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setEditingSupplier(null);
-            setModalOpen(true);
-          }}
-          className={dBtnPrimary}
-        >
-          <Plus size={16} />
-          {t("Admin.Suppliers.addSupplier")}
-        </button>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Suppliers.title")}
+        subtitle={t("Admin.Suppliers.subtitle")}
+        actions={
+          <button
+            type="button"
+            onClick={() => {
+              setEditingSupplier(null);
+              setModalOpen(true);
+            }}
+            className={dBtnPrimary}
+          >
+            <Plus size={16} />
+            {t("Admin.Suppliers.addSupplier")}
+          </button>
+        }
+      />
 
       {actionError && (
         <div role="alert" aria-live="polite" className="p-3 text-sm text-destructive bg-destructive/10 rounded-lg">

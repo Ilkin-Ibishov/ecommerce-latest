@@ -14,7 +14,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format-date";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { OrderTimeline } from "@/components/admin/sell-ui/OrderTimeline";
 import { OrderDetailSkeleton } from "@/components/admin/sell-ui/OrderDetailSkeleton";
@@ -46,7 +46,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
     <div className="space-y-4">
-      <SellPageHeader title={t("Admin.Orders.title")} back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders") }} />
+      <AdminPageHeader title={t("Admin.Orders.title")} back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders") }} />
       <Notice
         tone="danger"
         action={
@@ -61,7 +61,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
   );
   if (!order) return (
     <div className="space-y-4">
-      <SellPageHeader title={t("Admin.OrderDetail.notFound")} back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders") }} />
+      <AdminPageHeader title={t("Admin.OrderDetail.notFound")} back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders") }} />
       <p className="text-muted-foreground">{t("Admin.SellUi.orderNotFoundHint")}</p>
     </div>
   );
@@ -73,7 +73,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
 
   return (
     <div className="space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders"), className: "no-print" }}
         title={t("Admin.OrderDetail.orderTitle").replace("{id}", order.id.slice(0, 8).toUpperCase())}
         badge={<StatusBadge tone={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</StatusBadge>}

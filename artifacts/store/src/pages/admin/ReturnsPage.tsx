@@ -7,7 +7,7 @@ import { formatDateTime } from "@/lib/format-date";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
 import { Plus } from "lucide-react";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
 import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
@@ -43,7 +43,7 @@ export default function ReturnsPage() {
 
   return (
     <div className="max-w-4xl space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         title={t("Admin.Returns.title")}
         subtitle={t("Admin.SellUi.returnsSubtitle")}
         actions={

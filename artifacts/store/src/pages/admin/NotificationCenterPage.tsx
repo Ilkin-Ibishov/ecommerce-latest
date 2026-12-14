@@ -1,5 +1,5 @@
 import { CheckCheck } from "lucide-react";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BUTTON_OUTLINE } from "@/components/admin/sell-ui/panel-classes";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
@@ -63,7 +63,7 @@ export default function NotificationCenterPage() {
 
   return (
     <div className="max-w-4xl space-y-6 md:space-y-8">
-      <SellPageHeader
+      <AdminPageHeader
         title={t("Notifications.title")}
         subtitle={t("Admin.SellUi.notificationsSubtitle")}
         actions={data?.events && data.events.length > 0 ? (

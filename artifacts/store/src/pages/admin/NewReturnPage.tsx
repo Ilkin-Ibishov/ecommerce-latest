@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearch } from "wouter";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -57,7 +57,7 @@ export default function NewReturnPage() {
 
   return (
     <div className="max-w-3xl space-y-5 md:space-y-6">
-      <SellPageHeader back={{ href: "/admin/returns", label: t("Admin.Returns.back") }} title={t("Admin.Returns.newTitle")} />
+      <AdminPageHeader back={{ href: "/admin/returns", label: t("Admin.Returns.back") }} title={t("Admin.Returns.newTitle")} />
       <form
         className="flex flex-col gap-3 rounded-2xl bg-muted p-4 sm:flex-row sm:items-end md:p-5"
         onSubmit={(e) => { e.preventDefault(); void find(text); }}

@@ -14,7 +14,7 @@ import { BulkPriceModal } from "@/components/admin/BulkPriceModal";
 import { BulkBar } from "@/components/admin/BulkBar";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
@@ -284,7 +284,7 @@ export default function AdminProductsPage() {
 
   return (
     <div className="space-y-5">
-      <StockPageHeader
+      <AdminPageHeader
         title={t("Admin.Products.title")}
         subtitle={
           <>

@@ -5,7 +5,7 @@ import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { formatDateTime } from "@/lib/format-date";
-import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -60,7 +60,7 @@ export default function ReturnPage({ id }: { id: string }) {
 
   return (
     <div className="max-w-3xl space-y-5 md:space-y-6">
-      <SellPageHeader
+      <AdminPageHeader
         back={{ href: "/admin/returns", label: t("Admin.Returns.back") }}
         title={t("Admin.Returns.number").replace("{n}", String(ret.return_number))}
         badge={<StatusBadge tone={ret.status === "posted" ? "success" : ret.status === "needs_owner" ? "warning" : "neutral"} dot={ret.status === "needs_owner"}>{t(STATUS_LABEL[ret.status])}</StatusBadge>}
