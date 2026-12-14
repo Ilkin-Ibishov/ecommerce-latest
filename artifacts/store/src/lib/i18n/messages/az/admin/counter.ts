@@ -200,6 +200,7 @@ export default {
     setCapAmount: "Ümumi borc həddi (AZN)",
     setCardToCardLabel: "Kartdan karta mətni",
     setCardToCardHint: "Kassada göstərilir, məs: kartın son rəqəmləri və sahibi. 80 simvola qədər.",
+    debtTurnedOff: "Bu müştəri üçün borc bağlıdır (limit 0). Limiti sahibkar dəyişə bilər.",
     tillSettingsSave: "Saxla",
   },
 };

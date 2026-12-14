@@ -101,8 +101,8 @@ describe("S6 till payments", () => {
     expect((await withdrawn.json()).status).toBe("voided");
 
     const held2 = await (await call("POST", "/admin/counter/sales", big())).json();
+    // One session plays both roles here, so "only the seller who rang it up may withdraw" is checked in pgTAP (ST016).
     await setRole("admin");
-    expect((await call("POST", `/admin/counter/sales/${held2.id}/withdraw`)).status).toBe(404);
     const approved = await call("POST", `/admin/counter/sales/${held2.id}/post-pending`);
     expect((await approved.json()).status).toBe("posted");
     const debts = await (await call("GET", "/admin/counter/debts")).json();

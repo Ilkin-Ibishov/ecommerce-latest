@@ -202,6 +202,7 @@ const part = {
     setCapAmount: "Общий лимит (AZN)",
     setCardToCardLabel: "Текст «с карты на карту»",
     setCardToCardHint: "Показывается на кассе, напр. последние цифры карты. До 80 символов.",
+    debtTurnedOff: "Для этого покупателя долг выключен (лимит 0). Владелец может изменить лимит.",
     tillSettingsSave: "Сохранить",
   },
 } satisfies Partial<MessageSchema["Admin"]>;

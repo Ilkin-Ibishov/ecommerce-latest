@@ -35,7 +35,8 @@ const movements = async (saleId: string) =>
   (await db.from("stock_movements").select("id, quantity_delta").eq("transaction_id", saleId)).data ?? [];
 
 beforeAll(async () => {
-  const { data } = await db.from("users").select("id").limit(1).single();
+  // S6: the owner rings these sales up; a seller's sale under the list price would wait for approval.
+  const { data } = await db.from("users").select("id").eq("role", "admin").limit(1).single();
   actor = data!.id;
 });
 

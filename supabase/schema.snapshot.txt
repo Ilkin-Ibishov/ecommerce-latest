@@ -3966,9 +3966,13 @@ BEGIN
   -- S6: debt checks under the store's debt lock, taken after the variant locks (lock order above).
   IF v_debt > 0 THEN
     PERFORM public.counter_debt_lock(v_store);
+    SELECT d.balance, d.effective_limit, d.overdue INTO v_debt_row
+    FROM public.counter_customer_debts(v_store, v_customer) d;
+    -- A limit of 0 turns debt off for this customer, for the owner too (rules §5, Ilkin 2026-12-13): ST091.
+    IF v_debt_row.effective_limit = 0 THEN
+      RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
+    END IF;
     IF v_role IS DISTINCT FROM 'admin' THEN
-      SELECT d.balance, d.effective_limit, d.overdue INTO v_debt_row
-      FROM public.counter_customer_debts(v_store, v_customer) d;
       IF v_debt_row.balance + v_debt > v_debt_row.effective_limit THEN
         v_reasons := array_append(v_reasons, 'debt_limit');
       END IF;

@@ -11,6 +11,7 @@
 --    lines ('below_cost'), a customer balance after the sale above the limit that applies ('debt_limit'), overdue
 --    debt ('debt_overdue') or the store's open debt after the sale above the cap ('debt_cap') hold the sale as
 --    needs_owner with reason 'approval' and the list in approval_reasons; it moves no stock and counts no debt.
+--    A customer whose limit that applies is 0 gets no debt at all, from the owner either (ST091).
 -- Lock order (S4, extended): the sale insert, the variants by id, then the store's debt lock (counter_debt_lock),
 -- then cost rows through the triggers. Source: 20261214110100_post_counter_sale_correction.sql; signature,
 -- SECURITY DEFINER and grants unchanged. Function only: the same on an empty database and on one with rows.
@@ -177,9 +178,13 @@ BEGIN
   -- S6: debt checks under the store's debt lock, taken after the variant locks (lock order above).
   IF v_debt > 0 THEN
     PERFORM public.counter_debt_lock(v_store);
+    SELECT d.balance, d.effective_limit, d.overdue INTO v_debt_row
+    FROM public.counter_customer_debts(v_store, v_customer) d;
+    -- A limit of 0 turns debt off for this customer, for the owner too (rules §5, Ilkin 2026-12-13): ST091.
+    IF v_debt_row.effective_limit = 0 THEN
+      RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
+    END IF;
     IF v_role IS DISTINCT FROM 'admin' THEN
-      SELECT d.balance, d.effective_limit, d.overdue INTO v_debt_row
-      FROM public.counter_customer_debts(v_store, v_customer) d;
       IF v_debt_row.balance + v_debt > v_debt_row.effective_limit THEN
         v_reasons := array_append(v_reasons, 'debt_limit');
       END IF;

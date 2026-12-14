@@ -63,7 +63,8 @@ export function DebtCustomerBox({ customer, onCustomerChange, debtAmount, isOwne
         <p className="text-muted-foreground">
           {t("Admin.Counter.customerDebtLine").replace("{balance}", customer.balance.toFixed(2)).replace("{limit}", customer.effective_limit.toFixed(2))}
         </p>
-        {warn && <p className="text-amber-700">{t(customer.overdue ? "Admin.Counter.debtOverdueWarn" : "Admin.Counter.debtLimitWarn")}</p>}
+        {customer.effective_limit === 0 && <p className="text-destructive">{t("Admin.Counter.debtTurnedOff")}</p>}
+        {warn && customer.effective_limit > 0 && <p className="text-amber-700">{t(customer.overdue ? "Admin.Counter.debtOverdueWarn" : "Admin.Counter.debtLimitWarn")}</p>}
       </div>
     );
   }

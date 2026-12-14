@@ -51,5 +51,6 @@ describe("S6 till payments", () => {
     expect(counterSaleErrorKey(409, "ST083")).toBe("Admin.Counter.priceRaiseNotAllowed");
     expect(counterSaleErrorKey(400, "ST084")).toBe("Admin.Counter.invalidPayments");
     expect(counterSaleErrorKey(400, "ST085")).toBe("Admin.Counter.customerRequired");
+    expect(counterSaleErrorKey(409, "ST091")).toBe("Admin.Counter.debtTurnedOff");
   });
 });

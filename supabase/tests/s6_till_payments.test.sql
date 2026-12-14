@@ -4,7 +4,7 @@
 -- every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(57);
+select plan(58);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e6a01', 's6-owner@example.invalid'),
@@ -128,11 +128,14 @@ select is((public.post_pending_counter_sale('00000000-0000-4000-8000-0000000e6d0
 select is(pg_temp.moves('00000000-0000-4000-8000-0000000e6d04'), 1::bigint, 'AC 9: approval moves the stock');
 select is(pg_temp.balance(1), 110.00::numeric, 'AC 9: the approved debt counts');
 
--- AC 10: the owner has no limit; own limit 0 holds every seller debt; an own limit replaces the default.
+-- AC 10: the owner has no limit; a limit of 0 turns debt off for that customer (rules §5); an own limit replaces
+-- the default.
 select is((pg_temp.debt_sale('00000000-0000-4000-8000-0000000e6d05', pg_temp.owner(), 3, 20))->>'status', 'posted',
   'AC 10: the owner''s debt of 200 posts above every limit');
-select is((pg_temp.debt_sale('00000000-0000-4000-8000-0000000e6d06', pg_temp.seller(), 2, 1))->'approval_reasons',
-  '["debt_limit"]'::jsonb, 'AC 10: own limit 0 holds a seller''s debt of 10');
+select throws_ok($$ select pg_temp.debt_sale('00000000-0000-4000-8000-0000000e6d06', pg_temp.seller(), 2, 1) $$,
+  'ST091', NULL, 'AC 10: own limit 0 refuses a seller''s debt (ST091)');
+select throws_ok($$ select pg_temp.debt_sale('00000000-0000-4000-8000-0000000e6d0a', pg_temp.owner(), 2, 1) $$,
+  'ST091', NULL, 'AC 10: own limit 0 refuses the owner''s debt too (ST091)');
 select is((pg_temp.debt_sale('00000000-0000-4000-8000-0000000e6d07', pg_temp.seller(), 3, 20))->>'status', 'posted',
   'AC 10: own limit 500 lets a seller give 200 more (400 in all)');
 
@@ -221,9 +224,9 @@ select throws_ok($$select public.withdraw_counter_sale('00000000-0000-4000-8000-
   'ST016', null, 'AC 20: only the seller who rang it up may withdraw it');
 select throws_ok($$select public.withdraw_counter_sale('00000000-0000-4000-8000-0000000e6d07', pg_temp.seller())$$,
   'ST025', null, 'AC 20: a posted sale cannot be withdrawn');
-select is((public.withdraw_counter_sale('00000000-0000-4000-8000-0000000e6d06', pg_temp.seller()))->>'status',
+select is((public.withdraw_counter_sale('00000000-0000-4000-8000-0000000e6d08', pg_temp.seller()))->>'status',
   'voided', 'AC 20: the seller withdraws a held sale');
-select is((select void_reason from public.counter_sales where id = '00000000-0000-4000-8000-0000000e6d06'),
+select is((select void_reason from public.counter_sales where id = '00000000-0000-4000-8000-0000000e6d08'),
   'withdrawn by the seller', 'AC 20: the withdrawal is a void with its reason');
 
 -- Store isolation: another store's id reads nothing.

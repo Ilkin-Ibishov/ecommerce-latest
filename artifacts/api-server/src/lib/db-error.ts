@@ -80,6 +80,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST088: { status: 409, error: "debt_entries_append_only" },
   ST089: { status: 403, error: "debt_entry_not_allowed" },
   ST090: { status: 400, error: "write_off_reason_required" },
+  ST091: { status: 409, error: "debt_turned_off" },
   ST152: { status: 403, error: "plan_limit_reached" },
   // S9 manual orders, calls, transfers and edits.
   OR001: { status: 409, error: "order_not_editable" },

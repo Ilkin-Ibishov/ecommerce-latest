@@ -202,6 +202,7 @@ const part = {
     setCapAmount: "Debt cap (AZN)",
     setCardToCardLabel: "Card to card text",
     setCardToCardHint: "Shown at the till, e.g. the card's last digits and holder. Up to 80 characters.",
+    debtTurnedOff: "Debt is turned off for this customer (limit 0). The owner can change the limit.",
     tillSettingsSave: "Save",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
