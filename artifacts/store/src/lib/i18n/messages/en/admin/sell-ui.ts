@@ -20,5 +20,6 @@ export default {
     openDebtLabel: "Total owed",
     debtorsLabel: "Customers",
     receiptTitle: "Receipt",
+    cashHistorySubtitle: "Closes to approve, box movements and couriers' cash.",
   },
 };

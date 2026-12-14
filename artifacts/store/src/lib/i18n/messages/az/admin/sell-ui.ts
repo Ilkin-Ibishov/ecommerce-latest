@@ -20,5 +20,6 @@ export default {
     openDebtLabel: "Ümumi borc",
     debtorsLabel: "Müştəri",
     receiptTitle: "Çek",
+    cashHistorySubtitle: "Təsdiq gözləyən bağlanışlar, qutu hərəkətləri və kuryerlərin pulu.",
   },
 };

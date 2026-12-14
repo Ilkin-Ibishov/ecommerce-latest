@@ -20,5 +20,6 @@ export default {
     openDebtLabel: "Общий долг",
     debtorsLabel: "Клиентов",
     receiptTitle: "Чек",
+    cashHistorySubtitle: "Закрытия на подтверждение, движения кассы и деньги курьеров.",
   },
 };

@@ -52,8 +52,8 @@ export function CashMovementsTable() {
     },
   ];
   return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold">{t("Admin.Cash.movementsTitle")}</h2>
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">{t("Admin.Cash.movementsTitle")}</h2>
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
       <DataTable columns={columns} rows={rows} loading={loading} error={error} onRetry={reload} getRowKey={(r) => r.id}
         empty={<TableEmptyState colSpan={columns.length} message={t("Admin.Cash.emptyMovements")} />} />
