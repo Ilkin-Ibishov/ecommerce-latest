@@ -12,6 +12,9 @@ import type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktak
 import { VarianceHeader } from "./stocktake-variance/VarianceHeader";
 import { VarianceKpiCards } from "./stocktake-variance/VarianceKpiCards";
 import { VarianceTable } from "./stocktake-variance/VarianceTable";
+import { UncountedList } from "./stocktake-variance/UncountedList";
+import { useUncounted } from "./stocktake-variance/useUncounted";
+import { postStocktakeInit, readPostFailure, uncountedBlocksPost } from "./stocktake-variance/uncounted";
 
 export { formatLocalTime } from "./stocktake-variance/types";
 export type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktake-variance/types";
@@ -65,6 +68,10 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
   useEffect(() => {
     fetchVariance();
   }, [fetchVariance]);
+
+  // S4: a full count's "0 sayılacaq" list; posting waits for the owner's tick (AC 20).
+  const isFullDraft = Boolean(data?.stocktake.is_full && data.stocktake.status === "draft");
+  const uncounted = useUncounted(id, isFullDraft, t("Admin.StocktakeScope.uncountedLoadFailed"));
 
   const handleResolve = async (
     variantId: string,
@@ -183,10 +190,15 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         setPosting(true);
         setErrorMsg(null);
         try {
-          await adminJson<{ success: boolean }>(apiUrl(`/admin/stocktakes/${id}/post`), { method: "POST" });
+          await adminJson<{ success: boolean }>(
+            apiUrl(`/admin/stocktakes/${id}/post`),
+            postStocktakeInit(isFullDraft, uncounted.state.items),
+          );
           setLocation("/admin/stocktakes");
         } catch (err: unknown) {
-          setErrorMsg(err instanceof Error ? err.message : t("Admin.Stocktakes.postFailed"));
+          const failure = readPostFailure(err, t, t("Admin.Stocktakes.postFailed"));
+          if (failure.kind === "list_changed") uncounted.replaceItems(failure.items);
+          setErrorMsg(failure.message);
         } finally {
           setPosting(false);
         }
@@ -204,7 +216,9 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         isOpeningDraft={isOpeningDraft}
         posting={posting}
         savingCosts={savingCosts}
-        postDisabledByState={summary.unresolved_conflicts_count > 0 || hasUnsavedOpeningCosts}
+        postDisabledByState={
+          summary.unresolved_conflicts_count > 0 || hasUnsavedOpeningCosts || (isFullDraft && uncountedBlocksPost(uncounted.state))
+        }
         onDiscard={handleDiscardDraft}
         onSaveCosts={() => void handleSaveOpeningCosts()}
         onPost={handlePost}
@@ -250,6 +264,10 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
 
 
       <VarianceKpiCards summary={summary} />
+
+      {isFullDraft && (
+        <UncountedList state={uncounted.state} disabled={posting} onConfirmedChange={uncounted.setConfirmed} />
+      )}
 
       {/* R3 Multi-Counter Resolution Section */}
       {conflicts.length > 0 && isDraft && (
