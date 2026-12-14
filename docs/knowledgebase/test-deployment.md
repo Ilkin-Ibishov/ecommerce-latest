@@ -5,7 +5,7 @@ Created 2026-12-04 for the owner to test the app visually. It is not production:
 
 | Part | Where | Plan |
 |---|---|---|
-| Storefront and admin | Vercel project `ecommerce-latest`, https://ecommerce-latest-six.vercel.app | Hobby (free) |
+| Storefront and admin | Vercel project `ecommerce-test2`, https://ecommerce-test2-pi.vercel.app | Hobby (free) |
 | API | Railway project `ecommerce-test`, service `api`, https://api-production-2c05c05d.up.railway.app | Trial until about 2027-01-03, then Hobby (owner's decision, 2026-12-13) |
 | Database | Supabase project `jcvsnoiacrknzejouxah` (the CI test project) | Free; pauses after 7 days without activity |
 
@@ -44,12 +44,12 @@ railway link --project ecommerce-test --environment production --service api
 railway up --service api --ci
 ```
 
-Then rebuild the storefront. `VITE_*` values are read at build time, so redeploy the latest production
-deployment after changing them:
+Then deploy the storefront from the same checkout. Merges do not reach `ecommerce-test2`, and its dashboard
+"Redeploy" rebuilds old code. `VITE_*` values are read at build time, so deploy again after changing them:
 
 ```bash
-vercel ls ecommerce-latest --prod
-vercel redeploy <url> --target production
+vercel link --project ecommerce-test2
+vercel deploy --prod
 ```
 
 Check with `curl https://api-production-2c05c05d.up.railway.app/api/healthz`, which should return
