@@ -49,7 +49,7 @@ export default function CounterReceiptPage() {
       }
     />
     <div className="rounded-2xl bg-muted px-3 py-6 md:py-10 print:bg-transparent print:p-0">
-    <div className="d-rise mx-auto max-w-[80mm] bg-white p-4 font-mono text-[12px] text-black shadow-[0_8px_20px_-12px_rgb(0_0_0/0.4)] print:p-0 print:shadow-none">
+    <div className="d-rise mx-auto max-w-[80mm] bg-white p-4 font-sans tabular text-[12px] leading-normal text-black shadow-[0_8px_20px_-12px_rgb(0_0_0/0.4)] print:p-0 print:shadow-none">
       <style>{"@media print { body * { visibility: hidden; } #receipt, #receipt * { visibility: visible; } #receipt { position: absolute; left: 0; top: 0; width: 80mm; } }"}</style>
       <ReceiptBody
         id="receipt"
