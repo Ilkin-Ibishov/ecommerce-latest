@@ -61,12 +61,12 @@ function FontSelect({
   const { t } = useI18n();
   return (
     <div className="space-y-2" data-field={fieldId}>
-      <label className="block text-sm font-medium">{label}</label>
+      <label className="block text-[13px] font-medium text-foreground">{label}</label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
-          error ? "border-destructive" : "border-border"
+        className={`w-full min-h-11 rounded-[10px] border bg-background px-3 text-[15px] text-foreground placeholder:text-subtle transition-colors duration-200 ease-d hover:border-foreground/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 ${
+          error ? "border-destructive" : "border-input"
         }`}
         style={{ fontFamily: value ? `"${value}", sans-serif` : undefined }}
       >
@@ -128,9 +128,9 @@ export default function TypographyTab({ settings, onChange, errors = {} }: Typog
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-border bg-card p-5 space-y-6">
+      <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-6">
         <div>
-          <h3 className="font-semibold text-base border-b border-border pb-2">{t("Admin.Settings.typography")}</h3>
+          <h3 className="text-base font-semibold tracking-[-0.01em] text-foreground">{t("Admin.Settings.typography")}</h3>
           <p className="text-xs text-muted-foreground mt-2">
             {t("Admin.Settings.typographyHint")}
           </p>

@@ -11,8 +11,8 @@ interface IdentityContactTabProps {
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
-      <h3 className="font-semibold text-base border-b border-border pb-2">{title}</h3>
+    <div className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4">
+      <h3 className="text-base font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
       {children}
     </div>
   );
@@ -31,7 +31,7 @@ function InputField({ label, value, onChange, placeholder, maxLength, type = "te
   const id = useId();
   return (
     <div className="space-y-1" data-field={fieldId}>
-      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block text-[13px] font-medium text-foreground">{label}</label>
       <input
         id={id}
         type={type}
@@ -39,8 +39,8 @@ function InputField({ label, value, onChange, placeholder, maxLength, type = "te
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         maxLength={maxLength}
-        className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${
-          error ? "border-destructive" : "border-border"
+        className={`w-full min-h-11 rounded-[10px] border bg-background px-3 text-[15px] text-foreground placeholder:text-subtle transition-colors duration-200 ease-d hover:border-foreground/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 ${
+          error ? "border-destructive" : "border-input"
         }`}
       />
       {error && <p className="text-destructive text-xs">{error}</p>}
@@ -62,7 +62,7 @@ function TextAreaField({ label, value, onChange, placeholder, maxLength, rows = 
   const id = useId();
   return (
     <div className="space-y-1" data-field={fieldId}>
-      <label htmlFor={id} className="block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="block text-[13px] font-medium text-foreground">{label}</label>
       <textarea
         id={id}
         value={value}
@@ -70,8 +70,8 @@ function TextAreaField({ label, value, onChange, placeholder, maxLength, rows = 
         placeholder={placeholder}
         maxLength={maxLength}
         rows={rows}
-        className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-y ${
-          error ? "border-destructive" : "border-border"
+        className={`w-full min-h-11 rounded-[10px] border bg-background px-3 text-[15px] text-foreground placeholder:text-subtle transition-colors duration-200 ease-d hover:border-foreground/30 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/20 resize-y py-2.5 ${
+          error ? "border-destructive" : "border-input"
         }`}
       />
       {error && <p className="text-destructive text-xs">{error}</p>}

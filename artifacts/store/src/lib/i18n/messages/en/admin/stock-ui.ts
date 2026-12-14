@@ -34,5 +34,22 @@ export default {
       filterLabel: "Filter stock",
       valueHint: "at selling price",
     },
+    plan: {
+      subtitle: "Your shop's plan, usage and payment.",
+      sameFeatures: "Every plan has the same features; only the limits differ. No cut of your sales.",
+      nearLimit: "Close to the limit",
+    },
+    settings: {
+      subtitle: "Your shop's name, look, delivery and till rules.",
+      navLabel: "Settings sections",
+      hintBranding: "Logo, icon and colours",
+      hintIdentity: "Name, contacts, hours, WhatsApp",
+      hintTypography: "Fonts and text size",
+      hintDelivery: "Delivery methods and price",
+      hintTill: "Till limits and exchange rate",
+      hintPlan: "Plan, usage and payment",
+      backToList: "Settings",
+      logoDrop: "Choose an image",
+    },
   },
 };

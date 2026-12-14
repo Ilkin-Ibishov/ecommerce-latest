@@ -34,5 +34,22 @@ export default {
       filterLabel: "Anbarı süz",
       valueHint: "satış qiyməti ilə",
     },
+    plan: {
+      subtitle: "Mağazanızın paketi, istifadəsi və ödənişi.",
+      sameFeatures: "İmkanlar hamısında eynidir. Fərq yalnız limitlərdədir. Satışdan faiz tutulmur.",
+      nearLimit: "Limitə az qalıb",
+    },
+    settings: {
+      subtitle: "Mağazanın adı, görünüşü, çatdırılma və kassa qaydaları.",
+      navLabel: "Parametr bölmələri",
+      hintBranding: "Loqo, ikon və rənglər",
+      hintIdentity: "Ad, əlaqə, iş saatları, WhatsApp",
+      hintTypography: "Şriftlər və yazı ölçüsü",
+      hintDelivery: "Çatdırılma üsulları və qiyməti",
+      hintTill: "Kassa limitləri və valyuta məzənnəsi",
+      hintPlan: "Paket, istifadə və ödəniş",
+      backToList: "Parametrlər",
+      logoDrop: "Şəkil seçin",
+    },
   },
 };
