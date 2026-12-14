@@ -1,0 +1,42 @@
+# Deploys the API to Railway (project ecommerce-test, service api) after a merge to main.
+# The Railway service has no GitHub link (the repo is linked to another Railway login), so this
+# workflow uploads the checked-out main with `railway up`, as docs/knowledgebase/test-deployment.md did by hand.
+# Needs repository secret RAILWAY_TOKEN: a project token of ecommerce-test, environment production.
+
+name: Railway Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: railway-deploy
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the token is set
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::error::Repository secret RAILWAY_TOKEN is not set (Railway project token, see docs/knowledgebase/test-deployment.md)."
+            exit 1
+          fi
+
+      - name: Deploy
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: npx --yes @railway/cli@5.81.1 up --service api --ci

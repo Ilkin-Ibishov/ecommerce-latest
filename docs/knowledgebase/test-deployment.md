@@ -35,7 +35,8 @@ so neither could create a project.
 
 ## Redeploying after a merge to `main`
 
-The service has no GitHub link. Deploy from a clean, detached checkout of `main` that has no `.env` files:
+`.github/workflows/railway-deploy.yml` deploys each non-docs merge (secret `RAILWAY_TOKEN`, a project token).
+By hand, from a clean, detached checkout of `main` with no `.env` files:
 
 ```bash
 git worktree add --detach <dir> origin/main
