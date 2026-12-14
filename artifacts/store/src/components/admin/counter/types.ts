@@ -13,7 +13,10 @@ export interface LookupItem {
   reserved_quantity: number; // units held by active reservations (S4 AC 13)
   pack_quantity: number;
   reservations: { reservation_number: string; customer_name: string; quantity: number }[];
+  box_parts?: BoxPartLine[] | null; // S13: a gift box lists its parts at the till
 }
+
+export interface BoxPartLine { title: string; quantity: number }
 
 export interface CounterBundle {
   id: string;
@@ -37,6 +40,7 @@ export interface CartLine {
   reservations: LookupItem["reservations"];
   bundle_id: string | null;
   counted_quantity?: number | null; // the seller's "there are N" on a short line (S4 AC 11)
+  box_parts?: BoxPartLine[] | null; // S13: shown under a gift box line
 }
 
 // withdrawable: a seller's sale held for the owner's approval, which the seller may take back (S6 AC 12).

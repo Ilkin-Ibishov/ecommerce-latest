@@ -52,7 +52,7 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
   const [variants, avail, holds] = await Promise.all([
     admin.from("product_variants").select(`
       id, product_id, sku, price, on_hand,
-      products ( product_translations ( lang_code, title ), product_images ( url, sort_order ) ),
+      products ( kind, product_translations ( lang_code, title ), product_images ( url, sort_order ) ),
       variant_option_values ( product_option_values ( value, product_option_types ( name ) ) )
     `).in("id", ids),
     admin.from("product_variant_availability").select("variant_id, available_quantity, reserved_quantity").in("variant_id", ids),
@@ -62,6 +62,20 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
   if (variants.error) {
     sendDbError(req, res, variants.error);
     return;
+  }
+
+  // S13 AC 15: a gift box lists its parts under the till line (titles and quantities, no prices).
+  const boxIds = [...new Set((variants.data ?? []).filter((v) => v.products?.kind === "bundle").map((v) => v.product_id))];
+  const { data: partRows } = boxIds.length
+    ? await admin.from("bundle_parts").select("box_product_id, line_no, quantity, product_variants ( sku, products ( product_translations ( lang_code, title ) ) )")
+      .in("box_product_id", boxIds).order("line_no")
+    : { data: [] };
+  const boxParts = new Map<string, { title: string; quantity: number }[]>();
+  for (const p of partRows ?? []) {
+    const t = p.product_variants?.products?.product_translations ?? [];
+    const list = boxParts.get(p.box_product_id) ?? [];
+    list.push({ title: t.find((x) => x.lang_code === "az")?.title ?? t[0]?.title ?? p.product_variants?.sku ?? "", quantity: p.quantity });
+    boxParts.set(p.box_product_id, list);
   }
 
   const available = new Map<string, number | null>(
@@ -89,8 +103,12 @@ router.get("/admin/counter/lookup", requireStaffOrAdmin, async (req: Request, re
       available: avl,
       reserved_quantity: reserved.get(v.id) ?? 0,
       pack_quantity: packs.get(v.id) ?? 1,
+      box_parts: v.products?.kind === "bundle" ? (boxParts.get(v.product_id) ?? []) : null,
       // Staff may see who holds the unit (M2c §9); only shown where nothing is free.
-      reservations: avl !== null && avl <= 0 ? (holds.data ?? []).filter((h) => h.variant_id === v.id) : [],
+      // A gift box batch's hold (S13) has no customer: it shows by its number alone.
+      reservations: avl !== null && avl <= 0
+        ? (holds.data ?? []).filter((h) => h.variant_id === v.id).map((h) => ({ ...h, customer_name: h.customer_name ?? "" }))
+        : [],
     };
   });
   res.json({ matched_by: matchedBy, items });

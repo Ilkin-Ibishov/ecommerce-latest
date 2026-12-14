@@ -1403,6 +1403,11 @@ export type CounterLookupItemReservationsItem = {
   quantity: number;
 };
 
+export type CounterLookupItemBoxPartsItem = {
+  title: string;
+  quantity: number;
+};
+
 export interface CounterLookupItem {
   variant_id: string;
   /** The variant's product; a manual order (S9) sends it with the variant. */
@@ -1419,6 +1424,8 @@ export interface CounterLookupItem {
   reserved_quantity: number;
   pack_quantity: number;
   reservations: CounterLookupItemReservationsItem[];
+  /** A gift box's parts (S13), listed under the till line and on the receipt without prices; null for any other item. */
+  box_parts?: CounterLookupItemBoxPartsItem[] | null;
 }
 
 export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[keyof typeof CounterLookupResultMatchedBy];
@@ -1563,6 +1570,81 @@ export interface VoidCounterSaleRequest {
      * @maxLength 500
      */
   reason: string;
+}
+
+export type GiftBoxRequestPartsItem = {
+  variant_id: string;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+  returnable?: boolean;
+};
+
+export interface GiftBoxRequest {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  name: string;
+  /** @exclusiveMinimum 0 */
+  price: number;
+  /** @maxLength 100 */
+  sku?: string | null;
+  /** @maxLength 100 */
+  barcode?: string | null;
+  /**
+     * @minItems 2
+     * @maxItems 20
+     */
+  parts: GiftBoxRequestPartsItem[];
+}
+
+export interface PlanAssemblyBatchRequest {
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  planned: number;
+  ready_by?: string | null;
+  assignee_id?: string | null;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface ConfirmAssemblyRequest {
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  boxes: number;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  idempotency_key: string;
+}
+
+export interface DamageAssemblyPartRequest {
+  variant_id: string;
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  quantity: number;
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export interface BreakGiftBoxesRequest {
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  boxes: number;
+  /** @maxLength 500 */
+  note?: string | null;
 }
 
 export type BundleRequestLinesItem = {
@@ -2199,6 +2281,15 @@ export interface MergeCartRequest {
   session_id: string;
 }
 
+export type ValidateCouponRequestItemsItem = {
+  product_id: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  line_total: number;
+};
+
 export interface ValidateCouponRequest {
   /**
      * @minLength 1
@@ -2211,6 +2302,11 @@ export interface ValidateCouponRequest {
      * @maximum 99999999.99
      */
   subtotal: number;
+  /**
+     * Cart lines, so gift box lines (S13) are left out of the discount; the minimum counts the whole subtotal.
+     * @maxItems 200
+     */
+  items?: ValidateCouponRequestItemsItem[];
 }
 
 export interface CreateProductCommentRequest {
@@ -2890,6 +2986,63 @@ export type GetCounterSettings200 = { [key: string]: unknown };
 export type UpdateCounterSettings200 = { [key: string]: unknown };
 
 export type ListCounterFlagged200 = { [key: string]: unknown };
+
+export type ListGiftBoxesParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListGiftBoxes200 = { [key: string]: unknown };
+
+export type ListGiftBoxes409 = { [key: string]: unknown };
+
+export type CreateGiftBox201 = { [key: string]: unknown };
+
+export type CreateGiftBox409 = { [key: string]: unknown };
+
+export type GetGiftBox200 = { [key: string]: unknown };
+
+export type GetGiftBox409 = { [key: string]: unknown };
+
+export type UpdateGiftBox200 = { [key: string]: unknown };
+
+export type UpdateGiftBox409 = { [key: string]: unknown };
+
+export type PlanAssemblyBatch201 = { [key: string]: unknown };
+
+export type PlanAssemblyBatch409 = { [key: string]: unknown };
+
+export type BreakGiftBoxes200 = { [key: string]: unknown };
+
+export type BreakGiftBoxes409 = { [key: string]: unknown };
+
+export type ConfirmAssembly200 = { [key: string]: unknown };
+
+export type ConfirmAssembly409 = { [key: string]: unknown };
+
+export type DamageAssemblyPart200 = { [key: string]: unknown };
+
+export type DamageAssemblyPart409 = { [key: string]: unknown };
+
+export type CloseAssemblyBatch200 = { [key: string]: unknown };
+
+export type CloseAssemblyBatch409 = { [key: string]: unknown };
+
+export type CancelAssemblyBatch200 = { [key: string]: unknown };
+
+export type CancelAssemblyBatch409 = { [key: string]: unknown };
 
 export type ListBundlesParams = {
 /**

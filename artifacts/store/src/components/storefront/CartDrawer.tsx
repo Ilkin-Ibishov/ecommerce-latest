@@ -1,3 +1,4 @@
+import { couponItems } from "@/lib/cart/coupon-items";
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
@@ -67,7 +68,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
     try {
       const res = await apiFetch("/coupons/validate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: promoCode.trim(), subtotal }),
+        body: JSON.stringify({ code: promoCode.trim(), subtotal, items: couponItems(items) }),
       });
       const data = await res.json();
       if (!res.ok) {

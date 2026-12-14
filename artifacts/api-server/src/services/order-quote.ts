@@ -52,7 +52,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   const { data: products } = await db
     .from("products")
-    .select("id, price, stock, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
+    .select("id, price, stock, kind, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
     .in("id", productIds);
 
   if (!products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
@@ -68,6 +68,8 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   }
 
   let subtotal = 0;
+  // Gift box lines (S13): coupons skip them; the minimum order still counts them.
+  let boxSubtotal = 0;
   const orderItems: QuotedOrderItem[] = [];
 
   for (const item of items) {
@@ -94,6 +96,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
     }
     const lineTotal = itemPrice * item.quantity;
     subtotal += lineTotal;
+    if ((product as { kind?: string }).kind === "bundle") boxSubtotal += lineTotal;
     orderItems.push({
       product_id: item.product_id,
       variant_id: variant?.id ?? null,
@@ -130,6 +133,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
             min_order_amount: coupon.min_order_amount,
           },
           subtotal,
+          subtotal - boxSubtotal,
         );
         if (result.ok) {
           discountAmount = result.discount_amount;

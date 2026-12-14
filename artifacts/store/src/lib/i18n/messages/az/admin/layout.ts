@@ -22,6 +22,7 @@ export default {
     counterDebts: "Borclar",
     reservations: "Rezervasiyalar",
     bundles: "Dəstlər",
+    giftBoxes: "Hədiyyə qutuları",
     reorder: "Təkrar sifariş",
     notifications: "Bildirişlər",
     courierUnits: "Kuryerdəki məhsullar",

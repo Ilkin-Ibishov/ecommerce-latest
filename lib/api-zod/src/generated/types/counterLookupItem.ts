@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { CounterLookupItemBoxPartsItem } from './counterLookupItemBoxPartsItem';
 import type { CounterLookupItemOptionsItem } from './counterLookupItemOptionsItem';
 import type { CounterLookupItemReservationsItem } from './counterLookupItemReservationsItem';
 
@@ -24,4 +25,6 @@ export interface CounterLookupItem {
   reserved_quantity: number;
   pack_quantity: number;
   reservations: CounterLookupItemReservationsItem[];
+  /** A gift box's parts (S13), listed under the till line and on the receipt without prices; null for any other item. */
+  box_parts?: CounterLookupItemBoxPartsItem[] | null;
 }

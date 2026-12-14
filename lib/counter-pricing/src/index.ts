@@ -12,6 +12,8 @@ export interface PricingLine {
   quantity: number; // whole units
   charged_unit_price: number;
   bundle_id?: string | null;
+  /** S13: a gift box line; the sale discount is spread over the other lines only. */
+  no_sale_discount?: boolean;
 }
 
 export interface BundleDefinition {
@@ -89,10 +91,11 @@ export function priceCounterSale(
     bundleDiscount += discount;
   }
 
-  // Stage 2: the owner's discount, over all lines, on what is left after bundles.
-  const remaining = net1.reduce((a, b) => a + b, 0);
+  // Stage 2: the sale discount, over the lines that take it (not gift boxes), on what is left after bundles.
+  const bases = net1.map((n, i) => (lines[i].no_sale_discount ? 0 : n));
+  const remaining = bases.reduce((a, b) => a + b, 0);
   const owner = Math.min(Math.max(0, toQ(ownerDiscount)), remaining);
-  const ownerShares = allocate(owner, net1);
+  const ownerShares = allocate(owner, bases);
   const net = net1.map((n, i) => n - ownerShares[i]);
 
   return {

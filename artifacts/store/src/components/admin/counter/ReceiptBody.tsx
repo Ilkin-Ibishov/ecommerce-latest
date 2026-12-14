@@ -1,4 +1,6 @@
 import { formatDateTime } from "@/lib/format-date";
+import { BoxPartsNote } from "./BoxPartsNote";
+import type { BoxPartLine } from "./types";
 
 export interface ReceiptLine {
   line_no: number;
@@ -9,6 +11,7 @@ export interface ReceiptLine {
     sku: string | null;
     products: { product_translations: { lang_code: string; title: string }[] } | null;
   } | null;
+  parts?: BoxPartLine[]; // S13: a gift box line lists its parts
 }
 
 export interface ReceiptSaleData {
@@ -34,6 +37,7 @@ export interface ReceiptLabels {
   voidedSuffix: string;
   cashierLabel: string;
   productFallback: string;
+  inBox?: string; // S13: the label before a gift box's parts
   discountLabel: string;
   totalLabel: string;
   depositLabel?: string;
@@ -111,6 +115,7 @@ export function ReceiptBody({
       {sale.lines.map((l) => (
         <div key={l.line_no} className="mb-1.5">
           <p className="truncate font-sans font-medium">{resolveLineTitle(l, locale, labels.productFallback)}</p>
+          <BoxPartsNote parts={l.parts} label={labels.inBox ?? ""} className="text-[11px] text-muted-foreground print:text-black" />
           <p className="flex justify-between tabular-nums">
             <span>{l.quantity} × {Number(l.charged_unit_price).toFixed(2)}</span>
             <span className="font-semibold">

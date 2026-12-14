@@ -74,6 +74,7 @@ vi.mock("../src/services/order-lines-price", () => ({
   priceLines: async () => h.state.priced,
   storeFee: async () => h.state.fee,
   couponDiscount: async () => 0,
+  boxLinesTotal: async () => 0,
 }));
 
 let server: Server;

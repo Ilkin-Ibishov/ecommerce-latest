@@ -1328,7 +1328,11 @@ export const CounterLookupResponse = zod.object({
   "reservation_number": zod.string(),
   "customer_name": zod.string(),
   "quantity": zod.number()
-}))
+})),
+  "box_parts": zod.array(zod.object({
+  "title": zod.string(),
+  "quantity": zod.number()
+})).nullish().describe('A gift box\'s parts (S13), listed under the till line and on the receipt without prices; null for any other item.')
 }))
 })
 
@@ -1618,6 +1622,211 @@ export const UpdateCounterSettingsResponse = zod.record(zod.string(), zod.unknow
  * @summary Flagged lines and needs_owner sales (owner only)
  */
 export const ListCounterFlaggedResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Gift boxes with stock (seller and owner; cost for the owner only)
+ */
+export const listGiftBoxesQueryLimitDefault = 50;
+export const listGiftBoxesQueryLimitMax = 200;
+
+export const listGiftBoxesQueryOffsetDefault = 0;
+export const listGiftBoxesQueryOffsetMin = 0;
+
+
+
+export const ListGiftBoxesQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listGiftBoxesQueryLimitMax).default(listGiftBoxesQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listGiftBoxesQueryOffsetMin).default(listGiftBoxesQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const ListGiftBoxesResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Create a gift box product with its parts (owner only, S13)
+ */
+export const createGiftBoxBodyNameMax = 200;
+
+export const createGiftBoxBodyPriceExclusiveMin = 0;
+
+export const createGiftBoxBodySkuMax = 100;
+
+export const createGiftBoxBodyBarcodeMax = 100;
+
+export const createGiftBoxBodyPartsItemQuantityMax = 99;
+
+export const createGiftBoxBodyPartsItemReturnableDefault = true;
+export const createGiftBoxBodyPartsMin = 2;
+export const createGiftBoxBodyPartsMax = 20;
+
+
+
+export const CreateGiftBoxBody = zod.object({
+  "name": zod.string().min(1).max(createGiftBoxBodyNameMax),
+  "price": zod.number().gt(createGiftBoxBodyPriceExclusiveMin),
+  "sku": zod.string().max(createGiftBoxBodySkuMax).nullish(),
+  "barcode": zod.string().max(createGiftBoxBodyBarcodeMax).nullish(),
+  "parts": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "quantity": zod.number().min(1).max(createGiftBoxBodyPartsItemQuantityMax),
+  "returnable": zod.boolean().default(createGiftBoxBodyPartsItemReturnableDefault)
+})).min(createGiftBoxBodyPartsMin).max(createGiftBoxBodyPartsMax)
+})
+
+
+/**
+ * @summary A gift box with parts, bought separately, batches and the most boxes possible
+ */
+export const GetGiftBoxParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const GetGiftBoxResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Edit a gift box; parts only while it has no stock and no open batch (owner only)
+ */
+export const UpdateGiftBoxParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updateGiftBoxBodyNameMax = 200;
+
+export const updateGiftBoxBodyPriceExclusiveMin = 0;
+
+export const updateGiftBoxBodySkuMax = 100;
+
+export const updateGiftBoxBodyBarcodeMax = 100;
+
+export const updateGiftBoxBodyPartsItemQuantityMax = 99;
+
+export const updateGiftBoxBodyPartsItemReturnableDefault = true;
+export const updateGiftBoxBodyPartsMin = 2;
+export const updateGiftBoxBodyPartsMax = 20;
+
+
+
+export const UpdateGiftBoxBody = zod.object({
+  "name": zod.string().min(1).max(updateGiftBoxBodyNameMax),
+  "price": zod.number().gt(updateGiftBoxBodyPriceExclusiveMin),
+  "sku": zod.string().max(updateGiftBoxBodySkuMax).nullish(),
+  "barcode": zod.string().max(updateGiftBoxBodyBarcodeMax).nullish(),
+  "parts": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "quantity": zod.number().min(1).max(updateGiftBoxBodyPartsItemQuantityMax),
+  "returnable": zod.boolean().default(updateGiftBoxBodyPartsItemReturnableDefault)
+})).min(updateGiftBoxBodyPartsMin).max(updateGiftBoxBodyPartsMax)
+})
+
+export const UpdateGiftBoxResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Plan a batch that holds N × qty of every stocked part, all or none (owner only)
+ */
+export const PlanAssemblyBatchParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const planAssemblyBatchBodyPlannedMax = 10000;
+
+export const planAssemblyBatchBodyNoteMax = 500;
+
+
+
+export const PlanAssemblyBatchBody = zod.object({
+  "planned": zod.number().min(1).max(planAssemblyBatchBodyPlannedMax),
+  "ready_by": zod.coerce.date().nullish(),
+  "assignee_id": zod.string().uuid().nullish(),
+  "note": zod.string().max(planAssemblyBatchBodyNoteMax).nullish()
+})
+
+
+/**
+ * @summary Break boxes back into parts (owner only)
+ */
+export const BreakGiftBoxesParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const breakGiftBoxesBodyBoxesMax = 10000;
+
+export const breakGiftBoxesBodyNoteMax = 500;
+
+
+
+export const BreakGiftBoxesBody = zod.object({
+  "boxes": zod.number().min(1).max(breakGiftBoxesBodyBoxesMax),
+  "note": zod.string().max(breakGiftBoxesBodyNoteMax).nullish()
+})
+
+export const BreakGiftBoxesResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Confirm boxes ready, parts out and boxes in (owner or seller)
+ */
+export const ConfirmAssemblyParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const confirmAssemblyBodyBoxesMax = 10000;
+
+export const confirmAssemblyBodyIdempotencyKeyMax = 100;
+
+
+
+export const ConfirmAssemblyBody = zod.object({
+  "boxes": zod.number().min(1).max(confirmAssemblyBodyBoxesMax),
+  "idempotency_key": zod.string().min(1).max(confirmAssemblyBodyIdempotencyKeyMax)
+})
+
+export const ConfirmAssemblyResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Write off a part damaged while preparing, from the batch hold (owner or seller)
+ */
+export const DamageAssemblyPartParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const damageAssemblyPartBodyQuantityMax = 100000;
+
+export const damageAssemblyPartBodyNoteMax = 500;
+
+
+
+export const DamageAssemblyPartBody = zod.object({
+  "variant_id": zod.string().uuid(),
+  "quantity": zod.number().min(1).max(damageAssemblyPartBodyQuantityMax),
+  "note": zod.string().max(damageAssemblyPartBodyNoteMax).nullish()
+})
+
+export const DamageAssemblyPartResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Close a batch and release the rest of its holds (owner only)
+ */
+export const CloseAssemblyBatchParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const CloseAssemblyBatchResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Cancel a batch with no box confirmed (owner only)
+ */
+export const CancelAssemblyBatchParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const CancelAssemblyBatchResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**
@@ -3445,11 +3654,20 @@ export const validateCouponBodyCodeRegExp = new RegExp('\\S');
 export const validateCouponBodySubtotalMin = 0;
 export const validateCouponBodySubtotalMax = 99999999.99;
 
+export const validateCouponBodyItemsItemLineTotalMin = 0;
+export const validateCouponBodyItemsItemLineTotalMax = 99999999.99;
+
+export const validateCouponBodyItemsMax = 200;
+
 
 
 export const ValidateCouponBody = zod.object({
   "code": zod.string().min(1).max(validateCouponBodyCodeMax).regex(validateCouponBodyCodeRegExp),
-  "subtotal": zod.number().min(validateCouponBodySubtotalMin).max(validateCouponBodySubtotalMax)
+  "subtotal": zod.number().min(validateCouponBodySubtotalMin).max(validateCouponBodySubtotalMax),
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "line_total": zod.number().min(validateCouponBodyItemsItemLineTotalMin).max(validateCouponBodyItemsItemLineTotalMax)
+})).max(validateCouponBodyItemsMax).optional().describe('Cart lines, so gift box lines (S13) are left out of the discount; the minimum counts the whole subtotal.')
 })
 
 export const ValidateCouponResponse = zod.record(zod.string(), zod.unknown())

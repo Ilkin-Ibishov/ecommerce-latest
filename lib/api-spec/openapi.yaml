@@ -50,6 +50,8 @@ tags:
     description: Self-serve store sign-up
   - name: platform
     description: Super-admin platform operations
+  - name: gift-boxes
+    description: Gift boxes, assembly batches and breaking boxes (S13)
 paths:
   /healthz:
     get:
@@ -1928,6 +1930,420 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /admin/gift-boxes:
+    get:
+      operationId: listGiftBoxes
+      tags: [gift-boxes]
+      summary: Gift boxes with stock (seller and owner; cost for the owner only)
+      parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    post:
+      operationId: createGiftBox
+      tags: [gift-boxes]
+      summary: Create a gift box product with its parts (owner only, S13)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftBoxRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/gift-boxes/{id}:
+    get:
+      operationId: getGiftBox
+      tags: [gift-boxes]
+      summary: A gift box with parts, bought separately, batches and the most boxes possible
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    put:
+      operationId: updateGiftBox
+      tags: [gift-boxes]
+      summary: Edit a gift box; parts only while it has no stock and no open batch (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftBoxRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/gift-boxes/{id}/batches:
+    post:
+      operationId: planAssemblyBatch
+      tags: [gift-boxes]
+      summary: Plan a batch that holds N × qty of every stocked part, all or none (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanAssemblyBatchRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/gift-boxes/{id}/break:
+    post:
+      operationId: breakGiftBoxes
+      tags: [gift-boxes]
+      summary: Break boxes back into parts (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BreakGiftBoxesRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/assembly-batches/{id}/confirm:
+    post:
+      operationId: confirmAssembly
+      tags: [gift-boxes]
+      summary: Confirm boxes ready, parts out and boxes in (owner or seller)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmAssemblyRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/assembly-batches/{id}/damage:
+    post:
+      operationId: damageAssemblyPart
+      tags: [gift-boxes]
+      summary: Write off a part damaged while preparing, from the batch hold (owner or seller)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DamageAssemblyPartRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/assembly-batches/{id}/close:
+    post:
+      operationId: closeAssemblyBatch
+      tags: [gift-boxes]
+      summary: Close a batch and release the rest of its holds (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /admin/assembly-batches/{id}/cancel:
+    post:
+      operationId: cancelAssemblyBatch
+      tags: [gift-boxes]
+      summary: Cancel a batch with no box confirmed (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden (role, or ST137/ST139)
+        "404":
+          description: Not found
+        "409":
+          description: Refused by a gift box rule (ST131-ST136)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
   /admin/bundles:
     get:
       operationId: listBundles
@@ -7013,6 +7429,18 @@ components:
               quantity:
                 type: number
             required: [reservation_number, customer_name, quantity]
+        box_parts:
+          type: array
+          nullable: true
+          description: A gift box's parts (S13), listed under the till line and on the receipt without prices; null for any other item.
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+              quantity:
+                type: integer
+            required: [title, quantity]
       required: [variant_id, product_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
     CounterLookupResult:
       type: object
@@ -7198,6 +7626,102 @@ components:
           minLength: 1
           maxLength: 500
       required: [reason]
+    GiftBoxRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        price:
+          type: number
+          exclusiveMinimum: 0
+        sku:
+          type: string
+          maxLength: 100
+          nullable: true
+        barcode:
+          type: string
+          maxLength: 100
+          nullable: true
+        parts:
+          type: array
+          minItems: 2
+          maxItems: 20
+          items:
+            type: object
+            properties:
+              variant_id:
+                type: string
+                format: uuid
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 99
+              returnable:
+                type: boolean
+                default: true
+            required: [variant_id, quantity]
+      required: [name, price, parts]
+    PlanAssemblyBatchRequest:
+      type: object
+      properties:
+        planned:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        ready_by:
+          type: string
+          format: date
+          nullable: true
+        assignee_id:
+          type: string
+          format: uuid
+          nullable: true
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: [planned]
+    ConfirmAssemblyRequest:
+      type: object
+      properties:
+        boxes:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        idempotency_key:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required: [boxes, idempotency_key]
+    DamageAssemblyPartRequest:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: [variant_id, quantity]
+    BreakGiftBoxesRequest:
+      type: object
+      properties:
+        boxes:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: [boxes]
     BundleRequest:
       type: object
       properties:
@@ -8372,6 +8896,21 @@ components:
           type: number
           minimum: 0
           maximum: 99999999.99
+        items:
+          type: array
+          description: Cart lines, so gift box lines (S13) are left out of the discount; the minimum counts the whole subtotal.
+          maxItems: 200
+          items:
+            type: object
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              line_total:
+                type: number
+                minimum: 0
+                maximum: 99999999.99
+            required: [product_id, line_total]
       required:
         - code
         - subtotal

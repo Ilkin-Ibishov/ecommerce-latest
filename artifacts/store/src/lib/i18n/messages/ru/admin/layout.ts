@@ -24,6 +24,7 @@ const part = {
     counterDebts: "Долги",
     reservations: "Бронирования",
     bundles: "Наборы",
+    giftBoxes: "Подарочные наборы",
     reorder: "Повторный заказ",
     notifications: "Уведомления",
     courierUnits: "Товары у курьера",

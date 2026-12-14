@@ -127,6 +127,7 @@ export function ReceiptModal({
                 salePrefix: t("Admin.Counter.saleNumberPrefix"),
                 voidedSuffix: t("Admin.Counter.voidedReceiptSuffix"),
                 cashierLabel: t("Admin.Counter.cashierLabel"),
+                inBox: t("Admin.GiftBoxes.inBox"),
                 productFallback: t("Admin.Counter.productFallback"),
                 discountLabel: t("Admin.Counter.discountLabel"),
                 totalLabel: t("Admin.Counter.totalUpper"),

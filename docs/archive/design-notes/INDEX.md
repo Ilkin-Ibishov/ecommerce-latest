@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-41 files. The subject column is the file's own first sentence, so a
+42 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -37,6 +37,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`reproducible-database-s3b.md`](reproducible-database-s3b.md) | Design note — Reproducible database S3b (a database per CI run) | Spec: `docs/tasks/reproducible-database.md` (§2 S3b, §6, §7). | 9 KB |
 | [`rls-initplan-208.md`](rls-initplan-208.md) | RLS initplan for store policies (#208) | `store_api_scope` policy is `store_id = current_store_id()`. | 2 KB |
 | [`s12-catalog-backend.md`](s12-catalog-backend.md) | S12a design note: catalog backend | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 3 KB |
+| [`s13-gift-boxes.md`](s13-gift-boxes.md) | S13 gift boxes: design | Spec `docs/archive/tasks/s13-gift-boxes.md`. | 6 KB |
 | [`s2-roles.md`](s2-roles.md) | Design note: S2, roles in the database | Spec: `docs/archive/tasks/s2-roles.md`. | 3 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | S3 design: freeze cost | Spec: `docs/archive/tasks/s3-freeze-cost.md`. | 6 KB |
 | [`s4-stock-flows.md`](s4-stock-flows.md) | S4 design: stock flows | Online orders reserve and leave on hand at courier assignment, units "with the courier" are tracked to the qəpik, the till gets its correction, void day and hol | 22 KB |
