@@ -24,7 +24,7 @@ paste.
 
 Where an `INDEX.md` exists, read it first — it is generated from the files' own headings.
 
-`.ignore` hides `docs/archive/` from project-wide Grep. History
+`.rgignore` hides `docs/archive/` from project-wide Grep. History
 questions are usually answered there, so pass the path explicitly: Grep with
 `path: docs/archive`. Migrations and older notes cite pre-archive paths such as
 `docs/tasks/warehouse-m2a-receiving-cost.md`; the file is under `docs/archive/` with the same name.

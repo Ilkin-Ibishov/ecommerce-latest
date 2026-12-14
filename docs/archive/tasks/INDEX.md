@@ -2,7 +2,7 @@
 
 # docs/archive/tasks — index
 
-Specs of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
+Specs of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
 37 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.

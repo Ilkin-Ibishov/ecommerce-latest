@@ -1,4 +1,5 @@
-# ripgrep (and the agent's Grep/Glob, which use it) skips this in a project-wide search.
+# ripgrep (and the agent's Grep/Glob, which use it) skips this in a project-wide search. Named .rgignore,
+# not .ignore: `railway up` honours .ignore and would drop the generated code from the deploy.
 # Finished-phase records and superseded handoffs, not live guidance. Search them by passing the
 # path explicitly (`rg term docs/archive`), or start from docs/archive/*/INDEX.md.
 docs/archive/

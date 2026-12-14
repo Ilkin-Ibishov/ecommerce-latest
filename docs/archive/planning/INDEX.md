@@ -2,7 +2,7 @@
 
 # docs/archive/planning — index
 
-Superseded plans: storefront roadmap, UI/UX plan and competitor snapshot (May–June 2026) and the self-serve store plan (superseded 2026-12-09). Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
+Superseded plans: storefront roadmap, UI/UX plan and competitor snapshot (May–June 2026) and the self-serve store plan (superseded 2026-12-09). Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
 4 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
