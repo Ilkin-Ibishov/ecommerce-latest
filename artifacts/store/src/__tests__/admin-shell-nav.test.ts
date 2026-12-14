@@ -38,6 +38,11 @@ describe("admin shell: menu by role", () => {
     for (const href of staffTabs) expect(isStaffAllowedAdminPath(href)).toBe(true);
   });
 
+  it("staff may open every page their menu links to under gift boxes", () => {
+    expect(isStaffAllowedAdminPath("/admin/gift-boxes")).toBe(true);
+    expect(isStaffAllowedAdminPath("/admin/gift-boxes/abc")).toBe(true);
+  });
+
   it("marks the deepest matching item active, and Today only on /admin itself", () => {
     expect(activeNavHref("/admin/cash/courier")).toBe("/admin/cash/courier");
     expect(activeNavHref("/admin/cash")).toBe("/admin/cash");

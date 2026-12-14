@@ -22,6 +22,9 @@ export function isStaffAllowedAdminPath(path: string): boolean {
     path === "/admin/cash" ||
     path.startsWith("/admin/cash/") ||
     path.startsWith("/admin/stocktakes") ||
+    // S13: sellers confirm and damage gift box batches; owner-only controls are hidden on the pages.
+    path === "/admin/gift-boxes" ||
+    path.startsWith("/admin/gift-boxes/") ||
     // S11: sellers record returns; the owner approves them.
     path === "/admin/returns" ||
     path.startsWith("/admin/returns/") ||

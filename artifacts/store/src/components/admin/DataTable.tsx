@@ -75,7 +75,8 @@ export function DataTable<Row>({
   return (
     <div className="border-t border-border">
       <div
-        className="overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // md+: a height limit makes this box the vertical scroller too, so the sticky header works.
+        className="overflow-x-auto md:max-h-[75dvh] rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         {...(caption ? { tabIndex: 0, role: "region", "aria-label": caption } : {})}
       >
         <table className="admin-cards w-full md:min-w-[640px] text-sm" aria-busy={loading}>
