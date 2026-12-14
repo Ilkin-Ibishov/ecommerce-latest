@@ -11,6 +11,7 @@ import { isAllowedOrigin } from "./lib/origin";
 import { storeContext } from "./middlewares/storeContext";
 import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
+import { nameRequestSpan } from "./lib/observability";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
 
@@ -94,6 +95,8 @@ app.use(
     },
   }),
 );
+
+app.use(nameRequestSpan);
 
 // SEC-012 / CNT-021: Explicit JSON body size limit
 app.use(jsonBodyLimit);
