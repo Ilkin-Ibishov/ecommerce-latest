@@ -1,4 +1,4 @@
--- Slice S8 (docs/tasks/s8-money-page.md): expenses (AC 1-3), the bank: start, commission, card days, payouts,
+-- Slice S8 (docs/archive/tasks/s8-money-page.md): expenses (AC 1-3), the bank: start, commission, card days, payouts,
 -- kartdan karta, transfers and checks (AC 4-10), the money summary (AC 11-13) and who may do what (AC 14).
 -- Fixed id prefix 00000000-0000-4000-8000-0000000f8...; every row is rolled back.
 begin;

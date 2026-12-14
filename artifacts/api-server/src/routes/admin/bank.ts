@@ -7,7 +7,7 @@ import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOr
 import { idParam, runCashRpc } from "./cash-shared";
 import { dayOf } from "./money";
 
-// S8 bank (docs/tasks/s8-money-page.md AC 4-10, rules §6 bank): owner only. The database keeps the expected balance,
+// S8 bank (docs/archive/tasks/s8-money-page.md AC 4-10, rules §6 bank): owner only. The database keeps the expected balance,
 // the card days and the commission; these routes only check the shape, call it and write the audit line.
 const router = Router();
 const owner = [requireStaffOrAdmin, ownerOnly] as const;
@@ -38,8 +38,7 @@ router.put("/admin/bank/settings", ...owner, async (req: Request, res: Response)
 
 router.post("/admin/bank/payouts", ...owner, async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordBankPayoutBody.safeParse(req.body);
-  const raw = (req.body as { days?: unknown } | undefined)?.days;
-  const days = Array.isArray(raw) ? raw.map(dayOf) : [];
+  const days = parsed.success ? parsed.data.days.map(dayOf) : [];
   if (!parsed.success || days.length === 0 || days.some((d) => d === null)) {
     res.status(400).json({ error: "invalid_bank_payout" });
     return;

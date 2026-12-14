@@ -9,10 +9,11 @@ import { formatDate } from "@/lib/format-date";
 import { toCents } from "../counter/payments";
 import { cashPost, newClientKey } from "../cash/cash-api";
 import { useCashAction } from "../cash/use-cash-action";
-import type { CardDay } from "./money-api";
+import { CARD_SOURCES, type CardDay } from "./money-api";
 
 // Card money by day (S8 AC 6): tick the days one bank payout covered and type what arrived. The difference from the
-// days' card total is the commission. A received day shows as received; undo it from the payouts list.
+// days' card total is the commission. Each day shows what its card money is made of (till, courier, pickup,
+// deposits, debt repaid). A received day shows as received; undo it from the payouts list.
 export function BankCardDays({ days, onSaved }: { days: CardDay[]; onSaved: () => void }) {
   const { t } = useI18n();
   const [picked, setPicked] = useState<string[]>([]);
@@ -62,7 +63,14 @@ export function BankCardDays({ days, onSaved }: { days: CardDay[]; onSaved: () =
                     </label>
                   )}
                 </th>
-                <td className="text-right"><Money value={d.card_total} /></td>
+                <td className="text-right">
+                  <Money value={d.card_total} />
+                  <span className="block text-xs text-muted-foreground">
+                    {CARD_SOURCES.filter((k) => d.by_source?.[k]).map((k) => (
+                      <span key={k} className="ml-2">{t(`Admin.Money.source_${k}`)} <Money value={d.by_source[k] ?? 0} /></span>
+                    ))}
+                  </span>
+                </td>
                 <td className="text-right">{d.paid ? "—" : <Money value={d.estimated_commission} />}</td>
                 <td className="pl-3">{t(d.paid ? "Admin.Money.dayReceived" : "Admin.Money.dayInTransit")}</td>
               </tr>

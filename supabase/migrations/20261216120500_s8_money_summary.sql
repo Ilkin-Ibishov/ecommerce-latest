@@ -1,4 +1,4 @@
--- S8 money page (spec docs/tasks/s8-money-page.md AC 11-13, rules §6 profit): the owner's money summary for a
+-- S8 money page (spec docs/archive/tasks/s8-money-page.md AC 11-13, rules §6 profit): the owner's money summary for a
 -- period of business days (Asia/Baku), from <= to, at most 366 days (ST178). Owner only (ST170).
 --   revenue: till sales posted, by the day sold (total after discounts); online orders delivered, by the day
 --     delivered: goods (lines) minus the order discount minus the value of units the courier brought back, and the
@@ -10,7 +10,8 @@
 --   commission: actual = payouts' commission, on the payout's last covered day; estimated = card days in the period
 --     not yet received x the rate in Settings.
 --   net = gross - expenses - commission (actual + estimated).
---   money in by method: till legs by method, courier cash and terminal card, deposits, debt repaid; by day.
+--   money in by method: till legs by method, courier cash and terminal card, store pickup, deposits, debt repaid;
+--   by day.
 -- Returns (S11) are not in v1 S8: S11 adds them. Read only.
 
 CREATE FUNCTION public.money_summary(p_from date, p_to date, p_session_user uuid)
@@ -98,7 +99,7 @@ BEGIN
   WHERE i.method = 'card' AND i.business_date BETWEEN p_from AND p_to
     AND NOT EXISTS (SELECT 1 FROM public.bank_paid_days(v_store) pd WHERE pd.business_date = i.business_date);
 
-  -- Money in by method and day: till legs, courier cash and card, deposits, debt repaid.
+  -- Money in by method and day: till legs, courier cash and card, store pickup, deposits, debt repaid.
   WITH m AS (
     SELECT public.money_day(s.sold_at) AS day, p.method, p.amount FROM public.counter_sale_payments p
     JOIN public.counter_sales s ON s.id = p.sale_id
@@ -109,6 +110,9 @@ BEGIN
     FROM public.courier_handover_orders ho
     JOIN public.courier_handovers h ON h.id = ho.handover_id
     WHERE ho.store_id = v_store AND ho.active AND h.status <> 'reopened'
+    UNION ALL
+    SELECT public.money_day(pp.created_at), pp.method, pp.amount FROM public.pickup_payments pp
+    WHERE pp.store_id = v_store
     UNION ALL
     SELECT public.money_day(r.created_at), r.method, r.amount FROM public.reservation_payments r
     WHERE r.store_id = v_store

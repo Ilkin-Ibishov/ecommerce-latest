@@ -1,4 +1,4 @@
--- S8 money page (spec docs/tasks/s8-money-page.md, rules §6 bank): the store's one bank balance, tracked the way the
+-- S8 money page (spec docs/archive/tasks/s8-money-page.md, rules §6 bank): the store's one bank balance, tracked the way the
 -- till tracks cash. Written only by the S8 SECURITY DEFINER functions (20261216120300); the owner reads them.
 --   bank_settings: the commission rate the owner sets in Settings (0 to 10 %), used to estimate the commission of
 --     card money still in transit. One row per store, made by the first save.

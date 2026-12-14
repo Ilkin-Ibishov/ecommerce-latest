@@ -19,7 +19,7 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | **Phase 2** | **Daily money** | | |
 | S6 | Till payments (done) | cash, card, card to card, debt with its limit, split payment, line price edit | S4, P |
 | S7 | Till close and courier hand-over (done) | blind count, differences over 5 AZN to the owner, courier cash (#280) | S6 |
-| S8 | Bank, expenses, profit | money page, fees, expenses (#279) | S7 |
+| S8 | Bank, expenses, profit (done) | money page, fees, expenses (#279) | S7 |
 | **Phase 3** | **Orders and delivery** | | |
 | S9 | Manual orders (done) | phone and WhatsApp orders, call note, "paid by transfer", edits before dispatch (`docs/archive/tasks/s9-manual-orders.md`; open items in `docs/archive/audits/s9-manual-orders-notes.md`) | S4 |
 | S10 | Delivery (done) | methods, cities, courier assignment and the courier's own screen (#259) (`docs/archive/tasks/s10-delivery.md`; open items in `docs/archive/audits/s10-delivery-notes.md`) | S9, S2 |

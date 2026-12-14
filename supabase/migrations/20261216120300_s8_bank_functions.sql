@@ -1,8 +1,8 @@
--- S8 money page (spec docs/tasks/s8-money-page.md AC 4-10, rules §6 bank). The bank's functions:
+-- S8 money page (spec docs/archive/tasks/s8-money-page.md AC 4-10, rules §6 bank). The bank's functions:
 --   money_day(ts): the shop's business day of a moment (Asia/Baku).
 --   bank_money_items(store): every card and kartdan karta payment the shop took, with its business day: till sale
 --     legs of posted sales (the day sold), courier terminal card on active hand-overs (the day the order was
---     delivered, else the hand-over day), deposits, debt repayments that are not reversed, order transfers that are
+--     delivered, else the hand-over day), card taken at store pickup (the day handed over), deposits, debt repayments that are not reversed, order transfers that are
 --     not voided (kartdan karta). Voided, reversed or reopened money drops out.
 --   bank_paid_days(store): the business days covered by payouts that are not reversed.
 --   bank_totals(store): the cumulative money in the bank account per kind, signed: received payouts, kartdan karta,
@@ -80,6 +80,10 @@ AS $function$
   FROM public.counter_debt_entries e
   WHERE e.store_id = p_store_id AND e.kind = 'repayment' AND e.method IN ('card', 'card_to_card')
     AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries x WHERE x.reverses_entry_id = e.id)
+  UNION ALL
+  SELECT 'pickup'::text, 'card'::text, public.money_day(pp.created_at), pp.amount
+  FROM public.pickup_payments pp
+  WHERE pp.store_id = p_store_id AND pp.method = 'card'
   UNION ALL
   SELECT 'order_transfer'::text, 'card_to_card'::text, public.money_day(t.created_at), t.amount
   FROM public.order_transfers t
@@ -167,17 +171,23 @@ BEGIN
     v_sum := v_sum + v_delta;
   END LOOP;
   SELECT COALESCE(jsonb_agg(jsonb_build_object('day', d.business_date, 'card_total', d.total,
-      'paid', d.payout_id IS NOT NULL, 'payout_id', d.payout_id,
+      'by_source', d.by_source, 'paid', d.payout_id IS NOT NULL, 'payout_id', d.payout_id,
       'estimated_commission', CASE WHEN d.payout_id IS NULL THEN round(d.total * v_rate / 100, 2) END)
       ORDER BY d.business_date DESC), '[]'::jsonb),
     COALESCE(sum(d.total) FILTER (WHERE d.payout_id IS NULL), 0)
     INTO v_days, v_transit
   FROM (
-    SELECT i.business_date, sum(i.amount) AS total, max(pd.payout_id::text)::uuid AS payout_id
-    FROM public.bank_money_items(p_store_id) i
-    LEFT JOIN public.bank_paid_days(p_store_id) pd ON pd.business_date = i.business_date
-    WHERE i.method = 'card' AND i.business_date >= public.money_day(v_start.created_at) - 5
-    GROUP BY i.business_date
+    -- One row per card day, with what it is made of (till, courier, pickup, deposit, debt repayment).
+    SELECT g.business_date, sum(g.total) AS total, jsonb_object_agg(g.source, g.total) AS by_source,
+      max(pd.payout_id::text)::uuid AS payout_id
+    FROM (
+      SELECT i.business_date, i.source, sum(i.amount) AS total
+      FROM public.bank_money_items(p_store_id) i
+      WHERE i.method = 'card' AND i.business_date >= public.money_day(v_start.created_at) - 5
+      GROUP BY i.business_date, i.source
+    ) g
+    LEFT JOIN public.bank_paid_days(p_store_id) pd ON pd.business_date = g.business_date
+    GROUP BY g.business_date
   ) d;
   RETURN jsonb_build_object(
     'started', true,

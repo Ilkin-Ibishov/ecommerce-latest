@@ -1763,6 +1763,7 @@ export const GetMoneyActivityResponse = zod.record(zod.string(), zod.unknown())
  */
 export const recordExpenseBodyAmountExclusiveMin = 0;
 
+export const recordExpenseBodySpentOnRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const recordExpenseBodyNoteMax = 500;
 
 
@@ -1771,7 +1772,7 @@ export const RecordExpenseBody = zod.object({
   "category": zod.enum(['rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other']),
   "amount": zod.number().gt(recordExpenseBodyAmountExclusiveMin),
   "paid_from": zod.enum(['cash', 'bank']),
-  "spent_on": zod.coerce.date(),
+  "spent_on": zod.string().regex(recordExpenseBodySpentOnRegExp),
   "note": zod.string().min(1).max(recordExpenseBodyNoteMax),
   "person_id": zod.string().uuid().nullish(),
   "client_key": zod.string().uuid().optional()
@@ -1836,6 +1837,7 @@ export const SetBankSettingsResponse = zod.record(zod.string(), zod.unknown())
 /**
  * @summary Record the card money the bank paid for some days (owner; S8)
  */
+export const recordBankPayoutBodyDaysItemRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const recordBankPayoutBodyDaysMax = 62;
 
 export const recordBankPayoutBodyReceivedAmountMin = 0;
@@ -1843,7 +1845,7 @@ export const recordBankPayoutBodyReceivedAmountMin = 0;
 
 
 export const RecordBankPayoutBody = zod.object({
-  "days": zod.array(zod.coerce.date()).min(1).max(recordBankPayoutBodyDaysMax),
+  "days": zod.array(zod.string().regex(recordBankPayoutBodyDaysItemRegExp)).min(1).max(recordBankPayoutBodyDaysMax),
   "received_amount": zod.number().min(recordBankPayoutBodyReceivedAmountMin),
   "client_key": zod.string().uuid().optional()
 })

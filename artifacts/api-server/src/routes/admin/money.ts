@@ -3,7 +3,7 @@ import { RecordExpenseBody, ReverseExpenseBody } from "@workspace/api-zod";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { idParam, runCashRpc } from "./cash-shared";
 
-// S8 money page (docs/tasks/s8-money-page.md): the owner's profit summary, the period's lists and expenses. The
+// S8 money page (docs/archive/tasks/s8-money-page.md): the owner's profit summary, the period's lists and expenses. The
 // database functions check the role and the rules (ST170–ST179); a seller may only record today's cash expense.
 const router = Router();
 
@@ -40,7 +40,7 @@ router.get("/admin/money/activity", requireStaffOrAdmin, ownerOnly, async (req: 
 
 router.post("/admin/expenses", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const parsed = RecordExpenseBody.safeParse(req.body);
-  const spentOn = dayOf((req.body as { spent_on?: unknown } | undefined)?.spent_on);
+  const spentOn = parsed.success ? dayOf(parsed.data.spent_on) : null;
   if (!parsed.success || !spentOn || parsed.data.note.trim() === "") {
     res.status(400).json({ error: "invalid_expense" });
     return;

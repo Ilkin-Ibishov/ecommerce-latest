@@ -6,7 +6,7 @@ import { cleanupTestUser } from "../helpers/cleanup.js";
 import { generatePhone } from "../helpers/isolation.js";
 
 /**
- * S8 money page through Express (docs/tasks/s8-money-page.md): who may see it, expenses with a client key, the bank
+ * S8 money page through Express (docs/archive/tasks/s8-money-page.md): who may see it, expenses with a client key, the bank
  * start, commission, transfers and checks, and the period summary. Serial: it starts the store's cash box and bank,
  * and parallel files would move expected cash and bank between a read and a check.
  */

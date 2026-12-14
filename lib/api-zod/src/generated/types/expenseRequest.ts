@@ -13,7 +13,8 @@ export interface ExpenseRequest {
   /** @exclusiveMinimum 0 */
   amount: number;
   paid_from: ExpenseRequestPaidFrom;
-  spent_on: Date;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  spent_on: string;
   /**
      * @minLength 1
      * @maxLength 500

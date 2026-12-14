@@ -1,4 +1,4 @@
--- S8 money page (spec docs/tasks/s8-money-page.md AC 1-3, rules §6 expenses, #279): record and undo expenses.
+-- S8 money page (spec docs/archive/tasks/s8-money-page.md AC 1-3, rules §6 expenses, #279): record and undo expenses.
 --   record_expense: owner records any expense (cash or bank, any day up to today in Baku); a seller records only a
 --     cash expense paid today. A cash expense names the store user who paid, needs a started cash box (ST121) and
 --     takes the cash box lock, so it lowers expected cash at once (cash_box_totals kind `expense`). A bank expense

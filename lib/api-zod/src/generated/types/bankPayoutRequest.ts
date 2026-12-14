@@ -11,7 +11,7 @@ export interface BankPayoutRequest {
      * @minItems 1
      * @maxItems 62
      */
-  days: Date[];
+  days: string[];
   /** @minimum 0 */
   received_amount: number;
   client_key?: string;

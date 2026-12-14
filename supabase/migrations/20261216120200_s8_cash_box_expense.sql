@@ -1,6 +1,6 @@
 -- S8 money page (rules §6: `expense` is in the fixed list of non-sale cash movements; spec AC 2): an expense paid in
 -- cash lowers expected cash from the moment it is recorded, and its reversal puts the amount back. Replaces
--- cash_box_totals from 20261215150600_s7_cash_box_functions.sql, keeping its signature, settings and grants, and
+-- cash_box_totals from 20261215151300_s7_cash_box_totals_pickup.sql (latest), keeping its signature, settings and grants, and
 -- adds only the `expense` key (signed, money out is negative). Older snapshots in cash_closes.totals have no
 -- `expense` key and count it as 0, and expenses start empty, so no period changes: the same on an empty database
 -- and on one with rows.
@@ -30,6 +30,8 @@ AS $function$
                       WHERE r.store_id = p_store_id AND r.method = 'cash'),
     'courier_cash', (SELECT COALESCE(sum(h.cash_amount), 0) FROM public.courier_handovers h
                      WHERE h.store_id = p_store_id AND h.status <> 'reopened'),
+    'pickup_cash', (SELECT COALESCE(sum(p.amount), 0) FROM public.pickup_payments p
+                    WHERE p.store_id = p_store_id AND p.method = 'cash'),
     'top_up', (SELECT COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'top_up'),
     'owner_take_out', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'owner_take_out'),
     'deposit_refund', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'deposit_refund'),

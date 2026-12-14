@@ -12,7 +12,7 @@ import { ExpenseList } from "@/components/admin/money/ExpenseList";
 import { MoneySummaryCard } from "@/components/admin/money/MoneySummaryCard";
 import { monthSoFar, type BankState, type MoneyActivity, type MoneySummary } from "@/components/admin/money/money-api";
 
-// "Pul" (S8, docs/tasks/s8-money-page.md): the owner's profit for a period, expenses, and the bank account.
+// "Pul" (S8, docs/archive/tasks/s8-money-page.md): the owner's profit for a period, expenses, and the bank account.
 export default function MoneyPage() {
   const { t } = useI18n();
   const [draft, setDraft] = useState(monthSoFar);

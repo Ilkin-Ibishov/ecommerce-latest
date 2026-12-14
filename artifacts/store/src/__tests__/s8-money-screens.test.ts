@@ -1,0 +1,118 @@
+// @vitest-environment jsdom
+// S8 money page screens (docs/archive/design-notes/s8-money-page.md): the expense form's rules for owner and seller, the card
+// days' payout guard, Baku days, and the error codes the money routes answer.
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import React from "react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+
+const mocks = vi.hoisted(() => ({ adminJson: vi.fn() }));
+
+vi.mock("@/lib/admin-fetch", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/admin-fetch")>("@/lib/admin-fetch");
+  return { ...actual, adminJson: mocks.adminJson };
+});
+vi.mock("@/lib/api", () => ({ apiUrl: (p: string) => `/api${p}` }));
+vi.mock("@/lib/i18n/context", () => ({ useI18n: () => ({ t: (k: string) => k, locale: "en" }) }));
+
+import { AdminApiError } from "@/lib/admin-fetch";
+import { cashErrorKey } from "@/components/admin/cash/cash-api";
+import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
+import { BankCardDays } from "@/components/admin/money/BankCardDays";
+import { MoneySummaryCard } from "@/components/admin/money/MoneySummaryCard";
+import { bakuToday, monthSoFar, type CardDay, type MoneySummary } from "@/components/admin/money/money-api";
+
+const people = [{ id: "u-1", full_name: "Seller", role: "staff" }];
+// A required field's label ends with a "*" that screen readers skip.
+const lab = (key: string) => new RegExp(`^${key.replace(/\./g, "\\.")}\\*?$`);
+
+// Braces: a function returned from beforeEach runs as its teardown, and mockReset returns the mock itself.
+beforeEach(() => { mocks.adminJson.mockReset(); });
+afterEach(cleanup);
+
+describe("Baku days", () => {
+  it("takes the day in Asia/Baku, four hours ahead of UTC", () => {
+    expect(bakuToday(new Date("2026-12-14T20:30:00Z"))).toBe("2026-12-15");
+    expect(bakuToday(new Date("2026-12-14T19:59:00Z"))).toBe("2026-12-14");
+    expect(monthSoFar(new Date("2026-12-14T10:00:00Z"))).toEqual({ from: "2026-12-01", to: "2026-12-14" });
+  });
+});
+
+describe("the money routes' errors", () => {
+  it("explains each S8 code", () => {
+    expect(cashErrorKey(new AdminApiError("x", 403, { code: "ST170" }))).toBe("Admin.Money.errNotAllowed");
+    expect(cashErrorKey(new AdminApiError("x", 409, { code: "ST175" }))).toBe("Admin.Money.errPayout");
+  });
+});
+
+describe("the expense form", () => {
+  it("lets a seller record only a cash expense for today, naming who paid it", async () => {
+    mocks.adminJson.mockResolvedValue({ id: "e-1" });
+    const onSaved = vi.fn();
+    render(React.createElement(ExpenseForm, { people, owner: false, onSaved }));
+    expect(screen.queryByLabelText(lab("Admin.Money.paidFromLabel"))).toBeNull();
+    expect(screen.queryByLabelText(lab("Admin.Money.spentOnLabel"))).toBeNull();
+    const button = () => screen.getByRole("button", { name: "Admin.Money.saveExpense" }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.categoryLabel")), { target: { value: "transport" } });
+    fireEvent.change(screen.getByLabelText(lab("Admin.Cash.amountLabel")), { target: { value: "12.50" } });
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.noteLabel")), { target: { value: "taxi" } });
+    expect(button().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.paidByLabel")), { target: { value: "u-1" } });
+    fireEvent.click(button());
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const body = JSON.parse(mocks.adminJson.mock.calls[0][1].body);
+    expect(body).toMatchObject({ category: "transport", amount: 12.5, paid_from: "cash", spent_on: bakuToday(),
+      note: "taxi", person_id: "u-1" });
+    expect(typeof body.client_key).toBe("string");
+  });
+  it("lets the owner pay from the bank with no person, and refuses a day after today", () => {
+    render(React.createElement(ExpenseForm, { people, owner: true, onSaved: vi.fn() }));
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.categoryLabel")), { target: { value: "rent" } });
+    fireEvent.change(screen.getByLabelText(lab("Admin.Cash.amountLabel")), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.noteLabel")), { target: { value: "December" } });
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.paidFromLabel")), { target: { value: "bank" } });
+    expect(screen.queryByLabelText(lab("Admin.Money.paidByLabel"))).toBeNull();
+    const button = () => screen.getByRole("button", { name: "Admin.Money.saveExpense" }) as HTMLButtonElement;
+    expect(button().disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.spentOnLabel")), { target: { value: "2999-01-01" } });
+    expect(button().disabled).toBe(true);
+  });
+});
+
+describe("card days", () => {
+  const days: CardDay[] = [
+    { day: "2026-12-14", card_total: 100, paid: false, estimated_commission: 1.5, by_source: { till: 90, pickup: 10 } },
+    { day: "2026-12-13", card_total: 40, paid: true, estimated_commission: null, by_source: { courier: 40 } },
+  ];
+  it("shows where a day's card money came from", () => {
+    render(React.createElement(BankCardDays, { days, onSaved: vi.fn() }));
+    expect(screen.getByText("Admin.Money.source_pickup")).toBeTruthy();
+    expect(screen.getByText("Admin.Money.source_courier")).toBeTruthy();
+  });
+  it("takes a received amount up to the ticked days' card total, and sends the days", async () => {
+    mocks.adminJson.mockResolvedValue({ id: "p-1" });
+    const onSaved = vi.fn();
+    render(React.createElement(BankCardDays, { days, onSaved }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("checkbox"));
+    const button = () => screen.getByRole("button", { name: "Admin.Money.savePayout" }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.receivedLabel")), { target: { value: "100.01" } });
+    expect(button().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(lab("Admin.Money.receivedLabel")), { target: { value: "98.50" } });
+    fireEvent.click(button());
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(JSON.parse(mocks.adminJson.mock.calls[0][1].body)).toMatchObject({ days: ["2026-12-14"], received_amount: 98.5 });
+  });
+});
+
+describe("the profit block", () => {
+  it("shows net profit and warns about lines without a kept cost", () => {
+    const summary = {
+      till: { revenue: 170 }, online: { goods: 0, delivery_fees: 0 }, revenue: 170, cogs: 85, gross_profit: 85,
+      expenses: { rent: 48 }, commission_actual: 0, commission_estimated: 2, net_profit: 35, lines_without_cost: 2,
+      money_in: { card: 100 }, money_in_by_day: [],
+    } as unknown as MoneySummary;
+    render(React.createElement(MoneySummaryCard, { summary }));
+    expect(screen.getByText("Admin.Money.netProfit")).toBeTruthy();
+    expect(screen.getByText("Admin.Money.linesWithoutCost")).toBeTruthy();
+  });
+});

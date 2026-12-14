@@ -2,7 +2,7 @@ import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import type { TranslationKey } from "@/lib/i18n/messages";
 
-// S8 money page (docs/tasks/s8-money-page.md): the shapes the money, expense and bank routes return and the dictionary
+// S8 money page (docs/archive/tasks/s8-money-page.md): the shapes the money, expense and bank routes return and the dictionary
 // keys for their names. Writes go through cashPost and useCashAction, so a database code shows its own message.
 
 export const EXPENSE_CATEGORIES = {
@@ -48,7 +48,11 @@ export interface MoneySummary {
   money_in: Record<string, number>;
 }
 
-export interface CardDay { day: string; card_total: number; paid: boolean; estimated_commission: number | null }
+export const CARD_SOURCES = ["till", "courier", "pickup", "deposit", "debt_repayment"] as const;
+export interface CardDay {
+  day: string; card_total: number; paid: boolean; estimated_commission: number | null;
+  by_source: Partial<Record<(typeof CARD_SOURCES)[number], number>>;
+}
 
 export interface BankState {
   started: boolean;

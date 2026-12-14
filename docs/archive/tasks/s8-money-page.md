@@ -1,6 +1,6 @@
 # Slice S8: bank, expenses, profit (the money page)
 
-Status: in build (2026-12-14). Plan row: `docs/planning/v1-slices.md` S8 (#279). Depends on: S7 (till close).
+Status: done (2026-12-14, archived with the slice). Plan row: `docs/planning/v1-slices.md` S8 (#279). Depends on: S7 (till close).
 Decided by Claude under the owner's delegation of 2026-12-13 20:55; the owner may veto (`docs/decisions.md`).
 
 ## Purpose
@@ -23,7 +23,7 @@ pgTAP in `supabase/tests/s8_money_page.test.sql`; API in `artifacts/api-server/t
 1. The owner records an expense: category from the fixed list (rent, utilities, salary, transport, marketing,
    packaging, tax, other), amount above 0 with two decimals, the day it was spent (not after today in Asia/Baku),
    paid from cash or bank, a note; a cash expense also names the store user who paid it. Anything else is refused
-   (ST171). A seller records only cash expenses; a courier nothing (ST170).
+   (ST171). A seller records only cash expenses dated today; a courier nothing (ST170).
 2. A cash expense needs a started cash box (ST121) and lowers expected cash at once (`expense` kind). A bank expense
    lowers the expected bank balance. Neither is ever edited; the owner reverses a mistaken one with a reason, once,
    and a reversal is never reversed (ST172). A reversed expense leaves profit, cash and bank.
@@ -33,9 +33,9 @@ pgTAP in `supabase/tests/s8_money_page.test.sql`; API in `artifacts/api-server/t
 4. Only the owner starts the bank once with the balance in the bank app (0 or more; ST173 when already started), and
    sets the commission rate, 0 to 10 % with two decimals (ST177), in Settings.
 5. Card money is per business day (Asia/Baku): posted till sales' card legs, courier terminal card on active
-   hand-overs (the day the order was delivered), card deposits, card debt repayments that are not reversed. Days
-   from 5 days before the bank start onward are listed; each unpaid day shows its card total and estimated
-   commission (total × rate).
+   hand-overs (the day the order was delivered), card taken at store pickup (the day handed over), card deposits,
+   card debt repayments that are not reversed. Days from 5 days before the bank start onward are listed; each day
+   shows its card total split by where it came from, and each unpaid day its estimated commission (total × rate).
 6. The owner marks one or more listed days received with the amount that arrived (0 or more, two decimals; ST175 for
    an unlisted, empty or already received day, or a bad amount). The days' card total is kept on the payout and the
    difference is recorded as commission. The owner undoes a payout with a reason (ST172); its days return to the list.
@@ -56,7 +56,8 @@ pgTAP in `supabase/tests/s8_money_page.test.sql`; API in `artifacts/api-server/t
     value of lines the courier took back) and delivery fees; cost of goods from the unit cost kept on each line;
     gross profit; expenses by category; bank commission (received payouts by the days they cover, estimated for
     unpaid days); net profit = gross profit − expenses − commission. Lines without a kept cost are counted and shown.
-12. The summary also gives money in by method (cash, card, kartdan karta, debt) and kartdan karta per day.
+12. The summary also gives money in by method (cash, card, kartdan karta, debt), store pickup included, and money in
+    per day.
 13. Only the owner gets the summary and the bank (ST170 for a seller or courier; the routes answer 403).
 
 **Screens**
@@ -70,4 +71,4 @@ pgTAP in `supabase/tests/s8_money_page.test.sql`; API in `artifacts/api-server/t
 Card and kartdan karta refunds and returns in profit (S11 adds them to the bank and the summary). Ticking single card
 payments per bank transfer (only if the bank pays per payment; the owner has not checked a statement yet). The
 per-product margin report keeps its own query (movement costs, which S3 froze too). A second bank account.
-Recurring expenses and receipt photos. Pickup orders paid at the shop in expected cash (#346, S7 follow-up).
+Recurring expenses and receipt photos. A receipt-by-receipt list inside a card day (the day shows its total by source).

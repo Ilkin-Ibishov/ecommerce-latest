@@ -1,4 +1,4 @@
--- S8 money page (spec docs/tasks/s8-money-page.md, rules §6 expenses, #279): the shop's running costs (rent,
+-- S8 money page (spec docs/archive/tasks/s8-money-page.md, rules §6 expenses, #279): the shop's running costs (rent,
 -- utilities and similar). Buying stock is never an expense: its cost reaches profit through the cost kept on each
 -- sale. Each expense says whether it was paid in cash (it then lowers expected cash, kind `expense` of the cash box,
 -- and names the store user who paid) or from the bank (it lowers the expected bank balance). Rows are never edited:

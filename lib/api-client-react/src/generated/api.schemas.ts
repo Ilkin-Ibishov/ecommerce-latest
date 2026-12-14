@@ -1745,6 +1745,7 @@ export interface ExpenseRequest {
   /** @exclusiveMinimum 0 */
   amount: number;
   paid_from: ExpenseRequestPaidFrom;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   spent_on: string;
   /**
      * @minLength 1

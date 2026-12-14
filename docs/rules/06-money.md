@@ -21,9 +21,12 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   "waiting for the owner" until the owner confirms it. The owner confirms, or reopens it with a reason; a reopened
   hand-over is corrected by a new entry, never edited. Proposal from the persona review, used as the default until
   Ilkin says otherwise [Ilkin agreed a seller can accept 2026-12-13; owner check proposed by Claude].
-- D Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses. Buying stock
+- B Expenses (#279): rent, utilities and similar; reports show net profit = gross profit − expenses. Buying stock
   is never an expense. Owner take-outs reduce cash but are not expenses [delegated 2026-12-13]. Every expense
-  records whether it was paid in cash or from the bank [Ilkin 2026-12-13, money page].
+  records whether it was paid in cash or from the bank [Ilkin 2026-12-13, money page]. Built in S8: a fixed category
+  list, a note, the day spent (not after today); a cash expense names who paid it and lowers expected cash at once. A
+  seller records only a cash expense dated today; the owner undoes a wrong one with a reason, never edits it
+  [delegated 2026-12-14, S8].
 - D Non-sale cash movements are one fixed list: expense, owner take-out, top-up, deposit in, deposit refund, courier
   hand-over, cash refund, debt repayment. Expected cash uses only these [delegated 2026-12-13].
 - D One cash box per store in v1; sellers share it and the close is one count. Expected cash covers everything since
@@ -40,13 +43,13 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   [delegated 2026-12-14, #346].
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
-- D Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)
+- B Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)
   and marks card money received. A seller sees only "Close the till" and their own sales, so the blind count holds
   [money page 2026-12-13: Ilkin picked direction A, which hides the page from sellers].
-- D Card money arrives 1–3 business days after the sale. Each store has one bank balance, tracked the way the till
+- B Card money arrives 1–3 business days after the sale. Each store has one bank balance, tracked the way the till
   tracks cash. The owner enters a starting balance once and sets the bank commission rate in Settings
   [Ilkin 2026-12-13, money page].
-- D Expected bank balance = starting balance + card sales (counter, courier terminal, card deposits) + kartdan karta
+- B Expected bank balance = starting balance + card sales (counter, courier terminal, card deposits) + kartdan karta
   received (counter, prepaid orders, debt repayments) − card and kartdan karta refunds − expenses paid from the bank −
   owner transfers out − estimated commission [Ilkin 2026-12-13, money page; card refunds and deposits added by
   Claude to match §5 and the deposit rule; kartdan karta Ilkin 2026-12-13, persona review].
@@ -55,12 +58,18 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   commission. Settings name the receiving card in words only (for example "Birbank, owner"); no card number is
   stored. If transfers land on a different account from the terminal payouts, v1 still keeps one bank balance and the
   balance check shows the gap; a second balance is a later option [Ilkin 2026-12-13, persona review; one balance by Claude].
-- D Card sales show as "in transit" per day until the owner marks that day's payout received and types the amount
+- B Card sales show as "in transit" per day until the owner marks that day's payout received and types the amount
   that arrived; the difference from the day's card sales is recorded as commission. Opening a day lists its receipts.
   Default: the bank pays one sum per day. Open question, Ilkin does not know yet: check a bank statement for one
   transfer per day or one per payment. If it is per payment, the owner ticks the payments each transfer covers
   (several at once allowed) and types the amount; the difference is still commission, and unticked payments stay in
   transit [Ilkin 2026-12-13, money page; per-payment handling by Claude].
-- D From time to time the owner types the real balance from the bank app. On a difference they pick a reason, as in
+- B From time to time the owner types the real balance from the bank app. On a difference they pick a reason, as in
   a cash count: in transit, commission difference, unrecorded expense or unknown. Checks are kept, never edited
-  [Ilkin 2026-12-13, money page].
+  [Ilkin 2026-12-13, money page]. A check becomes the base of the next expected balance [delegated 2026-12-14, S8].
+- B S8 details [delegated 2026-12-14]: the page shows two numbers, expected in the bank (money that arrived: received
+  payouts, kartdan karta, transfers in, less transfers out and bank expenses) and in transit (card days not received,
+  less their estimated commission); expected total adds them. Card days start 5 days before the bank start; older card
+  money is in the starting balance. Card taken at store pickup is card money in transit. A payout's received amount is
+  0 up to the days' card total. Net profit = gross profit − expenses − commission (actual on the payout's last day,
+  estimated on days not received). The owner also records transfers into the bank. Refunds come with S11.
