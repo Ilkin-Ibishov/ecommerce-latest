@@ -690,6 +690,7 @@ export type Database = {
           bundle_discount: number;
           cashier_id: string;
           created_at: string;
+          deposit_amount: number;
           displayed_total: number;
           id: string;
           needs_owner_reason: string | null;
@@ -716,6 +717,7 @@ export type Database = {
           bundle_discount?: number;
           cashier_id: string;
           created_at?: string;
+          deposit_amount?: number;
           displayed_total: number;
           id: string;
           needs_owner_reason?: string | null;
@@ -741,6 +743,7 @@ export type Database = {
           bundle_discount?: number;
           cashier_id?: string;
           created_at?: string;
+          deposit_amount?: number;
           displayed_total?: number;
           id?: string;
           needs_owner_reason?: string | null;
@@ -2082,6 +2085,7 @@ export type Database = {
       reservations: {
         Row: {
           agreed_price: number;
+          counter_sale_id: string | null;
           created_at: string;
           created_by: string;
           customer_name: string;
@@ -2106,6 +2110,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           agreed_price: number;
+          counter_sale_id?: string | null;
           created_at?: string;
           created_by: string;
           customer_name: string;
@@ -2129,6 +2134,7 @@ export type Database = {
         };
         Update: {
           agreed_price?: number;
+          counter_sale_id?: string | null;
           created_at?: string;
           created_by?: string;
           customer_name?: string;
@@ -2151,6 +2157,13 @@ export type Database = {
           variant_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "reservations_counter_sale_id_fkey";
+            columns: ["store_id", "counter_sale_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_sales";
+            referencedColumns: ["store_id", "id"];
+          },
           {
             foreignKeyName: "reservations_created_by_fkey";
             columns: ["store_id", "created_by"];
@@ -2556,6 +2569,7 @@ export type Database = {
       };
       stocktake_opening_costs: {
         Row: {
+          cost_is_free: boolean;
           created_at: string;
           opening_unit_cost: number;
           stocktake_id: string;
@@ -2564,6 +2578,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          cost_is_free?: boolean;
           created_at?: string;
           opening_unit_cost: number;
           stocktake_id: string;
@@ -2571,6 +2586,7 @@ export type Database = {
           variant_id: string;
         };
         Update: {
+          cost_is_free?: boolean;
           created_at?: string;
           opening_unit_cost?: number;
           stocktake_id?: string;
@@ -2682,6 +2698,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           id: string;
+          is_full: boolean;
           is_opening_count: boolean;
           notes: string | null;
           posted_at: string | null;
@@ -2699,6 +2716,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_full?: boolean;
           is_opening_count?: boolean;
           notes?: string | null;
           posted_at?: string | null;
@@ -2715,6 +2733,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_full?: boolean;
           is_opening_count?: boolean;
           notes?: string | null;
           posted_at?: string | null;
@@ -3350,6 +3369,27 @@ export type Database = {
       };
     };
     Views: {
+      order_courier_balances: {
+        Row: {
+          item_id: string | null;
+          last_event_at: string | null;
+          line_quantity: number | null;
+          line_total: number | null;
+          not_returned_quantity: number | null;
+          order_id: string | null;
+          out_quantity: number | null;
+          outstanding_quantity: number | null;
+          owed_amount: number | null;
+          product_title_snapshot: string | null;
+          received_quantity: number | null;
+          sku_snapshot: string | null;
+          store_id: string | null;
+          variant_title_snapshot: string | null;
+          waived_amount: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       product_variant_availability: {
         Row: {
           available_quantity: number | null;
@@ -3634,6 +3674,7 @@ export type Database = {
         Args: {
           p_actor_id: string;
           p_final_payment?: number;
+          p_payment_method?: string;
           p_reservation_id: string;
         };
         Returns: Json;
@@ -3678,6 +3719,16 @@ export type Database = {
           unit_of_measure: string;
           variant_id: string;
           variant_sku: string;
+        }[];
+      };
+      get_loss_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          actor_id: string;
+          kind: string;
+          reason: string;
+          units: number;
+          value: number;
         }[];
       };
       get_margin_report: {
@@ -3779,7 +3830,7 @@ export type Database = {
         Returns: Json;
       };
       post_stocktake: {
-        Args: { p_actor_id: string; p_stocktake_id: string };
+        Args: { p_actor_id: string; p_confirmed_uncounted?: Json; p_stocktake_id: string };
         Returns: undefined;
       };
       purge_store_data: { Args: { p_store_id: string }; Returns: Json };
@@ -3895,6 +3946,19 @@ export type Database = {
       };
       show_limit: { Args: Record<PropertyKey, never>; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
+      stocktake_apply_costs: {
+        Args: { p_moves: Json; p_stocktake_id: string };
+        Returns: undefined;
+      };
+      stocktake_check_uncounted: {
+        Args: { p_confirmed: Json; p_stocktake_id: string };
+        Returns: Json;
+      };
+      stocktake_uncounted: {
+        Args: { p_stocktake_id: string };
+        Returns: { on_hand: number; sku: string; variant_id: string }[];
+      };
+      stocktake_zone_key: { Args: { p_zone: string }; Returns: string };
       unaccent: { Args: { "": string }; Returns: string };
       update_reservation_price: {
         Args: {

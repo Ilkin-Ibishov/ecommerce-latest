@@ -16,4 +16,10 @@ export type PostCounterSaleRequestLinesItem = {
   /** @minimum 0 */
   charged_unit_price: number;
   bundle_id?: string | null;
+  /**
+     * The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above on hand and at most the cart's quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid / till_correction_reserved).
+     * @minimum 1
+     * @maximum 10000
+     */
+  counted_quantity?: number;
 };

@@ -3,6 +3,8 @@ import { Minus, Plus, Trash2, AlertTriangle } from "lucide-react";
 import type { CartLine } from "./types";
 import { MAX_QUANTITY, MAX_UNIT_PRICE, parseUnitPrice, resolveQuantityInput } from "./counter-input";
 import { useI18n } from "@/lib/i18n/context";
+import { TillCountInput } from "./TillCountInput";
+import { correctableLineKeys } from "./till-checks";
 
 function QuantityCell({
   quantity,
@@ -109,13 +111,14 @@ function PriceCell({ line, disabled, onChange, invalidMessageId, onInvalid }: {
 
 // The cart with the two warnings the cashier needs before payment (M3 spec §7, §8):
 // more than the system's on-hand (the sale will need the owner), and selling reserved stock.
-export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove }: {
+export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, onCounted }: {
   lines: CartLine[];
   nets: number[];
   locked: boolean;
   onQuantity: (key: string, quantity: number) => void;
   onPrice: (key: string, price: number) => void;
   onRemove: (key: string) => void;
+  onCounted: (key: string, counted: number | null) => void;
 }) {
   const { t } = useI18n();
   // One quantity is edited at a time, so one line at most shows the invalid-quantity message.
@@ -126,6 +129,7 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove }
   }
   const qtyByVariant = new Map<string, number>();
   lines.forEach((l) => qtyByVariant.set(l.variant_id, (qtyByVariant.get(l.variant_id) ?? 0) + l.quantity));
+  const correctable = correctableLineKeys(lines);
 
   return (
     <ul className="divide-y divide-border">
@@ -195,6 +199,10 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove }
                 <AlertTriangle className="h-4 w-4" aria-hidden />
                 {t("Admin.Counter.stockWarningOnHand").replace("{n}", String(line.on_hand))}
               </p>
+            )}
+            {correctable.has(line.key) && (
+              <TillCountInput onHand={line.on_hand} cartQuantity={total} value={line.counted_quantity}
+                disabled={locked} onChange={(n) => onCounted(line.key, n)} />
             )}
             {overAvailable && (
               <p className="mt-1 flex items-center gap-1 text-sm text-amber-700">

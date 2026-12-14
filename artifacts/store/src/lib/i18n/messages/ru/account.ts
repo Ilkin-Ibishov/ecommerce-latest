@@ -172,6 +172,7 @@ Notifications: {
   eventVoid: "Продажа #{number} аннулирована ({reason}): {name}",
   eventMismatch: "Продажа #{number} проведена с отклонением ({flags}): {name}",
   eventStocktake: "Инвентаризация #{number} проведена: {title} ({name})",
+  eventTillCorrection: "Остаток исправлен на кассе: {sku} {units} ({name})",
   flagTotalMismatch: "несовпадение суммы",
   flagPriceMismatch: "несовпадение цены",
   flagReservationOverride: "переопределение брони",

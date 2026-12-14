@@ -130,6 +130,8 @@ export function ReceiptModal({
                 productFallback: t("Admin.Counter.productFallback"),
                 discountLabel: t("Admin.Counter.discountLabel"),
                 totalLabel: t("Admin.Counter.totalUpper"),
+                depositLabel: t("Admin.Counter.receiptDepositLabel"),
+                paidNowLabel: t("Admin.Counter.receiptPaidNowLabel"),
                 paymentMethodLabel: t("Admin.Counter.paymentMethodReceiptLabel"),
                 paymentMethods: {
                   cash: t("Admin.Counter.paymentCash"),

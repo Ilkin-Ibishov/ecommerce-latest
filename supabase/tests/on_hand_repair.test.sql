@@ -16,6 +16,8 @@ insert into public.products (id, slug, price)
 values ('00000000-0000-4000-8000-0000000000b1', 'pgtap-on-hand', 1);
 insert into public.product_variants (id, product_id, price, is_default)
 values ('00000000-0000-4000-8000-0000000000b2', '00000000-0000-4000-8000-0000000000b1', 1, false);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(v, 1) from unnest(array['00000000-0000-4000-8000-0000000000b2']::uuid[]) v;
 insert into public.stock_movements (variant_id, quantity_delta, reason)
 values ('00000000-0000-4000-8000-0000000000b2', 5, 'manual_adjustment');
 

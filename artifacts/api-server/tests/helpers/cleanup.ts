@@ -14,13 +14,24 @@ const admin = createClient(
  */
 export async function cleanupTestUser(userId: string): Promise<void> {
   try {
-    // 1. Delete order_items for all orders belonging to this user
+    // 1. Delete order_items for all orders belonging to this user.
+    // Orders that hold courier events (S4) stay: those events are append-only and
+    // block the delete on purpose, and the test database is thrown away after the run.
     const { data: orders } = await admin
       .from("orders")
       .select("id")
       .eq("user_id", userId);
 
-    const orderIds = orders?.map((o) => o.id) ?? [];
+    const allOrderIds = orders?.map((o) => o.id) ?? [];
+    const keptOrderIds = new Set<string>();
+    if (allOrderIds.length > 0) {
+      const { data: events } = await admin
+        .from("order_courier_events")
+        .select("order_id")
+        .in("order_id", allOrderIds);
+      for (const e of events ?? []) keptOrderIds.add(e.order_id as string);
+    }
+    const orderIds = allOrderIds.filter((id) => !keptOrderIds.has(id));
 
     if (orderIds.length > 0) {
       const { error: orderItemsError } = await admin
@@ -34,19 +45,19 @@ export async function cleanupTestUser(userId: string): Promise<void> {
           orderItemsError.message
         );
       }
-    }
 
-    // 2. Delete orders
-    const { error: ordersError } = await admin
-      .from("orders")
-      .delete()
-      .eq("user_id", userId);
+      // 2. Delete orders
+      const { error: ordersError } = await admin
+        .from("orders")
+        .delete()
+        .in("id", orderIds);
 
-    if (ordersError) {
-      console.warn(
-        `[cleanup] Failed to delete orders for user ${userId}:`,
-        ordersError.message
-      );
+      if (ordersError) {
+        console.warn(
+          `[cleanup] Failed to delete orders for user ${userId}:`,
+          ordersError.message
+        );
+      }
     }
 
     // 3. Delete cart_items
@@ -75,7 +86,8 @@ export async function cleanupTestUser(userId: string): Promise<void> {
       );
     }
 
-    // 5. Delete the auth user
+    // 5. Delete the auth user, unless an order with courier events still points at it.
+    if (keptOrderIds.size > 0) return;
     const { error: deleteUserError } =
       await admin.auth.admin.deleteUser(userId);
 

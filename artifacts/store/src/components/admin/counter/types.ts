@@ -10,6 +10,7 @@ export interface LookupItem {
   price: number;
   on_hand: number;
   available: number | null;
+  reserved_quantity: number; // units held by active reservations (S4 AC 13)
   pack_quantity: number;
   reservations: { reservation_number: string; customer_name: string; quantity: number }[];
 }
@@ -32,8 +33,10 @@ export interface CartLine {
   list_price: number; // the catalogue price, kept to show the difference
   on_hand: number;
   available: number | null;
+  reserved_quantity: number;
   reservations: LookupItem["reservations"];
   bundle_id: string | null;
+  counted_quantity?: number | null; // the seller's "there are N" on a short line (S4 AC 11)
 }
 
 export type Outcome = { kind: "posted" | "needs_owner" | "error"; text: string; saleId?: string };

@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { OrderStatus } from './orderStatus';
+import type { RefusedLine } from './refusedLine';
 
 export interface UpdateOrderStatusRequest {
   status?: OrderStatus;
@@ -14,4 +15,6 @@ export interface UpdateOrderStatusRequest {
      * @pattern ^\d{1,8}(\.\d{1,2})?$
      */
   delivery_fee_azn?: string;
+  /** S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received. */
+  refused_lines?: RefusedLine[];
 }

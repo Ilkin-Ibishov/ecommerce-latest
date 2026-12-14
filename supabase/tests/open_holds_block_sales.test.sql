@@ -13,6 +13,8 @@ set local session_replication_role = origin;
 insert into public.products (id, slug, price) values ('00000000-0000-4000-8000-0000000004b0', 'pgtap-hold-no-expiry', 50);
 insert into public.product_variants (id, product_id, price, is_default)
 values ('00000000-0000-4000-8000-0000000004b1', '00000000-0000-4000-8000-0000000004b0', 50, true);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(v, 1) from unnest(array['00000000-0000-4000-8000-0000000004b1']::uuid[]) v;
 select public.set_variant_stock_safe('00000000-0000-4000-8000-0000000004b1'::uuid, 1::numeric);
 
 insert into public.reservations (id, reservation_number, variant_id, quantity, customer_name, customer_phone, status,
@@ -26,10 +28,14 @@ select results_eq(
   $$values (1::numeric(12,3), 0::numeric(12,3))$$,
   'a hold past its date still counts as reserved');
 
+-- S4: an online sale's units are held when the order is placed, so the check moved from the online_sale movement
+-- (which now only happens at courier assignment, for units already held) to placing the order.
 select throws_ok(
-  $$insert into public.stock_movements (variant_id, quantity_delta, reason)
-    values ('00000000-0000-4000-8000-0000000004b1', -1, 'online_sale')$$,
-  'ST014', null, 'an online sale cannot take the held unit');
+  $$select public.place_order('00000000-0000-4000-8000-0000000004d1', '00000000-0000-4000-8000-0000000004a1', 'Murad',
+    '+994507654321', 'Baku', 50, 0, 50, '[{"product_id":"00000000-0000-4000-8000-0000000004b0",
+    "variant_id":"00000000-0000-4000-8000-0000000004b1","quantity":1,"product_price_snapshot":50,
+    "product_title_snapshot":"Hold","line_total":50}]'::jsonb)$$,
+  'ST014', null, 'an online order cannot take the held unit');
 
 select throws_ok(
   $$select public.create_reservation('00000000-0000-4000-8000-0000000004b1'::uuid, 1, 'Murad', '+994507654321', 50, 0,

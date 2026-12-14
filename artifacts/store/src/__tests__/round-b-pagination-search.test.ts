@@ -68,6 +68,7 @@ function makeChain(result: { data?: unknown; count?: number; error?: unknown }, 
     select: () => chain,
     eq: (...a: unknown[]) => { spies?.eq?.push(a); return chain; },
     or: (...a: unknown[]) => { spies?.or?.push(a); return chain; },
+    neq: () => chain, // S4: the holds lists leave out order holds
     ilike: () => chain,
     gte: () => chain,
     lte: () => chain,
@@ -175,7 +176,8 @@ describe("Round B: pagination, search escaping, and bounded queries", () => {
       },
     };
     await computeStocktakeVariance(fakeAdmin as never, "st-1");
+    // S4 audit finding 5: the window follows the snapshots' captured_at, as post_stocktake does, widened by 1 ms.
     expect(movGte[0]).toEqual(["created_at", "2026-05-01T10:00:00.000Z"]);
-    expect(movLte[0]).toEqual(["created_at", "2026-05-01T10:15:00.000Z"]);
+    expect(movLte[0]).toEqual(["created_at", "2026-05-01T10:00:00.001Z"]);
   });
 });

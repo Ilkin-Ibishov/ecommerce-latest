@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * A stocktake takes the time it is posted; a body with posting_date is refused (S4).
+ */
 export interface CreateStocktakeRequest {
   title: string;
   is_opening_count?: boolean;
+  is_full?: boolean;
   notes?: string | null;
-  posting_date?: string | null;
 }

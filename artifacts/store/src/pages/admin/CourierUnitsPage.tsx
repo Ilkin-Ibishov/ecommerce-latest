@@ -1,0 +1,156 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "wouter";
+import { apiUrl } from "@/lib/api";
+import { adminFetch } from "@/lib/admin-fetch";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { useI18n } from "@/lib/i18n/context";
+import { DataTable, type Column } from "@/components/admin/DataTable";
+import { TableEmptyState } from "@/components/admin/TableEmptyState";
+import { CourierUnitAction, type CourierStep } from "./courier-units/CourierUnitAction";
+
+// S4 (AC 7, 9): units still with a courier after a cancel at courier_assigned, a refusal at delivery or refused
+// lines. Staff and the owner receive them back; the owner marks units not returned and waives what is owed.
+interface CourierUnitRow {
+  order_id: string;
+  item_id: string;
+  product_title_snapshot?: string | null;
+  sku_snapshot?: string | null;
+  outstanding_quantity: number;
+  owed_amount: number | null;
+  customer_name: string | null;
+}
+
+const ERROR_KEYS: Record<string, string> = {
+  courier_units_exceeded: "Admin.CourierUnits.err_courier_units_exceeded",
+  waive_note_required: "Admin.CourierUnits.err_waive_note_required",
+  nothing_to_waive: "Admin.CourierUnits.err_nothing_to_waive",
+  owner_only: "Admin.CourierUnits.err_owner_only",
+  invalid_input: "Admin.CourierUnits.err_invalid_input",
+};
+
+export default function CourierUnitsPage() {
+  const { t } = useI18n();
+  const { isAdmin: isOwner } = useAdminRole();
+  const [rows, setRows] = useState<CourierUnitRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ itemId: string; step: CourierStep } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const res = await adminFetch(apiUrl("/admin/courier-units"));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(t("Admin.CourierUnits.loadFailed"));
+      setRows(Array.isArray(data.items) ? data.items : []);
+    } catch {
+      setLoadError(t("Admin.CourierUnits.loadFailed"));
+    } finally {
+      setLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const errorText = (code: unknown): string => t(ERROR_KEYS[String(code)] ?? "Admin.CourierUnits.actionFailed");
+
+  const run = async (row: CourierUnitRow, step: CourierStep, body: Record<string, unknown>) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const res = await adminFetch(apiUrl(`/admin/orders/${row.order_id}/courier-units/${step}`), {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setActionError(errorText(data.error));
+      } else {
+        setOpen(null);
+        await load();
+      }
+    } catch {
+      setActionError(t("Admin.Common.networkError"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stepButton = (row: CourierUnitRow, step: CourierStep, labelKey: string) => (
+    <button
+      type="button"
+      onClick={() => { setActionError(null); setOpen({ itemId: row.item_id, step }); }}
+      className="px-3 py-1 rounded-md border border-border text-xs font-medium hover:bg-muted"
+    >
+      {t(labelKey)}
+    </button>
+  );
+
+  const columns: Column<CourierUnitRow>[] = [
+    {
+      key: "order",
+      header: t("Admin.CourierUnits.columnOrder"),
+      cell: (r) => <Link href={`/admin/orders/${r.order_id}`} className="underline">#{r.order_id.slice(0, 8).toUpperCase()}</Link>,
+    },
+    { key: "customer", header: t("Admin.CourierUnits.columnCustomer"), cell: (r) => r.customer_name ?? "" },
+    {
+      key: "item",
+      header: t("Admin.CourierUnits.columnItem"),
+      cell: (r) => [r.product_title_snapshot, r.sku_snapshot].filter(Boolean).join(" · "),
+    },
+    { key: "outstanding", header: t("Admin.CourierUnits.columnOutstanding"), align: "right", cell: (r) => r.outstanding_quantity },
+    ...(isOwner
+      ? [{
+          key: "owed",
+          header: t("Admin.CourierUnits.columnOwed"),
+          align: "right" as const,
+          cell: (r: CourierUnitRow) =>
+            Number(r.owed_amount ?? 0) > 0 ? t("Admin.CourierUnits.owedValue").replace("{amount}", Number(r.owed_amount).toFixed(2)) : "",
+        }]
+      : []),
+    {
+      key: "actions",
+      header: t("Admin.CourierUnits.columnActions"),
+      cell: (r) =>
+        open?.itemId === r.item_id ? (
+          <CourierUnitAction
+            step={open.step}
+            itemId={r.item_id}
+            outstanding={r.outstanding_quantity}
+            busy={busy}
+            onSubmit={(body) => void run(r, open.step, body)}
+            onCancel={() => setOpen(null)}
+          />
+        ) : (
+          <div className="flex gap-2 flex-wrap">
+            {r.outstanding_quantity > 0 && stepButton(r, "receive", "Admin.CourierUnits.receive")}
+            {isOwner && r.outstanding_quantity > 0 && stepButton(r, "not-returned", "Admin.CourierUnits.notReturned")}
+            {isOwner && Number(r.owed_amount ?? 0) > 0 && stepButton(r, "waive", "Admin.CourierUnits.waive")}
+          </div>
+        ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-bold">{t("Admin.CourierUnits.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("Admin.CourierUnits.subtitle")}</p>
+      </div>
+      {actionError && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{actionError}</div>}
+      <DataTable
+        columns={columns}
+        rows={rows}
+        loading={loading}
+        error={loadError}
+        onRetry={() => void load()}
+        getRowKey={(r) => r.item_id}
+        caption={t("Admin.CourierUnits.title")}
+        empty={<TableEmptyState message={t("Admin.CourierUnits.empty")} colSpan={columns.length} />}
+      />
+    </div>
+  );
+}

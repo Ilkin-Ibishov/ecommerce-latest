@@ -115,6 +115,21 @@ export interface UpdateProductPriceRequest {
   is_on_sale?: boolean;
 }
 
+/**
+ * Required with damage_write_off; stored at the start of the note (S4). No theft code.
+ */
+export type UpdateProductStockRequestWriteOffReason = typeof UpdateProductStockRequestWriteOffReason[keyof typeof UpdateProductStockRequestWriteOffReason];
+
+
+export const UpdateProductStockRequestWriteOffReason = {
+  damaged: 'damaged',
+  lost: 'lost',
+  expired: 'expired',
+  sample_gift: 'sample_gift',
+  personal_use: 'personal_use',
+  decor: 'decor',
+} as const;
+
 export interface UpdateProductStockRequest {
   /**
      * @minimum 0
@@ -123,6 +138,8 @@ export interface UpdateProductStockRequest {
   stock: number;
   /** @maxLength 100 */
   reason?: string;
+  /** Required with damage_write_off; stored at the start of the note (S4). No theft code. */
+  write_off_reason?: UpdateProductStockRequestWriteOffReason;
   /** @maxLength 500 */
   note?: string | null;
 }
@@ -331,6 +348,12 @@ export const OrderStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export interface RefusedLine {
+  item_id: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
 export interface UpdateOrderStatusRequest {
   status?: OrderStatus;
   /**
@@ -338,6 +361,62 @@ export interface UpdateOrderStatusRequest {
      * @pattern ^\d{1,8}(\.\d{1,2})?$
      */
   delivery_fee_azn?: string;
+  /** S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received. */
+  refused_lines?: RefusedLine[];
+}
+
+export interface ShortOnHandItem {
+  variant_id: string;
+  sku?: string | null;
+  title?: string | null;
+  on_hand: number;
+  needed: number;
+}
+
+export interface OrderStatusConflict {
+  error: string;
+  code?: string;
+  /** With short_on_hand, the variants whose on hand is below what the order needs */
+  items?: ShortOnHandItem[];
+}
+
+export interface CourierUnitsQuantityRequest {
+  item_id: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface CourierWaiveRequest {
+  item_id: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  note: string;
+}
+
+export interface CourierUnitBalance {
+  order_id: string;
+  item_id: string;
+  product_title_snapshot?: string | null;
+  variant_title_snapshot?: string | null;
+  sku_snapshot?: string | null;
+  line_quantity?: number;
+  out_quantity?: number;
+  received_quantity?: number;
+  not_returned_quantity?: number;
+  outstanding_quantity: number;
+  /** Null for staff */
+  owed_amount?: number | null;
+  /** Null for staff */
+  waived_amount?: number | null;
+  last_event_at?: string | null;
+  customer_name?: string | null;
+  order_status?: string | null;
+}
+
+export interface CourierUnitList {
+  items: CourierUnitBalance[];
 }
 
 /**
@@ -1081,6 +1160,12 @@ export type PostCounterSaleRequestLinesItem = {
   /** @minimum 0 */
   charged_unit_price: number;
   bundle_id?: string | null;
+  /**
+     * The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above on hand and at most the cart's quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid / till_correction_reserved).
+     * @minimum 1
+     * @maximum 10000
+     */
+  counted_quantity?: number;
 };
 
 export interface PostCounterSaleRequest {
@@ -1098,6 +1183,93 @@ export interface PostCounterSaleRequest {
      * @maxItems 200
      */
   lines: PostCounterSaleRequestLinesItem[];
+}
+
+export type CounterLookupItemOptionsItem = {
+  name: string;
+  value: string;
+};
+
+export type CounterLookupItemReservationsItem = {
+  variant_id?: string;
+  reservation_number: string;
+  customer_name: string;
+  quantity: number;
+};
+
+export interface CounterLookupItem {
+  variant_id: string;
+  sku: string | null;
+  title: string;
+  image: string | null;
+  options: CounterLookupItemOptionsItem[];
+  price: number;
+  on_hand: number;
+  /** On hand less active reservations, never below 0; null for an item that tracks no stock. */
+  available: number | null;
+  /** Units held by active reservations; the till warns before a sale takes them (rule §3). */
+  reserved_quantity: number;
+  pack_quantity: number;
+  reservations: CounterLookupItemReservationsItem[];
+}
+
+export type CounterLookupResultMatchedBy = typeof CounterLookupResultMatchedBy[keyof typeof CounterLookupResultMatchedBy];
+
+
+export const CounterLookupResultMatchedBy = {
+  barcode: 'barcode',
+  search: 'search',
+} as const;
+
+export interface CounterLookupResult {
+  matched_by: CounterLookupResultMatchedBy;
+  items: CounterLookupItem[];
+}
+
+export type InboxEventKind = typeof InboxEventKind[keyof typeof InboxEventKind];
+
+
+export const InboxEventKind = {
+  order_created: 'order_created',
+  counter_sale_voided: 'counter_sale_voided',
+  counter_sale_mismatch: 'counter_sale_mismatch',
+  stocktake_posted: 'stocktake_posted',
+  till_correction: 'till_correction',
+} as const;
+
+export interface InboxEvent {
+  id: string;
+  kind: InboxEventKind;
+  time: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  unread: boolean;
+  order_id?: string | null;
+  customer_name?: string | null;
+  sale_number?: number | null;
+  void_reason?: string | null;
+  total_mismatch?: boolean | null;
+  price_mismatch?: boolean | null;
+  reservation_override?: boolean | null;
+  mismatch_flags?: string[] | null;
+  stocktake_number?: string | null;
+  title?: string | null;
+  link?: string | null;
+  /** till_correction only, the corrected item. */
+  sku?: string | null;
+  /** till_correction only, the units the seller added (N less on hand). */
+  units?: number | null;
+}
+
+export type InboxResponseNeedsYouItem = {
+  key: string;
+  count: number;
+};
+
+export interface InboxResponse {
+  needs_you: InboxResponseNeedsYouItem[];
+  events: InboxEvent[] | null;
+  seen_at: string | null;
 }
 
 export interface VoidCounterSaleRequest {
@@ -1417,6 +1589,8 @@ export interface Stocktake {
   title: string;
   status: StocktakeStatus;
   is_opening_count: boolean;
+  /** Full count; items with on hand and no count line go to 0 once the owner confirms them (S4) */
+  is_full?: boolean;
   posting_date?: string | null;
   transaction_id?: string | null;
   created_by?: string | null;
@@ -1452,17 +1626,79 @@ export interface StocktakeDetail {
   lines: StocktakeLine[];
 }
 
+/**
+ * A stocktake takes the time it is posted; a body with posting_date is refused (S4).
+ */
 export interface CreateStocktakeRequest {
   title: string;
   is_opening_count?: boolean;
+  is_full?: boolean;
   notes?: string | null;
-  posting_date?: string | null;
 }
 
+/**
+ * A body with posting_date is refused (S4).
+ */
 export interface UpdateStocktakeRequest {
   title?: string;
   notes?: string | null;
-  posting_date?: string | null;
+}
+
+export type PostStocktakeRequestConfirmedUncountedItem = {
+  variant_id: string;
+  on_hand: number;
+};
+
+export interface PostStocktakeRequest {
+  /** The owner's confirm of the full count's uncounted list: each item with the on hand the list showed. Posting is refused (ST082) unless it equals the list at posting, item and quantity. */
+  confirmed_uncounted?: PostStocktakeRequestConfirmedUncountedItem[];
+}
+
+export interface StockItem {
+  variant_id: string;
+  sku?: string | null;
+  title?: string | null;
+  on_hand?: number;
+}
+
+export interface StocktakeUncountedResponse {
+  items: StockItem[];
+}
+
+export interface StockItemsError {
+  error: string;
+  code?: string;
+  items?: StockItem[];
+}
+
+export type LossReportRowKind = typeof LossReportRowKind[keyof typeof LossReportRowKind];
+
+
+export const LossReportRowKind = {
+  till_correction: 'till_correction',
+  stocktake_down: 'stocktake_down',
+  stocktake_up: 'stocktake_up',
+  write_off: 'write_off',
+  void: 'void',
+  courier_not_returned: 'courier_not_returned',
+  courier_waived: 'courier_waived',
+} as const;
+
+export interface LossReportRow {
+  /** The staff member; null on the courier row */
+  actor_id: string | null;
+  actor_name?: string | null;
+  kind: LossReportRowKind;
+  /** Write-off reason code (other for notes written before S4) */
+  reason?: string | null;
+  units: number;
+  value: number;
+}
+
+export interface LossReportResponse {
+  from: string;
+  to: string;
+  rows: LossReportRow[];
 }
 
 export interface AddStocktakeLineRequest {
@@ -1498,6 +1734,8 @@ export interface ResolveVariantRequest {
 export type SetOpeningCostsRequestCostsItem = {
   variant_id: string;
   opening_unit_cost: number;
+  /** The "pulsuz" (free) tick; an opening cost of 0 is refused without it (ST061) */
+  cost_is_free?: boolean;
 };
 
 export interface SetOpeningCostsRequest {
@@ -1523,6 +1761,10 @@ export interface StocktakeVarianceItem {
   unit_cost: number;
   variance_value: number;
   is_unvalued: boolean;
+  /** The item already has a cost (free tick, or opening cost, average or cost above 0); an opening count's opening cost is used only for an item without one */
+  has_cost?: boolean;
+  /** The free tick saved with this opening count's opening cost */
+  opening_cost_is_free?: boolean;
   has_interleaved_movements: boolean;
   interleaved_window?: StocktakeVarianceItemInterleavedWindow;
   contributing_lines?: StocktakeLine[];
@@ -1623,8 +1865,21 @@ export interface RecordReservationPaymentRequest {
   amount: number;
 }
 
+/**
+ * How the final payment is paid at pick-up. The deposit paid before is not a payment of this day.
+ */
+export type FulfilReservationRequestPaymentMethod = typeof FulfilReservationRequestPaymentMethod[keyof typeof FulfilReservationRequestPaymentMethod];
+
+
+export const FulfilReservationRequestPaymentMethod = {
+  cash: 'cash',
+  card: 'card',
+} as const;
+
 export interface FulfilReservationRequest {
   final_payment?: number;
+  /** How the final payment is paid at pick-up. The deposit paid before is not a payment of this day. */
+  payment_method?: FulfilReservationRequestPaymentMethod;
 }
 
 export interface ReleaseReservationRequest {
@@ -1800,6 +2055,21 @@ export const AdjustStockRequestReason = {
 } as const;
 
 /**
+ * Required with damage_write_off; stored at the start of the note (S4). No theft code.
+ */
+export type AdjustStockRequestWriteOffReason = typeof AdjustStockRequestWriteOffReason[keyof typeof AdjustStockRequestWriteOffReason];
+
+
+export const AdjustStockRequestWriteOffReason = {
+  damaged: 'damaged',
+  lost: 'lost',
+  expired: 'expired',
+  sample_gift: 'sample_gift',
+  personal_use: 'personal_use',
+  decor: 'decor',
+} as const;
+
+/**
  * Give variant_id, or a barcode that resolves to one. quantity_delta may be left out when a barcode gives the pack size.
  */
 export interface AdjustStockRequest {
@@ -1820,6 +2090,8 @@ export interface AdjustStockRequest {
      */
   pack_count?: number;
   reason: AdjustStockRequestReason;
+  /** Required with damage_write_off; stored at the start of the note (S4). No theft code. */
+  write_off_reason?: AdjustStockRequestWriteOffReason;
   /** @maxLength 500 */
   note?: string | null;
   /**
@@ -2154,6 +2426,17 @@ endDate: string;
 categoryId?: string;
 };
 
+export type GetLossReportParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
+};
+
 export type ListStocktakesParams = {
 /**
  * Page size, 1 to 200
@@ -2232,8 +2515,6 @@ export type CounterLookupParams = {
  */
 q: string;
 };
-
-export type CounterLookup200 = { [key: string]: unknown };
 
 export type ListCounterBundles200Item = { [key: string]: unknown };
 
@@ -2434,8 +2715,6 @@ export type CheckOwnDomain200 = {
 export type GetOnboardingChecklist200 = {
   data?: OnboardingChecklist;
 };
-
-export type ListInbox200 = { [key: string]: unknown };
 
 export type GetInboxCount200 = {
   count: number;

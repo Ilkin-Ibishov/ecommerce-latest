@@ -172,6 +172,7 @@ Notifications: {
   eventVoid: "Sale #{number} voided ({reason}) by {name}",
   eventMismatch: "Sale #{number} posted with flag ({flags}) by {name}",
   eventStocktake: "Stocktake #{number} posted: {title} by {name}",
+  eventTillCorrection: "Stock corrected at the till: {sku} {units} by {name}",
   flagTotalMismatch: "total mismatch",
   flagPriceMismatch: "price mismatch",
   flagReservationOverride: "reservation override",

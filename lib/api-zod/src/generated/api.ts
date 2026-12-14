@@ -649,6 +649,33 @@ export const GetMarginReportResponse = zod.object({
 
 
 /**
+ * Per staff member and kind, for Asia/Baku dates from..to (both included). Default this Baku week, Monday to Sunday (S4).
+ * @summary Stock control (loss) report (Owner only)
+ */
+export const getLossReportQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getLossReportQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetLossReportQueryParams = zod.object({
+  "from": zod.coerce.string().regex(getLossReportQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(getLossReportQueryToRegExp).optional()
+})
+
+export const GetLossReportResponse = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "rows": zod.array(zod.object({
+  "actor_id": zod.string().nullable().describe('The staff member; null on the courier row'),
+  "actor_name": zod.string().nullish(),
+  "kind": zod.enum(['till_correction', 'stocktake_down', 'stocktake_up', 'write_off', 'void', 'courier_not_returned', 'courier_waived']),
+  "reason": zod.string().nullish().describe('Write-off reason code (other for notes written before S4)'),
+  "units": zod.number(),
+  "value": zod.number()
+}))
+})
+
+
+/**
  * @summary List stocktakes
  */
 export const listStocktakesQueryLimitDefault = 50;
@@ -673,6 +700,7 @@ export const ListStocktakesResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -693,9 +721,9 @@ export const ListStocktakesResponse = zod.object({
 export const CreateStocktakeBody = zod.object({
   "title": zod.string(),
   "is_opening_count": zod.boolean().optional(),
-  "notes": zod.string().nullish(),
-  "posting_date": zod.string().nullish()
-})
+  "is_full": zod.boolean().optional(),
+  "notes": zod.string().nullish()
+}).describe('A stocktake takes the time it is posted; a body with posting_date is refused (S4).')
 
 
 /**
@@ -712,6 +740,7 @@ export const GetStocktakeResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -747,9 +776,8 @@ export const UpdateStocktakeParams = zod.object({
 
 export const UpdateStocktakeBody = zod.object({
   "title": zod.string().optional(),
-  "notes": zod.string().nullish(),
-  "posting_date": zod.string().nullish()
-})
+  "notes": zod.string().nullish()
+}).describe('A body with posting_date is refused (S4).')
 
 export const UpdateStocktakeResponse = zod.object({
   "id": zod.string(),
@@ -757,6 +785,7 @@ export const UpdateStocktakeResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -850,6 +879,7 @@ export const GetStocktakeVarianceResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -874,6 +904,8 @@ export const GetStocktakeVarianceResponse = zod.object({
   "unit_cost": zod.number(),
   "variance_value": zod.number(),
   "is_unvalued": zod.boolean(),
+  "has_cost": zod.boolean().optional().describe('The item already has a cost (free tick, or opening cost, average or cost above 0); an opening count\'s opening cost is used only for an item without one'),
+  "opening_cost_is_free": zod.boolean().optional().describe('The free tick saved with this opening count\'s opening cost'),
   "has_interleaved_movements": zod.boolean(),
   "interleaved_window": zod.object({
   "start": zod.string().optional(),
@@ -937,7 +969,8 @@ export const SetStocktakeOpeningCostsParams = zod.object({
 export const SetStocktakeOpeningCostsBody = zod.object({
   "costs": zod.array(zod.object({
   "variant_id": zod.string(),
-  "opening_unit_cost": zod.number()
+  "opening_unit_cost": zod.number(),
+  "cost_is_free": zod.boolean().optional().describe('The \"pulsuz\" (free) tick; an opening cost of 0 is refused without it (ST061)')
 }))
 })
 
@@ -947,10 +980,35 @@ export const SetStocktakeOpeningCostsResponse = zod.object({
 
 
 /**
+ * Every stock-tracked item with on hand other than 0 and no count line ("0 sayilacaq"). Empty for a partial count (S4).
+ * @summary Items a full count will set to 0 (Owner only)
+ */
+export const GetStocktakeUncountedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetStocktakeUncountedResponse = zod.object({
+  "items": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "on_hand": zod.number().optional()
+}))
+})
+
+
+/**
  * @summary Atomically post stocktake
  */
 export const PostStocktakeActionParams = zod.object({
   "id": zod.coerce.string()
+})
+
+export const PostStocktakeActionBody = zod.object({
+  "confirmed_uncounted": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "on_hand": zod.number()
+})).optional().describe('The owner\'s confirm of the full count\'s uncounted list: each item with the on hand the list showed. Posting is refused (ST082) unless it equals the list at posting, item and quantity.')
 })
 
 export const PostStocktakeActionResponse = zod.object({
@@ -1125,9 +1183,11 @@ export const FulfilReservationParams = zod.object({
 })
 
 export const fulfilReservationBodyFinalPaymentDefault = 0;
+export const fulfilReservationBodyPaymentMethodDefault = `cash`;
 
 export const FulfilReservationBody = zod.object({
-  "final_payment": zod.number().default(fulfilReservationBodyFinalPaymentDefault)
+  "final_payment": zod.number().default(fulfilReservationBodyFinalPaymentDefault),
+  "payment_method": zod.enum(['cash', 'card']).default(fulfilReservationBodyPaymentMethodDefault).describe('How the final payment is paid at pick-up. The deposit paid before is not a payment of this day.')
 })
 
 export const FulfilReservationResponse = zod.object({
@@ -1246,7 +1306,30 @@ export const CounterLookupQueryParams = zod.object({
   "q": zod.coerce.string().min(1).max(counterLookupQueryQMax)
 })
 
-export const CounterLookupResponse = zod.record(zod.string(), zod.unknown())
+export const CounterLookupResponse = zod.object({
+  "matched_by": zod.enum(['barcode', 'search']),
+  "items": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "sku": zod.string().nullable(),
+  "title": zod.string(),
+  "image": zod.string().nullable(),
+  "options": zod.array(zod.object({
+  "name": zod.string(),
+  "value": zod.string()
+})),
+  "price": zod.number(),
+  "on_hand": zod.number(),
+  "available": zod.number().nullable().describe('On hand less active reservations, never below 0; null for an item that tracks no stock.'),
+  "reserved_quantity": zod.number().describe('Units held by active reservations; the till warns before a sale takes them (rule §3).'),
+  "pack_quantity": zod.number(),
+  "reservations": zod.array(zod.object({
+  "variant_id": zod.string().uuid().optional(),
+  "reservation_number": zod.string(),
+  "customer_name": zod.string(),
+  "quantity": zod.number()
+}))
+}))
+})
 
 
 /**
@@ -1296,6 +1379,8 @@ export const postCounterSaleBodyLinesItemQuantityMax = 10000;
 
 export const postCounterSaleBodyLinesItemChargedUnitPriceMin = 0;
 
+export const postCounterSaleBodyLinesItemCountedQuantityMax = 10000;
+
 export const postCounterSaleBodyLinesMax = 200;
 
 
@@ -1311,7 +1396,8 @@ export const PostCounterSaleBody = zod.object({
   "variant_id": zod.string().uuid(),
   "quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemQuantityMax),
   "charged_unit_price": zod.number().min(postCounterSaleBodyLinesItemChargedUnitPriceMin),
-  "bundle_id": zod.string().uuid().nullish()
+  "bundle_id": zod.string().uuid().nullish(),
+  "counted_quantity": zod.number().min(1).max(postCounterSaleBodyLinesItemCountedQuantityMax).optional().describe('The seller\'s count \"I counted, there are N\" for an item short of on hand (rule §3). N must be above on hand and at most the cart\'s quantity of the item, once per item, and the item must have no active reservation (409 till_correction_invalid \/ till_correction_reserved).')
 })).min(1).max(postCounterSaleBodyLinesMax)
 })
 
@@ -2239,10 +2325,37 @@ export const GetOnboardingChecklistResponse = zod.object({
 
 
 /**
- * Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+ * Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
  * @summary Inbox items for the signed-in staff member
  */
-export const ListInboxResponse = zod.record(zod.string(), zod.unknown())
+export const ListInboxResponse = zod.object({
+  "needs_you": zod.array(zod.object({
+  "key": zod.string(),
+  "count": zod.number()
+})),
+  "events": zod.array(zod.object({
+  "id": zod.string(),
+  "kind": zod.enum(['order_created', 'counter_sale_voided', 'counter_sale_mismatch', 'stocktake_posted', 'till_correction']),
+  "time": zod.string(),
+  "actor_id": zod.string().nullable(),
+  "actor_name": zod.string().nullable(),
+  "unread": zod.boolean(),
+  "order_id": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "void_reason": zod.string().nullish(),
+  "total_mismatch": zod.boolean().nullish(),
+  "price_mismatch": zod.boolean().nullish(),
+  "reservation_override": zod.boolean().nullish(),
+  "mismatch_flags": zod.array(zod.string()).nullish(),
+  "stocktake_number": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "link": zod.string().nullish(),
+  "sku": zod.string().nullish().describe('till_correction only, the corrected item.'),
+  "units": zod.number().nullish().describe('till_correction only, the units the seller added (N less on hand).')
+})).nullable(),
+  "seen_at": zod.string().nullable()
+})
 
 
 /**
@@ -2403,9 +2516,14 @@ export const UpdateOrderStatusParams = zod.object({
 export const updateOrderStatusBodyDeliveryFeeAznRegExp = new RegExp('^\\d{1,8}(\\.\\d{1,2})?$');
 
 
+
 export const UpdateOrderStatusBody = zod.object({
   "status": zod.enum(['pending', 'phone_verified', 'courier_assigned', 'shipped', 'delivered', 'refused_at_delivery', 'cancelled']).optional(),
-  "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places')
+  "delivery_fee_azn": zod.string().regex(updateOrderStatusBodyDeliveryFeeAznRegExp).optional().describe('Decimal string with at most two places'),
+  "refused_lines": zod.array(zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.')
 })
 
 export const UpdateOrderStatusResponse = zod.object({
@@ -2413,6 +2531,137 @@ export const UpdateOrderStatusResponse = zod.object({
   "delivery_fee": zod.number().optional(),
   "total": zod.number().optional()
 }).describe('Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler\'s status result, which is not listed here.')
+
+
+/**
+ * S4. Staff and owner. Staff get units only; owed_amount and waived_amount are null for them.
+ * @summary Order lines with units still with the courier or an amount owed
+ */
+export const ListCourierUnitsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+}))
+})
+
+
+/**
+ * S4. Staff and owner. Writes one customer_return of the quantity at the cost the line kept.
+ * @summary Receive units back from the courier
+ */
+export const ReceiveCourierUnitsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const ReceiveCourierUnitsBody = zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})
+
+export const ReceiveCourierUnitsResponse = zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+})
+
+
+/**
+ * S4. Owner only. The courier owes round(line_total x units / quantity, 2); no stock moves.
+ * @summary Mark units the courier did not return
+ */
+export const MarkCourierUnitsNotReturnedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+
+
+
+export const MarkCourierUnitsNotReturnedBody = zod.object({
+  "item_id": zod.string().uuid(),
+  "quantity": zod.number().min(1)
+})
+
+export const MarkCourierUnitsNotReturnedResponse = zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+})
+
+
+/**
+ * S4. Owner only, with a note. Waives the whole amount owed.
+ * @summary Waive what the courier owes on a line
+ */
+export const WaiveCourierOwedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const waiveCourierOwedBodyNoteMax = 500;
+
+
+
+export const WaiveCourierOwedBody = zod.object({
+  "item_id": zod.string().uuid(),
+  "note": zod.string().min(1).max(waiveCourierOwedBodyNoteMax)
+})
+
+export const WaiveCourierOwedResponse = zod.object({
+  "order_id": zod.string(),
+  "item_id": zod.string(),
+  "product_title_snapshot": zod.string().nullish(),
+  "variant_title_snapshot": zod.string().nullish(),
+  "sku_snapshot": zod.string().nullish(),
+  "line_quantity": zod.number().optional(),
+  "out_quantity": zod.number().optional(),
+  "received_quantity": zod.number().optional(),
+  "not_returned_quantity": zod.number().optional(),
+  "outstanding_quantity": zod.number(),
+  "owed_amount": zod.number().nullish().describe('Null for staff'),
+  "waived_amount": zod.number().nullish().describe('Null for staff'),
+  "last_event_at": zod.string().nullish(),
+  "customer_name": zod.string().nullish(),
+  "order_status": zod.string().nullish()
+})
 
 
 /**
@@ -2811,6 +3060,7 @@ export const setProductStockBodyNoteMax = 500;
 export const SetProductStockBody = zod.object({
   "stock": zod.number().min(setProductStockBodyStockMin).max(setProductStockBodyStockMax),
   "reason": zod.string().max(setProductStockBodyReasonMax).optional(),
+  "write_off_reason": zod.enum(['damaged', 'lost', 'expired', 'sample_gift', 'personal_use', 'decor']).optional().describe('Required with damage_write_off; stored at the start of the note (S4). No theft code.'),
   "note": zod.string().max(setProductStockBodyNoteMax).nullish()
 })
 
@@ -3068,6 +3318,7 @@ export const AdjustStockBody = zod.object({
   "quantity_delta": zod.number().min(adjustStockBodyQuantityDeltaMin).max(adjustStockBodyQuantityDeltaMax).nullish(),
   "pack_count": zod.number().min(adjustStockBodyPackCountMin).max(adjustStockBodyPackCountMax).optional(),
   "reason": zod.enum(['goods_receipt', 'customer_return', 'return_to_supplier', 'damage_write_off', 'stocktake_correction', 'manual_adjustment', 'opening_balance']),
+  "write_off_reason": zod.enum(['damaged', 'lost', 'expired', 'sample_gift', 'personal_use', 'decor']).optional().describe('Required with damage_write_off; stored at the start of the note (S4). No theft code.'),
   "note": zod.string().max(adjustStockBodyNoteMax).nullish(),
   "unit_cost": zod.number().min(adjustStockBodyUnitCostMin).max(adjustStockBodyUnitCostMax).nullish(),
   "posting_date": zod.coerce.date().optional(),

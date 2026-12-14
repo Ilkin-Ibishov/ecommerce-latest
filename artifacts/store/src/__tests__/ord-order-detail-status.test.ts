@@ -88,8 +88,9 @@ describe("ORD-003: OrderDetailPage status transition select", () => {
     expect(select.disabled).toBe(false);
     expect(Array.from(select.options).map((o) => o.value)).toEqual(["pending", "phone_verified", "cancelled"]);
 
+    // S4: an order placed after S4 holds its stock, so an early cancel releases the holds (was: restocks).
     fireEvent.change(select, { target: { value: "cancelled" } });
-    expect(screen.getByText(/Admin\.OrderDetail\.cancelWarning/)).toBeTruthy();
+    expect(screen.getByText(/Admin\.OrderDetail\.cancelReleaseWarning/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.OrderDetail.saveStatus" }));
     await waitFor(() => expect(screen.getByText("invalid_status_transition")).toBeTruthy());

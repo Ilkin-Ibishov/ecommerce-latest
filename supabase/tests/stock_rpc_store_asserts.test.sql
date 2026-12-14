@@ -20,13 +20,16 @@ values ('00000000-0000-4000-8000-0000000007c1', 'GR-ASSERT-B', 'draft', '0000000
 set local role store_api;
 set local request.jwt.claims = '{"role":"store_api","store_id":"00000000-0000-4000-8000-000000000001"}';
 
+-- S4: an online order's lines are checked by place_order (decrement_order_stock is gone).
 select throws_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-0000000007d1',
-    '[{"variant_id":"00000000-0000-4000-8000-0000000007b1","quantity":1}]'::jsonb)$$,
+  $$select public.place_order('00000000-0000-4000-8000-0000000007d1', '00000000-0000-4000-8000-0000000007a1', 'A', '000',
+    'x', 10, 0, 10, '[{"product_id":"00000000-0000-4000-8000-0000000007b0","variant_id":"00000000-0000-4000-8000-0000000007b1",
+    "quantity":1,"product_price_snapshot":10,"product_title_snapshot":"B","line_total":10}]'::jsonb)$$,
   '42501', 'row belongs to another store', 'an order line with another store''s variant is refused');
 select throws_ok(
-  $$select public.decrement_order_stock('00000000-0000-4000-8000-0000000007d1',
-    '[{"variant_id":"00000000-0000-4000-8000-0000000007b0","quantity":1}]'::jsonb)$$,
+  $$select public.place_order('00000000-0000-4000-8000-0000000007d1', '00000000-0000-4000-8000-0000000007a1', 'A', '000',
+    'x', 10, 0, 10, '[{"product_id":"00000000-0000-4000-8000-0000000007b0","variant_id":"00000000-0000-4000-8000-0000000007b0",
+    "quantity":1,"product_price_snapshot":10,"product_title_snapshot":"B","line_total":10}]'::jsonb)$$,
   '42501', 'row belongs to another store', 'an order line with another store''s product is refused');
 select throws_ok(
   $$select public.create_reservation('00000000-0000-4000-8000-0000000007b1'::uuid, 1, 'Aysel', '+994501234567', 10, 0,

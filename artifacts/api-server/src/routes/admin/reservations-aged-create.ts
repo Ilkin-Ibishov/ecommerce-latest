@@ -54,6 +54,8 @@ router.get(
       `,
         { count: "exact" },
       )
+      // S4: an order's holds belong to the order, not to the aged holds list.
+      .neq("hold_type", "order_hold")
       .or(`effective_status.eq.expired,and(effective_status.eq.active,created_at.lte.${quotePostgrestValue(thresholdDate)})`)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })

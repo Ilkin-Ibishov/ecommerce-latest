@@ -6,4 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type CounterLookup200 = { [key: string]: unknown };
+export interface StockItem {
+  variant_id: string;
+  sku?: string | null;
+  title?: string | null;
+  on_hand?: number;
+}

@@ -55,6 +55,14 @@ function renderEventText(event: InboxEvent, t: (key: MessageKey) => string): str
         .replace("{number}", number)
         .replace("{title}", title);
     }
+    case "till_correction": {
+      const name = event.actor_name || t("Notifications.unknownStaff");
+      const units = event.units ?? 0;
+      return t("Notifications.eventTillCorrection")
+        .replace("{name}", name)
+        .replace("{sku}", event.sku || "-")
+        .replace("{units}", `${units > 0 ? "+" : ""}${units}`);
+    }
     default:
       return "";
   }

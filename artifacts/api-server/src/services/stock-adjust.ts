@@ -58,6 +58,19 @@ export async function resolveAdjustTarget(db: BarcodeDb, input: AdjustInput): Pr
 
 // The endpoint is owner-only and takes only a correction or a write-off. Every other reason has its own
 // document: receipts (post_goods_receipt), returns, stocktakes (post_stocktake), online sales
-// (decrement_order_stock), deposit pick-ups (fulfil_reservation), the till (post_counter_sale) and
+// (set_order_status at courier assignment), deposit pick-ups (fulfil_reservation), the till (post_counter_sale) and
 // opening balances (variant creation and import).
 export const VALID_REASONS = ["manual_adjustment", "damage_write_off"];
+
+// S4 (rules §6): a write-off names one of these reasons. There is no theft code: the loss report shows who wrote off what.
+export const WRITE_OFF_REASONS = ["damaged", "lost", "expired", "sample_gift", "personal_use", "decor"] as const;
+export type WriteOffReason = (typeof WRITE_OFF_REASONS)[number];
+
+/** The stored note of a write-off: "<code>" or "<code>: <text>" (the loss report reads the code before ":"). */
+export function writeOffNote(code: WriteOffReason, note: string | null | undefined): string {
+  const text = (note ?? "").trim();
+  return text ? `${code}: ${text}` : code;
+}
+
+/** #321: the cost test lives in lib/variant-cost (shared with the stocktake review page). */
+export { variantHasCost, type VariantCostRow } from "../lib/variant-cost";

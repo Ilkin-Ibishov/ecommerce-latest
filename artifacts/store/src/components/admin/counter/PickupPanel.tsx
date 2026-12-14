@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { apiUrl } from "@/lib/api";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { adminFetch, adminJson, AdminApiError } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 
 interface Reservation {
@@ -14,10 +14,19 @@ interface Reservation {
   product_title?: string | null;
 }
 
-// Deposit pick-up at the till: its own transaction through fulfil_reservation, not a line in
-// a counter sale (M3 spec §8, §16.7).
+// Refused pick-ups the seller can act on; anything else gets the general message.
+const PICKUP_ERRORS: Record<string, "Admin.Counter.pickupShortfall" | "Admin.Counter.pickupNotActive" | "Admin.Counter.pickupOrderHold"> = {
+  ST015: "Admin.Counter.pickupShortfall",
+  ST017: "Admin.Counter.pickupNotActive",
+  ST080: "Admin.Counter.pickupOrderHold",
+};
+
+// Deposit pick-up at the till: fulfil_reservation writes a till sale at the agreed price, paid by
+// the deposit plus the balance in the chosen method (S4 AC 16, rules 05-counter.md). The method
+// choice shows only once holds are found, so the till keeps one Cash/Card choice on screen.
 export function PickupPanel() {
   const { t } = useI18n();
+  const [method, setMethod] = useState<"cash" | "card">("cash");
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<Reservation[]>([]);
   const [message, setMessage] = useState<string | null>(null);
@@ -39,12 +48,13 @@ export function PickupPanel() {
     try {
       await adminJson<Reservation>(apiUrl(`/admin/reservations/${r.id}/fulfil`), {
         method: "POST",
-        body: JSON.stringify({ final_payment: balance }),
+        body: JSON.stringify({ final_payment: balance, payment_method: method }),
       });
       setMessage(t("Admin.Counter.pickupDone").replace("{number}", r.reservation_number));
       setFound((list) => list.filter((x) => x.id !== r.id));
     } catch (e) {
-      setMessage((e as Error).message);
+      const key = e instanceof AdminApiError && e.code ? PICKUP_ERRORS[e.code] : undefined;
+      setMessage(t(key ?? "Admin.Counter.pickupFailed"));
     }
   };
 
@@ -59,6 +69,18 @@ export function PickupPanel() {
         <button type="button" onClick={() => void search()} disabled={!query.trim()}
           className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium disabled:opacity-50">{t("Admin.Counter.pickupSearch")}</button>
       </div>
+      {found.length > 0 && (
+      <fieldset className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+        <legend className="mb-1 font-medium">{t("Admin.Counter.pickupMethod")}</legend>
+        {(["cash", "card"] as const).map((m) => (
+          <span key={m} className="inline-flex items-center gap-1.5">
+            <input type="radio" id={`pickup-method-${m}`} name="pickup_method" value={m} checked={method === m}
+              onChange={() => setMethod(m)} className="accent-primary" />
+            <label htmlFor={`pickup-method-${m}`}>{m === "cash" ? t("Admin.Counter.paymentCash") : t("Admin.Counter.paymentCard")}</label>
+          </span>
+        ))}
+      </fieldset>
+      )}
       {message && <p role="status" className="mt-2 text-sm">{message}</p>}
       <ul className="mt-2 space-y-2">
         {found.map((r) => (

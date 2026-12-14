@@ -19,6 +19,8 @@ values ('00000000-0000-4000-8000-0000000002b0', 'pt-order-status-product', 40);
 insert into public.product_variants (id, product_id, price, is_default, track_stock) values
   ('00000000-0000-4000-8000-0000000002b1', '00000000-0000-4000-8000-0000000002b0', 40, true, true),
   ('00000000-0000-4000-8000-0000000002b2', '00000000-0000-4000-8000-0000000002b0', 10, false, false);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(v, 1) from unnest(array['00000000-0000-4000-8000-0000000002b1']::uuid[]) v;
 
 select public.set_variant_stock_safe('00000000-0000-4000-8000-0000000002b1'::uuid, 10::numeric);
 
@@ -30,15 +32,11 @@ insert into public.order_items (order_id, product_id, variant_id, quantity, prod
   ('00000000-0000-4000-8000-0000000002c1', '00000000-0000-4000-8000-0000000002b0', '00000000-0000-4000-8000-0000000002b1', 2, 40, 'Tracked Item', 80),
   ('00000000-0000-4000-8000-0000000002c1', '00000000-0000-4000-8000-0000000002b0', '00000000-0000-4000-8000-0000000002b2', 1, 10, 'Service Item', 10);
 
--- Simulate online checkout decrement of 2 units (on_hand becomes 8)
-set local role service_role;
-select public.decrement_order_stock(
-  '00000000-0000-4000-8000-0000000002c1'::uuid,
-  jsonb_build_array(
-    jsonb_build_object('variant_id', '00000000-0000-4000-8000-0000000002b1'::uuid, 'quantity', 2),
-    jsonb_build_object('variant_id', '00000000-0000-4000-8000-0000000002b2'::uuid, 'quantity', 1)
-  )
-);
+-- S4: order 1 is an order placed before S4 (stock_taken_at_placement = true), whose 2 tracked units left stock at
+-- checkout; decrement_order_stock is gone, so the online_sale it wrote is inserted here (on_hand becomes 8).
+update public.orders set stock_taken_at_placement = true where id = '00000000-0000-4000-8000-0000000002c1';
+insert into public.stock_movements (variant_id, quantity_delta, reason, reference_type, reference_id)
+values ('00000000-0000-4000-8000-0000000002b1', -2, 'online_sale', 'order', '00000000-0000-4000-8000-0000000002c1');
 
 -- Order 2: pending order to test full happy path to delivered and refused_at_delivery
 insert into public.orders (id, user_id, status, subtotal_azn, discount_azn, delivery_fee_azn, total_azn, customer_name, customer_phone, delivery_address)
@@ -50,19 +48,19 @@ insert into public.order_items (order_id, product_id, variant_id, quantity, prod
   ('00000000-0000-4000-8000-0000000002c2', '00000000-0000-4000-8000-0000000002b0', '00000000-0000-4000-8000-0000000002b1', 1, 40, 'Tracked Item', 40),
   ('00000000-0000-4000-8000-0000000002c3', '00000000-0000-4000-8000-0000000002b0', '00000000-0000-4000-8000-0000000002b1', 1, 40, 'Tracked Item', 40);
 
-select public.decrement_order_stock(
-  '00000000-0000-4000-8000-0000000002c3'::uuid,
-  jsonb_build_array(jsonb_build_object('variant_id', '00000000-0000-4000-8000-0000000002b1'::uuid, 'quantity', 1))
-);
+-- Order 3 was placed before S4 too and its unit left at checkout. Order 2 is placed under S4 rules: its unit
+-- leaves stock when a courier is assigned.
+update public.orders set stock_taken_at_placement = true where id = '00000000-0000-4000-8000-0000000002c3';
+insert into public.stock_movements (variant_id, quantity_delta, reason, reference_type, reference_id)
+values ('00000000-0000-4000-8000-0000000002b1', -1, 'online_sale', 'order', '00000000-0000-4000-8000-0000000002c3');
 -- on_hand is now 7 (10 - 2 - 1)
 
--- 1. Privilege check: anon and authenticated cannot execute set_order_status
-reset role;
-select is(has_function_privilege('anon', 'public.set_order_status(uuid, public.order_status, uuid)', 'EXECUTE'), false,
+-- 1. Privilege check: anon and authenticated cannot execute set_order_status (S4: it takes refused lines too)
+select is(has_function_privilege('anon', 'public.set_order_status(uuid, public.order_status, uuid, jsonb)', 'EXECUTE'), false,
   'anon cannot execute set_order_status');
-select is(has_function_privilege('authenticated', 'public.set_order_status(uuid, public.order_status, uuid)', 'EXECUTE'), false,
+select is(has_function_privilege('authenticated', 'public.set_order_status(uuid, public.order_status, uuid, jsonb)', 'EXECUTE'), false,
   'authenticated cannot execute set_order_status');
-select is(has_function_privilege('service_role', 'public.set_order_status(uuid, public.order_status, uuid)', 'EXECUTE'), true,
+select is(has_function_privilege('service_role', 'public.set_order_status(uuid, public.order_status, uuid, jsonb)', 'EXECUTE'), true,
   'service_role can execute set_order_status');
 
 set local role service_role;
@@ -157,8 +155,9 @@ select results_eq(
   'shipped -> refused_at_delivery restocks 1 tracked variant'
 );
 
+-- S4: order 2's unit left at its courier assignment (9 to 8), so the refusal of order 3 brings it to 9, not 10.
 select is((select on_hand from public.product_variants where id = '00000000-0000-4000-8000-0000000002b1'),
-  10::numeric(12,3), 'tracked variant on_hand restored from 9 to 10 after refusal');
+  9::numeric(12,3), 'tracked variant on_hand restored from 8 to 9 after refusal');
 
 reset role;
 select * from finish();

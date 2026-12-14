@@ -99,6 +99,11 @@ const EXPECTED_ROUTES = [
   "PATCH /admin/orders/:id/status",
   "PATCH /admin/orders/:id/notes",
   "GET /admin/orders/:id/notifications",
+  // courier-units.ts (S4)
+  "GET /admin/courier-units",
+  "POST /admin/orders/:id/courier-units/receive",
+  "POST /admin/orders/:id/courier-units/not-returned",
+  "POST /admin/orders/:id/courier-units/waive",
   // categories.ts
   "POST /admin/categories",
   "PUT /admin/categories/reorder",
@@ -149,6 +154,8 @@ const EXPECTED_ROUTES = [
   "DELETE /admin/receipts/:id/lines/:lineId",
   // margins.ts
   "GET /admin/reports/margins,/admin/margins",
+  // loss-report.ts (S4)
+  "GET /admin/reports/losses",
   // stocktakes.ts
   "GET /admin/stocktakes",
   "POST /admin/stocktakes",
@@ -159,6 +166,7 @@ const EXPECTED_ROUTES = [
   "POST /admin/stocktakes/:id/resolve",
   "POST /admin/stocktakes/:id/opening-costs",
   "POST /admin/stocktakes/:id/post",
+  "GET /admin/stocktakes/:id/uncounted",
   // stocktake-lines.ts
   "POST /admin/stocktakes/:id/lines",
   "PATCH /admin/stocktakes/:id/lines/:lineId",

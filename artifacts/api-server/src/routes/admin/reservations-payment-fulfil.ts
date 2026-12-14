@@ -73,7 +73,8 @@ router.post(
     const user = req.user!;
     const id = normalizeId(req.params.id);
 
-    const { data, error } = await fulfilReservation(admin, id, user.id, finalPayment);
+    const paymentMethod = parseResult.data.payment_method;
+    const { data, error } = await fulfilReservation(admin, id, user.id, finalPayment, paymentMethod);
     if (error || !data) {
       sendDbError(req, res, error ?? new Error("Fulfilment failed"));
       return;
@@ -86,7 +87,7 @@ router.post(
       action: "fulfil_reservation",
       entityType: "reservation",
       entityId: id,
-      details: { final_payment: finalPayment },
+      details: { final_payment: finalPayment, payment_method: paymentMethod },
     });
 
     res.json(mapReservationRow(data as RawReservationRow));

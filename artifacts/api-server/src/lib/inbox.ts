@@ -34,6 +34,7 @@ export const inboxEventSchema = z.object({
     "counter_sale_voided",
     "counter_sale_mismatch",
     "stocktake_posted",
+    "till_correction",
   ]),
   time: z.string(),
   actor_id: z.string().nullable(),
@@ -49,6 +50,8 @@ export const inboxEventSchema = z.object({
   mismatch_flags: z.array(z.string()).optional().nullable(),
   stocktake_number: z.string().optional().nullable(),
   title: z.string().optional().nullable(),
+  sku: z.string().optional().nullable(),
+  units: z.number().optional().nullable(),
   link: z.string().optional().nullable(),
 });
 

@@ -14,6 +14,8 @@ import { ReceiptModal } from "@/components/admin/counter/ReceiptModal";
 import { optionLabel, type CartLine, type CounterBundle, type LookupItem } from "@/components/admin/counter/types";
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
+import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
+import { bundleCartLines } from "@/components/admin/counter/bundle-lines";
 import { useI18n } from "@/lib/i18n/context";
 
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
@@ -31,6 +33,8 @@ export default function CounterPage() {
   const [ownerDiscount, setOwnerDiscount] = useState("");
   const [tenderedAmount, setTenderedAmount] = useState("");
   const { isAdmin: isOwner } = useAdminRole();
+  // The cart the seller confirmed taking reserved units for; any change to those units asks again.
+  const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
   useEffect(() => {
     adminFetch(apiUrl("/admin/counter/bundles")).then((r) => (r.ok ? r.json() : [])).then(setBundles).catch(() => {});
@@ -49,6 +53,7 @@ export default function CounterPage() {
     lines, displayedTotal: priced.total_amount, payment, isOwner, ownerDiscount, tenderedAmount,
     onPosted: () => {
       setLines([]);
+      setConfirmedTakes(null);
       setOwnerDiscount("");
       setTenderedAmount("");
     },
@@ -64,16 +69,15 @@ export default function CounterPage() {
       return [...cur, {
         key: crypto.randomUUID(), variant_id: item.variant_id, title: item.title, options: optionLabel(item.options),
         quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, list_price: item.price, on_hand: item.on_hand, available: item.available,
-        reservations: item.reservations, bundle_id: null,
+        reserved_quantity: item.reserved_quantity, reservations: item.reservations, bundle_id: null,
       }];
     });
   };
 
-  const addBundle = (b: CounterBundle) => setLines((cur) => [...cur, ...b.lines.map((l) => ({
-    key: crypto.randomUUID(), variant_id: l.variant_id, title: l.title, options: "", quantity: l.quantity,
-    unit_price: l.price, list_price: l.price, on_hand: l.on_hand, available: l.track_stock === false ? null : l.on_hand, reservations: [], bundle_id: b.id,
-  }))]);
+  const addBundle = (b: CounterBundle) => setLines((cur) => [...cur, ...bundleCartLines(b, () => crypto.randomUUID())]);
 
+  const takes = reservedTakes(lines);
+  const takesSig = reservedTakesSignature(takes);
   const { sufficient, change: changeAmount } = computeChange(tenderedAmount, priced.total_amount);
   const hasValidCashTender = payment !== "cash" || sufficient;
 
@@ -108,7 +112,8 @@ export default function CounterPage() {
         <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
           onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
           onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
-          onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))} />
+          onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))}
+          onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />
       </div>
 
       <aside className="space-y-4">
@@ -131,6 +136,9 @@ export default function CounterPage() {
           onViewReceipt={(id) => setCompletedReceipt({ id })}
           onDiscard={discardAttempt}
           canDiscard={canDiscard}
+          reservedTakes={takes}
+          reservedConfirmed={takes.length > 0 && confirmedTakes === takesSig}
+          onReservedConfirmedChange={(ok) => setConfirmedTakes(ok ? takesSig : null)}
         />
         <PickupPanel />
       </aside>

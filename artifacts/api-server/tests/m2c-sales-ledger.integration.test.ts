@@ -18,6 +18,7 @@ const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_
 
 let actorId: string;
 let variantId: string;
+let productId: string;
 let reservationId: string;
 
 async function costRowFor(reference: string, reason: string) {
@@ -45,6 +46,7 @@ beforeAll(async () => {
     .select("id")
     .single();
   if (prodErr || !product) throw new Error(`product: ${prodErr?.message}`);
+  productId = product.id;
   // Ledger rows are append-only, so this product stays in the test project for good.
   // A translation keeps it harmless to storefront E2E tests that list it.
   await db.from("product_translations").insert({ product_id: product.id, lang_code: "az", title: "M2c Satış Test Məhsulu" });
@@ -56,6 +58,10 @@ beforeAll(async () => {
     .single();
   if (varErr || !variant) throw new Error(`variant: ${varErr?.message}`);
   variantId = variant.id;
+
+  // #321: stock cannot come in on a variant with no cost.
+  const { error: costErr } = await db.rpc("set_opening_cost", { p_variant_id: variantId, p_cost: 1 });
+  if (costErr) throw new Error(`opening cost: ${costErr.message}`);
 
   const { error: openErr } = await db.from("stock_movements").insert({
     variant_id: variantId, quantity_delta: 5, reason: "opening_balance", reference_type: "manual", actor_id: actorId,
@@ -86,17 +92,29 @@ describe("M2c sales against the live ledger", () => {
     });
     expect(error).toBeNull();
 
-    const { data: res } = await db.from("reservations").select("status, paid_amount").eq("id", reservationId).single();
+    const { data: res } = await db.from("reservations").select("status, paid_amount, counter_sale_id").eq("id", reservationId).single();
     expect(res).toMatchObject({ status: "fulfilled", paid_amount: 10 });
-    expect(await costRowFor(reservationId, "counter_sale")).toHaveLength(1);
+    // S4 (rule §5): the pick-up is a till sale, so its movement sits on the counter sale the hold links to.
+    expect(res?.counter_sale_id).toEqual(expect.any(String));
+    expect(await costRowFor(res!.counter_sale_id, "counter_sale")).toHaveLength(1);
   });
 
-  it("decrement_order_stock values the online sale", async () => {
+  // S4: an online order holds its units when placed and its online_sale is written at courier assignment
+  // (decrement_order_stock is gone), so the order is placed and walked to courier_assigned.
+  it("courier assignment values the online sale", async () => {
     const orderId = randomUUID();
-    const { error } = await db.rpc("decrement_order_stock", {
-      p_order_id: orderId, p_lines: [{ variant_id: variantId, quantity: 1 }], p_actor_id: actorId,
+    const { error: placeErr } = await db.rpc("place_order", {
+      p_order_id: orderId, p_user_id: actorId, p_customer_name: "Test", p_customer_phone: "+994000000000",
+      p_delivery_address: "Baku", p_subtotal: 10, p_discount: 0, p_total: 15,
+      p_items: [{ product_id: productId, variant_id: variantId, quantity: 1, product_price_snapshot: 10,
+        product_title_snapshot: "M2c", line_total: 10 }],
+      p_notes: null, p_delivery_fee: 5, p_coupon_id: null,
     });
-    expect(error).toBeNull();
+    expect(placeErr).toBeNull();
+    for (const status of ["phone_verified", "courier_assigned"]) {
+      const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+      expect(error).toBeNull();
+    }
     expect(await costRowFor(orderId, "online_sale")).toHaveLength(1);
   });
 });

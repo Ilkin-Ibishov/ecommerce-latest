@@ -123,3 +123,20 @@ describe("opening cost (S3)", () => {
     expect(normalizeRow({ sku: "A", cost_free: "maybe" }).errors[0].code).toBe("cost_free_invalid");
   });
 });
+
+describe("stock in on an item with no cost (#321)", () => {
+  const noCost: ExistingProduct = { ...existing, cost: null };
+  const codes = (r: { errors: { code: string }[] }) => r.errors.map((e) => e.code);
+  const row = (extra: Record<string, unknown>) => normalizeRow({ sku: "A1", price: 10, ...extra }).row!;
+  it("refuses a row that adds stock to an item with no cost and gives none", () => {
+    expect(codes(decideAction(row({ stock: 8 }), noCost))).toEqual(["cost_required"]);
+    const ex = { variantId: "x", productId: "p", price: 10, onHand: 2, trackStock: true, cost: null };
+    expect(codes(decideVariantAction(row({ stock: 3 }), ex))).toEqual(["cost_required"]);
+  });
+  it("accepts the same row with a cost, a stock that does not go up, or an item with a cost", () => {
+    expect(codes(decideAction(row({ stock: 8, cost: 3 }), noCost))).toEqual([]);
+    expect(codes(decideAction(row({ stock: 2 }), noCost))).toEqual([]);
+    expect(codes(decideAction(row({ stock: 8 }), existing))).toEqual([]);
+    expect(codes(decideAction(row({ stock: 8 }), { ...noCost, trackStock: false }))).toEqual([]);
+  });
+});

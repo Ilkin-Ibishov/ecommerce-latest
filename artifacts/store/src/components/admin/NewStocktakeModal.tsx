@@ -4,6 +4,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 interface NewStocktakeModalProps {
   open: boolean;
@@ -18,6 +19,8 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
   const notesId = useId();
   const [title, setTitle] = useState("");
   const [isOpeningCount, setIsOpeningCount] = useState(false);
+  // S4 (rules §3): a count is full or partial; partial is the default because it never sets anything to 0.
+  const [scope, setScope] = useState<"partial" | "full">("partial");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +41,7 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
         title: title.trim(),
         notes: notes.trim() || undefined,
         is_opening_count: isAdmin ? isOpeningCount : false,
+        is_full: scope === "full",
       };
 
       const res = await adminJson<{ id: string }>(apiUrl("/admin/stocktakes"), {
@@ -81,6 +85,24 @@ export function NewStocktakeModal({ open, isAdmin, onClose, onCreated }: NewStoc
               onChange={(e) => setTitle(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-lg border border-input bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             />
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("Admin.StocktakeScope.label")}
+            </span>
+            <SegmentedControl
+              aria-label={t("Admin.StocktakeScope.label")}
+              options={[
+                { value: "partial", label: t("Admin.StocktakeScope.partial") },
+                { value: "full", label: t("Admin.StocktakeScope.full") },
+              ]}
+              value={scope}
+              onValueChange={setScope}
+            />
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {scope === "full" ? t("Admin.StocktakeScope.fullHint") : t("Admin.StocktakeScope.partialHint")}
+            </p>
           </div>
 
           {isAdmin && (

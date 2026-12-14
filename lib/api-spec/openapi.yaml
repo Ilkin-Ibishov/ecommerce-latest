@@ -637,6 +637,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/reports/losses:
+    get:
+      operationId: getLossReport
+      tags: [margins]
+      summary: Stock control (loss) report (Owner only)
+      description: Per staff member and kind, for Asia/Baku dates from..to (both included). Default this Baku week, Monday to Sunday (S4).
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      responses:
+        "200":
+          description: Loss report rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LossReportResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden (owner-only)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/stocktakes:
     get:
       operationId: listStocktakes
@@ -677,7 +716,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Stocktake"
         "400":
-          description: Validation error
+          description: Validation error, or posting_date_not_allowed when the body has a posting_date (S4)
           content:
             application/json:
               schema:
@@ -731,7 +770,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Stocktake"
         "400":
-          description: Validation error
+          description: Validation error, or posting_date_not_allowed when the body has a posting_date (S4)
           content:
             application/json:
               schema:
@@ -936,7 +975,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
-          description: Error saving opening costs
+          description: Error saving opening costs; cost_free_tick_required (ST061) lists the items with 0 and no free tick
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItemsError"
+        "409":
+          description: cost_immutable (ST062) lists the items that already have a cost (corrected on the product, not here)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItemsError"
+
+  /admin/stocktakes/{id}/uncounted:
+    get:
+      operationId: getStocktakeUncounted
+      tags: [stocktakes]
+      summary: Items a full count will set to 0 (Owner only)
+      description: Every stock-tracked item with on hand other than 0 and no count line ("0 sayilacaq"). Empty for a partial count (S4).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The uncounted list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StocktakeUncountedResponse"
+        "403":
+          description: Forbidden (owner-only)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Stocktake not found
           content:
             application/json:
               schema:
@@ -953,6 +1030,12 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostStocktakeRequest"
       responses:
         "200":
           description: Stocktake posted
@@ -961,11 +1044,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
-          description: Error posting stocktake
+          description: >-
+            Error posting stocktake; cost_required (ST060) lists the items with no cost, cost_free_tick_required (ST061)
+            the items whose opening cost is 0 without the free tick
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
+        "409":
+          description: uncounted_not_confirmed (ST082) lists the items a full count will set to 0, or another conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItemsError"
 
   /admin/reservations:
     get:
@@ -1242,8 +1333,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CounterLookupResult"
         "400":
           description: Invalid request
           content:
@@ -2679,15 +2769,14 @@ paths:
       operationId: listInbox
       tags: [settings]
       summary: Inbox items for the signed-in staff member
-      description: Items depend on role (owner or staff). Response shape is validated server-side per role and documented loosely here.
+      description: Items depend on role (owner or staff). Staff get events null. Validated server-side (lib/inbox.ts).
       responses:
         "200":
           description: Inbox payload
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/InboxResponse"
 
   /admin/inbox/count:
     get:
@@ -2967,7 +3056,161 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: invalid_status_transition, fee_closed, or delivery_fee_required
+          description: invalid_status_transition, fee_closed, delivery_fee_required, or short_on_hand (S4, with the short items when a courier is assigned)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderStatusConflict"
+
+  /admin/courier-units:
+    get:
+      operationId: listCourierUnits
+      tags: [orders]
+      summary: Order lines with units still with the courier or an amount owed
+      description: S4. Staff and owner. Staff get units only; owed_amount and waived_amount are null for them.
+      responses:
+        "200":
+          description: Lines with units outstanding or an amount owed, newest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitList"
+        "403":
+          description: Forbidden
+
+  /admin/orders/{id}/courier-units/receive:
+    post:
+      operationId: receiveCourierUnits
+      tags: [orders]
+      summary: Receive units back from the courier
+      description: S4. Staff and owner. Writes one customer_return of the quantity at the cost the line kept.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierUnitsQuantityRequest"
+      responses:
+        "200":
+          description: The line's courier balance after the step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitBalance"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Line not found on this order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: courier_units_exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/courier-units/not-returned:
+    post:
+      operationId: markCourierUnitsNotReturned
+      tags: [orders]
+      summary: Mark units the courier did not return
+      description: S4. Owner only. The courier owes round(line_total x units / quantity, 2); no stock moves.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierUnitsQuantityRequest"
+      responses:
+        "200":
+          description: The line's courier balance after the step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitBalance"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden (owner only)
+        "404":
+          description: Line not found on this order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: courier_units_exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/courier-units/waive:
+    post:
+      operationId: waiveCourierOwed
+      tags: [orders]
+      summary: Waive what the courier owes on a line
+      description: S4. Owner only, with a note. Waives the whole amount owed.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierWaiveRequest"
+      responses:
+        "200":
+          description: The line's courier balance after the step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CourierUnitBalance"
+        "400":
+          description: Validation failed or waive_note_required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden (owner only)
+        "404":
+          description: Line not found on this order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: nothing_to_waive
           content:
             application/json:
               schema:
@@ -3480,11 +3723,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductStockResult"
         "400":
-          description: Validation failed
+          description: Validation failed; write_off_reason_required; cost_required (ST060) with the item when the new stock is above on hand and the item has no cost
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
         "404":
           description: Product or variant not found
           content:
@@ -3846,11 +4089,11 @@ paths:
                     type: number
                 required: [success, on_hand]
         "400":
-          description: Invalid body
+          description: Invalid body; write_off_reason_required; cost_required (ST060) with the item when units are added to an item with no cost
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
         "409":
           description: Insufficient stock
           content:
@@ -4469,6 +4712,10 @@ components:
         reason:
           type: string
           maxLength: 100
+        write_off_reason:
+          type: string
+          description: Required with damage_write_off; stored at the start of the note (S4). No theft code.
+          enum: [damaged, lost, expired, sample_gift, personal_use, decor]
         note:
           type: string
           maxLength: 500
@@ -4740,7 +4987,124 @@ components:
           type: string
           pattern: "^\\d{1,8}(\\.\\d{1,2})?$"
           description: Decimal string with at most two places
+        refused_lines:
+          type: array
+          description: S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.
+          items:
+            $ref: "#/components/schemas/RefusedLine"
       minProperties: 1
+    RefusedLine:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required: [item_id, quantity]
+    ShortOnHandItem:
+      type: object
+      properties:
+        variant_id:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+        needed:
+          type: number
+      required: [variant_id, on_hand, needed]
+    OrderStatusConflict:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        items:
+          type: array
+          description: With short_on_hand, the variants whose on hand is below what the order needs
+          items:
+            $ref: "#/components/schemas/ShortOnHandItem"
+      required: [error]
+    CourierUnitsQuantityRequest:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+      required: [item_id, quantity]
+    CourierWaiveRequest:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required: [item_id, note]
+    CourierUnitBalance:
+      type: object
+      properties:
+        order_id:
+          type: string
+        item_id:
+          type: string
+        product_title_snapshot:
+          type: string
+          nullable: true
+        variant_title_snapshot:
+          type: string
+          nullable: true
+        sku_snapshot:
+          type: string
+          nullable: true
+        line_quantity:
+          type: integer
+        out_quantity:
+          type: integer
+        received_quantity:
+          type: integer
+        not_returned_quantity:
+          type: integer
+        outstanding_quantity:
+          type: integer
+        owed_amount:
+          type: number
+          nullable: true
+          description: Null for staff
+        waived_amount:
+          type: number
+          nullable: true
+          description: Null for staff
+        last_event_at:
+          type: string
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+        order_status:
+          type: string
+          nullable: true
+      required: [order_id, item_id, outstanding_quantity]
+    CourierUnitList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CourierUnitBalance"
+      required: [items]
     OrderFeeResult:
       type: object
       description: Returned for the fee path (success, delivery_fee, total). A status-only change returns the handler's status result, which is not listed here.
@@ -5747,8 +6111,164 @@ components:
                 type: string
                 format: uuid
                 nullable: true
+              counted_quantity:
+                type: integer
+                minimum: 1
+                maximum: 10000
+                description: >-
+                  The seller's count "I counted, there are N" for an item short of on hand (rule §3). N must be above
+                  on hand and at most the cart's quantity of the item, once per item, and the item must have no
+                  active reservation (409 till_correction_invalid / till_correction_reserved).
             required: [variant_id, quantity, charged_unit_price]
       required: [id, sold_at, payment_method, displayed_total, lines]
+    CounterLookupItem:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+          nullable: true
+        title:
+          type: string
+        image:
+          type: string
+          nullable: true
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              value:
+                type: string
+            required: [name, value]
+        price:
+          type: number
+        on_hand:
+          type: number
+        available:
+          type: number
+          nullable: true
+          description: On hand less active reservations, never below 0; null for an item that tracks no stock.
+        reserved_quantity:
+          type: number
+          description: Units held by active reservations; the till warns before a sale takes them (rule §3).
+        pack_quantity:
+          type: number
+        reservations:
+          type: array
+          items:
+            type: object
+            properties:
+              variant_id:
+                type: string
+                format: uuid
+              reservation_number:
+                type: string
+              customer_name:
+                type: string
+              quantity:
+                type: number
+            required: [reservation_number, customer_name, quantity]
+      required: [variant_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
+    CounterLookupResult:
+      type: object
+      properties:
+        matched_by:
+          type: string
+          enum: [barcode, search]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterLookupItem"
+      required: [matched_by, items]
+    InboxEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [order_created, counter_sale_voided, counter_sale_mismatch, stocktake_posted, till_correction]
+        time:
+          type: string
+        actor_id:
+          type: string
+          nullable: true
+        actor_name:
+          type: string
+          nullable: true
+        unread:
+          type: boolean
+        order_id:
+          type: string
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+        sale_number:
+          type: integer
+          nullable: true
+        void_reason:
+          type: string
+          nullable: true
+        total_mismatch:
+          type: boolean
+          nullable: true
+        price_mismatch:
+          type: boolean
+          nullable: true
+        reservation_override:
+          type: boolean
+          nullable: true
+        mismatch_flags:
+          type: array
+          nullable: true
+          items:
+            type: string
+        stocktake_number:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        link:
+          type: string
+          nullable: true
+        sku:
+          type: string
+          nullable: true
+          description: till_correction only, the corrected item.
+        units:
+          type: number
+          nullable: true
+          description: till_correction only, the units the seller added (N less on hand).
+      required: [id, kind, time, actor_id, actor_name, unread]
+    InboxResponse:
+      type: object
+      properties:
+        needs_you:
+          type: array
+          items:
+            type: object
+            properties:
+              key:
+                type: string
+              count:
+                type: integer
+            required: [key, count]
+        events:
+          type: array
+          nullable: true
+          items:
+            $ref: "#/components/schemas/InboxEvent"
+        seen_at:
+          type: string
+          nullable: true
+      required: [needs_you, events, seen_at]
     VoidCounterSaleRequest:
       type: object
       properties:
@@ -6335,6 +6855,9 @@ components:
           enum: [draft, posted, cancelled]
         is_opening_count:
           type: boolean
+        is_full:
+          type: boolean
+          description: Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)
         posting_date:
           type: string
           nullable: true
@@ -6434,15 +6957,15 @@ components:
 
     CreateStocktakeRequest:
       type: object
+      description: A stocktake takes the time it is posted; a body with posting_date is refused (S4).
       properties:
         title:
           type: string
         is_opening_count:
           type: boolean
+        is_full:
+          type: boolean
         notes:
-          type: string
-          nullable: true
-        posting_date:
           type: string
           nullable: true
       required:
@@ -6450,15 +6973,106 @@ components:
 
     UpdateStocktakeRequest:
       type: object
+      description: A body with posting_date is refused (S4).
       properties:
         title:
           type: string
         notes:
           type: string
           nullable: true
-        posting_date:
+
+    PostStocktakeRequest:
+      type: object
+      properties:
+        confirmed_uncounted:
+          type: array
+          description: >-
+            The owner's confirm of the full count's uncounted list: each item with the on hand the list showed. Posting
+            is refused (ST082) unless it equals the list at posting, item and quantity.
+          items:
+            type: object
+            properties:
+              variant_id:
+                type: string
+                format: uuid
+              on_hand:
+                type: number
+            required:
+              - variant_id
+              - on_hand
+
+    StockItem:
+      type: object
+      properties:
+        variant_id:
+          type: string
+        sku:
           type: string
           nullable: true
+        title:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+      required: [variant_id]
+
+    StocktakeUncountedResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockItem"
+      required: [items]
+
+    StockItemsError:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockItem"
+      required: [error]
+
+    LossReportRow:
+      type: object
+      properties:
+        actor_id:
+          type: string
+          nullable: true
+          description: The staff member; null on the courier row
+        actor_name:
+          type: string
+          nullable: true
+        kind:
+          type: string
+          enum: [till_correction, stocktake_down, stocktake_up, write_off, void, courier_not_returned, courier_waived]
+        reason:
+          type: string
+          nullable: true
+          description: Write-off reason code (other for notes written before S4)
+        units:
+          type: number
+        value:
+          type: number
+      required: [actor_id, kind, units, value]
+
+    LossReportResponse:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/LossReportRow"
+      required: [from, to, rows]
 
     AddStocktakeLineRequest:
       type: object
@@ -6518,6 +7132,9 @@ components:
                 type: string
               opening_unit_cost:
                 type: number
+              cost_is_free:
+                type: boolean
+                description: The "pulsuz" (free) tick; an opening cost of 0 is refused without it (ST061)
             required:
               - variant_id
               - opening_unit_cost
@@ -6555,6 +7172,14 @@ components:
           type: number
         is_unvalued:
           type: boolean
+        has_cost:
+          type: boolean
+          description: >-
+            The item already has a cost (free tick, or opening cost, average or cost above 0); an opening count's
+            opening cost is used only for an item without one
+        opening_cost_is_free:
+          type: boolean
+          description: The free tick saved with this opening count's opening cost
         has_interleaved_movements:
           type: boolean
         interleaved_window:
@@ -6750,6 +7375,11 @@ components:
         final_payment:
           type: number
           default: 0
+        payment_method:
+          type: string
+          enum: [cash, card]
+          default: cash
+          description: How the final payment is paid at pick-up. The deposit paid before is not a payment of this day.
 
     ReleaseReservationRequest:
       type: object
@@ -6977,6 +7607,10 @@ components:
             - stocktake_correction
             - manual_adjustment
             - opening_balance
+        write_off_reason:
+          type: string
+          description: Required with damage_write_off; stored at the start of the note (S4). No theft code.
+          enum: [damaged, lost, expired, sample_gift, personal_use, decor]
         note:
           type: string
           maxLength: 500

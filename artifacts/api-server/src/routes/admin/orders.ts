@@ -4,9 +4,10 @@ import { UpdateOrderNotesBody, UpdateOrderStatusBody as GeneratedUpdateOrderStat
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
-import { setOrderStatus } from "../../lib/rpc";
+import { setOrderStatus, setOrderStatusWithFee } from "../../lib/rpc";
 import { isOrderStatusTransitionAllowed, ORDER_STATUSES } from "../../lib/order-status";
 import { sendDbError, sendInternalError } from "../../lib/db-error";
+import { shortOnHandItems } from "../../lib/order-stock-errors";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 import { param } from "../../lib/param";
 
@@ -128,6 +129,13 @@ router.get("/admin/orders/export", requireAdmin, async (req, res): Promise<void>
 // Shape comes from the OpenAPI spec (generated); the refinement is the handler's own rule.
 const UpdateOrderStatusBody = GeneratedUpdateOrderStatusBody.refine((data) => data.status !== undefined || data.delivery_fee_azn !== undefined, {
     message: "At least one of status or delivery_fee_azn must be provided",
+  })
+  // S4: refused lines are whole units and only go with delivered (the database checks the rest, ST071).
+  .refine((data) => (data.refused_lines ?? []).every((l) => Number.isInteger(l.quantity)), {
+    message: "refused_lines quantities must be whole numbers",
+  })
+  .refine((data) => data.refused_lines === undefined || data.status === "delivered", {
+    message: "refused_lines are only accepted with status delivered",
   });
 
 router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise<void> => {
@@ -138,7 +146,7 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { status, delivery_fee_azn } = parsed.data;
+  const { status, delivery_fee_azn, refused_lines } = parsed.data;
   const admin = ctx.admin;
 
   // Pre-validate status transition before committing delivery_fee_azn when both are sent.
@@ -167,9 +175,11 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
     }
   }
 
-  // 1. Fee present -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed)
+  // 1. Fee alone -> set_order_delivery_fee RPC (returns old_fee/new_fee; equal when nothing changed). A fee sent with
+  //    a status goes in the status call below, in one transaction, so a refused step saves no fee (S4 audit #6).
+  const toQ = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v) * 100));
   let feeChanged = false;
-  if (delivery_fee_azn !== undefined) {
+  if (delivery_fee_azn !== undefined && status === undefined) {
     const { data: feeRows, error: feeErr } = await admin.rpc("set_order_delivery_fee", {
       p_actor: ctx.user.id,
       p_order: rawId,
@@ -193,32 +203,43 @@ router.patch("/admin/orders/:id/status", requireAdmin, async (req, res): Promise
       return;
     }
     const feeRow = Array.isArray(feeRows) ? feeRows[0] : feeRows;
-    const toQ = (v: unknown) => (v === null || v === undefined ? null : Math.round(Number(v) * 100));
     feeChanged = feeRow ? toQ(feeRow.old_fee) !== toQ(feeRow.new_fee) : true;
   }
 
-  // 2. Status present -> atomic transition + history + idempotent restock RPC
+  // 2. Status present -> atomic transition + history + the order's stock steps (S4) in one RPC, with the fee when sent
   let oldStatus: string | null = null;
   let currentFee: number | null = null;
   let currentTotal: number | null = null;
 
   if (status !== undefined) {
-    const { data: statusRes, error: statusErr } = await setOrderStatus(
-      admin,
-      rawId,
-      status,
-      ctx.user.id,
-    );
+    const withFee = delivery_fee_azn !== undefined
+      ? await setOrderStatusWithFee(admin, rawId, status, ctx.user.id, Number(delivery_fee_azn), refused_lines)
+      : null;
+    const { data: statusRes, error: statusErr } = withFee
+      ?? await setOrderStatus(admin, rawId, status, ctx.user.id, refused_lines);
+    if (withFee?.data) feeChanged = toQ(withFee.data.old_fee) !== toQ(withFee.data.new_fee);
 
     if (statusErr) {
       const code = statusErr.code ?? "";
       const msg = statusErr.message ?? "";
+      if (code === "ST070" || msg.includes("ST070")) {
+        res.status(409).json({ error: "short_on_hand", code: "ST070", items: shortOnHandItems(statusErr.details) });
+        return;
+      }
+      if (code === "ST071" || msg.includes("ST071")) {
+        res.status(400).json({ error: "invalid_refused_lines", code: "ST071" });
+        return;
+      }
       if (code === "ST050" || msg.includes("ST050")) {
         res.status(404).json({ error: "not_found" });
         return;
       }
       if (code === "ST052" || msg.includes("ST052")) {
         res.status(409).json({ error: "invalid_status_transition" });
+        return;
+      }
+      if (code === "ST051" || msg.includes("ST051")) {
+        res.status(409).json({ error: "fee_closed" });
         return;
       }
       if (

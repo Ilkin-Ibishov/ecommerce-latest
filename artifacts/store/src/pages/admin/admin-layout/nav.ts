@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
   MessageSquare, FileText, Image, Settings2,
-  BookOpen, Award, ScanLine, PackagePlus, Bell, Truck, PackageCheck, TrendingUp, CreditCard,
+  BookOpen, Award, ScanLine, PackagePlus, Bell, Truck, PackageCheck, TrendingUp, TrendingDown, Undo2, CreditCard,
 } from "lucide-react";
 
 export function isStaffAllowedAdminPath(path: string): boolean {
@@ -12,6 +12,7 @@ export function isStaffAllowedAdminPath(path: string): boolean {
     path === "/admin/inventory" ||
     path.startsWith("/admin/counter") ||
     path.startsWith("/admin/reservations") ||
+    path.startsWith("/admin/courier-units") ||
     path.startsWith("/admin/stocktakes") ||
     path.startsWith("/admin/notifications")
   );
@@ -24,11 +25,13 @@ export const navItems = [
   { href: "/admin/inventory", labelKey: "Admin.Nav.inventory", icon: Boxes },
   { href: "/admin/counter", labelKey: "Admin.Nav.counter", icon: ScanLine },
   { href: "/admin/reservations", labelKey: "Admin.Nav.reservations", icon: BookmarkCheck },
+  { href: "/admin/courier-units", labelKey: "Admin.Nav.courierUnits", icon: Undo2 },
   { href: "/admin/bundles", labelKey: "Admin.Nav.bundles", icon: PackagePlus, adminOnly: true },
   { href: "/admin/stocktakes", labelKey: "Admin.Nav.stocktakes", icon: ClipboardCheck },
   { href: "/admin/receipts", labelKey: "Admin.Nav.receipts", icon: PackageCheck, adminOnly: true },
   { href: "/admin/suppliers", labelKey: "Admin.Nav.suppliers", icon: Truck, adminOnly: true },
   { href: "/admin/margins", labelKey: "Admin.Nav.margins", icon: TrendingUp, adminOnly: true },
+  { href: "/admin/reports/losses", labelKey: "Admin.Nav.lossReport", icon: TrendingDown, adminOnly: true },
   { href: "/admin/orders", labelKey: "Admin.Nav.orders", icon: ShoppingCart, adminOnly: true },
   { href: "/admin/users", labelKey: "Admin.Nav.customers", icon: Users, adminOnly: true },
   { href: "/admin/coupons", labelKey: "Admin.Nav.coupons", icon: Tag, adminOnly: true },

@@ -55,6 +55,22 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST061: { status: 400, error: "cost_free_tick_required" },
   ST062: { status: 409, error: "cost_immutable" },
   ST063: { status: 409, error: "receipt_goods_moved_out" },
+  // S4 WP1: orders and courier units.
+  ST070: { status: 409, error: "short_on_hand" },
+  ST071: { status: 400, error: "invalid_refused_lines" },
+  ST072: { status: 409, error: "courier_units_exceeded" },
+  ST073: { status: 400, error: "waive_note_required" },
+  ST074: { status: 409, error: "nothing_to_waive" },
+  ST075: { status: 409, error: "immutable_stock_record" },
+  ST076: { status: 403, error: "owner_only" },
+  // S4 WP2: the till correction, the void day and the hold pick-up.
+  ST077: { status: 409, error: "till_correction_invalid" },
+  ST078: { status: 409, error: "till_correction_reserved" },
+  ST079: { status: 409, error: "void_day_closed" },
+  ST080: { status: 409, error: "order_hold_not_fulfillable" },
+  // S4 WP3: the count takes the time it is posted; a full count needs the owner's confirm of its uncounted list.
+  ST081: { status: 400, error: "posting_date_not_allowed" },
+  ST082: { status: 409, error: "uncounted_not_confirmed" },
   ST152: { status: 403, error: "plan_limit_reached" },
 };
 

@@ -10,8 +10,6 @@ import type { Database } from "@workspace/supabase-types";
  * with IDENTICAL args as today's inline call sites (R16.4):
  *   - decrementStockSafe → `decrement_stock_safe` { p_product_id, p_qty }
  *       (matches routes/orders.ts)
- *   - decrementOrderStock → `decrement_order_stock` { p_order_id, p_lines, p_actor_id }
- *       (matches routes/orders.ts multi-item orders)
  *   - incrementStock     → `increment_stock`      { p_product_id, p_qty }
  *       (matches routes/admin.ts)
  *   - setProductStockSafe → `set_product_stock_safe` { p_product_id, p_target_stock, ... }
@@ -34,24 +32,6 @@ export async function decrementStockSafe(
   const { error } = await c.rpc("decrement_stock_safe", {
     p_product_id: productId,
     p_qty: qty,
-  });
-  return { error };
-}
-
-/**
- * Atomically decrement stock for a multi-line order via the `decrement_order_stock` RPC (C1).
- * Locks variants in ascending variant_id order and validates available stock against active reservations.
- */
-export async function decrementOrderStock(
-  c: DbHandle,
-  orderId: string,
-  lines: { variant_id: string; quantity: number }[],
-  actorId?: string,
-): Promise<{ error: unknown }> {
-  const { error } = await c.rpc("decrement_order_stock", {
-    p_order_id: orderId,
-    p_lines: lines,
-    p_actor_id: actorId,
   });
   return { error };
 }
@@ -124,18 +104,21 @@ export async function searchProducts(
 
 /**
  * Atomically record final payment and fulfil reservation via `fulfil_reservation` RPC (C2).
- * Applies final payment and creates counter_sale movement within a single database transaction.
+ * S4: the pick-up is a till sale at the agreed price (counter sale, line, payment for the final amount,
+ * counter_sale movement), written in one database transaction.
  */
 export async function fulfilReservation(
   c: DbHandle,
   reservationId: string,
   actorId: string,
   finalPayment: number = 0,
+  paymentMethod: "cash" | "card" = "cash",
 ): Promise<{ data: unknown; error: unknown }> {
   const { data, error } = await c.rpc("fulfil_reservation", {
     p_reservation_id: reservationId,
     p_actor_id: actorId,
     p_final_payment: finalPayment,
+    p_payment_method: paymentMethod,
   });
   return { data, error };
 }
@@ -148,9 +131,17 @@ export interface SetOrderStatusResult {
   restocked_count: number;
 }
 
+/** set_order_status_with_fee adds the fee before and after (S4 audit finding 6). */
+export interface SetOrderStatusWithFeeResult extends SetOrderStatusResult {
+  old_fee: number | null;
+  new_fee: number | null;
+}
+
 export interface RpcErrorLike {
   code?: string;
   message?: string;
+  /** Postgres DETAIL; ST070 carries the short items as a JSON array (S4). */
+  details?: string;
 }
 
 interface RpcCaller {
@@ -169,41 +160,77 @@ function callRpc(
 }
 
 /**
- * Atomically transition an order's status, write order_status_history, and
- * idempotently restock tracked variants on `cancelled` / `refused_at_delivery`.
+ * Atomically transition an order's status and write order_status_history. S4: the order's stock steps run in the
+ * same call (holds fulfilled and online_sale at courier_assigned, holds released at an early cancel, units with
+ * the courier at a later cancel, a refusal or refused lines); orders placed before S4 restock as before.
  */
 export async function setOrderStatus(
   c: DbHandle,
   orderId: string,
   status: string,
   actorId: string,
+  refusedLines?: { item_id: string; quantity: number }[],
 ): Promise<{ data: SetOrderStatusResult | null; error: RpcErrorLike | null }> {
   const { data, error } = await callRpc(c, "set_order_status", {
     p_order: orderId,
     p_status: status,
     p_actor: actorId,
+    ...(refusedLines !== undefined ? { p_refused: refusedLines } : {}),
   });
   if (error) {
     return { data: null, error };
   }
-  const raw = Array.isArray(data) ? data[0] : data;
-  if (!raw || typeof raw !== "object") {
+  const row = firstRow(data);
+  if (!row) {
     return { data: null, error: { message: "Empty response from set_order_status" } };
   }
-  const row = raw as Record<string, unknown>;
+  return { data: statusResult(row), error: null };
+}
+
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
+function firstRow(data: unknown): Record<string, unknown> | null {
+  const raw = Array.isArray(data) ? data[0] : data;
+  return raw && typeof raw === "object" ? (raw as Record<string, unknown>) : null;
+}
+
+function statusResult(row: Record<string, unknown>): SetOrderStatusResult {
   return {
-    data: {
-      old_status: String(row.old_status),
-      new_status: String(row.new_status),
-      delivery_fee_azn:
-        row.delivery_fee_azn === null || row.delivery_fee_azn === undefined
-          ? null
-          : Number(row.delivery_fee_azn),
-      total_azn: Number(row.total_azn),
-      restocked_count: Number(row.restocked_count ?? 0),
-    },
-    error: null,
+    old_status: String(row.old_status),
+    new_status: String(row.new_status),
+    delivery_fee_azn: numOrNull(row.delivery_fee_azn),
+    total_azn: Number(row.total_azn),
+    restocked_count: Number(row.restocked_count ?? 0),
   };
+}
+
+/**
+ * Sets the delivery fee and changes the status in one transaction (S4 audit finding 6): a refused step (ST070
+ * short on hand, ST052, ST051 fee closed, ...) rolls both back, so the order keeps its fee and total.
+ */
+export async function setOrderStatusWithFee(
+  c: DbHandle,
+  orderId: string,
+  status: string,
+  actorId: string,
+  fee: number,
+  refusedLines?: { item_id: string; quantity: number }[],
+): Promise<{ data: SetOrderStatusWithFeeResult | null; error: RpcErrorLike | null }> {
+  const { data, error } = await callRpc(c, "set_order_status_with_fee", {
+    p_order: orderId,
+    p_status: status,
+    p_actor: actorId,
+    p_fee: fee,
+    ...(refusedLines !== undefined ? { p_refused: refusedLines } : {}),
+  });
+  if (error) {
+    return { data: null, error };
+  }
+  const row = firstRow(data);
+  if (!row) {
+    return { data: null, error: { message: "Empty response from set_order_status_with_fee" } };
+  }
+  return { data: { ...statusResult(row), old_fee: numOrNull(row.old_fee), new_fee: numOrNull(row.new_fee) }, error: null };
 }
 
 export interface CreateReservationRpcParams {
@@ -282,4 +309,23 @@ export async function updateReservationPrice(
     data: (data as Record<string, unknown> | null) ?? null,
     error: error ?? null,
   };
+}
+
+/** S4 courier unit actions: each returns the line's order_courier_balances row as JSON. */
+export type CourierUnitAction = "receive_courier_units" | "mark_courier_units_not_returned" | "waive_courier_owed";
+
+export async function courierUnitAction(
+  c: DbHandle,
+  fn: CourierUnitAction,
+  itemId: string,
+  actorId: string,
+  arg: { quantity: number } | { note: string },
+): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
+  const params: Record<string, unknown> =
+    "note" in arg
+      ? { p_item_id: itemId, p_note: arg.note, p_actor_id: actorId }
+      : { p_item_id: itemId, p_quantity: arg.quantity, p_actor_id: actorId };
+  const { data, error } = await callRpc(c, fn, params);
+  if (error) return { data: null, error };
+  return { data: data && typeof data === "object" ? (data as Record<string, unknown>) : null, error: null };
 }

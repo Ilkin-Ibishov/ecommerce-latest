@@ -95,6 +95,8 @@ select is(
 -- Supported path: insert at 0, then a movement.
 insert into public.product_variants (id, product_id, price)
 values ('00000000-0000-4000-8000-0000000000e5', '00000000-0000-4000-8000-0000000000d1', 1);
+-- #321: stock comes in only on a variant with a cost, so the fixture gives its variants an opening cost.
+select public.set_opening_cost(v, 1) from unnest(array['00000000-0000-4000-8000-0000000000e5']::uuid[]) v;
 insert into public.stock_movements (variant_id, quantity_delta, reason)
 values ('00000000-0000-4000-8000-0000000000e5', 5, 'manual_adjustment');
 select is(

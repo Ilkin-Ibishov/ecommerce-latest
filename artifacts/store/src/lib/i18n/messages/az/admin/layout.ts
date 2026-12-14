@@ -23,6 +23,8 @@ export default {
     bundles: "Dəstlər",
     reorder: "Təkrar sifariş",
     notifications: "Bildirişlər",
+    courierUnits: "Kuryerdəki məhsullar",
+    lossReport: "İtki hesabatı",
   },
   Layout: {
     defaultStoreName: "Mağaza",

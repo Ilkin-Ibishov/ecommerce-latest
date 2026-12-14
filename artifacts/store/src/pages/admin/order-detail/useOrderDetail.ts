@@ -5,6 +5,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { makeApiError } from "./constants";
+import { refusedLinesPayload } from "./RefusedLinesInput";
 
 export function useOrderDetail(id: string) {
   const { t } = useI18n();
@@ -18,6 +19,8 @@ export function useOrderDetail(id: string) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  // S4: units refused at the door, per order line, sent with the delivered status.
+  const [refused, setRefused] = useState<Record<string, string>>({});
 
   // Delivery fee state
   const [deliveryFeeInput, setDeliveryFeeInput] = useState("");
@@ -71,18 +74,32 @@ export function useOrderDetail(id: string) {
     void loadOrder();
   }, [loadOrder]);
 
+  // S4 (AC 5): a short courier assignment names each short variant with its on hand and need.
+  const statusError = (data: { error?: unknown; items?: unknown }): string => {
+    const message = apiError(data.error, t("Admin.OrderDetail.failedToUpdate"));
+    if (data.error !== "short_on_hand" || !Array.isArray(data.items)) return message;
+    const lines = data.items.map((raw: { title?: string | null; sku?: string | null; variant_id?: string; on_hand?: number; needed?: number }) =>
+      t("Admin.OrderDetail.shortOnHandItem")
+        .replace("{name}", [raw.title, raw.sku].filter(Boolean).join(" · ") || String(raw.variant_id ?? ""))
+        .replace("{onHand}", String(raw.on_hand ?? ""))
+        .replace("{needed}", String(raw.needed ?? "")));
+    return [message, ...lines].join(" ");
+  };
+
   const handleSaveStatus = async () => {
     if (saving || newStatus === order.status) return;
     setSaving(true); setError("");
     try {
+      const refusedLines = newStatus === "delivered" ? refusedLinesPayload(refused) : [];
       const res = await adminFetch(apiUrl(`/admin/orders/${id}/status`), {
         method: "PATCH",
-        body: JSON.stringify({ status: newStatus }),
+        body: JSON.stringify(refusedLines.length ? { status: newStatus, refused_lines: refusedLines } : { status: newStatus }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(apiError(data.error, t("Admin.OrderDetail.failedToUpdate")));
+        setError(statusError(data));
       } else {
+        setRefused({});
         setOrder((prev: any) => ({
           ...prev,
           status: newStatus,
@@ -152,6 +169,6 @@ export function useOrderDetail(id: string) {
   return {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes,
+    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused,
   };
 }

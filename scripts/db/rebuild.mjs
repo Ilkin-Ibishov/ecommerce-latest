@@ -36,6 +36,16 @@ function readCatalog(projectId) {
   return out;
 }
 
+// S4 AC 25: verify_stock_integrity under each store's claims; psql exits non-zero when any store reports a row.
+function verifyIntegrity(projectId, when) {
+  console.log(`Store: verify_stock_integrity after ${when}...`);
+  const sql = fs.readFileSync("scripts/db/verify-integrity.sql");
+  const r = spawnSync("docker", ["exec", "-i", `supabase_db_${projectId}`, "psql", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"], { input: sql, shell: false, maxBuffer: 20 * 1024 * 1024 });
+  const out = redactText(((r.stdout || "").toString() + (r.stderr || "").toString()).trim());
+  if (r.status !== 0) throw new Error(`verify_stock_integrity failed after ${when} (${r.status}):\n${out}`);
+  if (out) console.log(out);
+}
+
 function handleSnapshot(snapshotPath, content, isCheck) {
   if (!isCheck) {
     fs.mkdirSync(path.dirname(snapshotPath), { recursive: true });
@@ -94,6 +104,7 @@ async function runStoreTestsAndProbe() {
   if (!m || parseInt(m[1], 10) !== count) throw new Error(`Expected Files=${count}, got ${m ? m[1] : "none"}`);
   const line = testRes.output.split("\n").find((l) => l.includes("Files=") && l.includes("Tests="));
   if (line) console.log(line.trim());
+  verifyIntegrity("ecommerce-latest", "the pgTAP tests");
 
   console.log("Store: running anon probe...");
   const stRes = runCli(STORE_STATUS);
@@ -167,6 +178,7 @@ async function main() {
   const storeEnv = await runStoreTestsAndProbe();
   if (!skipApi) {
     await runApiTests(storeEnv);
+    verifyIntegrity("ecommerce-latest", "the API tests");
     console.log("The local database now holds test rows. Run 'pnpm db:rebuild --skip-api' to get a clean one.");
   }
   console.log("To stop the store stack: pnpm exec supabase stop");

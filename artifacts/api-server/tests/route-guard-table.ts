@@ -41,6 +41,11 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "POST /admin/coupons": "owner",
   "DELETE /admin/coupons/:id": "owner",
   "PATCH /admin/coupons/:id": "owner",
+  // admin/courier-units.ts (S4)
+  "GET /admin/courier-units": "seller",
+  "POST /admin/orders/:id/courier-units/not-returned": "owner",
+  "POST /admin/orders/:id/courier-units/receive": "seller",
+  "POST /admin/orders/:id/courier-units/waive": "owner",
   // admin/dashboard.ts
   "GET /admin/dashboard/summary": "owner",
   // admin/inbox.ts
@@ -55,6 +60,8 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "GET /admin/inventory/signals/summary": "seller",
   // admin/margins.ts
   "GET /admin/reports/margins,/admin/margins": "owner",
+  // admin/loss-report.ts
+  "GET /admin/reports/losses": "owner",
   // admin/orders.ts
   "PATCH /admin/orders/:id/notes": "owner",
   "GET /admin/orders/:id/notifications": "owner",
@@ -119,6 +126,7 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   // admin/stocktakes-post.ts
   "POST /admin/stocktakes/:id/opening-costs": "owner",
   "POST /admin/stocktakes/:id/post": "owner",
+  "GET /admin/stocktakes/:id/uncounted": "owner",
   // admin/stocktakes-resolve.ts
   "POST /admin/stocktakes/:id/resolve": "owner",
   "GET /admin/stocktakes/:id/variance": "owner",

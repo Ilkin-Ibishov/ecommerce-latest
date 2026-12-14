@@ -43,6 +43,12 @@ async function createVariant(client: SupabaseClient<Database>, opts: { track?: b
   expect(vErr).toBeNull();
   if (!v) throw new Error("Failed to create variant");
 
+  // #321: stock cannot come in on a tracked variant with no cost.
+  if (opts.track ?? true) {
+    const { error: costErr } = await client.rpc("set_opening_cost", { p_variant_id: v.id, p_cost: 1 });
+    expect(costErr).toBeNull();
+  }
+
   if (opts.onHand && opts.actor) {
     const posting_date = opts.daysAgo ? new Date(Date.now() - opts.daysAgo * 86400 * 1000).toISOString() : new Date().toISOString();
     const { error: mvErr } = await client.from("stock_movements").insert({
@@ -125,7 +131,7 @@ describe("Phase M4 Track Stock Integration Tests", () => {
     expect(lineErr?.code).toBe("ST034");
   });
 
-  it("4. counter sales and order decrements with track_stock=false complete without stock_movements", async () => {
+  it("4. counter sales and online orders with track_stock=false complete without stock_movements", async () => {
     const ntId = await createVariant(db, { track: false });
     const s = sale([{ variant_id: ntId, quantity: 2, price: 10 }]);
     const { data: saleData, error: saleErr } = await postSale(s);
@@ -143,14 +149,22 @@ describe("Phase M4 Track Stock Integration Tests", () => {
     expect(mvErr).toBeNull();
     expect(saleMv ?? []).toHaveLength(0);
 
-    // Order decrement for non-tracked variant completes and writes no movements
+    // S4: an online order for a non-tracked variant is placed and handed to a courier without a hold or a
+    // movement (decrement_order_stock is gone; the order's online_sale is written at courier assignment).
     const orderId = randomUUID();
-    const { error: orderErr } = await db.rpc("decrement_order_stock", {
-      p_order_id: orderId,
-      p_lines: [{ variant_id: ntId, quantity: 3 }],
-      p_actor_id: actorId,
+    const { data: ntRow, error: ntErr } = await db.from("product_variants").select("product_id").eq("id", ntId).single();
+    expect(ntErr).toBeNull();
+    const { error: orderErr } = await db.rpc("place_order", {
+      p_order_id: orderId, p_user_id: actorId, p_customer_name: "Test", p_customer_phone: "+994501234567",
+      p_delivery_address: "Baku", p_subtotal: 30, p_discount: 0, p_total: 35, p_delivery_fee: 5,
+      p_items: [{ product_id: ntRow!.product_id, variant_id: ntId, quantity: 3, product_price_snapshot: 10,
+        product_title_snapshot: "NT", line_total: 30 }],
     });
     expect(orderErr).toBeNull();
+    for (const status of ["phone_verified", "courier_assigned"] as const) {
+      const { error } = await db.rpc("set_order_status", { p_order: orderId, p_status: status, p_actor: actorId });
+      expect(error).toBeNull();
+    }
     const { data: orderMv, error: oMvErr } = await db.from("stock_movements").select("id").eq("reference_type", "order").eq("reference_id", orderId);
     expect(oMvErr).toBeNull();
     expect(orderMv ?? []).toHaveLength(0);

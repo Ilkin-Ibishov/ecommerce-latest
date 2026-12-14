@@ -19,6 +19,8 @@ export interface ReceiptSaleData {
   bundle_discount: number;
   owner_discount: number;
   total_amount: number;
+  /** A hold pick-up: what the customer paid before (S4); payments of the sale are the rest. */
+  deposit_amount?: number;
   cashier?: { full_name: string | null } | null;
   lines: ReceiptLine[];
 }
@@ -31,6 +33,8 @@ export interface ReceiptLabels {
   productFallback: string;
   discountLabel: string;
   totalLabel: string;
+  depositLabel?: string;
+  paidNowLabel?: string;
   paymentMethodLabel: string;
   paymentMethods: Record<string, string>;
   tenderedLabel?: string;
@@ -75,6 +79,11 @@ export function ReceiptBody({
   labels: ReceiptLabels;
 }) {
   const discount = Number(sale.bundle_discount) + Number(sale.owner_discount);
+  const deposit = Number(sale.deposit_amount ?? 0);
+  // A sale with no discount prints each line's exact amount: a hold pick-up of 3 at 10.00 shows 3 × 3.33 and
+  // 10.00, not 9.99, so the lines add up to the total (S4 audit finding 7). With a discount the lines stay gross.
+  const lineAmount = (l: ReceiptLine) =>
+    discount > 0 ? grossLineTotal(l.quantity, l.charged_unit_price) : Number(l.net_line_total);
   const lineSuffix = labels.showLineCurrency ? ` ${labels.currencyCode}` : "";
   const paymentDisplay = labels.paymentMethods[sale.payment_method] ?? sale.payment_method;
 
@@ -101,7 +110,7 @@ export function ReceiptBody({
           <p className="flex justify-between tabular-nums">
             <span>{l.quantity} × {Number(l.charged_unit_price).toFixed(2)}</span>
             <span className="font-semibold">
-              {grossLineTotal(l.quantity, l.charged_unit_price).toFixed(2)}
+              {lineAmount(l).toFixed(2)}
               {lineSuffix}
             </span>
           </p>
@@ -118,6 +127,18 @@ export function ReceiptBody({
         <span>{labels.totalLabel}</span>
         <span>{Number(sale.total_amount).toFixed(2)} {labels.currencyCode}</span>
       </p>
+      {deposit > 0 && labels.depositLabel && labels.paidNowLabel && (
+        <>
+          <p className="flex justify-between tabular-nums">
+            <span>{labels.depositLabel}</span>
+            <span>−{deposit.toFixed(2)} {labels.currencyCode}</span>
+          </p>
+          <p className="flex justify-between font-semibold tabular-nums">
+            <span>{labels.paidNowLabel}</span>
+            <span>{((Math.round(Number(sale.total_amount) * 100) - Math.round(deposit * 100)) / 100).toFixed(2)} {labels.currencyCode}</span>
+          </p>
+        </>
+      )}
       <p className="mt-1">
         {labels.paymentMethodLabel} {paymentDisplay}
       </p>

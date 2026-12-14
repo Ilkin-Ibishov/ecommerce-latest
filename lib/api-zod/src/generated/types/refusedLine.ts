@@ -6,4 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type ListInbox200 = { [key: string]: unknown };
+export interface RefusedLine {
+  item_id: string;
+  /** @minimum 1 */
+  quantity: number;
+}
