@@ -29,6 +29,8 @@ const COMPONENTS_DIR = path.resolve(import.meta.dirname, "..");
 const PRODUCT_CARD_PATH = path.join(COMPONENTS_DIR, "components/storefront/ProductCard.tsx");
 const PRODUCT_GRID_PATH = path.join(COMPONENTS_DIR, "components/storefront/ProductGrid.tsx");
 const FOOTER_PATH = path.join(COMPONENTS_DIR, "components/storefront/Footer.tsx");
+// Design D: the column labels moved into their own component (a <p> on md+, an accordion button on phones).
+const FOOTER_COLUMN_PATH = path.join(COMPONENTS_DIR, "components/storefront/footer/FooterColumn.tsx");
 const WISHLIST_PATH = path.join(COMPONENTS_DIR, "pages/storefront/WishlistPage.tsx");
 
 // ─── Generators ─────────────────────────────────────────────────────────────────
@@ -306,18 +308,23 @@ describe("Property 2: Preservation — Nested Context Heading Levels Unchanged",
      * The element changed from h4 to p, but styling must be preserved.
      */
     // Check that the footer has <p> elements with the preserved styling
-    const hasFontSemibold = /font-semibold/.test(footerSource);
-    const hasMb3 = /mb-3/.test(footerSource);
-    const hasTextSm = /text-sm/.test(footerSource);
-    const hasTextForeground = /text-foreground/.test(footerSource);
+    const footerColumnSource = fs.readFileSync(FOOTER_COLUMN_PATH, "utf-8");
+    const hasFontSemibold = /font-semibold/.test(footerColumnSource);
+    const hasMb3 = /mb-3/.test(footerColumnSource);
+    const hasTextSm = /text-sm/.test(footerColumnSource);
+    const hasTextForeground = /text-foreground/.test(footerColumnSource);
 
     expect(hasFontSemibold).toBe(true);
     expect(hasMb3).toBe(true);
     expect(hasTextSm).toBe(true);
     expect(hasTextForeground).toBe(true);
 
-    // Confirm the styling is on <p> elements (not h4)
-    const pWithStyling = /<p\s+className="font-semibold\s+mb-3\s+text-sm\s+text-foreground"/.test(footerSource);
-    expect(pWithStyling).toBe(true);
+    // Confirm the styling is on <p> elements (not h4): the label <p> carries all four classes
+    // (in any order, next to its responsive show/hide classes).
+    const labelClasses = footerColumnSource.match(/<p\s+className="([^"]*)"/)?.[1].split(/\s+/) ?? [];
+    for (const cls of ["font-semibold", "mb-3", "text-sm", "text-foreground"]) {
+      expect(labelClasses).toContain(cls);
+    }
+    expect(/<h4/.test(footerColumnSource)).toBe(false);
   });
 });

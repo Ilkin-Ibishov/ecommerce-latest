@@ -2,9 +2,10 @@ import { Shimmer } from "@/components/ui/shimmer"
 
 function ProductSkeleton() {
   return (
-    <div className="rounded-xl border border-border overflow-hidden bg-card">
-      <Shimmer className="aspect-square" />
-      <div className="p-3 space-y-2.5">
+    // Matches the D product card: 4:5 image with radius 12, no border, name and price under it.
+    <div className="flex flex-col gap-3">
+      <Shimmer className="aspect-[4/5] rounded-xl" />
+      <div className="space-y-2 px-0.5">
         <Shimmer className="h-3.5 rounded-md" />
         <Shimmer className="h-3.5 w-3/5 rounded-md" />
         <Shimmer className="h-4 w-2/5 rounded-md" />
@@ -21,7 +22,7 @@ export function ProductSkeletonGrid({
   className?: string;
 }) {
   return (
-    <div className={`grid ${className} gap-4`}>
+    <div className={`grid ${className} gap-x-3 gap-y-6 md:gap-x-5 md:gap-y-8`}>
       {Array.from({ length: count }, (_, i) => (
         <ProductSkeleton key={i} />
       ))}

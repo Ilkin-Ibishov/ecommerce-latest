@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { useThemeD } from "@/components/ui/use-theme-d"
 import { formatAzn, toAmount } from "@/lib/format-money"
 
 /**
@@ -16,6 +17,7 @@ export interface MoneyProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 
 }
 
 export function Money({ value, signed = false, tone = "ink", className, ...props }: MoneyProps) {
+  const d = useThemeD()
   const amount = toAmount(value)
   let text = formatAzn(amount)
   // A positive amount that rounds to 0.00 is zero, so it gets no "+".
@@ -24,7 +26,7 @@ export function Money({ value, signed = false, tone = "ink", className, ...props
   const toneClass =
     tone === "auto" && nonZero
       ? amount > 0
-        ? "text-green-700 dark:text-green-400"
+        ? d ? "text-success" : "text-green-700 dark:text-green-400"
         : "text-destructive"
       : undefined
   return (

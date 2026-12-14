@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { useThemeD } from "@/components/ui/use-theme-d"
 
 /**
  * A labelled form row: label, one control, an optional hint and an optional error.
@@ -69,6 +70,7 @@ export interface FieldProps {
 
 export function Field({ label, hint, error, required = false, id, className, children }: FieldProps) {
   const autoId = React.useId()
+  const d = useThemeD()
   const controlId = id ?? `field-${autoId}`
   const [ownControlId, setControlId] = React.useState<string | null>(null)
   const hintId = hint ? `${controlId}-hint` : undefined
@@ -81,7 +83,7 @@ export function Field({ label, hint, error, required = false, id, className, chi
 
   return (
     <FieldContext.Provider value={value}>
-      <div className={cn("space-y-1", className)}>
+      <div className={cn(d ? "space-y-1.5" : "space-y-1", className)}>
         <label htmlFor={ownControlId ?? controlId} className="block text-sm font-medium">
           {label}
           {required && (
@@ -92,12 +94,12 @@ export function Field({ label, hint, error, required = false, id, className, chi
         </label>
         {children}
         {hint && (
-          <p id={hintId} className="text-xs text-muted-foreground">
+          <p id={hintId} className={d ? "text-[13px] leading-snug text-muted-foreground" : "text-xs text-muted-foreground"}>
             {hint}
           </p>
         )}
         {hasError && (
-          <p id={errorId} className="text-xs text-destructive">
+          <p id={errorId} className={d ? "text-[13px] leading-snug text-destructive" : "text-xs text-destructive"}>
             {error}
           </p>
         )}

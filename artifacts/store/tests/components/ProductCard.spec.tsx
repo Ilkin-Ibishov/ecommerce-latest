@@ -39,11 +39,11 @@ test("applies Tailwind CSS styles to the card", async ({ mount, page }) => {
   const card = page.locator(".product-card").first();
   await expect(card).toBeVisible();
 
-  // Verify Tailwind utility classes are applied to the card element
+  // Design D: the card has no border, fill or shadow; the 12 px radius sits on the card and its picture.
   await expect(card).toHaveClass(/rounded-xl/);
-  await expect(card).toHaveClass(/border/);
-  await expect(card).toHaveClass(/bg-card/);
-  await expect(card).toHaveClass(/overflow-hidden/);
+  await expect(card).not.toHaveClass(/\bborder\b/);
+  await expect(card).not.toHaveClass(/bg-card/);
+  await expect(card.locator("div.aspect-\\[4\\/5\\]")).toHaveClass(/overflow-hidden/);
 
   // Verify the title uses Tailwind typography classes
   const title = component.getByText("Wireless Headphones");
@@ -51,8 +51,17 @@ test("applies Tailwind CSS styles to the card", async ({ mount, page }) => {
   await expect(title).toHaveClass(/text-sm/);
   await expect(title).toHaveClass(/line-clamp-2/);
 
-  // Verify the price is ink (never the accent colour) and bold
+  // The sample has an old price above the price, so it is on sale: design D shows the sale
+  // price in red (destructive), semibold; the old price stays struck through.
+  const priceEl = component.getByText("49.99 AZN");
+  await expect(priceEl).toHaveClass(/text-destructive/);
+  await expect(priceEl).toHaveClass(/font-semibold/);
+});
+
+test("regular price is ink when not on sale", async ({ mount }) => {
+  const component = await mount(<ProductCardHarness {...sampleProduct} originalPrice={null} />);
+
   const priceEl = component.getByText("49.99 AZN");
   await expect(priceEl).toHaveClass(/text-foreground/);
-  await expect(priceEl).toHaveClass(/font-bold/);
+  await expect(priceEl).toHaveClass(/font-semibold/);
 });
