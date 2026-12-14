@@ -50,15 +50,28 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   });
 
   useEffect(() => {
+    // A newer slug, chip or page replaces this read; its late answer must not paint or redirect.
+    let cancelled = false;
     async function load() {
       setLoading(true);
       try {
         setNotFound(false);
         const subQuery = subParam ? `&sub=${encodeURIComponent(subParam)}` : "";
         const res = await apiFetch(`/categories/${encodeURIComponent(slug)}/products?page=${page}&limit=${pageSize}&sort=${encodeURIComponent(sortParam)}${subQuery}`);
+        if (cancelled) return;
+        if (res.status === 404 && subParam) {
+          // A subcategory that was renamed, hidden or removed: show the whole category instead of "not found".
+          const rest = new URLSearchParams(search);
+          rest.delete("sub");
+          rest.delete("page");
+          const qs = rest.toString();
+          navigate(`/${locale}/categories/${slug}${qs ? `?${qs}` : ""}`, { replace: true });
+          return;
+        }
         if (res.status === 404) { setNotFound(true); setLoading(false); return; }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
+        if (cancelled) return;
         // An old link: the API answered 301 and the browser followed it. Show the live link in the address bar.
         if (json.category?.slug && json.category.slug !== slug) {
           navigate(`/${locale}/categories/${json.category.slug}${search ? `?${search}` : ""}`, { replace: true });
@@ -74,6 +87,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
           try {
             const supabase = createClient();
             const tree = await getCategoriesTree(supabase);
+            if (cancelled) return;
             const path = resolveBreadcrumbPath(tree, json.category.id, locale);
             // Remove the last segment (current category) — it becomes currentLabel
             // Prefix remaining ancestors with locale
@@ -90,9 +104,10 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
       } catch (e) {
         console.error("[CategoryPage]", e);
       }
-      setLoading(false);
+      if (!cancelled) setLoading(false);
     }
     load();
+    return () => { cancelled = true; };
   }, [slug, page, sortParam, subParam]);
 
   if (loading) return (

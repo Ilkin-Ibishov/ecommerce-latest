@@ -86,6 +86,7 @@ describe("S12 category pages", () => {
     const res = await get(`/categories/${slug("old")}/products?page=1`, { redirect: "manual" });
     expect(res.status).toBe(301);
     expect(res.headers.get("location")).toBe(`/api/categories/${slug("main")}/products?page=1`);
+    expect(res.headers.get("cache-control")).toBe("no-store");
   });
 
   it("the list leaves hidden categories out and counts a main category with its subcategories", async () => {

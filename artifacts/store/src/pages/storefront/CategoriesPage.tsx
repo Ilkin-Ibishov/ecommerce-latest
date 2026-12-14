@@ -7,13 +7,14 @@ import BouncingLoader from "@/components/ui/BouncingLoader";
 export default function CategoriesPage({ locale }: { locale: string }) {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const { t } = useI18n();
 
   useEffect(() => {
     let live = true;
     fetchPublicCategories()
       .then((rows) => { if (live) setCategories(buildMenu(rows)); })
-      .catch((e: unknown) => console.error("[CategoriesPage]", e))
+      .catch((e: unknown) => { console.error("[CategoriesPage]", e); if (live) setFailed(true); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, []);
@@ -27,7 +28,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-2xl font-bold mb-8">{t("Categories.title")}</h1>
       {categories.length === 0 ? (
-        <p className="text-muted-foreground text-center py-16">{t("Categories.empty")}</p>
+        <p role={failed ? "alert" : undefined} className="text-muted-foreground text-center py-16">{t(failed ? "Categories.loadError" : "Categories.empty")}</p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {categories.map((cat) => {

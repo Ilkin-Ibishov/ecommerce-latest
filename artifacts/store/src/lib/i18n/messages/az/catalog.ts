@@ -57,6 +57,7 @@ ProductPage: {
   notFoundBack: "Bütün məhsullara qayıt",
 },
 Categories: {
+  loadError: "Kateqoriyaları yükləmək alınmadı. Səhifəni yeniləyin.",
   title: "Kateqoriyalar",
   empty: "Kateqoriya yoxdur",
   subcategories: "alt kateqoriya",

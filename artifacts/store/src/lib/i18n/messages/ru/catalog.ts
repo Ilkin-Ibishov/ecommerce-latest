@@ -59,6 +59,7 @@ ProductPage: {
   notFoundBack: "Вернуться ко всем товарам",
 },
 Categories: {
+  loadError: "Не удалось загрузить категории. Обновите страницу.",
   title: "Категории",
   empty: "Категорий нет",
   subcategories: "подкатегорий",

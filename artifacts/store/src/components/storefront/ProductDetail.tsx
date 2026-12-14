@@ -353,7 +353,7 @@ export default function ProductDetail({ product, images, translation, comments: 
           {t("ProductDetail.reviews")} ({comments.length})
         </h2>
 
-        <ReviewForm productId={product.id} signedIn={Boolean(user)} onSignIn={() => setShowLogin(true)} />
+        <ReviewForm productId={product.id} userId={user?.id ?? null} onSignIn={() => setShowLogin(true)} />
 
         {comments.length === 0 ? (
           <p className="text-muted-foreground text-sm">{t("ProductDetail.noReviews")}</p>

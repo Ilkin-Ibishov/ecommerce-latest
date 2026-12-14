@@ -59,6 +59,7 @@ ProductPage: {
   notFoundBack: "Back to all products",
 },
 Categories: {
+  loadError: "Could not load the categories. Please reload the page.",
   title: "Categories",
   empty: "No categories found",
   subcategories: "subcategories",
