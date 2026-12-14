@@ -5,6 +5,148 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface DeliveryCity {
+  name: string;
+  region: string;
+}
+
+export type DeliveryCityList = DeliveryCity[];
+
+export interface DeliveryMethod {
+  id: string;
+  name: string;
+  price: number;
+  free_over: number | null;
+  eta_min_days: number | null;
+  eta_max_days: number | null;
+  reach_all: boolean;
+  is_pickup: boolean;
+  is_active: boolean;
+  position: number;
+  cities: string[];
+}
+
+export type DeliveryMethodList = DeliveryMethod[];
+
+export interface PublicDeliveryMethods {
+  /** False when the store has set up no delivery method; checkout then keeps the old fee rule. */
+  has_methods: boolean;
+  methods: DeliveryMethod[];
+}
+
+export interface DeliveryMethodInput {
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  name: string;
+  /**
+     * @minimum 0
+     * @maximum 10000
+     */
+  price: number;
+  /**
+     * @maximum 1000000
+     * @exclusiveMinimum 0
+     */
+  free_over?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 60
+     */
+  eta_min_days?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 60
+     */
+  eta_max_days?: number | null;
+  reach_all?: boolean;
+  is_pickup?: boolean;
+  is_active?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  position?: number;
+  /** @maxItems 73 */
+  cities?: string[];
+}
+
+export interface Courier {
+  id: string;
+  name: string | null;
+  phone: string | null;
+  open_orders: number;
+}
+
+export type CourierList = Courier[];
+
+export interface AssignCourierRequest {
+  courier_id: string;
+}
+
+export interface AssignCourierResult {
+  old_status: string;
+  new_status: string;
+  courier_id: string;
+}
+
+export interface CourierOrderLine {
+  id: string;
+  title: string;
+  quantity: number;
+}
+
+export interface CourierOrder {
+  id: string;
+  status: string;
+  customer_name: string;
+  /** Null once the delivery has finished. */
+  customer_phone: string | null;
+  delivery_address: string;
+  city: string | null;
+  delivery_method_name: string | null;
+  notes: string | null;
+  courier_note: string | null;
+  total: number;
+  /** The total minus transfers recorded on the order. */
+  to_collect: number;
+  created_at: string;
+  updated_at: string;
+  items: CourierOrderLine[];
+}
+
+export type CourierOrderList = CourierOrder[];
+
+export type CourierStatusRequestStatus = typeof CourierStatusRequestStatus[keyof typeof CourierStatusRequestStatus];
+
+
+export const CourierStatusRequestStatus = {
+  shipped: 'shipped',
+  delivered: 'delivered',
+  refused_at_delivery: 'refused_at_delivery',
+} as const;
+
+export interface RefusedLine {
+  item_id: string;
+  /** @minimum 1 */
+  quantity: number;
+}
+
+export interface CourierStatusRequest {
+  status: CourierStatusRequestStatus;
+  /**
+     * Only with status delivered, as on the owner's status change.
+     * @maxItems 50
+     */
+  refused_lines?: RefusedLine[];
+}
+
+export interface CourierNoteRequest {
+  /** @maxLength 500 */
+  note: string | null;
+}
+
 export type AdminProductListProductsItem = { [key: string]: unknown };
 
 export interface AdminProductList {
@@ -367,6 +509,13 @@ export const ManualOrderRequestSource = {
 } as const;
 
 export interface ManualOrderRequest {
+  /**
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * @maxLength 60
+     */
+  city?: string;
+  /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
+  delivery_method_id?: string;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1
@@ -440,6 +589,13 @@ export interface EditOrderContact {
 }
 
 export interface EditOrderRequest {
+  /**
+     * S10. A name from GET /delivery-cities. Changes the order's delivery; the fee follows the method.
+     * @maxLength 60
+     */
+  city?: string;
+  /** S10. A delivery method that reaches the city. Changes the order's delivery; the fee follows the method. */
+  delivery_method_id?: string;
   contact?: EditOrderContact;
   /**
      * @minItems 1
@@ -520,12 +676,6 @@ export interface OrderTransfer {
   voided_at?: string | null;
   voided_by?: string | null;
   void_reason?: string | null;
-}
-
-export interface RefusedLine {
-  item_id: string;
-  /** @minimum 1 */
-  quantity: number;
 }
 
 export interface UpdateOrderStatusRequest {
@@ -1699,6 +1849,13 @@ export type CreateOrderRequestItemsItem = {
 };
 
 export interface CreateOrderRequest {
+  /**
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * @maxLength 60
+     */
+  city?: string;
+  /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
+  delivery_method_id?: string;
   /**
      * @minItems 1
      * @maxItems 50
@@ -3407,4 +3564,11 @@ export type CreateSignup201 = { [key: string]: unknown };
 export type AddStoreDomain201 = { [key: string]: unknown };
 
 export type PurgeStore200 = { [key: string]: unknown };
+
+export type ListDeliveryMethodsParams = {
+/**
+ * @maxLength 60
+ */
+city?: string;
+};
 

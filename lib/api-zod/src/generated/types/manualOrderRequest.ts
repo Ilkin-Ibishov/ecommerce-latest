@@ -9,6 +9,13 @@ import type { ManualOrderItem } from './manualOrderItem';
 import type { ManualOrderRequestSource } from './manualOrderRequestSource';
 
 export interface ManualOrderRequest {
+  /**
+     * S10. A name from GET /delivery-cities. Required when the store has delivery methods.
+     * @maxLength 60
+     */
+  city?: string;
+  /** S10. A delivery method that reaches the city. Required when the store has delivery methods. */
+  delivery_method_id?: string;
   source: ManualOrderRequestSource;
   /**
      * @minLength 1
