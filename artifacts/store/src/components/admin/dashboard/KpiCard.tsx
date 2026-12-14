@@ -1,7 +1,8 @@
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { RollingNumber } from "./RollingNumber";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { StatTile } from "@/components/ui/stat-tile";
 
 // ─── Helpers ──────────────────────────────────────────────────
 export function deltaClass(pct: number | null) {
@@ -31,8 +32,8 @@ export function computeDelta(current: number, prev: number): number | null {
 
 // ─── KPI tile ─────────────────────────────────────────────────
 /**
- * A calm stat tile (design D): small grey label, a large ink number that rolls into place,
- * then the change against the period before. `accent` is kept for callers; D tiles are ink,
+ * A calm stat tile on hairlines (design D): small grey label, a large ink number that rolls into
+ * place, then the change against the period before. `accent` is kept for callers; D tiles are ink,
  * and only the change line carries green or red.
  */
 export function KpiCard({
@@ -44,15 +45,19 @@ export function KpiCard({
   const { t } = useI18n();
   const tone = invertDelta && pct !== null ? deltaClass(-pct) : deltaClass(pct);
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1.5 py-4", className)}>
-      <p className="truncate text-[13px] text-muted-foreground">{label}</p>
-      <RollingNumber text={String(value)} delayMs={delayMs} className={cn("font-semibold tracking-[-0.02em] text-ink", size === "lg" ? "text-[26px] md:text-[28px]" : "text-xl")} />
+    <StatTile
+      surface="plain"
+      size={size === "lg" ? "lg" : "md"}
+      className={cn("gap-1.5", className)}
+      label={label}
+      value={<RollingNumber rollIn text={String(value)} delayMs={delayMs} />}
+      hint={sub}
+    >
       <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px]">
         <DeltaIcon pct={pct} inverted={invertDelta} />
         <span className={cn("font-medium tabular-nums", tone)}>{formatPct(pct)}</span>
         <span className="text-muted-foreground">{t("Admin.Dashboard.vsPrior")}</span>
       </div>
-      {sub && <p className="truncate text-[13px] text-muted-foreground">{sub}</p>}
-    </div>
+    </StatTile>
   );
 }

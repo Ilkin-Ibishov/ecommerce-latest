@@ -16,6 +16,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 
 import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
+import { StatTile } from "@/components/ui/stat-tile";
 interface CustomerCard extends TillCustomer {
   sales: { id: string; sale_number: number; posting_date: string; status: string; total_amount: number; counter_sale_payments: { method: string; amount: number }[] }[];
   entries: DebtEntry[];
@@ -52,12 +53,12 @@ export default function CounterCustomerPage({ id }: { id: string }) {
         subtitle={<span className="tabular">{card.phone}</span>}
       />
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatBlock index={0} emphasis label={t("Admin.Counter.debtColBalance")} value={<Money value={card.balance} />} />
-        <StatBlock index={1} label={t("Admin.Counter.debtColLimit")}
+        <StatTile inList index={0} size="lg" label={t("Admin.Counter.debtColBalance")} value={<Money value={card.balance} />} />
+        <StatTile inList index={1} label={t("Admin.Counter.debtColLimit")}
           value={<Money value={card.effective_limit} />}
           hint={card.own_limit === null ? t("Admin.Counter.limitDefault") : undefined} />
-        <StatBlock index={2} label={t("Admin.Counter.debtColSince")} value={card.owed_since ? formatDateTime(card.owed_since) : "—"} small />
-        <StatBlock index={3} label={t("Admin.Counter.debtColPaid")} value={<Money value={card.paid_total} />} />
+        <StatTile inList index={2} label={t("Admin.Counter.debtColSince")} value={card.owed_since ? formatDateTime(card.owed_since) : "—"} size="sm" />
+        <StatTile inList index={3} label={t("Admin.Counter.debtColPaid")} value={<Money value={card.paid_total} />} />
       </dl>
       {card.overdue && <p className="rounded-[10px] bg-warning/10 px-4 py-3 text-sm font-semibold text-warning">{t("Admin.Counter.debtOverdue")}</p>}
 
@@ -83,18 +84,6 @@ export default function CounterCustomerPage({ id }: { id: string }) {
         <h2 className={D_PANEL_TITLE}>{t("Admin.Counter.customerEntries")}</h2>
         <DebtEntryList entries={card.entries} isOwner={isOwner} onDone={load} />
       </section>
-    </div>
-  );
-}
-
-function StatBlock({ label, value, hint, index, emphasis, small }: {
-  label: ReactNode; value: ReactNode; hint?: ReactNode; index: number; emphasis?: boolean; small?: boolean;
-}) {
-  return (
-    <div className="d-rise flex min-w-0 flex-col gap-1 rounded-2xl bg-muted p-4" style={{ "--i": index } as CSSProperties}>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className={cn("tabular font-semibold tracking-[-0.02em] text-ink", emphasis ? "text-2xl md:text-[28px]" : small ? "text-base" : "text-xl")}>{value}</dd>
-      {hint && <dd className="text-[13px] text-muted-foreground">{hint}</dd>}
     </div>
   );
 }

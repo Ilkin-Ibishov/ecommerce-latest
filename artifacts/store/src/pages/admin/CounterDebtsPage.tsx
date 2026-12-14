@@ -8,7 +8,7 @@ import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { StatTile } from "@/components/admin/sell-ui/StatTile";
+import { StatTile } from "@/components/ui/stat-tile";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import type { TillCustomer } from "@/components/admin/counter/till-customers";
 
