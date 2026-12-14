@@ -36,16 +36,22 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   time it is posted; nobody types a posting date [delegated 2026-12-13, S4, stock audit #12].
 - D A stocktake is opened as full or partial. A partial one leaves uncounted items as they are; a full one lists as
   "0 sayılacaq" every stock-tracked item with on hand other than 0 and no count line [delegated 2026-12-13, S4].
+  A new count starts as partial until someone picks full. If the list changes between the owner's tick and posting
+  (a sale or a receipt moved an item), posting is refused and the new list is shown for a new tick [delegated
+  2026-12-13, S4].
 - D A customer return goes back to stock at the cost on the original sale line. A write-off uses the current weighted
   average cost [delegated 2026-12-13].
 - D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift, personal use (the owner
   takes it), shop decor. Each is a movement with that reason in the note; the loss report groups by it [delegated
   2026-12-13; personal use and decor delegated 2026-12-13, stock audit follow-up]. No "theft" reason: "lost" covers
-  any unexplained loss, since a write-off cannot prove theft [delegated 2026-12-13, S4].
+  any unexplained loss, since a write-off cannot prove theft [delegated 2026-12-13, S4]. The quick stock edit on the
+  product list asks for the same reason and may only lower stock when it writes off [delegated 2026-12-13, S4].
 - D Stock control (loss) report, owner only: for a period (default this week, Monday to Sunday) and per staff member,
   till corrections, stocktake corrections down and up, write-offs by reason, voided till sales and courier items not
   returned, with units and value at the cost kept on each movement (the amount for voids and courier items)
-  [stock audit #24; delegated 2026-12-13, S4].
+  [stock audit #24; delegated 2026-12-13, S4]. Period totals are per kind (write-offs per reason) and kinds are not
+  added together: a count that finds more is a gain, and a waived courier debt is the same goods as its "not
+  returned" line. Movements with no staff member sit on an "unknown staff member" row [delegated 2026-12-13, S4].
 - D Bundle stock, price and returns: see §11.
 - D A cancelled or refused-at-delivery order returns its stock [`RESTOCK_STATUSES`]. Goods a courier had go back
   to stock when the shop receives them, not at the door. For an item the courier does not bring back, the courier
