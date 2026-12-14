@@ -21,12 +21,12 @@ export function NeedsYouSection({ items }: NeedsYouSectionProps) {
 
   return (
     <section className="space-y-3" aria-labelledby="needs-you-heading">
-      <h2 id="needs-you-heading" className="text-lg font-semibold">
+      <h2 id="needs-you-heading" className="text-lg font-semibold tracking-[-0.02em] text-ink">
         {t("Notifications.needsYouTitle")}
       </h2>
 
       {activeItems.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+        <div className="rounded-2xl bg-muted p-6 text-center text-sm text-muted-foreground">
           {t("Notifications.needsYouEmpty")}
         </div>
       ) : (
@@ -38,11 +38,11 @@ export function NeedsYouSection({ items }: NeedsYouSectionProps) {
               <Link
                 key={item.key}
                 href={link}
-                className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+                className="d-press block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <article className="flex items-center justify-between rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50 hover:border-primary/50">
-                  <span className="text-sm font-medium">{t(labelKey)}</span>
-                  <span className="inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-semibold text-destructive">
+                <article className="flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-muted p-4 transition-colors duration-[120ms] hover:bg-secondary">
+                  <span className="text-sm font-medium text-ink">{t(labelKey)}</span>
+                  <span className="tabular inline-flex min-w-7 items-center justify-center rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
                     {item.count}
                   </span>
                 </article>

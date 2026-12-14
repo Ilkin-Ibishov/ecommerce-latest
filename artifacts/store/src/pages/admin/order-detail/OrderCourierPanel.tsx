@@ -77,8 +77,8 @@ export function OrderCourierPanel({ order, onChanged }: { order: CourierOrder; o
   };
 
   return (
-    <section aria-labelledby="order-courier" className="space-y-4 rounded-xl border border-border bg-card p-5">
-      <h2 id="order-courier" className="text-sm font-semibold">{t("Admin.Delivery.panelTitle")}</h2>
+    <section aria-labelledby="order-courier" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <h2 id="order-courier" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Delivery.panelTitle")}</h2>
       <dl className="grid grid-cols-1 gap-1 text-sm sm:grid-cols-3">
         <div><dt className="text-muted-foreground">{t("Admin.Delivery.city")}</dt><dd>{order.city ?? "—"}</dd></div>
         <div><dt className="text-muted-foreground">{t("Admin.Delivery.method")}</dt><dd>{order.delivery_method_name}</dd></div>

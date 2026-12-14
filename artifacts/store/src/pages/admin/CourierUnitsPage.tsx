@@ -4,6 +4,8 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
+import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CourierUnitAction, type CourierStep } from "./courier-units/CourierUnitAction";
@@ -83,7 +85,7 @@ export default function CourierUnitsPage() {
     <button
       type="button"
       onClick={() => { setActionError(null); setOpen({ itemId: row.item_id, step }); }}
-      className="px-3 py-1 rounded-md border border-border text-xs font-medium hover:bg-muted"
+      className="d-press inline-flex min-h-11 items-center rounded-[10px] border border-input bg-background px-3 text-sm font-medium text-ink hover:bg-muted md:min-h-9"
     >
       {t(labelKey)}
     </button>
@@ -93,7 +95,7 @@ export default function CourierUnitsPage() {
     {
       key: "order",
       header: t("Admin.CourierUnits.columnOrder"),
-      cell: (r) => <Link href={`/admin/orders/${r.order_id}`} className="underline">#{r.order_id.slice(0, 8).toUpperCase()}</Link>,
+      cell: (r) => <Link href={`/admin/orders/${r.order_id}`} className="d-link tabular font-mono text-xs font-semibold text-ink">#{r.order_id.slice(0, 8).toUpperCase()}</Link>,
     },
     { key: "customer", header: t("Admin.CourierUnits.columnCustomer"), cell: (r) => r.customer_name ?? "" },
     {
@@ -101,14 +103,16 @@ export default function CourierUnitsPage() {
       header: t("Admin.CourierUnits.columnItem"),
       cell: (r) => [r.product_title_snapshot, r.sku_snapshot].filter(Boolean).join(" · "),
     },
-    { key: "outstanding", header: t("Admin.CourierUnits.columnOutstanding"), align: "right", cell: (r) => r.outstanding_quantity },
+    { key: "outstanding", header: t("Admin.CourierUnits.columnOutstanding"), align: "right", className: "tabular font-semibold text-ink", cell: (r) => r.outstanding_quantity },
     ...(isOwner
       ? [{
           key: "owed",
           header: t("Admin.CourierUnits.columnOwed"),
           align: "right" as const,
           cell: (r: CourierUnitRow) =>
-            Number(r.owed_amount ?? 0) > 0 ? t("Admin.CourierUnits.owedValue").replace("{amount}", Number(r.owed_amount).toFixed(2)) : "",
+            Number(r.owed_amount ?? 0) > 0 ? (
+              <StatusBadge tone="danger">{t("Admin.CourierUnits.owedValue").replace("{amount}", Number(r.owed_amount).toFixed(2))}</StatusBadge>
+            ) : "",
         }]
       : []),
     {
@@ -135,12 +139,9 @@ export default function CourierUnitsPage() {
   ];
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">{t("Admin.CourierUnits.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("Admin.CourierUnits.subtitle")}</p>
-      </div>
-      {actionError && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{actionError}</div>}
+    <div className="space-y-5 md:space-y-6">
+      <SellPageHeader title={t("Admin.CourierUnits.title")} subtitle={t("Admin.CourierUnits.subtitle")} />
+      {actionError && <div role="alert" className="d-fade rounded-[10px] bg-destructive/10 px-4 py-3 text-sm text-destructive">{actionError}</div>}
       <DataTable
         columns={columns}
         rows={rows}

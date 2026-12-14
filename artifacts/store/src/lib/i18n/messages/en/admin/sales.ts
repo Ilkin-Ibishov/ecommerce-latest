@@ -44,7 +44,7 @@ const part = {
     channel_whatsapp: "WhatsApp",
     channel_sms: "SMS",
     channel_email: "Email",
-    backToOrders: "← Orders",
+    backToOrders: "Orders",
     orderTitle: "Order #{id}",
     print: "Print",
     notFound: "Order not found.",

@@ -42,8 +42,8 @@ export function CashCloseSection({ periodId, last, countsInPeriod, people, onClo
     return null;
   });
   return (
-    <section className="space-y-3 rounded-lg border border-border p-4">
-      <h2 className="text-base font-semibold">{t("Admin.Cash.closeTitle")}</h2>
+    <section className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Cash.closeTitle")}</h2>
       <Field label={t("Admin.Cash.keptLabel")} hint={t("Admin.Cash.keptHint")} error={keptBad ? t("Admin.Cash.errKept") : undefined}>
         <Input type="text" inputMode="decimal" autoComplete="off" value={kept} onChange={(e) => setKept(e.target.value)} />
       </Field>
@@ -61,7 +61,7 @@ export function CashCloseSection({ periodId, last, countsInPeriod, people, onClo
         </Field>
       )}
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      <Button type="button" onClick={close} disabled={busy || blocked}>{t("Admin.Cash.closeButton")}</Button>
+      <Button type="button" variant="accent" size="md" className="w-full rounded-[10px] sm:w-auto" onClick={close} disabled={busy || blocked}>{t("Admin.Cash.closeButton")}</Button>
     </section>
   );
 }

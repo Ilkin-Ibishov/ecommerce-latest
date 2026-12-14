@@ -17,11 +17,11 @@ export function CashStart({ isOwner, onStarted }: { isOwner: boolean; onStarted:
     return { tone: "success", text: t("Admin.Cash.started") };
   });
   return (
-    <section className="space-y-4 rounded-lg border border-border p-4">
-      <p className="text-sm">{t("Admin.Cash.notStartedOwner")}</p>
+    <section className="d-rise space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <p className="text-sm text-text-2">{t("Admin.Cash.notStartedOwner")}</p>
       <DenominationCount value={draft} onChange={setDraft} disabled={busy} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      <Button type="button" onClick={start} disabled={busy || !countIsValid(draft)}>{t("Admin.Cash.startButton")}</Button>
+      <Button type="button" variant="accent" size="md" className="w-full rounded-[10px] sm:w-auto" onClick={start} disabled={busy || !countIsValid(draft)}>{t("Admin.Cash.startButton")}</Button>
     </section>
   );
 }

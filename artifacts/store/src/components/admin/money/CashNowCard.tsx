@@ -13,14 +13,14 @@ export function CashNowCard({ refresh }: { refresh: unknown }) {
     cashGet<CashBoxState>("/admin/cash/box").then((b) => { setBox(b); setFailed(false); }).catch(() => setFailed(true));
   }, [refresh]);
   return (
-    <section aria-labelledby="cash-now-title" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4 text-sm">
+    <section aria-labelledby="cash-now-title" className="d-rise flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-muted p-4 text-sm md:p-6">
       <div>
-        <h2 id="cash-now-title" className="text-base font-semibold">{t("Admin.Money.cashNowTitle")}</h2>
+        <h2 id="cash-now-title" className="mb-1 text-sm font-normal text-muted-foreground">{t("Admin.Money.cashNowTitle")}</h2>
         {failed ? <p className="text-muted-foreground">{t("Admin.Common.error")}</p>
           : box && !box.started ? <p className="text-muted-foreground">{t("Admin.Money.cashNotStarted")}</p>
-          : box ? <Money value={box.expected ?? 0} className="text-lg font-semibold" /> : null}
+          : box ? <Money value={box.expected ?? 0} className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink" /> : null}
       </div>
-      <Link href="/admin/cash" className="text-brand underline">{t("Admin.Money.openCashBox")}</Link>
+      <Link href="/admin/cash" className="d-press inline-flex min-h-11 items-center justify-center rounded-[10px] border border-input bg-background px-4 text-sm font-medium text-ink hover:bg-card md:min-h-10">{t("Admin.Money.openCashBox")}</Link>
     </section>
   );
 }

@@ -5,6 +5,8 @@ import { selectAuditLog } from "@/lib/queries/admin-reads";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
 import { DataTable, type Column } from "@/components/admin/DataTable";
+import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
 import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import {
@@ -16,11 +18,11 @@ import { formatDateTime } from "@/lib/format-date";
 
 export { KNOWN_AUDIT_ACTIONS };
 
-const ACTION_COLORS: Record<string, string> = {
-  create_product: "text-green-400",
-  update_product: "text-blue-400",
-  delete_product: "text-red-400",
-  update_order_status: "text-yellow-400",
+const ACTION_TONE: Record<string, StatusTone> = {
+  create_product: "success",
+  update_product: "neutral",
+  delete_product: "danger",
+  update_order_status: "warning",
 };
 
 function formatChangeValue(value: unknown): string {
@@ -107,14 +109,14 @@ export default function AdminAuditPage() {
       key: "time",
       header: t("Admin.Audit.columnTime"),
       align: "left",
-      className: "text-muted-foreground text-xs whitespace-nowrap",
+      className: "tabular text-muted-foreground text-xs whitespace-nowrap",
       cell: (log) => formatDateTime(log.created_at),
     },
     {
       key: "admin",
       header: t("Admin.Audit.columnAdmin"),
       align: "left",
-      className: "text-xs",
+      className: "text-sm font-medium text-ink",
       cell: (log) => log.users?.full_name ?? t("Admin.Audit.unknownAdmin"),
     },
     {
@@ -123,9 +125,9 @@ export default function AdminAuditPage() {
       align: "left",
       className: "text-xs",
       cell: (log) => (
-        <span className={ACTION_COLORS[log.action] ?? "text-foreground"} title={log.action}>
+        <StatusBadge tone={ACTION_TONE[log.action] ?? "neutral"} title={log.action}>
           {formatActionLabel(log.action)}
-        </span>
+        </StatusBadge>
       ),
     },
     {
@@ -142,7 +144,7 @@ export default function AdminAuditPage() {
           </>
         );
         return href ? (
-          <Link href={href} className="text-brand hover:underline">
+          <Link href={href} className="d-link text-ink">
             {content}
           </Link>
         ) : content;
@@ -160,14 +162,14 @@ export default function AdminAuditPage() {
         }
         return (
           <details className="text-xs">
-            <summary className="cursor-pointer text-brand hover:underline select-none">
+            <summary className="inline-flex min-h-9 cursor-pointer select-none items-center font-medium text-ink underline-offset-2 hover:underline">
               {t("Admin.Audit.viewChanges")}
             </summary>
-            <dl className="mt-2 space-y-1 bg-muted/40 rounded p-2 font-mono text-[11px] max-w-sm overflow-x-auto">
+            <dl className="d-fade mt-2 max-w-sm space-y-1 overflow-x-auto rounded-[10px] bg-muted p-3 font-mono text-[11px]">
               {entries.map(([k, v]) => (
                 <div key={k} className="flex gap-2">
                   <dt className="text-muted-foreground shrink-0">{k}:</dt>
-                  <dd className="break-all text-foreground">{formatChangeValue(v)}</dd>
+                  <dd className="break-all text-ink">{formatChangeValue(v)}</dd>
                 </div>
               ))}
             </dl>
@@ -214,19 +216,19 @@ export default function AdminAuditPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Audit.title")}</h1>
-        <span className="text-sm text-muted-foreground">{t("Admin.Audit.entries").replace("{count}", String(count))}</span>
-      </div>
+    <div className="space-y-5 md:space-y-6">
+      <SellPageHeader
+        title={t("Admin.Audit.title")}
+        subtitle={<><span>{t("Admin.SellUi.auditSubtitle")}</span>{" "}<span className="tabular">{t("Admin.Audit.entries").replace("{count}", String(count))}</span></>}
+      />
 
       {/* Filter toolbar */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
         <select
           aria-label={t("Admin.Audit.columnAction")}
           value={actionFilter}
           onChange={(e) => updateFilters({ action: e.target.value })}
-          className="px-3 py-1.5 rounded-lg border border-border bg-card text-sm"
+          className="col-span-2 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10 sm:col-span-1"
         >
           <option value="">{t("Admin.Audit.filterAllActions")}</option>
           {KNOWN_AUDIT_ACTIONS.map((action) => (
@@ -234,7 +236,7 @@ export default function AdminAuditPage() {
           ))}
         </select>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
           <label htmlFor={fromDateId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterFrom")}</label>
           <input
             id={fromDateId}
@@ -242,11 +244,11 @@ export default function AdminAuditPage() {
             type="date"
             value={dateFrom}
             onChange={(e) => updateFilters({ from: e.target.value })}
-            className="px-3 py-1.5 rounded-lg border border-border bg-card text-sm"
+            className="min-w-0 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
           />
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
           <label htmlFor={toDateId} className="text-xs text-muted-foreground">{t("Admin.Audit.filterTo")}</label>
           <input
             id={toDateId}
@@ -254,15 +256,15 @@ export default function AdminAuditPage() {
             type="date"
             value={dateTo}
             onChange={(e) => updateFilters({ to: e.target.value })}
-            className="px-3 py-1.5 rounded-lg border border-border bg-card text-sm"
+            className="min-w-0 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
           />
         </div>
       </div>
 
       {error && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between">
+        <div role="alert" className="d-fade flex items-center justify-between gap-3 rounded-[10px] bg-destructive/10 py-1 pl-4 pr-1 text-sm text-destructive">
           <span>{error.message || t("Admin.Common.error")}</span>
-          <button type="button" onClick={refetch} className="text-xs underline ml-2">
+          <button type="button" onClick={refetch} className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-sm font-medium underline-offset-2 hover:underline md:min-h-9">
             {t("Admin.Common.retry")}
           </button>
         </div>

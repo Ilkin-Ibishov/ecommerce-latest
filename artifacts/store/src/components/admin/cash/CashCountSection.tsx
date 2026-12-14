@@ -26,17 +26,17 @@ export function CashCountSection({ counts, onCounted }: { counts: CashCount[]; o
       : counts.length < 2 ? t("Admin.Cash.countDiffersFirst") : t("Admin.Cash.countDiffersAgain");
   }
   return (
-    <section className="space-y-4 rounded-lg border border-border p-4">
+    <section className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
       <DenominationCount value={draft} onChange={setDraft} disabled={busy} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      <Button type="button" onClick={save} disabled={busy || !countIsValid(draft)}>{t("Admin.Cash.countButton")}</Button>
+      <Button type="button" variant="accent" size="md" className="w-full rounded-[10px] sm:w-auto" onClick={save} disabled={busy || !countIsValid(draft)}>{t("Admin.Cash.countButton")}</Button>
       {last && (
         <div className="space-y-2 border-t border-border pt-3 text-sm" aria-live="polite">
-          <p>
-            {t("Admin.Cash.lastCount")}: <Money value={last.counted_amount} className="font-semibold" />
-            {" · "}{t("Admin.Cash.expected")}: <Money value={last.expected_amount} />
-            {" · "}{t("Admin.Cash.countDifference")}: <Money value={last.difference} signed tone="auto" />
-          </p>
+          <dl className="grid grid-cols-3 gap-2">
+            <div className="rounded-[10px] bg-muted p-3"><dt className="text-xs text-muted-foreground">{t("Admin.Cash.lastCount")}</dt><dd><Money value={last.counted_amount} className="font-semibold text-ink" /></dd></div>
+            <div className="rounded-[10px] bg-muted p-3"><dt className="text-xs text-muted-foreground">{t("Admin.Cash.expected")}</dt><dd><Money value={last.expected_amount} className="text-ink" /></dd></div>
+            <div className="rounded-[10px] bg-muted p-3"><dt className="text-xs text-muted-foreground">{t("Admin.Cash.countDifference")}</dt><dd><Money value={last.difference} signed tone="auto" className="font-semibold" /></dd></div>
+          </dl>
           {advice && <Notice tone={last.difference === 0 ? "success" : "warning"}>{advice}</Notice>}
         </div>
       )}

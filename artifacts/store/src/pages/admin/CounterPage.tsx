@@ -15,6 +15,10 @@ import { useCounterSale } from "@/components/admin/counter/useCounterSale";
 import { useTillPayment } from "@/components/admin/counter/useTillPayment";
 import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { Money } from "@/components/ui/money";
+import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { BUTTON_ACCENT, BUTTON_OUTLINE, PANEL, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
 // live in useCounterSale.
@@ -79,15 +83,18 @@ export default function CounterPage() {
   const { sufficient, change: changeAmount } = computeChange(tenderedAmount, priced.total_amount);
   const hasValidCashTender = till.choice !== "cash" || sufficient;
 
+  const itemCount = lines.reduce((sum, l) => sum + l.quantity, 0);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">{t("Admin.Counter.title")}</h1>
-          {pending
+    <div className="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
+      <div className="min-w-0 space-y-4 md:space-y-5">
+        <SellPageHeader
+          title={t("Admin.Counter.title")}
+          subtitle={t("Admin.SellUi.counterSubtitle")}
+          actions={pending
             ? <span className="text-sm text-muted-foreground">{t("Admin.Counter.salesLink")}</span>
-            : <Link href="/admin/counter/sales" className="text-sm text-brand underline">{t("Admin.Counter.salesLink")}</Link>}
-        </div>
+            : <Link href="/admin/counter/sales" className={BUTTON_OUTLINE}>{t("Admin.Counter.salesLink")}</Link>}
+        />
         <LookupBox
           disabled={pending || !!picker || showConfirm || !!completedReceipt}
           resetSignal={saleId}
@@ -97,14 +104,29 @@ export default function CounterPage() {
             items.length === 1 ? addItem(items[0]) : setPicker(items);
           }}
         />
-        <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
-          onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
-          onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
-          onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))}
-          onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />
+        <section aria-labelledby="till-cart" className={cn(PANEL, "md:p-5")}>
+          <div className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
+            <h2 id="till-cart" className={PANEL_TITLE}>{t("Admin.SellUi.cartTitle")}</h2>
+            <span className="tabular text-sm text-muted-foreground">{t("Admin.SellUi.cartCount").replace("{count}", String(itemCount))}</span>
+          </div>
+          <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
+            onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
+            onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}
+            onRemove={(key) => setLines((cur) => cur.filter((l) => l.key !== key))}
+            onCounted={(key, n) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, counted_quantity: n } : l)))} />
+        </section>
+        {/* Phone: the total stays in reach at the bottom and jumps to the payment block below the cart. */}
+        {lines.length > 0 && (
+          <div className="sticky bottom-0 z-10 -mx-4 border-t border-border bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:-mx-6 md:px-6 lg:hidden">
+            <a href="#till-checkout" className={cn(BUTTON_ACCENT, "min-h-12 w-full justify-between text-base md:min-h-12")}>
+              <span>{t("Admin.SellUi.goToPayment")}</span>
+              <Money value={priced.total_amount} />
+            </a>
+          </div>
+        )}
       </div>
 
-      <aside className="space-y-4">
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
         <CounterCheckoutPanel
           priced={priced}
           isOwner={isOwner}

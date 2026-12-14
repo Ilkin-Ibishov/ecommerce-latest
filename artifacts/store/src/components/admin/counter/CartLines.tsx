@@ -56,7 +56,7 @@ function QuantityCell({
           e.currentTarget.blur();
         }
       }}
-      className="w-14 rounded-md border border-border bg-background px-1 py-1 text-center font-medium tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none focus:outline-none focus:ring-2 focus:ring-primary"
+      className="h-11 w-14 rounded-[10px] border border-input bg-background px-1 text-center text-base font-semibold tabular-nums text-ink [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
     />
   );
 }
@@ -105,7 +105,7 @@ function PriceCell({ line, disabled, onChange, invalidMessageId, onInvalid }: {
           e.currentTarget.blur();
         }
       }}
-      className="w-20 rounded-md border border-border bg-background px-1 py-0.5 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-primary"
+      className="h-9 w-20 rounded-[8px] border border-input bg-background px-2 text-right tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-ring"
     />
   );
 }
@@ -126,7 +126,12 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
   const [invalidKey, setInvalidKey] = useState<string | null>(null);
   const [invalidPriceKey, setInvalidPriceKey] = useState<string | null>(null);
   if (lines.length === 0) {
-    return <p className="py-10 text-center text-muted-foreground">{t("Admin.Counter.cartEmpty")}</p>;
+    return (
+      <div className="d-fade flex flex-col items-center gap-1 py-10 text-center">
+        <p className="font-medium text-ink">{t("Admin.Counter.cartEmpty")}</p>
+        <p className="text-sm text-muted-foreground">{t("Admin.SellUi.cartEmptyHint")}</p>
+      </div>
+    );
   }
   const qtyByVariant = new Map<string, number>();
   lines.forEach((l) => qtyByVariant.set(l.variant_id, (qtyByVariant.get(l.variant_id) ?? 0) + l.quantity));
@@ -144,15 +149,15 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
         const priceInvalidId = `price-invalid-${line.key}`;
         const diff = Math.round((line.unit_price - line.list_price) * 100) / 100;
         return (
-          <li key={line.key} className="py-3">
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{line.title}</p>
+          <li key={line.key} className="d-rise py-3.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap">
+              <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
+                <p className="truncate font-medium text-ink">{line.title}</p>
                 <BoxPartsNote parts={line.box_parts} label={t("Admin.GiftBoxes.inBox")} />
                 <p className="text-sm text-muted-foreground">
                   {line.options}{line.options && " · "}
                   {line.bundle_id ? (
-                    <>{line.unit_price.toFixed(2)} AZN<span className="ml-2 rounded bg-muted px-1.5 text-xs">{t("Admin.Counter.bundleBadge")}</span></>
+                    <>{line.unit_price.toFixed(2)} AZN<span className="ml-2 rounded-md bg-secondary px-1.5 text-xs font-semibold text-ink">{t("Admin.Counter.bundleBadge")}</span></>
                   ) : (
                     <span className="inline-flex flex-wrap items-center gap-1">
                       <PriceCell line={line} disabled={locked} onChange={(p) => onPrice(line.key, p)}
@@ -160,7 +165,7 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
                         onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
                       AZN
                       {diff !== 0 && (
-                        <span className={diff > 0 ? "rounded bg-green-100 px-1.5 text-xs text-green-800" : "rounded bg-amber-100 px-1.5 text-xs text-amber-800"}>
+                        <span className={diff > 0 ? "rounded-md bg-success/10 px-1.5 text-xs font-semibold text-success" : "rounded-md bg-warning/10 px-1.5 text-xs font-semibold text-warning"}>
                           {t("Admin.Counter.priceChanged").replace("{list}", line.list_price.toFixed(2)).replace("{diff}", `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}`)}
                         </span>
                       )}
@@ -168,10 +173,10 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
                   )}
                 </p>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button type="button" aria-label={t("Admin.Counter.decrease")} disabled={locked || line.quantity <= 1}
                   onClick={() => onQuantity(line.key, line.quantity - 1)}
-                  className="rounded-md border border-border p-2 disabled:opacity-40"><Minus className="h-4 w-4" /></button>
+                  className="d-press flex size-11 items-center justify-center rounded-[10px] border border-input bg-background text-ink hover:bg-muted disabled:opacity-40 md:size-10"><Minus className="h-4 w-4" /></button>
                 <QuantityCell
                   quantity={line.quantity}
                   disabled={locked}
@@ -181,11 +186,11 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
                 />
                 <button type="button" aria-label={t("Admin.Counter.increase")} disabled={locked || line.quantity >= MAX_QUANTITY}
                   onClick={() => onQuantity(line.key, line.quantity + 1)}
-                  className="rounded-md border border-border p-2 disabled:opacity-40"><Plus className="h-4 w-4" /></button>
+                  className="d-press flex size-11 items-center justify-center rounded-[10px] border border-input bg-background text-ink hover:bg-muted disabled:opacity-40 md:size-10"><Plus className="h-4 w-4" /></button>
               </div>
-              <p className="w-24 text-right font-semibold tabular-nums">{(nets[i] ?? 0).toFixed(2)}</p>
+              <p className="ml-auto w-24 text-right font-semibold tabular-nums text-ink">{(nets[i] ?? 0).toFixed(2)}</p>
               <button type="button" aria-label={t("Admin.Counter.remove")} disabled={locked} onClick={() => onRemove(line.key)}
-                className="rounded-md p-2 text-muted-foreground hover:text-destructive disabled:opacity-40">
+                className="d-press flex size-11 items-center justify-center rounded-[10px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 md:size-10">
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
@@ -197,8 +202,8 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
               {priceInvalid && t("Admin.Counter.priceInvalid").replace("{max}", String(MAX_UNIT_PRICE))}
             </p>
             {overOnHand && (
-              <p className="mt-1 flex items-center gap-1 text-sm text-amber-700">
-                <AlertTriangle className="h-4 w-4" aria-hidden />
+              <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 {t("Admin.Counter.stockWarningOnHand").replace("{n}", String(line.on_hand))}
               </p>
             )}
@@ -207,8 +212,8 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
                 disabled={locked} onChange={(n) => onCounted(line.key, n)} />
             )}
             {overAvailable && (
-              <p className="mt-1 flex items-center gap-1 text-sm text-amber-700">
-                <AlertTriangle className="h-4 w-4" aria-hidden />
+              <p className="mt-2 flex items-start gap-1.5 rounded-[10px] bg-warning/10 px-3 py-2 text-sm text-warning">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 {t("Admin.Counter.stockWarningReserved").replace("{reservations}", line.reservations.map((r) => `${r.customer_name} (${r.quantity}, ${r.reservation_number})`).join(", "))}
               </p>
             )}

@@ -63,13 +63,13 @@ export function OrderLinesEditor({
   };
 
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border">
+    <ul className="divide-y divide-border rounded-[12px] border border-border">
       {lines.map((line) => {
         const qtyId = `qty-${line.key}`;
         return (
-          <li key={line.key} className="flex flex-wrap items-center gap-3 px-3 py-2">
+          <li key={line.key} className="d-rise flex flex-wrap items-center gap-3 px-3 py-3 md:px-4">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{line.title}</p>
+              <p className="truncate text-sm font-medium text-ink">{line.title}</p>
               <p className="text-xs text-muted-foreground">
                 {[line.detail, t("Admin.OrderDesk.unitPrice").replace("{price}", `${line.price.toFixed(2)} AZN`)]
                   .filter(Boolean)
@@ -87,16 +87,16 @@ export function OrderLinesEditor({
                 disabled={disabled}
                 value={String(line.quantity)}
                 onChange={(e) => setQuantity(line.key, e.target.value)}
-                className="w-16 rounded-lg border border-border bg-background px-2 py-1.5 text-right text-sm tabular focus:outline-none focus:ring-2 focus:ring-ring"
+                className="h-11 w-16 rounded-[10px] border border-input bg-background px-2 text-right text-base tabular text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10 md:text-sm"
               />
             </div>
-            <Money value={(Math.round(line.price * 100) * line.quantity) / 100} className="w-24 text-right text-sm" />
+            <Money value={(Math.round(line.price * 100) * line.quantity) / 100} className="w-24 text-right text-sm font-semibold text-ink" />
             <button
               type="button"
               disabled={disabled}
               onClick={() => onChange(lines.filter((l) => l.key !== line.key))}
               aria-label={`${t("Admin.OrderDesk.remove")}: ${line.title}`}
-              className="rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
+              className="d-press min-h-11 rounded-[10px] border border-input px-3 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-ink disabled:opacity-50 md:min-h-9"
             >
               {t("Admin.OrderDesk.remove")}
             </button>

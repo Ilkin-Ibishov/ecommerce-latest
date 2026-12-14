@@ -42,7 +42,7 @@ export default {
     channel_whatsapp: "WhatsApp",
     channel_sms: "SMS",
     channel_email: "E-poçt",
-    backToOrders: "← Sifarişlər",
+    backToOrders: "Sifarişlər",
     orderTitle: "Sifariş #{id}",
     print: "Çap et",
     notFound: "Sifariş tapılmadı.",

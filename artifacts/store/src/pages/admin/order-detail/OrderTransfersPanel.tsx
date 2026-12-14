@@ -55,8 +55,8 @@ export function OrderTransfersPanel({
   };
 
   return (
-    <section aria-labelledby="order-transfers" className="space-y-3 rounded-xl border border-border bg-card p-5 no-print">
-      <h2 id="order-transfers" className="text-sm font-semibold">{t("Admin.OrderDesk.transfersTitle")}</h2>
+    <section aria-labelledby="order-transfers" className="space-y-3 rounded-2xl border border-border bg-card p-4 md:p-6 no-print">
+      <h2 id="order-transfers" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDesk.transfersTitle")}</h2>
       {transfers.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Admin.OrderDesk.noTransfers")}</p>
       ) : (
