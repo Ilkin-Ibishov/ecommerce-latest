@@ -48,3 +48,15 @@ export async function runCashRpc(
   }
   res.status(status).json(shape(data ?? {}));
 }
+
+/**
+ * Rules §6: a seller never sees a courier's debt, the store's running cash totals or the breakdown of a period.
+ * Returns a `shape` for runCashRpc that drops `keys` from the answer unless the caller is the owner.
+ */
+export function hideFromSeller(role: string | undefined, keys: readonly string[]): (data: unknown) => unknown {
+  return (data) => {
+    if (role === "admin" || data === null || typeof data !== "object" || Array.isArray(data)) return data;
+    const hidden = new Set(keys);
+    return Object.fromEntries(Object.entries(data as Record<string, unknown>).filter(([k]) => !hidden.has(k)));
+  };
+}

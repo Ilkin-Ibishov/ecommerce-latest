@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { StartCashBoxBody, RecordCashCountBody, CloseCashBoxBody, ApproveCashCloseBody } from "@workspace/api-zod";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { sendDbError } from "../../lib/db-error";
-import { idParam, limitOf, runCashRpc } from "./cash-shared";
+import { hideFromSeller, idParam, limitOf, runCashRpc } from "./cash-shared";
 
 // S7 cash box: start, blind count, close and the owner's approval (docs/archive/design-notes/s7-till-close.md §1, §4).
 // The functions decide who may do what: a seller sees no expected cash before counting (rules §6).
@@ -53,12 +53,14 @@ router.post("/admin/cash/closes", requireStaffOrAdmin, async (req: Request, res:
   await runCashRpc(req, res, "close_cash_box", {
     p_period_close_id: period_close_id, p_kept_amount: kept_amount, p_taken_by: taken_by ?? null,
     p_reason: reason?.trim() ? reason.trim() : null,
-  }, { action: "close_cash_box", entityType: "cash_close", details: { kept_amount, taken_by: taken_by ?? null } }, 201);
+  }, { action: "close_cash_box", entityType: "cash_close", details: { kept_amount, taken_by: taken_by ?? null } }, 201,
+  // A seller's close answer leaves out the store's running totals and the period's breakdown (owner only).
+  hideFromSeller(req.userRole, ["totals", "period"]));
 });
 
 router.get("/admin/cash/closes", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const { data, error } = await req.admin!.from("cash_closes")
-    .select("id, kind, closed_at, opening_amount, expected_amount, counted_amount, difference, kept_amount, taken_out_amount, reason, needs_owner, approved_at, approval_note, totals, closed_by_user:users!cash_closes_closed_by_fkey ( full_name ), taken_by_user:users!cash_closes_taken_by_fkey ( full_name ), approved_by_user:users!cash_closes_approved_by_fkey ( full_name )")
+    .select("id, kind, closed_at, opening_amount, expected_amount, counted_amount, difference, kept_amount, taken_out_amount, reason, needs_owner, approved_at, approval_note, totals, first_difference, closed_by_user:users!cash_closes_closed_by_fkey ( full_name ), taken_by_user:users!cash_closes_taken_by_fkey ( full_name ), approved_by_user:users!cash_closes_approved_by_fkey ( full_name )")
     .order("closed_at", { ascending: false }).limit(limitOf(req));
   if (error) {
     sendDbError(req, res, error);

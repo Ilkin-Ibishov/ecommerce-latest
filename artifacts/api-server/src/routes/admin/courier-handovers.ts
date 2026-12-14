@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { RecordCourierHandoverBody, ReopenCourierHandoverBody, WriteOffCourierDebtBody } from "@workspace/api-zod";
 import { requireStaffOrAdmin, ownerOnly } from "../../middlewares/requireStaffOrAdmin";
 import { sendDbError } from "../../lib/db-error";
-import { idParam, limitOf, runCashRpc } from "./cash-shared";
+import { hideFromSeller, idParam, limitOf, runCashRpc } from "./cash-shared";
 
 // S7 courier hand-over (design note §3, rules §6 courier settlement, issue #280): the owner or a seller takes a
 // courier's cash for delivered orders; a seller's hand-over waits for the owner. Courier debt is never customer debt.
@@ -76,11 +76,7 @@ router.post("/admin/courier-handovers", requireStaffOrAdmin, async (req: Request
     p_note: note?.trim() ? note.trim() : null, p_client_key: client_key ?? null,
   }, { action: "record_courier_handover", entityType: "courier_handover", details: { courier_id, orders: orders.length, cash_amount } }, 201,
   // Rules §6: only the owner sees a courier's debt. A seller knows the cash they took and what was short.
-  (data) => {
-    if (req.userRole === "admin") return data;
-    const hidden = new Set(["courier_balance", "debt_paid", "extra_amount"]);
-    return Object.fromEntries(Object.entries(data as Record<string, unknown>).filter(([k]) => !hidden.has(k)));
-  });
+  hideFromSeller(req.userRole, ["courier_balance", "debt_paid", "extra_amount"]));
 });
 
 router.post("/admin/courier-handovers/:id/confirm", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {

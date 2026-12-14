@@ -16,6 +16,8 @@ import { useCashAction } from "@/components/admin/cash/use-cash-action";
 interface Courier { courier_id: string; full_name: string; phone: string | null }
 interface HandoverResult {
   status: "waiting_owner" | "confirmed"; shortfall: number; cash_amount: number; card_amount: number; accepted_at: string;
+  // Owner only (a seller's answer leaves them out).
+  debt_paid?: number; extra_amount?: number;
 }
 
 // "Kuryerdən pul qəbulu" (S7 AC 14-18, issue #280): the owner or a seller takes a courier's money for delivered
@@ -69,8 +71,13 @@ export default function CourierHandoverPage() {
     setKey(newClientKey());
     setTick((n) => n + 1);
     const saved = r.status === "waiting_owner" ? t("Admin.Cash.handoverWaits") : t("Admin.Cash.handoverSaved");
-    const short = isOwner && r.shortfall > 0 ? ` ${t("Admin.Cash.handoverShortfall").replace("{amount}", `${r.shortfall.toFixed(2)} AZN`)}` : "";
-    return { tone: r.status === "waiting_owner" || short ? "warning" : "success", text: saved + short };
+    const azn = (n: number) => `${n.toFixed(2)} AZN`;
+    const notes = isOwner ? [
+      r.shortfall > 0 ? t("Admin.Cash.handoverShortfall").replace("{amount}", azn(r.shortfall)) : "",
+      (r.debt_paid ?? 0) > 0 ? t("Admin.Cash.handoverDebtPaid").replace("{amount}", azn(r.debt_paid ?? 0)) : "",
+      (r.extra_amount ?? 0) > 0 ? t("Admin.Cash.handoverExtra").replace("{amount}", azn(r.extra_amount ?? 0)) : "",
+    ].filter(Boolean).join(" ") : "";
+    return { tone: r.status === "waiting_owner" || notes ? "warning" : "success", text: notes ? `${saved} ${notes}` : saved };
   });
 
   return (

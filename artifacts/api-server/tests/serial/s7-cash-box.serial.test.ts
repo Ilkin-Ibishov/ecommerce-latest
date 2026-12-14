@@ -121,7 +121,7 @@ describe("S7 cash box", () => {
     expect(closes.items[0].id).toBe(close.id);
   });
 
-  it("pays a deposit back in cash only up to what was paid in cash", async () => {
+  it("pays a deposit back in cash only from a released hold, up to what was paid in cash", async () => {
     await setRole("admin");
     const variantId = await createStockedVariant(db, session.userId, 5, 30);
     const created = await call("POST", "/admin/reservations", {
@@ -136,6 +136,11 @@ describe("S7 cash box", () => {
     expect((await (await refund(5)).json()).error).toBe("invalid_cash_movement");
     const paid = await call("POST", `/admin/reservations/${reservationId}/payment`, { amount: 5, payment_method: "cash" });
     expect(paid.status).toBe(200);
+    // An active hold can still be picked up, and pick-up credits all that was paid: no refund before a release.
+    expect((await (await refund(5)).json()).error).toBe("invalid_cash_movement");
+    const released = await call("POST", `/admin/reservations/${reservationId}/release`, { release_reason: "Müştəri imtina etdi" });
+    expect(released.status).toBe(200);
+    expect((await (await refund(6)).json()).error).toBe("invalid_cash_movement");
     expect((await refund(5)).status).toBe(201);
     expect((await (await refund(1)).json()).error).toBe("invalid_cash_movement");
   });

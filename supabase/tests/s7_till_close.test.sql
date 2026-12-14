@@ -3,7 +3,7 @@
 -- (AC 13-17). Fixed id prefix 00000000-0000-4000-8000-0000000e7...; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(108);
+select plan(115);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e7a01', 's7-owner@example.invalid'),
@@ -147,6 +147,11 @@ select throws_ok($$select public.record_cash_movement('top_up', 10, 'x', pg_temp
   'ST120', null, 'AC 10: a courier records no movement');
 select throws_ok($$select public.record_cash_movement('deposit_refund', 5, 'x', pg_temp.owner(), null, null, pg_temp.owner())$$,
   'ST129', null, 'AC 10: a deposit refund names its hold');
+select throws_ok($$select public.record_cash_movement('deposit_refund', 1, 'gave back', pg_temp.owner(),
+  (pg_temp.k('res') ->> 'id')::uuid, null, pg_temp.owner())$$, 'ST129', null,
+  'AC 10: an active hold''s deposit is not paid back (pick-up would still credit it)');
+select lives_ok($$update public.reservations set status = 'released', released_at = now(), released_by = pg_temp.owner()
+  where id = (pg_temp.k('res') ->> 'id')::uuid$$, 'the hold is released');
 select throws_ok($$select public.record_cash_movement('deposit_refund', 7, 'gave back', pg_temp.owner(),
   (pg_temp.k('res') ->> 'id')::uuid, null, pg_temp.owner())$$, 'ST129', null,
   'AC 10: a deposit refund pays back at most the cash part');
@@ -220,6 +225,15 @@ select is((public.close_cash_box(pg_temp.period(), 95, null, 'five short', pg_te
 select lives_ok($$select public.record_cash_count('{"50":1,"20":2,"5":1}', pg_temp.owner())$$, 'the owner counts 95');
 select is(public.close_cash_box(pg_temp.period(), 95, null, null, pg_temp.owner()) ->> 'difference', '0.00',
   'AC 6: no difference needs no recount or reason');
+select lives_ok($$select public.record_cash_count('{"50":1,"20":1,"10":1,"5":1}', pg_temp.seller())$$,
+  'a seller counts 85 against 95');
+select lives_ok($$select public.record_cash_count('{"50":1,"20":2,"5":1}', pg_temp.seller())$$,
+  'and, having seen the gap, counts 95');
+select pg_temp.keep('close3', public.close_cash_box(pg_temp.period(), 95, null, null, pg_temp.seller()));
+select results_eq($$select (pg_temp.k('close3') ->> 'difference')::numeric,
+  (pg_temp.k('close3') ->> 'first_difference')::numeric, (pg_temp.k('close3') ->> 'needs_owner')::boolean$$,
+  $$values (0.00::numeric, -10.00::numeric, true)$$,
+  'AC 8: a first count over 5 AZN off still goes to the owner after a matching recount');
 
 -- AC 13-17: courier hand-over. Orders 1 and 2 delivered now, 3 delivered before the start, 4 still shipped.
 insert into public.orders (id, user_id, customer_name, customer_phone, delivery_address, status, subtotal_azn, discount_azn,
@@ -255,9 +269,15 @@ select results_eq($$select (pg_temp.k('h1') ->> 'expected_cash')::numeric, (pg_t
   'AC 14-16: expected is the cash orders; the gap is debt; a seller''s hand-over waits');
 select is(pg_temp.balance(), 10.00, 'AC 15: the shortfall is the courier''s debt');
 select is(pg_temp.expected(), 145.00, 'AC 2: the handed cash enters the box at once');
-select is(public.record_courier_handover(pg_temp.courier(), '[{"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"}]',
+select is(public.record_courier_handover(pg_temp.courier(),
+  '[{"order_id":"00000000-0000-4000-8000-0000000e7f02","method":"card"},
+    {"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"}]',
   50, null, '00000000-0000-4000-8000-0000000e7e03', pg_temp.seller()) ->> 'id', pg_temp.k('h1') ->> 'id',
   'AC 11: a resent hand-over returns the first one');
+select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
+  '[{"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"}]', 50, null,
+  '00000000-0000-4000-8000-0000000e7e03', pg_temp.seller())$$, 'ST131', null,
+  'AC 11: a request key resent with other orders is refused');
 select throws_ok($$select public.record_courier_handover(pg_temp.courier(),
   '[{"order_id":"00000000-0000-4000-8000-0000000e7f01","method":"cash"}]', 60, null, null, pg_temp.owner())$$,
   'ST131', null, 'AC 15: an order is in one active hand-over');
@@ -287,9 +307,9 @@ select throws_ok($$select public.reopen_courier_handover((pg_temp.k('h1') ->> 'i
   'ST132', null, 'AC 16: a reopened hand-over is reopened once');
 select throws_ok($$update public.courier_handovers set note = 'x' where id = (pg_temp.k('h1') ->> 'id')::uuid$$,
   'ST132', null, 'AC 16: a reopened hand-over is never edited');
-select is(public.record_courier_handover(pg_temp.courier(),
-  '[{"order_id":"00000000-0000-4000-8000-0000000e7f02","method":"cash"}]', 10, null, null, pg_temp.owner()) ->> 'status',
-  'confirmed', 'AC 16: the owner''s hand-over is confirmed at once');
+select pg_temp.keep('h2', public.record_courier_handover(pg_temp.courier(),
+  '[{"order_id":"00000000-0000-4000-8000-0000000e7f02","method":"cash"}]', 10, null, null, pg_temp.owner()));
+select is(pg_temp.k('h2') ->> 'status', 'confirmed', 'AC 16: the owner''s hand-over is confirmed at once');
 select is(pg_temp.balance(), 10.00, 'AC 15: a new shortfall');
 select throws_ok($$select public.write_off_courier_debt(pg_temp.courier(), 4, 'lost', pg_temp.seller())$$,
   'ST120', null, 'AC 17: a seller cannot write courier debt off');
@@ -305,6 +325,8 @@ select results_eq($$select (pg_temp.k('h3') ->> 'debt_paid')::numeric, (pg_temp.
   (pg_temp.k('h3') ->> 'shortfall')::numeric, pg_temp.balance(), pg_temp.expected()$$,
   $$values (6.00::numeric, 9.00::numeric, 0.00::numeric, 0.00::numeric, 180.00::numeric)$$,
   'AC 15: extra cash pays the debt first; the rest is flagged extra');
+select throws_ok($$select public.reopen_courier_handover((pg_temp.k('h2') ->> 'id')::uuid, 'wrong', pg_temp.owner())$$,
+  'ST132', null, 'AC 16: a hand-over whose shortfall was paid later or written off is not reopened (debt below 0)');
 select is((select counter_store_open_debt from public.counter_store_open_debt(public.default_store_id())), 25.00,
   'AC 17: courier debt is never in the customer debt total');
 

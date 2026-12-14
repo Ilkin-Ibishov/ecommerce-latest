@@ -47,7 +47,8 @@ BEGIN
   IF p_client_key IS NOT NULL THEN
     SELECT e.* INTO v_prev FROM public.counter_debt_entries e WHERE e.store_id = v_store AND e.client_key = p_client_key;
     IF FOUND THEN
-      IF v_prev.customer_id <> p_customer_id OR v_prev.kind <> p_kind OR v_prev.amount <> p_amount THEN
+      IF v_prev.customer_id <> p_customer_id OR v_prev.kind <> p_kind OR v_prev.amount <> p_amount
+         OR v_prev.method IS DISTINCT FROM (CASE WHEN p_kind = 'repayment' THEN p_method END) THEN
         RAISE EXCEPTION 'This request key was used for another entry' USING ERRCODE = 'ST086';
       END IF;
       RETURN (SELECT to_jsonb(d) || jsonb_build_object('entry_id', v_prev.id, 'replayed', true)

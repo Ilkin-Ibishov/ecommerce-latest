@@ -266,6 +266,7 @@ DECLARE
   v_role text;
   v_state jsonb;
   v_count public.cash_counts%ROWTYPE;
+  v_first public.cash_counts%ROWTYPE;
   v_n integer;
   v_expected numeric;
   v_diff numeric;
@@ -289,6 +290,9 @@ BEGIN
   END IF;
   SELECT count(*) INTO v_n FROM public.cash_counts c
   WHERE c.period_close_id = p_period_close_id AND c.counted_by = p_session_user;
+  SELECT c.* INTO v_first FROM public.cash_counts c
+  WHERE c.period_close_id = p_period_close_id AND c.counted_by = p_session_user
+  ORDER BY c.created_at, c.id LIMIT 1;
   v_expected := (v_state ->> 'expected')::numeric;
   v_diff := v_count.counted_amount - v_expected;
   IF v_diff <> 0 AND v_n < 2 THEN
@@ -306,11 +310,15 @@ BEGIN
       SELECT 1 FROM public.users u WHERE u.id = p_taken_by AND u.store_id = v_store AND u.role IN ('admin', 'staff'))) THEN
     RAISE EXCEPTION 'Name the owner or seller who took the rest' USING ERRCODE = 'ST126';
   END IF;
+  -- A seller's close goes to the owner when the last count or the first one was more than 5 AZN off: a recount
+  -- that matches only after the seller saw the gap still reaches the owner.
   INSERT INTO public.cash_closes (store_id, kind, prev_close_id, count_id, opening_amount, expected_amount,
-    counted_amount, difference, kept_amount, taken_out_amount, taken_by, reason, totals, closed_by, needs_owner)
+    counted_amount, difference, first_difference, kept_amount, taken_out_amount, taken_by, reason, totals, closed_by,
+    needs_owner)
   VALUES (v_store, 'close', p_period_close_id, v_count.id, (v_state ->> 'opening')::numeric, v_expected,
-    v_count.counted_amount, v_diff, p_kept_amount, v_taken, CASE WHEN v_taken > 0 THEN p_taken_by END,
-    NULLIF(trim(p_reason), ''), v_state -> 'totals', p_session_user, v_role = 'staff' AND abs(v_diff) > 5)
+    v_count.counted_amount, v_diff, v_first.counted_amount - v_first.expected_amount, p_kept_amount, v_taken,
+    CASE WHEN v_taken > 0 THEN p_taken_by END, NULLIF(trim(p_reason), ''), v_state -> 'totals', p_session_user,
+    v_role = 'staff' AND (abs(v_diff) > 5 OR abs(v_first.counted_amount - v_first.expected_amount) > 5))
   RETURNING * INTO v_row;
   RETURN to_jsonb(v_row) || jsonb_build_object('period', v_state -> 'period');
 EXCEPTION WHEN unique_violation THEN

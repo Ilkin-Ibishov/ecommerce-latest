@@ -15,6 +15,8 @@
 --     owner's hand-over is confirmed at once; a seller's waits for the owner. The cash enters the box at once.
 --   confirm_courier_handover, reopen_courier_handover (owner; ST132: not waiting, already reopened, no reason): a
 --     reopen takes the cash out of expected cash, returns the orders to the list and undoes the debt it made or paid.
+--     It is refused (ST132) when that would leave the courier's debt below 0: its shortfall was since paid by a later
+--     hand-over's extra cash (reopen that one first) or written off.
 --   write_off_courier_debt (owner; ST133: no reason, amount not above 0 or above the debt).
 -- Courier steps take the cash-box lock. New functions only: the same on an empty database and on one with rows.
 
@@ -176,7 +178,12 @@ BEGIN
   IF p_client_key IS NOT NULL THEN
     SELECT h.* INTO v_prev FROM public.courier_handovers h WHERE h.store_id = v_store AND h.client_key = p_client_key;
     IF FOUND THEN
-      IF v_prev.courier_id <> p_courier_id OR v_prev.cash_amount <> p_cash_amount THEN
+      IF v_prev.courier_id <> p_courier_id OR v_prev.cash_amount <> p_cash_amount
+         OR (SELECT array_agg(ho.order_id::text || ':' || ho.method ORDER BY ho.order_id)
+             FROM public.courier_handover_orders ho WHERE ho.handover_id = v_prev.id)
+            IS DISTINCT FROM (SELECT array_agg((e ->> 'order_id')::uuid::text || ':' || (e ->> 'method')
+                                               ORDER BY (e ->> 'order_id')::uuid)
+                              FROM jsonb_array_elements(p_orders) e) THEN
         RAISE EXCEPTION 'This request key was used for another hand-over' USING ERRCODE = 'ST131';
       END IF;
       RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
@@ -267,6 +274,7 @@ AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
   v_row public.courier_handovers%ROWTYPE;
+  v_after numeric;
 BEGIN
   PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
   PERFORM public.assert_row_in_store('courier_handovers', p_id);
@@ -281,6 +289,12 @@ BEGIN
   SELECT h.* INTO v_row FROM public.courier_handovers h WHERE h.id = p_id AND h.store_id = v_store FOR UPDATE;
   IF NOT FOUND OR v_row.status = 'reopened' THEN
     RAISE EXCEPTION 'This hand-over is already reopened' USING ERRCODE = 'ST132';
+  END IF;
+  SELECT d.balance - v_row.shortfall + v_row.debt_paid INTO v_after
+  FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = v_row.courier_id;
+  IF v_after < 0 THEN
+    RAISE EXCEPTION 'Reopening this hand-over would leave the courier''s debt at %: its shortfall was paid later or written off',
+      v_after USING ERRCODE = 'ST132';
   END IF;
   UPDATE public.courier_handovers
   SET status = 'reopened', reopened_by = p_session_user, reopened_at = now(), reopen_reason = trim(p_reason)

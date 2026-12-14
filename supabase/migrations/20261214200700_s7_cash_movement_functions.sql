@@ -1,7 +1,8 @@
 -- S7 till close (design note §3, rules §6 "non-sale cash movements"): the hand-typed money in and out of the box.
 --   record_cash_movement: a top-up, an owner take-out or a deposit handed back, by the owner or a seller, with an
 --     amount above 0 (two decimals), a reason and the store user who gave or took the money (ST129). A deposit
---     refund names its hold, which must not be picked up, and pays back at most what was paid on it in cash (deposits
+--     refund names its hold, which must be released or expired (an active hold can still be picked up, and pick-up
+--     credits everything paid on it; rules §6), and pays back at most what was paid on it in cash (deposits
 --     from before S7 have no method and count as cash) less earlier refunds (ST129). A client key already recorded
 --     returns that movement instead of a second one (ST129 when the key was used for different details).
 --   reverse_cash_movement: the owner undoes a mistaken movement with a reason; a reversal is never reversed and a
@@ -47,8 +48,8 @@ BEGIN
   IF p_client_key IS NOT NULL THEN
     SELECT m.* INTO v_prev FROM public.cash_movements m WHERE m.store_id = v_store AND m.client_key = p_client_key;
     IF FOUND THEN
-      IF v_prev.kind <> p_kind OR v_prev.amount <> p_amount
-         OR v_prev.reservation_id IS DISTINCT FROM p_reservation_id THEN
+      IF v_prev.kind <> p_kind OR v_prev.amount <> p_amount OR v_prev.person_id <> p_person_id
+         OR v_prev.reason <> trim(p_reason) OR v_prev.reservation_id IS DISTINCT FROM p_reservation_id THEN
         RAISE EXCEPTION 'This request key was used for another movement' USING ERRCODE = 'ST129';
       END IF;
       RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
@@ -58,8 +59,8 @@ BEGIN
     PERFORM public.assert_row_in_store('reservations', p_reservation_id);
     SELECT r.* INTO v_res FROM public.reservations r
     WHERE r.id = p_reservation_id AND r.store_id = v_store FOR UPDATE;
-    IF NOT FOUND OR v_res.status = 'fulfilled' THEN
-      RAISE EXCEPTION 'This hold has no deposit to pay back' USING ERRCODE = 'ST129';
+    IF NOT FOUND OR v_res.status NOT IN ('released', 'expired') THEN
+      RAISE EXCEPTION 'Release the hold before paying its deposit back' USING ERRCODE = 'ST129';
     END IF;
     v_room := v_res.paid_amount
       - (SELECT COALESCE(sum(p.amount), 0) FROM public.reservation_payments p

@@ -25,13 +25,13 @@ add `expense` (cash expenses) and S11 adds `cash_refund`.
 
 ## 2. Tables (RLS as `counter_debt_entries`: admin read, store isolation, writes only by functions)
 - `cash_closes`: `kind` start|close, `prev_close_id` (unique; null only for the start, one start per store),
-  `count_id`, `opening_amount`, `expected_amount`, `counted_amount`, `difference`, `kept_amount`,
+  `count_id`, `opening_amount`, `expected_amount`, `counted_amount`, `difference`, `first_difference` (the closer's first count), `kept_amount`,
   `taken_out_amount`, `taken_by`, `reason`, `totals` jsonb, `closed_by`, `closed_at`, `needs_owner`,
   `approved_by/at`, `approval_note`. Trigger: no delete; update only to fill the approval once.
 - `cash_counts`: every count (`period_close_id` = the start or close that opened the period, `counts` jsonb by
   denomination, `counted_amount`, `expected_amount` at that moment, `counted_by`). Append-only.
 - `cash_movements`: `kind` top_up|owner_take_out|deposit_refund|reversal, `amount` > 0, `reason`, `person_id`,
-  `reservation_id` (optional), `reverses_id`, `actor_id`, `client_key` (unique per store). Append-only.
+  `reservation_id` (a deposit refund only, on a released or expired hold), `reverses_id`, `actor_id`, `client_key` (unique per store). Append-only.
 - `reservation_payments`: `reservation_id`, `amount`, `method` cash|card|card_to_card, `actor_id`. Append-only.
   Written by `create_reservation` and `record_reservation_payment`, which gain `p_payment_method` (default cash).
 - `courier_handovers`: `courier_id`, `cash_amount`, `expected_cash`, `card_amount`, `shortfall`, `debt_paid`,

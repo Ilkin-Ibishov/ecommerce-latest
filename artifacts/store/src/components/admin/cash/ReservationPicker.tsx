@@ -4,10 +4,12 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { useI18n } from "@/lib/i18n/context";
 import { cashGet } from "./cash-api";
 
-interface ReservationRow { id: string; reservation_number: string | null; customer_name: string | null; effective_status: string }
+interface ReservationRow {
+  id: string; reservation_number: string | null; customer_name: string | null; status: string; effective_status: string;
+}
 
-// Picks the hold whose deposit is handed back (S7 AC 12). A fulfilled hold has no deposit left to return,
-// so it is not offered; the database checks the cash paid on the hold either way.
+// Picks the hold whose deposit is handed back (S7 AC 12). Only a released or expired hold is offered: an active
+// hold can still be picked up, and pick-up credits all that was paid on it. The database checks it either way.
 export function ReservationPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const { t } = useI18n();
   const [search, setSearch] = useState("");
@@ -21,7 +23,7 @@ export function ReservationPicker({ value, onChange }: { value: string; onChange
     let live = true;
     const timer = setTimeout(() => {
       cashGet<{ items: ReservationRow[] }>(`/admin/reservations?limit=20&search=${encodeURIComponent(term)}`)
-        .then((r) => { if (live) setRows(r.items.filter((x) => x.effective_status !== "fulfilled")); })
+        .then((r) => { if (live) setRows(r.items.filter((x) => x.status === "released" || x.status === "expired")); })
         .catch(() => { if (live) setRows([]); });
     }, 300);
     return () => { live = false; clearTimeout(timer); };

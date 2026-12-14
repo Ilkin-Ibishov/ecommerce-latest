@@ -19,6 +19,7 @@ import { cashErrorKey, countIsValid, countTotal, countsOf, whatsappLink } from "
 import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
 import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
+import { CashClosesTable } from "@/components/admin/cash/history/CashClosesTable";
 
 const people = [{ id: "u-1", full_name: "Owner", role: "admin" }];
 const count = (counted: number, expected: number) => ({
@@ -107,5 +108,27 @@ describe("the period summary", () => {
   it("draws nothing for a seller, whose state carries no expected cash", () => {
     const { container } = render(React.createElement(CashPeriodSummary, { state: { started: true, role: "staff" } }));
     expect(container.textContent).toBe("");
+  });
+});
+
+describe("the owner's approval of a close", () => {
+  it("shows the first count a recount changed and sends the optional note", async () => {
+    const close = {
+      id: "cl-1", kind: "close", closed_at: "2026-12-14T18:00:00Z", expected_amount: 95, counted_amount: 95, difference: 0,
+      first_difference: -10, kept_amount: 95, taken_out_amount: 0, reason: null, needs_owner: true, approved_at: null,
+      closed_by_user: { full_name: "Seller" }, taken_by_user: null,
+    };
+    mocks.adminJson.mockImplementation((url: string) =>
+      Promise.resolve(url.includes("/approve") ? { id: "cl-1" } : { items: [close] }));
+    render(React.createElement(CashClosesTable));
+    fireEvent.click(await screen.findByRole("button", { name: "Admin.Cash.approve" }));
+    expect(screen.getByText("-10.00", { exact: false })).toBeTruthy();
+    const confirm = screen.getByRole("button", { name: "Admin.Common.confirm" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText("Admin.Cash.notePrompt"), { target: { value: "seen" } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(mocks.adminJson.mock.calls.some((c) => String(c[0]).includes("/approve"))).toBe(true));
+    const call = mocks.adminJson.mock.calls.find((c) => String(c[0]).includes("/approve"))!;
+    expect(JSON.parse(call[1].body)).toEqual({ note: "seen" });
   });
 });

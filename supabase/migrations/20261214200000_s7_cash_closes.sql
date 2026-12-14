@@ -16,6 +16,8 @@ CREATE TABLE public.cash_closes (
   expected_amount numeric(12,2) NOT NULL,
   counted_amount numeric(12,2) NOT NULL CHECK (counted_amount >= 0),
   difference numeric(12,2) NOT NULL,
+  -- The closer's first count against expected cash at that moment: a recount after seeing the gap cannot hide it.
+  first_difference numeric(12,2),
   kept_amount numeric(12,2) NOT NULL CHECK (kept_amount >= 0),
   taken_out_amount numeric(12,2) NOT NULL CHECK (taken_out_amount >= 0),
   taken_by uuid,

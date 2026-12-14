@@ -12,7 +12,7 @@ import { useReasonDialog } from "../use-reason-dialog";
 
 interface HandoverRow {
   id: string; status: "waiting_owner" | "confirmed" | "reopened"; accepted_at: string; expected_cash: number;
-  cash_amount: number; card_amount: number; shortfall: number; courier: { full_name: string | null } | null;
+  cash_amount: number; card_amount: number; shortfall: number; debt_paid: number; extra_amount: number; courier: { full_name: string | null } | null;
   accepted_by_user: { full_name: string | null } | null;
 }
 
@@ -23,7 +23,7 @@ const STATUS_KEYS = {
 } as const;
 
 // Cash taken from couriers (S7 AC 14-18, issue #280): a seller's hand-over waits for the owner, who confirms
-// it or reopens it with a reason so its orders can be settled again.
+// it or reopens it with a reason so its orders can be settled again. Extra cash is shown for the owner to check.
 export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: number; onChanged: () => void }) {
   const { t } = useI18n();
   const { rows, loading, error, reload } = useCashList<HandoverRow>("/admin/courier-handovers", refreshKey);
@@ -43,6 +43,11 @@ export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: n
     { key: "cash", header: t("Admin.Cash.colCash"), align: "right", cell: (r) => <Money value={r.cash_amount} /> },
     { key: "card", header: t("Admin.Cash.colCard"), align: "right", cell: (r) => <Money value={r.card_amount} /> },
     { key: "short", header: t("Admin.Cash.colShortfall"), align: "right", cell: (r) => <Money value={r.shortfall} /> },
+    { key: "debtPaid", header: t("Admin.Cash.colDebtPaid"), align: "right", cell: (r) => <Money value={r.debt_paid} /> },
+    {
+      key: "extra", header: t("Admin.Cash.colExtra"), align: "right",
+      cell: (r) => <span className={r.extra_amount > 0 ? "font-semibold text-amber-800 dark:text-amber-300" : undefined}><Money value={r.extra_amount} /></span>,
+    },
     { key: "status", header: t("Admin.Cash.colStatus"), cell: (r) => t(STATUS_KEYS[r.status]) },
     {
       key: "actions", header: t("Admin.Cash.colActions"),
