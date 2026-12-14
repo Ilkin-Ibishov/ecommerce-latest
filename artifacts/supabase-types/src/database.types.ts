@@ -1692,6 +1692,7 @@ export type Database = {
       };
       orders: {
         Row: {
+          confirmed_total: number | null;
           coupon_id: string | null;
           created_at: string;
           customer_name: string;
@@ -1702,7 +1703,6 @@ export type Database = {
           entered_by: string | null;
           id: string;
           notes: string | null;
-          reconfirm_total: number | null;
           source: string;
           status: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement: boolean;
@@ -1714,6 +1714,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          confirmed_total?: number | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_name: string;
@@ -1724,7 +1725,6 @@ export type Database = {
           entered_by?: string | null;
           id?: string;
           notes?: string | null;
-          reconfirm_total?: number | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement?: boolean;
@@ -1735,6 +1735,7 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          confirmed_total?: number | null;
           coupon_id?: string | null;
           created_at?: string;
           customer_name?: string;
@@ -1745,7 +1746,6 @@ export type Database = {
           entered_by?: string | null;
           id?: string;
           notes?: string | null;
-          reconfirm_total?: number | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement?: boolean;
