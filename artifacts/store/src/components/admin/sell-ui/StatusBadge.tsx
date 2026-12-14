@@ -18,15 +18,19 @@ export function StatusBadge({
   children,
   className,
   dot = false,
+  title,
 }: {
   tone?: StatusTone;
   children: ReactNode;
   className?: string;
   /** A small dot before the text, for live states such as "waiting". */
   dot?: boolean;
+  /** Native tooltip, e.g. the raw action code behind a translated label. */
+  title?: string;
 }) {
   return (
     <span
+      title={title}
       className={cn(
         "inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold",
         TONES[tone],

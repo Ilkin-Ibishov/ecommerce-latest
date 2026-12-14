@@ -27,5 +27,6 @@ export default {
     returnsSubtitle: "Goods brought back from a till receipt or an order. The owner approves the waiting ones.",
     notificationsSubtitle: "What waits for you and what happened in the shop lately.",
     reviewsSubtitle: "What buyers wrote. Show it on the shop or hide it.",
+    auditSubtitle: "Who changed what, and when.",
   },
 };
