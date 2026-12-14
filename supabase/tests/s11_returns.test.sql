@@ -3,7 +3,7 @@
 -- Ids use the prefix 00000000-0000-4000-8000-0000000116..; every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(99);
+select plan(101);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000116a01', 's11-owner@example.invalid'),
@@ -211,11 +211,17 @@ select is((public.reject_customer_return((select id from k where name = 'w1'), '
 select throws_ok($$select public.reject_customer_return((select id from k where name = 'w1'), 'again', pg_temp.u('01'))$$, 'ST163', null,
   'AC 10: a decided return is not decided again');
 insert into k values ('w2', (pg_temp.ret(pg_temp.s('06'), 2, 'change_of_mind', pg_temp.u('02'), 's11-k13')->>'id')::uuid);
+create temp table cashbox (n numeric);
+insert into cashbox select (public.cash_box_totals('00000000-0000-4000-8000-000000000001')->>'return_refund_cash')::numeric;
+select is((public.cash_box_totals('00000000-0000-4000-8000-000000000001')->>'return_refund_cash')::numeric, (select n from cashbox),
+  'AC 9: a waiting return takes no cash out of the box');
 select is((select status from public.customer_returns where id = (select id from k where name = 'w2')), 'needs_owner',
   'AC 10: a rejected return frees its units');
 select is((public.approve_customer_return((select id from k where name = 'w2'), pg_temp.u('01')))->>'status', 'posted',
   'AC 9: the owner approves');
 select is(pg_temp.refunds((select id from k where name = 'w2')), 'cash 20.00', 'AC 9: the money goes back at approval');
+select is((public.cash_box_totals('00000000-0000-4000-8000-000000000001')->>'return_refund_cash')::numeric,
+  (select n from cashbox) - 20, 'AC 5: the cash handed back leaves the cash box');
 select is((select count(*)::int from public.stock_movements where transaction_id = pg_temp.s('06') and reason = 'customer_return'),
   1, 'AC 9: and the stock');
 select is((select resolved_by from public.customer_returns where id = (select id from k where name = 'w2')), pg_temp.u('01'),
