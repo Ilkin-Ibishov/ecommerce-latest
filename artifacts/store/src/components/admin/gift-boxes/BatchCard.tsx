@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -23,11 +23,16 @@ export function BatchCard({ batch, parts, isOwner, ask, done }: {
   const id = `batch-${batch.id}`;
   const field = "w-20 rounded border border-border bg-background px-2 py-1.5 text-right";
 
-  const run = async (path: string, body?: unknown) => {
+  // One key per intended confirm: a retry after a lost answer or an error sends the same key, so the server
+  // counts the boxes once. A new count, or a confirm that went through, starts a new key.
+  const pendingConfirm = useRef<{ key: string; boxes: number } | null>(null);
+
+  const run = async (path: string, body?: unknown, onDone?: () => void) => {
     setBusy(true);
     setError(null);
     try {
       await adminJson(apiUrl(`/admin/assembly-batches/${batch.id}/${path}`), { method: "POST", body: JSON.stringify(body ?? {}) });
+      onDone?.();
       await done();
     } catch (e) {
       setError(giftBoxError(e, t));
@@ -35,7 +40,11 @@ export function BatchCard({ batch, parts, isOwner, ask, done }: {
       setBusy(false);
     }
   };
-  const confirmReady = () => run("confirm", { boxes: Number(boxes), idempotency_key: crypto.randomUUID() });
+  const confirmReady = () => {
+    const n = Number(boxes);
+    if (pendingConfirm.current?.boxes !== n) pendingConfirm.current = { key: crypto.randomUUID(), boxes: n };
+    return run("confirm", { boxes: n, idempotency_key: pendingConfirm.current.key }, () => { pendingConfirm.current = null; });
+  };
   const damage = () => run("damage", { variant_id: part, quantity: Number(qty) });
 
   return (

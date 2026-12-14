@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ValidateCouponRequestItemsItem } from './validateCouponRequestItemsItem';
 
 export interface ValidateCouponRequest {
   /**
@@ -18,4 +19,9 @@ export interface ValidateCouponRequest {
      * @maximum 99999999.99
      */
   subtotal: number;
+  /**
+     * Cart lines, so gift box lines (S13) are left out of the discount; the minimum counts the whole subtotal.
+     * @maxItems 200
+     */
+  items?: ValidateCouponRequestItemsItem[];
 }

@@ -69,4 +69,11 @@ ST137 seller below box price · ST138 assembly hold changed outside a batch func
   price was agreed when the hold was made).
 - Assembly holds show in the till lookup's holds list with an empty customer name, so the seller sees why units
   are not free.
-- Coupons skip box lines in the order quote and in staff order edits; the minimum order counts the whole cart.
+- Coupons skip box lines in the order quote, in staff order edits and in `/coupons/validate` (the cart sends its
+  lines as `items`); the minimum order counts the whole cart.
+- The till sale discount never touches a box line (`no_sale_discount` in `priceCounterSale`), for the owner too, so
+  a box always sells at its price and the parts price split needs no discount share.
+- A hold on a box (not an assembly or order hold) made by a non-owner below box price × quantity is refused (ST137).
+- Confirm checks each tracked part is still on hand, so parts taken at the till while held cannot become boxes
+  (ST133). A confirm replayed with the same key and a different count is refused (ST133).
+- After a damage, the other parts' holds are trimmed to what the batch can still make.

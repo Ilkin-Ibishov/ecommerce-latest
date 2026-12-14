@@ -2281,6 +2281,15 @@ export interface MergeCartRequest {
   session_id: string;
 }
 
+export type ValidateCouponRequestItemsItem = {
+  product_id: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  line_total: number;
+};
+
 export interface ValidateCouponRequest {
   /**
      * @minLength 1
@@ -2293,6 +2302,11 @@ export interface ValidateCouponRequest {
      * @maximum 99999999.99
      */
   subtotal: number;
+  /**
+     * Cart lines, so gift box lines (S13) are left out of the discount; the minimum counts the whole subtotal.
+     * @maxItems 200
+     */
+  items?: ValidateCouponRequestItemsItem[];
 }
 
 export interface CreateProductCommentRequest {

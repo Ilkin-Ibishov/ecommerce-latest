@@ -1,3 +1,4 @@
+import { couponItems } from "@/lib/cart/coupon-items";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
@@ -159,7 +160,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
     try {
       const res = await apiFetch("/coupons/validate", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: codeToApply, subtotal }),
+        body: JSON.stringify({ code: codeToApply, subtotal, items: couponItems(items) }),
       });
       const data = await res.json();
       if (!res.ok) { setCouponError(data.error ?? t("Checkout.invalidCoupon")); setCoupon(null); }

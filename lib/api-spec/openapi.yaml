@@ -8896,6 +8896,21 @@ components:
           type: number
           minimum: 0
           maximum: 99999999.99
+        items:
+          type: array
+          description: Cart lines, so gift box lines (S13) are left out of the discount; the minimum counts the whole subtotal.
+          maxItems: 200
+          items:
+            type: object
+            properties:
+              product_id:
+                type: string
+                format: uuid
+              line_total:
+                type: number
+                minimum: 0
+                maximum: 99999999.99
+            required: [product_id, line_total]
       required:
         - code
         - subtotal

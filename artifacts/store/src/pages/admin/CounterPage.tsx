@@ -33,7 +33,7 @@ export default function CounterPage() {
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
   const priced = useMemo(() => priceCounterSale(
-    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id })),
+    lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id, no_sale_discount: !!l.box_parts })),
     [], // S13: gift boxes replace the old till bundles; a box is one line at its own price.
     Number(discount) || 0,
   ), [lines, discount]);

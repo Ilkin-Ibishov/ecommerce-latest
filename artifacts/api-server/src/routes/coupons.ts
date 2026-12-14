@@ -9,7 +9,7 @@ import { couponValidateRateLimit } from "../middlewares/rateLimits";
 const router = Router();
 
 router.post("/coupons/validate", couponValidateRateLimit, validate(ValidateCouponBody), async (req, res) => {
-  const { code, subtotal } = req.validatedBody as z.infer<typeof ValidateCouponBody>;
+  const { code, subtotal, items } = req.validatedBody as z.infer<typeof ValidateCouponBody>;
 
   const admin = storeDb(req);
   const { data: coupon } = await admin
@@ -29,6 +29,16 @@ router.post("/coupons/validate", couponValidateRateLimit, validate(ValidateCoupo
     return res.status(400).json({ error: "Coupon usage limit reached" });
   }
 
+  // S13: gift box lines are left out of the discount, as the order quote does.
+  let boxTotal = 0;
+  if (items && items.length > 0) {
+    const ids = [...new Set(items.map((i) => i.product_id))];
+    const { data: boxes, error: boxErr } = await admin.from("products").select("id").in("id", ids).eq("kind", "bundle");
+    if (boxErr) return res.status(500).json({ error: "Could not check the cart" });
+    const boxIds = new Set((boxes ?? []).map((b) => b.id as string));
+    boxTotal = items.filter((i) => boxIds.has(i.product_id)).reduce((sum, i) => sum + i.line_total, 0);
+  }
+
   const result = calculateDiscount(
     {
       discount_type: coupon.discount_type as "percentage" | "fixed",
@@ -36,6 +46,7 @@ router.post("/coupons/validate", couponValidateRateLimit, validate(ValidateCoupo
       min_order_amount: coupon.min_order_amount,
     },
     subtotal,
+    subtotal - boxTotal,
   );
   if (!result.ok) {
     res.status(400).json({ error: result.error });

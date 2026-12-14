@@ -3654,11 +3654,20 @@ export const validateCouponBodyCodeRegExp = new RegExp('\\S');
 export const validateCouponBodySubtotalMin = 0;
 export const validateCouponBodySubtotalMax = 99999999.99;
 
+export const validateCouponBodyItemsItemLineTotalMin = 0;
+export const validateCouponBodyItemsItemLineTotalMax = 99999999.99;
+
+export const validateCouponBodyItemsMax = 200;
+
 
 
 export const ValidateCouponBody = zod.object({
   "code": zod.string().min(1).max(validateCouponBodyCodeMax).regex(validateCouponBodyCodeRegExp),
-  "subtotal": zod.number().min(validateCouponBodySubtotalMin).max(validateCouponBodySubtotalMax)
+  "subtotal": zod.number().min(validateCouponBodySubtotalMin).max(validateCouponBodySubtotalMax),
+  "items": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "line_total": zod.number().min(validateCouponBodyItemsItemLineTotalMin).max(validateCouponBodyItemsItemLineTotalMax)
+})).max(validateCouponBodyItemsMax).optional().describe('Cart lines, so gift box lines (S13) are left out of the discount; the minimum counts the whole subtotal.')
 })
 
 export const ValidateCouponResponse = zod.record(zod.string(), zod.unknown())

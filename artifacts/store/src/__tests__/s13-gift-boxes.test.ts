@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { maxBoxes, batchPossible, boughtSeparately, type BoxPart } from "../../../api-server/src/lib/gift-box-math";
 import { calculateDiscount } from "../../../api-server/src/lib/coupon-calc";
+import { priceCounterSale } from "@workspace/counter-pricing";
 import { ApiError } from "@/lib/api-client";
 import { draftBody, draftFromDetail, draftReady, emptyDraft, giftBoxError, type GiftBoxDetail } from "@/lib/gift-boxes";
 
@@ -82,5 +83,19 @@ describe("gift box form helpers", () => {
     expect(giftBoxError(new ApiError("batch_not_open", 409), t)).toBe("Admin.GiftBoxes.err_batch_not_open");
     expect(giftBoxError(new ApiError("Forbidden", 403), t)).toBe("Forbidden");
     expect(giftBoxError(new Error("x"), t)).toBe("Admin.GiftBoxes.failed");
+  });
+});
+
+describe("the till's sale discount leaves gift box lines out", () => {
+  const box = { line_no: 1, variant_id: "box", quantity: 1, charged_unit_price: 65, no_sale_discount: true };
+  const mug = { line_no: 2, variant_id: "mug", quantity: 1, charged_unit_price: 29 };
+  it("puts the whole discount on the other lines", () => {
+    const priced = priceCounterSale([box, mug], [], 1);
+    expect(priced.lines.map((l) => l.net_line_total)).toEqual([65, 28]);
+    expect(priced.total_amount).toBe(93);
+  });
+  it("caps the discount at the other lines and gives none on a cart of boxes only", () => {
+    expect(priceCounterSale([box, mug], [], 40).owner_discount).toBe(29);
+    expect(priceCounterSale([box], [], 5)).toMatchObject({ owner_discount: 0, total_amount: 65 });
   });
 });

@@ -114,9 +114,33 @@ describe("S13 gift boxes", () => {
     });
     const cut = await call("POST", "/admin/counter/sales", sale(18));
     expect((await cut.json()).error).toBe("box_below_price");
-    const sold = await call("POST", "/admin/counter/sales", sale(20));
+    const body = sale(20);
+    const sold = await call("POST", "/admin/counter/sales", body);
     expect(sold.status).toBe(201);
+    const receipt = await (await call("GET", `/admin/counter/sales/${body.id}`)).json();
+    expect(receipt.lines[0].parts.map((p: { quantity: number }) => p.quantity)).toEqual([1, 2]);
     const none = await call("POST", "/admin/counter/sales", sale(20));
     expect((await none.json()).error).toBe("box_out_of_stock");
+  });
+
+  it("an online coupon takes its share only from the lines that are not boxes", async () => {
+    const code = `S13BOX${Date.now() % 1_000_000}`;
+    const { data: coupon, error } = await db.from("coupons").insert({
+      code, discount_type: "percentage", discount_value: 10, is_active: true, used_count: 0,
+      expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+    }).select("id").single();
+    expect(error).toBeNull();
+    try {
+      const { data: part } = await db.from("product_variants").select("product_id").eq("id", partA).single();
+      const res = await fetch(`${BASE}/coupons/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, subtotal: 40, items: [{ product_id: boxId, line_total: 20 }, { product_id: part!.product_id, line_total: 20 }] }),
+      });
+      expect(res.status).toBe(200);
+      expect((await res.json()).discount_amount).toBe(2);
+    } finally {
+      await db.from("coupons").delete().eq("id", coupon!.id);
+    }
   });
 });

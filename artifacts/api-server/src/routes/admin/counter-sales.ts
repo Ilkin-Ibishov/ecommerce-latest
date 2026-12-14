@@ -54,9 +54,17 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
     }));
   }
 
+  // S13: gift box lines take no share of the sale discount.
+  const { data: boxRows, error: boxErr } = await admin.from("product_variants")
+    .select("id, products!inner ( kind )").in("id", [...new Set(body.lines.map((l) => l.variant_id))]).eq("products.kind", "bundle");
+  if (boxErr) {
+    sendDbError(req, res, boxErr);
+    return;
+  }
+  const boxVariants = new Set((boxRows ?? []).map((r) => r.id as string));
   const lines = body.lines.map((l, i) => ({
     line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity,
-    charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null,
+    charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null, no_sale_discount: boxVariants.has(l.variant_id),
   }));
   if (!body.payments && !body.payment_method) {
     res.status(400).json({ error: "invalid_payments", details: "payments or payment_method is needed" });
