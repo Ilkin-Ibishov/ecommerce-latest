@@ -614,6 +614,17 @@ body {
 /* Numbers keep one width so price columns do not jump. */
 .tabular { font-variant-numeric: tabular-nums; }
 
+/* Custom-chevron native selects (e.g. DeliveryPicker) must suppress the browser caret across all engines. */
+select.appearance-none {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+}
+select.appearance-none::-ms-expand {
+  display: none;
+}
+
 /* ───────────────────────── Design "D" (shop window + shop admin) ─────────────────────────
    Turned on by <DesignScope/> (class on <body>). Platform pages never get it and keep their
    old look. White surface, ink text, 1 px lines, no card shadows. The store owner's accent

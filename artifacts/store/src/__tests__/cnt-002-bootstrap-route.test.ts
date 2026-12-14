@@ -169,3 +169,40 @@ describe("CNT-002: POST /api/bootstrap/admin secret verification", () => {
     expect(h.roleRpcCalls).toHaveLength(0);
   });
 });
+
+describe("S16 A6: GET /api/bootstrap/status secret verification", () => {
+  it("fails closed with 403 when BOOTSTRAP_SECRET is unset even if a header is sent", async () => {
+    const res = await fetch(`${baseUrl}/api/bootstrap/status`, {
+      headers: { "x-bootstrap-secret": "anything" },
+    });
+    expect(res.status).toBe(403);
+    expect((await res.json()) as { error: string }).toEqual({ error: "Forbidden" });
+  });
+
+  it("rejects missing or wrong x-bootstrap-secret header with 403", async () => {
+    process.env.BOOTSTRAP_SECRET = "expected-bootstrap-token";
+    const missing = await fetch(`${baseUrl}/api/bootstrap/status`);
+    expect(missing.status).toBe(403);
+
+    const wrong = await fetch(`${baseUrl}/api/bootstrap/status`, {
+      headers: { "x-bootstrap-secret": "wrong-token" },
+    });
+    expect(wrong.status).toBe(403);
+  });
+
+  it("returns availability when x-bootstrap-secret matches BOOTSTRAP_SECRET", async () => {
+    process.env.BOOTSTRAP_SECRET = "expected-bootstrap-token";
+    const availableRes = await fetch(`${baseUrl}/api/bootstrap/status`, {
+      headers: { "x-bootstrap-secret": "expected-bootstrap-token" },
+    });
+    expect(availableRes.status).toBe(200);
+    expect((await availableRes.json()) as { available: boolean }).toEqual({ available: true });
+
+    h.existingAdmins = [{ id: "existing-admin-1" }];
+    const takenRes = await fetch(`${baseUrl}/api/bootstrap/status`, {
+      headers: { "x-bootstrap-secret": "expected-bootstrap-token" },
+    });
+    expect(takenRes.status).toBe(200);
+    expect((await takenRes.json()) as { available: boolean }).toEqual({ available: false });
+  });
+});

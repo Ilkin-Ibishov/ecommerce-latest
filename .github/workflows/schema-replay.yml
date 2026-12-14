@@ -19,7 +19,7 @@ on:
       - "scripts/seed-test-data.ts"
       - "artifacts/api-server/**"
       - "lib/**"
-      - "vitest.workspace.ts"
+      - "vitest.config.ts"
       - "pnpm-workspace.yaml"
       - "package.json"
       - "pnpm-lock.yaml"

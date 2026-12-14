@@ -6,7 +6,8 @@ import { isProductionRuntime } from "./runtime-env";
  * contact phone come from its own site_settings row.
  */
 import { getAdminSupabase } from "./supabase";
-import { resolveCredentials } from "./messaging-credentials";
+import { platformCredentials, resolveCredentials, type Credentials } from "./messaging-credentials";
+import { config } from "./config";
 
 type StoreCtx = { name: string; phone: string };
 
@@ -26,8 +27,7 @@ async function storeContext(storeId: string): Promise<StoreCtx> {
 
 const contactLine = (ctx: StoreCtx, lead: string): string => (ctx.phone ? `\n${lead}${ctx.phone}` : "");
 
-async function sendMessage(storeId: string, phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
-  const creds = await resolveCredentials(storeId);
+async function sendWithCredentials(creds: Credentials | null, phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
   if (!creds) {
     if (isProductionRuntime()) {
       return { ok: false, error: "messaging_unavailable" };
@@ -68,12 +68,19 @@ async function sendMessage(storeId: string, phone: string, message: string): Pro
   }
 }
 
-export async function sendWhatsAppOTP(storeId: string, phone: string, code: string): Promise<{ ok: boolean; error?: string }> {
-  const ctx = await storeContext(storeId);
+async function sendMessage(storeId: string, phone: string, message: string): Promise<{ ok: boolean; error?: string }> {
+  return sendWithCredentials(await resolveCredentials(storeId), phone, message);
+}
+
+/** Sends a verification code. Passing storeId=null sends via the platform sender without reading any store's name or credentials. */
+export async function sendWhatsAppOTP(storeId: string | null, phone: string, code: string): Promise<{ ok: boolean; error?: string }> {
+  const senderName = storeId ? (await storeContext(storeId)).name : (config.platformDomain?.trim() || "Platform");
   const message =
-    `${ctx.name}: Doğrulama kodunuz *${code}*. ` +
+    `${senderName}: Doğrulama kodunuz *${code}*. ` +
     `5 dəqiqə ərzində etibarlıdır. Heç kimlə paylaşmayın.`;
-  return sendMessage(storeId, phone, message);
+  return storeId
+    ? sendMessage(storeId, phone, message)
+    : sendWithCredentials(platformCredentials(), phone, message);
 }
 
 /** Tells the account holder their password changed, so a reset they did not ask for is noticed. */

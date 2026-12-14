@@ -220,4 +220,36 @@ describe("API-009 & SHL-017: OTP validation, atomic limits, and paged auth recov
     expect(statuses.slice(0, 10).every((s) => s === 200)).toBe(true);
     expect(statuses.slice(10)).toEqual([429, 429]);
   });
+
+  it("S16 A5: scopes per-phone rate limit by store so store B cannot lock out store A or platform", async () => {
+    delete process.env.E2E_DISABLE_AUTH_RATELIMIT;
+    vi.resetModules();
+    const { authPhoneRateLimit } = await import("../../../api-server/src/middlewares/rateLimits");
+    const runLimit = async (storeId: string | undefined, ip: string) => {
+      const { req, res, getResult } = makeMockReqRes({ phone: "+994508889900" }, ip);
+      if (storeId) (req as unknown as { store?: { id: string } }).store = { id: storeId };
+      await new Promise<void>((resolve) => {
+        const origSend = res.send.bind(res);
+        res.send = ((p?: unknown) => { resolve(); return origSend(p); }) as Response["send"];
+        void Promise.resolve(authPhoneRateLimit(req, res, (() => resolve()) as NextFunction));
+      });
+      return getResult().status;
+    };
+
+    const STORE_A = "00000000-0000-4000-8000-00000000000a";
+    const STORE_B = "00000000-0000-4000-8000-00000000000b";
+
+    // Exhaust Store B's 10 req/min budget for this phone
+    for (let i = 0; i < 10; i++) {
+      expect(await runLimit(STORE_B, `10.1.0.${i + 1}`)).toBe(200);
+    }
+    expect(await runLimit(STORE_B, "10.1.0.99")).toBe(429);
+
+    // Store A and platform (no store context) still have full independent budgets for the same phone
+    for (let i = 0; i < 10; i++) {
+      expect(await runLimit(STORE_A, `10.2.0.${i + 1}`)).toBe(200);
+    }
+    expect(await runLimit(STORE_A, "10.2.0.99")).toBe(429);
+    expect(await runLimit(undefined, "10.3.0.1")).toBe(200);
+  });
 });

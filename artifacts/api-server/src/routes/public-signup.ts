@@ -15,9 +15,11 @@ import { config } from "../lib/config";
 
 const router: IRouter = Router();
 
-// Sign-up verifies a phone before any store exists, so its codes live in the first
-// store's OTP namespace (otp_requests.store_id must reference a store) and go out
-// through the platform sender. Not a customer account: nothing here creates a user.
+// Sign-up verifies a phone before any store exists. Because otp_requests.store_id is NOT NULL
+// (FK to stores), codes sit under PLATFORM_OTP_STORE_ID with a dedicated "signup" phone namespace
+// so they cannot verify store #1 sign-ins (and vice versa), and are sent via the platform WhatsApp
+// sender (storeId=null) rather than store #1's sender name or credentials.
+const SIGNUP_OTP_NAMESPACE = "signup";
 
 /**
  * Self-serve sign-up, "reserve now, admin later" (design note platform-landing-signup §3).
@@ -66,13 +68,17 @@ router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, ipBlockGuar
     res.status(403).json({ error: "ip_blocked", reason: "ip_blocked" });
     return;
   }
-  // Atomic cooldown and hourly cap (request_otp_code), same as store sign-in: parallel requests cannot all pass.
-  const issued = await requestOTP(PLATFORM_OTP_STORE_ID, phone);
+  // Atomic cooldown and hourly cap (request_otp_code), isolated under the "signup" namespace.
+  const issued = await requestOTP(PLATFORM_OTP_STORE_ID, phone, SIGNUP_OTP_NAMESPACE);
   if (!issued.allowed || !issued.code) {
     res.status(429).json({ error: "Rate limit exceeded", reason: issued.reason });
     return;
   }
-  await sendWhatsAppOTP(PLATFORM_OTP_STORE_ID, phone, issued.code);
+  const sent = await sendWhatsAppOTP(null, phone, issued.code);
+  if (sent && !sent.ok && sent.error === "messaging_unavailable") {
+    res.status(503).json({ error: "messaging_unavailable" });
+    return;
+  }
   res.json({ success: true });
 });
 
@@ -105,7 +111,7 @@ router.post("/public/signup", authRateLimit, authPhoneRateLimit, ipBlockGuard, a
     return;
   }
 
-  const otp = await verifyOTP(PLATFORM_OTP_STORE_ID, phone, code);
+  const otp = await verifyOTP(PLATFORM_OTP_STORE_ID, phone, code, SIGNUP_OTP_NAMESPACE);
   if (!otp.valid) {
     res.status(400).json({ error: "Verification failed", reason: otp.reason });
     return;
