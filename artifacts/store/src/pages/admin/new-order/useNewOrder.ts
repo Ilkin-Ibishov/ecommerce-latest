@@ -5,6 +5,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { deskErrorText } from "../order-detail/constants";
 import { linesSubtotal, type DeskLine } from "@/components/admin/order-desk/OrderLinesEditor";
+import { useDeliveryOptions } from "@/lib/delivery";
 
 export type ManualSource = "phone" | "whatsapp";
 
@@ -26,6 +27,10 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+  // S10: city and delivery method, once the store has methods; the fee then comes from the method.
+  const [city, setCityState] = useState("");
+  const [methodId, setMethodIdState] = useState("");
+  const delivery = useDeliveryOptions(city);
   const [lines, setLinesState] = useState<DeskLine[]>([]);
   const [serverTotals, setServerTotals] = useState<ServerTotals | null>(null);
   const [saving, setSaving] = useState(false);
@@ -38,11 +43,22 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
     setServerTotals(null);
   };
 
+  const setCity = (next: string) => {
+    setCityState(next);
+    setMethodIdState("");
+    setServerTotals(null);
+  };
+  const setMethodId = (next: string) => {
+    setMethodIdState(next);
+    setServerTotals(null);
+  };
+
   const subtotal = linesSubtotal(lines);
+  const method = delivery.hasMethods ? delivery.methods.find((m) => m.id === methodId) ?? null : null;
 
   const submit = async () => {
     if (saving) return;
-    if (!name.trim() || !phone.trim() || !address.trim() || lines.length === 0) {
+    if (!name.trim() || !phone.trim() || !address.trim() || lines.length === 0 || (delivery.hasMethods && !method)) {
       setError(t("Admin.OrderDesk.fillRequired"));
       return;
     }
@@ -61,6 +77,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
           items: lines.map((l) => ({ product_id: l.product_id, variant_id: l.variant_id, quantity: l.quantity })),
           displayed_total: serverTotals?.subtotal ?? subtotal,
           ...(serverTotals ? { displayed_delivery_fee: serverTotals.delivery_fee } : {}),
+          ...(method ? { city, delivery_method_id: method.id } : {}),
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -86,6 +103,7 @@ export function useNewOrder(onCreated: (result: ManualOrderResult) => void) {
 
   return {
     source, setSource, name, setName, phone, setPhone, address, setAddress, notes, setNotes,
+    city, setCity, methodId, setMethodId, delivery, method,
     lines, setLines, subtotal, serverTotals, saving, error, submit,
   };
 }

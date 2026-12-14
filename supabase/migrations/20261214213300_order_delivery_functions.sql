@@ -68,6 +68,7 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.apply_order_delivery(uuid, text, uuid) FROM PUBLIC, anon, authenticated, store_api;
+GRANT EXECUTE ON FUNCTION public.apply_order_delivery(uuid, text, uuid) TO service_role;
 
 CREATE FUNCTION public.order_delivery_mark(p_order uuid, p_agreed numeric)
 RETURNS boolean
@@ -90,3 +91,4 @@ END;
 $function$;
 
 REVOKE ALL ON FUNCTION public.order_delivery_mark(uuid, numeric) FROM PUBLIC, anon, authenticated, store_api;
+GRANT EXECUTE ON FUNCTION public.order_delivery_mark(uuid, numeric) TO service_role;

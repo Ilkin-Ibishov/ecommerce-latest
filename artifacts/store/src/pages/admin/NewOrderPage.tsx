@@ -9,6 +9,8 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
+import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import { feeOf } from "@/lib/delivery";
 
 /** S9: a seller types a phone or WhatsApp order. It is saved confirmed, with stock held for it. */
 export default function NewOrderPage() {
@@ -18,7 +20,9 @@ export default function NewOrderPage() {
     const query = result.customer_linked ? "?linked=1" : "";
     navigate(`/admin/orders/${result.order_id}${query}`);
   });
-  const shownFee = form.serverTotals ? form.serverTotals.delivery_fee : undefined;
+  const shownFee = form.serverTotals
+    ? form.serverTotals.delivery_fee
+    : form.method ? feeOf(form.method, form.subtotal).fee : undefined;
   const priceMoved = form.serverTotals !== null && Math.round(form.serverTotals.subtotal * 100) !== Math.round(form.subtotal * 100);
 
   return (
@@ -67,6 +71,15 @@ export default function NewOrderPage() {
           <Field label={t("Admin.OrderDesk.address")} required>
             <Textarea rows={2} value={form.address} onChange={(e) => form.setAddress(e.target.value)} maxLength={500} />
           </Field>
+          <DeliveryPicker
+            options={form.delivery}
+            city={form.city}
+            methodId={form.methodId}
+            goods={form.subtotal}
+            onCityChange={form.setCity}
+            onMethodChange={form.setMethodId}
+            disabled={form.saving}
+          />
           <Field label={t("Admin.OrderDesk.notes")} hint={t("Admin.OrderDesk.notesHint")}>
             <Textarea rows={2} value={form.notes} onChange={(e) => form.setNotes(e.target.value)} maxLength={1000} />
           </Field>

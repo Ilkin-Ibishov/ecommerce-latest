@@ -13,6 +13,7 @@ export default {
       'artifacts/api-server/src/middlewares/storeContext.ts',
       'artifacts/api-server/src/middlewares/requireAdmin.ts',
       'artifacts/api-server/src/middlewares/requireStaffOrAdmin.ts',
+      'artifacts/api-server/src/middlewares/requireCourier.ts',
       'artifacts/api-server/src/middlewares/requireUser.ts',
       'artifacts/api-server/src/routes/store-by-host.ts',
       'artifacts/api-server/src/lib/asset-uploader.ts', // storage only, no table queries; paths start with the store id

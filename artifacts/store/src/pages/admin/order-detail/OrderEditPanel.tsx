@@ -7,6 +7,8 @@ import { Notice } from "@/components/ui/notice";
 import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useOrderEdit, type EditableOrder } from "./useOrderEdit";
+import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
+import { linesSubtotal } from "@/components/admin/order-desk/OrderLinesEditor";
 
 const EDITABLE = ["pending", "phone_verified"];
 
@@ -16,7 +18,7 @@ export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { st
   const edit = useOrderEdit(order, onSaved);
   if (!EDITABLE.includes(order.status)) return null;
   const legacy = Boolean(order.stock_taken_at_placement);
-  const canSave = edit.linesDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;
+  const canSave = edit.moneyDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;
 
   return (
     <section aria-labelledby="order-edit" className="space-y-4 rounded-xl border border-border bg-card p-5 no-print">
@@ -48,10 +50,21 @@ export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { st
         </Field>
 
         {!legacy && (
+          <DeliveryPicker
+            options={edit.delivery}
+            city={edit.city}
+            methodId={edit.methodId}
+            goods={linesSubtotal(edit.lines)}
+            onCityChange={edit.setCity}
+            onMethodChange={edit.setMethodId}
+            disabled={edit.busy}
+          />
+        )}
+        {!legacy && (
           <div className="space-y-3">
             <OrderLinesEditor lines={edit.lines} onChange={edit.setLines} disabled={edit.busy} />
             <VariantSearch onPick={(item) => edit.setLines(addVariantLine(edit.lines, lineFromLookup(item)))} />
-            {edit.linesDirty && (
+            {edit.moneyDirty && (
               <Button type="button" variant="outline" onClick={() => void edit.checkTotal()} disabled={edit.busy || !edit.lines.length}>
                 {t("Admin.OrderDesk.checkTotal")}
               </Button>
@@ -77,7 +90,7 @@ export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { st
         <Button type="submit" variant="secondary" disabled={edit.busy || !canSave}>
           {edit.busy
             ? t("Admin.OrderDesk.saving")
-            : edit.linesDirty ? t("Admin.OrderDesk.saveChanges") : t("Admin.OrderDesk.saveContact")}
+            : edit.moneyDirty ? t("Admin.OrderDesk.saveChanges") : t("Admin.OrderDesk.saveContact")}
         </Button>
       </form>
     </section>
