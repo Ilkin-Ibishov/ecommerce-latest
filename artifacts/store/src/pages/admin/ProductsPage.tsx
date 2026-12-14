@@ -227,7 +227,10 @@ export default function AdminProductsPage() {
     });
   };
 
-  const handleDuplicate = async (id: string) => {
+  // #340: a gift box is edited, and its copy opens, on the gift box page.
+  const editHref = (id: string, kind?: string) => (kind === "bundle" ? `/admin/gift-boxes/${id}` : `/admin/products/${id}/edit`);
+
+  const handleDuplicate = async (id: string, kind?: string) => {
     setActionError(null);
     try {
       const res = await adminFetch(apiUrl(`/admin/products/${id}/duplicate`), { method: "POST" });
@@ -237,7 +240,7 @@ export default function AdminProductsPage() {
         return;
       }
       if (data.id) {
-        navigate(`/admin/products/${data.id}/edit`);
+        navigate(editHref(data.id, kind));
       } else {
         setActionError("Failed to duplicate product: missing ID");
       }
@@ -410,11 +413,11 @@ export default function AdminProductsPage() {
                     </td>
                     <td data-label={t("Admin.Products.colActions")} className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button type="button" onClick={() => handleDuplicate(p.id)} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")}
+                        <button type="button" onClick={() => handleDuplicate(p.id, p.kind)} title={t("Admin.Products.duplicate")} aria-label={t("Admin.Products.duplicate")}
                           className="p-3 md:p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
                           <Copy size={13} aria-hidden="true" />
                         </button>
-                        <Link href={`/admin/products/${p.id}/edit`}
+                        <Link href={editHref(p.id, p.kind)}
                           aria-label={`${t("Admin.Common.edit")} ${title}`}
                           className="p-3 md:p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition">
                           <Pencil size={14} aria-hidden="true" />
