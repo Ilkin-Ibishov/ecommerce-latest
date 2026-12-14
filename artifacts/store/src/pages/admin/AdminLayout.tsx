@@ -7,6 +7,7 @@ import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 import { isStaffAllowedAdminPath } from "./admin-layout/nav";
 import { useAdminSession } from "./admin-layout/useAdminSession";
 import { AdminSidebar } from "./admin-layout/AdminSidebar";
+import { DesignScope } from "@/components/design/DesignScope";
 import { PlanBanner } from "@/components/admin/PlanBanner";
 import { AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen } from "./admin-layout/AuthScreens";
 
@@ -29,6 +30,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <I18nProvider locale={adminLocale}>
+      <DesignScope />
       <AdminLayoutInner adminLocale={adminLocale} setAdminLocale={setAdminLocale}>
         {children}
       </AdminLayoutInner>

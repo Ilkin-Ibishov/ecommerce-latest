@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 @theme inline {
+  --color-text-2: hsl(var(--text-2));
+  --color-subtle: hsl(var(--subtle-foreground));
+  --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
+  --ease-d: cubic-bezier(.2, .8, .2, 1);
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-border: hsl(var(--border));
@@ -73,6 +78,10 @@
 
 /* LIGHT MODE */
 :root {
+  --text-2: 222 47% 11%;
+  --subtle-foreground: 215 20% 46%;
+  --success: 142 71% 29%;
+  --warning: 32 95% 33%;
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
 
@@ -653,3 +662,85 @@ body {
 
 /* Numbers keep one width so price columns do not jump. */
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* ───────────────────────── Design "D" (shop window + shop admin) ─────────────────────────
+   Turned on by <DesignScope/> (class on <body>). Platform pages never get it and keep their
+   old look. White surface, ink text, 1 px lines, no card shadows. The store owner's accent
+   (--primary) is the only colour: it fills main actions, badges and progress, never text.
+   See docs/design-notes/shop-redesign.md. */
+body.theme-d {
+  --background: 0 0% 100%;
+  --foreground: 223 17% 8%;          /* ink #111318 */
+  --text-2: 222 10% 19%;             /* #2B2E35 */
+  --card: 0 0% 100%;
+  --card-foreground: 223 17% 8%;
+  --card-border: 225 9% 91%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 223 17% 8%;
+  --popover-border: 225 9% 91%;
+  --border: 225 9% 91%;              /* line #E7E8EB */
+  --input: 223 9% 84%;               /* control border #D3D5DA */
+  --muted: 220 18% 97%;              /* field #F5F6F8 */
+  --muted-foreground: 221 8% 40%;    /* #5E636E */
+  --subtle-foreground: 222 6% 63%;   /* #9A9EA6, hints only, never body text */
+  --secondary: 225 18% 96%;          /* segmented #F1F2F5 */
+  --secondary-foreground: 223 17% 8%;
+  --accent: 220 18% 97%;
+  --accent-foreground: 223 17% 8%;
+  --destructive: 4 74% 49%;          /* sale / danger #D92D20 */
+  --destructive-foreground: 0 0% 100%;
+  --success: 147 78% 27%;            /* #0F7B3F */
+  --warning: 25 92% 37%;             /* #B54708 */
+  --ring: var(--primary);            /* focus ring is the store accent (#320) */
+  --header-bg: 0 0% 100%;
+  --on-secondary-muted: var(--muted-foreground);
+  --on-secondary-border: var(--border);
+  --on-secondary-chip: var(--muted);
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 223 17% 8%;
+  --sidebar-border: 225 9% 91%;
+  --sidebar-accent: 220 18% 97%;
+  --sidebar-accent-foreground: 223 17% 8%;
+  --radius: .625rem;                 /* controls 10 px */
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: 0 8px 24px hsl(223 17% 8% / .08);
+  --shadow-lg: 0 16px 40px hsl(223 17% 8% / .12);
+  --shadow-xl: 0 24px 56px hsl(223 17% 8% / .16);
+  /* Motion: 120 ms touch, 220 ms change, 400 ms appear. */
+  --d-ease: cubic-bezier(.2, .8, .2, 1);
+  --d-touch: 120ms;
+  --d-change: 220ms;
+  --d-appear: 400ms;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+@keyframes d-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes d-pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes d-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes d-shimmer { from { background-position: -320px 0; } to { background-position: 320px 0; } }
+
+/* Appear: set style={{ "--i": index }} on list items for a 40 ms stagger. */
+.theme-d .d-rise { animation: d-rise var(--d-appear) var(--d-ease) calc(var(--i, 0) * 40ms) both; }
+.theme-d .d-fade { animation: d-fade var(--d-change) var(--d-ease) both; }
+.theme-d .d-pop { animation: d-pop 300ms var(--d-ease); }
+/* Skeleton block; show it only after 300 ms of loading (see useDelayedFlag). */
+.theme-d .d-skeleton {
+  background: linear-gradient(90deg, #E9EBEF 0, #F5F6F8 50%, #E9EBEF 100%);
+  background-size: 640px 100%;
+  animation: d-shimmer 1.2s linear infinite;
+  border-radius: 12px;
+}
+/* Press feedback for buttons and tappable cards. */
+.theme-d .d-press { transition: transform var(--d-touch) var(--d-ease), background-color var(--d-change) var(--d-ease), color var(--d-change) var(--d-ease), border-color var(--d-change) var(--d-ease); }
+.theme-d .d-press:active { transform: scale(.97); }
+/* Text link that underlines on hover. */
+.theme-d .d-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--d-change) var(--d-ease); }
+.theme-d .d-link:hover, .theme-d .d-link:focus-visible { background-size: 100% 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .d-rise, .theme-d .d-fade, .theme-d .d-pop, .theme-d .d-skeleton { animation: none !important; }
+  .theme-d .d-press, .theme-d .d-link { transition: none !important; }
+  .theme-d .d-press:active { transform: none; }
+}

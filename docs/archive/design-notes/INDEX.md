@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-48 files. The subject column is the file's own first sentence, so a
+50 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -15,6 +15,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Design note: delivery fee as a shop setting | `discount_azn`, `total_azn` and **no `subtotal_azn`**. | 16 KB |
+| [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`m1-variants-ledger.md`](m1-variants-ledger.md) | M1 Design Note: Variant Layer, Stock Movement Ledger, and Staff Roles | Phase M1 replaces mutable product-level stock with an immutable, append-only stock movement ledger and introduces product variants as the sellable unit of inventory. | 23 KB |
 | [`m2a-receiving-cost.md`](m2a-receiving-cost.md) | M2a Design Note: Goods Receipt, Suppliers, Weighted-Average Cost, and Margin Read | Phase M2a introduces commercial valuation to physical inventory. | 60 KB |
 | [`m2b-stocktake.md`](m2b-stocktake.md) | M2b Design Note: Stocktake, The Opening Count, Concurrency, and Shrinkage | The snapshot is captured inside the database engine via an `AFTER INSERT` trigger (`trg_capture_stocktake_line_snapshot`) running with `SECURITY DEFINER` privileges. | 35 KB |
@@ -56,4 +57,5 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`shared-multi-tenancy-t1.md`](shared-multi-tenancy-t1.md) | Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`. | 7 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Design note: staff provisioning | One proposal beyond the spec: **the role change and its audit line are one database call**, a function `set_user_role`, instead of an update followed by the fir | 17 KB |
 | [`store-deletion-retention.md`](store-deletion-retention.md) | Design note: per-store deletion with 30-day retention | Closes "per-store hard delete" left open in `docs/archive/design-notes/multi-tenancy-t4-t5.md` §4 (4.4). | 4 KB |
+| [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |
 | [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 8 KB |

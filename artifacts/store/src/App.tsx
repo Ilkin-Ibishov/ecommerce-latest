@@ -8,6 +8,7 @@ import { CartProvider } from "@/lib/cart/context";
 import { I18nProvider } from "@/lib/i18n/context";
 import { SettingsProvider } from "@/lib/settings/context";
 import { ThemeApplier } from "@/lib/settings/ThemeApplier";
+import { DesignScope } from "@/components/design/DesignScope";
 import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
 import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
@@ -127,6 +128,7 @@ function StorefrontLayout({ locale, children }: { locale: string; children: Reac
   return (
     <SettingsProvider>
       <ThemeApplier />
+      <DesignScope />
       <I18nProvider locale={locale}>
         <CartLoadNotice />
         <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-clip">
