@@ -24,5 +24,6 @@ export default {
     tileNetProfit: "Net profit",
     tileRevenue: "Sales",
     tileGrossProfit: "Gross profit",
+    returnsSubtitle: "Goods brought back from a till receipt or an order. The owner approves the waiting ones.",
   },
 };

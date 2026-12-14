@@ -24,5 +24,6 @@ export default {
     tileNetProfit: "Xalis mənfəət",
     tileRevenue: "Satış",
     tileGrossProfit: "Ümumi mənfəət",
+    returnsSubtitle: "Kassa çeki və ya sifarişdən qaytarılan mallar. Gözləyənləri sahibkar təsdiqləyir.",
   },
 };

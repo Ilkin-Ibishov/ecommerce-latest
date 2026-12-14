@@ -7,11 +7,11 @@ import { REFUND_LABEL, type ReturnRefund } from "@/lib/returns";
 export function ReturnRefunds({ refunds, feeRefund }: { refunds: ReturnRefund[]; feeRefund: number }) {
   const { t } = useI18n();
   return (
-    <ul className="text-sm">
+    <ul className="space-y-1.5 text-sm text-text-2">
       {refunds.map((r) => (
         <li key={r.method} className="flex justify-between gap-4">
           <span>{t(REFUND_LABEL[r.method])}</span>
-          <Money value={r.amount} className="tabular-nums" />
+          <Money value={r.amount} className="font-semibold text-ink" />
         </li>
       ))}
       {feeRefund > 0 && <li className="text-muted-foreground">{t("Admin.Returns.feeIncluded").replace("{n}", feeRefund.toFixed(2))}</li>}

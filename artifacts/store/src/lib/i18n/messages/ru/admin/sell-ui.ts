@@ -24,5 +24,6 @@ export default {
     tileNetProfit: "Чистая прибыль",
     tileRevenue: "Выручка",
     tileGrossProfit: "Валовая прибыль",
+    returnsSubtitle: "Возвраты по чеку кассы или заказу. Ожидающие подтверждает владелец.",
   },
 };

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { useSearch } from "wouter";
+import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -55,17 +56,16 @@ export default function NewReturnPage() {
   }, [start, find]);
 
   return (
-    <div className="max-w-3xl space-y-4">
-      <Link href="/admin/returns" className="text-sm text-muted-foreground hover:text-foreground">{t("Admin.Returns.back")}</Link>
-      <h1 className="text-2xl font-bold">{t("Admin.Returns.newTitle")}</h1>
+    <div className="max-w-3xl space-y-5 md:space-y-6">
+      <SellPageHeader back={{ href: "/admin/returns", label: t("Admin.Returns.back") }} title={t("Admin.Returns.newTitle")} />
       <form
-        className="flex flex-wrap items-end gap-2"
+        className="flex flex-col gap-3 rounded-2xl bg-muted p-4 sm:flex-row sm:items-end md:p-5"
         onSubmit={(e) => { e.preventDefault(); void find(text); }}
       >
-        <Field label={t("Admin.Returns.lookupLabel")} hint={t("Admin.Returns.lookupHint")} className="min-w-64 flex-1">
-          <Input value={text} onChange={(e) => setText(e.target.value)} inputMode="text" autoComplete="off" />
+        <Field label={t("Admin.Returns.lookupLabel")} hint={t("Admin.Returns.lookupHint")} className="min-w-0 flex-1">
+          <Input value={text} onChange={(e) => setText(e.target.value)} inputMode="text" autoComplete="off" className="tabular h-12 bg-background text-base" />
         </Field>
-        <Button type="submit" disabled={busy || !text.trim()}>{t("Admin.Returns.lookup")}</Button>
+        <Button type="submit" className="min-h-12 rounded-[10px] px-6 sm:mb-6" disabled={busy || !text.trim()}>{t("Admin.Returns.lookup")}</Button>
       </form>
       {error && <Notice tone="danger">{error}</Notice>}
       {source && <ReturnForm key={`${source.source}:${source.id}`} source={source} />}
