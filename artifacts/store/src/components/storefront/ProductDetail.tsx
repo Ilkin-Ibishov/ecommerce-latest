@@ -16,7 +16,7 @@ import { ProductGrid } from "./ProductGrid";
 import ProductGallery from "./ProductGallery";
 import { StarDisplay } from "./product-detail/StarDisplay";
 import { PriceRoll } from "./product-detail/PriceRoll";
-import { QuantityStepper } from "./product-detail/QuantityStepper";
+import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { InfoRows } from "./product-detail/InfoRows";
 import { Disclosure } from "./product-detail/Disclosure";
 import { ProductReviews } from "./product-detail/ProductReviews";

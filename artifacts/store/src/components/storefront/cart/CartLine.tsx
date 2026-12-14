@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { Minus, Plus, X, Package } from "lucide-react";
+import { X, Package } from "lucide-react";
 import type { CartItem } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { QuantityStepper } from "@/components/ui/quantity-stepper";
 
 /** Collapse length for a removed line (Design D "change" timing). */
 const LEAVE_MS = 220;
@@ -42,10 +43,6 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
   };
 
   const href = `/${locale}/products/${item.slug}`;
-  const stepBtn =
-    "flex size-11 items-center justify-center text-ink transition-colors duration-[120ms] ease-d hover:bg-muted " +
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 sm:size-9";
-
   return (
     <li
       className={cn(
@@ -89,32 +86,14 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
             </div>
             <span className="tabular text-[13px] text-muted-foreground">{item.price.toFixed(2)} AZN</span>
             <div className="mt-auto flex items-center justify-between gap-2">
-              <div className="flex items-center overflow-hidden rounded-[10px] border border-input touch-manipulation">
-                <button
-                  type="button"
-                  onClick={() => (item.quantity <= 1 ? leave() : onQty(item.product_id, item.quantity - 1))}
-                  className={stepBtn}
-                  aria-label={t("Aria.decreaseQuantity")}
-                >
-                  <Minus size={14} aria-hidden="true" />
-                </button>
-                <span
-                  key={item.quantity}
-                  className="d-fade tabular w-8 text-center text-sm font-semibold"
-                  aria-live="polite"
-                >
-                  {item.quantity}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onQty(item.product_id, item.quantity + 1)}
-                  disabled={item.quantity >= 99}
-                  className={stepBtn}
-                  aria-label={t("Aria.increaseQuantity")}
-                >
-                  <Plus size={14} aria-hidden="true" />
-                </button>
-              </div>
+              <QuantityStepper
+                size="sm"
+                value={item.quantity}
+                canDecrease
+                canIncrease={item.quantity < 99}
+                onDecrease={() => (item.quantity <= 1 ? leave() : onQty(item.product_id, item.quantity - 1))}
+                onIncrease={() => onQty(item.product_id, item.quantity + 1)}
+              />
               <span className="tabular text-[15px] font-semibold text-ink">
                 {(item.price * item.quantity).toFixed(2)} AZN
               </span>
