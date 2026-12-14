@@ -32,7 +32,8 @@ Spec `docs/archive/tasks/s8-money-page.md`, design note `docs/archive/design-not
 
 ## Open items
 - Per-payment payout ticking: only if Ilkin's bank statement shows one transfer per payment (rules §6, open question).
-- Refunds and returns (cash, card, kartdan karta) in expected cash, the bank and profit: S11.
+- A card refund on a day whose card money is already received, or nets to 0 or less, is never taken off a payout;
+  the next balance check shows the gap.
 - A sale voided, or a debt repayment reversed, after its card day was received does not change that payout's kept
   card total; the next balance check shows the gap. (Card money added after a payout is in transit again.)
 - Profit's estimated commission also covers card days from before the bank start (commission is a cost of every

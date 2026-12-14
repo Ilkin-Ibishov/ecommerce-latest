@@ -132,5 +132,20 @@ describe("the profit block", () => {
     render(React.createElement(MoneySummaryCard, { summary }));
     expect(screen.getByText("Admin.Money.netProfit")).toBeTruthy();
     expect(screen.getByText("Admin.Money.linesWithoutCost")).toBeTruthy();
+    expect(screen.queryByText("Admin.Money.moneyBackTitle")).toBeNull();
+  });
+
+  it("takes returns off revenue and lists the money given back by method", () => {
+    const summary = {
+      till: { revenue: 20 }, online: { goods: 0, delivery_fees: 0 }, revenue: 0, cogs: 5, gross_profit: -5,
+      expenses: {}, commission_actual: 0, commission_estimated: 0, net_profit: -5, lines_without_cost: 0,
+      money_in: { card: 10 }, money_in_by_day: [],
+      returns: { returns: 2, goods: 20, delivery_fees: 0, cogs_back: 5 }, refunds: { card: 10, debt: 4 },
+    } as unknown as MoneySummary;
+    render(React.createElement(MoneySummaryCard, { summary }));
+    expect(screen.getByText("Admin.Money.returnedGoods")).toBeTruthy();
+    expect(screen.queryByText("Admin.Money.returnedFees")).toBeNull();
+    expect(screen.getByText("Admin.Money.moneyBackTitle")).toBeTruthy();
+    expect(screen.getByText("Admin.Money.refundDebt")).toBeTruthy();
   });
 });

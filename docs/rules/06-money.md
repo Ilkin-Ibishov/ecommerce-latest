@@ -73,4 +73,6 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   money is in the starting balance. Card taken at store pickup is card money in transit. A payout's received amount is
   0 up to the days' card money in transit. Card money recorded after its day was received (a late courier hand-over)
   is in transit again and a later payout takes it. Net profit = gross profit − expenses − commission (actual split over the days a payout covers,
-  estimated on days not received). The owner also records transfers into the bank. Refunds come with S11.
+  estimated on days not received). The owner also records transfers into the bank. Returns (S11) lower
+  revenue; a change-of-mind unit's cost comes back off COGS, a faulty or damaged unit's cost stays a cost. Card refunds
+  net off that day's card money in transit; kartdan karta refunds leave the bank at once; refunds are listed by method.

@@ -25,6 +25,14 @@ export const MONEY_IN_KEYS = {
   bank_transfer: "Admin.Money.inBankTransfer",
 } as const satisfies Record<string, TranslationKey>;
 
+/** Money given back on returns, by method; a debt refund is taken off the customer's debt, not paid out. */
+export const REFUND_KEYS = {
+  cash: "Admin.Money.inCash",
+  card: "Admin.Money.inCard",
+  card_to_card: "Admin.Money.inCardToCard",
+  debt: "Admin.Money.refundDebt",
+} as const satisfies Record<string, TranslationKey>;
+
 export const CHECK_REASONS = {
   in_transit: "Admin.Money.reasonInTransit",
   commission_difference: "Admin.Money.reasonCommission",
@@ -39,6 +47,8 @@ export interface MoneySummary {
   gross_profit: number;
   till: { sales: number; revenue: number; cogs: number };
   online: { orders: number; goods: number; delivery_fees: number; cogs: number };
+  returns: { returns: number; goods: number; delivery_fees: number; cogs_back: number };
+  refunds: Record<string, number>;
   expenses: Partial<Record<ExpenseCategory, number>>;
   expenses_total: number;
   commission_actual: number;
@@ -51,7 +61,7 @@ export interface MoneySummary {
 
 export interface MoneyInDay { day: string; by_method: Partial<Record<string, number>> }
 
-export const CARD_SOURCES = ["till", "courier", "pickup", "deposit", "debt_repayment"] as const;
+export const CARD_SOURCES = ["till", "courier", "pickup", "deposit", "debt_repayment", "return_refund"] as const;
 export interface CardDay {
   day: string; card_total: number; received_card: number; remaining: number; paid: boolean;
   estimated_commission: number | null;

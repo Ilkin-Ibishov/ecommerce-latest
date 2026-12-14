@@ -25,6 +25,8 @@ DECLARE
   v_rate numeric;
   v_till jsonb;
   v_online jsonb;
+  v_returns jsonb;
+  v_refunds jsonb;
   v_expenses jsonb;
   v_exp_total numeric;
   v_comm_actual numeric;
@@ -80,6 +82,31 @@ BEGIN
     'cogs', (SELECT COALESCE(round(sum(GREATEST(i.quantity - i.out_qty, 0) * i.unit_cost), 2), 0) FROM i),
     'lines_without_cost', (SELECT count(*) FROM i WHERE i.unit_cost IS NULL AND i.quantity > i.out_qty))
   INTO v_online;
+
+  -- Returns posted in the period (S11): refunded goods and delivery fees leave revenue; a unit back on the shelf
+  -- (change of mind) takes its kept cost out of cost of goods, a faulty or damaged one stays a cost (written off).
+  WITH r AS (
+    SELECT cr.id, cr.sale_id, cr.fee_refund FROM public.customer_returns cr
+    WHERE cr.store_id = v_store AND cr.status = 'posted' AND public.money_day(cr.posted_at) BETWEEN p_from AND p_to
+  ), rl AS (
+    SELECT l.quantity, l.refund_amount, l.reason, COALESCE(sc.unit_cost, oc.unit_cost) AS unit_cost
+    FROM r JOIN public.customer_return_lines l ON l.return_id = r.id
+    LEFT JOIN public.counter_sale_line_costs sc ON sc.sale_id = r.sale_id AND sc.line_no = l.line_no
+    LEFT JOIN public.order_item_costs oc ON oc.item_id = l.order_item_id
+  )
+  SELECT jsonb_build_object(
+    'returns', (SELECT count(*) FROM r),
+    'goods', (SELECT COALESCE(sum(rl.refund_amount), 0) FROM rl),
+    'delivery_fees', (SELECT COALESCE(sum(r.fee_refund), 0) FROM r),
+    'cogs_back', (SELECT COALESCE(round(sum(rl.quantity * rl.unit_cost), 2), 0) FROM rl
+                  WHERE rl.reason = 'change_of_mind'))
+  INTO v_returns;
+  -- Money given back on those returns, by how it was given (debt = taken off the customer's debt).
+  SELECT COALESCE(jsonb_object_agg(x.method, x.total), '{}'::jsonb) INTO v_refunds
+  FROM (SELECT rf.method, sum(rf.amount) AS total FROM public.customer_return_refunds rf
+        JOIN public.customer_returns cr ON cr.id = rf.return_id
+        WHERE rf.store_id = v_store AND cr.status = 'posted' AND public.money_day(cr.posted_at) BETWEEN p_from AND p_to
+        GROUP BY rf.method) x;
 
   SELECT COALESCE(jsonb_object_agg(t.category, t.total), '{}'::jsonb), COALESCE(sum(t.total), 0)
   INTO v_expenses, v_exp_total
@@ -141,13 +168,16 @@ BEGIN
   INTO v_in, v_days;
 
   v_revenue := (v_till ->> 'revenue')::numeric + (v_online ->> 'goods')::numeric
-    + (v_online ->> 'delivery_fees')::numeric;
-  v_cogs := (v_till ->> 'cogs')::numeric + (v_online ->> 'cogs')::numeric;
+    + (v_online ->> 'delivery_fees')::numeric
+    - (v_returns ->> 'goods')::numeric - (v_returns ->> 'delivery_fees')::numeric;
+  v_cogs := (v_till ->> 'cogs')::numeric + (v_online ->> 'cogs')::numeric - (v_returns ->> 'cogs_back')::numeric;
   v_gross := v_revenue - v_cogs;
   RETURN jsonb_build_object(
     'from', p_from, 'to', p_to,
     'till', v_till,
     'online', v_online,
+    'returns', v_returns,
+    'refunds', v_refunds,
     'revenue', v_revenue,
     'cogs', v_cogs,
     'gross_profit', v_gross,

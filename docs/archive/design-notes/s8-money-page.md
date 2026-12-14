@@ -55,6 +55,12 @@ history). Settings, till tab: commission rate. Kassa: the expense form for owner
 over 200 lines: each holds one group of functions that call each other (the bank's items, totals, state and writes;
 the summary and its lists), and splitting them would only spread one definition over files read together.
 
+## Returns (S11)
+Posted returns count on their posted day. `bank_money_items` lists card and kartdan karta refunds as negative
+`return_refund` items, so a card refund nets off its day in transit and a kartdan karta refund lowers the bank's
+kartdan karta total. `money_summary` takes returned goods and delivery fees off revenue and change-of-mind units'
+kept cost off COGS, and lists refunds by method. Tested in `supabase/tests/s8_money_returns.test.sql`.
+
 ## Left for later
-Per-payment payout ticking (only if the bank statement shows one transfer per payment); refunds in bank and profit
-(S11); a receipt-by-receipt list inside a card day; the margin report still reads movement costs.
+Per-payment payout ticking (only if the bank statement shows one transfer per payment); a receipt-by-receipt list
+inside a card day; the margin report still reads movement costs.

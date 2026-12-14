@@ -68,9 +68,11 @@ pgTAP in `supabase/tests/s8_money_page.test.sql`; API in `artifacts/api-server/t
     check), card days with "received", payouts with undo, kartdan karta per day, bank transfers form and list,
     balance check form and history, expenses form and list with reverse.
 15. Settings, till tab: commission rate. Kassa: a seller and the owner can record a cash expense in the movement form.
+16. Returns (S11) on the money page: returned goods and fees lower revenue, a change-of-mind unit's cost comes off
+    COGS, card refunds net off their card day, kartdan karta refunds leave the bank, refunds are listed by method.
 
 ## Out of scope
-Card and kartdan karta refunds and returns in profit (S11 adds them to the bank and the summary). Ticking single card
+Ticking single card
 payments per bank transfer (only if the bank pays per payment; the owner has not checked a statement yet). The
 per-product margin report keeps its own query (movement costs, which S3 froze too). A second bank account.
 Recurring expenses and receipt photos. A receipt-by-receipt list inside a card day (the day shows its total by source).

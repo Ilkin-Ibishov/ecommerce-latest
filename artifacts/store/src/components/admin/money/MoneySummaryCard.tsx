@@ -2,10 +2,11 @@ import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
 import { useI18n } from "@/lib/i18n/context";
 import type { TranslationKey } from "@/lib/i18n/messages";
-import { EXPENSE_CATEGORIES, MONEY_IN_KEYS, type ExpenseCategory, type MoneySummary } from "./money-api";
+import { EXPENSE_CATEGORIES, MONEY_IN_KEYS, REFUND_KEYS, type ExpenseCategory, type MoneySummary } from "./money-api";
 
 // The period's profit (S8 AC 11-13): revenue, cost of goods kept on each sale, gross, expenses by category, bank
-// commission (received and estimated) and net; then the money that came in, by how it was paid.
+// commission (received and estimated) and net; returns posted in the period take refunded goods and fees out of
+// revenue; then the money that came in, by how it was paid, and the money given back on returns.
 export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
   const { t } = useI18n();
   const row = (label: TranslationKey | string, value: number, opts: { strong?: boolean; minus?: boolean; raw?: boolean } = {}) => (
@@ -18,6 +19,7 @@ export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
   );
   const categories = Object.keys(summary.expenses) as ExpenseCategory[];
   const inKeys = Object.keys(summary.money_in);
+  const backKeys = Object.keys(summary.refunds ?? {});
   return (
     <section aria-labelledby="money-profit-title" className="space-y-3 rounded-lg border border-border p-4 text-sm">
       <h2 id="money-profit-title" className="text-base font-semibold">{t("Admin.Money.profitTitle")}</h2>
@@ -25,6 +27,8 @@ export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
         {row("Admin.Money.tillRevenue", summary.till.revenue)}
         {row("Admin.Money.onlineGoods", summary.online.goods)}
         {row("Admin.Money.deliveryFees", summary.online.delivery_fees)}
+        {summary.returns?.goods > 0 && row("Admin.Money.returnedGoods", summary.returns.goods, { minus: true })}
+        {summary.returns?.delivery_fees > 0 && row("Admin.Money.returnedFees", summary.returns.delivery_fees, { minus: true })}
         {row("Admin.Money.revenue", summary.revenue, { strong: true })}
         {row("Admin.Money.cogs", summary.cogs, { minus: true })}
         {row("Admin.Money.grossProfit", summary.gross_profit, { strong: true })}
@@ -42,6 +46,15 @@ export function MoneySummaryCard({ summary }: { summary: MoneySummary }) {
           {inKeys.map((k) => row(k in MONEY_IN_KEYS ? MONEY_IN_KEYS[k as keyof typeof MONEY_IN_KEYS] : k, summary.money_in[k],
             { raw: !(k in MONEY_IN_KEYS) }))}
         </dl>
+      )}
+      {backKeys.length > 0 && (
+        <>
+          <h3 className="pt-2 font-semibold">{t("Admin.Money.moneyBackTitle")}</h3>
+          <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+            {backKeys.map((k) => row(k in REFUND_KEYS ? REFUND_KEYS[k as keyof typeof REFUND_KEYS] : k, summary.refunds[k],
+              { raw: !(k in REFUND_KEYS), minus: true }))}
+          </dl>
+        </>
       )}
     </section>
   );

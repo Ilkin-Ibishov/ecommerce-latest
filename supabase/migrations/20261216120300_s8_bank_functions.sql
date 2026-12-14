@@ -2,7 +2,8 @@
 --   money_day(ts): the shop's business day of a moment (Asia/Baku).
 --   bank_money_items(store): every card and kartdan karta payment the shop took, with its business day: till sale
 --     legs of posted sales (the day sold), courier terminal card on active hand-overs (the day the order was
---     delivered, else the hand-over day), card taken at store pickup (the day handed over), deposits, debt repayments that are not reversed, order transfers that are
+--     delivered, else the hand-over day), card taken at store pickup (the day handed over), card and kartdan karta
+--     given back on posted returns (negative, the day posted), deposits, debt repayments that are not reversed, order transfers that are
 --     not voided (kartdan karta). Voided, reversed or reopened money drops out.
 --   bank_payout_days(store): per day covered by a payout that is not reversed, the card money it took and its
 --     share of the commission.
@@ -85,6 +86,12 @@ AS $function$
   SELECT 'pickup'::text, 'card'::text, public.money_day(pp.created_at), pp.amount
   FROM public.pickup_payments pp
   WHERE pp.store_id = p_store_id AND pp.method = 'card'
+  UNION ALL
+  -- S11: card and kartdan karta given back on a posted return, negative, on the day it was posted.
+  SELECT 'return_refund'::text, rf.method, public.money_day(r.posted_at), -rf.amount
+  FROM public.customer_return_refunds rf
+  JOIN public.customer_returns r ON r.id = rf.return_id
+  WHERE rf.store_id = p_store_id AND r.status = 'posted' AND rf.method IN ('card', 'card_to_card')
   UNION ALL
   SELECT 'order_transfer'::text, 'card_to_card'::text, public.money_day(t.created_at), t.amount
   FROM public.order_transfers t
