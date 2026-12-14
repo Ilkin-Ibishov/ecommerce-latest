@@ -1,4 +1,4 @@
--- S4 audit fix, finding 4 (docs/audits/claude-s4-stock-flows-audit-orders-till.md): a till sale held for the owner
+-- S4 audit fix, finding 4 (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md): a till sale held for the owner
 -- (needs_owner) and approved on a later Asia/Baku day could never be voided: void_counter_sale compared the day it
 -- was rung up (posting_date), so on the day its stock and cost actually moved it was already "an earlier day".
 -- Decision (rules §5 [delegated 2026-12-14, S4]): the day a sale was posted is the day it took effect. For a sale

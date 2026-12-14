@@ -1,5 +1,5 @@
 # Audit: claude/s4-stock-flows (online orders, courier units, till and holds)
-Spec: docs/tasks/s4-stock-flows.md (AC 1-16)   Reviewed: c9d2c9f   Date: 2026-12-14
+Spec: docs/archive/tasks/s4-stock-flows.md (AC 1-16)   Reviewed: c9d2c9f   Date: 2026-12-14
 
 Scope: migrations 20261214100000-100600, 110000-110300, 130200 (and 130500, the legacy restock lock order, for AC 10);
 `routes/admin/orders.ts`, `courier-units.ts`, `counter-sales.ts`, `counter-lookup.ts`, `reservations-*`, inbox till

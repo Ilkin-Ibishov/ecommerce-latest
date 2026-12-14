@@ -1,4 +1,4 @@
--- Slice S4 WP4 (docs/tasks/s4-stock-flows.md AC 25): verify_stock_integrity reports a broken state, so a count of 0
+-- Slice S4 WP4 (docs/archive/tasks/s4-stock-flows.md AC 25): verify_stock_integrity reports a broken state, so a count of 0
 -- elsewhere means something. Each break is made with triggers off (session_replication_role = replica) inside this
 -- file's transaction. Variant ids use the prefix 00000000-0000-4000-8000-000000047. Every row is rolled back.
 begin;

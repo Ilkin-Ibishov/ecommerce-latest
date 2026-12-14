@@ -1,4 +1,4 @@
--- S4 WP3 (docs/design-notes/s4-stock-flows.md §3, rules §3 "changing a line's quantity takes its time and the
+-- S4 WP3 (docs/archive/design-notes/s4-stock-flows.md §3, rules §3 "changing a line's quantity takes its time and the
 -- system quantity again", AC 18): when a count line's quantity changes, its snapshot takes the variant's on hand and
 -- the time again, so the movements counted against it are those after the new count. A change of zone or note only
 -- keeps the snapshot. The insert trigger (trg_capture_stocktake_line_snapshot) is unchanged; post_stocktake picks

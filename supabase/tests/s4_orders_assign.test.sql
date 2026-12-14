@@ -1,4 +1,4 @@
--- Slice S4 WP1 (docs/tasks/s4-stock-flows.md AC 4, 5, 10): an online order's stock leaves on hand at courier
+-- Slice S4 WP1 (docs/archive/tasks/s4-stock-flows.md AC 4, 5, 10): an online order's stock leaves on hand at courier
 -- assignment, a short assignment is refused with the short items, and an order placed before S4 restocks as before.
 -- Placing and early cancels (AC 1-3) are in s4_orders.test.sql.
 -- Variant ids use the prefix 00000000-0000-4000-8000-000000043. Every row is rolled back.

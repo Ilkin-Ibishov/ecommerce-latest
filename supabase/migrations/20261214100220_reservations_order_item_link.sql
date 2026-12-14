@@ -1,4 +1,4 @@
--- S4 WP1 (docs/design-notes/s4-stock-flows.md §1): an online order holds its stock with one order_hold reservation per
+-- S4 WP1 (docs/archive/design-notes/s4-stock-flows.md §1): an online order holds its stock with one order_hold reservation per
 -- order line, so every available-stock sum that reads reservations already counts it. The hold names its line.
 -- An order_hold is made only by place_order (reserve_order_stock); create_reservation no longer accepts one (ST018),
 -- so POST /admin/reservations cannot make a hold that no order owns.

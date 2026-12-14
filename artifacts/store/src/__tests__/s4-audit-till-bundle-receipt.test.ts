@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// S4 audit fixes at the till (docs/audits/claude-s4-stock-flows-audit-orders-till.md):
+// S4 audit fixes at the till (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md):
 // finding 2, a bundle added at the till carries the reserved and available units the bundles endpoint returns,
 // so the reserved-units warning and confirm (AC 13) apply as for an item from the lookup;
 // finding 7, a hold pick-up's receipt adds up to the agreed price and shows the deposit and the balance paid.

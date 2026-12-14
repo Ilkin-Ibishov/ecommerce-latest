@@ -1,6 +1,6 @@
 # Slice S4: stock flows
 
-Status: active
+Status: done (merged with PR for S4, 2026-12-14)
 Plan row: `docs/planning/v1-slices.md` S4 (S5's concurrency tests, lock order and `verify_stock_integrity` in CI
 folded in on 2026-12-13). Depends on: S3.
 

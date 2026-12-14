@@ -1,4 +1,4 @@
--- S4 audit fix, finding 7 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; AC 18; rules §3 "movements
+-- S4 audit fix, finding 7 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; AC 18; rules §3 "movements
 -- after that time are added to the expected quantity"): a count line's snapshot read product_variants.on_hand with
 -- no lock, so a till sale that had locked the variant and written its movement but not yet committed was missed:
 -- the snapshot took the old quantity, the sale's units then left on hand, and posting counted them lost a second

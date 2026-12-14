@@ -1,4 +1,4 @@
--- Slice S4 WP1 (docs/tasks/s4-stock-flows.md AC 6-9): units "with the courier" after a cancel at courier_assigned,
+-- Slice S4 WP1 (docs/archive/tasks/s4-stock-flows.md AC 6-9): units "with the courier" after a cancel at courier_assigned,
 -- a refusal at delivery or refused lines; receiving them back, marking them not returned and waiving what is owed.
 -- Variant ids use the prefix 00000000-0000-4000-8000-000000042. Every row is rolled back.
 begin;

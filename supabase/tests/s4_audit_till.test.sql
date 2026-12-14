@@ -1,4 +1,4 @@
--- S4 audit fixes, till and holds (docs/audits/claude-s4-stock-flows-audit-orders-till.md findings 4, 5 and 7, and
+-- S4 audit fixes, till and holds (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md findings 4, 5 and 7, and
 -- the note on record_reservation_payment / update_reservation_price).
 -- 4. A held till sale is voidable on the Asia/Baku day it was posted (approved); its approval movement takes the
 --    time it is posted. The cost it takes at approval (S3, #316) is unchanged.

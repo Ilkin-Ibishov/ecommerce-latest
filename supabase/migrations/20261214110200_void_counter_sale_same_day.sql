@@ -1,4 +1,4 @@
--- S4 WP2 (design note docs/design-notes/s4-stock-flows.md §2, rule §5): the owner voids a posted till sale only on
+-- S4 WP2 (design note docs/archive/design-notes/s4-stock-flows.md §2, rule §5): the owner voids a posted till sale only on
 -- the Asia/Baku calendar day it was posted (stores have no time-zone setting; v1 serves Azerbaijan, as the dashboard
 -- and margin report already assume). A later day raises ST079 and changes nothing. A needs_owner sale may be voided on
 -- any day. Reversing movements now go in by variant id (S4 lock order). The void still reverses only the sale's own

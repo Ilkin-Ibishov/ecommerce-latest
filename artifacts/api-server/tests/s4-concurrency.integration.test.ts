@@ -15,7 +15,7 @@ import {
  * may deadlock, each race ends in one consistent outcome, and verify_stock_integrity reports nothing for the
  * round's items. Needs the API server only to sign in the owner (CI integration-e2e).
  *
- * Lock order (docs/design-notes/s4-stock-flows.md): 1. the document row FOR UPDATE, 2. the variants ORDER BY id
+ * Lock order (docs/archive/design-notes/s4-stock-flows.md): 1. the document row FOR UPDATE, 2. the variants ORDER BY id
  * FOR UPDATE before the first movement, movements inserted ORDER BY variant_id, 3. cost rows (the cost engine,
  * per movement, after its variant is locked). Review of every function that inserts stock_movements (grep
  * "INSERT INTO public.stock_movements", latest definition of each, as of 20261214130500 plus WP3's 120300):

@@ -2,7 +2,7 @@
 
 Online orders reserve and leave on hand at courier assignment, units "with the courier" are tracked to the qəpik,
 the till gets its correction, void day and hold pick-up, a count is timed and full or partial, the owner gets a loss
-report, and all of it is proven under concurrency. Spec: `docs/tasks/s4-stock-flows.md` (AC 1–26). G1 is delegated
+report, and all of it is proven under concurrency. Spec: `docs/archive/tasks/s4-stock-flows.md` (AC 1–26). G1 is delegated
 (owner, 2026-12-13); build from this note. It is about 235 lines because it covers four packages and folds in S5's proof work.
 
 ## Today (read in the latest migration of each object)

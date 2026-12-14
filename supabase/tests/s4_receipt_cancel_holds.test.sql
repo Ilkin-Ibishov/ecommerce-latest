@@ -1,4 +1,4 @@
--- S4 audit fix, finding 8 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "placing an online
+-- S4 audit fix, finding 8 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "placing an online
 -- order always needs available stock", "a cancel is allowed only while all its quantity is still on hand"): a goods
 -- receipt cancel must leave on hand at or above what active holds (online orders and deposits) keep, else it is
 -- refused like a short item (ST008, naming the item) and nothing changes.

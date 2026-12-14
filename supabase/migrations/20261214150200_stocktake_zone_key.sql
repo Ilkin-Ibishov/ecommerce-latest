@@ -1,4 +1,4 @@
--- S4 audit fix, finding 6 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "lines in the same
+-- S4 audit fix, finding 6 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "lines in the same
 -- zone or with none need the owner's resolution"): zones were compared as typed, so "Rəf 1" and "rəf  1" were two
 -- zones and the same shelf counted twice added up with no resolution. stocktake_zone_key gives the form two zones are
 -- compared in: runs of spaces (space, tab, line breaks, no-break space) become one space, the ends are trimmed, and

@@ -1,4 +1,4 @@
--- S4 WP3 (docs/design-notes/s4-stock-flows.md §4, rules §3 loss report, AC 21): where stock went and by whom, for
+-- S4 WP3 (docs/archive/design-notes/s4-stock-flows.md §4, rules §3 loss report, AC 21): where stock went and by whom, for
 -- Asia/Baku dates p_from..p_to (both included; the API defaults to this Baku week, Monday to Sunday).
 -- One row per (actor_id, kind, reason):
 --   till_correction    stocktake_correction movements of a till sale ("there are N"), by the seller

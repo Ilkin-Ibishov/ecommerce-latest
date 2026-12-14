@@ -1,4 +1,4 @@
--- S4 audit fix, finding 3 (docs/audits/claude-s4-stock-flows-audit-orders-till.md): what a courier owes for units
+-- S4 audit fix, finding 3 (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md): what a courier owes for units
 -- not returned adds up to the line total however the owner marks them. Before, each marking owed
 -- round(line_total x k / quantity, 2), so 10.00 for 3 units marked one by one owed 9.99 and 0.05 owed 0.06.
 -- Now a marking owes the cumulative share less what earlier markings of the line already owe:

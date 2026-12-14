@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-11 files. The subject column is the file's own first sentence, so a
+10 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -18,5 +18,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276) | Who may do what in a store's admin. | 6 KB |
 | [`s15-plans-and-trial.md`](s15-plans-and-trial.md) | Design note: slice S15, plans and trial (backend) | Spec: `docs/archive/tasks/s15-plans-and-trial.md`. | 5 KB |
-| [`s4-stock-flows.md`](s4-stock-flows.md) | S4 design: stock flows | Online orders reserve and leave on hand at courier assignment, units "with the courier" are tracked to the qəpik, the till gets its correction, void day and hol | 22 KB |
 | [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |

@@ -1,4 +1,4 @@
--- S4 audit fixes, findings 1 and 4 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §2 opening
+-- S4 audit fixes, findings 1 and 4 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §2 opening
 -- cost "required, entered by the owner, 0 only with the explicit 'pulsuz' tick"; #321; set_opening_cost "set once,
 -- any later change is a correction"). Moved out of post_stocktake (20261214150500), which calls it after the
 -- stocktake and the variants are locked (lock order step 3: cost rows only after their variants).

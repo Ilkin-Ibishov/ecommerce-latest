@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-38 files. The subject column is the file's own first sentence, so a
+39 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -39,6 +39,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s12-catalog-backend.md`](s12-catalog-backend.md) | S12a design note: catalog backend | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 3 KB |
 | [`s2-roles.md`](s2-roles.md) | Design note: S2, roles in the database | Spec: `docs/archive/tasks/s2-roles.md`. | 3 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | S3 design: freeze cost | Spec: `docs/archive/tasks/s3-freeze-cost.md`. | 6 KB |
+| [`s4-stock-flows.md`](s4-stock-flows.md) | S4 design: stock flows | Online orders reserve and leave on hand at courier assignment, units "with the courier" are tracked to the qəpik, the till gets its correction, void day and hol | 22 KB |
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`seller-trial-tracking.md`](seller-trial-tracking.md) | Design note: seller free-trial tracking (#217) | Trial is promised (14 days) but nothing records when it ends. | 2 KB |
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |

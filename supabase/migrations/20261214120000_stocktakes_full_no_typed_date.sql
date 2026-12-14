@@ -1,4 +1,4 @@
--- S4 WP3 (docs/design-notes/s4-stock-flows.md §3, rules §3 count rules, AC 17, AC 20): a stocktake is opened as
+-- S4 WP3 (docs/archive/design-notes/s4-stock-flows.md §3, rules §3 count rules, AC 17, AC 20): a stocktake is opened as
 -- full or partial, and nobody types its posting date.
 --   is_full    a full count lists every tracked item nobody counted as "0 sayilacaq" and sets them to 0 when the
 --              owner confirms that list (post_stocktake, 20261214120300). Existing counts stay partial (default).

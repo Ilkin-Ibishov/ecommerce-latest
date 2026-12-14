@@ -1,4 +1,4 @@
--- Slice S4 WP3 (docs/tasks/s4-stock-flows.md AC 20; rules §3 count rules and opening cost; #321): a full count
+-- Slice S4 WP3 (docs/archive/tasks/s4-stock-flows.md AC 20; rules §3 count rules and opening cost; #321): a full count
 -- lists every tracked item nobody counted as "0 sayilacaq" and posts only with the owner's confirm of exactly that
 -- list (G-S4-7); a partial count leaves them. A count that adds units to an item with no cost is refused (ST060).
 -- Runs in its own store so the store's whole uncounted list is the file's own. Prefix 00000000-0000-4000-8000-0000000d3f.

@@ -1,4 +1,4 @@
--- S4 audit fixes, findings 2 and 6 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3; AC 19-20):
+-- S4 audit fixes, findings 2 and 6 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3; AC 19-20):
 -- a full count's "0 sayilacaq" confirm covers the quantities the owner saw, so a listed item that moved after the
 -- tick is refused (ST082, the new list with quantities); zones are compared after trimming, collapsing spaces and
 -- Azerbaijani lower case, so the same shelf typed two ways is one zone.

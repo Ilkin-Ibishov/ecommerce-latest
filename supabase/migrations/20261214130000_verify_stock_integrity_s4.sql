@@ -1,4 +1,4 @@
--- S4 WP4 (docs/design-notes/s4-stock-flows.md §5, AC 25): verify_stock_integrity really checks, and checks the two
+-- S4 WP4 (docs/archive/design-notes/s4-stock-flows.md §5, AC 25): verify_stock_integrity really checks, and checks the two
 -- S4 states that must never exist.
 -- 1. It runs as store_api (owner, SECURITY DEFINER, 20261207250100), so RLS shows it only the store in
 --    current_store_id(). Called with no store claims (postgres in a pgTAP file, service_role without the header)

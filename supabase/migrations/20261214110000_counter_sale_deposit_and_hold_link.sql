@@ -1,4 +1,4 @@
--- S4 WP2 (design note docs/design-notes/s4-stock-flows.md §2, rule §5): a hold pick-up becomes a till sale at the
+-- S4 WP2 (design note docs/archive/design-notes/s4-stock-flows.md §2, rule §5): a hold pick-up becomes a till sale at the
 -- agreed price. The deposit the customer paid before counts toward that price but is not money of the pick-up day,
 -- so the sale records it as deposit_amount and its payment rows hold only what was paid at pick-up:
 -- payments + deposit_amount = total_amount, with no payment row when the deposit covers the whole price.

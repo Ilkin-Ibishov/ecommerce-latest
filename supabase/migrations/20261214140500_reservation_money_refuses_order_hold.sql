@@ -1,4 +1,4 @@
--- S4 audit note (docs/audits/claude-s4-stock-flows-audit-orders-till.md, "Checked and found sound", last line):
+-- S4 audit note (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md, "Checked and found sound", last line):
 -- record_reservation_payment and update_reservation_price did not refuse an online order's hold (order_hold). No
 -- screen reaches them with an order hold's id, but the API routes take any reservation id, and a deposit or a price
 -- change on an order's hold would put till money and an agreed price on stock the order owns. Both now refuse it

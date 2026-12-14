@@ -1,4 +1,4 @@
--- Slice S4 WP3 (docs/tasks/s4-stock-flows.md AC 21; rules §3 loss report): per staff member and kind, till
+-- Slice S4 WP3 (docs/archive/tasks/s4-stock-flows.md AC 21; rules §3 loss report): per staff member and kind, till
 -- corrections, stocktake corrections down and up, write-offs by reason, voided till sales (on the seller's row) and
 -- courier items not returned or waived (on the courier row, actor null), for Baku dates Monday to Sunday (G-S4-6).
 -- The week 2026-01-05..11 is set on the rows directly (G-S4-2), so other data in the store stays out of it.

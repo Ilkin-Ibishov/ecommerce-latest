@@ -1,4 +1,4 @@
--- S4 audit fix, finding 1 (docs/audits/claude-s4-stock-flows-audit-orders-till.md): units "with the courier" follow
+-- S4 audit fix, finding 1 (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md): units "with the courier" follow
 -- what courier assignment actually took out of on hand, not whether the variant tracks stock when the order is
 -- cancelled or delivered. Before, record_courier_out filtered on the variant's track_stock at that moment, so an
 -- owner who turned tracking off after assignment left the units with no way back and no debt, and one who turned it

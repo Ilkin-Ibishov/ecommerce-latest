@@ -1,4 +1,4 @@
--- Slice S4 WP2 (docs/tasks/s4-stock-flows.md AC 11-13): the till correction "there are N" and reserved units
+-- Slice S4 WP2 (docs/archive/tasks/s4-stock-flows.md AC 11-13): the till correction "there are N" and reserved units
 -- at the till. The void day and the hold pick-up (AC 15-16) are in s4_till_pickup.test.sql.
 -- Fixed id prefix 00000000-0000-4000-8000-0000000d2...; every row is rolled back.
 begin;

@@ -1,5 +1,5 @@
 # Audit: claude/s4-stock-flows (counts, losses, cost guard, proof)
-Spec: docs/tasks/s4-stock-flows.md   Reviewed: c9d2c9f61dc73ce4b7fbe430e092677e662a7c49   Date: 2026-12-14
+Spec: docs/archive/tasks/s4-stock-flows.md   Reviewed: c9d2c9f61dc73ce4b7fbe430e092677e662a7c49   Date: 2026-12-14
 
 Scope of this half: stocktakes (AC 17–20), loss report (AC 21), the cost engine guard and import cost (#321), the
 receipt cancel owner check and lock order, the `post_goods_receipt` / `restock_legacy_order` lock order, and the proof

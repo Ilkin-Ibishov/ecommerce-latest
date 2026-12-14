@@ -1,4 +1,4 @@
--- S4 audit fix, finding 5 (docs/audits/claude-s4-stock-flows-audit-orders-till.md): a hold at agreed price 0 (allowed,
+-- S4 audit fix, finding 5 (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md): a hold at agreed price 0 (allowed,
 -- price >= 0) could no longer be picked up: the pick-up wrote no payment row for a final payment of 0 and the deposit
 -- was 0, and the payment checks (20261214110000) refuse a sale with no payment row and no deposit (ST027). The
 -- pick-up now writes one 0.00 payment row in the chosen method when the agreed price is 0, as post_counter_sale does

@@ -1,4 +1,4 @@
--- Slice S4 WP2 (docs/tasks/s4-stock-flows.md AC 15-16): a void only on the sale's Asia/Baku day, and a hold
+-- Slice S4 WP2 (docs/archive/tasks/s4-stock-flows.md AC 15-16): a void only on the sale's Asia/Baku day, and a hold
 -- pick-up that is a till sale paid by the deposit plus the final payment. AC 11-13 are in s4_till.test.sql.
 -- Fixed id prefix 00000000-0000-4000-8000-0000000d2...; every row is rolled back.
 begin;

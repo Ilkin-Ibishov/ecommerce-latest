@@ -1,4 +1,4 @@
--- S4 WP1 (docs/design-notes/s4-stock-flows.md §1, rules §3): an online order reserves its stock when it is placed;
+-- S4 WP1 (docs/archive/design-notes/s4-stock-flows.md §1, rules §3): an online order reserves its stock when it is placed;
 -- placing it always needs available stock, whatever allow_negative_stock says (that setting covers movements only).
 -- 1. order_item_variants(order): each order line with its variant, resolved as set_order_status always did
 --    (the line's variant, else the product's default variant), and whether the variant tracks stock.

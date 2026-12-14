@@ -1,4 +1,4 @@
--- S4 audit fix, finding 1 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §2; #321): the cost
+-- S4 audit fix, finding 1 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §2; #321): the cost
 -- engine took an opening balance with any non-null opening cost as carrying its own cost, so an opening cost of 0
 -- without the "pulsuz" tick (written by an opening count before 20261214150300, or a row from before S3) let units
 -- in at 0 and the ST060 guard never ran. A cost row of 0 without the tick is no cost: an opening balance in now goes

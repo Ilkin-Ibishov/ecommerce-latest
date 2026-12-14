@@ -1,4 +1,4 @@
--- S4 WP2 (design note docs/design-notes/s4-stock-flows.md §2, rule §3): a till line may carry the seller's count
+-- S4 WP2 (design note docs/archive/design-notes/s4-stock-flows.md §2, rule §3): a till line may carry the seller's count
 -- "I counted, there are N" (counted_quantity). post_counter_sale writes it as a stocktake_correction of N - on hand by
 -- the seller, inside the sale's savepoint, before the sale's own movements; a sale still short after it is held for
 -- the owner as before and keeps no correction. ST077: not one line per tracked item, or N not above on hand or above

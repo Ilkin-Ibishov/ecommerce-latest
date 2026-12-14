@@ -330,7 +330,7 @@ were applied live to the shared local database with `psql` (so they are not reco
 
 ## Audit fixes (orders and till)
 
-Findings of `docs/audits/claude-s4-stock-flows-audit-orders-till.md`, branch `claude/s4-fix-a`. Migrations
+Findings of `docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md`, branch `claude/s4-fix-a`. Migrations
 `20261214140000`…`140500` were applied live to the shared local database with `psql` (not recorded in
 `supabase_migrations`). Each migration header names the finding it fixes.
 
@@ -390,7 +390,7 @@ Findings of `docs/audits/claude-s4-stock-flows-audit-orders-till.md`, branch `cl
 
 ## Audit fixes (counts, cost and proof)
 
-Fixes for `docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md`, branch `claude/s4-fix-b`. Each finding got a
+Fixes for `docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md`, branch `claude/s4-fix-b`. Each finding got a
 failing test first, then the fix. New migrations `20261214150000`–`20261214150800`; each header names its finding.
 
 | # | Finding | Fix or decision | Recorded in |

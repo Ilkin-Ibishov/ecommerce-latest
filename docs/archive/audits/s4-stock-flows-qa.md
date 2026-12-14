@@ -1,6 +1,6 @@
 # S4 stock flows: QA plan (G1)
 
-Spec: `docs/tasks/s4-stock-flows.md` (26 criteria). Design note: `docs/design-notes/s4-stock-flows.md` (being written).
+Spec: `docs/archive/tasks/s4-stock-flows.md` (26 criteria). Design note: `docs/archive/design-notes/s4-stock-flows.md` (being written).
 Rules: `docs/rules/03-stock.md` §3, `docs/rules/05-counter.md`. Red tests (G2) come after the design note; rows marked
 **DN** take function, column, route, error-code or screen names from it, and no test invents one before then.
 

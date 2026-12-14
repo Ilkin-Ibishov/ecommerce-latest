@@ -1,4 +1,4 @@
--- Slice S4 WP1 (docs/tasks/s4-stock-flows.md AC 1-3): an online order reserves its stock when it is placed, a
+-- Slice S4 WP1 (docs/archive/tasks/s4-stock-flows.md AC 1-3): an online order reserves its stock when it is placed, a
 -- reservation above available is refused and an early cancel releases the holds. Courier assignment and pre-S4
 -- orders (AC 4, 5, 10) are in s4_orders_assign.test.sql; courier returns (AC 6-9) in
 -- s4_orders_courier.test.sql. Variant ids use the prefix 00000000-0000-4000-8000-000000041. Every row is rolled back.

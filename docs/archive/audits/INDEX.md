@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-71 files. The subject column is the file's own first sentence, so a
+75 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -21,6 +21,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`chore-counter-sale-payments-notes.md`](chore-counter-sale-payments-notes.md) | Implementation Notes — Chore `counter_sale_payments` Fix Round | `database.types.ts` was **not regenerated**. | 5 KB |
 | [`chore-e2e-round10-fixes-notes.md`](chore-e2e-round10-fixes-notes.md) | Chore E2E Round 10 Fixes — Implementation Notes | Round 10 of the `integration-e2e` CI job (run 42396485221, branch `claude/davam-840a9f`) saw `unit` and `api-integration` fully green for the first time. | 8 KB |
 | [`claude-p-design-system-base-audit.md`](claude-p-design-system-base-audit.md) | Audit: claude/p-design-system-base | Spec: docs/archive/tasks/p-design-system-base.md Reviewed: 3368f9f55718dff598f7c47b790b579e6aee47e1 Date: 2026-12-13 FIX — the parts themselves are sound, but o | 8 KB |
+| [`claude-s4-stock-flows-audit-counts-cost-proof.md`](claude-s4-stock-flows-audit-counts-cost-proof.md) | Audit: claude/s4-stock-flows (counts, losses, cost guard, proof) | Spec: docs/archive/tasks/s4-stock-flows.md Reviewed: c9d2c9f61dc73ce4b7fbe430e092677e662a7c49 Date: 2026-12-14 Scope of this half: stocktakes (AC 17–20), loss r | 16 KB |
+| [`claude-s4-stock-flows-audit-orders-till.md`](claude-s4-stock-flows-audit-orders-till.md) | Audit: claude/s4-stock-flows (online orders, courier units, till and holds) | Spec: docs/archive/tasks/s4-stock-flows.md (AC 1-16) Reviewed: c9d2c9f Date: 2026-12-14 Scope: migrations 20261214100000-100600, 110000-110300, 130200 (and 1305 | 13 KB |
 | [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. Prompt: `prompts/delivery-cost-fix-1.md`. | 20 KB |
 | [`docs-slim-2026-12-13-trace.md`](docs-slim-2026-12-13-trace.md) | Docs slim-down 2026-12-13: rule trace | Record for the PR that split the business rules and slimmed agent context. | 6 KB |
 | [`fix-agy-launcher-notes.md`](fix-agy-launcher-notes.md) | fix/agy-launcher notes | `scripts/agent/run-agent.cmd` had two out-of-date defaults and no MCP block. | 4 KB |
@@ -73,6 +75,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s2-roles-qa.md`](s2-roles-qa.md) | S2 roles: QA plan | Spec: `docs/archive/tasks/s2-roles.md`. | 2 KB |
 | [`s3-freeze-cost-notes.md`](s3-freeze-cost-notes.md) | S3 freeze cost: builder notes | Spec `docs/archive/tasks/s3-freeze-cost.md`, design note `docs/archive/design-notes/s3-freeze-cost.md`, QA plan `docs/archive/audits/s3-freeze-cost-qa.md`. | 9 KB |
 | [`s3-freeze-cost-qa.md`](s3-freeze-cost-qa.md) | S3 freeze cost: QA plan | Spec: `docs/archive/tasks/s3-freeze-cost.md`. | 2 KB |
+| [`s4-stock-flows-notes.md`](s4-stock-flows-notes.md) | S4 stock flows: builder notes | Orders and courier units (AC 1-10). | 35 KB |
+| [`s4-stock-flows-qa.md`](s4-stock-flows-qa.md) | S4 stock flows: QA plan (G1) | Spec: `docs/archive/tasks/s4-stock-flows.md` (26 criteria). | 12 KB |
 | [`security-report.md`](security-report.md) | Security Report — Supabase RLS Architecture | The storefront SPA talks to Supabase **directly with the anon key** (`createClient()` in `artifacts/store/src/lib/supabase/client.ts`), so RLS is the real authorization boundary for client traffic. | 19 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |
 | [`stock-phase1-safety-notes.md`](stock-phase1-safety-notes.md) | Stock phase 1 safety fixes: notes | Six safety fixes from the 2026-12-13 stock audit (AR-01, AR-05, AR-07, AR-12, AR-13, AR-18), on branch `claude/stock-phase1-safety`. | 5 KB |

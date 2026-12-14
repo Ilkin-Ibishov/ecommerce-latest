@@ -1,4 +1,4 @@
--- S4 WP1 (docs/design-notes/s4-stock-flows.md §1, rules §3 Q6): units of an online order that are "with the courier"
+-- S4 WP1 (docs/archive/design-notes/s4-stock-flows.md §1, rules §3 Q6): units of an online order that are "with the courier"
 -- after a cancel at courier_assigned, a refusal at delivery or refused lines at delivery. Stock comes back only when
 -- the shop receives them; the owner marks the rest not returned (the courier owes line total x units / quantity)
 -- and may waive what is owed with a note. One append-only event per step, so the loss report knows who and when.

@@ -1,4 +1,4 @@
--- S4 audit fixes, orders (docs/audits/claude-s4-stock-flows-audit-orders-till.md findings 1, 3 and 6).
+-- S4 audit fixes, orders (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md findings 1, 3 and 6).
 -- 1. Units "with the courier" follow what courier assignment took out (the order's online_sale movements), not
 --    whether the variant tracks stock at cancel or delivery time; both directions, cancel and refused lines.
 -- 3. "Not returned" amounts add up to the line total however the units are marked.

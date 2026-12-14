@@ -1,4 +1,4 @@
--- S4 audit fixes, findings 1 and 4 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §2 opening
+-- S4 audit fixes, findings 1 and 4 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §2 opening
 -- cost, §3; #321): an opening count's opening cost 0 counts only with the "pulsuz" tick (ST061 otherwise, as
 -- set_opening_cost); a cost row of 0 without the tick is no cost, for the count's pre-check and for the cost engine;
 -- an opening count never rewrites the cost of an item that already has one (its opening cost row is not used).

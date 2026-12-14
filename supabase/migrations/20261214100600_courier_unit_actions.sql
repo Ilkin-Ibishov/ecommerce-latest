@@ -1,4 +1,4 @@
--- S4 WP1 (docs/design-notes/s4-stock-flows.md §1, AC 7 and 9): what the shop does with units "with the courier".
+-- S4 WP1 (docs/archive/design-notes/s4-stock-flows.md §1, AC 7 and 9): what the shop does with units "with the courier".
 --   receive_courier_units(item, k, actor)            staff or owner; one customer_return of +k at the cost the line
 --                                                     kept (cost engine, 20261213210200) and a 'received' event
 --                                                     naming that movement

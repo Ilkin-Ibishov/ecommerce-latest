@@ -1,4 +1,4 @@
--- S4 audit fix, finding 8 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "placing an online
+-- S4 audit fix, finding 8 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "placing an online
 -- order always needs available stock" and "a cancel is allowed only while all its quantity is still on hand;
 -- otherwise the screen lists the short items and nothing changes"): reverse_goods_receipt compared on hand with the
 -- received quantity only, so it could return to the supplier units an online order or a deposit already held

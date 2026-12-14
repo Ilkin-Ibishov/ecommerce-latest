@@ -1,4 +1,4 @@
--- S4 audit fixes, findings 1, 2, 4 and 6 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md).
+-- S4 audit fixes, findings 1, 2, 4 and 6 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md).
 -- post_stocktake(p_stocktake_id, p_actor_id, p_confirmed_uncounted jsonb DEFAULT NULL), from 20261214120300, now:
 --   * finding 2: a full count's confirm is the list the owner saw, [{variant_id, on_hand}], and must equal the list at
 --     posting item and quantity (stocktake_check_uncounted, 20261214150300; ST082 with the new list otherwise).

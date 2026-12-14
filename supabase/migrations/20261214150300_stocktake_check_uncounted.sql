@@ -1,4 +1,4 @@
--- S4 audit fix, finding 2 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "if the list changes
+-- S4 audit fix, finding 2 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md; rules §3 "if the list changes
 -- between the owner's tick and posting (a sale or a receipt moved an item), posting is refused and the new list is
 -- shown for a new tick"; AC 20): post_stocktake compared the owner's confirm as a set of variant ids, so a listed item
 -- whose on hand changed after the tick (10 received, or 2 sold) was still set to 0 at its new quantity. The confirm

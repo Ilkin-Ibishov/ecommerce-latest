@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vites
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 
-// S4 audit finding 6 (docs/audits/claude-s4-stock-flows-audit-orders-till.md): a PATCH that sends the delivery fee
+// S4 audit finding 6 (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md): a PATCH that sends the delivery fee
 // and a status runs both in one database call (set_order_status_with_fee), so a refused step changes nothing (AC 5).
 // The RPCs are mocked; the transaction itself is proved in pgTAP (s4_audit_orders.test.sql).
 const h = vi.hoisted(() => {

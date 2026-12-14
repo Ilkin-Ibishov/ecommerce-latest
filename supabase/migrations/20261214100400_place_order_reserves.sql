@@ -1,4 +1,4 @@
--- S4 WP1 (docs/design-notes/s4-stock-flows.md §1): place_order reserves instead of taking stock out. Same signature,
+-- S4 WP1 (docs/archive/design-notes/s4-stock-flows.md §1): place_order reserves instead of taking stock out. Same signature,
 -- SECURITY DEFINER, search_path and grants as 20261207280100 (re-stated below). Changes:
 --  * decrement_order_stock (dropped in 20261214100300) is no longer called before the order is written;
 --  * the order's variants and products are checked against the caller's store and the variants locked by id right

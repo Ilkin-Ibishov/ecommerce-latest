@@ -1,4 +1,4 @@
--- S4 WP3 (docs/design-notes/s4-stock-flows.md §3, rules §3 full count, AC 20): the "0 sayilacaq" list of a full
+-- S4 WP3 (docs/archive/design-notes/s4-stock-flows.md §3, rules §3 full count, AC 20): the "0 sayilacaq" list of a full
 -- count: every stock-tracked variant of the stocktake's store with on hand other than 0 and no count line. A
 -- partial count has no list (no rows). The owner reads it before posting (GET /admin/stocktakes/:id/uncounted)
 -- and post_stocktake (20261214120300) refuses unless the confirm matches it at posting (ST082, G-S4-7).

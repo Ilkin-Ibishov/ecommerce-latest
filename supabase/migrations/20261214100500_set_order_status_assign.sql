@@ -1,4 +1,4 @@
--- S4 WP1 (docs/design-notes/s4-stock-flows.md §1, rules §3 Q2/Q6, §4 partial refusal): the stock steps of an order
+-- S4 WP1 (docs/archive/design-notes/s4-stock-flows.md §1, rules §3 Q2/Q6, §4 partial refusal): the stock steps of an order
 -- status change. Orders placed from S4 on (stock_taken_at_placement = false):
 --   courier_assigned                      the order's holds are fulfilled and one online_sale per tracked line takes
 --                                         its units out of on hand, at the cost the line kept (S3); refused with

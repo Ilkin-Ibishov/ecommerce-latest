@@ -1,4 +1,4 @@
--- Slice S4 WP3 (docs/tasks/s4-stock-flows.md AC 17-19): a count posts at the time it is posted (no typed date),
+-- Slice S4 WP3 (docs/archive/tasks/s4-stock-flows.md AC 17-19): a count posts at the time it is posted (no typed date),
 -- an edited line is counted again, and zones add up while a same-zone line or a move between counts needs the
 -- owner. The full count and the cost check (#321) are in s4_stocktake_full.test.sql.
 -- Fixed id prefix 00000000-0000-4000-8000-0000000d3...; times are set on the rows (G-S4-2); every row is rolled back.

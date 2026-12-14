@@ -1,4 +1,4 @@
--- S4 audit fix, finding 3 (docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md): decided to keep a goods
+-- S4 audit fix, finding 3 (docs/archive/audits/claude-s4-stock-flows-audit-counts-cost-proof.md): decided to keep a goods
 -- receipt line at unit cost 0 allowed with no "pulsuz" tick, because the line copies the supplier's document (a free
 -- sample on the invoice) [delegated 2026-12-14, S4; rules §3]. This pins it: the receipt posts and its units come in
 -- at 0, lowering the average. Variant ids use the prefix 00000000-0000-4000-8000-0000000d8. Every row is rolled back.

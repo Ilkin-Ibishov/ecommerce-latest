@@ -1,4 +1,4 @@
--- S4 WP2 (design note docs/design-notes/s4-stock-flows.md §2, rule §5): a hold pick-up is a till sale at the agreed
+-- S4 WP2 (design note docs/archive/design-notes/s4-stock-flows.md §2, rule §5): a hold pick-up is a till sale at the agreed
 -- price. fulfil_reservation now writes one counter sale (total = agreed price, deposit_amount = what was paid before,
 -- cashier = the actor, posted), its one line at the agreed price (the line trigger keeps its cost), a payment row for
 -- the final amount when it is above 0, and the sale's counter_sale movement (reference 'counter_sale', transaction =

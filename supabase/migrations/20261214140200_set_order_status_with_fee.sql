@@ -1,4 +1,4 @@
--- S4 audit fix, finding 6 (docs/audits/claude-s4-stock-flows-audit-orders-till.md): one PATCH that sets the delivery
+-- S4 audit fix, finding 6 (docs/archive/audits/claude-s4-stock-flows-audit-orders-till.md): one PATCH that sets the delivery
 -- fee and moves the order on (for example to courier_assigned) ran two RPCs in two transactions, so a refused
 -- assignment (ST070 short on hand) left the new fee and total saved although the answer said the step failed (AC 5:
 -- "nothing changes"). set_order_status_with_fee runs set_order_delivery_fee (20261208160000) and set_order_status
