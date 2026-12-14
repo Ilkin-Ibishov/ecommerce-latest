@@ -25,5 +25,6 @@ export default {
     tileRevenue: "Выручка",
     tileGrossProfit: "Валовая прибыль",
     returnsSubtitle: "Возвраты по чеку кассы или заказу. Ожидающие подтверждает владелец.",
+    notificationsSubtitle: "Что ждёт вас и что недавно произошло в магазине.",
   },
 };

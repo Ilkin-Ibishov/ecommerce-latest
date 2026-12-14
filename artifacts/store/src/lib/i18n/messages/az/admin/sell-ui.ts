@@ -25,5 +25,6 @@ export default {
     tileRevenue: "Satış",
     tileGrossProfit: "Ümumi mənfəət",
     returnsSubtitle: "Kassa çeki və ya sifarişdən qaytarılan mallar. Gözləyənləri sahibkar təsdiqləyir.",
+    notificationsSubtitle: "Sizi gözləyən işlər və mağazada son baş verənlər.",
   },
 };

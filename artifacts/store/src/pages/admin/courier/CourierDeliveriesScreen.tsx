@@ -52,19 +52,19 @@ export function CourierDeliveriesScreen({ onSignOut }: { onSignOut: () => void }
 
   return (
     <div className="admin-theme min-h-screen bg-background text-foreground" data-testid="admin-courier-screen">
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-3">
-        <h1 className="text-lg font-bold flex-1">{t("Admin.Delivery.myDeliveries")}</h1>
-        <Button type="button" variant="outline" size="sm" onClick={() => void load()} aria-label={t("Admin.Delivery.refresh")}>
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur">
+        <h1 className="flex-1 text-lg font-semibold tracking-[-0.02em] text-ink">{t("Admin.Delivery.myDeliveries")}</h1>
+        <Button type="button" variant="outline" className="size-11 rounded-[10px] p-0" onClick={() => void load()} aria-label={t("Admin.Delivery.refresh")}>
           <RefreshCw size={16} aria-hidden="true" />
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onSignOut}>{t("Admin.Layout.signOut")}</Button>
+        <Button type="button" variant="outline" className="min-h-11 rounded-[10px]" onClick={onSignOut}>{t("Admin.Layout.signOut")}</Button>
       </header>
       <main className="mx-auto max-w-xl space-y-6 px-4 py-4">
         {loadError && <Notice tone="danger">{t("Admin.Delivery.loadFailed")}</Notice>}
         {orders === null && !loadError && <p className="text-muted-foreground">{t("Admin.Common.loading")}</p>}
         {orders !== null && (
           <section aria-labelledby="courier-open" className="space-y-3">
-            <h2 id="courier-open" className="text-sm font-semibold">{t("Admin.Delivery.openTitle").replace("{count}", String(open.length))}</h2>
+            <h2 id="courier-open" className="text-sm font-semibold text-ink">{t("Admin.Delivery.openTitle").replace("{count}", String(open.length))}</h2>
             {open.length === 0 && <p className="text-sm text-muted-foreground">{t("Admin.Delivery.emptyOpen")}</p>}
             {open.map((o) => (
               <CourierDeliveryCard key={o.id} order={o} statusLabel={statusLabel} act={act} />
@@ -73,8 +73,8 @@ export function CourierDeliveriesScreen({ onSignOut }: { onSignOut: () => void }
         )}
         {finished.length > 0 && (
           <section aria-labelledby="courier-done" className="space-y-2">
-            <h2 id="courier-done" className="text-sm font-semibold">{t("Admin.Delivery.finishedTitle")}</h2>
-            <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+            <h2 id="courier-done" className="text-sm font-semibold text-ink">{t("Admin.Delivery.finishedTitle")}</h2>
+            <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
               {finished.map((o) => (
                 <li key={o.id} className="flex justify-between gap-3 px-4 py-3 text-sm">
                   <span>#{o.id.slice(0, 8).toUpperCase()} · {o.customer_name}</span>

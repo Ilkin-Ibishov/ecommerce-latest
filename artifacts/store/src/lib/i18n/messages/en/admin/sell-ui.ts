@@ -25,5 +25,6 @@ export default {
     tileRevenue: "Sales",
     tileGrossProfit: "Gross profit",
     returnsSubtitle: "Goods brought back from a till receipt or an order. The owner approves the waiting ones.",
+    notificationsSubtitle: "What waits for you and what happened in the shop lately.",
   },
 };
