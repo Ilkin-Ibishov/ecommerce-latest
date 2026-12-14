@@ -19,7 +19,8 @@ import { cashErrorKey } from "@/components/admin/cash/cash-api";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { BankCardDays } from "@/components/admin/money/BankCardDays";
 import { MoneySummaryCard } from "@/components/admin/money/MoneySummaryCard";
-import { bakuToday, monthSoFar, type CardDay, type MoneySummary } from "@/components/admin/money/money-api";
+import { MoneyInByDay } from "@/components/admin/money/MoneyInByDay";
+import { bakuToday, lastDays, monthSoFar, type CardDay, type MoneySummary } from "@/components/admin/money/money-api";
 
 const people = [{ id: "u-1", full_name: "Seller", role: "staff" }];
 // A required field's label ends with a "*" that screen readers skip.
@@ -34,6 +35,20 @@ describe("Baku days", () => {
     expect(bakuToday(new Date("2026-12-14T20:30:00Z"))).toBe("2026-12-15");
     expect(bakuToday(new Date("2026-12-14T19:59:00Z"))).toBe("2026-12-14");
     expect(monthSoFar(new Date("2026-12-14T10:00:00Z"))).toEqual({ from: "2026-12-01", to: "2026-12-14" });
+    expect(lastDays(1, new Date("2026-12-14T10:00:00Z"))).toEqual({ from: "2026-12-14", to: "2026-12-14" });
+    expect(lastDays(7, new Date("2026-03-02T10:00:00Z"))).toEqual({ from: "2026-02-24", to: "2026-03-02" });
+  });
+});
+
+describe("money in by day", () => {
+  it("lists each day with a column only for the ways that took money, kartdan karta included", () => {
+    render(React.createElement(MoneyInByDay, { days: [
+      { day: "2026-12-14", by_method: { cash: 20, card_to_card: 50 } },
+      { day: "2026-12-13", by_method: { cash: 5 } },
+    ] }));
+    expect(screen.getByText("Admin.Money.inCardToCard")).toBeTruthy();
+    expect(screen.queryByText("Admin.Money.inCard")).toBeNull();
+    expect(screen.getAllByRole("row")).toHaveLength(3);
   });
 });
 
@@ -80,13 +95,16 @@ describe("the expense form", () => {
 
 describe("card days", () => {
   const days: CardDay[] = [
-    { day: "2026-12-14", card_total: 100, paid: false, estimated_commission: 1.5, by_source: { till: 90, pickup: 10 } },
-    { day: "2026-12-13", card_total: 40, paid: true, estimated_commission: null, by_source: { courier: 40 } },
+    { day: "2026-12-14", card_total: 130, received_card: 30, remaining: 100, paid: false, estimated_commission: 1.5,
+      by_source: { till: 120, pickup: 10 } },
+    { day: "2026-12-13", card_total: 40, received_card: 40, remaining: 0, paid: true, estimated_commission: null,
+      by_source: { courier: 40 } },
   ];
-  it("shows where a day's card money came from", () => {
+  it("shows where a day's card money came from, and what of a received day is still to come", () => {
     render(React.createElement(BankCardDays, { days, onSaved: vi.fn() }));
     expect(screen.getByText("Admin.Money.source_pickup")).toBeTruthy();
     expect(screen.getByText("Admin.Money.source_courier")).toBeTruthy();
+    expect(screen.getByText("Admin.Money.dayStillToCome")).toBeTruthy();
   });
   it("takes a received amount up to the ticked days' card total, and sends the days", async () => {
     mocks.adminJson.mockResolvedValue({ id: "p-1" });

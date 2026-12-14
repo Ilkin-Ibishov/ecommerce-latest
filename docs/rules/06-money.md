@@ -71,5 +71,6 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   payouts, kartdan karta, transfers in, less transfers out and bank expenses) and in transit (card days not received,
   less their estimated commission); expected total adds them. Card days start 5 days before the bank start; older card
   money is in the starting balance. Card taken at store pickup is card money in transit. A payout's received amount is
-  0 up to the days' card total. Net profit = gross profit − expenses − commission (actual on the payout's last day,
+  0 up to the days' card money in transit. Card money recorded after its day was received (a late courier hand-over)
+  is in transit again and a later payout takes it. Net profit = gross profit − expenses − commission (actual split over the days a payout covers,
   estimated on days not received). The owner also records transfers into the bank. Refunds come with S11.

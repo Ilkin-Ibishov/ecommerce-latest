@@ -2,7 +2,7 @@
 -- pickup money counts as money in. Ids use the prefix 00000000-0000-4000-8000-0000000fa. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(5);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000faa01', 's8p-owner@example.invalid'),
@@ -30,10 +30,10 @@ create function pg_temp.place(p_id uuid) returns uuid language sql as $$
     null, 0, null) $$;
 create function pg_temp.st(p_id uuid, p_status text) returns void language sql as $$
   select null::void from public.set_order_status(p_id, p_status::public.order_status, pg_temp.u('03')) $$;
-select pg_temp.place(pg_temp.o(n)) from (values ('01'), ('02')) v(n);
-select pg_temp.st(pg_temp.o(n), 'phone_verified') from (values ('01'), ('02')) v(n);
-select pg_temp.st(pg_temp.o(n), 'courier_assigned') from (values ('01'), ('02')) v(n);
-select pg_temp.st(pg_temp.o(n), 'shipped') from (values ('01'), ('02')) v(n);
+select pg_temp.place(pg_temp.o(n)) from (values ('01'), ('02'), ('03')) v(n);
+select pg_temp.st(pg_temp.o(n), 'phone_verified') from (values ('01'), ('02'), ('03')) v(n);
+select pg_temp.st(pg_temp.o(n), 'courier_assigned') from (values ('01'), ('02'), ('03')) v(n);
+select pg_temp.st(pg_temp.o(n), 'shipped') from (values ('01'), ('02'), ('03')) v(n);
 select public.set_pickup_order_delivered(pg_temp.o('01'), 'card', pg_temp.u('03'));
 select public.set_pickup_order_delivered(pg_temp.o('02'), 'cash', pg_temp.u('03'));
 
@@ -49,6 +49,21 @@ select is((public.money_summary(public.money_day(now()), public.money_day(now())
 select public.start_bank(0, pg_temp.u('01'));
 select is((public.bank_state(pg_temp.u('01')) -> 'card_days' -> 0 -> 'by_source' ->> 'pickup')::numeric, 10.00,
   'the card day shows its pickup card money');
+
+
+-- Card money recorded after its day was received (audit finding 1): the day is in transit again for what is left.
+select public.record_bank_payout(array[public.money_day(now())], 10, null, pg_temp.u('01'));
+select is((public.bank_state(pg_temp.u('01')) -> 'card_days' -> 0 ->> 'paid')::boolean, true, 'the day is received');
+select public.set_pickup_order_delivered(pg_temp.o('03'), 'card', pg_temp.u('03'));
+select is((public.bank_state(pg_temp.u('01')) -> 'card_days' -> 0 ->> 'remaining')::numeric, 10.00,
+  'card money recorded after the payout is in transit again');
+select is((public.bank_state(pg_temp.u('01')) ->> 'in_transit')::numeric, 10.00, 'and counts as on its way');
+select throws_ok($$select public.record_bank_payout(array[public.money_day(now())], 10.01, null, pg_temp.u('01'))$$,
+  'ST175', null, 'a later payout takes at most what is left of the day');
+select is((public.record_bank_payout(array[public.money_day(now())], 9.80, null, pg_temp.u('01')) ->> 'commission')::numeric,
+  0.20, 'a later payout takes what is left, the difference is commission');
+select is((public.money_summary(public.money_day(now()), public.money_day(now()), pg_temp.u('01'))
+  ->> 'commission_actual')::numeric, 0.20, 'the commission falls on the day the card money was taken');
 
 select * from finish();
 rollback;

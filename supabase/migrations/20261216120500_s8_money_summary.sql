@@ -7,8 +7,8 @@
 --     counted (lines_without_cost) and add nothing.
 --   gross = revenue (goods + delivery fees) - cost of goods.
 --   expenses: by category, by the day spent, without reversed ones.
---   commission: actual = payouts' commission, on the payout's last covered day; estimated = card days in the period
---     not yet received x the rate in Settings.
+--   commission: actual = each payout's commission split over the days it covers (by their card money); estimated =
+--     card money of the period's days not yet received x the rate in Settings, rounded day by day.
 --   net = gross - expenses - commission (actual + estimated).
 --   money in by method: till legs by method, courier cash and terminal card, store pickup, deposits, debt repaid;
 --   by day.
@@ -90,14 +90,19 @@ BEGIN
     GROUP BY x.category
   ) t;
 
-  SELECT COALESCE(sum(p.commission), 0) INTO v_comm_actual FROM public.bank_payouts p
-  WHERE p.store_id = v_store AND p.kind = 'payout'
-    AND (SELECT max(d) FROM unnest(p.days) AS u(d)) BETWEEN p_from AND p_to
-    AND NOT EXISTS (SELECT 1 FROM public.bank_payouts r WHERE r.reverses_id = p.id);
-  SELECT COALESCE(round(sum(i.amount) * v_rate / 100, 2), 0) INTO v_comm_est
-  FROM public.bank_money_items(v_store) i
-  WHERE i.method = 'card' AND i.business_date BETWEEN p_from AND p_to
-    AND NOT EXISTS (SELECT 1 FROM public.bank_paid_days(v_store) pd WHERE pd.business_date = i.business_date);
+  -- Commission is a cost of the day the card money was taken: a payout's commission is split over the days it covers;
+  -- card money not received yet (or from before the bank was started) is estimated at the rate, day by day.
+  SELECT COALESCE(sum(pd.commission), 0) INTO v_comm_actual FROM public.bank_payout_days(v_store) pd
+  WHERE pd.business_date BETWEEN p_from AND p_to;
+  SELECT COALESCE(sum(round(greatest(c.total - c.received, 0) * v_rate / 100, 2)), 0) INTO v_comm_est
+  FROM (
+    SELECT i.business_date, sum(i.amount) AS total,
+      COALESCE((SELECT sum(pd.card_amount) FROM public.bank_payout_days(v_store) pd
+                WHERE pd.business_date = i.business_date), 0) AS received
+    FROM public.bank_money_items(v_store) i
+    WHERE i.method = 'card' AND i.business_date BETWEEN p_from AND p_to
+    GROUP BY i.business_date
+  ) c;
 
   -- Money in by method and day: till legs, courier cash and card, store pickup, deposits, debt repaid.
   WITH m AS (

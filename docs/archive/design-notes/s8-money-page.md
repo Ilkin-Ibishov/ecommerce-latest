@@ -25,7 +25,9 @@ Card money is not in the bank until the owner marks its day received. `bank_mone
 kartdan karta payment with its business day and source: till card legs (day sold), courier terminal card on active
 hand-overs (day delivered), card taken at store pickup (day handed over), deposits, debt repayments not reversed,
 order transfers not voided (kartdan karta). Card days from 5 days before the bank start are listed; older card money
-is taken as already in the starting balance. In transit = unpaid card days − their estimated commission.
+is taken as already in the starting balance. Each payout keeps the card money it took per day (`day_amounts`); a
+day's money in transit = its card total − what payouts took, so card money recorded after its day was received (a
+courier who hands over late) is in transit again. In transit = that money − its estimated commission (per day).
 
 ## Expense in expected cash
 `cash_box_totals` gets the key `expense` (cash expenses net of reversals, negative). It is rebuilt from the latest
@@ -35,7 +37,7 @@ box (ST121); a bank expense takes the bank lock and needs a started bank (ST173)
 ## Profit (`money_summary(from, to)`)
 Till revenue by day sold; online revenue by day delivered (goods − discount − lines the courier took back) plus
 delivery fees; cost of goods from the kept unit cost of each line (lines without one are counted and shown);
-expenses by category for `spent_on` in the period; commission: actual on received payouts by the payout's last day,
+expenses by category for `spent_on` in the period; commission: actual on received payouts split over the days they cover (by each day's card money),
 estimated on unpaid card days; net = gross − expenses − commission. Money in by method and day covers till legs,
 courier cash and card, store pickup, deposits and debt repaid.
 
@@ -47,6 +49,11 @@ Owner: everything. Seller: a cash expense dated today (from the Kassa page). Cou
 `/admin/money` (owner): period (today, 7 days, this month, custom), profit, money in, expenses form and list with
 undo, bank block (start, expected, in transit, card days with source split and "received", transfers, balance check,
 history). Settings, till tab: commission rate. Kassa: the expense form for owner and seller.
+
+## Long migrations
+`20261216120300_s8_bank_functions.sql` (about 490 lines) and `20261216120500_s8_money_summary.sql` (about 215) are
+over 200 lines: each holds one group of functions that call each other (the bank's items, totals, state and writes;
+the summary and its lists), and splitting them would only spread one definition over files read together.
 
 ## Left for later
 Per-payment payout ticking (only if the bank statement shows one transfer per payment); refunds in bank and profit

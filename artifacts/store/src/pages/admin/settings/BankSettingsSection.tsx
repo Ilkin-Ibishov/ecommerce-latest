@@ -15,10 +15,13 @@ const RATE = /^\d{1,2}([.,]\d{1,2})?$/;
 export default function BankSettingsSection() {
   const { t } = useI18n();
   const [rate, setRate] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const { busy, message, run } = useCashAction();
+  // A failed load shows an error and no form, so a save can never overwrite the real rate with a guess.
   useEffect(() => {
-    cashGet<BankState>("/admin/bank").then((b) => setRate(String(b.commission_pct ?? 0))).catch(() => setRate("0"));
+    cashGet<BankState>("/admin/bank").then((b) => setRate(String(b.commission_pct ?? 0))).catch(() => setFailed(true));
   }, []);
+  if (failed) return <Notice tone="danger" className="mt-6">{t("Admin.Money.rateLoadError")}</Notice>;
   if (rate === null) return null;
   const value = RATE.test(rate.trim()) ? Number(rate.trim().replace(",", ".")) : NaN;
   const bad = !(value >= 0 && value <= 10);

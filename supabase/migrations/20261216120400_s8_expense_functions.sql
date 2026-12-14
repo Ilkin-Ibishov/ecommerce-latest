@@ -24,6 +24,16 @@ DECLARE
   v_row public.expenses%ROWTYPE;
 BEGIN
   v_role := public.money_role(p_session_user, ARRAY['admin', 'staff']);
+  -- A resend of a recorded expense returns it before the day checks, so a seller's retry after midnight still gets
+  -- the first answer. The same check runs again under the lock below for two sends at once.
+  IF p_client_key IS NOT NULL THEN
+    SELECT x.* INTO v_prev FROM public.expenses x WHERE x.store_id = v_store AND x.client_key = p_client_key;
+    IF FOUND AND v_prev.kind = 'expense' AND v_prev.category = p_category AND v_prev.amount = p_amount
+       AND v_prev.paid_from = p_paid_from AND v_prev.spent_on = p_spent_on AND v_prev.note = trim(p_note)
+       AND v_prev.person_id IS NOT DISTINCT FROM p_person_id THEN
+      RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
+    END IF;
+  END IF;
   IF p_category IS NULL
      OR p_category NOT IN ('rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other') THEN
     RAISE EXCEPTION 'Unknown expense category %', p_category USING ERRCODE = 'ST171';

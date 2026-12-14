@@ -10,7 +10,9 @@ import { BankPanel } from "@/components/admin/money/BankPanel";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
 import { ExpenseList } from "@/components/admin/money/ExpenseList";
 import { MoneySummaryCard } from "@/components/admin/money/MoneySummaryCard";
-import { monthSoFar, type BankState, type MoneyActivity, type MoneySummary } from "@/components/admin/money/money-api";
+import { MoneyInByDay } from "@/components/admin/money/MoneyInByDay";
+import { CashNowCard } from "@/components/admin/money/CashNowCard";
+import { lastDays, monthSoFar, type BankState, type MoneyActivity, type MoneySummary } from "@/components/admin/money/money-api";
 
 // "Pul" (S8, docs/archive/tasks/s8-money-page.md): the owner's profit for a period, expenses, and the bank account.
 export default function MoneyPage() {
@@ -41,11 +43,28 @@ export default function MoneyPage() {
     e.preventDefault();
     if (!bad) setPeriod(draft);
   };
+  const preset = (p: { from: string; to: string }) => { setDraft(p); setPeriod(p); };
+  const presets = [
+    { key: "Admin.Money.presetToday", get: () => lastDays(1) },
+    { key: "Admin.Money.preset7Days", get: () => lastDays(7) },
+    { key: "Admin.Money.presetMonth", get: () => monthSoFar() },
+  ] as const;
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold">{t("Admin.Money.title")}</h1>
         <p className="text-sm text-muted-foreground">{t("Admin.Money.subtitle")}</p>
+      </div>
+      <div role="group" aria-label={t("Admin.Money.presetsLabel")} className="flex flex-wrap gap-2">
+        {presets.map((p) => {
+          const range = p.get();
+          const on = range.from === period.from && range.to === period.to;
+          return (
+            <Button key={p.key} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => preset(range)}>
+              {t(p.key)}
+            </Button>
+          );
+        })}
       </div>
       <form role="search" onSubmit={apply} aria-label={t("Admin.Money.periodLabel")} className="flex flex-wrap items-end gap-3">
         <Field label={t("Admin.Money.fromLabel")}>
@@ -59,6 +78,8 @@ export default function MoneyPage() {
       {error && <Notice tone="danger">{error}</Notice>}
       {!summary && !error && <Spinner />}
       {summary && <MoneySummaryCard summary={summary} />}
+      {summary && <MoneyInByDay days={summary.money_in_by_day ?? []} />}
+      <CashNowCard refresh={summary} />
       <ExpenseForm people={people} owner onSaved={load} />
       {activity && <ExpenseList rows={activity.expenses} onChanged={load} />}
       {bank && <BankPanel bank={bank} activity={activity} onChanged={load} />}

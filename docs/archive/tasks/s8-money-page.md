@@ -39,6 +39,8 @@ pgTAP in `supabase/tests/s8_money_page.test.sql`; API in `artifacts/api-server/t
 6. The owner marks one or more listed days received with the amount that arrived (0 or more, two decimals; ST175 for
    an unlisted, empty or already received day, or a bad amount). The days' card total is kept on the payout and the
    difference is recorded as commission. The owner undoes a payout with a reason (ST172); its days return to the list.
+   Card money recorded after its day was received (a courier who hands over late) puts the day back in transit for
+   what is left, and a later payout takes it.
 7. Kartdan karta money (till legs, order transfers not voided, deposits, debt repayments not reversed) goes into the
    bank at once with no commission, and is listed per day.
 8. The owner records money moved into or out of the bank by hand (transfer in, transfer out), amount above 0, reason

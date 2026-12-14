@@ -46,11 +46,15 @@ export interface MoneySummary {
   net_profit: number;
   lines_without_cost: number;
   money_in: Record<string, number>;
+  money_in_by_day: MoneyInDay[];
 }
+
+export interface MoneyInDay { day: string; by_method: Partial<Record<string, number>> }
 
 export const CARD_SOURCES = ["till", "courier", "pickup", "deposit", "debt_repayment"] as const;
 export interface CardDay {
-  day: string; card_total: number; paid: boolean; estimated_commission: number | null;
+  day: string; card_total: number; received_card: number; remaining: number; paid: boolean;
+  estimated_commission: number | null;
   by_source: Partial<Record<(typeof CARD_SOURCES)[number], number>>;
 }
 
@@ -88,6 +92,14 @@ export interface MoneyActivity { expenses: ExpenseRow[]; payouts: PayoutRow[]; m
 /** Today in the shop's business day (Asia/Baku), as YYYY-MM-DD. */
 export function bakuToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku" }).format(now);
+}
+
+/** The last n days ending today, in Baku (n = 1 is today). */
+export function lastDays(n: number, now: Date = new Date()): { from: string; to: string } {
+  const to = bakuToday(now);
+  const from = new Date(`${to}T00:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - (n - 1));
+  return { from: from.toISOString().slice(0, 10), to };
 }
 
 /** This month so far: from the 1st to today, in Baku. */

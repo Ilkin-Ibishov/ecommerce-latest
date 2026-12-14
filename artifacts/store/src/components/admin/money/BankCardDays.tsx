@@ -24,7 +24,7 @@ export function BankCardDays({ days, onSaved }: { days: CardDay[]; onSaved: () =
     setPicked((p) => (p.includes(day) ? p.filter((d) => d !== day) : [...p, day]));
     setKey(newClientKey());
   };
-  const total = days.filter((d) => picked.includes(d.day)).reduce((s, d) => s + Math.round(d.card_total * 100), 0);
+  const total = days.filter((d) => picked.includes(d.day)).reduce((s, d) => s + Math.round(d.remaining * 100), 0);
   const cents = toCents(received);
   const ready = picked.length > 0 && received.trim() !== "" && cents !== null && cents <= total;
   const save = (e: FormEvent) => {
@@ -72,7 +72,14 @@ export function BankCardDays({ days, onSaved }: { days: CardDay[]; onSaved: () =
                   </span>
                 </td>
                 <td className="text-right">{d.paid ? "—" : <Money value={d.estimated_commission} />}</td>
-                <td className="pl-3">{t(d.paid ? "Admin.Money.dayReceived" : "Admin.Money.dayInTransit")}</td>
+                <td className="pl-3">
+                  {t(d.paid ? "Admin.Money.dayReceived" : "Admin.Money.dayInTransit")}
+                  {!d.paid && d.received_card > 0 && (
+                    <span className="block text-xs text-muted-foreground">
+                      {t("Admin.Money.dayStillToCome")} <Money value={d.remaining} />
+                    </span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

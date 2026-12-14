@@ -6,8 +6,10 @@
 --     later check of the real balance, chained by prev_check_id so two checks cannot both follow the same one. Each
 --     keeps the cumulative bank totals it saw (`totals`), so the next expected balance = this real balance + what
 --     changed since. A difference needs a reason from a fixed list. Never edited.
---   bank_payouts: card money the owner marks received: the business days it covers (Asia/Baku), their card total
---     at that moment, the amount that arrived and the difference as commission. A mistake is undone by a reversal row
+--   bank_payouts: card money the owner marks received: the business days it covers (Asia/Baku), the card money of
+--     each day it took (`day_amounts`, what was still in transit that day) and their total, the amount that arrived
+--     and the difference as commission. Card money recorded later for a received day (a courier who hands over late)
+--     is in transit again and a later payout takes it. A mistake is undone by a reversal row
 --     with a reason (once, never of a reversal); the days then return to the list.
 --   bank_movements: money the owner moved into or out of the bank by hand (transfer in, transfer out), reversible the
 --     same way.
@@ -56,6 +58,7 @@ CREATE TABLE public.bank_payouts (
   store_id uuid NOT NULL DEFAULT public.default_store_id() REFERENCES public.stores(id),
   kind text NOT NULL CHECK (kind IN ('payout', 'reversal')),
   days date[],
+  day_amounts jsonb,
   card_amount numeric(12,2),
   received_amount numeric(12,2),
   commission numeric(12,2),
@@ -65,9 +68,10 @@ CREATE TABLE public.bank_payouts (
   client_key uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT chk_bank_payouts_shape CHECK (
-    (kind = 'payout' AND cardinality(days) > 0 AND card_amount > 0 AND received_amount >= 0
+    (kind = 'payout' AND cardinality(days) > 0 AND jsonb_typeof(day_amounts) = 'object' AND card_amount > 0
+     AND received_amount >= 0
      AND commission = card_amount - received_amount AND reverses_id IS NULL)
-    OR (kind = 'reversal' AND days IS NULL AND card_amount IS NULL AND received_amount IS NULL AND commission IS NULL
+    OR (kind = 'reversal' AND days IS NULL AND day_amounts IS NULL AND card_amount IS NULL AND received_amount IS NULL AND commission IS NULL
         AND reverses_id IS NOT NULL AND char_length(trim(reason)) > 0)),
   CONSTRAINT bank_payouts_store_id_id_key UNIQUE (store_id, id),
   CONSTRAINT bank_payouts_reverses_id_fkey FOREIGN KEY (store_id, reverses_id)

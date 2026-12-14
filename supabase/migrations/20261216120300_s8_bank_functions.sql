@@ -4,7 +4,8 @@
 --     legs of posted sales (the day sold), courier terminal card on active hand-overs (the day the order was
 --     delivered, else the hand-over day), card taken at store pickup (the day handed over), deposits, debt repayments that are not reversed, order transfers that are
 --     not voided (kartdan karta). Voided, reversed or reopened money drops out.
---   bank_paid_days(store): the business days covered by payouts that are not reversed.
+--   bank_payout_days(store): per day covered by a payout that is not reversed, the card money it took and its
+--     share of the commission.
 --   bank_totals(store): the cumulative money in the bank account per kind, signed: received payouts, kartdan karta,
 --     transfers in and out, bank expenses (each net of reversals). A check keeps this snapshot; the next expected
 --     balance = its real balance + what changed since. A new kind must start from rows that did not exist before.
@@ -91,19 +92,21 @@ AS $function$
 $function$;
 REVOKE ALL ON FUNCTION public.bank_money_items(uuid) FROM PUBLIC, anon, authenticated, store_api, service_role;
 
-CREATE FUNCTION public.bank_paid_days(p_store_id uuid)
-RETURNS TABLE (business_date date, payout_id uuid)
+-- Each day a payout that is not undone covers: the card money it took for that day and that day's share of the
+-- payout's commission (in proportion to the day's card money).
+CREATE FUNCTION public.bank_payout_days(p_store_id uuid)
+RETURNS TABLE (business_date date, card_amount numeric, commission numeric, payout_id uuid)
 LANGUAGE sql
 STABLE
 SET search_path TO ''
 AS $function$
-  SELECT d.day, p.id
+  SELECT d.key::date, d.value::numeric, round(p.commission * d.value::numeric / p.card_amount, 2), p.id
   FROM public.bank_payouts p
-  CROSS JOIN LATERAL unnest(p.days) AS d(day)
+  CROSS JOIN LATERAL jsonb_each_text(p.day_amounts) AS d(key, value)
   WHERE p.store_id = p_store_id AND p.kind = 'payout'
     AND NOT EXISTS (SELECT 1 FROM public.bank_payouts r WHERE r.reverses_id = p.id)
 $function$;
-REVOKE ALL ON FUNCTION public.bank_paid_days(uuid) FROM PUBLIC, anon, authenticated, store_api, service_role;
+REVOKE ALL ON FUNCTION public.bank_payout_days(uuid) FROM PUBLIC, anon, authenticated, store_api, service_role;
 
 CREATE FUNCTION public.bank_totals(p_store_id uuid)
 RETURNS jsonb
@@ -154,6 +157,7 @@ DECLARE
   v_rate numeric;
   v_days jsonb;
   v_transit numeric;
+  v_transit_comm numeric;
 BEGIN
   SELECT c.* INTO v_start FROM public.bank_checks c WHERE c.store_id = p_store_id AND c.kind = 'start';
   SELECT s.commission_pct INTO v_rate FROM public.bank_settings s WHERE s.store_id = p_store_id;
@@ -170,23 +174,27 @@ BEGIN
     v_since := v_since || jsonb_build_object(v_key, v_delta);
     v_sum := v_sum + v_delta;
   END LOOP;
+  -- A day is received when payouts took all of its card money; what is left (card money recorded after its payout)
+  -- is in transit again. Each day's estimate is rounded on its own and the total is their sum.
   SELECT COALESCE(jsonb_agg(jsonb_build_object('day', d.business_date, 'card_total', d.total,
-      'by_source', d.by_source, 'paid', d.payout_id IS NOT NULL, 'payout_id', d.payout_id,
-      'estimated_commission', CASE WHEN d.payout_id IS NULL THEN round(d.total * v_rate / 100, 2) END)
+      'by_source', d.by_source, 'received_card', d.received, 'remaining', greatest(d.total - d.received, 0),
+      'paid', d.total - d.received <= 0,
+      'estimated_commission', CASE WHEN d.total - d.received > 0 THEN round((d.total - d.received) * v_rate / 100, 2) END)
       ORDER BY d.business_date DESC), '[]'::jsonb),
-    COALESCE(sum(d.total) FILTER (WHERE d.payout_id IS NULL), 0)
-    INTO v_days, v_transit
+    COALESCE(sum(d.total - d.received) FILTER (WHERE d.total - d.received > 0), 0),
+    COALESCE(sum(round((d.total - d.received) * v_rate / 100, 2)) FILTER (WHERE d.total - d.received > 0), 0)
+    INTO v_days, v_transit, v_transit_comm
   FROM (
     -- One row per card day, with what it is made of (till, courier, pickup, deposit, debt repayment).
     SELECT g.business_date, sum(g.total) AS total, jsonb_object_agg(g.source, g.total) AS by_source,
-      max(pd.payout_id::text)::uuid AS payout_id
+      COALESCE((SELECT sum(pd.card_amount) FROM public.bank_payout_days(p_store_id) pd
+                WHERE pd.business_date = g.business_date), 0) AS received
     FROM (
       SELECT i.business_date, i.source, sum(i.amount) AS total
       FROM public.bank_money_items(p_store_id) i
       WHERE i.method = 'card' AND i.business_date >= public.money_day(v_start.created_at) - 5
       GROUP BY i.business_date, i.source
     ) g
-    LEFT JOIN public.bank_paid_days(p_store_id) pd ON pd.business_date = g.business_date
     GROUP BY g.business_date
   ) d;
   RETURN jsonb_build_object(
@@ -203,8 +211,8 @@ BEGIN
     'since', v_since,
     'expected_in_bank', (v_last.actual_balance + v_sum)::numeric(14,2),
     'in_transit', v_transit::numeric(14,2),
-    'in_transit_commission', round(v_transit * v_rate / 100, 2),
-    'expected_total', (v_last.actual_balance + v_sum + v_transit - round(v_transit * v_rate / 100, 2))::numeric(14,2),
+    'in_transit_commission', v_transit_comm,
+    'expected_total', (v_last.actual_balance + v_sum + v_transit - v_transit_comm)::numeric(14,2),
     'card_days', v_days);
 END;
 $function$;
@@ -289,6 +297,7 @@ DECLARE
   v_prev public.bank_payouts%ROWTYPE;
   v_row public.bank_payouts%ROWTYPE;
   v_card numeric;
+  v_day_amounts jsonb;
   v_n integer;
 BEGIN
   PERFORM public.money_role(p_session_user, ARRAY['admin']);
@@ -313,8 +322,10 @@ BEGIN
       RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
     END IF;
   END IF;
-  -- Every day must be a listed card day that is not paid yet.
-  SELECT count(*), COALESCE(sum((d ->> 'card_total')::numeric), 0) INTO v_n, v_card
+  -- Every day must be a listed card day with card money still in transit; the payout takes what is left of each.
+  SELECT count(*), COALESCE(sum((d ->> 'remaining')::numeric), 0),
+    jsonb_object_agg(d ->> 'day', (d ->> 'remaining')::numeric)
+    INTO v_n, v_card, v_day_amounts
   FROM jsonb_array_elements(v_state -> 'card_days') d
   WHERE (d ->> 'day')::date = ANY (v_days) AND NOT (d ->> 'paid')::boolean;
   IF v_n <> cardinality(v_days) THEN
@@ -324,8 +335,10 @@ BEGIN
     RAISE EXCEPTION 'More than the days'' card total % arrived: it is not only this card money', v_card
       USING ERRCODE = 'ST175';
   END IF;
-  INSERT INTO public.bank_payouts (store_id, kind, days, card_amount, received_amount, commission, actor_id, client_key)
-  VALUES (v_store, 'payout', v_days, v_card, p_received, v_card - p_received, p_session_user, p_client_key)
+  INSERT INTO public.bank_payouts (store_id, kind, days, day_amounts, card_amount, received_amount, commission,
+    actor_id, client_key)
+  VALUES (v_store, 'payout', v_days, v_day_amounts, v_card, p_received, v_card - p_received, p_session_user,
+    p_client_key)
   RETURNING * INTO v_row;
   RETURN to_jsonb(v_row);
 END;
