@@ -13,6 +13,7 @@ import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookmarkCheck, Plus, CheckCircle, DollarSign, Clock } from "lucide-react";
+import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
 
 interface ReservationItem {
   id: string;
@@ -45,6 +46,7 @@ export default function ReservationsPage() {
   const [tab, setTab] = useState<"active" | "aged" | "all">("active");
   const [createOpen, setCreateOpen] = useState(false);
   const [payModal, setPayModal] = useState<{ id: string; agreed: number; paid: number } | null>(null);
+  const [payMethod, setPayMethod] = useState<DepositMethod>("cash");
   const [payAmount, setPayAmount] = useState("");
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
@@ -135,7 +137,7 @@ export default function ReservationsPage() {
     try {
       const res = await adminFetch(apiUrl(`/admin/reservations/${payModal.id}/payment`), {
         method: "POST",
-        body: JSON.stringify({ amount: amt }),
+        body: JSON.stringify({ amount: amt, payment_method: payMethod }),
       });
       if (!res.ok) {
         const j: { error?: string } = await res.json().catch(() => ({}));
@@ -143,6 +145,7 @@ export default function ReservationsPage() {
       }
       setPayModal(null);
       setPayAmount("");
+      setPayMethod("cash");
       refetch();
     } catch (e: unknown) {
       setPayError(e instanceof Error ? e.message : t("Admin.Reservations.paymentFailed"));
@@ -369,6 +372,7 @@ export default function ReservationsPage() {
                   autoFocus
                 />
               </div>
+              <DepositMethodPicker value={payMethod} onChange={setPayMethod} disabled={paying} />
               <div className="flex justify-end gap-2 pt-2 border-t border-border">
                 <button
                   type="button"

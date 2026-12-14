@@ -90,6 +90,7 @@ router.post("/admin/reservations", requireStaffOrAdmin, async (req: Request, res
     paid_amount = 0,
     notes,
     expires_at,
+    payment_method,
   } = parseResult.data;
 
   if (paid_amount > agreed_price) {
@@ -111,6 +112,7 @@ router.post("/admin/reservations", requireStaffOrAdmin, async (req: Request, res
     notes: notes ?? null,
     expiresAt: expires_at ? new Date(expires_at).toISOString() : null,
     actorId: user.id,
+    paymentMethod: payment_method ?? "cash",
   });
 
   if (rpcErr || !created) {
@@ -130,6 +132,7 @@ router.post("/admin/reservations", requireStaffOrAdmin, async (req: Request, res
       quantity,
       agreed_price,
       paid_amount,
+      payment_method: payment_method ?? "cash",
       hold_type,
     },
   });

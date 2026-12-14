@@ -16,6 +16,7 @@ import adminStockLoss from "./admin/stock-loss";
 import adminPlan from "./admin/plan";
 import adminOrderDesk from "./admin/order-desk";
 import adminGiftBoxes from "./admin/gift-boxes";
+import adminCash from "./admin/cash";
 import adminDelivery from "./admin/delivery";
 import delivery from "./delivery";
 
@@ -24,7 +25,7 @@ import delivery from "./delivery";
 const ru: MessageSchema = {
   ...core, ...catalog, ...account, ...platform, ...delivery,
 
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash },
 };
 
 export default ru;

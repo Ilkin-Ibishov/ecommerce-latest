@@ -88,6 +88,21 @@ const STORE_AWARE: Record<string, boolean> = {
   get_margin_report: true,
   get_reorder_suggestions: true,
   get_store_metrics_orders: true,
+  // S7 till close, cash movements and courier hand-overs: each reads and writes only default_store_id() and calls
+  // assert_row_in_store on every row id it is given (the user, the close, the movement, the courier, the orders).
+  cash_box_state: true,
+  start_cash_box: true,
+  record_cash_count: true,
+  close_cash_box: true,
+  approve_cash_close: true,
+  record_cash_movement: true,
+  reverse_cash_movement: true,
+  courier_orders_to_settle: true,
+  courier_cash_debts: true,
+  record_courier_handover: true,
+  confirm_courier_handover: true,
+  reopen_courier_handover: true,
+  write_off_courier_debt: true,
   search_products: true,
 };
 

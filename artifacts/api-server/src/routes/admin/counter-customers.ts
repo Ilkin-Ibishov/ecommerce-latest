@@ -114,7 +114,7 @@ router.patch("/admin/counter/customers/:id/limit", requireStaffOrAdmin, ownerOnl
   res.json(debts.data?.[0] ?? {});
 });
 
-async function debtEntry(req: Request, res: Response, kind: "repayment" | "write_off", amount: number, method: string | null, reason: string | null) {
+async function debtEntry(req: Request, res: Response, kind: "repayment" | "write_off", amount: number, method: string | null, reason: string | null, clientKey?: string) {
   const id = String(req.params.id);
   if (!UUID.test(id)) {
     res.status(404).json({ error: "not_found" });
@@ -123,6 +123,8 @@ async function debtEntry(req: Request, res: Response, kind: "repayment" | "write
   const { data, error } = await req.admin!.rpc("record_counter_debt_entry", {
     p_customer_id: id, p_kind: kind, p_amount: amount, p_method: method ?? "", p_reason: reason ?? "",
     p_session_user: req.user!.id,
+    // S7 (issue #336): a resent repayment with the same key returns the first entry instead of a second one.
+    p_client_key: clientKey,
   });
   if (error) {
     sendDbError(req, res, error);
@@ -138,7 +140,7 @@ router.post("/admin/counter/customers/:id/repayments", requireStaffOrAdmin, asyn
     res.status(400).json({ error: "invalid_debt_amount" });
     return;
   }
-  await debtEntry(req, res, "repayment", parsed.data.amount, parsed.data.method, null);
+  await debtEntry(req, res, "repayment", parsed.data.amount, parsed.data.method, null, parsed.data.client_key);
 });
 
 router.post("/admin/counter/customers/:id/write-offs", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {

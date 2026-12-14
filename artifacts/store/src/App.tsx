@@ -66,6 +66,9 @@ const AdminCounterPage = lazy(() => import("@/pages/admin/CounterPage"));
 const AdminCounterSalesPage = lazy(() => import("@/pages/admin/CounterSalesPage"));
 const AdminCounterReceiptPage = lazy(() => import("@/pages/admin/CounterReceiptPage"));
 const AdminCounterDebtsPage = lazy(() => import("@/pages/admin/CounterDebtsPage"));
+const AdminCashBoxPage = lazy(() => import("@/pages/admin/CashBoxPage"));
+const AdminCashHistoryPage = lazy(() => import("@/pages/admin/CashHistoryPage"));
+const AdminCourierHandoverPage = lazy(() => import("@/pages/admin/CourierHandoverPage"));
 const AdminCounterCustomerPage = lazy(() => import("@/pages/admin/CounterCustomerPage"));
 const AdminGiftBoxesPage = lazy(() => import("@/pages/admin/GiftBoxesPage"));
 const AdminGiftBoxPage = lazy(() => import("@/pages/admin/GiftBoxPage"));
@@ -154,6 +157,9 @@ function AdminRoutes() {
             <Route path="/admin/counter/sales" component={AdminCounterSalesPage} />
             <Route path="/admin/counter/receipt/:id" component={AdminCounterReceiptPage} />
             <Route path="/admin/counter/debts" component={AdminCounterDebtsPage} />
+            <Route path="/admin/cash" component={AdminCashBoxPage} />
+            <Route path="/admin/cash/history" component={AdminCashHistoryPage} />
+            <Route path="/admin/cash/courier" component={AdminCourierHandoverPage} />
             <Route path="/admin/counter/customers/:id">{(params) => <AdminCounterCustomerPage id={params.id} />}</Route>
             <Route path="/admin/gift-boxes" component={AdminGiftBoxesPage} />
             <Route path="/admin/gift-boxes/:id">{(params) => <AdminGiftBoxPage id={params.id} />}</Route>

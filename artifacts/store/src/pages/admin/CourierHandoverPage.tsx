@@ -1,0 +1,117 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Money } from "@/components/ui/money";
+import { Notice } from "@/components/ui/notice";
+import { useI18n } from "@/lib/i18n/context";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { toCents } from "@/components/admin/counter/payments";
+import { cashGet, cashPost, newClientKey, whatsappLink } from "@/components/admin/cash/cash-api";
+import { formatDateTime } from "@/lib/format-date";
+import { CourierOrdersTable, type Selection, type SettleOrder } from "@/components/admin/cash/CourierOrdersTable";
+import { useCashAction } from "@/components/admin/cash/use-cash-action";
+
+interface Courier { courier_id: string; full_name: string; phone: string | null }
+interface HandoverResult {
+  status: "waiting_owner" | "confirmed"; shortfall: number; cash_amount: number; card_amount: number; accepted_at: string;
+  // Owner only (a seller's answer leaves them out).
+  debt_paid?: number; extra_amount?: number;
+}
+
+// "Kuryerdən pul qəbulu" (S7 AC 14-18, issue #280): the owner or a seller takes a courier's money for delivered
+// orders. Short cash becomes the courier's debt, extra cash pays that debt first; a seller's hand-over waits
+// for the owner. A resend keeps its key, so a lost answer never records the hand-over twice.
+export default function CourierHandoverPage() {
+  const { t } = useI18n();
+  const { isAdmin: isOwner } = useAdminRole();
+  const [couriers, setCouriers] = useState<Courier[]>([]);
+  const [courier, setCourier] = useState("");
+  const [orders, setOrders] = useState<SettleOrder[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selection, setSelectionRaw] = useState<Selection>({});
+  const [cash, setCashRaw] = useState("");
+  const [note, setNote] = useState("");
+  const [key, setKey] = useState(newClientKey);
+  const [tick, setTick] = useState(0);
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const { busy, message, setMessage, run } = useCashAction();
+  const setSelection = (s: Selection) => { setSelectionRaw(s); setKey(newClientKey()); };
+  const setCash = (v: string) => { setCashRaw(v); setKey(newClientKey()); };
+
+  useEffect(() => {
+    cashGet<{ items: Courier[] }>("/admin/couriers/cash").then((r) => setCouriers(r.items)).catch(() => setCouriers([]));
+  }, []);
+  useEffect(() => {
+    setSelectionRaw({});
+    setOrders([]);
+    if (!courier) return;
+    setLoading(true);
+    cashGet<{ items: SettleOrder[] }>(`/admin/couriers/${courier}/orders-to-settle`)
+      .then((r) => setOrders(r.items))
+      .catch(() => setOrders([]))
+      .finally(() => setLoading(false));
+  }, [courier, tick]);
+
+  const lines = Object.entries(selection).filter((e): e is [string, "cash" | "card"] => e[1] !== undefined);
+  const expected = useMemo(() => lines.reduce((sum, [id, m]) =>
+    m === "cash" ? sum + Math.round((orders.find((o) => o.order_id === id)?.due ?? 0) * 100) : sum, 0) / 100, [lines, orders]);
+  const cents = toCents(cash);
+  const ready = courier !== "" && lines.length > 0 && cents !== null;
+  const save = () => run(() => cashPost<HandoverResult>("/admin/courier-handovers", {
+    courier_id: courier, orders: lines.map(([order_id, method]) => ({ order_id, method })),
+    cash_amount: (cents ?? 0) / 100, client_key: key, ...(note.trim() ? { note: note.trim() } : {}),
+  }), (r) => {
+    const text = t("Admin.Cash.receiptText").replace("{date}", formatDateTime(r.accepted_at))
+      .replace("{orders}", String(lines.length)).replace("{cash}", r.cash_amount.toFixed(2)).replace("{card}", r.card_amount.toFixed(2));
+    setReceipt(whatsappLink(couriers.find((c) => c.courier_id === courier)?.phone, text));
+    setCashRaw("");
+    setNote("");
+    setKey(newClientKey());
+    setTick((n) => n + 1);
+    const saved = r.status === "waiting_owner" ? t("Admin.Cash.handoverWaits") : t("Admin.Cash.handoverSaved");
+    const azn = (n: number) => `${n.toFixed(2)} AZN`;
+    const notes = isOwner ? [
+      r.shortfall > 0 ? t("Admin.Cash.handoverShortfall").replace("{amount}", azn(r.shortfall)) : "",
+      (r.debt_paid ?? 0) > 0 ? t("Admin.Cash.handoverDebtPaid").replace("{amount}", azn(r.debt_paid ?? 0)) : "",
+      (r.extra_amount ?? 0) > 0 ? t("Admin.Cash.handoverExtra").replace("{amount}", azn(r.extra_amount ?? 0)) : "",
+    ].filter(Boolean).join(" ") : "";
+    return { tone: r.status === "waiting_owner" || notes ? "warning" : "success", text: notes ? `${saved} ${notes}` : saved };
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-bold">{t("Admin.Cash.courierTitle")}</h1>
+          <p className="text-sm text-muted-foreground">{t("Admin.Cash.courierSubtitle")}</p>
+        </div>
+        <Link href="/admin/cash" className="text-sm text-brand underline">{t("Admin.Cash.title")}</Link>
+      </div>
+      <Field label={t("Admin.Cash.courierLabel")} hint={couriers.length === 0 ? t("Admin.Cash.emptyCouriers") : undefined}>
+        <NativeSelect value={courier} onChange={(e) => { setCourier(e.target.value); setMessage(null); setReceipt(null); }}>
+          <option value="">{t("Admin.Cash.choosePerson")}</option>
+          {couriers.map((c) => <option key={c.courier_id} value={c.courier_id}>{c.full_name}</option>)}
+        </NativeSelect>
+      </Field>
+      {courier && <CourierOrdersTable rows={orders} loading={loading} selection={selection} onChange={setSelection} />}
+      {courier && orders.length > 0 && (
+        <section className="space-y-3 rounded-lg border border-border p-4">
+          <p className="text-sm">{t("Admin.Cash.expectedCash")}: <Money value={expected} className="font-semibold" /></p>
+          <Field label={t("Admin.Cash.cashReceived")} error={cents === null ? t("Admin.Cash.errAmount") : undefined}>
+            <Input type="text" inputMode="decimal" autoComplete="off" value={cash} onChange={(e) => setCash(e.target.value)} />
+          </Field>
+          <Field label={t("Admin.Cash.handoverNote")}>
+            <Textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+          </Field>
+          <Button type="button" onClick={save} disabled={busy || !ready}>{t("Admin.Cash.saveHandover")}</Button>
+        </section>
+      )}
+      {message && <Notice tone={message.tone}>{message.text}</Notice>}
+      {message && receipt && (
+        <a href={receipt} target="_blank" rel="noreferrer" className="text-sm text-brand underline">{t("Admin.Cash.receiptLink")}</a>
+      )}
+    </div>
+  );
+}

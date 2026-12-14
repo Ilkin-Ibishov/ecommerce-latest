@@ -3,18 +3,21 @@
 D decided · B built · P proposed (needs the owner's yes) · O open. `[delegated …]` = Claude decided for the owner;
 counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
-- D Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
+- B Cash close is a blind count by denomination (200 AZN down to 1 qəpik): the person counting sees the expected
   amount only after entering the count. On a difference the screen asks for a recount, then a reason. A seller's
   difference over 5 AZN needs the owner's approval. The closer picks how much stays in the box for tomorrow; the rest
   is recorded as taken out, with who took it. A closed day is not edited [delegated 2026-12-10, research: Shopify,
-  Lightspeed and KORONA cash-handling guides; board 32, M13].
-- D Expected cash = opening amount (counted when the box opens) + cash sales + cash from couriers + debt repaid in
-  cash − cash refunds − expenses and take-outs recorded during the day. Every non-sale cash movement needs a reason and a name.
-- D Courier settlement counts only delivered cash orders. Card payments on the courier's terminal are not cash. The
+  Lightspeed and KORONA cash-handling guides; board 32, M13]. A seller's close over 5 AZN stands at once and waits
+  for the owner's approval; the box starts with the owner's first count [delegated 2026-12-14, S7].
+- B Expected cash = opening amount (what was kept at the last close; the owner's first count starts the box) + cash sales + cash from couriers + debt repaid in
+  cash + cash deposits + top-ups − deposits handed back − cash refunds − expenses and take-outs recorded during the day.
+  Every non-sale cash movement needs a reason and a name. Cash refunds come with S11, expenses with S8 [S7].
+- B Courier settlement counts only delivered cash orders. Card payments on the courier's terminal are not cash. The
   owner or a seller ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the
-  courier's debt, an excess is not accepted. The courier can get a WhatsApp receipt [delegated 2026-12-10; seller
+  courier's debt; an excess first pays the courier's open debt and the rest is recorded as extra (the later courier
+  cash rule wins) [S7]. The courier gets a WhatsApp receipt link after a hand-over [delegated 2026-12-10; seller
   Ilkin 2026-12-13, persona review].
-- D When a seller accepts the hand-over, the cash goes into the box and expected cash at once, and the hand-over shows
+- B When a seller accepts the hand-over, the cash goes into the box and expected cash at once, and the hand-over shows
   "waiting for the owner" until the owner confirms it. The owner confirms, or reopens it with a reason; a reopened
   hand-over is corrected by a new entry, never edited. Proposal from the persona review, used as the default until
   Ilkin says otherwise [Ilkin agreed a seller can accept 2026-12-13; owner check proposed by Claude].
@@ -30,6 +33,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   hold date the owner decides to refund or keep it, with a reason; the reservation slip says so [delegated 2026-12-13].
 - D Courier cash: extra cash handed over is recorded and marked for the owner to check, never kept silently. A
   courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
+  Built in S7: the extra amount and the courier's debt (owner write-off with a reason). Each courier settles their own orders.
+  The limit block is #345. Courier debt is never a customer's debt.
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
 - D Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)

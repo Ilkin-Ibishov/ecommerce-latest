@@ -244,6 +244,8 @@ export interface CreateReservationRpcParams {
   notes: string | null;
   expiresAt: string | null;
   actorId: string;
+  /** S7: how the first deposit was paid; only cash enters the cash box. */
+  paymentMethod?: "cash" | "card" | "card_to_card";
 }
 
 /**
@@ -264,6 +266,7 @@ export async function createReservation(
     p_notes: params.notes,
     p_expires_at: params.expiresAt,
     p_actor_id: params.actorId,
+    p_payment_method: params.paymentMethod ?? "cash",
   });
   return {
     data: (data as Record<string, unknown> | null) ?? null,
@@ -279,11 +282,13 @@ export async function recordReservationPayment(
   reservationId: string,
   amount: number,
   actorId: string,
+  paymentMethod: "cash" | "card" | "card_to_card" = "cash",
 ): Promise<{ data: Record<string, unknown> | null; error: RpcErrorLike | null }> {
   const { data, error } = await callRpc(c, "record_reservation_payment", {
     p_reservation_id: reservationId,
     p_amount: amount,
     p_actor_id: actorId,
+    p_payment_method: paymentMethod,
   });
   return {
     data: (data as Record<string, unknown> | null) ?? null,

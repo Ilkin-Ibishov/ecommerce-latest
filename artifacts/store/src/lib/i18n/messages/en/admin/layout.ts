@@ -28,6 +28,9 @@ const part = {
     reorder: "Reorder",
     notifications: "Notifications",
     courierUnits: "Courier units",
+    cash: "Cash box",
+    cashCourier: "Cash from couriers",
+    cashHistory: "Cash history",
     lossReport: "Loss report",
   },
   Layout: {

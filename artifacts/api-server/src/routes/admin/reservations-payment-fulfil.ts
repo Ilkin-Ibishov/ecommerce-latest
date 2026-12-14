@@ -17,7 +17,7 @@ router.post(
       return;
     }
 
-    const { amount } = parseResult.data;
+    const { amount, payment_method } = parseResult.data;
     if (amount <= 0) {
       res.status(400).json({ error: "Payment amount must be greater than zero" });
       return;
@@ -27,7 +27,7 @@ router.post(
     const user = req.user!;
     const id = normalizeId(req.params.id);
 
-    const { data: updated, error: rpcErr } = await recordReservationPayment(admin, id, amount, user.id);
+    const { data: updated, error: rpcErr } = await recordReservationPayment(admin, id, amount, user.id, payment_method ?? "cash");
     if (rpcErr || !updated) {
       sendDbError(req, res, rpcErr ?? new Error("Failed to record payment"));
       return;
@@ -42,6 +42,7 @@ router.post(
       entityId: id,
       details: {
         amount,
+        payment_method: payment_method ?? "cash",
         paid_amount: updated.paid_amount,
         agreed_price: updated.agreed_price,
       },

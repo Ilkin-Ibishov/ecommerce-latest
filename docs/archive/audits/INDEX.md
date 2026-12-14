@@ -4,7 +4,7 @@
 
 Reviews and agent notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-84 files. The subject column is the file's own first sentence, so a
+86 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -25,6 +25,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`claude-s4-stock-flows-audit-counts-cost-proof.md`](claude-s4-stock-flows-audit-counts-cost-proof.md) | Audit: claude/s4-stock-flows (counts, losses, cost guard, proof) | Spec: docs/archive/tasks/s4-stock-flows.md Reviewed: c9d2c9f61dc73ce4b7fbe430e092677e662a7c49 Date: 2026-12-14 Scope of this half: stocktakes (AC 17–20), loss r | 16 KB |
 | [`claude-s4-stock-flows-audit-orders-till.md`](claude-s4-stock-flows-audit-orders-till.md) | Audit: claude/s4-stock-flows (online orders, courier units, till and holds) | Spec: docs/archive/tasks/s4-stock-flows.md (AC 1-16) Reviewed: c9d2c9f Date: 2026-12-14 Scope: migrations 20261214100000-100600, 110000-110300, 130200 (and 1305 | 13 KB |
 | [`claude-s6-till-payments-audit.md`](claude-s6-till-payments-audit.md) | S6 till payments: independent audit | Verdict: **ship after fixes** (no blocker found; 3 major, 9 minor). | 12 KB |
+| [`claude-s7-till-close-audit.md`](claude-s7-till-close-audit.md) | Audit: claude/s7-till-close | Spec: docs/archive/tasks/s7-till-close.md (read as the docs/tasks spec) Reviewed: c07dbd48acb841ef0feeb48ecb729ecbade956ab Date: 2026-12-14 Not read, on purpose | 17 KB |
 | [`claude-s9-manual-orders-audit.md`](claude-s9-manual-orders-audit.md) | Audit: claude/s9-manual-orders | Spec: docs/archive/tasks/s9-manual-orders.md Reviewed: 77e29c2 Date: 2026-12-14 BLOCK — the manual-order API sends unrounded floating-point line totals and subt | 13 KB |
 | [`delivery-cost-notes.md`](delivery-cost-notes.md) | Delivery Cost at Confirmation — Build Round 1 Audit Notes | None. Prompt: `prompts/delivery-cost-fix-1.md`. | 20 KB |
 | [`docs-slim-2026-12-13-trace.md`](docs-slim-2026-12-13-trace.md) | Docs slim-down 2026-12-13: rule trace | Record for the PR that split the business rules and slimmed agent context. | 6 KB |
@@ -85,6 +86,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s4-stock-flows-qa.md`](s4-stock-flows-qa.md) | S4 stock flows: QA plan (G1) | Spec: `docs/archive/tasks/s4-stock-flows.md` (26 criteria). | 12 KB |
 | [`s6-till-payments-notes.md`](s6-till-payments-notes.md) | Slice S6 till payments: builder notes | Spec `docs/archive/tasks/s6-till-payments.md`, design note `docs/archive/design-notes/s6-till-payments.md`, QA plan `docs/archive/audits/s6-till-payments-qa.md`. | 3 KB |
 | [`s6-till-payments-qa.md`](s6-till-payments-qa.md) | Slice S6 till payments: QA plan | Spec `docs/archive/tasks/s6-till-payments.md`. | 2 KB |
+| [`s7-till-close-notes.md`](s7-till-close-notes.md) | Slice S7 till close and courier hand-over: builder notes | Spec `docs/archive/tasks/s7-till-close.md`, design note `docs/archive/design-notes/s7-till-close.md`. | 3 KB |
 | [`s9-manual-orders-notes.md`](s9-manual-orders-notes.md) | S9 manual orders: builder notes | Spec `docs/archive/tasks/s9-manual-orders.md`, design note `docs/archive/design-notes/s9-manual-orders.md`, audit `docs/archive/audits/claude-s9-manual-orders-audit.md`. | 3 KB |
 | [`security-report.md`](security-report.md) | Security Report — Supabase RLS Architecture | The storefront SPA talks to Supabase **directly with the anon key** (`createClient()` in `artifacts/store/src/lib/supabase/client.ts`), so RLS is the real authorization boundary for client traffic. | 19 KB |
 | [`staff-provisioning-notes.md`](staff-provisioning-notes.md) | Staff Provisioning Build Round 1 Audit Notes | Every admin page, the API routes it interacts with, their server guard (`requireAdmin` vs `requireStaffOrAdmin`), and visibility to staff: runtime-built key into `t()`. | 33 KB |

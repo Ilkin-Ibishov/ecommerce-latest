@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { CreateReservationRequestHoldType } from './createReservationRequestHoldType';
+import type { CreateReservationRequestPaymentMethod } from './createReservationRequestPaymentMethod';
 
 export interface CreateReservationRequest {
   variant_id: string;
@@ -17,4 +18,6 @@ export interface CreateReservationRequest {
   paid_amount?: number;
   notes?: string;
   expires_at?: Date;
+  /** How the deposit was paid; only cash enters the cash box (S7). */
+  payment_method?: CreateReservationRequestPaymentMethod;
 }

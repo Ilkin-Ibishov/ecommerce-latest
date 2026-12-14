@@ -28,6 +28,9 @@ const part = {
     reorder: "Повторный заказ",
     notifications: "Уведомления",
     courierUnits: "Товары у курьера",
+    cash: "Касса",
+    cashCourier: "Деньги от курьеров",
+    cashHistory: "История кассы",
     lossReport: "Отчёт о потерях",
   },
   Layout: {

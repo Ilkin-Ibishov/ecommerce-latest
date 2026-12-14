@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
@@ -37,6 +38,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
   const [customerPhone, setCustomerPhone] = useState("");
   const [agreedPrice, setAgreedPrice] = useState("");
   const [paidAmount, setPaidAmount] = useState("");
+  const [paidMethod, setPaidMethod] = useState<DepositMethod>("cash");
   const [notes, setNotes] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [saving, setSaving] = useState(false);
@@ -155,6 +157,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
         hold_type: "deposit",
         agreed_price: priceNum,
         paid_amount: paidNum,
+        payment_method: paidMethod,
       };
       if (notes.trim()) {
         payload.notes = notes.trim();
@@ -373,6 +376,7 @@ export function CreateDepositModal({ open, onClose, onCreated }: Props) {
               />
             </div>
           </div>
+          <DepositMethodPicker value={paidMethod} onChange={setPaidMethod} disabled={saving} />
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label htmlFor="deposit-expires-at" className="font-semibold block mb-1">

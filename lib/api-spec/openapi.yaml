@@ -8,6 +8,8 @@ servers:
   - url: /api
     description: Base API path
 tags:
+  - name: cash
+    description: Cash box, blind count, close and courier hand-over (S7)
   - name: health
     description: Health operations
   - name: inventory
@@ -1191,7 +1193,7 @@ paths:
       operationId: recordReservationPayment
       tags: [reservations]
       summary: Record payment installment
-      description: Staff records an additional cash installment against an active deposit
+      description: Staff records an additional installment against an active deposit, with its method (S7)
       parameters:
         - name: id
           in: path
@@ -1858,6 +1860,700 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /admin/cash/box:
+    get:
+      operationId: getCashBox
+      tags: [cash]
+      summary: "The cash box now, blind for a seller (S7)"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/cash/people:
+    get:
+      operationId: listCashPeople
+      tags: [cash]
+      summary: The owners and sellers who can give or take cash (S7)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /admin/cash/start:
+    post:
+      operationId: startCashBox
+      tags: [cash]
+      summary: Start the cash box with a counted amount (owner; S7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashCountRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/cash/counts:
+    post:
+      operationId: recordCashCount
+      tags: [cash]
+      summary: Record a blind count by denomination (S7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashCountRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/cash/closes:
+    get:
+      operationId: listCashCloses
+      tags: [cash]
+      summary: Closes of the cash box, newest first (owner; S7)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: closeCashBox
+      tags: [cash]
+      summary: Close the current period (S7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashCloseRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/cash/closes/{id}/approve:
+    post:
+      operationId: approveCashClose
+      tags: [cash]
+      summary: Approve a seller's close over 5 AZN (owner; S7)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashCloseApprovalRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/cash/movements:
+    get:
+      operationId: listCashMovements
+      tags: [cash]
+      summary: Cash movements, newest first (owner; S7)
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: recordCashMovement
+      tags: [cash]
+      summary: Record a top-up, owner take-out or deposit refund (S7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CashMovementRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/cash/movements/{id}/reverse:
+    post:
+      operationId: reverseCashMovement
+      tags: [cash]
+      summary: Reverse a mistaken cash movement (owner; S7)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/couriers/cash:
+    get:
+      operationId: listCourierCash
+      tags: [cash]
+      summary: Couriers with their cash debt (S7)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/couriers/{id}/orders-to-settle:
+    get:
+      operationId: listCourierOrdersToSettle
+      tags: [cash]
+      summary: Delivered orders a courier still has to settle (S7)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/couriers/{id}/debt-write-offs:
+    post:
+      operationId: writeOffCourierDebt
+      tags: [cash]
+      summary: Write a courier's debt off (owner; S7)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierDebtWriteOffRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/courier-handovers:
+    get:
+      operationId: listCourierHandovers
+      tags: [cash]
+      summary: Courier hand-overs, newest first (S7)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [waiting_owner, confirmed, reopened]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: recordCourierHandover
+      tags: [cash]
+      summary: Accept a courier's cash hand-over (S7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourierHandoverRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/courier-handovers/{id}/confirm:
+    post:
+      operationId: confirmCourierHandover
+      tags: [cash]
+      summary: Confirm a seller's hand-over (owner; S7)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/courier-handovers/{id}/reopen:
+    post:
+      operationId: reopenCourierHandover
+      tags: [cash]
+      summary: Reopen a hand-over with a reason (owner; S7)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/counter/settings:
     get:
       operationId: getCounterSettings
@@ -8098,6 +8794,116 @@ components:
           nullable: true
           description: The customer's own limit; null uses the store default.
       required: [debt_limit]
+    CashCountRequest:
+      type: object
+      description: Whole counts by denomination; keys 200, 100, 50, 20, 10, 5, 1 (AZN) and 0.50, 0.20, 0.10, 0.05, 0.03, 0.01.
+      required: [counts]
+      properties:
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 100000
+    CashCloseRequest:
+      type: object
+      required: [period_close_id, kept_amount]
+      properties:
+        period_close_id:
+          type: string
+          format: uuid
+        kept_amount:
+          type: number
+          minimum: 0
+        taken_by:
+          type: string
+          format: uuid
+          nullable: true
+        reason:
+          type: string
+          maxLength: 500
+          nullable: true
+    CashCloseApprovalRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+    CashMovementRequest:
+      type: object
+      required: [kind, amount, reason, person_id]
+      properties:
+        kind:
+          type: string
+          enum: [top_up, owner_take_out, deposit_refund]
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        person_id:
+          type: string
+          format: uuid
+        reservation_id:
+          type: string
+          format: uuid
+          nullable: true
+        client_key:
+          type: string
+          format: uuid
+    ReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+    CourierHandoverRequest:
+      type: object
+      required: [courier_id, orders, cash_amount]
+      properties:
+        courier_id:
+          type: string
+          format: uuid
+        orders:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            required: [order_id, method]
+            properties:
+              order_id:
+                type: string
+                format: uuid
+              method:
+                type: string
+                enum: [cash, card]
+        cash_amount:
+          type: number
+          minimum: 0
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+        client_key:
+          type: string
+          format: uuid
+    CourierDebtWriteOffRequest:
+      type: object
+      required: [amount, reason]
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
     CounterRepaymentRequest:
       type: object
       properties:
@@ -8107,6 +8913,10 @@ components:
         method:
           type: string
           enum: [cash, card, card_to_card]
+        client_key:
+          type: string
+          format: uuid
+          description: Sent again with a retry, so the repayment is recorded once (S7, issue 336).
       required: [amount, method]
     CounterDebtReversalRequest:
       type: object
@@ -9378,6 +10188,11 @@ components:
         expires_at:
           type: string
           format: date-time
+        payment_method:
+          type: string
+          enum: [cash, card, card_to_card]
+          default: cash
+          description: How the deposit was paid; only cash enters the cash box (S7).
       required:
         - variant_id
         - quantity
@@ -9390,6 +10205,11 @@ components:
       properties:
         amount:
           type: number
+        payment_method:
+          type: string
+          enum: [cash, card, card_to_card]
+          default: cash
+          description: How the payment was made; only cash enters the cash box (S7).
       required:
         - amount
 

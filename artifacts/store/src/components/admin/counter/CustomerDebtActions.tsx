@@ -23,8 +23,13 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
   onDone: () => void;
 }) {
   const { t } = useI18n();
-  const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<"cash" | "card" | "card_to_card">("cash");
+  const [amount, setAmountRaw] = useState("");
+  const [method, setMethodRaw] = useState<"cash" | "card" | "card_to_card">("cash");
+  // S7 (issue #336): a resent repayment keeps its key, so a lost answer never records it twice. A changed
+  // amount or method is a new repayment and gets a new key.
+  const [repayKey, setRepayKey] = useState(() => crypto.randomUUID());
+  const setAmount = (v: string) => { setAmountRaw(v); setRepayKey(crypto.randomUUID()); };
+  const setMethod = (v: "cash" | "card" | "card_to_card") => { setMethodRaw(v); setRepayKey(crypto.randomUUID()); };
   const [offAmount, setOffAmount] = useState("");
   const [reason, setReason] = useState("");
   const [limit, setLimit] = useState(customer.own_limit === null ? "" : String(customer.own_limit));
@@ -61,7 +66,7 @@ export function CustomerDebtActions({ customer, isOwner, onDone }: {
           </NativeSelect>
         </Field>
         <Button type="button" disabled={cents(amount) <= 0}
-          onClick={() => void send("repayments", "POST", { amount: cents(amount) / 100, method }, () => setAmount(""))}>
+          onClick={() => void send("repayments", "POST", { amount: cents(amount) / 100, method, client_key: repayKey }, () => setAmount(""))}>
           {t("Admin.Counter.repaymentSave")}
         </Button>
       </fieldset>

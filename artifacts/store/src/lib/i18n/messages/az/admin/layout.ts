@@ -26,6 +26,9 @@ export default {
     reorder: "Təkrar sifariş",
     notifications: "Bildirişlər",
     courierUnits: "Kuryerdəki məhsullar",
+    cash: "Kassa",
+    cashCourier: "Kuryerdən pul qəbulu",
+    cashHistory: "Kassa tarixçəsi",
     lossReport: "İtki hesabatı",
   },
   Layout: {

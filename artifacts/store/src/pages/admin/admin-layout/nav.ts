@@ -2,10 +2,15 @@ import {
   LayoutDashboard, Package, Boxes, BookmarkCheck, ClipboardCheck, ShoppingCart, Users, Tag, FolderOpen,
   MessageSquare, FileText, Image, Settings2,
   BookOpen, Award, ScanLine, Gift, Bell, Truck, PackageCheck, TrendingUp, TrendingDown, Undo2, CreditCard, HandCoins,
+  Wallet, Bike, History,
 } from "lucide-react";
 
 export function isStaffAllowedAdminPath(path: string): boolean {
   if (path === "/admin/inventory/reorder" || path.startsWith("/admin/inventory/reorder/")) {
+    return false;
+  }
+  // S7: the cash history (closes, movements, courier debt) is the owner's; a seller's count stays blind.
+  if (path === "/admin/cash/history" || path.startsWith("/admin/cash/history/")) {
     return false;
   }
   return (
@@ -13,6 +18,8 @@ export function isStaffAllowedAdminPath(path: string): boolean {
     path.startsWith("/admin/counter") ||
     path.startsWith("/admin/reservations") ||
     path.startsWith("/admin/courier-units") ||
+    path === "/admin/cash" ||
+    path.startsWith("/admin/cash/") ||
     path.startsWith("/admin/stocktakes") ||
     path.startsWith("/admin/notifications") ||
     // S9: sellers take phone and WhatsApp orders, confirm by phone and record transfers.
@@ -28,6 +35,9 @@ export const navItems = [
   { href: "/admin/inventory", labelKey: "Admin.Nav.inventory", icon: Boxes },
   { href: "/admin/counter", labelKey: "Admin.Nav.counter", icon: ScanLine },
   { href: "/admin/counter/debts", labelKey: "Admin.Nav.counterDebts", icon: HandCoins },
+  { href: "/admin/cash", labelKey: "Admin.Nav.cash", icon: Wallet },
+  { href: "/admin/cash/courier", labelKey: "Admin.Nav.cashCourier", icon: Bike },
+  { href: "/admin/cash/history", labelKey: "Admin.Nav.cashHistory", icon: History, adminOnly: true },
   { href: "/admin/reservations", labelKey: "Admin.Nav.reservations", icon: BookmarkCheck },
   { href: "/admin/courier-units", labelKey: "Admin.Nav.courierUnits", icon: Undo2 },
   { href: "/admin/gift-boxes", labelKey: "Admin.Nav.giftBoxes", icon: Gift },

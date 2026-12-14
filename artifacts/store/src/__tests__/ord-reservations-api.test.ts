@@ -147,6 +147,8 @@ describe("API-002 / ORD-005 / API-005: Admin reservations router", () => {
       p_reservation_id: "res-1",
       p_amount: 20,
       p_actor_id: "actor-1",
+      // S7: a payment with no method given is cash.
+      p_payment_method: "cash",
     });
     expect(mocks.writeAuditSpy).toHaveBeenCalledWith(
       expect.objectContaining({ action: "record_reservation_payment", entityId: "res-1" }),

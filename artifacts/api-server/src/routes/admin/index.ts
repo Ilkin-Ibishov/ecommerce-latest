@@ -41,6 +41,9 @@ import giftBoxBatches from "./gift-box-batches";
 import inventorySignals from "./inventory-signals";
 import inbox from "./inbox";
 import dashboard from "./dashboard";
+import cashBox from "./cash-box";
+import cashMovements from "./cash-movements";
+import courierHandovers from "./courier-handovers";
 
 const router: IRouter = Router();
 
@@ -100,5 +103,8 @@ router.use(giftBoxBatches);
 router.use(inventorySignals);
 router.use(inbox);
 router.use(dashboard);
+router.use(cashBox);
+router.use(cashMovements);
+router.use(courierHandovers);
 
 export default router;

@@ -91,6 +91,8 @@ describe("ORD-001: CreateDepositModal", () => {
       hold_type: "deposit",
       agreed_price: 85,
       paid_amount: 25,
+      // S7: how the deposit was paid; cash unless the seller picks card.
+      payment_method: "cash",
     });
   });
 

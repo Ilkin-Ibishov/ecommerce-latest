@@ -707,6 +707,257 @@ export type Database = {
           },
         ];
       };
+      cash_closes: {
+        Row: {
+          approval_note: string | null;
+          approved_at: string | null;
+          approved_by: string | null;
+          closed_at: string;
+          closed_by: string;
+          count_id: string | null;
+          counted_amount: number;
+          difference: number;
+          expected_amount: number;
+          first_difference: number | null;
+          id: string;
+          kept_amount: number;
+          kind: string;
+          needs_owner: boolean;
+          opening_amount: number;
+          prev_close_id: string | null;
+          reason: string | null;
+          store_id: string;
+          taken_by: string | null;
+          taken_out_amount: number;
+          totals: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          approval_note?: string | null;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          closed_at?: string;
+          closed_by: string;
+          count_id?: string | null;
+          counted_amount: number;
+          difference: number;
+          expected_amount: number;
+          first_difference?: number | null;
+          id?: string;
+          kept_amount: number;
+          kind: string;
+          needs_owner?: boolean;
+          opening_amount: number;
+          prev_close_id?: string | null;
+          reason?: string | null;
+          store_id?: string;
+          taken_by?: string | null;
+          taken_out_amount: number;
+          totals: NonNullable<Json>;
+        };
+        Update: {
+          approval_note?: string | null;
+          approved_at?: string | null;
+          approved_by?: string | null;
+          closed_at?: string;
+          closed_by?: string;
+          count_id?: string | null;
+          counted_amount?: number;
+          difference?: number;
+          expected_amount?: number;
+          first_difference?: number | null;
+          id?: string;
+          kept_amount?: number;
+          kind?: string;
+          needs_owner?: boolean;
+          opening_amount?: number;
+          prev_close_id?: string | null;
+          reason?: string | null;
+          store_id?: string;
+          taken_by?: string | null;
+          taken_out_amount?: number;
+          totals?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_closes_approved_by_fkey";
+            columns: ["store_id", "approved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_closes_closed_by_fkey";
+            columns: ["store_id", "closed_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_closes_prev_close_id_fkey";
+            columns: ["store_id", "prev_close_id"];
+            isOneToOne: false;
+            referencedRelation: "cash_closes";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_closes_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "cash_closes_taken_by_fkey";
+            columns: ["store_id", "taken_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
+      cash_counts: {
+        Row: {
+          counted_amount: number;
+          counted_by: string;
+          counts: NonNullable<Json>;
+          created_at: string;
+          expected_amount: number;
+          id: string;
+          period_close_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          counted_amount: number;
+          counted_by: string;
+          counts: NonNullable<Json>;
+          created_at?: string;
+          expected_amount: number;
+          id?: string;
+          period_close_id: string;
+          store_id?: string;
+        };
+        Update: {
+          counted_amount?: number;
+          counted_by?: string;
+          counts?: NonNullable<Json>;
+          created_at?: string;
+          expected_amount?: number;
+          id?: string;
+          period_close_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_counts_counted_by_fkey";
+            columns: ["store_id", "counted_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_counts_period_close_id_fkey";
+            columns: ["store_id", "period_close_id"];
+            isOneToOne: false;
+            referencedRelation: "cash_closes";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_counts_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      cash_movements: {
+        Row: {
+          actor_id: string;
+          amount: number;
+          client_key: string | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          person_id: string | null;
+          reason: string;
+          reservation_id: string | null;
+          reverses_id: string | null;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          amount: number;
+          client_key?: string | null;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          person_id?: string | null;
+          reason: string;
+          reservation_id?: string | null;
+          reverses_id?: string | null;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          amount?: number;
+          client_key?: string | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          person_id?: string | null;
+          reason?: string;
+          reservation_id?: string | null;
+          reverses_id?: string | null;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "cash_movements_actor_id_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_movements_person_id_fkey";
+            columns: ["store_id", "person_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_movements_reservation_id_fkey";
+            columns: ["store_id", "reservation_id"];
+            isOneToOne: false;
+            referencedRelation: "reservations";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_movements_reservation_id_fkey";
+            columns: ["store_id", "reservation_id"];
+            isOneToOne: false;
+            referencedRelation: "reservations_view";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_movements_reverses_id_fkey";
+            columns: ["store_id", "reverses_id"];
+            isOneToOne: false;
+            referencedRelation: "cash_movements";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "cash_movements_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       categories: {
         Row: {
           created_at: string;
@@ -914,6 +1165,7 @@ export type Database = {
         Row: {
           actor_id: string;
           amount: number;
+          client_key: string | null;
           created_at: string;
           customer_id: string;
           id: string;
@@ -927,6 +1179,7 @@ export type Database = {
         Insert: {
           actor_id: string;
           amount: number;
+          client_key?: string | null;
           created_at?: string;
           customer_id: string;
           id?: string;
@@ -939,6 +1192,7 @@ export type Database = {
         Update: {
           actor_id?: string;
           amount?: number;
+          client_key?: string | null;
           created_at?: string;
           customer_id?: string;
           id?: string;
@@ -1439,6 +1693,222 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "coupons_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      courier_debt_writeoffs: {
+        Row: {
+          actor_id: string;
+          amount: number;
+          courier_id: string;
+          created_at: string;
+          id: string;
+          reason: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          amount: number;
+          courier_id: string;
+          created_at?: string;
+          id?: string;
+          reason: string;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          amount?: number;
+          courier_id?: string;
+          created_at?: string;
+          id?: string;
+          reason?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "courier_debt_writeoffs_actor_id_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_debt_writeoffs_courier_id_fkey";
+            columns: ["store_id", "courier_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_debt_writeoffs_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      courier_handover_orders: {
+        Row: {
+          active: boolean;
+          card_amount: number;
+          cash_expected: number;
+          handover_id: string;
+          method: string;
+          order_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          card_amount: number;
+          cash_expected: number;
+          handover_id: string;
+          method: string;
+          order_id: string;
+          store_id?: string;
+        };
+        Update: {
+          active?: boolean;
+          card_amount?: number;
+          cash_expected?: number;
+          handover_id?: string;
+          method?: string;
+          order_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "courier_handover_orders_handover_id_fkey";
+            columns: ["store_id", "handover_id"];
+            isOneToOne: false;
+            referencedRelation: "courier_handovers";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_handover_orders_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: false;
+            referencedRelation: "order_marks";
+            referencedColumns: ["store_id", "order_id"];
+          },
+          {
+            foreignKeyName: "courier_handover_orders_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_handover_orders_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      courier_handovers: {
+        Row: {
+          accepted_at: string;
+          accepted_by: string;
+          card_amount: number;
+          cash_amount: number;
+          client_key: string | null;
+          confirmed_at: string | null;
+          confirmed_by: string | null;
+          courier_id: string;
+          debt_paid: number;
+          expected_cash: number;
+          extra_amount: number;
+          id: string;
+          note: string | null;
+          reopen_reason: string | null;
+          reopened_at: string | null;
+          reopened_by: string | null;
+          shortfall: number;
+          status: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string;
+          accepted_by: string;
+          card_amount?: number;
+          cash_amount: number;
+          client_key?: string | null;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
+          courier_id: string;
+          debt_paid: number;
+          expected_cash: number;
+          extra_amount: number;
+          id?: string;
+          note?: string | null;
+          reopen_reason?: string | null;
+          reopened_at?: string | null;
+          reopened_by?: string | null;
+          shortfall: number;
+          status: string;
+          store_id?: string;
+        };
+        Update: {
+          accepted_at?: string;
+          accepted_by?: string;
+          card_amount?: number;
+          cash_amount?: number;
+          client_key?: string | null;
+          confirmed_at?: string | null;
+          confirmed_by?: string | null;
+          courier_id?: string;
+          debt_paid?: number;
+          expected_cash?: number;
+          extra_amount?: number;
+          id?: string;
+          note?: string | null;
+          reopen_reason?: string | null;
+          reopened_at?: string | null;
+          reopened_by?: string | null;
+          shortfall?: number;
+          status?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "courier_handovers_accepted_by_fkey";
+            columns: ["store_id", "accepted_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_handovers_confirmed_by_fkey";
+            columns: ["store_id", "confirmed_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_handovers_courier_id_fkey";
+            columns: ["store_id", "courier_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_handovers_reopened_by_fkey";
+            columns: ["store_id", "reopened_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "courier_handovers_store_id_fkey";
             columns: ["store_id"];
             isOneToOne: false;
             referencedRelation: "stores";
@@ -2990,6 +3460,66 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "products_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reservation_payments: {
+        Row: {
+          actor_id: string;
+          amount: number;
+          created_at: string;
+          id: string;
+          method: string;
+          reservation_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          amount: number;
+          created_at?: string;
+          id?: string;
+          method: string;
+          reservation_id: string;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          method?: string;
+          reservation_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reservation_payments_actor_id_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "reservation_payments_reservation_id_fkey";
+            columns: ["store_id", "reservation_id"];
+            isOneToOne: false;
+            referencedRelation: "reservations";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "reservation_payments_reservation_id_fkey";
+            columns: ["store_id", "reservation_id"];
+            isOneToOne: false;
+            referencedRelation: "reservations_view";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "reservation_payments_store_id_fkey";
             columns: ["store_id"];
             isOneToOne: false;
             referencedRelation: "stores";
@@ -4647,6 +5177,10 @@ export type Database = {
         Args: { p_city: string; p_method: string; p_order: string };
         Returns: number;
       };
+      approve_cash_close: {
+        Args: { p_close_id: string; p_note: string; p_session_user: string };
+        Returns: Json;
+      };
       assembly_batch_json: { Args: { p_batch_id: string }; Returns: Json };
       assembly_batch_possible: {
         Args: { p_batch_id: string };
@@ -4691,12 +5225,31 @@ export type Database = {
         };
         Returns: Json;
       };
+      cash_box_expected: { Args: { p_store_id: string }; Returns: Json };
+      cash_box_lock: { Args: { p_store_id: string }; Returns: undefined };
+      cash_box_role: {
+        Args: { p_roles: string[]; p_session_user: string };
+        Returns: string;
+      };
+      cash_box_state: { Args: { p_session_user: string }; Returns: Json };
+      cash_box_totals: { Args: { p_store_id: string }; Returns: Json };
+      cash_count_amount: { Args: { p_counts: Json }; Returns: number };
       category_product_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
           category_id: string;
           product_count: number;
         }[];
+      };
+      close_cash_box: {
+        Args: {
+          p_kept_amount: number;
+          p_period_close_id: string;
+          p_reason: string;
+          p_session_user: string;
+          p_taken_by: string;
+        };
+        Returns: Json;
       };
       confirm_assembly: {
         Args: {
@@ -4705,6 +5258,10 @@ export type Database = {
           p_boxes: number;
           p_idempotency_key: string;
         };
+        Returns: Json;
+      };
+      confirm_courier_handover: {
+        Args: { p_id: string; p_session_user: string };
         Returns: Json;
       };
       confirm_plan_invoice: {
@@ -4790,7 +5347,25 @@ export type Database = {
         Args: { p_store_id: string };
         Returns: number;
       };
+      courier_cash_debts: {
+        Args: { p_store_id: string };
+        Returns: {
+          balance: number;
+          courier_id: string;
+          debt_paid_total: number;
+          full_name: string;
+          handovers_waiting: number;
+          phone: string;
+          shortfall_total: number;
+          written_off_total: number;
+        }[];
+      };
       courier_line_balance: { Args: { p_item_id: string }; Returns: Json };
+      courier_order_due: { Args: { p_order_id: string }; Returns: number };
+      courier_orders_to_settle: {
+        Args: { p_courier_id: string; p_session_user: string };
+        Returns: Json;
+      };
       courier_set_order_status: {
         Args: {
           p_courier: string;
@@ -4816,6 +5391,7 @@ export type Database = {
           p_hold_type?: string;
           p_notes?: string;
           p_paid_amount?: number;
+          p_payment_method?: string;
           p_quantity: number;
           p_reservation_number?: string;
           p_variant_id: string;
@@ -5047,6 +5623,7 @@ export type Database = {
         Args: { p_counter_key: string; p_store_id: string };
         Returns: number;
       };
+      order_delivered_at: { Args: { p_order_id: string }; Returns: string };
       order_delivery_mark: {
         Args: { p_agreed: number; p_order: string };
         Returns: boolean;
@@ -5199,13 +5776,41 @@ export type Database = {
         Args: { p_from_date?: string; p_variant_id: string };
         Returns: undefined;
       };
+      record_cash_count: {
+        Args: { p_counts: Json; p_session_user: string };
+        Returns: Json;
+      };
+      record_cash_movement: {
+        Args: {
+          p_amount: number;
+          p_client_key: string;
+          p_kind: string;
+          p_person_id: string;
+          p_reason: string;
+          p_reservation_id: string;
+          p_session_user: string;
+        };
+        Returns: Json;
+      };
       record_counter_debt_entry: {
         Args: {
           p_amount: number;
+          p_client_key?: string;
           p_customer_id: string;
           p_kind: string;
           p_method: string;
           p_reason: string;
+          p_session_user: string;
+        };
+        Returns: Json;
+      };
+      record_courier_handover: {
+        Args: {
+          p_cash_amount: number;
+          p_client_key: string;
+          p_courier_id: string;
+          p_note: string;
+          p_orders: Json;
           p_session_user: string;
         };
         Returns: Json;
@@ -5232,6 +5837,7 @@ export type Database = {
         Args: {
           p_actor_id: string;
           p_amount: number;
+          p_payment_method?: string;
           p_reservation_id: string;
         };
         Returns: Json;
@@ -5239,6 +5845,10 @@ export type Database = {
       release_order_holds: {
         Args: { p_actor_id: string; p_order_id: string };
         Returns: number;
+      };
+      reopen_courier_handover: {
+        Args: { p_id: string; p_reason: string; p_session_user: string };
+        Returns: Json;
       };
       request_otp_code: {
         Args: {
@@ -5263,6 +5873,10 @@ export type Database = {
           p_store_id: string;
         };
         Returns: number;
+      };
+      reverse_cash_movement: {
+        Args: { p_id: string; p_reason: string; p_session_user: string };
+        Returns: Json;
       };
       reverse_counter_debt_entry: {
         Args: { p_entry_id: string; p_reason: string; p_session_user: string };
@@ -5371,6 +5985,10 @@ export type Database = {
         Args: { p_list: number[]; p_price: number; p_qty: number[] };
         Returns: number[];
       };
+      start_cash_box: {
+        Args: { p_counts: Json; p_session_user: string };
+        Returns: Json;
+      };
       stocktake_apply_costs: {
         Args: { p_moves: Json; p_stocktake_id: string };
         Returns: undefined;
@@ -5428,6 +6046,15 @@ export type Database = {
       };
       withdraw_counter_sale: {
         Args: { p_id: string; p_session_user: string };
+        Returns: Json;
+      };
+      write_off_courier_debt: {
+        Args: {
+          p_amount: number;
+          p_courier_id: string;
+          p_reason: string;
+          p_session_user: string;
+        };
         Returns: Json;
       };
       write_sale_line_parts: {
