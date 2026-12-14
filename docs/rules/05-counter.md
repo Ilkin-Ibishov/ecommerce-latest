@@ -14,9 +14,14 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D Only the owner voids a till sale, with a reason, on the day it was sold (Asia/Baku calendar day: stores have no
   time-zone setting and v1 serves Azerbaijan). After that day a sale is undone only by a return. A sale held for the
   owner (`needs_owner`) moved no stock and may be voided on any day [stock audit #8; delegated 2026-12-13, S4].
+  A held sale the owner approves is posted on the day of the approval: its stock leaves then, and it may be voided
+  on that Baku day, not on the day it was rung up [delegated 2026-12-14, S4].
 - D A hold (deposit) pick-up is a till sale at the agreed price: it makes a counter sale and its stock movement, and
   the hold is marked fulfilled and linked to it. The deposit counts toward the price and is not counted again as
   money on the pick-up day; the rest is paid by a counter payment method [stock audit #15; delegated 2026-12-13, S4].
+  The pick-up receipt prints the agreed price as the line total, then the deposit paid before and the amount paid at
+  pick-up. A hold agreed at price 0 is picked up with a 0.00 payment. Deposits and price changes are for till holds
+  only: an online order's reservation takes neither [delegated 2026-12-14, S4].
 - D Voiding a pick-up's till sale (same day, owner, with a reason, as any till sale) returns the unit to stock and
   undoes the balance payment; the hold stays fulfilled and linked to the voided sale, and the deposit is not paid
   back by the void [delegated 2026-12-13, S4].

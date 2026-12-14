@@ -60,6 +60,10 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   received (a damaged one is then written off as damaged). The owner marks the rest not returned; the courier owes
   line total × units ÷ quantity, to the qəpik, and the owner may waive it with a note. Recorded in S4, settled with
   the courier's cash in S7. A courier receives nothing into stock and writes nothing off [delegated 2026-12-13, S4].
+  "With the courier" means the units courier assignment took out of on hand, whatever the item's stock tracking says
+  later; an item that no longer tracks stock is not received into stock, so the owner marks it not returned or turns
+  tracking back on. Units marked not returned in several steps owe the line's share for all of them together, less
+  what earlier steps owe, so a whole line always owes exactly its line total [delegated 2026-12-14, S4].
 - D Goods receipts add stock at the entered cost; extra costs (transport) are spread over lines by value. A confirmed
   receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
   hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13]. No partial cancel in

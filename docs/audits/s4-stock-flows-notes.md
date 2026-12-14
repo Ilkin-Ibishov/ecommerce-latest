@@ -327,3 +327,63 @@ were applied live to the shared local database with `psql` (so they are not reco
 - `s4-concurrency.integration.test.ts`: 4 tests (20 rounds each) passed, no 40P01.
 - Whole API suite (`runApiTests`): `Tests 1468 passed | 5 skipped (1473)`, serial `Tests 25 passed (25)`.
 - `scripts/db/verify-integrity.sql` on the shared database: no rows in any store.
+
+## Audit fixes (orders and till)
+
+Findings of `docs/audits/claude-s4-stock-flows-audit-orders-till.md`, branch `claude/s4-fix-a`. Migrations
+`20261214140000`…`140500` were applied live to the shared local database with `psql` (not recorded in
+`supabase_migrations`). Each migration header names the finding it fixes.
+
+### Findings and decisions
+
+1. **[major] Units "with the courier" follow assignment.** `record_courier_out` now takes the lines courier assignment
+   took out, read from the order's own `online_sale` movements (new internal `order_items_taken_out`), for a cancel,
+   a refusal and refused lines at delivery, not the variant's `track_stock` at that moment. Tracking is per variant
+   and assignment writes one movement per tracked line, so every line of a variant with such a movement left on hand.
+   Decision: a unit of an item that no longer tracks stock is still refused on receipt (ST030, unchanged); the owner
+   marks it not returned or turns tracking back on. Both directions proven in `s4_audit_orders.test.sql`. Recorded in
+   `20261214140000` and rules §3 `[delegated 2026-12-14, S4]`.
+2. **[major] A bundle at the till warns on reserved units.** `addBundle` uses `bundleCartLines`
+   (`components/admin/counter/bundle-lines.ts`): each line takes `available` from `/admin/counter/bundles` and
+   `reserved_quantity = on_hand − available`, so `reservedTakes` asks for the confirm. Recorded in
+   `s4-audit-till-bundle-receipt.test.ts`.
+3. **[minor] "Not returned" adds up.** A marking owes `round(line_total × (units marked before + k) / quantity, 2)`
+   minus what earlier markings owe (never below 0, for amounts recorded before this fix). 10.00 for 3 units marked one
+   by one owes 3.33 + 3.34 + 3.33 = 10.00; 0.05 owes 0.05. The first marking is AC 9's formula unchanged. Recorded in
+   `20261214140100` and rules §3 `[delegated 2026-12-14, S4]`.
+4. **[minor] Void day of an approved held sale.** Decision: "the day it was sold" is the day the sale was posted, the
+   day its stock and cost took effect: `posting_date` for a sale posted at once, the approval day (`resolved_at`) for a
+   held sale the owner approved. `void_counter_sale` compares that day; `post_pending_counter_sale` now writes its
+   movements at `now()` (rules §3, every movement takes the time it is posted). The cost at approval (#316, S3) is
+   unchanged; the header keeps its ring-up `posting_date` (the header guard of `130200` allows only status and
+   resolution fields at approval). Recorded in `20261214140300` and rules §5 `[delegated 2026-12-14, S4]`.
+5. **[minor] A hold at agreed price 0 is picked up.** `fulfil_reservation` writes a 0.00 payment row in the chosen
+   method when the agreed price is 0, as `post_counter_sale` does for a 0 total; the payment checks are unchanged.
+   Recorded in `20261214140400` and rules §5.
+6. **[minor] Fee and status in one transaction.** New `set_order_status_with_fee(order, status, actor, fee, refused)`
+   (SECURITY DEFINER, store check first, `store_api`/`service_role` only) runs `set_order_delivery_fee` then
+   `set_order_status`. `PATCH /admin/orders/:id/status` uses it whenever both are sent (`lib/rpc.ts`
+   `setOrderStatusWithFee`, registry entry in `store-rpc.ts`); ST051 from it answers 409 `fee_closed`. A fee alone
+   and a status alone take the old paths. Recorded in `20261214140200`, `s4_audit_orders.test.sql` and
+   `s4-order-status-fee.test.ts`.
+7. **[minor] Pick-up receipt.** Smallest fix chosen: the database already carries the exact line total
+   (`net_line_total = agreed_price`) and the deposit (`deposit_amount`); the unit price stays `round(agreed / qty, 2)`
+   for display. `ReceiptBody` prints a line's `net_line_total` when the sale has no discount (with a discount the
+   lines stay gross, so lines − discount = total as before) and, when `deposit_amount` > 0, "Deposit paid" and "Paid
+   now" under the total. Recorded in `s4-audit-till-bundle-receipt.test.ts`, `s4_audit_till.test.sql` and rules §5.
+- **Note: an order's hold takes no till money.** `record_reservation_payment` and `update_reservation_price` refuse an
+  `order_hold` with ST080 (`order_hold_not_fulfillable`, 409), the code `fulfil_reservation` already uses. A small
+  change, so made. Recorded in `20261214140500`.
+
+### Existing tests changed
+
+- None. New: `supabase/tests/s4_audit_orders.test.sql` (29), `supabase/tests/s4_audit_till.test.sql` (20),
+  `artifacts/api-server/tests/s4-order-status-fee.test.ts` (4), `artifacts/store/src/__tests__/s4-audit-till-bundle-receipt.test.ts` (7).
+
+### Not verified / open
+
+- `supabase/schema.snapshot.txt` is not regenerated (`pnpm db:rebuild` was not to be run on the shared database);
+  regenerate it after the merge, as for WP1–WP4.
+- The API integration tier was not run (it seeds the shared database). The handler test runs without a server.
+- A line whose order item has no `variant_id` resolves to the product's default variant at the time of the call, as
+  everywhere in S4; if the default variant changed after assignment, its units would not be found as taken out.
