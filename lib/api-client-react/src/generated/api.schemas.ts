@@ -114,6 +114,21 @@ export interface UpdateProductPriceRequest {
   is_on_sale?: boolean;
 }
 
+/**
+ * Required with damage_write_off; stored at the start of the note (S4). No theft code.
+ */
+export type UpdateProductStockRequestWriteOffReason = typeof UpdateProductStockRequestWriteOffReason[keyof typeof UpdateProductStockRequestWriteOffReason];
+
+
+export const UpdateProductStockRequestWriteOffReason = {
+  damaged: 'damaged',
+  lost: 'lost',
+  expired: 'expired',
+  sample_gift: 'sample_gift',
+  personal_use: 'personal_use',
+  decor: 'decor',
+} as const;
+
 export interface UpdateProductStockRequest {
   /**
      * @minimum 0
@@ -122,6 +137,8 @@ export interface UpdateProductStockRequest {
   stock: number;
   /** @maxLength 100 */
   reason?: string;
+  /** Required with damage_write_off; stored at the start of the note (S4). No theft code. */
+  write_off_reason?: UpdateProductStockRequestWriteOffReason;
   /** @maxLength 500 */
   note?: string | null;
 }

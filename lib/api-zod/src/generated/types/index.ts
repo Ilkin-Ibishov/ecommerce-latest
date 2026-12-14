@@ -240,6 +240,7 @@ export * from './updatePageRequest';
 export * from './updateProductPrice200';
 export * from './updateProductPriceRequest';
 export * from './updateProductStockRequest';
+export * from './updateProductStockRequestWriteOffReason';
 export * from './updateReservationPriceRequest';
 export * from './updateSiteSettings200';
 export * from './updateSiteSettings400';

@@ -3493,11 +3493,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductStockResult"
         "400":
-          description: Validation failed
+          description: Validation failed; write_off_reason_required; cost_required (ST060) with the item when the new stock is above on hand and the item has no cost
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
         "404":
           description: Product or variant not found
           content:
@@ -4450,6 +4450,10 @@ components:
         reason:
           type: string
           maxLength: 100
+        write_off_reason:
+          type: string
+          description: Required with damage_write_off; stored at the start of the note (S4). No theft code.
+          enum: [damaged, lost, expired, sample_gift, personal_use, decor]
         note:
           type: string
           maxLength: 500

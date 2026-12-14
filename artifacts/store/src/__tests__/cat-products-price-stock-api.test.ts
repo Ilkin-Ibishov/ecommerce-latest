@@ -141,3 +141,37 @@ describe("CAT-004 API: PATCH /admin/products/:id/stock refuses multi-variant pro
     expect(res.body).toEqual({ success: true, stock: 12 });
   });
 });
+
+describe("S4 API: PATCH /admin/products/:id/stock write-off reasons and cost check (rules §3, #321)", () => {
+  const single = (cost: unknown) => ({
+    from: (t: string) => {
+      if (t === "product_variants") return { select: () => ({ eq: async () => ({ data: [{ id: "v-1", sku: "S-1", on_hand: 5 }], error: null }) }) };
+      if (t === "variant_costs") return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: cost, error: null }) }) }) };
+      throw new Error(`Unexpected table: ${t}`);
+    },
+  });
+  const call = (body: unknown) => invokeRoute(productsRouter, { method: "PATCH", path: "/admin/products/:id/stock", params: { id: "p-1" }, body });
+
+  it("refuses a write-off with no reason or with a theft reason", async () => {
+    mocks.mockAdmin = single(null);
+    expect((await call({ stock: 3, reason: "damage_write_off" })).body).toEqual({ error: "write_off_reason_required" });
+    expect((await call({ stock: 3, reason: "damage_write_off", write_off_reason: "theft" })).status).toBe(400);
+    expect(mocks.setProductStockSafeSpy).not.toHaveBeenCalled();
+  });
+
+  it("stores the reason code at the start of the note", async () => {
+    mocks.mockAdmin = single(null);
+    mocks.setProductStockSafeSpy.mockResolvedValueOnce({ data: 3, error: null });
+    const res = await call({ stock: 3, reason: "damage_write_off", write_off_reason: "expired", note: " shelf 2 " });
+    expect(res.status).toBe(200);
+    expect(mocks.setProductStockSafeSpy).toHaveBeenCalledWith(expect.anything(), "p-1", 3, "admin-1", "damage_write_off", "expired: shelf 2");
+  });
+
+  it("refuses units in when the item has no cost and names the item (ST060)", async () => {
+    mocks.mockAdmin = single({ cost_is_free: false, opening_cost: null, avg_cost: 0, cost_price: null });
+    const res = await call({ stock: 9, reason: "manual_adjustment" });
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "cost_required", code: "ST060", items: [{ variant_id: "v-1", sku: "S-1", title: null }] });
+    expect(mocks.setProductStockSafeSpy).not.toHaveBeenCalled();
+  });
+});

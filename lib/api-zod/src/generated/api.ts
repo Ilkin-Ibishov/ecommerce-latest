@@ -2870,6 +2870,7 @@ export const setProductStockBodyNoteMax = 500;
 export const SetProductStockBody = zod.object({
   "stock": zod.number().min(setProductStockBodyStockMin).max(setProductStockBodyStockMax),
   "reason": zod.string().max(setProductStockBodyReasonMax).optional(),
+  "write_off_reason": zod.enum(['damaged', 'lost', 'expired', 'sample_gift', 'personal_use', 'decor']).optional().describe('Required with damage_write_off; stored at the start of the note (S4). No theft code.'),
   "note": zod.string().max(setProductStockBodyNoteMax).nullish()
 })
 

@@ -8799,7 +8799,7 @@ export const setProductStock = async (id: string,
 
 
 
-export const getSetProductStockMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getSetProductStockMutationOptions = <TError = ErrorType<StockItemsError | ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductStock>>, TError,{id: string;data: BodyType<UpdateProductStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof setProductStock>>, TError,{id: string;data: BodyType<UpdateProductStockRequest>}, TContext> => {
 
@@ -8828,12 +8828,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type SetProductStockMutationResult = NonNullable<Awaited<ReturnType<typeof setProductStock>>>
     export type SetProductStockMutationBody = BodyType<UpdateProductStockRequest>
-    export type SetProductStockMutationError = ErrorType<ErrorResponse>
+    export type SetProductStockMutationError = ErrorType<StockItemsError | ErrorResponse>
 
     /**
  * @summary Set stock quantity for a product's default variant
  */
-export const useSetProductStock = <TError = ErrorType<ErrorResponse>,
+export const useSetProductStock = <TError = ErrorType<StockItemsError | ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductStock>>, TError,{id: string;data: BodyType<UpdateProductStockRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof setProductStock>>,

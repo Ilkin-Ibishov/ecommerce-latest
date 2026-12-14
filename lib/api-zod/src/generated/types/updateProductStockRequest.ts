@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { UpdateProductStockRequestWriteOffReason } from './updateProductStockRequestWriteOffReason';
 
 export interface UpdateProductStockRequest {
   /**
@@ -14,6 +15,8 @@ export interface UpdateProductStockRequest {
   stock: number;
   /** @maxLength 100 */
   reason?: string;
+  /** Required with damage_write_off; stored at the start of the note (S4). No theft code. */
+  write_off_reason?: UpdateProductStockRequestWriteOffReason;
   /** @maxLength 500 */
   note?: string | null;
 }
