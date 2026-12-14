@@ -44,4 +44,6 @@ Spec `docs/archive/tasks/s11-returns.md`, design note `docs/archive/design-notes
   test is older.
 - For S8 (money page): card and card-to-card refunds are rows in `customer_return_refunds` with `method` and the
   return's `status = 'posted'`; cash refunds are already in the till box.
+- A pickup order paid by card at the shop (#346) is refunded in cash or card to card; orders have no card-terminal
+  refund.
 - A debt entry of kind `return` shows the database reason text ("return N") in the customer's debt list.
