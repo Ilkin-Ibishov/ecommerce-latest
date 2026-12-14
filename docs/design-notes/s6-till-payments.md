@@ -38,10 +38,12 @@ everything yourself until v1"); every choice below is in `docs/decisions.md`, th
   leaves then. `void_counter_sale` refuses a void that would take a customer's balance below 0 (ST087).
 
 ## 3. Debt figures
-`counter_customer_debts(p_customer_id)` (SECURITY DEFINER, store-scoped by `current_store_id()`): per customer,
+`counter_customer_debts(p_store_id, p_customer_id)` (SECURITY DEFINER; reads only when `p_store_id` is the request's
+store, `default_store_id()`): per customer,
 debt = posted sales' debt legs dated by approval or posting, paid = repayments + write-offs, balance = debt − paid,
 "owed since" = the first debt sale whose running total passes what was paid (oldest first), overdue = owed since
-older than the overdue days. `counter_debt_summary()` returns the store's open debt total. Computed when the page
+older than the overdue days. `counter_store_open_debt(p_store_id)` returns the store's open debt total. A limit
+that applies of 0 turns debt off for that customer, for the owner too (ST091, rules §5). Computed when the page
 opens; no job runs.
 
 ## 4. API

@@ -17,8 +17,8 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
   `POST /api/public/signup`): brand Satio, 19/49/99 AZN, 14-day trial. Domain is open (#138).
 - Product import with dry run and variants: API (#267, #271) and admin page (#270), merged. Design system M1 (#289),
   counter price change (#277), cash and expense design note (#278) and categories/delivery rules (#291) are merged.
-- v1 slices S1, S2, P (base UI parts), S3 (#312), S4 (stock flows) and S9 (phone orders) are done; S15 (plans,
-  trial, own domain, onboarding) is built.
+- v1 slices S1, S2, P (base UI parts), S3 (#312), S4 (stock flows), S6 (till payments) and S9 (phone orders)
+  are done; S15 (plans, trial, own domain, onboarding) is built.
 - 2026-12-13 merges: stock safety fixes (#297), stock audit decisions (#298, #304), debt cap (#296), v1 slice
   cycle with `ba`/`qa` agents (#299), rules split into `docs/rules/` and Render removed (#300).
 - Sentry and structured logs, off without a DSN (#214). Daily encrypted DB backup (#177).

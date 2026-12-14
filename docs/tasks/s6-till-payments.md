@@ -41,8 +41,8 @@ component test.
    debt, then the sale posts and the customer's balance is 80. When the seller then sells 30 more as debt, the sale is
    held for the owner (`needs_owner`, reason `approval`, `approval_reasons` holds `debt_limit`), moves no stock and
    adds no debt.
-7. A customer's own limit replaces the default, higher or lower; a limit of 0 sends every debt sale of a seller to the
-   owner.
+7. A customer's own limit replaces the default, higher or lower; a limit of 0 (own, or the store default with no own
+   limit) turns debt off for that customer: any debt sale, the owner's too, is refused (ST091, rules §5).
 8. A customer whose oldest unpaid debt sale is older than the overdue days (default 30) gets no new debt from a
    seller: the sale is held with `debt_overdue`.
 9. With the store cap on (default 1000), a seller's debt sale that takes the store's open debt above the cap is held

@@ -31,7 +31,19 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   asks for stays the store's own duty on its own cash register or POS. Interim wording until the accountant confirms
   it for platform stores [audit 2026-12-13 C1].
 - D No gift certificates or store credit [decisions 2026-11-18].
-- B The owner can apply `owner_discount` on a sale.
+- B The owner can apply `owner_discount` on a sale. Since S6 a seller can too: it is the sale discount and counts
+  in the seller's discount limit.
+- B Till payments (S6): cash, card, kartdan karta, Borc, or a split of two or more of them that adds up exactly to the
+  total; "other" is no longer taken at the till. The kartdan karta text the till shows (for example the card's last
+  digits) is set by the owner in Settings > Kassa, with the till limits.
+- D When a seller's sale passes a limit (discount, below cost, debt limit, overdue debt, store cap), it is saved and
+  held for the owner with the reasons listed; it moves no stock and counts no debt until the owner approves it in
+  the till sales list (stock, cost and debt count from the approval) or voids it. The seller who rang it up may
+  withdraw it and ring it again. A price raise past the owner's setting is refused at once, not held. The owner is
+  not pinged on the phone yet: held sales wait in the owner's list [delegated 2026-12-14, S6].
+- D A limit of 0 that applies to a customer (their own, or the store default when they have none) means no debt at
+  all for them, from the owner too. Repayment above the balance is refused, and so is voiding a debt sale whose
+  customer has already repaid more than would then be owed [delegated 2026-12-14, S6].
 - D One discount limit per seller: price changes and sale discounts together may lower a sale by at most 10% of its
   list total (the owner can set 0–30% per store). Above it, or when the total falls below cost, the owner approves
   on the phone. The owner has no limit; a sale below cost is flagged in the margin report [owner 2026-12-09, board
