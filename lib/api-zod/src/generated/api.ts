@@ -123,11 +123,29 @@ export const RequestOtpResponse = zod.object({
 
 
 export const verifyOtpBodyCodeRegExp = new RegExp('^\\d{6}$');
+export const verifyOtpBodyNewPasswordMax = 1024;
+
 
 
 export const VerifyOtpBody = zod.object({
   "phone": zod.string().min(1),
-  "code": zod.string().min(1).regex(verifyOtpBodyCodeRegExp)
+  "code": zod.string().min(1).regex(verifyOtpBodyCodeRegExp),
+  "new_password": zod.string().max(verifyOtpBodyNewPasswordMax).optional().describe('Optional. Sets or replaces the account\'s password in the same step (first sign-in, sign-up or \"forgot password\"). The server checks its strength before it uses the code; replacing a different password ends every other session of the account.')
+})
+
+
+/**
+ * Public. Rate limited per IP and per phone, and five wrong passwords for one phone start a wait (15, then 30, then 60 minutes). A wrong phone, a wrong password and an account without a password all get the same 401.
+ * @summary Sign in with phone and password
+ */
+
+export const passwordLoginBodyPasswordMax = 1024;
+
+
+
+export const PasswordLoginBody = zod.object({
+  "phone": zod.string().min(1),
+  "password": zod.string().min(1).max(passwordLoginBodyPasswordMax)
 })
 
 
@@ -3737,6 +3755,19 @@ export const CreateStaffUserResponse = zod.object({
   "role": zod.enum(['customer', 'staff', 'courier', 'admin'])
 }),
   "promoted": zod.boolean().optional().describe('Present (true) only when an existing customer was promoted')
+})
+
+
+/**
+ * Owner only. The seller or courier sets a new password with a WhatsApp code at their next sign-in.
+ * @summary Clear a seller's or courier's password and end their sessions
+ */
+export const ResetStaffPasswordParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const ResetStaffPasswordResponse = zod.object({
+  "success": zod.boolean()
 })
 
 

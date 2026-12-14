@@ -1,12 +1,16 @@
 import { Router } from "express";
 import { RequestOtpBody, VerifyOtpBody } from "@workspace/api-zod";
 
-import { getAdminSupabase, getSupabase } from "../lib/supabase";
-import { validateAzPhone, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
-import { phoneAuthEmail } from "../lib/phone-auth";
+import { validateAzPhone, isAzMobile, requestOTP, verifyOTP, normalizePhone } from "../lib/otp";
 import { resolveRequestStore } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
+import { findOrCreateStoreUser, issueSession } from "../lib/auth-session";
+import { passwordProblem } from "../lib/password";
+import { recordAuthEvent } from "../lib/auth-security";
+import { applyNewPassword, readHasPassword } from "../lib/password-change";
 import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
+import { ipBlockGuard } from "../middlewares/ip-block";
+import { ipCodeGateApplies, passIpCodeGate } from "../lib/ip-block";
 
 const router = Router();
 
@@ -15,7 +19,7 @@ const RequestOtpSchema = RequestOtpBody;
 const VerifyOtpSchema = VerifyOtpBody;
 
 // ─── OTP Request ──────────────────────────────────────────────────────────────
-router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, res) => {
+router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, ipBlockGuard, async (req, res) => {
   const parsed = RequestOtpSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: "Phone number is required" });
@@ -24,8 +28,15 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, 
   if (!validateAzPhone(phone)) {
     return res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
   }
+  // Codes go only to Azerbaijani mobile numbers (design note password-sign-in.md, case 1).
+  if (!isAzMobile(phone)) {
+    return res.status(400).json({ error: "Invalid Azerbaijan phone number format", reason: "not_mobile" });
+  }
   const store = await resolveRequestStore(req);
   if (!store) return res.status(404).json({ error: "store_not_found" });
+  if (ipCodeGateApplies(phone) && !(await passIpCodeGate(req.log, store.storeId, req.ip))) {
+    return res.status(403).json({ error: "ip_blocked", reason: "ip_blocked" });
+  }
   const issued = await requestOTP(store.storeId, phone);
   req.log.info({ event: "otp_request", store_id: store.storeId, allowed: issued.allowed, reason: issued.reason }, "otp_request");
   if (!issued.allowed || !issued.code) {
@@ -39,17 +50,30 @@ router.post("/auth/otp/request", authRateLimit, authPhoneRateLimit, async (req, 
 });
 
 // ─── OTP Verify ───────────────────────────────────────────────────────────────
-router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
+// A correct code signs the user in. With new_password it also sets or replaces the password (sign-up, first
+// sign-in, "forgot password"): the strength check runs before the code is used, so a weak password never burns it.
+router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, ipBlockGuard, async (req, res): Promise<void> => {
   const parsed = VerifyOtpSchema.safeParse(req.body);
   if (!parsed.success) {
     // A missing, null or empty phone or code keeps its own answer; any other bad value reads as a wrong code.
     const missing = parsed.error.issues.some((i) => i.path.length === 0
       || ((i.path[0] === "phone" || i.path[0] === "code")
         && (i.code === "too_small" || (i.code === "invalid_type" && (i.received === "undefined" || i.received === "null")))));
-    res.status(400).json(missing ? { error: "Phone and code are required" } : { error: "Verification failed", reason: "invalid_code" });
+    const badPassword = parsed.error.issues.some((i) => i.path[0] === "new_password");
+    res.status(400).json(missing ? { error: "Phone and code are required" }
+      : badPassword ? { error: "weak_password", reason: "too_long" }
+        : { error: "Verification failed", reason: "invalid_code" });
     return;
   }
-  const { phone, code } = parsed.data;
+  const { phone, code, new_password: newPassword } = parsed.data;
+
+  if (newPassword !== undefined) {
+    const problem = passwordProblem(newPassword, normalizePhone(phone));
+    if (problem) {
+      res.status(400).json({ error: "weak_password", reason: problem });
+      return;
+    }
+  }
 
   const store = await resolveRequestStore(req);
   if (!store) {
@@ -66,155 +90,40 @@ router.post("/auth/otp/verify", authRateLimit, authPhoneRateLimit, async (req, r
     return;
   }
 
-  const admin = getAdminSupabase();
+  // 2. Find or create the store's user for this phone.
+  const user = await findOrCreateStoreUser(req.log, storeId, phone);
+  if (!user) {
+    res.status(500).json({ error: "Session creation failed" });
+    return;
+  }
 
-  // Canonical phone used consistently for the public.users lookup, the Auth
-  // createUser/upsert writes, and the recovery match — so a
-  // stored-vs-queried format difference can no longer cause a false miss.
-  const normalizedPhone = normalizePhone(phone);
-  // Supabase Auth stores phones WITHOUT the leading "+" (e.g. "994550000001").
-  const authPhone = normalizedPhone.replace(/^\+/, "");
-  // Auth users carry no phone (it is unique per project, so one number could not
-  // exist in two stores). Their internal address includes the store id instead.
-  const tempEmail = phoneAuthEmail(authPhone, storeId);
-
-  // 2. Find or create the Supabase Auth user
-  let userId: string;
-  let isNew = false;
-
-  const { data: existingRow } = await (admin as any)
-    .from("users")
-    .select("id")
-    .eq("store_id", storeId)
-    .eq("phone", normalizedPhone)
-    .maybeSingle();
-
-  if (existingRow) {
-    userId = existingRow.id;
-  } else {
-    // Create the user in Supabase Auth with phone confirmed
-    const { data: created, error: createErr } = await admin.auth.admin.createUser({
-      email: tempEmail,
-      email_confirm: true,
-      // Only the server writes app_metadata; handle_new_user reads the store here.
-      app_metadata: { store_id: storeId },
-    });
-
-    if (createErr) {
-      // User might already exist in auth but not in public.users (or stored under legacy phone).
-      let foundUserId: string | null = null;
-      const rpcFn = (admin as unknown as { rpc?: unknown }).rpc;
-      if (typeof rpcFn === "function") {
-        const { data: rpcId, error: rpcErr } = await (admin as any).rpc("find_auth_user_id_by_email", {
-          p_email: tempEmail,
-        });
-        if (!rpcErr) {
-          if (typeof rpcId === "string" && rpcId) {
-            foundUserId = rpcId;
-          } else {
-            req.log.error({ err: createErr }, "[OTP Verify] could not create or find auth user");
-            res.status(500).json({ error: "Session creation failed" });
-            return;
-          }
-        } else {
-          req.log.warn({ err: rpcErr }, "[OTP Verify] find_auth_user_id_by_email failed, falling back to listUsers");
-        }
-      }
-
-      if (!foundUserId) {
-        for (let page = 1; page <= 100; page++) {
-          const { data: listData, error: listErr } = await admin.auth.admin.listUsers({
-            page,
-            perPage: 1000,
-          });
-          if (listErr || !listData?.users) {
-            req.log.error({ err: listErr }, "[OTP Verify] listUsers recovery failed");
-            res.status(500).json({ error: "Session creation failed" });
-            return;
-          }
-          // Same rule as find_auth_user_id_by_email (S16 review A2): only a user the server created for this
-          // store (app_metadata names it) is adopted, never one made through the public sign-up API.
-          const match = listData.users.find(
-            (u) => u.email === tempEmail && (u.app_metadata as { store_id?: unknown } | undefined)?.store_id === storeId,
-          );
-          if (match) {
-            foundUserId = match.id;
-            break;
-          }
-          if (listData.users.length < 1000) break;
-        }
-      }
-
-      if (!foundUserId) {
-        req.log.error({ err: createErr }, "[OTP Verify] could not create or find auth user");
-            res.status(500).json({ error: "Session creation failed" });
-        return;
-      }
-      userId = foundUserId;
-    } else {
-      userId = created.user.id;
-      isNew = true;
-    }
-
-    // Ensure public.users row exists. No `role` here: a new row gets the column
-    // default ('customer'), and an existing row stored under a legacy phone format
-    // (which the lookup above misses) must keep its staff/admin role.
-    const { error: upsertErr } = await (admin as any).from("users").upsert({
-      id: userId,
-      store_id: storeId,
-      phone: normalizedPhone,
-      email: null, // the internal Auth address is not a contact address
-    }, { onConflict: "id" });
-    if (upsertErr) {
-      req.log.error({ err: upsertErr }, "[OTP Verify] users upsert failed");
+  // 3. Set or replace the password first, so ending the old sessions never ends the one issued below.
+  let hasPassword: boolean | undefined;
+  if (newPassword !== undefined) {
+    const changed = await applyNewPassword(req.log, { storeId, userId: user.userId, phone: user.phone, password: newPassword, ip: req.ip });
+    if (!changed.ok) {
       res.status(500).json({ error: "Session creation failed" });
       return;
     }
+    hasPassword = true;
+  } else {
+    hasPassword = await readHasPassword(req.log, storeId, user.userId);
+    await recordAuthEvent(req.log, storeId, "otp_login", { userId: user.userId, ip: req.ip });
   }
 
-  // 3. Issue a session token without any stored password. The server asks Auth for a
-  //    single-use magic-link token for this user's internal address (no mail is sent), then
-  //    redeems it with the anon client to get a real access/refresh pair. No secret is shared
-  //    across users or stores, so there is no master key to leak.
-  const { error: updateErr } = await admin.auth.admin.updateUserById(userId, {
-    email: tempEmail,
-    email_confirm: true,
-  });
-
-  if (updateErr) {
-    req.log.error({ err: updateErr }, "[OTP Verify] updateUser for session failed");
-    res.status(500).json({ error: "Session creation failed" });
-    return;
-  }
-
-  const { data: linkData, error: linkErr } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email: tempEmail,
-  });
-  const tokenHash = linkData?.properties?.hashed_token;
-  if (linkErr || !tokenHash) {
-    req.log.error({ err: linkErr }, "[OTP Verify] generateLink failed");
-    res.status(500).json({ error: "Session creation failed" });
-    return;
-  }
-
-  const anonClient = getSupabase();
-  const { data: signInData, error: signInErr } = await anonClient.auth.verifyOtp({
-    token_hash: tokenHash,
-    type: "magiclink",
-  });
-
-  if (signInErr || !signInData.session) {
-    req.log.error({ err: signInErr }, "[OTP Verify] verifyOtp failed");
+  // 4. Issue a session.
+  const session = await issueSession(req.log, user.userId, user.email);
+  if (!session) {
     res.status(500).json({ error: "Session creation failed" });
     return;
   }
 
   res.json({
     success: true,
-    isNew,
-    access_token: signInData.session.access_token,
-    refresh_token: signInData.session.refresh_token,
+    isNew: user.isNew,
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    ...(hasPassword === undefined ? {} : { has_password: hasPassword }),
   });
 });
 

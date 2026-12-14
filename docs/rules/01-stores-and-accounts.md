@@ -4,7 +4,7 @@ D decided · B built · P proposed (needs the owner's yes) · O open. `[delegate
 counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D One database, `store_id` on every row; one account and phone per store [decisions 2026-11-30].
-- D Staff sign in by phone with a one-time code (WhatsApp or Telegram). No passwords [per-store auth].
+- D Phone and password sign-in; WhatsApp code only to sign up or reset [Ilkin 2026-12-14, decisions].
 - B Customers may order as guests. Sign-in is optional.
 - D A deleted store is soft-deleted for 30 days, then purged [decisions, store-deletion].
 - D Own domain: in v1, Pro plan only (not Start, Biznes or the free trial). Only the owner adds or removes it, in

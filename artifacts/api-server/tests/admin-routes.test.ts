@@ -142,6 +142,8 @@ const EXPECTED_ROUTES = [
   "GET /admin/users",
   "POST /admin/users",
   "PATCH /admin/users/:id/role",
+  // user-passwords.ts
+  "POST /admin/users/:id/reset-password",
   // settings.ts
   "GET /admin/settings",
   "PATCH /admin/settings",

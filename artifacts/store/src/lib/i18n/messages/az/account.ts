@@ -49,7 +49,7 @@ Checkout: {
 Wishlist: {
   title: "İstək Siyahısı",
   signInPrompt: "İstək siyahınıza məhsul saxlamaq üçün daxil olun.",
-  signInButton: "WhatsApp ilə daxil olun",
+  signInButton: "Daxil olun",
   emptyWishlist: "İstək siyahınız boşdur.",
   browseProducts: "Məhsullara bax",
   items: "məhsul",
@@ -81,7 +81,7 @@ Profile: {
 },
 LoginModal: {
   signInWithWhatsApp: "WhatsApp ilə daxil olun",
-  phoneDescription: "Telefon nömrənizi daxil edin. WhatsApp vasitəsilə təsdiq kodu göndərəcəyik.",
+  phoneDescription: "Telefon nömrənizi və şifrənizi daxil edin.",
   sendCode: "Kod göndər",
   sending: "Göndərilir...",
   enterVerificationCode: "Təsdiq kodunu daxil edin",

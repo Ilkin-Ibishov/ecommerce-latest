@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
 
-47 files. The subject column is the file's own first sentence, so a
+48 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -27,6 +27,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`observability.md`](observability.md) | Observability: Sentry and structured logging (epic #133) | API (Railway): `SENTRY_DSN`, optional `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`. | 2 KB |
 | [`order-admin-notes.md`](order-admin-notes.md) | Design note: order admin notes that are saved and stay private | phase: a bug fix that needs one new table. | 5 KB |
 | [`p-design-system-base.md`](p-design-system-base.md) | Design note: slice P, design system base | Spec: `docs/archive/tasks/p-design-system-base.md`. | 3 KB |
+| [`password-sign-in.md`](password-sign-in.md) | Phone and password sign-in | Ilkin asked on 2026-12-14 that every user (owner, seller, courier, customer) sets a password when they first sign up and then signs in with phone and password. | 9 KB |
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
 | [`platform-plan-payments.md`](platform-plan-payments.md) | Design note: platform Plan payments page | ("is there no admin page for me in v1?"). | 2 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |

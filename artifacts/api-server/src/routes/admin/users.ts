@@ -9,6 +9,7 @@ import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
 import { param } from "../../lib/param";
 import { checkQuota } from "../../middlewares/enforceQuota";
+import { revokeSessions } from "../../lib/auth-security";
 
 const router = Router();
 
@@ -369,6 +370,11 @@ router.patch("/admin/users/:id/role", requireAdmin, async (req: Request, res: Re
     }
     sendDbError(req, res, rpcErr, { logMessage: "set_user_role failed" });
     return;
+  }
+
+  // Rule 01 §1: removing a seller or courier ends their sessions at once, on every device.
+  if (newRole === "customer" && !(await revokeSessions(req.log, rawId))) {
+    req.log.error({ user_id: rawId }, "role changed to customer but sessions were not ended");
   }
 
   res.status(200).json({

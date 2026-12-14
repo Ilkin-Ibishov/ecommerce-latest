@@ -36,6 +36,7 @@ vi.mock("../../../api-server/src/middlewares/requireUser", () => ({
 vi.mock("../../../api-server/src/middlewares/rateLimits", () => ({
   authRateLimit: h.pass, authPhoneRateLimit: h.pass, orderRateLimit: h.pass, couponValidateRateLimit: h.pass,
 }));
+vi.mock("../../../api-server/src/middlewares/ip-block", () => ({ ipBlockGuard: h.pass }));
 vi.mock("../../../api-server/src/middlewares/platformStatus", () => ({ platformStatus: () => h.pass }));
 vi.mock("../../../api-server/src/lib/store-db", async (orig) => ({ ...(await orig<object>()), storeDb: () => h.db }));
 vi.mock("../../../api-server/src/lib/supabase", async (orig) => ({ ...(await orig<object>()), getAdminSupabase: () => h.db }));

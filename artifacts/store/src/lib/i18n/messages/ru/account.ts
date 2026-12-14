@@ -51,7 +51,7 @@ Checkout: {
 Wishlist: {
   title: "Список Желаний",
   signInPrompt: "Войдите, чтобы сохранять продукты в список желаний.",
-  signInButton: "Войти через WhatsApp",
+  signInButton: "Вход",
   emptyWishlist: "Ваш список желаний пуст.",
   browseProducts: "Посмотреть продукты",
   items: "товаров",
@@ -83,7 +83,7 @@ Profile: {
 },
 LoginModal: {
   signInWithWhatsApp: "Войти через WhatsApp",
-  phoneDescription: "Введите номер телефона. Мы отправим код подтверждения через WhatsApp.",
+  phoneDescription: "Введите номер телефона и пароль.",
   sendCode: "Отправить код",
   sending: "Отправка...",
   enterVerificationCode: "Введите код подтверждения",

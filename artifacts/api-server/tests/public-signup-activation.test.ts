@@ -21,6 +21,7 @@ vi.mock("../src/middlewares/rateLimits", () => ({
   authRateLimit: (_q: unknown, _s: unknown, n: () => void) => n(),
   authPhoneRateLimit: (_q: unknown, _s: unknown, n: () => void) => n(),
 }));
+vi.mock("../src/middlewares/ip-block", () => ({ ipBlockGuard: (_q: unknown, _s: unknown, n: () => void) => n() }));
 vi.mock("../src/lib/platform/provision-steps", () => ({ buildSteps: () => ({}) }));
 vi.mock("../src/lib/platform/provision", () => ({ runProvisioning: h.provisioning }));
 vi.mock("../src/lib/supabase", () => ({

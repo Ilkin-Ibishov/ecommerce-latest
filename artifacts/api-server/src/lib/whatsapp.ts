@@ -72,7 +72,16 @@ export async function sendWhatsAppOTP(storeId: string, phone: string, code: stri
   const ctx = await storeContext(storeId);
   const message =
     `${ctx.name}: Doğrulama kodunuz *${code}*. ` +
-    `10 dəqiqə ərzində etibarlıdır. Heç kimlə paylaşmayın.`;
+    `5 dəqiqə ərzində etibarlıdır. Heç kimlə paylaşmayın.`;
+  return sendMessage(storeId, phone, message);
+}
+
+/** Tells the account holder their password changed, so a reset they did not ask for is noticed. */
+export async function sendWhatsAppPasswordChanged(storeId: string, phone: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
+  const message =
+    `${ctx.name}: Hesabınızın şifrəsi dəyişdirildi. Bunu siz etməmisinizsə, dərhal "Şifrəni unutdum" ilə yeni şifrə qoyun` +
+    `${ctx.phone ? ` və mağaza ilə əlaqə saxlayın: ${ctx.phone}` : "."}`;
   return sendMessage(storeId, phone, message);
 }
 

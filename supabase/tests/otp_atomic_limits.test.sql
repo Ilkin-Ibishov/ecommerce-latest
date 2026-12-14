@@ -4,9 +4,9 @@ create extension if not exists pgtap with schema extensions;
 select plan(19);
 
 -- 1. Privilege checks: anon and authenticated cannot execute OTP or auth-lookup RPCs.
-select is(has_function_privilege('anon', 'public.request_otp_code(uuid,text,text,integer,integer,integer)', 'EXECUTE'), false, 'anon cannot execute request_otp_code');
-select is(has_function_privilege('authenticated', 'public.request_otp_code(uuid,text,text,integer,integer,integer)', 'EXECUTE'), false, 'authenticated cannot execute request_otp_code');
-select is(has_function_privilege('service_role', 'public.request_otp_code(uuid,text,text,integer,integer,integer)', 'EXECUTE'), true, 'service_role can execute request_otp_code');
+select is(has_function_privilege('anon', 'public.request_otp_code(uuid,text,text,integer,integer,integer,integer,integer)', 'EXECUTE'), false, 'anon cannot execute request_otp_code');
+select is(has_function_privilege('authenticated', 'public.request_otp_code(uuid,text,text,integer,integer,integer,integer,integer)', 'EXECUTE'), false, 'authenticated cannot execute request_otp_code');
+select is(has_function_privilege('service_role', 'public.request_otp_code(uuid,text,text,integer,integer,integer,integer,integer)', 'EXECUTE'), true, 'service_role can execute request_otp_code');
 
 select is(has_function_privilege('anon', 'public.consume_otp_attempt(uuid,text,text)', 'EXECUTE'), false, 'anon cannot execute consume_otp_attempt');
 select is(has_function_privilege('authenticated', 'public.consume_otp_attempt(uuid,text,text)', 'EXECUTE'), false, 'authenticated cannot execute consume_otp_attempt');

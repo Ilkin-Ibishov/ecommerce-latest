@@ -14,4 +14,9 @@ export interface VerifyOtpRequest {
      * @pattern ^\d{6}$
      */
   code: string;
+  /**
+     * Optional. Sets or replaces the account's password in the same step (first sign-in, sign-up or "forgot password"). The server checks its strength before it uses the code; replacing a different password ends every other session of the account.
+     * @maxLength 1024
+     */
+  new_password?: string;
 }

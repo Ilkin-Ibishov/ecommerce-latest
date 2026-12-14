@@ -37,6 +37,11 @@ export const config = {
   get bootstrapSecret() { return env().BOOTSTRAP_SECRET; },
   get sessionSecret() { return env().SESSION_SECRET; },
   get devLoginPhones() { return env().DEV_LOGIN_PHONES ?? ""; },
+  /** Sign-in codes one store may send in 24 hours (design note password-sign-in.md, case 1). Default 300. */
+  get otpStoreDailyCap() {
+    const n = Number(env().OTP_STORE_DAILY_CAP);
+    return Number.isInteger(n) && n > 0 ? n : 300;
+  },
   get trialDays() { return env().TRIAL_DAYS; },
   get messagingCredentialsKey() { return env().MESSAGING_CREDENTIALS_KEY; },
   get ultramsgInstance() { return env().ULTRAMSG_INSTANCE ?? ""; },

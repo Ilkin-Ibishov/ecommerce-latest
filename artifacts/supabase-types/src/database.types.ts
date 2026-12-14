@@ -402,6 +402,84 @@ export type Database = {
           },
         ];
       };
+      auth_events: {
+        Row: {
+          actor_id: string | null;
+          created_at: string;
+          event: string;
+          id: number;
+          ip: string | null;
+          store_id: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          created_at?: string;
+          event: string;
+          id?: number;
+          ip?: string | null;
+          store_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          actor_id?: string | null;
+          created_at?: string;
+          event?: string;
+          id?: number;
+          ip?: string | null;
+          store_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "auth_events_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      auth_ip_blocks: {
+        Row: {
+          blocked_at: string;
+          codes_24h: number;
+          id: number;
+          ip: string;
+          store_id: string;
+          unblocked_at: string | null;
+          unblocked_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_at?: string;
+          codes_24h: number;
+          id?: number;
+          ip: string;
+          store_id: string;
+          unblocked_at?: string | null;
+          unblocked_by?: string | null;
+        };
+        Update: {
+          blocked_at?: string;
+          codes_24h?: number;
+          id?: number;
+          ip?: string;
+          store_id?: string;
+          unblocked_at?: string | null;
+          unblocked_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "auth_ip_blocks_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       banners: {
         Row: {
           active: boolean;
@@ -3190,6 +3268,66 @@ export type Database = {
           },
         ];
       };
+      otp_ip_log: {
+        Row: {
+          created_at: string;
+          id: number;
+          ip: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: number;
+          ip: string;
+          store_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: number;
+          ip?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "otp_ip_log_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      otp_send_log: {
+        Row: {
+          created_at: string;
+          id: number;
+          phone: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: number;
+          phone: string;
+          store_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: number;
+          phone?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "otp_send_log_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       page_translations: {
         Row: {
           content: string;
@@ -3286,6 +3424,39 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "pages_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      password_login_throttle: {
+        Row: {
+          blocked_until: string | null;
+          failed_count: number;
+          phone: string;
+          store_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_until?: string | null;
+          failed_count?: number;
+          phone: string;
+          store_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          blocked_until?: string | null;
+          failed_count?: number;
+          phone?: string;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "password_login_throttle_store_id_fkey";
             columns: ["store_id"];
             isOneToOne: false;
             referencedRelation: "stores";
@@ -4919,6 +5090,46 @@ export type Database = {
           },
         ];
       };
+      user_passwords: {
+        Row: {
+          created_at: string;
+          password_hash: string;
+          store_id: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          password_hash: string;
+          store_id: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          password_hash?: string;
+          store_id?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_passwords_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "user_passwords_user_fkey";
+            columns: ["store_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
       users: {
         Row: {
           created_at: string;
@@ -5525,6 +5736,7 @@ export type Database = {
         Args: { p_actor_id: string; p_order_id: string; p_store_id: string };
         Returns: undefined;
       };
+      auth_ip_blocked: { Args: { p_ip: string }; Returns: boolean };
       break_gift_boxes: {
         Args: {
           p_actor_id: string;
@@ -5992,6 +6204,18 @@ export type Database = {
           quantity: number;
         }[];
       };
+      otp_ip_gate: {
+        Args: { p_ip: string; p_max?: number; p_store_id: string };
+        Returns: Json;
+      };
+      password_login_blocked_until: {
+        Args: { p_phone: string; p_store_id: string };
+        Returns: string;
+      };
+      password_login_record: {
+        Args: { p_ok: boolean; p_phone: string; p_store_id: string };
+        Returns: string;
+      };
       place_manual_order: {
         Args: {
           p_actor: string;
@@ -6213,9 +6437,11 @@ export type Database = {
         Args: {
           p_code_hash: string;
           p_cooldown_seconds?: number;
+          p_max_per_day?: number;
           p_max_per_hour?: number;
           p_phone: string;
           p_store_id: string;
+          p_store_max_per_day?: number;
           p_ttl_minutes?: number;
         };
         Returns: Json;
@@ -6245,6 +6471,7 @@ export type Database = {
         Args: { p_actor_id: string; p_reason?: string; p_receipt_id: string };
         Returns: undefined;
       };
+      revoke_user_sessions: { Args: { p_user_id: string }; Returns: number };
       save_delivery_method: {
         Args: { p_data: Json; p_id?: string };
         Returns: string;

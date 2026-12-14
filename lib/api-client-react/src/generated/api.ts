@@ -229,6 +229,7 @@ import type {
   OrderStatusConflict,
   OrderTransfer,
   OrderTransferRequest,
+  PasswordLoginRequest,
   PlanAssemblyBatch201,
   PlanAssemblyBatch409,
   PlanAssemblyBatchRequest,
@@ -718,6 +719,78 @@ export const useVerifyOtp = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getVerifyOtpMutationOptions(options));
+    }
+
+export const getPasswordLoginUrl = () => {
+
+
+
+
+  return `/api/auth/password/login`
+}
+
+/**
+ * Public. Rate limited per IP and per phone, and five wrong passwords for one phone start a wait (15, then 30, then 60 minutes). A wrong phone, a wrong password and an account without a password all get the same 401.
+ * @summary Sign in with phone and password
+ */
+export const passwordLogin = async (passwordLoginRequest: PasswordLoginRequest, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getPasswordLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      passwordLoginRequest,)
+  }
+);}
+
+
+
+
+export const getPasswordLoginMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof passwordLogin>>, TError,{data: BodyType<PasswordLoginRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof passwordLogin>>, TError,{data: BodyType<PasswordLoginRequest>}, TContext> => {
+
+const mutationKey = ['passwordLogin'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof passwordLogin>>, {data: BodyType<PasswordLoginRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  passwordLogin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PasswordLoginMutationResult = NonNullable<Awaited<ReturnType<typeof passwordLogin>>>
+    export type PasswordLoginMutationBody = BodyType<PasswordLoginRequest>
+    export type PasswordLoginMutationError = ErrorType<void>
+
+    /**
+ * @summary Sign in with phone and password
+ */
+export const usePasswordLogin = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof passwordLogin>>, TError,{data: BodyType<PasswordLoginRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof passwordLogin>>,
+        TError,
+        {data: BodyType<PasswordLoginRequest>},
+        TContext
+      > => {
+      return useMutation(getPasswordLoginMutationOptions(options));
     }
 
 export const getListSuppliersUrl = (params?: ListSuppliersParams,) => {
@@ -12905,6 +12978,77 @@ export const useCreateStaffUser = <TError = ErrorType<ErrorResponse>,
       return useMutation(getCreateStaffUserMutationOptions(options));
     }
 
+export const getResetStaffPasswordUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/users/${id}/reset-password`
+}
+
+/**
+ * Owner only. The seller or courier sets a new password with a WhatsApp code at their next sign-in.
+ * @summary Clear a seller's or courier's password and end their sessions
+ */
+export const resetStaffPassword = async (id: string, options?: RequestInit): Promise<SuccessResponse> => {
+
+  return customFetch<SuccessResponse>(getResetStaffPasswordUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getResetStaffPasswordMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetStaffPassword>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetStaffPassword>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['resetStaffPassword'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetStaffPassword>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  resetStaffPassword(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetStaffPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetStaffPassword>>>
+
+    export type ResetStaffPasswordMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Clear a seller's or courier's password and end their sessions
+ */
+export const useResetStaffPassword = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetStaffPassword>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resetStaffPassword>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getResetStaffPasswordMutationOptions(options));
+    }
+
 export const getUpdateUserRoleUrl = (id: string,) => {
 
 
@@ -15110,7 +15254,7 @@ export const requestSignupOtp = async (signupOtpRequest: SignupOtpRequest, optio
 
 
 
-export const getRequestSignupOtpMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getRequestSignupOtpMutationOptions = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSignupOtp>>, TError,{data: BodyType<SignupOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof requestSignupOtp>>, TError,{data: BodyType<SignupOtpRequest>}, TContext> => {
 
@@ -15139,12 +15283,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RequestSignupOtpMutationResult = NonNullable<Awaited<ReturnType<typeof requestSignupOtp>>>
     export type RequestSignupOtpMutationBody = BodyType<SignupOtpRequest>
-    export type RequestSignupOtpMutationError = ErrorType<ErrorResponse>
+    export type RequestSignupOtpMutationError = ErrorType<ErrorResponse | void>
 
     /**
  * @summary Send a sign-up code to a new owner's phone (rate limited)
  */
-export const useRequestSignupOtp = <TError = ErrorType<ErrorResponse>,
+export const useRequestSignupOtp = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestSignupOtp>>, TError,{data: BodyType<SignupOtpRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof requestSignupOtp>>,
@@ -15181,7 +15325,7 @@ export const createSignup = async (createSignupRequest: CreateSignupRequest, opt
 
 
 
-export const getCreateSignupMutationOptions = <TError = ErrorType<ErrorResponse>,
+export const getCreateSignupMutationOptions = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSignup>>, TError,{data: BodyType<CreateSignupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createSignup>>, TError,{data: BodyType<CreateSignupRequest>}, TContext> => {
 
@@ -15210,12 +15354,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateSignupMutationResult = NonNullable<Awaited<ReturnType<typeof createSignup>>>
     export type CreateSignupMutationBody = BodyType<CreateSignupRequest>
-    export type CreateSignupMutationError = ErrorType<ErrorResponse>
+    export type CreateSignupMutationError = ErrorType<ErrorResponse | void>
 
     /**
  * @summary Reserve a store slug for a verified phone
  */
-export const useCreateSignup = <TError = ErrorType<ErrorResponse>,
+export const useCreateSignup = <TError = ErrorType<ErrorResponse | void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSignup>>, TError,{data: BodyType<CreateSignupRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof createSignup>>,
