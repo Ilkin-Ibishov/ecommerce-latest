@@ -8,6 +8,7 @@ import { correctableLineKeys } from "./till-checks";
 import { BoxPartsNote } from "./BoxPartsNote";
 
 import { EmptyState } from "@/components/ui/empty-state";
+import { Badge } from "@/components/ui/badge";
 function QuantityCell({
   quantity,
   disabled,
@@ -163,9 +164,9 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
                         onInvalid={(bad) => setInvalidPriceKey((k) => (bad ? line.key : k === line.key ? null : k))} />
                       AZN
                       {diff !== 0 && (
-                        <span className={diff > 0 ? "rounded-md bg-success/10 px-1.5 text-xs font-semibold text-success" : "rounded-md bg-warning/10 px-1.5 text-xs font-semibold text-warning"}>
+                        <Badge variant={diff > 0 ? "success" : "warning"} className="px-1.5 py-0">
                           {t("Admin.Counter.priceChanged").replace("{list}", line.list_price.toFixed(2)).replace("{diff}", `${diff > 0 ? "+" : "−"}${Math.abs(diff).toFixed(2)}`)}
-                        </span>
+                        </Badge>
                       )}
                     </span>
                   )}

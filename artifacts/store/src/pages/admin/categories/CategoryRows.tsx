@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { categoryTitle, missingLanguages, type CategoryNode } from "./category-tree";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 export interface RowHandlers {
   canReorder: boolean;
   canDelete: boolean;
@@ -30,18 +31,18 @@ function Row({ node, siblings, index, isSub, h }: { node: CategoryNode; siblings
           <span className={isSub ? "text-muted-foreground" : undefined}>{title}</span>
           {!isSub && node.subcategories.length > 0 && <span className="text-xs text-muted-foreground font-normal">({node.subcategories.length})</span>}
           {missing.length > 0 && (
-            <span className="rounded-full bg-warning/10 px-2 py-0.5 text-[11px] font-medium text-warning">
+            <Badge size="sm" variant="warning">
               {t("Admin.Categories.missingTranslations").replace("{langs}", missing.join(", ").toUpperCase())}
-            </span>
+            </Badge>
           )}
         </div>
       </td>
       <td data-label={t("Admin.Categories.columnProducts")} className="px-4 py-2 text-right tabular-nums text-muted-foreground">{node.productCount}</td>
       <td data-label={t("Admin.Categories.columnSlug")} className="admin-col-secondary px-4 py-2 font-mono text-xs text-muted-foreground">{node.slug}</td>
       <td data-label={t("Admin.Categories.columnStatus")} className="px-4 py-2">
-        <span className={`inline-flex min-h-6 items-center rounded-full px-2.5 text-xs font-medium ${node.is_active ? "bg-success/10 text-success" : "bg-secondary text-muted-foreground"}`}>
+        <Badge variant={node.is_active ? "success" : "info"}>
           {node.is_active ? t("Admin.Categories.statusActive") : t("Admin.Categories.statusHidden")}
-        </span>
+        </Badge>
       </td>
       <td data-label="" className="px-4 py-2">
         <div className="flex flex-wrap items-center justify-end gap-1">

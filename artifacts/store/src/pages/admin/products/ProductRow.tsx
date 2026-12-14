@@ -8,6 +8,7 @@ import { cn, getTranslatedField } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_TD } from "@/lib/design/d-classes";
+import { Badge } from "@/components/ui/badge";
 /** One product as the list API returns it; only the fields this row reads. */
 export interface ProductListItem {
   id: string;
@@ -127,8 +128,8 @@ export function ProductRow({ p, index, selected, editHref, onToggle, onDuplicate
 
 function Flag({ children, sale }: { children: React.ReactNode; sale?: boolean }) {
   return (
-    <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-semibold", sale ? "bg-destructive/10 text-destructive" : "bg-secondary text-foreground")}>
+    <Badge size="sm" variant={sale ? "danger" : "neutral"}>
       {children}
-    </span>
+    </Badge>
   );
 }

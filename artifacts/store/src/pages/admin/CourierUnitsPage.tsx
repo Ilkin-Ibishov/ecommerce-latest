@@ -5,7 +5,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { CourierUnitAction, type CourierStep } from "./courier-units/CourierUnitAction";
@@ -111,7 +111,7 @@ export default function CourierUnitsPage() {
           align: "right" as const,
           cell: (r: CourierUnitRow) =>
             Number(r.owed_amount ?? 0) > 0 ? (
-              <StatusBadge tone="danger">{t("Admin.CourierUnits.owedValue").replace("{amount}", Number(r.owed_amount).toFixed(2))}</StatusBadge>
+              <Badge variant="danger">{t("Admin.CourierUnits.owedValue").replace("{amount}", Number(r.owed_amount).toFixed(2))}</Badge>
             ) : "",
         }]
       : []),

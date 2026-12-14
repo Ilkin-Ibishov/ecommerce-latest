@@ -16,8 +16,8 @@ import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
-import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
-import { orderStatusTone } from "@/components/admin/sell-ui/status-tones";
+import { Badge } from "@/components/ui/badge";
+import { orderStatusTone } from "@/lib/design/tones";
 import { useOrdersExport } from "@/components/admin/sell-ui/useOrdersExport";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -128,11 +128,11 @@ function OrdersListView({ status, fromDate, toDate }: { status: string; fromDate
       align: "left",
       cell: (o) => (
         <div className="flex items-center gap-1.5 flex-wrap">
-          <StatusBadge tone={orderStatusTone(o.status)}>
+          <Badge variant={orderStatusTone(o.status)}>
             {STATUS_KEYS[o.status] ? t(STATUS_KEYS[o.status]) : String(o.status).replace(/_/g, " ")}
-          </StatusBadge>
+          </Badge>
           {o.delivery_fee_azn === null && o.status !== "pending" && (
-            <StatusBadge tone="warning">{t("Admin.Orders.feeNotSet")}</StatusBadge>
+            <Badge variant="warning">{t("Admin.Orders.feeNotSet")}</Badge>
           )}
           <OrderMarkBadges mark={marks.get(String(o.id))} />
         </div>

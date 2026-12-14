@@ -6,7 +6,8 @@ import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/lib/design/tones";
 import { Pagination } from "@/components/admin/Pagination";
 import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import {
@@ -18,7 +19,7 @@ import { formatDateTime } from "@/lib/format-date";
 
 export { KNOWN_AUDIT_ACTIONS };
 
-const ACTION_TONE: Record<string, StatusTone> = {
+const ACTION_TONE: Record<string, Tone> = {
   create_product: "success",
   update_product: "neutral",
   delete_product: "danger",
@@ -125,9 +126,9 @@ export default function AdminAuditPage() {
       align: "left",
       className: "text-xs",
       cell: (log) => (
-        <StatusBadge tone={ACTION_TONE[log.action] ?? "neutral"} title={log.action}>
+        <Badge variant={ACTION_TONE[log.action] ?? "neutral"} title={log.action}>
           {formatActionLabel(log.action)}
-        </StatusBadge>
+        </Badge>
       ),
     },
     {

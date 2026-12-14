@@ -13,7 +13,7 @@ import type { TillCustomer } from "@/components/admin/counter/till-customers";
 import { Money } from "@/components/ui/money";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 
 import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -74,8 +74,8 @@ export default function CounterCustomerPage({ id }: { id: string }) {
               {isOwner ? <Link href={`/admin/counter/receipt/${s.id}`} className="d-link tabular font-semibold text-ink">#{s.sale_number}</Link> : <span className="tabular font-semibold text-ink">#{s.sale_number}</span>}
               <span className="text-text-2">{formatDateTime(s.posting_date)}</span>
               <span className="tabular ml-auto text-ink">{s.counter_sale_payments.map((p) => `${t(legLabel(p.method))} ${Number(p.amount).toFixed(2)}`).join(" + ")}</span>
-              {s.status === "voided" && <StatusBadge tone="neutral">{t("Admin.Counter.statusVoided")}</StatusBadge>}
-              {s.status === "needs_owner" && <StatusBadge tone="warning">{t("Admin.Counter.statusNeedsOwner")}</StatusBadge>}
+              {s.status === "voided" && <Badge variant="neutral">{t("Admin.Counter.statusVoided")}</Badge>}
+              {s.status === "needs_owner" && <Badge variant="warning">{t("Admin.Counter.statusNeedsOwner")}</Badge>}
             </li>
           ))}
         </ul>

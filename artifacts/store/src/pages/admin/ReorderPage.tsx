@@ -7,8 +7,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { Badge } from "@/components/ui/badge";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { StockLevel } from "@/components/admin/stock-ui/StockLevel";
-import { stockTone } from "@/components/admin/stock-ui/stock-tone";
+import { stockTone } from "@/lib/design/tones";
 
 import { dButtonVariants } from "@/components/ui/button";
 interface ReorderItem {
@@ -180,7 +179,7 @@ export default function ReorderPage() {
                         <td data-label="" className="px-4 py-3 font-medium text-foreground">{row.product_title}</td>
                         <td data-label={t("Admin.Reorder.colSku")} className="px-4 py-3 font-mono text-xs text-muted-foreground">{row.variant_sku}</td>
                         <td data-label={t("Admin.Reorder.colAvailable")} className="px-4 py-3 text-right">
-                          <StockLevel tone={stockTone(row.available_quantity, true)}>{row.available_quantity !== null ? row.available_quantity : "—"}</StockLevel>
+                          <Badge size="count" variant={stockTone(row.available_quantity, true)}>{row.available_quantity !== null ? row.available_quantity : "—"}</Badge>
                         </td>
                         <td data-label={t("Admin.Reorder.colSold")} className="admin-col-secondary px-4 py-3 text-right tabular-nums text-muted-foreground">{row.units_sold_window}</td>
                         <td data-label={t("Admin.Reorder.colSalesCount")} className="admin-col-secondary px-4 py-3 text-right tabular-nums text-muted-foreground">{row.sales_count}</td>
@@ -191,7 +190,7 @@ export default function ReorderPage() {
                             <span className="text-lg font-semibold tabular-nums text-foreground">{row.suggested_qty ?? 0}</span>
                           ) : (
                             <span title={t("Admin.Reorder.insufficientDataTooltip")}>
-                              <Badge variant="outline" className="border-transparent bg-warning/10 text-[11px] text-warning">
+                              <Badge size="sm" variant="warning">
                                 {t("Admin.Reorder.insufficientData")}
                               </Badge>
                             </span>

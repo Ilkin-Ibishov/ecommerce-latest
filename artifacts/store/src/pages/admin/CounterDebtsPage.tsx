@@ -9,7 +9,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { Money } from "@/components/ui/money";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { StatTile } from "@/components/ui/stat-tile";
-import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import type { TillCustomer } from "@/components/admin/counter/till-customers";
 
 interface DebtsResponse { items: TillCustomer[]; open_debt: number; cap_enabled: boolean; cap_amount: number }
@@ -46,7 +46,7 @@ export default function CounterDebtsPage() {
       cell: (c) => (
         <span className="inline-flex flex-wrap items-center gap-2">
           <span className="text-text-2">{c.owed_since ? formatDateTime(c.owed_since) : "—"}</span>
-          {c.overdue && <StatusBadge tone="danger">{t("Admin.Counter.debtOverdue")}</StatusBadge>}
+          {c.overdue && <Badge variant="danger">{t("Admin.Counter.debtOverdue")}</Badge>}
         </span>
       ),
     },

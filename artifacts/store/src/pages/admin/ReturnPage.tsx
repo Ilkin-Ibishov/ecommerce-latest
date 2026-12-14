@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { formatDateTime } from "@/lib/format-date";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -63,7 +63,7 @@ export default function ReturnPage({ id }: { id: string }) {
       <AdminPageHeader
         back={{ href: "/admin/returns", label: t("Admin.Returns.back") }}
         title={t("Admin.Returns.number").replace("{n}", String(ret.return_number))}
-        badge={<StatusBadge tone={ret.status === "posted" ? "success" : ret.status === "needs_owner" ? "warning" : "neutral"} dot={ret.status === "needs_owner"}>{t(STATUS_LABEL[ret.status])}</StatusBadge>}
+        badge={<Badge variant={ret.status === "posted" ? "success" : ret.status === "needs_owner" ? "warning" : "neutral"} dot={ret.status === "needs_owner"}>{t(STATUS_LABEL[ret.status])}</Badge>}
         subtitle={
           <>
             {ret.source === "counter_sale" ? (

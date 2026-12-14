@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 
+import { Badge } from "@/components/ui/badge";
 export interface CourierOrder {
   id: string;
   status: string;
@@ -55,7 +56,7 @@ export function CourierDeliveryCard({ order, statusLabel, act }: { order: Courie
             <span>{[order.city, order.delivery_address].filter(Boolean).join(", ")}</span>
           </p>
         </div>
-        <span className={cn("shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold", order.status === "shipped" ? "bg-warning/10 text-warning" : "bg-muted text-text-2")}>{statusLabel(order.status)}</span>
+        <Badge variant={order.status === "shipped" ? "warning" : "neutral"} className="shrink-0">{statusLabel(order.status)}</Badge>
       </div>
       {order.customer_phone && (
         <a href={`tel:${order.customer_phone}`} className="d-press inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-input px-4 text-sm font-semibold text-ink hover:bg-muted">

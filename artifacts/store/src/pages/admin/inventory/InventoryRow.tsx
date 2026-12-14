@@ -4,8 +4,8 @@ import { StockCell } from "@/components/admin/StockCell";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
-import { StockLevel } from "@/components/admin/stock-ui/StockLevel";
-import { stockTone } from "@/components/admin/stock-ui/stock-tone";
+import { stockTone } from "@/lib/design/tones";
+import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "./format";
 import type { DeadStockVariant, Filter, InventoryProduct } from "./types";
 
@@ -23,7 +23,7 @@ interface Props {
 
 export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowStock, deadInfo, onStockSaved }: Props) {
   const { t } = useI18n();
-  const tone = isOutOfStock ? "out" : stockTone(p.available_quantity, isLowStock);
+  const tone = isOutOfStock ? "danger" : stockTone(p.available_quantity, isLowStock);
   return (
     <tr
       className={cn(D_TR, "d-rise group")}
@@ -71,15 +71,16 @@ export function InventoryRow({ p, index, isAdmin, filter, isOutOfStock, isLowSto
       </td>
       <td data-label={t("Admin.Inventory.colAvailable")} className={cn(D_TD, "text-right")}>
         <div className="flex flex-wrap items-center justify-end gap-1.5">
-          <StockLevel tone={tone}>{p.available_quantity === null ? "—" : p.available_quantity}</StockLevel>
+          <Badge size="count" variant={tone}>{p.available_quantity === null ? "—" : p.available_quantity}</Badge>
           {p.deficit_quantity > 0 && (
-            <span
-              className="inline-flex min-h-6 items-center gap-1 rounded-full bg-destructive/10 px-2 text-[11px] font-semibold text-destructive"
+            <Badge
+              size="sm"
+              variant="danger"
               title={t("Admin.Inventory.deficitWarning").replace("{count}", String(p.deficit_quantity))}
             >
               <AlertTriangle size={11} aria-hidden="true" />
               {t("Admin.Inventory.deficitBadge").replace("{count}", String(p.deficit_quantity))}
-            </span>
+            </Badge>
           )}
         </div>
       </td>

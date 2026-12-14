@@ -9,13 +9,14 @@ import { Notice } from "@/components/ui/notice";
 import { Plus } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
-import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/lib/design/tones";
 import { STATUS_LABEL, type ReturnRow, type ReturnStatus } from "@/lib/returns";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 type Filter = "all" | ReturnStatus;
-const RETURN_TONE: Record<ReturnStatus, StatusTone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
+const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
 
 // S11 returns list (AC 9, 13): the owner sees every return and the ones waiting for a decision first; a seller sees
 // the returns they recorded. A return opens on its own page; a new one starts from a receipt or an order.
@@ -85,7 +86,7 @@ export default function ReturnsPage() {
                 </p>
               </div>
               <Money value={r.refund_total} className="font-semibold text-ink" />
-              <StatusBadge tone={RETURN_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</StatusBadge>
+              <Badge variant={RETURN_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </li>
           ))}
         </ul>

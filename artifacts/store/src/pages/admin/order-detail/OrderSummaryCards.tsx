@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
 import { Money } from "@/components/ui/money";
-import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 
 import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
 /** One label and value row; the label keeps its trailing colon in the text for screen readers. */
@@ -46,7 +46,7 @@ export function OrderSummaryCards({ order }: { order: any }) {
             )}
             <Row label={t("Admin.OrderDetail.fieldDelivery")}>
               {feeMissing ? (
-                <StatusBadge tone="warning">{t("Admin.OrderDetail.deliveryNotSet")}</StatusBadge>
+                <Badge variant="warning">{t("Admin.OrderDetail.deliveryNotSet")}</Badge>
               ) : Number(order.delivery_fee_azn) === 0 ? (
                 t("Admin.OrderDetail.free")
               ) : (

@@ -1,5 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
-import { NOTIF_STATUS_COLORS, NOTIF_TYPE_KEY_MAP } from "./constants";
+import { NOTIF_TYPE_KEY_MAP } from "./constants";
+import { notificationStatusTone } from "@/lib/design/tones";
+import { Badge } from "@/components/ui/badge";
 import type { useOrderNotifications } from "./useOrderNotifications";
 import { formatDateTime } from "@/lib/format-date";
 import { ChevronDown } from "lucide-react";
@@ -46,9 +48,9 @@ export function OrderNotificationsPanel({ notif }: { notif: ReturnType<typeof us
                     <span className="font-mono text-muted-foreground">{formatDateTime(n.created_at)}</span>
                     <span className="rounded-md bg-secondary px-1.5 py-0.5 text-muted-foreground">{["whatsapp", "sms", "email"].includes(n.channel) ? t(`Admin.OrderDetail.channel_${n.channel}`) : n.channel}</span>
                     <span className="text-muted-foreground">{getNotifTypeLabel(n.type)}</span>
-                    <span className={`rounded-md px-1.5 py-0.5 font-semibold ${NOTIF_STATUS_COLORS[n.status] ?? "bg-secondary text-muted-foreground"}`}>
+                    <Badge variant={notificationStatusTone(n.status)} className="px-1.5">
                       {t(`Admin.OrderDetail.notifStatus_${n.status}`) === `Admin.OrderDetail.notifStatus_${n.status}` ? n.status : t(`Admin.OrderDetail.notifStatus_${n.status}`)}
-                    </span>
+                    </Badge>
                     {n.error_message && (
                       <span className="text-destructive truncate max-w-xs" title={n.error_message}>{n.error_message}</span>
                     )}

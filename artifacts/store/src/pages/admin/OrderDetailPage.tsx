@@ -15,10 +15,10 @@ import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format-date";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
 import { OrderTimeline } from "@/components/admin/sell-ui/OrderTimeline";
 import { OrderDetailSkeleton } from "@/components/admin/sell-ui/OrderDetailSkeleton";
-import { orderStatusTone } from "@/components/admin/sell-ui/status-tones";
+import { orderStatusTone } from "@/lib/design/tones";
 import { useOrderDesk } from "./order-detail/useOrderDesk";
 import { OrderMarkNotices } from "./order-detail/OrderMarkNotices";
 import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
@@ -77,7 +77,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       <AdminPageHeader
         back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders"), className: "no-print" }}
         title={t("Admin.OrderDetail.orderTitle").replace("{id}", order.id.slice(0, 8).toUpperCase())}
-        badge={<StatusBadge tone={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</StatusBadge>}
+        badge={<Badge variant={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</Badge>}
         subtitle={<span className="tabular">{formatDateTime(order.created_at)} · {order.customer_name}</span>}
         actions={
           <div className="flex flex-wrap gap-2 no-print">

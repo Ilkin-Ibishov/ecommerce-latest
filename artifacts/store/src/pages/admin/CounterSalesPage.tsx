@@ -6,7 +6,8 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
-import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
+import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/lib/design/tones";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
 import { DataTable, type Column } from "@/components/admin/DataTable";
 import { Pagination } from "@/components/admin/Pagination";
@@ -34,7 +35,7 @@ interface FlaggedLine {
 }
 
 const PAGE_SIZE = 25;
-const SALE_TONE: Record<Sale["status"], StatusTone> = { posted: "success", needs_owner: "warning", voided: "neutral" };
+const SALE_TONE: Record<Sale["status"], Tone> = { posted: "success", needs_owner: "warning", voided: "neutral" };
 
 export default function CounterSalesPage() {
   const { t, locale } = useI18n();
@@ -249,7 +250,7 @@ export default function CounterSalesPage() {
       header: t("Admin.Counter.colStatus"),
       cell: (s) => (
         <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          <StatusBadge tone={SALE_TONE[s.status] ?? "neutral"}>{getStatusText(s.status)}</StatusBadge>
+          <Badge variant={SALE_TONE[s.status] ?? "neutral"}>{getStatusText(s.status)}</Badge>
           {s.total_mismatch && <span className="text-xs text-warning">{t("Admin.Counter.amountMismatch")}</span>}
           {s.status === "needs_owner" && s.approval_reasons?.length
             ? <span className="text-xs text-muted-foreground">{s.approval_reasons.map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")}</span>
