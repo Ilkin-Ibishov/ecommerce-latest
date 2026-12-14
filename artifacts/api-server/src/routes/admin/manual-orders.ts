@@ -2,12 +2,14 @@ import { Router, type Request, type Response } from "express";
 import { CreateManualOrderBody } from "@workspace/api-zod";
 import type { Json } from "@workspace/supabase-types";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
-import { quoteOrder, type OrderItemInput } from "../../services/order-quote";
+import { quoteOrder, type OrderDb, type OrderItemInput, type QuotedOrderItem } from "../../services/order-quote";
+import { priceLines } from "../../services/order-lines-price";
+import { shortLines } from "../../services/order-short-lines";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../../lib/idempotency";
 import { normalizePhone } from "../../lib/otp";
 import { queueNotification } from "../../lib/notifications";
 import { writeAudit } from "../../lib/audit";
-import { sendDbError } from "../../lib/db-error";
+import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import type { DbHandle } from "../../lib/store-db";
 import { storeIdOf } from "../../lib/store-scope";
 
@@ -17,9 +19,13 @@ import { storeIdOf } from "../../lib/store-scope";
 const router = Router();
 
 type Replay = { kind: "none" } | { kind: "replay"; body: Record<string, unknown> } | { kind: "conflict" };
+const cents = (n: number) => Math.round(n * 100);
 
-/** A retry with the same Idempotency-Key finds the first order: same staff member and same total replay it. */
-async function findReplay(db: DbHandle, orderId: string, actorId: string, total: number): Promise<Replay> {
+/**
+ * A retry with the same Idempotency-Key finds the first order and answers it again, even when prices or stock moved
+ * since (the first try already placed it). The key is per staff member, so another member's order is a conflict.
+ */
+async function findReplay(db: DbHandle, orderId: string, actorId: string): Promise<Replay> {
   const { data, error } = await db
     .from("orders")
     .select("id, entered_by, total_azn, delivery_fee_azn, user_id")
@@ -27,7 +33,7 @@ async function findReplay(db: DbHandle, orderId: string, actorId: string, total:
     .maybeSingle();
   if (error) throw error;
   if (!data) return { kind: "none" };
-  if (data.entered_by !== actorId || Number(data.total_azn) !== Number(total)) return { kind: "conflict" };
+  if (data.entered_by !== actorId) return { kind: "conflict" };
   return {
     kind: "replay",
     body: {
@@ -52,6 +58,19 @@ async function customerByPhone(db: DbHandle, phone: string): Promise<string | nu
   return data[0]!.id;
 }
 
+/** 409 naming every short line, so staff can tell the customer which goods are short. */
+async function sendShort(db: OrderDb, res: Response, wanted: OrderItemInput[]): Promise<void> {
+  const priced = await priceLines(db, wanted);
+  const items = priced.ok
+    ? await shortLines(db, priced.items.map((i) => ({
+        variant_id: i.variant_id,
+        quantity: i.quantity,
+        title: i.sku_snapshot ? `${i.product_title_snapshot} (${i.sku_snapshot})` : i.product_title_snapshot,
+      })))
+    : [];
+  res.status(409).json({ error: "insufficient_available_stock", code: "ST014", items });
+}
+
 router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const idem = readIdempotencyKey(req);
   if (!idem.ok) {
@@ -67,6 +86,15 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
   const db = req.admin!;
   const actorId = req.user!.id;
 
+  const orderId = idem.key ? idForAttempt("manual_order", storeIdOf(req), actorId, idem.key) : crypto.randomUUID();
+  if (idem.key) {
+    const prior = await findReplay(db, orderId, actorId);
+    if (prior.kind !== "none") {
+      res.status(prior.kind === "replay" ? 201 : 409).json(prior.kind === "replay" ? prior.body : { error: "idempotency_conflict" });
+      return;
+    }
+  }
+
   const quoted = await quoteOrder(db, {
     items: body.items as OrderItemInput[],
     couponCode: null,
@@ -74,26 +102,18 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     displayedDeliveryFee: body.displayed_delivery_fee ?? undefined,
   });
   if (!quoted.ok) {
-    const short = quoted.status === 400 && quoted.body.error === "Insufficient stock";
-    res.status(short ? 409 : quoted.status).json(
-      short ? { error: "insufficient_available_stock", product_id: quoted.body.product_id } : quoted.body,
-    );
+    if (quoted.status === 400 && quoted.body.error === "Insufficient stock") {
+      await sendShort(db, res, body.items as OrderItemInput[]);
+      return;
+    }
+    res.status(quoted.status).json(quoted.body);
     return;
   }
-  const { subtotal, deliveryFee, netGoods, total, items } = quoted.quote;
-
-  const orderId = idem.key ? idForAttempt("manual_order", storeIdOf(req), actorId, idem.key) : crypto.randomUUID();
-  if (idem.key) {
-    const prior = await findReplay(db, orderId, actorId, total);
-    if (prior.kind === "replay") {
-      res.status(201).json(prior.body);
-      return;
-    }
-    if (prior.kind === "conflict") {
-      res.status(409).json({ error: "idempotency_conflict" });
-      return;
-    }
-  }
+  // Prices have 2 decimals; a float product (3 x 1.10) is rounded to the qəpik the database checks.
+  const items: QuotedOrderItem[] = quoted.quote.items.map((i) => ({ ...i, line_total: cents(i.line_total) / 100 }));
+  const subtotal = items.reduce((s, i) => s + cents(i.line_total), 0) / 100;
+  const deliveryFee = quoted.quote.deliveryFee;
+  const total = (cents(subtotal) + cents(deliveryFee ?? 0)) / 100;
 
   const customerId = await customerByPhone(db, body.customer_phone);
   const { error } = await db.rpc("place_manual_order", {
@@ -111,12 +131,16 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
   });
   if (error) {
     if (idem.key && isDuplicateOf(error, "orders_pkey")) {
-      const prior = await findReplay(db, orderId, actorId, total);
+      const prior = await findReplay(db, orderId, actorId);
       if (prior.kind === "replay") {
         res.status(201).json(prior.body);
         return;
       }
       res.status(409).json({ error: "idempotency_conflict" });
+      return;
+    }
+    if (isStErrorCode(error, "ST014")) {
+      await sendShort(db, res, body.items as OrderItemInput[]);
       return;
     }
     sendDbError(req, res, error, { logMessage: "Failed to place a manual order" });
@@ -138,7 +162,7 @@ router.post("/admin/orders/manual", requireStaffOrAdmin, async (req: Request, re
     recipient: body.customer_phone.trim(),
     payload: {
       order_id: orderId,
-      goods: netGoods,
+      goods: subtotal,
       delivery_fee: deliveryFee,
       total,
       item_count: items.length,

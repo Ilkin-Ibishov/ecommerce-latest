@@ -5,7 +5,8 @@ import { orderTotal } from "@workspace/order-pricing";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { couponDiscount, priceLines, storeFee } from "../../services/order-lines-price";
 import { writeAudit } from "../../lib/audit";
-import { sendDbError } from "../../lib/db-error";
+import { isStErrorCode, sendDbError } from "../../lib/db-error";
+import { shortLines } from "../../services/order-short-lines";
 import { param } from "../../lib/param";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff change an order before a courier is assigned. Kept lines keep
@@ -33,7 +34,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   const db = req.admin!;
   const { data: order, error: orderErr } = await db
     .from("orders")
-    .select("id, status, total_azn, discount_azn, delivery_fee_azn, coupon_id")
+    .select("id, status, total_azn, confirmed_total, discount_azn, delivery_fee_azn, coupon_id")
     .eq("id", orderId)
     .maybeSingle();
   if (orderErr) {
@@ -51,7 +52,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
 
   const { data: current, error: linesErr } = await db
     .from("order_items")
-    .select("id, variant_id, product_price_snapshot, line_total")
+    .select("id, variant_id, product_price_snapshot, product_title_snapshot, sku_snapshot, line_total")
     .eq("order_id", orderId);
   if (linesErr || !current) {
     sendDbError(req, res, linesErr, { logMessage: "Failed to load order lines for edit" });
@@ -110,7 +111,8 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     subtotal,
     discount,
     delivery_fee: fee,
-    reconfirm: order.status === "phone_verified" && cents(newTotal) > cents(oldTotal),
+    // Against the total the customer agreed to: an earlier raise may still wait for their yes.
+    reconfirm: order.status === "phone_verified" && cents(newTotal) > cents(Number(order.confirmed_total ?? oldTotal)),
   };
   if (body.preview) {
     res.json({ ...answer, preview: true });
@@ -132,6 +134,20 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     p_fee: ruleFee ?? 0,
   });
   if (error) {
+    if (items && isStErrorCode(error, "ST014")) {
+      // Name every short line; the order's own holds count as free, since the edit releases them first.
+      const byId = new Map(current.map((l) => [l.id, l]));
+      const label = (title: unknown, sku: unknown) => (sku ? `${String(title)} (${String(sku)})` : String(title));
+      const wanted = items.map((l) => {
+        const kept = typeof l.item_id === "string" ? byId.get(l.item_id) : undefined;
+        return kept
+          ? { variant_id: kept.variant_id, quantity: Number(l.quantity), title: label(kept.product_title_snapshot, kept.sku_snapshot) }
+          : { variant_id: (l.variant_id as string | null) ?? null, quantity: Number(l.quantity), title: label(l.product_title_snapshot, l.sku_snapshot) };
+      });
+      const short = await shortLines(db, wanted, current.map((l) => l.id));
+      res.status(409).json({ error: "insufficient_available_stock", code: "ST014", items: short });
+      return;
+    }
     sendDbError(req, res, error, { logMessage: "Failed to edit order" });
     return;
   }

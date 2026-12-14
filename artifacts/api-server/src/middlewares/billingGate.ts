@@ -11,7 +11,7 @@ import { loadPlanState } from "../lib/platform/plan-io";
 import { logger } from "../lib/logger";
 
 /** The admin paths that make a new sale or hold stock for one. POST only; matched without case, as Express routes. */
-export const PAUSED_ADMIN_WRITES: ReadonlySet<string> = new Set(["/admin/counter/sales", "/admin/reservations"]);
+export const PAUSED_ADMIN_WRITES: ReadonlySet<string> = new Set(["/admin/counter/sales", "/admin/reservations", "/admin/orders/manual"]);
 
 async function pauseReason(req: Request): Promise<string | null> {
   try {

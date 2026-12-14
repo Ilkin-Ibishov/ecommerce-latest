@@ -3046,11 +3046,11 @@ paths:
         "403":
           description: Forbidden
         "409":
-          description: total_changed (with the server's prices), insufficient_available_stock or idempotency_conflict
+          description: total_changed (with the server's prices), insufficient_available_stock (with the short lines) or idempotency_conflict
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/OrderDeskConflict"
 
   /admin/orders/{id}:
     patch:
@@ -3092,11 +3092,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: order_not_editable, legacy_order_lines, total_changed, insufficient_available_stock or order_changed
+          description: order_not_editable, legacy_order_lines, total_changed, insufficient_available_stock (with the short lines) or order_changed
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/OrderDeskConflict"
 
   /admin/orders/{id}/calls:
     post:
@@ -6855,6 +6855,37 @@ components:
           type: boolean
       required:
         - success
+    OrderDeskConflict:
+      type: object
+      description: S9. A 409 from a phone order or an order edit; insufficient_available_stock names every short line.
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShortStockLine"
+      required:
+        - error
+    ShortStockLine:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        needed:
+          type: number
+        available:
+          type: number
+      required:
+        - variant_id
+        - title
+        - needed
+        - available
     ErrorResponse:
       type: object
       properties:

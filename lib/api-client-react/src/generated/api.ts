@@ -143,6 +143,7 @@ import type {
   MergeCartRequest,
   OrderCall,
   OrderCallRequest,
+  OrderDeskConflict,
   OrderFeeResult,
   OrderStatusConflict,
   OrderTransfer,
@@ -8071,7 +8072,7 @@ export const createManualOrder = async (manualOrderRequest: ManualOrderRequest, 
 
 
 
-export const getCreateManualOrderMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+export const getCreateManualOrderMutationOptions = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualOrder>>, TError,{data: BodyType<ManualOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createManualOrder>>, TError,{data: BodyType<ManualOrderRequest>}, TContext> => {
 
@@ -8100,12 +8101,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateManualOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createManualOrder>>>
     export type CreateManualOrderMutationBody = BodyType<ManualOrderRequest>
-    export type CreateManualOrderMutationError = ErrorType<ErrorResponse | void>
+    export type CreateManualOrderMutationError = ErrorType<ErrorResponse | void | OrderDeskConflict>
 
     /**
  * @summary Enter a phone or WhatsApp order
  */
-export const useCreateManualOrder = <TError = ErrorType<ErrorResponse | void>,
+export const useCreateManualOrder = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualOrder>>, TError,{data: BodyType<ManualOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof createManualOrder>>,
@@ -8144,7 +8145,7 @@ export const editOrder = async (id: string,
 
 
 
-export const getEditOrderMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+export const getEditOrderMutationOptions = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editOrder>>, TError,{id: string;data: BodyType<EditOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof editOrder>>, TError,{id: string;data: BodyType<EditOrderRequest>}, TContext> => {
 
@@ -8173,12 +8174,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type EditOrderMutationResult = NonNullable<Awaited<ReturnType<typeof editOrder>>>
     export type EditOrderMutationBody = BodyType<EditOrderRequest>
-    export type EditOrderMutationError = ErrorType<ErrorResponse | void>
+    export type EditOrderMutationError = ErrorType<ErrorResponse | void | OrderDeskConflict>
 
     /**
  * @summary Change an order before a courier is assigned
  */
-export const useEditOrder = <TError = ErrorType<ErrorResponse | void>,
+export const useEditOrder = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editOrder>>, TError,{id: string;data: BodyType<EditOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof editOrder>>,

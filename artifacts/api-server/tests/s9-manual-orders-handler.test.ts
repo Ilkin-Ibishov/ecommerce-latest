@@ -18,6 +18,8 @@ const h = vi.hoisted(() => {
       items: [{ product_id: "p1", variant_id: "v1", quantity: 2, line_total: 20 }] } } as Record<string, unknown>,
     priced: { ok: true, items: [] } as Record<string, unknown>,
     fee: 3 as number | null,
+    short: [{ variant_id: "v1", title: "Cup (C-1)", needed: 3, available: 1 }] as Array<Record<string, unknown>>,
+    shortArgs: [] as unknown[][],
   });
   const state = init();
   const writeAudit = vi.fn();
@@ -65,6 +67,9 @@ vi.mock("../src/middlewares/requireStaffOrAdmin", () => ({
 vi.mock("../src/lib/audit", () => ({ writeAudit: h.writeAudit }));
 vi.mock("../src/lib/notifications", () => ({ queueNotification: h.queueNotification }));
 vi.mock("../src/services/order-quote", () => ({ quoteOrder: async () => h.state.quote }));
+vi.mock("../src/services/order-short-lines", () => ({
+  shortLines: async (...args: unknown[]) => { h.state.shortArgs.push(args.slice(1)); return h.state.short; },
+}));
 vi.mock("../src/services/order-lines-price", () => ({
   priceLines: async () => h.state.priced,
   storeFee: async () => h.state.fee,
@@ -113,9 +118,11 @@ describe("POST /admin/orders/manual", () => {
   it("refuses bad input, maps short stock to 409 and passes total_changed", async () => {
     expect((await send("POST", "/admin/orders/manual", { ...manual, source: "online" })).status).toBe(400);
     h.state.quote = { ok: false, status: 400, body: { error: "Insufficient stock", product_id: P } };
+    h.state.priced = { ok: true, items: [{ product_id: P, variant_id: "v1", quantity: 3, product_title_snapshot: "Cup", sku_snapshot: "C-1" }] };
     const short = await send("POST", "/admin/orders/manual", manual);
     expect(short.status).toBe(409);
-    expect(await short.json()).toEqual({ error: "insufficient_available_stock", product_id: P });
+    expect(await short.json()).toEqual({ error: "insufficient_available_stock", code: "ST014", items: h.state.short });
+    expect(h.state.shortArgs[0]).toEqual([[{ variant_id: "v1", quantity: 3, title: "Cup (C-1)" }]]);
     h.state.quote = { ok: false, status: 409, body: { error: "total_changed", total: 30 } };
     expect((await send("POST", "/admin/orders/manual", manual)).status).toBe(409);
     expect(h.state.rpcCalls).toEqual([]);
@@ -125,7 +132,33 @@ describe("POST /admin/orders/manual", () => {
     h.state.rpcError = { code: "ST014", message: "Insufficient available stock" };
     const res = await send("POST", "/admin/orders/manual", manual);
     expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({ error: "insufficient_available_stock" });
+    expect(await res.json()).toMatchObject({ error: "insufficient_available_stock", items: h.state.short });
+  });
+
+  it("rounds lines and subtotal to the qəpik the database checks (3 x 1.10)", async () => {
+    h.state.quote = { ok: true, quote: { subtotal: 1.1 * 3, discount: 0, deliveryFee: 3, netGoods: 1.1 * 3, total: 1.1 * 3 + 3,
+      couponId: null, items: [{ product_id: P, variant_id: "v1", quantity: 3, product_price_snapshot: 1.1, line_total: 1.1 * 3 }] } };
+    const res = await send("POST", "/admin/orders/manual", { ...manual, displayed_total: 3.3 });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ total: 6.3 });
+    const params = h.state.rpcCalls[0]!.params;
+    expect(params.p_subtotal).toBe(3.3);
+    expect((params.p_items as Array<{ line_total: number }>)[0]!.line_total).toBe(3.3);
+  });
+
+  it("replays a retry before pricing it again, even when stock or prices moved since", async () => {
+    h.state.quote = { ok: false, status: 400, body: { error: "Insufficient stock", product_id: P } };
+    h.state.order = { ...h.state.order, total_azn: 99 };
+    const res = await send("POST", "/admin/orders/manual", manual, { "Idempotency-Key": "6f1c2a9e-3b7d-4c5e-9a41-2d8e7f60b913" });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ total: 99, replayed: true });
+  });
+
+  it("treats another staff member's order under the same key as a conflict", async () => {
+    h.state.order = { ...h.state.order, entered_by: "actor-2" };
+    const res = await send("POST", "/admin/orders/manual", manual, { "Idempotency-Key": "6f1c2a9e-3b7d-4c5e-9a41-2d8e7f60b913" });
+    expect(res.status).toBe(409);
+    expect(h.state.rpcCalls).toEqual([]);
   });
 
   it("replays the first order on a retry with the same key", async () => {
@@ -159,6 +192,23 @@ describe("PATCH /admin/orders/:id", () => {
     const res = await send("PATCH", "/admin/orders/o1", { items: [{ item_id: "00000000-0000-4000-8000-0000000000b1", quantity: 2 }, { product_id: P, quantity: 1 }], displayed_total: 27 });
     expect(res.status).toBe(200);
     expect(h.state.rpcCalls[0]!.params.p_items).toEqual([{ item_id: "00000000-0000-4000-8000-0000000000b1", quantity: 3, line_total: 24 }]);
+  });
+
+  it("asks again only above the total the customer agreed to", async () => {
+    h.state.order = { ...h.state.order, total_azn: 27, confirmed_total: 19 };
+    const back = await send("PATCH", "/admin/orders/o1", { items: [{ item_id: "00000000-0000-4000-8000-0000000000b1", quantity: 2 }], preview: true });
+    expect(await back.json()).toMatchObject({ new_total: 19, reconfirm: false });
+    const up = await send("PATCH", "/admin/orders/o1", { items: [{ item_id: "00000000-0000-4000-8000-0000000000b1", quantity: 3 }], preview: true });
+    expect(await up.json()).toMatchObject({ new_total: 27, reconfirm: true });
+  });
+
+  it("names the short lines when the database refuses the holds, counting the order's own holds", async () => {
+    h.state.lines = [{ ...h.state.lines[0]!, product_title_snapshot: "Cup", sku_snapshot: "C-1" }];
+    h.state.rpcError = { code: "ST014", message: "Insufficient available stock" };
+    const res = await send("PATCH", "/admin/orders/o1", { ...keep3, displayed_total: 27 });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "insufficient_available_stock", code: "ST014", items: h.state.short });
+    expect(h.state.shortArgs[0]).toEqual([[{ variant_id: "v1", quantity: 3, title: "Cup (C-1)" }], ["00000000-0000-4000-8000-0000000000b1"]]);
   });
 
   it("changes only the contact without touching money", async () => {

@@ -1542,6 +1542,22 @@ export interface SuccessResponse {
   success: boolean;
 }
 
+export interface ShortStockLine {
+  variant_id: string;
+  title: string;
+  needed: number;
+  available: number;
+}
+
+/**
+ * S9. A 409 from a phone order or an order edit; insufficient_available_stock names every short line.
+ */
+export interface OrderDeskConflict {
+  error: string;
+  code?: string;
+  items?: ShortStockLine[];
+}
+
 export interface ErrorResponse {
   error: string;
   /** Stable machine code (for example insufficient_stock), present on mapped database errors */

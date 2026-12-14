@@ -50,7 +50,7 @@ router.use("/admin", (req, res, next) => {
   gate(req, res, next);
 });
 
-// S15 pause gate: a paused store takes no new till sales or reservations (design note s15-plans-and-trial §6).
+// S15 pause gate: a paused store takes no new till sales, reservations or phone orders (S9) (design note s15-plans-and-trial §6).
 router.use(adminSaleGate);
 
 // Usage route (GET only, admin_read gated) — registered before param routes
