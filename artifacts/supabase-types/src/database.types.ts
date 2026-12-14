@@ -523,6 +523,124 @@ export type Database = {
           },
         ];
       };
+      counter_customers: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          debt_limit: number | null;
+          id: string;
+          name: string;
+          phone: string;
+          store_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          debt_limit?: number | null;
+          id?: string;
+          name: string;
+          phone: string;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          debt_limit?: number | null;
+          id?: string;
+          name?: string;
+          phone?: string;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_customers_created_by_fkey";
+            columns: ["store_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "counter_customers_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      counter_debt_entries: {
+        Row: {
+          actor_id: string;
+          amount: number;
+          created_at: string;
+          customer_id: string;
+          id: string;
+          kind: string;
+          method: string | null;
+          reason: string | null;
+          reverses_entry_id: string | null;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          amount: number;
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          kind: string;
+          method?: string | null;
+          reason?: string | null;
+          reverses_entry_id?: string | null;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          amount?: number;
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          kind?: string;
+          method?: string | null;
+          reason?: string | null;
+          reverses_entry_id?: string | null;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_debt_entries_actor_id_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "counter_debt_entries_customer_id_fkey";
+            columns: ["store_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_customers";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "counter_debt_entries_reverses_entry_id_fkey";
+            columns: ["store_id", "reverses_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_debt_entries";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "counter_debt_entries_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       counter_sale_line_costs: {
         Row: {
           created_at: string;
@@ -687,9 +805,11 @@ export type Database = {
       };
       counter_sales: {
         Row: {
+          approval_reasons: string[] | null;
           bundle_discount: number;
           cashier_id: string;
           created_at: string;
+          customer_id: string | null;
           deposit_amount: number;
           displayed_total: number;
           id: string;
@@ -714,9 +834,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          approval_reasons?: string[] | null;
           bundle_discount?: number;
           cashier_id: string;
           created_at?: string;
+          customer_id?: string | null;
           deposit_amount?: number;
           displayed_total: number;
           id: string;
@@ -740,9 +862,11 @@ export type Database = {
           voided_by?: string | null;
         };
         Update: {
+          approval_reasons?: string[] | null;
           bundle_discount?: number;
           cashier_id?: string;
           created_at?: string;
+          customer_id?: string | null;
           deposit_amount?: number;
           displayed_total?: number;
           id?: string;
@@ -774,6 +898,13 @@ export type Database = {
             referencedColumns: ["store_id", "id"];
           },
           {
+            foreignKeyName: "counter_sales_customer_id_fkey";
+            columns: ["store_id", "customer_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_customers";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
             foreignKeyName: "counter_sales_posted_by_fkey";
             columns: ["store_id", "posted_by"];
             isOneToOne: false;
@@ -797,6 +928,64 @@ export type Database = {
           {
             foreignKeyName: "counter_sales_voided_by_fkey";
             columns: ["store_id", "voided_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
+      counter_settings: {
+        Row: {
+          above_list_max_pct: number | null;
+          allow_above_list: boolean;
+          card_to_card_label: string | null;
+          debt_cap_amount: number;
+          debt_cap_enabled: boolean;
+          debt_default_limit: number;
+          debt_overdue_days: number;
+          discount_limit_pct: number;
+          store_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          above_list_max_pct?: number | null;
+          allow_above_list?: boolean;
+          card_to_card_label?: string | null;
+          debt_cap_amount?: number;
+          debt_cap_enabled?: boolean;
+          debt_default_limit?: number;
+          debt_overdue_days?: number;
+          discount_limit_pct?: number;
+          store_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          above_list_max_pct?: number | null;
+          allow_above_list?: boolean;
+          card_to_card_label?: string | null;
+          debt_cap_amount?: number;
+          debt_cap_enabled?: boolean;
+          debt_default_limit?: number;
+          debt_overdue_days?: number;
+          discount_limit_pct?: number;
+          store_id?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "counter_settings_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: true;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "counter_settings_updated_by_fkey";
+            columns: ["store_id", "updated_by"];
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["store_id", "id"];
@@ -3956,7 +4145,50 @@ export type Database = {
         };
         Returns: Json;
       };
+      counter_customer_debts: {
+        Args: { p_customer_id?: string; p_store_id: string };
+        Returns: {
+          balance: number;
+          customer_id: string;
+          debt_total: number;
+          effective_limit: number;
+          last_sale_at: string;
+          name: string;
+          overdue: boolean;
+          owed_since: string;
+          own_limit: number;
+          paid_total: number;
+          phone: string;
+        }[];
+      };
+      counter_debt_lock: { Args: { p_store_id: string }; Returns: undefined };
       counter_sale_json: { Args: { p_id: string }; Returns: Json };
+      counter_settings_effective: {
+        Args: { p_store_id: string };
+        Returns: {
+          above_list_max_pct: number | null;
+          allow_above_list: boolean;
+          card_to_card_label: string | null;
+          debt_cap_amount: number;
+          debt_cap_enabled: boolean;
+          debt_default_limit: number;
+          debt_overdue_days: number;
+          discount_limit_pct: number;
+          store_id: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        SetofOptions: {
+          from: "*";
+          to: "counter_settings";
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      counter_store_open_debt: {
+        Args: { p_store_id: string };
+        Returns: number;
+      };
       courier_line_balance: { Args: { p_item_id: string }; Returns: Json };
       create_reservation: {
         Args: {
@@ -4258,6 +4490,17 @@ export type Database = {
         Args: { p_from_date?: string; p_variant_id: string };
         Returns: undefined;
       };
+      record_counter_debt_entry: {
+        Args: {
+          p_amount: number;
+          p_customer_id: string;
+          p_kind: string;
+          p_method: string;
+          p_reason: string;
+          p_session_user: string;
+        };
+        Returns: Json;
+      };
       record_courier_out: {
         Args: {
           p_actor_id: string;
@@ -4311,6 +4554,10 @@ export type Database = {
           p_store_id: string;
         };
         Returns: number;
+      };
+      reverse_counter_debt_entry: {
+        Args: { p_entry_id: string; p_reason: string; p_session_user: string };
+        Returns: Json;
       };
       reverse_goods_receipt: {
         Args: { p_actor_id: string; p_reason?: string; p_receipt_id: string };
@@ -4452,6 +4699,10 @@ export type Database = {
       };
       waive_courier_owed: {
         Args: { p_actor_id: string; p_item_id: string; p_note: string };
+        Returns: Json;
+      };
+      withdraw_counter_sale: {
+        Args: { p_id: string; p_session_user: string };
         Returns: Json;
       };
     };
