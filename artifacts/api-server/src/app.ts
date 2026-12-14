@@ -11,6 +11,7 @@ import { isAllowedOrigin } from "./lib/origin";
 import { storeContext } from "./middlewares/storeContext";
 import { isVerifiedStoreOrigin } from "./lib/store-origins";
 import { errorHandler } from "./middlewares/errorHandler";
+import { CorsOriginError, corsRejection } from "./middlewares/corsRejection";
 import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
 
@@ -35,14 +36,16 @@ app.use(
             }
             // Custom domains: a verified store_domains hostname is an allowed origin.
             isVerifiedStoreOrigin(origin as string).then(
-              (ok) => (ok ? callback(null, true) : callback(new Error("Not allowed by CORS"))),
-              () => callback(new Error("Not allowed by CORS")),
+              (ok) => (ok ? callback(null, true) : callback(new CorsOriginError())),
+              () => callback(new CorsOriginError()),
             );
           }
         : true,
     credentials: true,
   }),
 );
+// A refused origin gets a clean 403, not the central handler's 500 (#384).
+app.use(corsRejection);
 
 // SEC-004: Global rate limit (100 req/min per IP).
 // CI only: E2E_DISABLE_GLOBAL_RATELIMIT=1 lifts it, because parallel Playwright workers all reach
