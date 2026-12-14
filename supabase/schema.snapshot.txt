@@ -102,6 +102,46 @@ column | cart_items.store_id | uuid not null default public.default_store_id()
 column | cart_items.updated_at | timestamp with time zone not null default now()
 column | cart_items.user_id | uuid
 column | cart_items.variant_id | uuid
+column | cash_closes.approval_note | text
+column | cash_closes.approved_at | timestamp with time zone
+column | cash_closes.approved_by | uuid
+column | cash_closes.closed_at | timestamp with time zone not null default now()
+column | cash_closes.closed_by | uuid not null
+column | cash_closes.count_id | uuid
+column | cash_closes.counted_amount | numeric(12,2) not null
+column | cash_closes.difference | numeric(12,2) not null
+column | cash_closes.expected_amount | numeric(12,2) not null
+column | cash_closes.first_difference | numeric(12,2)
+column | cash_closes.id | uuid not null default gen_random_uuid()
+column | cash_closes.kept_amount | numeric(12,2) not null
+column | cash_closes.kind | text not null
+column | cash_closes.needs_owner | boolean not null default false
+column | cash_closes.opening_amount | numeric(12,2) not null
+column | cash_closes.prev_close_id | uuid
+column | cash_closes.reason | text
+column | cash_closes.store_id | uuid not null default public.default_store_id()
+column | cash_closes.taken_by | uuid
+column | cash_closes.taken_out_amount | numeric(12,2) not null
+column | cash_closes.totals | jsonb not null
+column | cash_counts.counted_amount | numeric(12,2) not null
+column | cash_counts.counted_by | uuid not null
+column | cash_counts.counts | jsonb not null
+column | cash_counts.created_at | timestamp with time zone not null default now()
+column | cash_counts.expected_amount | numeric(12,2) not null
+column | cash_counts.id | uuid not null default gen_random_uuid()
+column | cash_counts.period_close_id | uuid not null
+column | cash_counts.store_id | uuid not null default public.default_store_id()
+column | cash_movements.actor_id | uuid not null
+column | cash_movements.amount | numeric(12,2) not null
+column | cash_movements.client_key | uuid
+column | cash_movements.created_at | timestamp with time zone not null default now()
+column | cash_movements.id | uuid not null default gen_random_uuid()
+column | cash_movements.kind | text not null
+column | cash_movements.person_id | uuid
+column | cash_movements.reason | text not null
+column | cash_movements.reservation_id | uuid
+column | cash_movements.reverses_id | uuid
+column | cash_movements.store_id | uuid not null default public.default_store_id()
 column | categories.created_at | timestamp with time zone not null default now()
 column | categories.icon_url | text
 column | categories.id | uuid not null default gen_random_uuid()
@@ -136,6 +176,7 @@ column | counter_customers.store_id | uuid not null default public.default_store
 column | counter_customers.updated_at | timestamp with time zone not null default now()
 column | counter_debt_entries.actor_id | uuid not null
 column | counter_debt_entries.amount | numeric(12,2) not null
+column | counter_debt_entries.client_key | uuid
 column | counter_debt_entries.created_at | timestamp with time zone not null default now()
 column | counter_debt_entries.customer_id | uuid not null
 column | counter_debt_entries.id | uuid not null default gen_random_uuid()
@@ -225,6 +266,39 @@ column | coupons.scope_ids | uuid[]
 column | coupons.starts_at | timestamp with time zone
 column | coupons.store_id | uuid not null default public.default_store_id()
 column | coupons.used_count | integer not null default 0
+column | courier_debt_writeoffs.actor_id | uuid not null
+column | courier_debt_writeoffs.amount | numeric(12,2) not null
+column | courier_debt_writeoffs.courier_id | uuid not null
+column | courier_debt_writeoffs.created_at | timestamp with time zone not null default now()
+column | courier_debt_writeoffs.id | uuid not null default gen_random_uuid()
+column | courier_debt_writeoffs.reason | text not null
+column | courier_debt_writeoffs.store_id | uuid not null default public.default_store_id()
+column | courier_handover_orders.active | boolean not null default true
+column | courier_handover_orders.card_amount | numeric(12,2) not null
+column | courier_handover_orders.cash_expected | numeric(12,2) not null
+column | courier_handover_orders.handover_id | uuid not null
+column | courier_handover_orders.method | text not null
+column | courier_handover_orders.order_id | uuid not null
+column | courier_handover_orders.store_id | uuid not null default public.default_store_id()
+column | courier_handovers.accepted_at | timestamp with time zone not null default now()
+column | courier_handovers.accepted_by | uuid not null
+column | courier_handovers.card_amount | numeric(12,2) not null default 0
+column | courier_handovers.cash_amount | numeric(12,2) not null
+column | courier_handovers.client_key | uuid
+column | courier_handovers.confirmed_at | timestamp with time zone
+column | courier_handovers.confirmed_by | uuid
+column | courier_handovers.courier_id | uuid not null
+column | courier_handovers.debt_paid | numeric(12,2) not null
+column | courier_handovers.expected_cash | numeric(12,2) not null
+column | courier_handovers.extra_amount | numeric(12,2) not null
+column | courier_handovers.id | uuid not null default gen_random_uuid()
+column | courier_handovers.note | text
+column | courier_handovers.reopen_reason | text
+column | courier_handovers.reopened_at | timestamp with time zone
+column | courier_handovers.reopened_by | uuid
+column | courier_handovers.shortfall | numeric(12,2) not null
+column | courier_handovers.status | text not null
+column | courier_handovers.store_id | uuid not null default public.default_store_id()
 column | goods_receipt_costs.additional_costs | numeric(10,2)
 column | goods_receipt_costs.created_at | timestamp with time zone not null default now()
 column | goods_receipt_costs.receipt_id | uuid not null
@@ -447,6 +521,13 @@ column | products.sort_order | integer not null default 0
 column | products.stock | integer not null default 0
 column | products.store_id | uuid not null default public.default_store_id()
 column | products.updated_at | timestamp with time zone not null default now()
+column | reservation_payments.actor_id | uuid not null
+column | reservation_payments.amount | numeric(12,2) not null
+column | reservation_payments.created_at | timestamp with time zone not null default now()
+column | reservation_payments.id | uuid not null default gen_random_uuid()
+column | reservation_payments.method | text not null
+column | reservation_payments.reservation_id | uuid not null
+column | reservation_payments.store_id | uuid not null default public.default_store_id()
 column | reservations.agreed_price | numeric(10,2) not null
 column | reservations.assembly_batch_id | uuid
 column | reservations.counter_sale_id | uuid
@@ -749,6 +830,44 @@ constraint | cart_items.cart_items_quantity_check | CHECK ((quantity > 0))
 constraint | cart_items.cart_items_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | cart_items.cart_items_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
 constraint | cart_items.cart_items_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE CASCADE
+constraint | cash_closes.cash_closes_approval_note_check | CHECK (((approval_note IS NULL) OR (char_length(approval_note) <= 500)))
+constraint | cash_closes.cash_closes_approved_by_fkey | FOREIGN KEY (store_id, approved_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | cash_closes.cash_closes_closed_by_fkey | FOREIGN KEY (store_id, closed_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | cash_closes.cash_closes_counted_amount_check | CHECK ((counted_amount >= (0)::numeric))
+constraint | cash_closes.cash_closes_kept_amount_check | CHECK ((kept_amount >= (0)::numeric))
+constraint | cash_closes.cash_closes_kind_check | CHECK ((kind = ANY (ARRAY['start'::text, 'close'::text])))
+constraint | cash_closes.cash_closes_opening_amount_check | CHECK ((opening_amount >= (0)::numeric))
+constraint | cash_closes.cash_closes_pkey | PRIMARY KEY (id)
+constraint | cash_closes.cash_closes_prev_close_id_fkey | FOREIGN KEY (store_id, prev_close_id) REFERENCES public.cash_closes(store_id, id) ON DELETE RESTRICT
+constraint | cash_closes.cash_closes_reason_check | CHECK (((reason IS NULL) OR (char_length(reason) <= 500)))
+constraint | cash_closes.cash_closes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | cash_closes.cash_closes_store_id_id_key | UNIQUE (store_id, id)
+constraint | cash_closes.cash_closes_taken_by_fkey | FOREIGN KEY (store_id, taken_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | cash_closes.cash_closes_taken_out_amount_check | CHECK ((taken_out_amount >= (0)::numeric))
+constraint | cash_closes.chk_cash_closes_approval | CHECK ((((approved_at IS NULL) = (approved_by IS NULL)) AND ((approved_at IS NULL) OR needs_owner)))
+constraint | cash_closes.chk_cash_closes_chain | CHECK (((kind = 'start'::text) = (prev_close_id IS NULL)))
+constraint | cash_closes.chk_cash_closes_math | CHECK (((difference = (counted_amount - expected_amount)) AND ((kept_amount + taken_out_amount) = counted_amount)))
+constraint | cash_closes.chk_cash_closes_reason | CHECK (((difference = (0)::numeric) OR ((reason IS NOT NULL) AND (char_length(TRIM(BOTH FROM reason)) > 0))))
+constraint | cash_closes.chk_cash_closes_taken_by | CHECK (((taken_out_amount = (0)::numeric) OR (taken_by IS NOT NULL)))
+constraint | cash_counts.cash_counts_counted_amount_check | CHECK ((counted_amount >= (0)::numeric))
+constraint | cash_counts.cash_counts_counted_by_fkey | FOREIGN KEY (store_id, counted_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | cash_counts.cash_counts_period_close_id_fkey | FOREIGN KEY (store_id, period_close_id) REFERENCES public.cash_closes(store_id, id) ON DELETE RESTRICT
+constraint | cash_counts.cash_counts_pkey | PRIMARY KEY (id)
+constraint | cash_counts.cash_counts_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | cash_counts.cash_counts_store_id_id_key | UNIQUE (store_id, id)
+constraint | cash_movements.cash_movements_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | cash_movements.cash_movements_amount_check | CHECK ((amount > (0)::numeric))
+constraint | cash_movements.cash_movements_kind_check | CHECK ((kind = ANY (ARRAY['top_up'::text, 'owner_take_out'::text, 'deposit_refund'::text, 'reversal'::text])))
+constraint | cash_movements.cash_movements_person_id_fkey | FOREIGN KEY (store_id, person_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | cash_movements.cash_movements_pkey | PRIMARY KEY (id)
+constraint | cash_movements.cash_movements_reason_check | CHECK (((char_length(TRIM(BOTH FROM reason)) > 0) AND (char_length(reason) <= 500)))
+constraint | cash_movements.cash_movements_reservation_id_fkey | FOREIGN KEY (store_id, reservation_id) REFERENCES public.reservations(store_id, id) ON DELETE RESTRICT
+constraint | cash_movements.cash_movements_reverses_id_fkey | FOREIGN KEY (store_id, reverses_id) REFERENCES public.cash_movements(store_id, id) ON DELETE RESTRICT
+constraint | cash_movements.cash_movements_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | cash_movements.cash_movements_store_id_id_key | UNIQUE (store_id, id)
+constraint | cash_movements.chk_cash_movements_person | CHECK (((kind = 'reversal'::text) OR (person_id IS NOT NULL)))
+constraint | cash_movements.chk_cash_movements_reservation | CHECK (((reservation_id IS NULL) OR (kind = 'deposit_refund'::text)))
+constraint | cash_movements.chk_cash_movements_reverses | CHECK (((kind = 'reversal'::text) = (reverses_id IS NOT NULL)))
 constraint | categories.categories_parent_id_fkey | FOREIGN KEY (store_id, parent_id) REFERENCES public.categories(store_id, id) ON DELETE SET NULL (parent_id)
 constraint | categories.categories_pkey | PRIMARY KEY (id)
 constraint | categories.categories_position_check | CHECK (("position" >= 0))
@@ -845,6 +964,38 @@ constraint | coupons.coupons_scope_check | CHECK ((scope = ANY (ARRAY['global'::
 constraint | coupons.coupons_store_code_key | UNIQUE (store_id, code)
 constraint | coupons.coupons_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | coupons.coupons_store_id_id_key | UNIQUE (store_id, id)
+constraint | courier_debt_writeoffs.courier_debt_writeoffs_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | courier_debt_writeoffs.courier_debt_writeoffs_amount_check | CHECK ((amount > (0)::numeric))
+constraint | courier_debt_writeoffs.courier_debt_writeoffs_courier_id_fkey | FOREIGN KEY (store_id, courier_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | courier_debt_writeoffs.courier_debt_writeoffs_pkey | PRIMARY KEY (id)
+constraint | courier_debt_writeoffs.courier_debt_writeoffs_reason_check | CHECK (((char_length(TRIM(BOTH FROM reason)) > 0) AND (char_length(reason) <= 500)))
+constraint | courier_debt_writeoffs.courier_debt_writeoffs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | courier_handover_orders.chk_courier_handover_orders_method | CHECK ((((method = 'cash'::text) AND (card_amount = (0)::numeric)) OR ((method = 'card'::text) AND (cash_expected = (0)::numeric))))
+constraint | courier_handover_orders.courier_handover_orders_card_amount_check | CHECK ((card_amount >= (0)::numeric))
+constraint | courier_handover_orders.courier_handover_orders_cash_expected_check | CHECK ((cash_expected >= (0)::numeric))
+constraint | courier_handover_orders.courier_handover_orders_handover_id_fkey | FOREIGN KEY (store_id, handover_id) REFERENCES public.courier_handovers(store_id, id) ON DELETE RESTRICT
+constraint | courier_handover_orders.courier_handover_orders_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text])))
+constraint | courier_handover_orders.courier_handover_orders_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
+constraint | courier_handover_orders.courier_handover_orders_pkey | PRIMARY KEY (handover_id, order_id)
+constraint | courier_handover_orders.courier_handover_orders_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | courier_handovers.chk_courier_handovers_confirmed | CHECK ((((confirmed_at IS NULL) = (confirmed_by IS NULL)) AND ((status <> 'confirmed'::text) OR (confirmed_at IS NOT NULL))))
+constraint | courier_handovers.chk_courier_handovers_math | CHECK ((((cash_amount + shortfall) = ((expected_cash + debt_paid) + extra_amount)) AND ((shortfall = (0)::numeric) OR ((debt_paid + extra_amount) = (0)::numeric))))
+constraint | courier_handovers.chk_courier_handovers_reopened | CHECK ((((status = 'reopened'::text) = (reopened_at IS NOT NULL)) AND ((reopened_at IS NULL) = (reopened_by IS NULL)) AND ((reopened_at IS NULL) OR ((char_length(TRIM(BOTH FROM reopen_reason)) > 0) AND (char_length(reopen_reason) <= 500))) AND ((reopened_at IS NOT NULL) OR (reopen_reason IS NULL))))
+constraint | courier_handovers.courier_handovers_accepted_by_fkey | FOREIGN KEY (store_id, accepted_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | courier_handovers.courier_handovers_card_amount_check | CHECK ((card_amount >= (0)::numeric))
+constraint | courier_handovers.courier_handovers_cash_amount_check | CHECK ((cash_amount >= (0)::numeric))
+constraint | courier_handovers.courier_handovers_confirmed_by_fkey | FOREIGN KEY (store_id, confirmed_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | courier_handovers.courier_handovers_courier_id_fkey | FOREIGN KEY (store_id, courier_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | courier_handovers.courier_handovers_debt_paid_check | CHECK ((debt_paid >= (0)::numeric))
+constraint | courier_handovers.courier_handovers_expected_cash_check | CHECK ((expected_cash >= (0)::numeric))
+constraint | courier_handovers.courier_handovers_extra_amount_check | CHECK ((extra_amount >= (0)::numeric))
+constraint | courier_handovers.courier_handovers_note_check | CHECK (((note IS NULL) OR (char_length(note) <= 500)))
+constraint | courier_handovers.courier_handovers_pkey | PRIMARY KEY (id)
+constraint | courier_handovers.courier_handovers_reopened_by_fkey | FOREIGN KEY (store_id, reopened_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | courier_handovers.courier_handovers_shortfall_check | CHECK ((shortfall >= (0)::numeric))
+constraint | courier_handovers.courier_handovers_status_check | CHECK ((status = ANY (ARRAY['waiting_owner'::text, 'confirmed'::text, 'reopened'::text])))
+constraint | courier_handovers.courier_handovers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | courier_handovers.courier_handovers_store_id_id_key | UNIQUE (store_id, id)
 constraint | goods_receipt_costs.goods_receipt_costs_additional_costs_check | CHECK ((additional_costs >= (0)::numeric))
 constraint | goods_receipt_costs.goods_receipt_costs_pkey | PRIMARY KEY (receipt_id)
 constraint | goods_receipt_costs.goods_receipt_costs_receipt_id_fkey | FOREIGN KEY (store_id, receipt_id) REFERENCES public.goods_receipts(store_id, id) ON DELETE CASCADE
@@ -987,6 +1138,12 @@ constraint | products.products_store_id_fkey | FOREIGN KEY (store_id) REFERENCES
 constraint | products.products_store_id_id_key | UNIQUE (store_id, id)
 constraint | products.products_store_sku_key | UNIQUE (store_id, sku)
 constraint | products.products_store_slug_key | UNIQUE (store_id, slug)
+constraint | reservation_payments.reservation_payments_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | reservation_payments.reservation_payments_amount_check | CHECK ((amount > (0)::numeric))
+constraint | reservation_payments.reservation_payments_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text])))
+constraint | reservation_payments.reservation_payments_pkey | PRIMARY KEY (id)
+constraint | reservation_payments.reservation_payments_reservation_id_fkey | FOREIGN KEY (store_id, reservation_id) REFERENCES public.reservations(store_id, id) ON DELETE RESTRICT
+constraint | reservation_payments.reservation_payments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | reservations.chk_fulfilled_attribution | CHECK (((status <> 'fulfilled'::text) OR ((fulfilled_at IS NOT NULL) AND (fulfilled_by IS NOT NULL))))
 constraint | reservations.chk_released_attribution | CHECK (((status <> 'released'::text) OR ((released_at IS NOT NULL) AND (released_by IS NOT NULL))))
 constraint | reservations.chk_reservation_sale_when_fulfilled | CHECK (((counter_sale_id IS NULL) OR (status = 'fulfilled'::text)))
@@ -1007,6 +1164,7 @@ constraint | reservations.reservations_quantity_check | CHECK ((quantity > (0)::
 constraint | reservations.reservations_released_by_fkey | FOREIGN KEY (store_id, released_by) REFERENCES public.users(store_id, id)
 constraint | reservations.reservations_status_check | CHECK ((status = ANY (ARRAY['active'::text, 'fulfilled'::text, 'released'::text, 'expired'::text])))
 constraint | reservations.reservations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | reservations.reservations_store_id_id_key | UNIQUE (store_id, id)
 constraint | reservations.reservations_store_reservation_number_key | UNIQUE (store_id, reservation_number)
 constraint | reservations.reservations_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | sale_line_parts.chk_sale_line_parts_amounts | CHECK (((list_price >= (0)::numeric) AND (price_share >= (0)::numeric) AND (cost_weight >= (0)::numeric)))
@@ -1766,6 +1924,37 @@ BEGIN
 END;
 $function$
 
+function | approve_cash_close(p_close_id uuid, p_note text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.approve_cash_close(p_close_id uuid, p_note text, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_role text;
+  v_row public.cash_closes%ROWTYPE;
+BEGIN
+  PERFORM public.assert_row_in_store('cash_closes', p_close_id);
+  SELECT u.role INTO v_role FROM public.users u
+  WHERE u.id = p_session_user AND u.store_id = public.default_store_id();
+  IF v_role IS DISTINCT FROM 'admin' THEN
+    RAISE EXCEPTION 'Only the owner approves a close' USING ERRCODE = 'ST127';
+  END IF;
+  SELECT c.* INTO v_row FROM public.cash_closes c
+  WHERE c.id = p_close_id AND c.store_id = public.default_store_id() FOR UPDATE;
+  IF NOT FOUND OR NOT v_row.needs_owner OR v_row.approved_at IS NOT NULL THEN
+    RAISE EXCEPTION 'This close is not waiting for the owner' USING ERRCODE = 'ST127';
+  END IF;
+  IF p_note IS NOT NULL AND char_length(p_note) > 500 THEN
+    RAISE EXCEPTION 'A note is at most 500 characters' USING ERRCODE = 'ST127';
+  END IF;
+  UPDATE public.cash_closes SET approved_by = p_session_user, approved_at = now(), approval_note = NULLIF(trim(p_note), '')
+  WHERE id = p_close_id
+  RETURNING * INTO v_row;
+  RETURN to_jsonb(v_row);
+END;
+$function$
+
 function | assembly_batch_json(p_batch_id uuid) | CREATE OR REPLACE FUNCTION public.assembly_batch_json(p_batch_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -1997,6 +2186,170 @@ BEGIN
 END;
 $function$
 
+function | cash_box_expected(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.cash_box_expected(p_store_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_last public.cash_closes%ROWTYPE;
+  v_now jsonb;
+  v_period jsonb := '{}'::jsonb;
+  v_sum numeric := 0;
+  v_key text;
+  v_val text;
+  v_delta numeric;
+BEGIN
+  -- The last row of the chain: the start or close no close follows yet.
+  SELECT c.* INTO v_last FROM public.cash_closes c
+  WHERE c.store_id = p_store_id
+    AND NOT EXISTS (SELECT 1 FROM public.cash_closes n WHERE n.prev_close_id = c.id);
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('started', false);
+  END IF;
+  v_now := public.cash_box_totals(p_store_id);
+  FOR v_key, v_val IN SELECT t.key, t.value FROM jsonb_each_text(v_now) t LOOP
+    v_delta := v_val::numeric - COALESCE((v_last.totals ->> v_key)::numeric, 0);
+    v_period := v_period || jsonb_build_object(v_key, v_delta);
+    v_sum := v_sum + v_delta;
+  END LOOP;
+  RETURN jsonb_build_object(
+    'started', true,
+    'period_close_id', v_last.id,
+    'period_kind', v_last.kind,
+    'since', v_last.closed_at,
+    'opening', v_last.kept_amount,
+    'totals', v_now,
+    'period', v_period,
+    'expected', (v_last.kept_amount + v_sum)::numeric(12,2));
+END;
+$function$
+
+function | cash_box_lock(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.cash_box_lock(p_store_id uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('cash_box:' || p_store_id::text, 0));
+$function$
+
+function | cash_box_role(p_session_user uuid, p_roles text[]) | CREATE OR REPLACE FUNCTION public.cash_box_role(p_session_user uuid, p_roles text[])
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_role text;
+BEGIN
+  SELECT u.role INTO v_role FROM public.users u
+  WHERE u.id = p_session_user AND u.store_id = public.default_store_id();
+  IF v_role IS NULL OR NOT (v_role = ANY (p_roles)) THEN
+    RAISE EXCEPTION 'This role cannot do this with the cash box' USING ERRCODE = 'ST120';
+  END IF;
+  RETURN v_role;
+END;
+$function$
+
+function | cash_box_state(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.cash_box_state(p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_role text := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  v_state jsonb := public.cash_box_expected(v_store);
+  v_counts jsonb;
+BEGIN
+  IF NOT (v_state ->> 'started')::boolean THEN
+    RETURN jsonb_build_object('started', false, 'role', v_role);
+  END IF;
+  SELECT COALESCE(jsonb_agg(jsonb_build_object(
+      'id', c.id, 'counts', c.counts, 'counted_amount', c.counted_amount, 'expected_amount', c.expected_amount,
+      'difference', c.counted_amount - c.expected_amount, 'created_at', c.created_at) ORDER BY c.created_at, c.id), '[]')
+    INTO v_counts
+  FROM public.cash_counts c
+  WHERE c.period_close_id = (v_state ->> 'period_close_id')::uuid AND c.counted_by = p_session_user;
+  IF v_role = 'staff' THEN
+    -- A blind count: the seller learns expected cash only from their own count.
+    RETURN jsonb_build_object('started', true, 'role', v_role, 'period_close_id', v_state -> 'period_close_id',
+      'since', v_state -> 'since', 'my_counts', v_counts);
+  END IF;
+  RETURN v_state || jsonb_build_object('role', v_role, 'my_counts', v_counts,
+    'closes_waiting', (SELECT count(*) FROM public.cash_closes c
+                       WHERE c.store_id = v_store AND c.needs_owner AND c.approved_at IS NULL),
+    'handovers_waiting', (SELECT count(*) FROM public.courier_handovers h
+                          WHERE h.store_id = v_store AND h.status = 'waiting_owner'));
+END;
+$function$
+
+function | cash_box_totals(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.cash_box_totals(p_store_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  WITH mv AS (
+    -- A reversal counts against the kind of the movement it undoes.
+    SELECT COALESCE(o.kind, m.kind) AS kind, CASE WHEN m.kind = 'reversal' THEN -m.amount ELSE m.amount END AS amount
+    FROM public.cash_movements m
+    LEFT JOIN public.cash_movements o ON o.id = m.reverses_id
+    WHERE m.store_id = p_store_id
+  )
+  SELECT jsonb_build_object(
+    'sales_cash', (SELECT COALESCE(sum(p.amount), 0) FROM public.counter_sale_payments p
+                   JOIN public.counter_sales s ON s.id = p.sale_id
+                   WHERE p.store_id = p_store_id AND p.method = 'cash' AND s.status = 'posted'),
+    'debt_repaid_cash', (SELECT COALESCE(sum(CASE WHEN e.kind = 'reversal' THEN -e.amount ELSE e.amount END), 0)
+                         FROM public.counter_debt_entries e
+                         LEFT JOIN public.counter_debt_entries o ON o.id = e.reverses_entry_id
+                         WHERE e.store_id = p_store_id AND COALESCE(o.kind, e.kind) = 'repayment'
+                           AND COALESCE(o.method, e.method) = 'cash'),
+    'deposits_cash', (SELECT COALESCE(sum(r.amount), 0) FROM public.reservation_payments r
+                      WHERE r.store_id = p_store_id AND r.method = 'cash'),
+    'courier_cash', (SELECT COALESCE(sum(h.cash_amount), 0) FROM public.courier_handovers h
+                     WHERE h.store_id = p_store_id AND h.status <> 'reopened'),
+    'top_up', (SELECT COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'top_up'),
+    'owner_take_out', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'owner_take_out'),
+    'deposit_refund', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'deposit_refund')
+  )
+$function$
+
+function | cash_count_amount(p_counts jsonb) | CREATE OR REPLACE FUNCTION public.cash_count_amount(p_counts jsonb)
+ RETURNS numeric
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_key text;
+  v_val jsonb;
+  v_n numeric;
+  v_sum numeric := 0;
+BEGIN
+  IF p_counts IS NULL OR jsonb_typeof(p_counts) <> 'object' THEN
+    RAISE EXCEPTION 'A count is an object of denominations' USING ERRCODE = 'ST122';
+  END IF;
+  FOR v_key, v_val IN SELECT t.key, t.value FROM jsonb_each(p_counts) t LOOP
+    IF v_key NOT IN ('200', '100', '50', '20', '10', '5', '1', '0.50', '0.20', '0.10', '0.05', '0.03', '0.01') THEN
+      RAISE EXCEPTION 'Unknown denomination %', v_key USING ERRCODE = 'ST122';
+    END IF;
+    IF jsonb_typeof(v_val) <> 'number' THEN
+      RAISE EXCEPTION 'The count of % is not a number', v_key USING ERRCODE = 'ST122';
+    END IF;
+    v_n := (v_val #>> '{}')::numeric;
+    IF v_n < 0 OR v_n <> trunc(v_n) OR v_n > 100000 THEN
+      RAISE EXCEPTION 'The count of % must be a whole number from 0 to 100000', v_key USING ERRCODE = 'ST122';
+    END IF;
+    v_sum := v_sum + v_n * v_key::numeric;
+  END LOOP;
+  RETURN v_sum::numeric(12,2);
+END;
+$function$
+
 function | category_product_counts() | CREATE OR REPLACE FUNCTION public.category_product_counts()
  RETURNS TABLE(category_id uuid, product_count bigint)
  LANGUAGE sql
@@ -2067,6 +2420,77 @@ BEGIN
   END IF;
 
   RETURN NULL;
+END;
+$function$
+
+function | close_cash_box(p_period_close_id uuid, p_kept_amount numeric, p_taken_by uuid, p_reason text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.close_cash_box(p_period_close_id uuid, p_kept_amount numeric, p_taken_by uuid, p_reason text, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_role text;
+  v_state jsonb;
+  v_count public.cash_counts%ROWTYPE;
+  v_first public.cash_counts%ROWTYPE;
+  v_n integer;
+  v_expected numeric;
+  v_diff numeric;
+  v_taken numeric;
+  v_row public.cash_closes%ROWTYPE;
+BEGIN
+  v_role := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  PERFORM public.cash_box_lock(v_store);
+  v_state := public.cash_box_expected(v_store);
+  IF NOT (v_state ->> 'started')::boolean THEN
+    RAISE EXCEPTION 'The cash box is not started yet' USING ERRCODE = 'ST121';
+  END IF;
+  IF p_period_close_id IS DISTINCT FROM (v_state ->> 'period_close_id')::uuid THEN
+    RAISE EXCEPTION 'This period was closed meanwhile' USING ERRCODE = 'ST128';
+  END IF;
+  SELECT c.* INTO v_count FROM public.cash_counts c
+  WHERE c.period_close_id = p_period_close_id AND c.counted_by = p_session_user
+  ORDER BY c.created_at DESC, c.id DESC LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Count the cash before closing' USING ERRCODE = 'ST123';
+  END IF;
+  SELECT count(*) INTO v_n FROM public.cash_counts c
+  WHERE c.period_close_id = p_period_close_id AND c.counted_by = p_session_user;
+  SELECT c.* INTO v_first FROM public.cash_counts c
+  WHERE c.period_close_id = p_period_close_id AND c.counted_by = p_session_user
+  ORDER BY c.created_at, c.id LIMIT 1;
+  v_expected := (v_state ->> 'expected')::numeric;
+  v_diff := v_count.counted_amount - v_expected;
+  IF v_diff <> 0 AND v_n < 2 THEN
+    RAISE EXCEPTION 'The count differs from expected cash: count again' USING ERRCODE = 'ST123';
+  END IF;
+  IF v_diff <> 0 AND COALESCE(trim(p_reason), '') = '' THEN
+    RAISE EXCEPTION 'A difference needs a reason' USING ERRCODE = 'ST124';
+  END IF;
+  IF p_kept_amount IS NULL OR p_kept_amount < 0 OR p_kept_amount > v_count.counted_amount
+     OR p_kept_amount <> round(p_kept_amount, 2) THEN
+    RAISE EXCEPTION 'The amount kept must be from 0 to the counted %', v_count.counted_amount USING ERRCODE = 'ST125';
+  END IF;
+  v_taken := v_count.counted_amount - p_kept_amount;
+  IF v_taken > 0 AND (p_taken_by IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.users u WHERE u.id = p_taken_by AND u.store_id = v_store AND u.role IN ('admin', 'staff'))) THEN
+    RAISE EXCEPTION 'Name the owner or seller who took the rest' USING ERRCODE = 'ST126';
+  END IF;
+  -- A seller's close goes to the owner when the last count or the first one was more than 5 AZN off: a recount
+  -- that matches only after the seller saw the gap still reaches the owner.
+  INSERT INTO public.cash_closes (store_id, kind, prev_close_id, count_id, opening_amount, expected_amount,
+    counted_amount, difference, first_difference, kept_amount, taken_out_amount, taken_by, reason, totals, closed_by,
+    needs_owner)
+  VALUES (v_store, 'close', p_period_close_id, v_count.id, (v_state ->> 'opening')::numeric, v_expected,
+    v_count.counted_amount, v_diff, v_first.counted_amount - v_first.expected_amount, p_kept_amount, v_taken,
+    CASE WHEN v_taken > 0 THEN p_taken_by END, NULLIF(trim(p_reason), ''), v_state -> 'totals', p_session_user,
+    v_role = 'staff' AND (abs(v_diff) > 5 OR abs(v_first.counted_amount - v_first.expected_amount) > 5))
+  RETURNING * INTO v_row;
+  RETURN to_jsonb(v_row) || jsonb_build_object('period', v_state -> 'period');
+EXCEPTION WHEN unique_violation THEN
+  RAISE EXCEPTION 'This period was closed meanwhile' USING ERRCODE = 'ST128';
 END;
 $function$
 
@@ -2158,6 +2582,28 @@ BEGIN
     WHERE id = p_batch_id;
   END IF;
   RETURN public.assembly_batch_json(p_batch_id) || jsonb_build_object('unit_cost', v_unit);
+END;
+$function$
+
+function | confirm_courier_handover(p_id uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.confirm_courier_handover(p_id uuid, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_row public.courier_handovers%ROWTYPE;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.assert_row_in_store('courier_handovers', p_id);
+  SELECT h.* INTO v_row FROM public.courier_handovers h
+  WHERE h.id = p_id AND h.store_id = public.default_store_id() FOR UPDATE;
+  IF NOT FOUND OR v_row.status <> 'waiting_owner' THEN
+    RAISE EXCEPTION 'This hand-over is not waiting for the owner' USING ERRCODE = 'ST142';
+  END IF;
+  UPDATE public.courier_handovers SET status = 'confirmed', confirmed_by = p_session_user, confirmed_at = now()
+  WHERE id = p_id RETURNING * INTO v_row;
+  RETURN to_jsonb(v_row);
 END;
 $function$
 
@@ -2448,6 +2894,33 @@ AS $function$
   FROM public.counter_customer_debts(p_store_id, NULL) d
 $function$
 
+function | courier_cash_debts(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.courier_cash_debts(p_store_id uuid)
+ RETURNS TABLE(courier_id uuid, full_name text, phone text, shortfall_total numeric, debt_paid_total numeric, written_off_total numeric, balance numeric, handovers_waiting integer)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT u.id, u.full_name, u.phone,
+    COALESCE(h.shortfall, 0)::numeric(12,2),
+    COALESCE(h.debt_paid, 0)::numeric(12,2),
+    COALESCE(w.amount, 0)::numeric(12,2),
+    (COALESCE(h.shortfall, 0) - COALESCE(h.debt_paid, 0) - COALESCE(w.amount, 0))::numeric(12,2),
+    COALESCE(h.waiting, 0)::integer
+  FROM public.users u
+  LEFT JOIN LATERAL (
+    SELECT sum(x.shortfall) AS shortfall, sum(x.debt_paid) AS debt_paid,
+      count(*) FILTER (WHERE x.status = 'waiting_owner') AS waiting
+    FROM public.courier_handovers x
+    WHERE x.store_id = p_store_id AND x.courier_id = u.id AND x.status <> 'reopened'
+  ) h ON true
+  LEFT JOIN LATERAL (
+    SELECT sum(d.amount) AS amount FROM public.courier_debt_writeoffs d
+    WHERE d.store_id = p_store_id AND d.courier_id = u.id
+  ) w ON true
+  -- Only the caller's own store (the request's store): another store's id reads nothing.
+  WHERE u.store_id = p_store_id AND p_store_id = public.default_store_id() AND u.role = 'courier'
+$function$
+
 function | courier_line_balance(p_item_id uuid) | CREATE OR REPLACE FUNCTION public.courier_line_balance(p_item_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -2457,7 +2930,55 @@ AS $function$
   SELECT to_jsonb(b) FROM public.order_courier_balances AS b WHERE b.item_id = p_item_id
 $function$
 
-function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | CREATE OR REPLACE FUNCTION public.create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric DEFAULT 0, p_hold_type text DEFAULT 'deposit'::text, p_notes text DEFAULT NULL::text, p_expires_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_actor_id uuid DEFAULT NULL::uuid, p_reservation_number text DEFAULT NULL::text)
+function | courier_order_due(p_order_id uuid) | CREATE OR REPLACE FUNCTION public.courier_order_due(p_order_id uuid)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT GREATEST(m.to_collect - COALESCE((
+    SELECT sum(round(i.line_total * e.out_qty / NULLIF(i.quantity, 0), 2))
+    FROM public.order_items i
+    JOIN (SELECT ev.item_id, sum(ev.quantity) AS out_qty FROM public.order_courier_events ev
+          WHERE ev.order_id = p_order_id AND ev.kind = 'out' GROUP BY ev.item_id) e ON e.item_id = i.id
+    WHERE i.order_id = p_order_id), 0), 0)::numeric(12,2)
+  FROM public.order_marks m
+  WHERE m.order_id = p_order_id
+$function$
+
+function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.courier_orders_to_settle(p_courier_id uuid, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_start timestamptz;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
+    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
+  END IF;
+  SELECT c.closed_at INTO v_start FROM public.cash_closes c WHERE c.store_id = v_store AND c.kind = 'start';
+  IF v_start IS NULL THEN
+    RETURN '[]'::jsonb;
+  END IF;
+  RETURN COALESCE((
+    SELECT jsonb_agg(x ORDER BY x.delivered_at, x.order_id)
+    FROM (
+      SELECT o.id AS order_id, o.customer_name, o.customer_phone, o.total_azn, m.paid_by_transfer,
+        public.order_delivered_at(o.id) AS delivered_at, public.courier_order_due(o.id) AS due
+      FROM public.orders o
+      JOIN public.order_marks m ON m.order_id = o.id
+      WHERE o.store_id = v_store AND o.status = 'delivered'::public.order_status
+        AND NOT EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = o.id AND ho.active)
+    ) x
+    WHERE x.delivered_at >= v_start AND x.due > 0), '[]'::jsonb);
+END;
+$function$
+
+function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text, p_payment_method text) | CREATE OR REPLACE FUNCTION public.create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric DEFAULT 0, p_hold_type text DEFAULT 'deposit'::text, p_notes text DEFAULT NULL::text, p_expires_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_actor_id uuid DEFAULT NULL::uuid, p_reservation_number text DEFAULT NULL::text, p_payment_method text DEFAULT 'cash'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -2488,6 +3009,10 @@ BEGIN
   -- S4: an order_hold belongs to an order line and is made only when the order is placed.
   IF p_hold_type IS NULL OR p_hold_type NOT IN ('deposit', 'cart_hold') THEN
     RAISE EXCEPTION 'Invalid hold_type: %', p_hold_type USING ERRCODE = 'ST018';
+  END IF;
+  -- S7: a deposit records how it was paid (rules §6); only cash enters expected cash.
+  IF p_payment_method IS NULL OR p_payment_method NOT IN ('cash', 'card', 'card_to_card') THEN
+    RAISE EXCEPTION 'Invalid deposit payment method: %', p_payment_method USING ERRCODE = 'ST018';
   END IF;
   IF p_customer_name IS NULL OR char_length(trim(p_customer_name)) = 0 THEN
     RAISE EXCEPTION 'Customer name is required' USING ERRCODE = 'ST018';
@@ -2533,6 +3058,11 @@ BEGIN
     p_hold_type, 'active', p_agreed_price, p_paid_amount, p_notes, p_expires_at, p_actor_id
   )
   RETURNING * INTO v_res;
+
+  IF v_res.paid_amount > 0 THEN
+    INSERT INTO public.reservation_payments (store_id, reservation_id, amount, method, actor_id)
+    VALUES (v_res.store_id, v_res.id, v_res.paid_amount, p_payment_method, p_actor_id);
+  END IF;
 
   RETURN to_jsonb(v_res);
 END;
@@ -4053,6 +4583,17 @@ BEGIN
 END;
 $function$
 
+function | order_delivered_at(p_order_id uuid) | CREATE OR REPLACE FUNCTION public.order_delivered_at(p_order_id uuid)
+ RETURNS timestamp with time zone
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT max(h.changed_at) FROM public.order_status_history h
+  JOIN public.orders o ON o.id = h.order_id AND o.status = 'delivered'::public.order_status
+  WHERE h.order_id = p_order_id AND h.new_status = 'delivered'
+$function$
+
 function | order_item_variants(p_order_id uuid) | CREATE OR REPLACE FUNCTION public.order_item_variants(p_order_id uuid)
  RETURNS TABLE(item_id uuid, variant_id uuid, quantity integer, line_total numeric, track_stock boolean)
  LANGUAGE sql
@@ -5454,7 +5995,113 @@ BEGIN
 END;
 $function$
 
-function | record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid)
+function | record_cash_count(p_counts jsonb, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.record_cash_count(p_counts jsonb, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_amount numeric;
+  v_state jsonb;
+  v_row public.cash_counts%ROWTYPE;
+  v_normal jsonb;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  v_amount := public.cash_count_amount(p_counts);
+  -- Keep only the denominations counted, as whole numbers.
+  SELECT COALESCE(jsonb_object_agg(t.key, (t.value #>> '{}')::numeric::integer), '{}'::jsonb) INTO v_normal
+  FROM jsonb_each(p_counts) t WHERE (t.value #>> '{}')::numeric > 0;
+  PERFORM public.cash_box_lock(v_store);
+  v_state := public.cash_box_expected(v_store);
+  IF NOT (v_state ->> 'started')::boolean THEN
+    RAISE EXCEPTION 'The cash box is not started yet' USING ERRCODE = 'ST121';
+  END IF;
+  -- clock_timestamp: two counts in one transaction still keep their order.
+  INSERT INTO public.cash_counts (store_id, period_close_id, counts, counted_amount, expected_amount, counted_by,
+    created_at)
+  VALUES (v_store, (v_state ->> 'period_close_id')::uuid, v_normal, v_amount, (v_state ->> 'expected')::numeric,
+    p_session_user, clock_timestamp())
+  RETURNING * INTO v_row;
+  RETURN jsonb_build_object('id', v_row.id, 'period_close_id', v_row.period_close_id, 'counts', v_row.counts,
+    'counted_amount', v_row.counted_amount, 'expected_amount', v_row.expected_amount,
+    'difference', v_row.counted_amount - v_row.expected_amount, 'created_at', v_row.created_at,
+    'counts_in_period', (SELECT count(*) FROM public.cash_counts c
+                         WHERE c.period_close_id = v_row.period_close_id AND c.counted_by = p_session_user));
+END;
+$function$
+
+function | record_cash_movement(p_kind text, p_amount numeric, p_reason text, p_person_id uuid, p_reservation_id uuid, p_client_key uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.record_cash_movement(p_kind text, p_amount numeric, p_reason text, p_person_id uuid, p_reservation_id uuid, p_client_key uuid, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_prev public.cash_movements%ROWTYPE;
+  v_row public.cash_movements%ROWTYPE;
+  v_res public.reservations%ROWTYPE;
+  v_room numeric;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  IF p_kind IS NULL OR p_kind NOT IN ('top_up', 'owner_take_out', 'deposit_refund') THEN
+    RAISE EXCEPTION 'Unknown cash movement %', p_kind USING ERRCODE = 'ST129';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) OR p_amount > 9999999999 THEN
+    RAISE EXCEPTION 'An amount must be above 0 with at most two decimals' USING ERRCODE = 'ST129';
+  END IF;
+  IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
+    RAISE EXCEPTION 'A cash movement needs a reason of at most 500 characters' USING ERRCODE = 'ST129';
+  END IF;
+  IF p_person_id IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.users u WHERE u.id = p_person_id AND u.store_id = v_store) THEN
+    RAISE EXCEPTION 'Name the person who gave or took the money' USING ERRCODE = 'ST129';
+  END IF;
+  IF (p_kind = 'deposit_refund') <> (p_reservation_id IS NOT NULL) THEN
+    RAISE EXCEPTION 'A deposit refund, and only a deposit refund, names its hold' USING ERRCODE = 'ST129';
+  END IF;
+  PERFORM public.cash_box_lock(v_store);
+  IF NOT (public.cash_box_expected(v_store) ->> 'started')::boolean THEN
+    RAISE EXCEPTION 'The cash box is not started yet' USING ERRCODE = 'ST121';
+  END IF;
+  IF p_client_key IS NOT NULL THEN
+    SELECT m.* INTO v_prev FROM public.cash_movements m WHERE m.store_id = v_store AND m.client_key = p_client_key;
+    IF FOUND THEN
+      IF v_prev.kind <> p_kind OR v_prev.amount <> p_amount OR v_prev.person_id <> p_person_id
+         OR v_prev.reason <> trim(p_reason) OR v_prev.reservation_id IS DISTINCT FROM p_reservation_id THEN
+        RAISE EXCEPTION 'This request key was used for another movement' USING ERRCODE = 'ST129';
+      END IF;
+      RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
+    END IF;
+  END IF;
+  IF p_kind = 'deposit_refund' THEN
+    PERFORM public.assert_row_in_store('reservations', p_reservation_id);
+    SELECT r.* INTO v_res FROM public.reservations r
+    WHERE r.id = p_reservation_id AND r.store_id = v_store FOR UPDATE;
+    IF NOT FOUND OR v_res.status NOT IN ('released', 'expired') THEN
+      RAISE EXCEPTION 'Release the hold before paying its deposit back' USING ERRCODE = 'ST129';
+    END IF;
+    v_room := v_res.paid_amount
+      - (SELECT COALESCE(sum(p.amount), 0) FROM public.reservation_payments p
+         WHERE p.reservation_id = p_reservation_id AND p.method <> 'cash')
+      - (SELECT COALESCE(sum(m.amount), 0) FROM public.cash_movements m
+         WHERE m.reservation_id = p_reservation_id AND m.kind = 'deposit_refund'
+           AND NOT EXISTS (SELECT 1 FROM public.cash_movements r2 WHERE r2.reverses_id = m.id));
+    IF p_amount > v_room THEN
+      RAISE EXCEPTION 'At most % of this deposit was paid in cash and not paid back', GREATEST(v_room, 0)
+        USING ERRCODE = 'ST129';
+    END IF;
+  END IF;
+  INSERT INTO public.cash_movements (store_id, kind, amount, reason, person_id, reservation_id, actor_id, client_key)
+  VALUES (v_store, p_kind, p_amount, trim(p_reason), p_person_id, p_reservation_id, p_session_user, p_client_key)
+  RETURNING * INTO v_row;
+  RETURN to_jsonb(v_row);
+END;
+$function$
+
+function | record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid, p_client_key uuid) | CREATE OR REPLACE FUNCTION public.record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid, p_client_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -5465,6 +6112,7 @@ DECLARE
   v_role text;
   v_balance numeric;
   v_id uuid;
+  v_prev public.counter_debt_entries%ROWTYPE;
 BEGIN
   PERFORM public.assert_row_in_store('counter_customers', p_customer_id);
   SELECT c.store_id INTO v_store FROM public.counter_customers c WHERE c.id = p_customer_id;
@@ -5485,18 +6133,145 @@ BEGIN
     RAISE EXCEPTION 'An amount must be above 0 with at most two decimals' USING ERRCODE = 'ST086';
   END IF;
   PERFORM public.counter_debt_lock(v_store);
+  -- The same tap sent twice (a lost reply, a retry) records one entry: the second call returns the first one.
+  IF p_client_key IS NOT NULL THEN
+    SELECT e.* INTO v_prev FROM public.counter_debt_entries e WHERE e.store_id = v_store AND e.client_key = p_client_key;
+    IF FOUND THEN
+      IF v_prev.customer_id <> p_customer_id OR v_prev.kind <> p_kind OR v_prev.amount <> p_amount
+         OR v_prev.method IS DISTINCT FROM (CASE WHEN p_kind = 'repayment' THEN p_method END) THEN
+        RAISE EXCEPTION 'This request key was used for another entry' USING ERRCODE = 'ST086';
+      END IF;
+      RETURN (SELECT to_jsonb(d) || jsonb_build_object('entry_id', v_prev.id, 'replayed', true)
+              FROM public.counter_customer_debts(v_store, p_customer_id) d);
+    END IF;
+  END IF;
   SELECT d.balance INTO v_balance FROM public.counter_customer_debts(v_store, p_customer_id) d;
   IF p_amount > COALESCE(v_balance, 0) THEN
     RAISE EXCEPTION 'The amount % is more than the balance %', p_amount, COALESCE(v_balance, 0) USING ERRCODE = 'ST086';
   END IF;
-  INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, method, reason, actor_id)
+  INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, method, reason, actor_id, client_key)
   VALUES (v_store, p_customer_id, p_kind, p_amount,
           CASE WHEN p_kind = 'repayment' THEN p_method END,
           NULLIF(trim(p_reason), ''),
-          p_session_user)
+          p_session_user, p_client_key)
   RETURNING id INTO v_id;
   RETURN (SELECT to_jsonb(d) || jsonb_build_object('entry_id', v_id)
           FROM public.counter_customer_debts(v_store, p_customer_id) d);
+END;
+$function$
+
+function | record_courier_handover(p_courier_id uuid, p_orders jsonb, p_cash_amount numeric, p_note text, p_client_key uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.record_courier_handover(p_courier_id uuid, p_orders jsonb, p_cash_amount numeric, p_note text, p_client_key uuid, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_role text;
+  v_prev public.courier_handovers%ROWTYPE;
+  v_row public.courier_handovers%ROWTYPE;
+  v_start timestamptz;
+  v_ids uuid[];
+  v_n integer;
+  v_line record;
+  v_due numeric;
+  v_expected numeric := 0;
+  v_card numeric := 0;
+  v_debt numeric;
+  v_surplus numeric;
+  v_shortfall numeric := 0;
+  v_paid numeric := 0;
+  v_extra numeric := 0;
+BEGIN
+  v_role := public.cash_box_role(p_session_user, ARRAY['admin', 'staff']);
+  IF NOT EXISTS (SELECT 1 FROM public.users u WHERE u.id = p_courier_id AND u.store_id = v_store AND u.role = 'courier') THEN
+    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST141';
+  END IF;
+  IF p_cash_amount IS NULL OR p_cash_amount < 0 OR p_cash_amount <> round(p_cash_amount, 2) OR p_cash_amount > 9999999999 THEN
+    RAISE EXCEPTION 'The cash handed over must be 0 or more with at most two decimals' USING ERRCODE = 'ST141';
+  END IF;
+  IF p_note IS NOT NULL AND char_length(p_note) > 500 THEN
+    RAISE EXCEPTION 'A note is at most 500 characters' USING ERRCODE = 'ST141';
+  END IF;
+  IF p_orders IS NULL OR jsonb_typeof(p_orders) <> 'array' OR jsonb_array_length(p_orders) = 0
+     OR jsonb_array_length(p_orders) > 200 THEN
+    RAISE EXCEPTION 'Tick 1 to 200 orders' USING ERRCODE = 'ST141';
+  END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(p_orders) e
+             WHERE jsonb_typeof(e) <> 'object' OR e ->> 'method' IS NULL OR e ->> 'method' NOT IN ('cash', 'card')
+                OR e ->> 'order_id' IS NULL
+                OR e ->> 'order_id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') THEN
+    RAISE EXCEPTION 'Each order needs an id and a method, cash or card' USING ERRCODE = 'ST141';
+  END IF;
+  SELECT array_agg(DISTINCT (e ->> 'order_id')::uuid), count(*) INTO v_ids, v_n FROM jsonb_array_elements(p_orders) e;
+  IF array_length(v_ids, 1) <> v_n THEN
+    RAISE EXCEPTION 'An order is ticked twice' USING ERRCODE = 'ST141';
+  END IF;
+  PERFORM public.assert_rows_in_store('orders', v_ids);
+  -- Lock order: the order rows (by id), then the cash box.
+  PERFORM 1 FROM public.orders o WHERE o.id = ANY (v_ids) ORDER BY o.id FOR UPDATE;
+  PERFORM public.cash_box_lock(v_store);
+  IF p_client_key IS NOT NULL THEN
+    SELECT h.* INTO v_prev FROM public.courier_handovers h WHERE h.store_id = v_store AND h.client_key = p_client_key;
+    IF FOUND THEN
+      IF v_prev.courier_id <> p_courier_id OR v_prev.cash_amount <> p_cash_amount
+         OR (SELECT array_agg(ho.order_id::text || ':' || ho.method ORDER BY ho.order_id)
+             FROM public.courier_handover_orders ho WHERE ho.handover_id = v_prev.id)
+            IS DISTINCT FROM (SELECT array_agg((e ->> 'order_id')::uuid::text || ':' || (e ->> 'method')
+                                               ORDER BY (e ->> 'order_id')::uuid)
+                              FROM jsonb_array_elements(p_orders) e) THEN
+        RAISE EXCEPTION 'This request key was used for another hand-over' USING ERRCODE = 'ST141';
+      END IF;
+      RETURN to_jsonb(v_prev) || jsonb_build_object('replayed', true);
+    END IF;
+  END IF;
+  SELECT c.closed_at INTO v_start FROM public.cash_closes c WHERE c.store_id = v_store AND c.kind = 'start';
+  IF v_start IS NULL THEN
+    RAISE EXCEPTION 'The cash box is not started yet' USING ERRCODE = 'ST121';
+  END IF;
+  FOR v_line IN
+    SELECT (e ->> 'order_id')::uuid AS order_id, e ->> 'method' AS method FROM jsonb_array_elements(p_orders) e
+  LOOP
+    IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = v_line.order_id AND o.store_id = v_store
+                   AND o.status = 'delivered'::public.order_status)
+       OR public.order_delivered_at(v_line.order_id) < v_start THEN
+      RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST141';
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.courier_handover_orders ho WHERE ho.order_id = v_line.order_id AND ho.active) THEN
+      RAISE EXCEPTION 'Order % is already in a hand-over', v_line.order_id USING ERRCODE = 'ST141';
+    END IF;
+    v_due := public.courier_order_due(v_line.order_id);
+    IF v_due <= 0 THEN
+      RAISE EXCEPTION 'Nothing is due on order %', v_line.order_id USING ERRCODE = 'ST141';
+    END IF;
+    IF v_line.method = 'cash' THEN
+      v_expected := v_expected + v_due;
+    ELSE
+      v_card := v_card + v_due;
+    END IF;
+  END LOOP;
+  IF p_cash_amount < v_expected THEN
+    v_shortfall := v_expected - p_cash_amount;
+  ELSE
+    v_surplus := p_cash_amount - v_expected;
+    SELECT GREATEST(d.balance, 0) INTO v_debt FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = p_courier_id;
+    v_paid := LEAST(v_surplus, COALESCE(v_debt, 0));
+    v_extra := v_surplus - v_paid;
+  END IF;
+  INSERT INTO public.courier_handovers (store_id, courier_id, cash_amount, expected_cash, card_amount, shortfall,
+    debt_paid, extra_amount, status, note, accepted_by, confirmed_by, confirmed_at, client_key)
+  VALUES (v_store, p_courier_id, p_cash_amount, v_expected, v_card, v_shortfall, v_paid, v_extra,
+    CASE WHEN v_role = 'admin' THEN 'confirmed' ELSE 'waiting_owner' END, NULLIF(trim(p_note), ''), p_session_user,
+    CASE WHEN v_role = 'admin' THEN p_session_user END, CASE WHEN v_role = 'admin' THEN now() END, p_client_key)
+  RETURNING * INTO v_row;
+  INSERT INTO public.courier_handover_orders (handover_id, store_id, order_id, method, cash_expected, card_amount)
+  SELECT v_row.id, v_store, (e ->> 'order_id')::uuid, e ->> 'method',
+    CASE WHEN e ->> 'method' = 'cash' THEN public.courier_order_due((e ->> 'order_id')::uuid) ELSE 0 END,
+    CASE WHEN e ->> 'method' = 'card' THEN public.courier_order_due((e ->> 'order_id')::uuid) ELSE 0 END
+  FROM jsonb_array_elements(p_orders) e;
+  RETURN to_jsonb(v_row) || jsonb_build_object('courier_balance',
+    (SELECT d.balance FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = p_courier_id));
 END;
 $function$
 
@@ -5586,7 +6361,7 @@ BEGIN
 END;
 $function$
 
-function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid)
+function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid, p_payment_method text) | CREATE OR REPLACE FUNCTION public.record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid, p_payment_method text DEFAULT 'cash'::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -5601,7 +6376,10 @@ BEGIN
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
   END IF;
-  IF p_amount IS NULL OR p_amount <= 0 THEN
+  IF p_payment_method IS NULL OR p_payment_method NOT IN ('cash', 'card', 'card_to_card') THEN
+    RAISE EXCEPTION 'Invalid deposit payment method: %', p_payment_method USING ERRCODE = 'ST018';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) THEN
     RAISE EXCEPTION 'Payment amount must be greater than zero' USING ERRCODE = 'ST018';
   END IF;
 
@@ -5629,6 +6407,9 @@ BEGIN
   SET paid_amount = v_new_paid, updated_at = now()
   WHERE r.id = p_reservation_id
   RETURNING * INTO v_res;
+
+  INSERT INTO public.reservation_payments (store_id, reservation_id, amount, method, actor_id)
+  VALUES (v_res.store_id, v_res.id, p_amount, p_payment_method, p_actor_id);
 
   RETURN to_jsonb(v_res);
 END;
@@ -5659,6 +6440,45 @@ BEGIN
     AND r.status = 'active';
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
+END;
+$function$
+
+function | reopen_courier_handover(p_id uuid, p_reason text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.reopen_courier_handover(p_id uuid, p_reason text, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_row public.courier_handovers%ROWTYPE;
+  v_after numeric;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.assert_row_in_store('courier_handovers', p_id);
+  IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
+    RAISE EXCEPTION 'A reopen needs a reason of at most 500 characters' USING ERRCODE = 'ST142';
+  END IF;
+  -- Lock order as a hand-over: the order rows, then the cash box.
+  PERFORM 1 FROM public.orders o
+  WHERE o.id IN (SELECT ho.order_id FROM public.courier_handover_orders ho WHERE ho.handover_id = p_id)
+  ORDER BY o.id FOR UPDATE;
+  PERFORM public.cash_box_lock(v_store);
+  SELECT h.* INTO v_row FROM public.courier_handovers h WHERE h.id = p_id AND h.store_id = v_store FOR UPDATE;
+  IF NOT FOUND OR v_row.status = 'reopened' THEN
+    RAISE EXCEPTION 'This hand-over is already reopened' USING ERRCODE = 'ST142';
+  END IF;
+  SELECT d.balance - v_row.shortfall + v_row.debt_paid INTO v_after
+  FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = v_row.courier_id;
+  IF v_after < 0 THEN
+    RAISE EXCEPTION 'Reopening this hand-over would leave the courier''s debt at %: its shortfall was paid later or written off',
+      v_after USING ERRCODE = 'ST142';
+  END IF;
+  UPDATE public.courier_handovers
+  SET status = 'reopened', reopened_by = p_session_user, reopened_at = now(), reopen_reason = trim(p_reason)
+  WHERE id = p_id RETURNING * INTO v_row;
+  UPDATE public.courier_handover_orders SET active = false WHERE handover_id = p_id AND active;
+  RETURN to_jsonb(v_row);
 END;
 $function$
 
@@ -5799,6 +6619,35 @@ BEGIN
     END IF;
   END LOOP;
   RETURN v_restocked_count;
+END;
+$function$
+
+function | reverse_cash_movement(p_id uuid, p_reason text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.reverse_cash_movement(p_id uuid, p_reason text, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_orig public.cash_movements%ROWTYPE;
+  v_row public.cash_movements%ROWTYPE;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  PERFORM public.assert_row_in_store('cash_movements', p_id);
+  IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
+    RAISE EXCEPTION 'A reversal needs a reason of at most 500 characters' USING ERRCODE = 'ST140';
+  END IF;
+  PERFORM public.cash_box_lock(v_store);
+  SELECT m.* INTO v_orig FROM public.cash_movements m WHERE m.id = p_id AND m.store_id = v_store;
+  IF NOT FOUND OR v_orig.kind = 'reversal'
+     OR EXISTS (SELECT 1 FROM public.cash_movements r WHERE r.reverses_id = p_id) THEN
+    RAISE EXCEPTION 'This movement cannot be reversed' USING ERRCODE = 'ST140';
+  END IF;
+  INSERT INTO public.cash_movements (store_id, kind, amount, reason, reverses_id, actor_id)
+  VALUES (v_store, 'reversal', v_orig.amount, trim(p_reason), p_id, p_session_user)
+  RETURNING * INTO v_row;
+  RETURN to_jsonb(v_row);
 END;
 $function$
 
@@ -6585,6 +7434,32 @@ BEGIN
 END;
 $function$
 
+function | start_cash_box(p_counts jsonb, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.start_cash_box(p_counts jsonb, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_amount numeric;
+  v_row public.cash_closes%ROWTYPE;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  v_amount := public.cash_count_amount(p_counts);
+  PERFORM public.cash_box_lock(v_store);
+  IF EXISTS (SELECT 1 FROM public.cash_closes c WHERE c.store_id = v_store) THEN
+    RAISE EXCEPTION 'The cash box is already started' USING ERRCODE = 'ST121';
+  END IF;
+  INSERT INTO public.cash_closes (store_id, kind, opening_amount, expected_amount, counted_amount, difference,
+    kept_amount, taken_out_amount, totals, closed_by)
+  VALUES (v_store, 'start', v_amount, v_amount, v_amount, 0, v_amount, 0, public.cash_box_totals(v_store),
+    p_session_user)
+  RETURNING * INTO v_row;
+  RETURN to_jsonb(v_row);
+END;
+$function$
+
 function | stocktake_apply_costs(p_stocktake_id uuid, p_moves jsonb) | CREATE OR REPLACE FUNCTION public.stocktake_apply_costs(p_stocktake_id uuid, p_moves jsonb)
  RETURNS void
  LANGUAGE plpgsql
@@ -6841,6 +7716,42 @@ BEGIN
   );
 
   RETURN NEW;
+END;
+$function$
+
+function | trg_cash_closes_immutable() | CREATE OR REPLACE FUNCTION public.trg_cash_closes_immutable()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- The one change allowed: the owner's approval, filled once on a close that waits for it.
+  IF TG_OP = 'UPDATE' AND OLD.needs_owner AND OLD.approved_at IS NULL AND NEW.approved_at IS NOT NULL
+     AND (to_jsonb(NEW) - ARRAY['approved_by', 'approved_at', 'approval_note'])
+       = (to_jsonb(OLD) - ARRAY['approved_by', 'approved_at', 'approval_note']) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'A cash close is never changed or deleted' USING ERRCODE = 'ST144';
+END;
+$function$
+
+function | trg_cash_counts_append_only() | CREATE OR REPLACE FUNCTION public.trg_cash_counts_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'cash_counts rows are written once and never changed' USING ERRCODE = 'ST144';
+END;
+$function$
+
+function | trg_cash_movements_append_only() | CREATE OR REPLACE FUNCTION public.trg_cash_movements_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'cash_movements rows are written once and never changed' USING ERRCODE = 'ST144';
 END;
 $function$
 
@@ -7110,6 +8021,49 @@ function | trg_counter_sale_payments_immutable() | CREATE OR REPLACE FUNCTION pu
 AS $function$
 BEGIN
   RAISE EXCEPTION 'counter_sale_payments is immutable: updates and deletes are forbidden' USING ERRCODE = '2BP01';
+END;
+$function$
+
+function | trg_courier_debt_writeoffs_append_only() | CREATE OR REPLACE FUNCTION public.trg_courier_debt_writeoffs_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'courier_debt_writeoffs rows are written once and never changed' USING ERRCODE = 'ST144';
+END;
+$function$
+
+function | trg_courier_handover_orders_guard() | CREATE OR REPLACE FUNCTION public.trg_courier_handover_orders_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.active AND NOT NEW.active
+     AND (to_jsonb(NEW) - 'active') = (to_jsonb(OLD) - 'active')
+     AND EXISTS (SELECT 1 FROM public.courier_handovers h WHERE h.id = NEW.handover_id AND h.status = 'reopened') THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'A hand-over order changes only when its hand-over is reopened' USING ERRCODE = 'ST142';
+END;
+$function$
+
+function | trg_courier_handovers_status_path() | CREATE OR REPLACE FUNCTION public.trg_courier_handovers_status_path()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF TG_OP = 'UPDATE'
+     AND ((OLD.status = 'waiting_owner' AND NEW.status = 'confirmed')
+       OR (OLD.status IN ('waiting_owner', 'confirmed') AND NEW.status = 'reopened'))
+     AND (to_jsonb(NEW) - ARRAY['status', 'confirmed_by', 'confirmed_at', 'reopened_by', 'reopened_at', 'reopen_reason'])
+       = (to_jsonb(OLD) - ARRAY['status', 'confirmed_by', 'confirmed_at', 'reopened_by', 'reopened_at', 'reopen_reason'])
+     AND (OLD.confirmed_at IS NULL OR (NEW.confirmed_at = OLD.confirmed_at AND NEW.confirmed_by = OLD.confirmed_by)) THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'A courier hand-over changes only from waiting to confirmed or reopened' USING ERRCODE = 'ST142';
 END;
 $function$
 
@@ -7661,6 +8615,16 @@ BEGIN
 END;
 $function$
 
+function | trg_reservation_payments_append_only() | CREATE OR REPLACE FUNCTION public.trg_reservation_payments_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'reservation_payments rows are written once and never changed' USING ERRCODE = 'ST144';
+END;
+$function$
+
 function | trg_resnapshot_stocktake_line() | CREATE OR REPLACE FUNCTION public.trg_resnapshot_stocktake_line()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -8168,6 +9132,40 @@ BEGIN
 END;
 $function$
 
+function | write_off_courier_debt(p_courier_id uuid, p_amount numeric, p_reason text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.write_off_courier_debt(p_courier_id uuid, p_amount numeric, p_reason text, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_balance numeric;
+  v_id uuid;
+BEGIN
+  PERFORM public.cash_box_role(p_session_user, ARRAY['admin']);
+  IF COALESCE(trim(p_reason), '') = '' OR char_length(p_reason) > 500 THEN
+    RAISE EXCEPTION 'A write-off needs a reason of at most 500 characters' USING ERRCODE = 'ST143';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) THEN
+    RAISE EXCEPTION 'An amount must be above 0 with at most two decimals' USING ERRCODE = 'ST143';
+  END IF;
+  PERFORM public.cash_box_lock(v_store);
+  SELECT d.balance INTO v_balance FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = p_courier_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Not a courier of this store' USING ERRCODE = 'ST143';
+  END IF;
+  IF p_amount > v_balance THEN
+    RAISE EXCEPTION 'The amount % is more than the debt %', p_amount, v_balance USING ERRCODE = 'ST143';
+  END IF;
+  INSERT INTO public.courier_debt_writeoffs (store_id, courier_id, amount, reason, actor_id)
+  VALUES (v_store, p_courier_id, p_amount, trim(p_reason), p_session_user)
+  RETURNING id INTO v_id;
+  RETURN (SELECT to_jsonb(d) || jsonb_build_object('writeoff_id', v_id)
+          FROM public.courier_cash_debts(v_store) d WHERE d.courier_id = p_courier_id);
+END;
+$function$
+
 function | write_sale_line_parts(p_store_id uuid, p_variant_id uuid, p_one_box_price numeric, p_sale_id uuid, p_line_no integer, p_item_id uuid) | CREATE OR REPLACE FUNCTION public.write_sale_line_parts(p_store_id uuid, p_variant_id uuid, p_one_box_price numeric, p_sale_id uuid, p_line_no integer, p_item_id uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -8222,6 +9220,7 @@ grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | post
 grant function | admin_save_bundle(p_bundle_id uuid, p_name text, p_bundle_price numeric, p_is_active boolean, p_actor_id uuid, p_lines jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | approve_cash_close(p_close_id uuid, p_note text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | assembly_batch_json(p_batch_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | assembly_batch_possible(p_batch_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | assembly_lower_hold(p_batch_id uuid, p_variant_id uuid, p_qty numeric, p_actor_id uuid, p_used boolean) | postgres:EXECUTE
@@ -8230,10 +9229,18 @@ grant function | assert_row_in_store(p_table text, p_id uuid) | postgres:EXECUTE
 grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | break_gift_boxes(p_box_product_id uuid, p_boxes integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | cash_box_expected(p_store_id uuid) | postgres:EXECUTE
+grant function | cash_box_lock(p_store_id uuid) | postgres:EXECUTE
+grant function | cash_box_role(p_session_user uuid, p_roles text[]) | postgres:EXECUTE
+grant function | cash_box_state(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | cash_box_totals(p_store_id uuid) | postgres:EXECUTE
+grant function | cash_count_amount(p_counts jsonb) | postgres:EXECUTE
 grant function | category_product_counts() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | close_cash_box(p_period_close_id uuid, p_kept_amount numeric, p_taken_by uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | confirm_assembly(p_batch_id uuid, p_boxes integer, p_idempotency_key text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | confirm_courier_handover(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | confirm_plan_invoice(p_invoice_id uuid, p_actor text, p_now timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -8242,8 +9249,11 @@ grant function | counter_debt_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_settings_effective(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_store_open_debt(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | courier_cash_debts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_line_balance(p_item_id uuid) | postgres:EXECUTE
-grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | courier_order_due(p_order_id uuid) | postgres:EXECUTE
+grant function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text, p_payment_method text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | customer_can_review(p_user_id uuid, p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | damage_assembly_part(p_batch_id uuid, p_variant_id uuid, p_quantity integer, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -8276,6 +9286,7 @@ grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_owner_only
 grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | next_store_counter(p_store_id uuid, p_counter_key text) | postgres:EXECUTE, service_role:EXECUTE
+grant function | order_delivered_at(p_order_id uuid) | postgres:EXECUTE
 grant function | order_item_variants(p_order_id uuid) | postgres:EXECUTE
 grant function | order_items_taken_out(p_order_id uuid) | postgres:EXECUTE
 grant function | orders_compute_total() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -8295,15 +9306,20 @@ grant function | receipt_line_landed_cost(p_line_id uuid) | postgres:EXECUTE, se
 grant function | receipt_line_landed_total(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receive_courier_units(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
-grant function | record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | record_cash_count(p_counts jsonb, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | record_cash_movement(p_kind text, p_amount numeric, p_reason text, p_person_id uuid, p_reservation_id uuid, p_client_key uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid, p_client_key uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | record_courier_handover(p_courier_id uuid, p_orders jsonb, p_cash_amount numeric, p_note text, p_client_key uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_courier_out(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_refused jsonb) | postgres:EXECUTE
 grant function | record_order_transfer(p_order uuid, p_actor uuid, p_amount numeric, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid, p_payment_method text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | refuse_users_truncate() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | release_order_holds(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
+grant function | reopen_courier_handover(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | restock_legacy_order(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_note text) | postgres:EXECUTE
+grant function | reverse_cash_movement(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | save_gift_box(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE
@@ -8317,6 +9333,7 @@ grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgre
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | split_box_price(p_price numeric, p_list numeric[], p_qty integer[]) | postgres:EXECUTE, service_role:EXECUTE
+grant function | start_cash_box(p_counts jsonb, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | stocktake_apply_costs(p_stocktake_id uuid, p_moves jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | stocktake_check_uncounted(p_stocktake_id uuid, p_confirmed jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | stocktake_uncounted(p_stocktake_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -8325,12 +9342,18 @@ grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUT
 grant function | trg_assembly_rows_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_box_single_variant() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_cash_closes_immutable() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_cash_counts_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_cash_movements_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_comments_never_edited() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_cost_stock_movement() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_box_line_check() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_debt_entries_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_line_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_courier_debt_writeoffs_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_courier_handover_orders_guard() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_courier_handovers_status_path() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_enforce_product_plan_limit() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_enforce_staff_plan_limit() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_assembly_reservation() | postgres:EXECUTE, service_role:EXECUTE
@@ -8354,6 +9377,7 @@ grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_kind_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_reservation_box_price_check() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_reservation_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_resnapshot_stocktake_line() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sale_line_cost_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sale_line_keep_cost() | postgres:EXECUTE, service_role:EXECUTE
@@ -8369,6 +9393,7 @@ grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid
 grant function | void_order_transfer(p_order uuid, p_transfer uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | waive_courier_owed(p_item_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | withdraw_counter_sale(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | write_off_courier_debt(p_courier_id uuid, p_amount numeric, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | write_sale_line_parts(p_store_id uuid, p_variant_id uuid, p_one_box_price numeric, p_sale_id uuid, p_line_no integer, p_item_id uuid) | postgres:EXECUTE
 grant relation | admin_inbox_seen | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | assembly_batches | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -8382,6 +9407,9 @@ grant relation | bundle_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:RE
 grant relation | bundle_parts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | bundles | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | cart_items | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | cash_closes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | cash_counts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | cash_movements | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | categories | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | category_translations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | comments | anon:DELETE, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -8394,6 +9422,9 @@ grant relation | counter_sales | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:R
 grant relation | counter_settings | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | coupon_usages | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | coupons | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | courier_debt_writeoffs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | courier_handover_orders | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | courier_handovers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | goods_receipt_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | goods_receipt_line_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | goods_receipt_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -8424,6 +9455,7 @@ grant relation | product_variant_availability | postgres:DELETE, postgres:INSERT
 grant relation | product_variant_public_availability | anon:SELECT, authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | product_variants | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | products | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | reservation_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | reservations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | reservations_view | authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | sale_line_parts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
@@ -8492,6 +9524,27 @@ index | bundles.bundles_store_id_id_key | CREATE UNIQUE INDEX bundles_store_id_i
 index | cart_items.cart_items_pkey | CREATE UNIQUE INDEX cart_items_pkey ON public.cart_items USING btree (id)
 index | cart_items.cart_items_session_idx | CREATE INDEX cart_items_session_idx ON public.cart_items USING btree (session_id) WHERE (session_id IS NOT NULL)
 index | cart_items.cart_items_user_idx | CREATE INDEX cart_items_user_idx ON public.cart_items USING btree (user_id) WHERE (user_id IS NOT NULL)
+index | cash_closes.cash_closes_pkey | CREATE UNIQUE INDEX cash_closes_pkey ON public.cash_closes USING btree (id)
+index | cash_closes.cash_closes_store_id_id_key | CREATE UNIQUE INDEX cash_closes_store_id_id_key ON public.cash_closes USING btree (store_id, id)
+index | cash_closes.idx_cash_closes_approved_by | CREATE INDEX idx_cash_closes_approved_by ON public.cash_closes USING btree (store_id, approved_by)
+index | cash_closes.idx_cash_closes_closed_by | CREATE INDEX idx_cash_closes_closed_by ON public.cash_closes USING btree (store_id, closed_by)
+index | cash_closes.idx_cash_closes_needs_owner | CREATE INDEX idx_cash_closes_needs_owner ON public.cash_closes USING btree (store_id) WHERE (needs_owner AND (approved_at IS NULL))
+index | cash_closes.idx_cash_closes_store_closed | CREATE INDEX idx_cash_closes_store_closed ON public.cash_closes USING btree (store_id, closed_at)
+index | cash_closes.idx_cash_closes_taken_by | CREATE INDEX idx_cash_closes_taken_by ON public.cash_closes USING btree (store_id, taken_by)
+index | cash_closes.uq_cash_closes_prev | CREATE UNIQUE INDEX uq_cash_closes_prev ON public.cash_closes USING btree (prev_close_id)
+index | cash_closes.uq_cash_closes_start | CREATE UNIQUE INDEX uq_cash_closes_start ON public.cash_closes USING btree (store_id) WHERE (kind = 'start'::text)
+index | cash_counts.cash_counts_pkey | CREATE UNIQUE INDEX cash_counts_pkey ON public.cash_counts USING btree (id)
+index | cash_counts.cash_counts_store_id_id_key | CREATE UNIQUE INDEX cash_counts_store_id_id_key ON public.cash_counts USING btree (store_id, id)
+index | cash_counts.idx_cash_counts_counted_by | CREATE INDEX idx_cash_counts_counted_by ON public.cash_counts USING btree (store_id, counted_by)
+index | cash_counts.idx_cash_counts_period | CREATE INDEX idx_cash_counts_period ON public.cash_counts USING btree (period_close_id, counted_by, created_at)
+index | cash_movements.cash_movements_pkey | CREATE UNIQUE INDEX cash_movements_pkey ON public.cash_movements USING btree (id)
+index | cash_movements.cash_movements_store_id_id_key | CREATE UNIQUE INDEX cash_movements_store_id_id_key ON public.cash_movements USING btree (store_id, id)
+index | cash_movements.idx_cash_movements_actor | CREATE INDEX idx_cash_movements_actor ON public.cash_movements USING btree (store_id, actor_id)
+index | cash_movements.idx_cash_movements_person | CREATE INDEX idx_cash_movements_person ON public.cash_movements USING btree (store_id, person_id)
+index | cash_movements.idx_cash_movements_reservation | CREATE INDEX idx_cash_movements_reservation ON public.cash_movements USING btree (store_id, reservation_id)
+index | cash_movements.idx_cash_movements_store_created | CREATE INDEX idx_cash_movements_store_created ON public.cash_movements USING btree (store_id, created_at)
+index | cash_movements.uq_cash_movements_client_key | CREATE UNIQUE INDEX uq_cash_movements_client_key ON public.cash_movements USING btree (store_id, client_key)
+index | cash_movements.uq_cash_movements_reverses | CREATE UNIQUE INDEX uq_cash_movements_reverses ON public.cash_movements USING btree (reverses_id)
 index | categories.categories_pkey | CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)
 index | categories.categories_previous_slugs_idx | CREATE INDEX categories_previous_slugs_idx ON public.categories USING gin (previous_slugs)
 index | categories.categories_store_id_id_key | CREATE UNIQUE INDEX categories_store_id_id_key ON public.categories USING btree (store_id, id)
@@ -8513,6 +9566,7 @@ index | counter_debt_entries.counter_debt_entries_store_id_id_key | CREATE UNIQU
 index | counter_debt_entries.idx_counter_debt_entries_actor | CREATE INDEX idx_counter_debt_entries_actor ON public.counter_debt_entries USING btree (store_id, actor_id)
 index | counter_debt_entries.idx_counter_debt_entries_customer | CREATE INDEX idx_counter_debt_entries_customer ON public.counter_debt_entries USING btree (customer_id, created_at)
 index | counter_debt_entries.idx_counter_debt_entries_store_created | CREATE INDEX idx_counter_debt_entries_store_created ON public.counter_debt_entries USING btree (store_id, created_at)
+index | counter_debt_entries.uq_counter_debt_entries_client_key | CREATE UNIQUE INDEX uq_counter_debt_entries_client_key ON public.counter_debt_entries USING btree (store_id, client_key)
 index | counter_debt_entries.uq_counter_debt_entries_reverses | CREATE UNIQUE INDEX uq_counter_debt_entries_reverses ON public.counter_debt_entries USING btree (reverses_entry_id)
 index | counter_sale_line_costs.counter_sale_line_costs_pkey | CREATE UNIQUE INDEX counter_sale_line_costs_pkey ON public.counter_sale_line_costs USING btree (sale_id, line_no)
 index | counter_sale_line_costs.idx_counter_sale_line_costs_store | CREATE INDEX idx_counter_sale_line_costs_store ON public.counter_sale_line_costs USING btree (store_id)
@@ -8533,6 +9587,21 @@ index | coupon_usages.coupon_usages_pkey | CREATE UNIQUE INDEX coupon_usages_pke
 index | coupons.coupons_pkey | CREATE UNIQUE INDEX coupons_pkey ON public.coupons USING btree (id)
 index | coupons.coupons_store_code_key | CREATE UNIQUE INDEX coupons_store_code_key ON public.coupons USING btree (store_id, code)
 index | coupons.coupons_store_id_id_key | CREATE UNIQUE INDEX coupons_store_id_id_key ON public.coupons USING btree (store_id, id)
+index | courier_debt_writeoffs.courier_debt_writeoffs_pkey | CREATE UNIQUE INDEX courier_debt_writeoffs_pkey ON public.courier_debt_writeoffs USING btree (id)
+index | courier_debt_writeoffs.idx_courier_debt_writeoffs_actor | CREATE INDEX idx_courier_debt_writeoffs_actor ON public.courier_debt_writeoffs USING btree (store_id, actor_id)
+index | courier_debt_writeoffs.idx_courier_debt_writeoffs_courier | CREATE INDEX idx_courier_debt_writeoffs_courier ON public.courier_debt_writeoffs USING btree (store_id, courier_id)
+index | courier_handover_orders.courier_handover_orders_pkey | CREATE UNIQUE INDEX courier_handover_orders_pkey ON public.courier_handover_orders USING btree (handover_id, order_id)
+index | courier_handover_orders.idx_courier_handover_orders_order | CREATE INDEX idx_courier_handover_orders_order ON public.courier_handover_orders USING btree (store_id, order_id)
+index | courier_handover_orders.uq_courier_handover_orders_active | CREATE UNIQUE INDEX uq_courier_handover_orders_active ON public.courier_handover_orders USING btree (store_id, order_id) WHERE active
+index | courier_handovers.courier_handovers_pkey | CREATE UNIQUE INDEX courier_handovers_pkey ON public.courier_handovers USING btree (id)
+index | courier_handovers.courier_handovers_store_id_id_key | CREATE UNIQUE INDEX courier_handovers_store_id_id_key ON public.courier_handovers USING btree (store_id, id)
+index | courier_handovers.idx_courier_handovers_accepted_by | CREATE INDEX idx_courier_handovers_accepted_by ON public.courier_handovers USING btree (store_id, accepted_by)
+index | courier_handovers.idx_courier_handovers_confirmed_by | CREATE INDEX idx_courier_handovers_confirmed_by ON public.courier_handovers USING btree (store_id, confirmed_by)
+index | courier_handovers.idx_courier_handovers_courier | CREATE INDEX idx_courier_handovers_courier ON public.courier_handovers USING btree (store_id, courier_id)
+index | courier_handovers.idx_courier_handovers_reopened_by | CREATE INDEX idx_courier_handovers_reopened_by ON public.courier_handovers USING btree (store_id, reopened_by)
+index | courier_handovers.idx_courier_handovers_store_accepted | CREATE INDEX idx_courier_handovers_store_accepted ON public.courier_handovers USING btree (store_id, accepted_at)
+index | courier_handovers.idx_courier_handovers_waiting | CREATE INDEX idx_courier_handovers_waiting ON public.courier_handovers USING btree (store_id) WHERE (status = 'waiting_owner'::text)
+index | courier_handovers.uq_courier_handovers_client_key | CREATE UNIQUE INDEX uq_courier_handovers_client_key ON public.courier_handovers USING btree (store_id, client_key)
 index | goods_receipt_costs.goods_receipt_costs_pkey | CREATE UNIQUE INDEX goods_receipt_costs_pkey ON public.goods_receipt_costs USING btree (receipt_id)
 index | goods_receipt_line_costs.goods_receipt_line_costs_pkey | CREATE UNIQUE INDEX goods_receipt_line_costs_pkey ON public.goods_receipt_line_costs USING btree (line_id)
 index | goods_receipt_lines.goods_receipt_lines_pkey | CREATE UNIQUE INDEX goods_receipt_lines_pkey ON public.goods_receipt_lines USING btree (id)
@@ -8616,6 +9685,10 @@ index | products.products_sort_order_idx | CREATE INDEX products_sort_order_idx 
 index | products.products_store_id_id_key | CREATE UNIQUE INDEX products_store_id_id_key ON public.products USING btree (store_id, id)
 index | products.products_store_sku_key | CREATE UNIQUE INDEX products_store_sku_key ON public.products USING btree (store_id, sku)
 index | products.products_store_slug_key | CREATE UNIQUE INDEX products_store_slug_key ON public.products USING btree (store_id, slug)
+index | reservation_payments.idx_reservation_payments_actor | CREATE INDEX idx_reservation_payments_actor ON public.reservation_payments USING btree (store_id, actor_id)
+index | reservation_payments.idx_reservation_payments_reservation | CREATE INDEX idx_reservation_payments_reservation ON public.reservation_payments USING btree (reservation_id)
+index | reservation_payments.idx_reservation_payments_store_created | CREATE INDEX idx_reservation_payments_store_created ON public.reservation_payments USING btree (store_id, created_at)
+index | reservation_payments.reservation_payments_pkey | CREATE UNIQUE INDEX reservation_payments_pkey ON public.reservation_payments USING btree (id)
 index | reservations.idx_reservations_active_variant | CREATE INDEX idx_reservations_active_variant ON public.reservations USING btree (variant_id, quantity) WHERE (status = 'active'::text)
 index | reservations.idx_reservations_aged_list | CREATE INDEX idx_reservations_aged_list ON public.reservations USING btree (created_at) WHERE ((status = 'active'::text) AND (expires_at IS NULL))
 index | reservations.idx_reservations_assembly_batch | CREATE INDEX idx_reservations_assembly_batch ON public.reservations USING btree (store_id, assembly_batch_id) WHERE (assembly_batch_id IS NOT NULL)
@@ -8623,6 +9696,7 @@ index | reservations.idx_reservations_counter_sale | CREATE UNIQUE INDEX idx_res
 index | reservations.idx_reservations_customer_phone | CREATE INDEX idx_reservations_customer_phone ON public.reservations USING btree (customer_phone)
 index | reservations.idx_reservations_order_item | CREATE INDEX idx_reservations_order_item ON public.reservations USING btree (order_item_id) WHERE (order_item_id IS NOT NULL)
 index | reservations.reservations_pkey | CREATE UNIQUE INDEX reservations_pkey ON public.reservations USING btree (id)
+index | reservations.reservations_store_id_id_key | CREATE UNIQUE INDEX reservations_store_id_id_key ON public.reservations USING btree (store_id, id)
 index | reservations.reservations_store_reservation_number_key | CREATE UNIQUE INDEX reservations_store_reservation_number_key ON public.reservations USING btree (store_id, reservation_number)
 index | reservations.uq_reservations_active_order_item | CREATE UNIQUE INDEX uq_reservations_active_order_item ON public.reservations USING btree (order_item_id) WHERE (status = 'active'::text)
 index | sale_line_parts.idx_sale_line_parts_variant | CREATE INDEX idx_sale_line_parts_variant ON public.sale_line_parts USING btree (store_id, variant_id)
@@ -8730,6 +9804,15 @@ policy | public.bundles.store_isolation | RESTRICTIVE | ALL | anon,authenticated
 policy | public.cart_items.CartItems: own user | PERMISSIVE | ALL | public | using (auth.uid() = user_id)
 policy | public.cart_items.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.cart_items.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.cash_closes.CashCloses: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.cash_closes.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.cash_closes.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.cash_counts.CashCounts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.cash_counts.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.cash_counts.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.cash_movements.CashMovements: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.cash_movements.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.cash_movements.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.categories.Categories: admin write | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -8784,6 +9867,15 @@ policy | public.coupons.Coupons: admin all | PERMISSIVE | ALL | public | using (
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
 policy | public.coupons.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.coupons.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.courier_debt_writeoffs.CourierDebtWriteoffs: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.courier_debt_writeoffs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.courier_debt_writeoffs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.courier_handover_orders.CourierHandoverOrders: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.courier_handover_orders.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.courier_handover_orders.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.courier_handovers.CourierHandovers: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.courier_handovers.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.courier_handovers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipt_costs.ReceiptCosts: admin only | PERMISSIVE | ALL | authenticated | using public.is_admin() | check public.is_admin()
 policy | public.goods_receipt_costs.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.goods_receipt_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -8943,6 +10035,9 @@ policy | public.products.Products: admin write | PERMISSIVE | ALL | public | usi
 policy | public.products.Products: public read | PERMISSIVE | SELECT | public | using true
 policy | public.products.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.products.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.reservation_payments.ReservationPayments: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.reservation_payments.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.reservation_payments.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.reservations.Reservations: admin all | PERMISSIVE | ALL | authenticated | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -9107,6 +10202,9 @@ table | bundle_lines | rls=true forced=false replica=d
 table | bundle_parts | rls=true forced=false replica=d
 table | bundles | rls=true forced=false replica=d
 table | cart_items | rls=true forced=false replica=d
+table | cash_closes | rls=true forced=false replica=d
+table | cash_counts | rls=true forced=false replica=d
+table | cash_movements | rls=true forced=false replica=d
 table | categories | rls=true forced=false replica=d
 table | category_translations | rls=true forced=false replica=d
 table | comments | rls=true forced=false replica=d
@@ -9119,6 +10217,9 @@ table | counter_sales | rls=true forced=false replica=d
 table | counter_settings | rls=true forced=false replica=d
 table | coupon_usages | rls=true forced=false replica=d
 table | coupons | rls=true forced=false replica=d
+table | courier_debt_writeoffs | rls=true forced=false replica=d
+table | courier_handover_orders | rls=true forced=false replica=d
+table | courier_handovers | rls=true forced=false replica=d
 table | goods_receipt_costs | rls=true forced=false replica=d
 table | goods_receipt_line_costs | rls=true forced=false replica=d
 table | goods_receipt_lines | rls=true forced=false replica=d
@@ -9145,6 +10246,7 @@ table | product_specs | rls=true forced=false replica=d
 table | product_translations | rls=true forced=false replica=d
 table | product_variants | rls=true forced=false replica=d
 table | products | rls=true forced=false replica=d
+table | reservation_payments | rls=true forced=false replica=d
 table | reservations | rls=true forced=false replica=d
 table | sale_line_parts | rls=true forced=false replica=d
 table | site_settings | rls=true forced=false replica=d
@@ -9203,6 +10305,15 @@ trigger | public.bundles.trg_bundles_store_api_guard | CREATE TRIGGER trg_bundle
 trigger | public.cart_items.trg_cart_items_guard_store_id | CREATE TRIGGER trg_cart_items_guard_store_id BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.cart_items.trg_cart_items_store_api_guard | CREATE TRIGGER trg_cart_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.cart_items.trg_cart_updated_at | CREATE TRIGGER trg_cart_updated_at BEFORE UPDATE ON public.cart_items FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
+trigger | public.cash_closes.trg_cash_closes_guard_store_id | CREATE TRIGGER trg_cash_closes_guard_store_id BEFORE UPDATE ON public.cash_closes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.cash_closes.trg_cash_closes_immutable | CREATE TRIGGER trg_cash_closes_immutable BEFORE DELETE OR UPDATE ON public.cash_closes FOR EACH ROW EXECUTE FUNCTION public.trg_cash_closes_immutable() enabled=O
+trigger | public.cash_closes.trg_cash_closes_store_api_guard | CREATE TRIGGER trg_cash_closes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.cash_closes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.cash_counts.trg_cash_counts_append_only | CREATE TRIGGER trg_cash_counts_append_only BEFORE DELETE OR UPDATE ON public.cash_counts FOR EACH ROW EXECUTE FUNCTION public.trg_cash_counts_append_only() enabled=O
+trigger | public.cash_counts.trg_cash_counts_guard_store_id | CREATE TRIGGER trg_cash_counts_guard_store_id BEFORE UPDATE ON public.cash_counts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.cash_counts.trg_cash_counts_store_api_guard | CREATE TRIGGER trg_cash_counts_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.cash_counts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.cash_movements.trg_cash_movements_append_only | CREATE TRIGGER trg_cash_movements_append_only BEFORE DELETE OR UPDATE ON public.cash_movements FOR EACH ROW EXECUTE FUNCTION public.trg_cash_movements_append_only() enabled=O
+trigger | public.cash_movements.trg_cash_movements_guard_store_id | CREATE TRIGGER trg_cash_movements_guard_store_id BEFORE UPDATE ON public.cash_movements FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.cash_movements.trg_cash_movements_store_api_guard | CREATE TRIGGER trg_cash_movements_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.cash_movements FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.categories.trg_categories_guard_store_id | CREATE TRIGGER trg_categories_guard_store_id BEFORE UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.categories.trg_categories_store_api_guard | CREATE TRIGGER trg_categories_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.category_translations.trg_category_translations_guard_store_id | CREATE TRIGGER trg_category_translations_guard_store_id BEFORE UPDATE ON public.category_translations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -9238,6 +10349,15 @@ trigger | public.coupon_usages.trg_coupon_usages_guard_store_id | CREATE TRIGGER
 trigger | public.coupon_usages.trg_coupon_usages_store_api_guard | CREATE TRIGGER trg_coupon_usages_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.coupon_usages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.coupons.trg_coupons_guard_store_id | CREATE TRIGGER trg_coupons_guard_store_id BEFORE UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.coupons.trg_coupons_store_api_guard | CREATE TRIGGER trg_coupons_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.courier_debt_writeoffs.trg_courier_debt_writeoffs_append_only | CREATE TRIGGER trg_courier_debt_writeoffs_append_only BEFORE DELETE OR UPDATE ON public.courier_debt_writeoffs FOR EACH ROW EXECUTE FUNCTION public.trg_courier_debt_writeoffs_append_only() enabled=O
+trigger | public.courier_debt_writeoffs.trg_courier_debt_writeoffs_guard_store_id | CREATE TRIGGER trg_courier_debt_writeoffs_guard_store_id BEFORE UPDATE ON public.courier_debt_writeoffs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.courier_debt_writeoffs.trg_courier_debt_writeoffs_store_api_guard | CREATE TRIGGER trg_courier_debt_writeoffs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.courier_debt_writeoffs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.courier_handover_orders.trg_courier_handover_orders_guard | CREATE TRIGGER trg_courier_handover_orders_guard BEFORE DELETE OR UPDATE ON public.courier_handover_orders FOR EACH ROW EXECUTE FUNCTION public.trg_courier_handover_orders_guard() enabled=O
+trigger | public.courier_handover_orders.trg_courier_handover_orders_guard_store_id | CREATE TRIGGER trg_courier_handover_orders_guard_store_id BEFORE UPDATE ON public.courier_handover_orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.courier_handover_orders.trg_courier_handover_orders_store_api_guard | CREATE TRIGGER trg_courier_handover_orders_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.courier_handover_orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.courier_handovers.trg_courier_handovers_guard_store_id | CREATE TRIGGER trg_courier_handovers_guard_store_id BEFORE UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.courier_handovers.trg_courier_handovers_status_path | CREATE TRIGGER trg_courier_handovers_status_path BEFORE DELETE OR UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_courier_handovers_status_path() enabled=O
+trigger | public.courier_handovers.trg_courier_handovers_store_api_guard | CREATE TRIGGER trg_courier_handovers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.courier_handovers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.goods_receipt_costs.goods_receipt_costs_guard_draft | CREATE TRIGGER goods_receipt_costs_guard_draft BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_receipt_costs_draft() enabled=O
 trigger | public.goods_receipt_costs.trg_goods_receipt_costs_guard_store_id | CREATE TRIGGER trg_goods_receipt_costs_guard_store_id BEFORE UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.goods_receipt_costs.trg_goods_receipt_costs_store_api_guard | CREATE TRIGGER trg_goods_receipt_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.goods_receipt_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -9318,6 +10438,9 @@ trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products
 trigger | public.products.trg_products_store_api_guard | CREATE TRIGGER trg_products_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.products.trg_products_updated_at | CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.products.trg_products_zz_plan_limit | CREATE TRIGGER trg_products_zz_plan_limit BEFORE INSERT ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_product_plan_limit() enabled=O
+trigger | public.reservation_payments.trg_reservation_payments_append_only | CREATE TRIGGER trg_reservation_payments_append_only BEFORE DELETE OR UPDATE ON public.reservation_payments FOR EACH ROW EXECUTE FUNCTION public.trg_reservation_payments_append_only() enabled=O
+trigger | public.reservation_payments.trg_reservation_payments_guard_store_id | CREATE TRIGGER trg_reservation_payments_guard_store_id BEFORE UPDATE ON public.reservation_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.reservation_payments.trg_reservation_payments_store_api_guard | CREATE TRIGGER trg_reservation_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.reservation_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.reservations.trg_reservations_box_price_check | CREATE TRIGGER trg_reservations_box_price_check BEFORE INSERT ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_reservation_box_price_check() enabled=O
 trigger | public.reservations.trg_reservations_guard_assembly | CREATE TRIGGER trg_reservations_guard_assembly BEFORE INSERT OR DELETE OR UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_assembly_reservation() enabled=O
 trigger | public.reservations.trg_reservations_guard_store_id | CREATE TRIGGER trg_reservations_guard_store_id BEFORE UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

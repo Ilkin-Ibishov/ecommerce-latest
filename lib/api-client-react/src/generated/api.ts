@@ -33,6 +33,7 @@ import type {
   AdjustStockRequest,
   AdminCommentList,
   AdminProductList,
+  ApproveCashClose200,
   Banner,
   BannerInput,
   BarcodeImageLookupRequest,
@@ -50,6 +51,10 @@ import type {
   BundleRequest,
   CancelAssemblyBatch200,
   CancelAssemblyBatch409,
+  CashCloseApprovalRequest,
+  CashCloseRequest,
+  CashCountRequest,
+  CashMovementRequest,
   CategoryDeleteInput,
   CategoryDeleteResponse,
   CategoryInput,
@@ -59,9 +64,11 @@ import type {
   ChooseStorePlanRequest,
   CloseAssemblyBatch200,
   CloseAssemblyBatch409,
+  CloseCashBox200,
   ConfirmAssembly200,
   ConfirmAssembly409,
   ConfirmAssemblyRequest,
+  ConfirmCourierHandover200,
   CounterCustomerLimitRequest,
   CounterCustomerRequest,
   CounterDebtReversalRequest,
@@ -73,6 +80,8 @@ import type {
   CouponInput,
   CouponList,
   CouponPatch,
+  CourierDebtWriteOffRequest,
+  CourierHandoverRequest,
   CourierUnitBalance,
   CourierUnitList,
   CourierUnitsQuantityRequest,
@@ -102,6 +111,7 @@ import type {
   ErrorResponse,
   ExportOrdersCsvParams,
   FulfilReservationRequest,
+  GetCashBox200,
   GetCounterCustomer200,
   GetCounterSale200,
   GetCounterSettings200,
@@ -140,6 +150,11 @@ import type {
   ListBrandsParams,
   ListBundles200,
   ListBundlesParams,
+  ListCashCloses200,
+  ListCashClosesParams,
+  ListCashMovements200,
+  ListCashMovementsParams,
+  ListCashPeople200,
   ListCounterBundles200Item,
   ListCounterCustomers200,
   ListCounterCustomersParams,
@@ -148,6 +163,10 @@ import type {
   ListCounterSales200,
   ListCounterSalesParams,
   ListCouponsParams,
+  ListCourierCash200,
+  ListCourierHandovers200,
+  ListCourierHandoversParams,
+  ListCourierOrdersToSettle200,
   ListDeadStockSignals200,
   ListDeadStockSignalsParams,
   ListGiftBoxes200,
@@ -195,17 +214,23 @@ import type {
   ProductWriteInput,
   PurgeStore200,
   PurgeStoreRequest,
+  ReasonRequest,
+  RecordCashCount200,
+  RecordCashMovement200,
   RecordCounterRepayment200,
   RecordCounterWriteOff200,
+  RecordCourierHandover200,
   RecordReservationPaymentRequest,
   ReleaseReservationRequest,
   RemoveOwnDomain200,
+  ReopenCourierHandover200,
   ReorderBrandsRequest,
   ReorderProductImages200,
   ReorderProductImagesRequest,
   RequestOtpRequest,
   Reservation,
   ResolveVariantRequest,
+  ReverseCashMovement200,
   ReverseCounterDebtEntry201,
   ReviewEligibility,
   SearchProductImages200,
@@ -214,6 +239,7 @@ import type {
   SetCounterCustomerLimit200,
   SetOpeningCostsRequest,
   SignupOtpRequest,
+  StartCashBox200,
   StockItemsError,
   Stocktake,
   StocktakeDetail,
@@ -266,7 +292,8 @@ import type {
   WhatsappSendResult,
   WhatsappStatus,
   WhatsappTestRequest,
-  WithdrawCounterSale200
+  WithdrawCounterSale200,
+  WriteOffCourierDebt200
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -3231,7 +3258,7 @@ export const getRecordReservationPaymentUrl = (id: string,) => {
 }
 
 /**
- * Staff records an additional cash installment against an active deposit
+ * Staff records an additional installment against an active deposit, with its method (S7)
  * @summary Record payment installment
  */
 export const recordReservationPayment = async (id: string,
@@ -4715,6 +4742,1279 @@ export function useListCounterDebts<TData = Awaited<ReturnType<typeof listCounte
 
 
 
+
+export const getGetCashBoxUrl = () => {
+
+
+
+
+  return `/api/admin/cash/box`
+}
+
+/**
+ * @summary The cash box now, blind for a seller (S7)
+ */
+export const getCashBox = async ( options?: RequestInit): Promise<GetCashBox200> => {
+
+  return customFetch<GetCashBox200>(getGetCashBoxUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCashBoxQueryKey = () => {
+    return [
+    `/api/admin/cash/box`
+    ] as const;
+    }
+
+
+export const getGetCashBoxQueryOptions = <TData = Awaited<ReturnType<typeof getCashBox>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashBox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCashBoxQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCashBox>>> = ({ signal }) => getCashBox({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCashBox>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCashBoxQueryResult = NonNullable<Awaited<ReturnType<typeof getCashBox>>>
+export type GetCashBoxQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary The cash box now, blind for a seller (S7)
+ */
+
+export function useGetCashBox<TData = Awaited<ReturnType<typeof getCashBox>>, TError = ErrorType<ErrorResponse | void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCashBox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCashBoxQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListCashPeopleUrl = () => {
+
+
+
+
+  return `/api/admin/cash/people`
+}
+
+/**
+ * @summary The owners and sellers who can give or take cash (S7)
+ */
+export const listCashPeople = async ( options?: RequestInit): Promise<ListCashPeople200> => {
+
+  return customFetch<ListCashPeople200>(getListCashPeopleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCashPeopleQueryKey = () => {
+    return [
+    `/api/admin/cash/people`
+    ] as const;
+    }
+
+
+export const getListCashPeopleQueryOptions = <TData = Awaited<ReturnType<typeof listCashPeople>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCashPeople>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCashPeopleQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCashPeople>>> = ({ signal }) => listCashPeople({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCashPeople>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCashPeopleQueryResult = NonNullable<Awaited<ReturnType<typeof listCashPeople>>>
+export type ListCashPeopleQueryError = ErrorType<void>
+
+
+/**
+ * @summary The owners and sellers who can give or take cash (S7)
+ */
+
+export function useListCashPeople<TData = Awaited<ReturnType<typeof listCashPeople>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCashPeople>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCashPeopleQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getStartCashBoxUrl = () => {
+
+
+
+
+  return `/api/admin/cash/start`
+}
+
+/**
+ * @summary Start the cash box with a counted amount (owner; S7)
+ */
+export const startCashBox = async (cashCountRequest: CashCountRequest, options?: RequestInit): Promise<StartCashBox200> => {
+
+  return customFetch<StartCashBox200>(getStartCashBoxUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cashCountRequest,)
+  }
+);}
+
+
+
+
+export const getStartCashBoxMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCashBox>>, TError,{data: BodyType<CashCountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startCashBox>>, TError,{data: BodyType<CashCountRequest>}, TContext> => {
+
+const mutationKey = ['startCashBox'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startCashBox>>, {data: BodyType<CashCountRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  startCashBox(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartCashBoxMutationResult = NonNullable<Awaited<ReturnType<typeof startCashBox>>>
+    export type StartCashBoxMutationBody = BodyType<CashCountRequest>
+    export type StartCashBoxMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Start the cash box with a counted amount (owner; S7)
+ */
+export const useStartCashBox = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startCashBox>>, TError,{data: BodyType<CashCountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startCashBox>>,
+        TError,
+        {data: BodyType<CashCountRequest>},
+        TContext
+      > => {
+      return useMutation(getStartCashBoxMutationOptions(options));
+    }
+
+export const getRecordCashCountUrl = () => {
+
+
+
+
+  return `/api/admin/cash/counts`
+}
+
+/**
+ * @summary Record a blind count by denomination (S7)
+ */
+export const recordCashCount = async (cashCountRequest: CashCountRequest, options?: RequestInit): Promise<RecordCashCount200> => {
+
+  return customFetch<RecordCashCount200>(getRecordCashCountUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cashCountRequest,)
+  }
+);}
+
+
+
+
+export const getRecordCashCountMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCashCount>>, TError,{data: BodyType<CashCountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCashCount>>, TError,{data: BodyType<CashCountRequest>}, TContext> => {
+
+const mutationKey = ['recordCashCount'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCashCount>>, {data: BodyType<CashCountRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordCashCount(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCashCountMutationResult = NonNullable<Awaited<ReturnType<typeof recordCashCount>>>
+    export type RecordCashCountMutationBody = BodyType<CashCountRequest>
+    export type RecordCashCountMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record a blind count by denomination (S7)
+ */
+export const useRecordCashCount = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCashCount>>, TError,{data: BodyType<CashCountRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordCashCount>>,
+        TError,
+        {data: BodyType<CashCountRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordCashCountMutationOptions(options));
+    }
+
+export const getListCashClosesUrl = (params?: ListCashClosesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/cash/closes?${stringifiedParams}` : `/api/admin/cash/closes`
+}
+
+/**
+ * @summary Closes of the cash box, newest first (owner; S7)
+ */
+export const listCashCloses = async (params?: ListCashClosesParams, options?: RequestInit): Promise<ListCashCloses200> => {
+
+  return customFetch<ListCashCloses200>(getListCashClosesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCashClosesQueryKey = (params?: ListCashClosesParams,) => {
+    return [
+    `/api/admin/cash/closes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCashClosesQueryOptions = <TData = Awaited<ReturnType<typeof listCashCloses>>, TError = ErrorType<ErrorResponse | void>>(params?: ListCashClosesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCashCloses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCashClosesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCashCloses>>> = ({ signal }) => listCashCloses(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCashCloses>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCashClosesQueryResult = NonNullable<Awaited<ReturnType<typeof listCashCloses>>>
+export type ListCashClosesQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Closes of the cash box, newest first (owner; S7)
+ */
+
+export function useListCashCloses<TData = Awaited<ReturnType<typeof listCashCloses>>, TError = ErrorType<ErrorResponse | void>>(
+ params?: ListCashClosesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCashCloses>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCashClosesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCloseCashBoxUrl = () => {
+
+
+
+
+  return `/api/admin/cash/closes`
+}
+
+/**
+ * @summary Close the current period (S7)
+ */
+export const closeCashBox = async (cashCloseRequest: CashCloseRequest, options?: RequestInit): Promise<CloseCashBox200> => {
+
+  return customFetch<CloseCashBox200>(getCloseCashBoxUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cashCloseRequest,)
+  }
+);}
+
+
+
+
+export const getCloseCashBoxMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeCashBox>>, TError,{data: BodyType<CashCloseRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof closeCashBox>>, TError,{data: BodyType<CashCloseRequest>}, TContext> => {
+
+const mutationKey = ['closeCashBox'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeCashBox>>, {data: BodyType<CashCloseRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  closeCashBox(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseCashBoxMutationResult = NonNullable<Awaited<ReturnType<typeof closeCashBox>>>
+    export type CloseCashBoxMutationBody = BodyType<CashCloseRequest>
+    export type CloseCashBoxMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Close the current period (S7)
+ */
+export const useCloseCashBox = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeCashBox>>, TError,{data: BodyType<CashCloseRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof closeCashBox>>,
+        TError,
+        {data: BodyType<CashCloseRequest>},
+        TContext
+      > => {
+      return useMutation(getCloseCashBoxMutationOptions(options));
+    }
+
+export const getApproveCashCloseUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cash/closes/${id}/approve`
+}
+
+/**
+ * @summary Approve a seller's close over 5 AZN (owner; S7)
+ */
+export const approveCashClose = async (id: string,
+    cashCloseApprovalRequest: CashCloseApprovalRequest, options?: RequestInit): Promise<ApproveCashClose200> => {
+
+  return customFetch<ApproveCashClose200>(getApproveCashCloseUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cashCloseApprovalRequest,)
+  }
+);}
+
+
+
+
+export const getApproveCashCloseMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveCashClose>>, TError,{id: string;data: BodyType<CashCloseApprovalRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveCashClose>>, TError,{id: string;data: BodyType<CashCloseApprovalRequest>}, TContext> => {
+
+const mutationKey = ['approveCashClose'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveCashClose>>, {id: string;data: BodyType<CashCloseApprovalRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  approveCashClose(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveCashCloseMutationResult = NonNullable<Awaited<ReturnType<typeof approveCashClose>>>
+    export type ApproveCashCloseMutationBody = BodyType<CashCloseApprovalRequest>
+    export type ApproveCashCloseMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Approve a seller's close over 5 AZN (owner; S7)
+ */
+export const useApproveCashClose = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveCashClose>>, TError,{id: string;data: BodyType<CashCloseApprovalRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveCashClose>>,
+        TError,
+        {id: string;data: BodyType<CashCloseApprovalRequest>},
+        TContext
+      > => {
+      return useMutation(getApproveCashCloseMutationOptions(options));
+    }
+
+export const getListCashMovementsUrl = (params?: ListCashMovementsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/cash/movements?${stringifiedParams}` : `/api/admin/cash/movements`
+}
+
+/**
+ * @summary Cash movements, newest first (owner; S7)
+ */
+export const listCashMovements = async (params?: ListCashMovementsParams, options?: RequestInit): Promise<ListCashMovements200> => {
+
+  return customFetch<ListCashMovements200>(getListCashMovementsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCashMovementsQueryKey = (params?: ListCashMovementsParams,) => {
+    return [
+    `/api/admin/cash/movements`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCashMovementsQueryOptions = <TData = Awaited<ReturnType<typeof listCashMovements>>, TError = ErrorType<ErrorResponse | void>>(params?: ListCashMovementsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCashMovements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCashMovementsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCashMovements>>> = ({ signal }) => listCashMovements(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCashMovements>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCashMovementsQueryResult = NonNullable<Awaited<ReturnType<typeof listCashMovements>>>
+export type ListCashMovementsQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Cash movements, newest first (owner; S7)
+ */
+
+export function useListCashMovements<TData = Awaited<ReturnType<typeof listCashMovements>>, TError = ErrorType<ErrorResponse | void>>(
+ params?: ListCashMovementsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCashMovements>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCashMovementsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRecordCashMovementUrl = () => {
+
+
+
+
+  return `/api/admin/cash/movements`
+}
+
+/**
+ * @summary Record a top-up, owner take-out or deposit refund (S7)
+ */
+export const recordCashMovement = async (cashMovementRequest: CashMovementRequest, options?: RequestInit): Promise<RecordCashMovement200> => {
+
+  return customFetch<RecordCashMovement200>(getRecordCashMovementUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      cashMovementRequest,)
+  }
+);}
+
+
+
+
+export const getRecordCashMovementMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCashMovement>>, TError,{data: BodyType<CashMovementRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCashMovement>>, TError,{data: BodyType<CashMovementRequest>}, TContext> => {
+
+const mutationKey = ['recordCashMovement'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCashMovement>>, {data: BodyType<CashMovementRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordCashMovement(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCashMovementMutationResult = NonNullable<Awaited<ReturnType<typeof recordCashMovement>>>
+    export type RecordCashMovementMutationBody = BodyType<CashMovementRequest>
+    export type RecordCashMovementMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record a top-up, owner take-out or deposit refund (S7)
+ */
+export const useRecordCashMovement = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCashMovement>>, TError,{data: BodyType<CashMovementRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordCashMovement>>,
+        TError,
+        {data: BodyType<CashMovementRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordCashMovementMutationOptions(options));
+    }
+
+export const getReverseCashMovementUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/cash/movements/${id}/reverse`
+}
+
+/**
+ * @summary Reverse a mistaken cash movement (owner; S7)
+ */
+export const reverseCashMovement = async (id: string,
+    reasonRequest: ReasonRequest, options?: RequestInit): Promise<ReverseCashMovement200> => {
+
+  return customFetch<ReverseCashMovement200>(getReverseCashMovementUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reasonRequest,)
+  }
+);}
+
+
+
+
+export const getReverseCashMovementMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseCashMovement>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reverseCashMovement>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext> => {
+
+const mutationKey = ['reverseCashMovement'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reverseCashMovement>>, {id: string;data: BodyType<ReasonRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reverseCashMovement(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReverseCashMovementMutationResult = NonNullable<Awaited<ReturnType<typeof reverseCashMovement>>>
+    export type ReverseCashMovementMutationBody = BodyType<ReasonRequest>
+    export type ReverseCashMovementMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Reverse a mistaken cash movement (owner; S7)
+ */
+export const useReverseCashMovement = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reverseCashMovement>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reverseCashMovement>>,
+        TError,
+        {id: string;data: BodyType<ReasonRequest>},
+        TContext
+      > => {
+      return useMutation(getReverseCashMovementMutationOptions(options));
+    }
+
+export const getListCourierCashUrl = () => {
+
+
+
+
+  return `/api/admin/couriers/cash`
+}
+
+/**
+ * @summary Couriers with their cash debt (S7)
+ */
+export const listCourierCash = async ( options?: RequestInit): Promise<ListCourierCash200> => {
+
+  return customFetch<ListCourierCash200>(getListCourierCashUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCourierCashQueryKey = () => {
+    return [
+    `/api/admin/couriers/cash`
+    ] as const;
+    }
+
+
+export const getListCourierCashQueryOptions = <TData = Awaited<ReturnType<typeof listCourierCash>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierCash>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCourierCashQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCourierCash>>> = ({ signal }) => listCourierCash({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCourierCash>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCourierCashQueryResult = NonNullable<Awaited<ReturnType<typeof listCourierCash>>>
+export type ListCourierCashQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Couriers with their cash debt (S7)
+ */
+
+export function useListCourierCash<TData = Awaited<ReturnType<typeof listCourierCash>>, TError = ErrorType<ErrorResponse | void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierCash>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCourierCashQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getListCourierOrdersToSettleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/couriers/${id}/orders-to-settle`
+}
+
+/**
+ * @summary Delivered orders a courier still has to settle (S7)
+ */
+export const listCourierOrdersToSettle = async (id: string, options?: RequestInit): Promise<ListCourierOrdersToSettle200> => {
+
+  return customFetch<ListCourierOrdersToSettle200>(getListCourierOrdersToSettleUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCourierOrdersToSettleQueryKey = (id: string,) => {
+    return [
+    `/api/admin/couriers/${id}/orders-to-settle`
+    ] as const;
+    }
+
+
+export const getListCourierOrdersToSettleQueryOptions = <TData = Awaited<ReturnType<typeof listCourierOrdersToSettle>>, TError = ErrorType<ErrorResponse | void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierOrdersToSettle>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCourierOrdersToSettleQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCourierOrdersToSettle>>> = ({ signal }) => listCourierOrdersToSettle(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCourierOrdersToSettle>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCourierOrdersToSettleQueryResult = NonNullable<Awaited<ReturnType<typeof listCourierOrdersToSettle>>>
+export type ListCourierOrdersToSettleQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Delivered orders a courier still has to settle (S7)
+ */
+
+export function useListCourierOrdersToSettle<TData = Awaited<ReturnType<typeof listCourierOrdersToSettle>>, TError = ErrorType<ErrorResponse | void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierOrdersToSettle>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCourierOrdersToSettleQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getWriteOffCourierDebtUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/couriers/${id}/debt-write-offs`
+}
+
+/**
+ * @summary Write a courier's debt off (owner; S7)
+ */
+export const writeOffCourierDebt = async (id: string,
+    courierDebtWriteOffRequest: CourierDebtWriteOffRequest, options?: RequestInit): Promise<WriteOffCourierDebt200> => {
+
+  return customFetch<WriteOffCourierDebt200>(getWriteOffCourierDebtUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierDebtWriteOffRequest,)
+  }
+);}
+
+
+
+
+export const getWriteOffCourierDebtMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof writeOffCourierDebt>>, TError,{id: string;data: BodyType<CourierDebtWriteOffRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof writeOffCourierDebt>>, TError,{id: string;data: BodyType<CourierDebtWriteOffRequest>}, TContext> => {
+
+const mutationKey = ['writeOffCourierDebt'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof writeOffCourierDebt>>, {id: string;data: BodyType<CourierDebtWriteOffRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  writeOffCourierDebt(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WriteOffCourierDebtMutationResult = NonNullable<Awaited<ReturnType<typeof writeOffCourierDebt>>>
+    export type WriteOffCourierDebtMutationBody = BodyType<CourierDebtWriteOffRequest>
+    export type WriteOffCourierDebtMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Write a courier's debt off (owner; S7)
+ */
+export const useWriteOffCourierDebt = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof writeOffCourierDebt>>, TError,{id: string;data: BodyType<CourierDebtWriteOffRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof writeOffCourierDebt>>,
+        TError,
+        {id: string;data: BodyType<CourierDebtWriteOffRequest>},
+        TContext
+      > => {
+      return useMutation(getWriteOffCourierDebtMutationOptions(options));
+    }
+
+export const getListCourierHandoversUrl = (params?: ListCourierHandoversParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/courier-handovers?${stringifiedParams}` : `/api/admin/courier-handovers`
+}
+
+/**
+ * @summary Courier hand-overs, newest first (S7)
+ */
+export const listCourierHandovers = async (params?: ListCourierHandoversParams, options?: RequestInit): Promise<ListCourierHandovers200> => {
+
+  return customFetch<ListCourierHandovers200>(getListCourierHandoversUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCourierHandoversQueryKey = (params?: ListCourierHandoversParams,) => {
+    return [
+    `/api/admin/courier-handovers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCourierHandoversQueryOptions = <TData = Awaited<ReturnType<typeof listCourierHandovers>>, TError = ErrorType<ErrorResponse | void>>(params?: ListCourierHandoversParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierHandovers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCourierHandoversQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCourierHandovers>>> = ({ signal }) => listCourierHandovers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCourierHandovers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCourierHandoversQueryResult = NonNullable<Awaited<ReturnType<typeof listCourierHandovers>>>
+export type ListCourierHandoversQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Courier hand-overs, newest first (S7)
+ */
+
+export function useListCourierHandovers<TData = Awaited<ReturnType<typeof listCourierHandovers>>, TError = ErrorType<ErrorResponse | void>>(
+ params?: ListCourierHandoversParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCourierHandovers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCourierHandoversQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getRecordCourierHandoverUrl = () => {
+
+
+
+
+  return `/api/admin/courier-handovers`
+}
+
+/**
+ * @summary Accept a courier's cash hand-over (S7)
+ */
+export const recordCourierHandover = async (courierHandoverRequest: CourierHandoverRequest, options?: RequestInit): Promise<RecordCourierHandover200> => {
+
+  return customFetch<RecordCourierHandover200>(getRecordCourierHandoverUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      courierHandoverRequest,)
+  }
+);}
+
+
+
+
+export const getRecordCourierHandoverMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCourierHandover>>, TError,{data: BodyType<CourierHandoverRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCourierHandover>>, TError,{data: BodyType<CourierHandoverRequest>}, TContext> => {
+
+const mutationKey = ['recordCourierHandover'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCourierHandover>>, {data: BodyType<CourierHandoverRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordCourierHandover(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCourierHandoverMutationResult = NonNullable<Awaited<ReturnType<typeof recordCourierHandover>>>
+    export type RecordCourierHandoverMutationBody = BodyType<CourierHandoverRequest>
+    export type RecordCourierHandoverMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Accept a courier's cash hand-over (S7)
+ */
+export const useRecordCourierHandover = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCourierHandover>>, TError,{data: BodyType<CourierHandoverRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordCourierHandover>>,
+        TError,
+        {data: BodyType<CourierHandoverRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordCourierHandoverMutationOptions(options));
+    }
+
+export const getConfirmCourierHandoverUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/courier-handovers/${id}/confirm`
+}
+
+/**
+ * @summary Confirm a seller's hand-over (owner; S7)
+ */
+export const confirmCourierHandover = async (id: string, options?: RequestInit): Promise<ConfirmCourierHandover200> => {
+
+  return customFetch<ConfirmCourierHandover200>(getConfirmCourierHandoverUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getConfirmCourierHandoverMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmCourierHandover>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmCourierHandover>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['confirmCourierHandover'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmCourierHandover>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  confirmCourierHandover(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmCourierHandoverMutationResult = NonNullable<Awaited<ReturnType<typeof confirmCourierHandover>>>
+
+    export type ConfirmCourierHandoverMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Confirm a seller's hand-over (owner; S7)
+ */
+export const useConfirmCourierHandover = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmCourierHandover>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmCourierHandover>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getConfirmCourierHandoverMutationOptions(options));
+    }
+
+export const getReopenCourierHandoverUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/courier-handovers/${id}/reopen`
+}
+
+/**
+ * @summary Reopen a hand-over with a reason (owner; S7)
+ */
+export const reopenCourierHandover = async (id: string,
+    reasonRequest: ReasonRequest, options?: RequestInit): Promise<ReopenCourierHandover200> => {
+
+  return customFetch<ReopenCourierHandover200>(getReopenCourierHandoverUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      reasonRequest,)
+  }
+);}
+
+
+
+
+export const getReopenCourierHandoverMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenCourierHandover>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reopenCourierHandover>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext> => {
+
+const mutationKey = ['reopenCourierHandover'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reopenCourierHandover>>, {id: string;data: BodyType<ReasonRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reopenCourierHandover(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReopenCourierHandoverMutationResult = NonNullable<Awaited<ReturnType<typeof reopenCourierHandover>>>
+    export type ReopenCourierHandoverMutationBody = BodyType<ReasonRequest>
+    export type ReopenCourierHandoverMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Reopen a hand-over with a reason (owner; S7)
+ */
+export const useReopenCourierHandover = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenCourierHandover>>, TError,{id: string;data: BodyType<ReasonRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reopenCourierHandover>>,
+        TError,
+        {id: string;data: BodyType<ReasonRequest>},
+        TContext
+      > => {
+      return useMutation(getReopenCourierHandoverMutationOptions(options));
+    }
 
 export const getGetCounterSettingsUrl = () => {
 
