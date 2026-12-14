@@ -73,6 +73,7 @@ describe("S4 stock writers at the same moment", () => {
   });
 
   it("AC23: a till sale against an order for the last unit", { timeout: 120_000 }, async () => {
+    const outcomes = { saleFirst: 0, orderFirst: 0 };
     for (let i = 0; i < ROUNDS; i++) {
       const v = await createStockedVariant(a, actor, 1);
       const orderId = randomUUID();
@@ -90,14 +91,19 @@ describe("S4 stock writers at the same moment", () => {
         expect(o.error.code).toBe("ST014");
         expect(line!.reservation_override).toBe(false);
         expect((await a.from("orders").select("id").eq("id", orderId)).data).toEqual([]);
+        outcomes.saleFirst++;
       } else {
         // The order held the unit first: the till sale still posts, marked as eating into the hold.
         expect(line!.reservation_override).toBe(true);
         expect((await setStatus(a, actor, orderId, "cancelled")).error).toBeNull();
+        outcomes.orderFirst++;
       }
       expect(await onHand(a, v)).toBe(0);
       await expectSound(a, [s, o], [v]);
     }
+    // Audit finding 9: the proof holds only if both orders of arrival really happened over the rounds.
+    expect(outcomes.saleFirst).toBeGreaterThan(0);
+    expect(outcomes.orderFirst).toBeGreaterThan(0);
   });
 
   it("AC24: assignment, a till sale, a stocktake and a receipt on the same two items never deadlock", { timeout: 180_000 }, async () => {
