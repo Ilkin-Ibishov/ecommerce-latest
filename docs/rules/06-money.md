@@ -35,6 +35,9 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   courier whose debt passes the store's limit (default 200 AZN) gets no new cash orders until it is settled [delegated 2026-12-13].
   Built in S7: the extra amount and the courier's debt (owner write-off with a reason). Each courier settles their own orders;
   the owner sets the limit in Settings, and a courier over it gets no new order with cash to collect. Courier debt is never a customer's debt.
+- D Pickup orders: at hand-over the seller records how the customer paid what was still owed, cash or card. Cash
+  counts into expected cash; an order with money owed and no payment recorded cannot be marked handed over
+  [delegated 2026-12-14, #346].
 - D Profit on each sale uses the unit cost kept on that sale (the weighted average purchase cost at that moment), so
   every sale has a cost and none is left out [Ilkin 2026-12-13].
 - D Only the owner sees the money page (sales and profit, the cash box, the bank balance and card money in transit)

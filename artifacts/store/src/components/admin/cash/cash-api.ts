@@ -37,6 +37,7 @@ export const PERIOD_KEYS = {
   debt_repaid_cash: "Admin.Cash.periodDebtRepaid",
   deposits_cash: "Admin.Cash.periodDeposits",
   courier_cash: "Admin.Cash.periodCourierCash",
+  pickup_cash: "Admin.Cash.periodPickupCash",
   top_up: "Admin.Cash.periodTopUp",
   owner_take_out: "Admin.Cash.periodOwnerTakeOut",
   deposit_refund: "Admin.Cash.periodDepositRefund",

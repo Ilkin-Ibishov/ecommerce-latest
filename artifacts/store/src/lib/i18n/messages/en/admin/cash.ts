@@ -14,6 +14,7 @@ export default {
     periodDebtRepaid: "Cash debt repayments",
     periodDeposits: "Cash deposits",
     periodCourierCash: "Cash from couriers",
+    periodPickupCash: "Cash from store pickups",
     periodTopUp: "Put into the box",
     periodOwnerTakeOut: "Taken out by the owner",
     periodDepositRefund: "Deposits handed back",

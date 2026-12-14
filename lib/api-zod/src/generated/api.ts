@@ -3332,7 +3332,8 @@ export const UpdateOrderStatusBody = zod.object({
   "refused_lines": zod.array(zod.object({
   "item_id": zod.string().uuid(),
   "quantity": zod.number().min(1)
-})).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.')
+})).optional().describe('S4. Only with status delivered. Units of tracked lines the customer refused; they stay with the courier until received.'),
+  "pickup_payment_method": zod.enum(['cash', 'card']).optional().describe('S7 (#346). Only with status delivered on a pickup order; how the customer paid at the shop. Cash counts into the cash box.')
 })
 
 export const UpdateOrderStatusResponse = zod.object({

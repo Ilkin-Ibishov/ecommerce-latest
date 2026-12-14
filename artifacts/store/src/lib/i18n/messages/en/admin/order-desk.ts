@@ -107,6 +107,8 @@ const part = {
     err_pickup_no_courier: "A pickup order takes no courier.",
     err_not_a_courier: "That user is not a courier.",
     err_courier_debt_over_limit: "This courier owes more cash than the store's limit. Settle or write off their debt, or choose another courier.",
+    err_invalid_pickup_handover: "This order can't be handed over this way: it isn't a store pickup, or the customer hasn't come for it yet.",
+    err_pickup_payment_required: "Choose whether the customer paid in cash or by card before handing the order over.",
     err_courier_not_allowed_now: "A courier is assigned only after the phone check and before the order leaves.",
     err_owner_only: "Only the owner can do this.",
     err_invalid_input: "Check the details: a quantity is 1 to 99 and an amount is in qəpik.",

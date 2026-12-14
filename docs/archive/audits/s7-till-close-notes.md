@@ -40,8 +40,12 @@ Spec `docs/archive/tasks/s7-till-close.md`, design note `docs/archive/design-not
 - Courier debt limit: built in the S7 follow-up (#345). `counter_settings.courier_debt_limit` (default 200 AZN, owner
   sets it in Settings); `assign_order_courier` refuses (ST145) a courier whose debt is over it for an order with cash
   to collect. An order already with the courier keeps them; the courier screens do not show the debt before choosing.
-- Cash from a pickup order paid at the shop is in no courier's hand-over and not in the cash box's expected cash:
-  issue #346.
+- Pickup cash (#346, decided under Ilkin's delegation): at hand-over the seller presses "paid in cash" or "paid by
+  card"; `set_pickup_order_delivered` writes `pickup_payments` (the amount still to collect) and delivers the order.
+  Cash shows as "Cash from store pickups" in expected cash (`cash_box_totals.pickup_cash`). A trigger (ST147) refuses
+  delivered on a pickup order with money owed and no payment. Left: card pickup payments are recorded but not yet in
+  card money in transit (S8 money page); a cash refund of a pickup order is S11; a pickup order delivered before this
+  change has no payment row; an order fully paid by transfer records nothing whichever button is pressed.
 - Expenses in expected cash: S8 (`expense` kind). Cash refunds: S11 (`cash_refund` kind).
 - #335 (bundle line cut below the bundle price still holds the sale) stays open; not in S7's scope.
 - The courier's receipt is a WhatsApp link with the hand-over summary, not a printed or PDF receipt.

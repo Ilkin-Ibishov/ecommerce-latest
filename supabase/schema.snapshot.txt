@@ -481,6 +481,13 @@ column | payment_methods.active | boolean not null default true
 column | payment_methods.code | text not null
 column | payment_methods.label | text not null
 column | payment_methods.store_id | uuid not null default public.default_store_id()
+column | pickup_payments.actor_id | uuid not null
+column | pickup_payments.amount | numeric(12,2) not null
+column | pickup_payments.created_at | timestamp with time zone not null default now()
+column | pickup_payments.id | uuid not null default gen_random_uuid()
+column | pickup_payments.method | text not null
+column | pickup_payments.order_id | uuid not null
+column | pickup_payments.store_id | uuid not null default public.default_store_id()
 column | product_categories.category_id | uuid not null
 column | product_categories.product_id | uuid not null
 column | product_categories.store_id | uuid not null default public.default_store_id()
@@ -1138,6 +1145,13 @@ constraint | pages.pages_store_slug_key | UNIQUE (store_id, slug)
 constraint | pages.valid_slug | CHECK (((slug)::text ~ '^[a-z0-9]+(?:-[a-z0-9]+)*$'::text))
 constraint | payment_methods.payment_methods_pkey | PRIMARY KEY (store_id, code)
 constraint | payment_methods.payment_methods_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | pickup_payments.pickup_payments_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | pickup_payments.pickup_payments_amount_check | CHECK ((amount > (0)::numeric))
+constraint | pickup_payments.pickup_payments_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text])))
+constraint | pickup_payments.pickup_payments_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE RESTRICT
+constraint | pickup_payments.pickup_payments_order_id_key | UNIQUE (store_id, order_id)
+constraint | pickup_payments.pickup_payments_pkey | PRIMARY KEY (id)
+constraint | pickup_payments.pickup_payments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | product_categories.product_categories_category_id_fkey | FOREIGN KEY (store_id, category_id) REFERENCES public.categories(store_id, id) ON DELETE CASCADE
 constraint | product_categories.product_categories_pkey | PRIMARY KEY (product_id, category_id)
 constraint | product_categories.product_categories_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
@@ -2505,6 +2519,8 @@ AS $function$
                       WHERE r.store_id = p_store_id AND r.method = 'cash'),
     'courier_cash', (SELECT COALESCE(sum(h.cash_amount), 0) FROM public.courier_handovers h
                      WHERE h.store_id = p_store_id AND h.status <> 'reopened'),
+    'pickup_cash', (SELECT COALESCE(sum(p.amount), 0) FROM public.pickup_payments p
+                    WHERE p.store_id = p_store_id AND p.method = 'cash'),
     'top_up', (SELECT COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'top_up'),
     'owner_take_out', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'owner_take_out'),
     'deposit_refund', (SELECT -COALESCE(sum(mv.amount), 0) FROM mv WHERE mv.kind = 'deposit_refund')
@@ -4688,6 +4704,21 @@ BEGIN
      AND OLD.status IS DISTINCT FROM NEW.status
      AND NEW.confirmed_total IS NOT NULL THEN
     RAISE EXCEPTION 'The customer has not confirmed the new total % yet', NEW.total_azn USING ERRCODE = 'OR008';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | guard_pickup_payment() | CREATE OR REPLACE FUNCTION public.guard_pickup_payment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.is_pickup AND NEW.status = 'delivered'::public.order_status AND OLD.status IS DISTINCT FROM NEW.status
+     AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = NEW.id AND m.to_collect > 0)
+     AND NOT EXISTS (SELECT 1 FROM public.pickup_payments p WHERE p.store_id = NEW.store_id AND p.order_id = NEW.id) THEN
+    RAISE EXCEPTION 'Record how the customer paid before handing the order over' USING ERRCODE = 'ST147';
   END IF;
   RETURN NEW;
 END;
@@ -7811,6 +7842,40 @@ BEGIN
 END;
 $function$
 
+function | set_pickup_order_delivered(p_order uuid, p_method text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.set_pickup_order_delivered(p_order uuid, p_method text, p_actor uuid)
+ RETURNS TABLE(old_status text, new_status text, delivery_fee_azn numeric, total_azn numeric, restocked_count integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_order record;
+  v_due numeric;
+BEGIN
+  IF p_actor IS NULL THEN
+    RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
+  END IF;
+  PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.cash_box_role(p_actor, ARRAY['admin', 'staff']);
+  IF p_method IS NULL OR p_method NOT IN ('cash', 'card') THEN
+    RAISE EXCEPTION 'The customer pays cash or card' USING ERRCODE = 'ST146';
+  END IF;
+  SELECT o.id, o.store_id, o.status, o.is_pickup INTO v_order FROM public.orders o WHERE o.id = p_order FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found: %', p_order USING ERRCODE = 'ST050';
+  END IF;
+  IF NOT v_order.is_pickup OR v_order.status <> 'shipped'::public.order_status THEN
+    RAISE EXCEPTION 'Order % is not a pickup order being collected', p_order USING ERRCODE = 'ST146';
+  END IF;
+  SELECT m.to_collect INTO v_due FROM public.order_marks m WHERE m.order_id = p_order;
+  IF COALESCE(v_due, 0) > 0 THEN
+    INSERT INTO public.pickup_payments (store_id, order_id, method, amount, actor_id)
+    VALUES (v_order.store_id, p_order, p_method, v_due, p_actor);
+  END IF;
+  RETURN QUERY SELECT * FROM public.set_order_status(p_order, 'delivered'::public.order_status, p_actor, NULL);
+END;
+$function$
+
 function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | CREATE OR REPLACE FUNCTION public.set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid DEFAULT NULL::uuid, p_reason text DEFAULT 'manual_adjustment'::text, p_note text DEFAULT NULL::text)
  RETURNS numeric
  LANGUAGE plpgsql
@@ -9135,6 +9200,16 @@ BEGIN
 END;
 $function$
 
+function | trg_pickup_payments_append_only() | CREATE OR REPLACE FUNCTION public.trg_pickup_payments_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'pickup_payments rows are written once and never changed' USING ERRCODE = 'ST144';
+END;
+$function$
+
 function | trg_product_kind_immutable() | CREATE OR REPLACE FUNCTION public.trg_product_kind_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -9860,6 +9935,7 @@ grant function | get_store_metrics_orders(p_from timestamp with time zone, p_to 
 grant function | gift_box_max_boxes(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_courier() | postgres:EXECUTE, service_role:EXECUTE
 grant function | guard_order_reconfirm() | postgres:EXECUTE, service_role:EXECUTE
+grant function | guard_pickup_payment() | postgres:EXECUTE, service_role:EXECUTE
 grant function | handle_new_user() | postgres:EXECUTE, service_role:EXECUTE
 grant function | header_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | increment_stock(p_product_id uuid, p_qty numeric, p_actor_id uuid, p_reference_id text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -9918,6 +9994,7 @@ grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note tex
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_status(p_order uuid, p_status public.order_status, p_actor uuid, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_status_with_fee(p_order uuid, p_status public.order_status, p_actor uuid, p_fee numeric, p_refused jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_pickup_order_delivered(p_order uuid, p_method text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_product_stock_safe(p_product_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -9965,6 +10042,7 @@ grant function | trg_order_calls_append_only() | postgres:EXECUTE, service_role:
 grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_pickup_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_kind_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_reservation_box_price_check() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_reservation_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
@@ -10038,6 +10116,7 @@ grant relation | otp_requests | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:RE
 grant relation | page_translations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | pages | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | payment_methods | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | pickup_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | product_categories | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | product_images | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | product_option_types | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -10256,6 +10335,9 @@ index | pages.pages_pkey | CREATE UNIQUE INDEX pages_pkey ON public.pages USING 
 index | pages.pages_store_id_id_key | CREATE UNIQUE INDEX pages_store_id_id_key ON public.pages USING btree (store_id, id)
 index | pages.pages_store_slug_key | CREATE UNIQUE INDEX pages_store_slug_key ON public.pages USING btree (store_id, slug)
 index | payment_methods.payment_methods_pkey | CREATE UNIQUE INDEX payment_methods_pkey ON public.payment_methods USING btree (store_id, code)
+index | pickup_payments.idx_pickup_payments_actor | CREATE INDEX idx_pickup_payments_actor ON public.pickup_payments USING btree (store_id, actor_id)
+index | pickup_payments.pickup_payments_order_id_key | CREATE UNIQUE INDEX pickup_payments_order_id_key ON public.pickup_payments USING btree (store_id, order_id)
+index | pickup_payments.pickup_payments_pkey | CREATE UNIQUE INDEX pickup_payments_pkey ON public.pickup_payments USING btree (id)
 index | product_categories.product_categories_one_per_product | CREATE UNIQUE INDEX product_categories_one_per_product ON public.product_categories USING btree (store_id, product_id)
 index | product_categories.product_categories_pkey | CREATE UNIQUE INDEX product_categories_pkey ON public.product_categories USING btree (product_id, category_id)
 index | product_images.idx_product_images_url | CREATE UNIQUE INDEX idx_product_images_url ON public.product_images USING btree (product_id, url)
@@ -10599,6 +10681,9 @@ policy | public.pages.store_isolation | RESTRICTIVE | ALL | anon,authenticated,s
 policy | public.payment_methods.PaymentMethods: authenticated read | PERMISSIVE | SELECT | authenticated | using true
 policy | public.payment_methods.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.payment_methods.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.pickup_payments.PickupPayments: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.pickup_payments.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.pickup_payments.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.product_categories.ProdCats: admin write | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -10850,6 +10935,7 @@ table | otp_requests | rls=true forced=false replica=d
 table | page_translations | rls=true forced=false replica=d
 table | pages | rls=true forced=false replica=d
 table | payment_methods | rls=true forced=false replica=d
+table | pickup_payments | rls=true forced=false replica=d
 table | product_categories | rls=true forced=false replica=d
 table | product_images | rls=true forced=false replica=d
 table | product_option_types | rls=true forced=false replica=d
@@ -11015,6 +11101,7 @@ trigger | public.order_transfers.trg_order_transfers_store_api_guard | CREATE TR
 trigger | public.orders.trg_orders_compute_total | CREATE TRIGGER trg_orders_compute_total BEFORE INSERT OR UPDATE OF subtotal_azn, discount_azn, delivery_fee_azn, total_azn ON public.orders FOR EACH ROW EXECUTE FUNCTION public.orders_compute_total() enabled=O
 trigger | public.orders.trg_orders_courier_guard | CREATE TRIGGER trg_orders_courier_guard BEFORE UPDATE OF status, courier_id ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_courier() enabled=O
 trigger | public.orders.trg_orders_guard_store_id | CREATE TRIGGER trg_orders_guard_store_id BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.orders.trg_orders_pickup_payment_guard | CREATE TRIGGER trg_orders_pickup_payment_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_pickup_payment() enabled=O
 trigger | public.orders.trg_orders_reconfirm_guard | CREATE TRIGGER trg_orders_reconfirm_guard BEFORE UPDATE OF status ON public.orders FOR EACH ROW EXECUTE FUNCTION public.guard_order_reconfirm() enabled=O
 trigger | public.orders.trg_orders_store_api_guard | CREATE TRIGGER trg_orders_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.orders.trg_orders_updated_at | CREATE TRIGGER trg_orders_updated_at BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
@@ -11028,6 +11115,9 @@ trigger | public.pages.trg_pages_store_api_guard | CREATE TRIGGER trg_pages_stor
 trigger | public.pages.trg_pages_updated_at | CREATE TRIGGER trg_pages_updated_at BEFORE UPDATE ON public.pages FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.payment_methods.trg_payment_methods_guard_store_id | CREATE TRIGGER trg_payment_methods_guard_store_id BEFORE UPDATE ON public.payment_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.payment_methods.trg_payment_methods_store_api_guard | CREATE TRIGGER trg_payment_methods_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.payment_methods FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.pickup_payments.trg_pickup_payments_append_only | CREATE TRIGGER trg_pickup_payments_append_only BEFORE DELETE OR UPDATE ON public.pickup_payments FOR EACH ROW EXECUTE FUNCTION public.trg_pickup_payments_append_only() enabled=O
+trigger | public.pickup_payments.trg_pickup_payments_guard_store_id | CREATE TRIGGER trg_pickup_payments_guard_store_id BEFORE UPDATE ON public.pickup_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.pickup_payments.trg_pickup_payments_store_api_guard | CREATE TRIGGER trg_pickup_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.pickup_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_categories.trg_product_categories_guard_store_id | CREATE TRIGGER trg_product_categories_guard_store_id BEFORE UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_categories.trg_product_categories_store_api_guard | CREATE TRIGGER trg_product_categories_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_images.trg_product_images_guard_store_id | CREATE TRIGGER trg_product_images_guard_store_id BEFORE UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

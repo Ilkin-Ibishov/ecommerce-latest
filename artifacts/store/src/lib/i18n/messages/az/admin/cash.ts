@@ -14,6 +14,7 @@ export default {
     periodDebtRepaid: "Nağd borc ödəmələri",
     periodDeposits: "Nağd behlər",
     periodCourierCash: "Kuryerdən alınan nağd",
+    periodPickupCash: "Mağazadan götürülən sifarişlərin nağdı",
     periodTopUp: "Kassaya qoyulan",
     periodOwnerTakeOut: "Sahibkarın götürdüyü",
     periodDepositRefund: "Qaytarılan behlər",

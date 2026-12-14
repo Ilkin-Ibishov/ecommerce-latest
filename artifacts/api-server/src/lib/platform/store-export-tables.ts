@@ -57,6 +57,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["page_translations", ["id"]],
   ["pages", ["id"]],
   ["payment_methods", ["store_id", "code"]],
+  ["pickup_payments", ["id"]],
   ["product_categories", ["product_id", "category_id"]],
   ["product_images", ["id"]],
   ["product_option_types", ["id"]],

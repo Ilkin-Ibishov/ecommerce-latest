@@ -3081,6 +3081,59 @@ export type Database = {
           },
         ];
       };
+      pickup_payments: {
+        Row: {
+          actor_id: string;
+          amount: number;
+          created_at: string;
+          id: string;
+          method: string;
+          order_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          amount: number;
+          created_at?: string;
+          id?: string;
+          method: string;
+          order_id: string;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          method?: string;
+          order_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "pickup_payments_actor_id_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "pickup_payments_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: true;
+            referencedRelation: "orders";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "pickup_payments_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_categories: {
         Row: {
           category_id: string;
@@ -5954,6 +6007,16 @@ export type Database = {
           new_fee: number;
           new_status: string;
           old_fee: number;
+          old_status: string;
+          restocked_count: number;
+          total_azn: number;
+        }[];
+      };
+      set_pickup_order_delivered: {
+        Args: { p_actor: string; p_method: string; p_order: string };
+        Returns: {
+          delivery_fee_azn: number;
+          new_status: string;
           old_status: string;
           restocked_count: number;
           total_azn: number;
