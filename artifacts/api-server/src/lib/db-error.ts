@@ -124,6 +124,17 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST167: { status: 409, error: "box_parts_changed" },
   ST168: { status: 409, error: "transfer_back_exceeded" },
   ST169: { status: 409, error: "sale_has_return" },
+  // S8 money page: expenses, bank and profit.
+  ST170: { status: 403, error: "money_role_not_allowed" },
+  ST171: { status: 400, error: "invalid_expense" },
+  ST172: { status: 409, error: "money_record_not_reversible" },
+  ST173: { status: 409, error: "bank_state" },
+  ST174: { status: 400, error: "invalid_bank_movement" },
+  ST175: { status: 409, error: "invalid_bank_payout" },
+  ST176: { status: 400, error: "invalid_bank_check" },
+  ST177: { status: 400, error: "invalid_commission_rate" },
+  ST178: { status: 400, error: "invalid_period" },
+  ST179: { status: 409, error: "immutable_money_record" },
   // S9 manual orders, calls, transfers and edits.
   OR001: { status: 409, error: "order_not_editable" },
   OR002: { status: 409, error: "legacy_order_lines" },

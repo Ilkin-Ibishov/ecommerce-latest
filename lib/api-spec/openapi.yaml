@@ -10,6 +10,8 @@ servers:
 tags:
   - name: cash
     description: Cash box, blind count, close and courier hand-over (S7)
+  - name: money
+    description: Expenses, bank and profit (S8)
   - name: health
     description: Health operations
   - name: inventory
@@ -2226,6 +2228,524 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/money/summary:
+    get:
+      operationId: getMoneySummary
+      tags: [money]
+      summary: Revenue, cost of goods, expenses, commission and profit for a period (owner; S8)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/money/activity:
+    get:
+      operationId: getMoneyActivity
+      tags: [money]
+      summary: Expenses of a period and the latest bank payouts, movements and checks (owner; S8)
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/expenses:
+    post:
+      operationId: recordExpense
+      tags: [money]
+      summary: Record an expense paid in cash or from the bank (owner; seller cash today only; S8)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/expenses/{id}/reverse:
+    post:
+      operationId: reverseExpense
+      tags: [money]
+      summary: Reverse a mistaken expense (owner; S8)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank:
+    get:
+      operationId: getBankState
+      tags: [money]
+      summary: Expected bank balance, card days and money on its way (owner; S8)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank/start:
+    post:
+      operationId: startBank
+      tags: [money]
+      summary: Start the bank with its current balance (owner, once; S8)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankStartRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank/settings:
+    put:
+      operationId: setBankSettings
+      tags: [money]
+      summary: Set the card commission rate (owner; S8)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankSettingsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank/payouts:
+    post:
+      operationId: recordBankPayout
+      tags: [money]
+      summary: Record the card money the bank paid for some days (owner; S8)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankPayoutRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank/payouts/{id}/reverse:
+    post:
+      operationId: reverseBankPayout
+      tags: [money]
+      summary: Undo a mistaken payout (owner; S8)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank/movements:
+    post:
+      operationId: recordBankMovement
+      tags: [money]
+      summary: Record money moved into or out of the bank (owner; S8)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankMovementRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank/movements/{id}/reverse:
+    post:
+      operationId: reverseBankMovement
+      tags: [money]
+      summary: Reverse a mistaken bank movement (owner; S8)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/bank/checks:
+    post:
+      operationId: recordBankCheck
+      tags: [money]
+      summary: Record the real bank balance against the expected one (owner; S8)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BankCheckRequest"
       responses:
         "200":
           description: OK
@@ -9090,6 +9610,96 @@ components:
         client_key:
           type: string
           format: uuid
+    ExpenseRequest:
+      type: object
+      required: [category, amount, paid_from, spent_on, note]
+      properties:
+        category:
+          type: string
+          enum: [rent, utilities, salary, transport, marketing, packaging, tax, other]
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        paid_from:
+          type: string
+          enum: [cash, bank]
+        spent_on:
+          type: string
+          format: date
+        note:
+          type: string
+          minLength: 1
+          maxLength: 500
+        person_id:
+          type: string
+          format: uuid
+          nullable: true
+        client_key:
+          type: string
+          format: uuid
+    BankStartRequest:
+      type: object
+      required: [balance]
+      properties:
+        balance:
+          type: number
+          minimum: 0
+    BankSettingsRequest:
+      type: object
+      required: [commission_pct]
+      properties:
+        commission_pct:
+          type: number
+          minimum: 0
+          maximum: 10
+    BankPayoutRequest:
+      type: object
+      required: [days, received_amount]
+      properties:
+        days:
+          type: array
+          minItems: 1
+          maxItems: 62
+          items:
+            type: string
+            format: date
+        received_amount:
+          type: number
+          minimum: 0
+        client_key:
+          type: string
+          format: uuid
+    BankMovementRequest:
+      type: object
+      required: [kind, amount, reason]
+      properties:
+        kind:
+          type: string
+          enum: [transfer_in, transfer_out]
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+        client_key:
+          type: string
+          format: uuid
+    BankCheckRequest:
+      type: object
+      required: [actual_balance]
+      properties:
+        actual_balance:
+          type: number
+        reason:
+          type: string
+          enum: [in_transit, commission_difference, unrecorded_expense, unknown]
+          nullable: true
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
     ReasonRequest:
       type: object
       required: [reason]

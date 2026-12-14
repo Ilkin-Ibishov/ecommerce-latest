@@ -85,10 +85,11 @@ Every store table has `store_id` and row-level security (§1). Money is `numeric
 | `returns`, `return_lines` | Returns from counter or online, reason per line, refund method (§5) | new (board 42) |
 | `cash_closes` | Daily blind count by denomination, expected, difference, who (§6) | new |
 | `cash_movements` | The fixed list of non-sale cash in and out (§6) | new |
-| `expenses` | Owner expenses by category, paid from cash or bank; void, never delete (§6, #279) | new |
-| `store_settings.bank_opening_balance`, `bank_commission_pct` | Starting bank balance, commission rate (§6) | change |
-| `bank_payouts` | Per day: card sales, amount received, commission, received by and when; if the bank pays per payment, a payout links the card payments it covers (§6, open) | new |
-| `bank_balance_checks` | Balance typed from the bank app, expected, difference, reason, who (§6) | new |
+| `expenses` | Expenses by category, paid from cash (names who paid) or bank; reversal rows, never edited (§6, #279; S8) | new |
+| `bank_settings` | Card commission rate per store, 0–10 % (§6; S8) | new |
+| `bank_payouts` | Per-day payouts: days covered, card total, amount received, commission; reversal rows (§6; S8). Per-payment ticking: open | new |
+| `bank_movements` | Money moved into or out of the bank by the owner, with reason; reversal rows (§6; S8) | new |
+| `bank_checks` | Bank start and balance checks: real balance, expected, difference, reason; a chain like cash closes (§6; S8) | new |
 
 ### Marketing and content
 | Table | Holds | State |

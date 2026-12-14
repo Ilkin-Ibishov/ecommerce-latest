@@ -65,6 +65,9 @@ const MONEY_ROUTES = [
   "GET /admin/cash/closes",
   "GET /admin/cash/movements",
   "GET /admin/courier-handovers",
+  "GET /admin/money/summary",
+  "GET /admin/money/activity",
+  "GET /admin/bank",
 ];
 
 const walked = walk(rootRouter);

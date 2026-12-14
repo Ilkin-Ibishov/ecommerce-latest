@@ -1737,6 +1737,192 @@ export const ReverseCashMovementResponse = zod.record(zod.string(), zod.unknown(
 
 
 /**
+ * @summary Revenue, cost of goods, expenses, commission and profit for a period (owner; S8)
+ */
+export const GetMoneySummaryQueryParams = zod.object({
+  "from": zod.date(),
+  "to": zod.date()
+})
+
+export const GetMoneySummaryResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Expenses of a period and the latest bank payouts, movements and checks (owner; S8)
+ */
+export const GetMoneyActivityQueryParams = zod.object({
+  "from": zod.date(),
+  "to": zod.date()
+})
+
+export const GetMoneyActivityResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record an expense paid in cash or from the bank (owner; seller cash today only; S8)
+ */
+export const recordExpenseBodyAmountExclusiveMin = 0;
+
+export const recordExpenseBodyNoteMax = 500;
+
+
+
+export const RecordExpenseBody = zod.object({
+  "category": zod.enum(['rent', 'utilities', 'salary', 'transport', 'marketing', 'packaging', 'tax', 'other']),
+  "amount": zod.number().gt(recordExpenseBodyAmountExclusiveMin),
+  "paid_from": zod.enum(['cash', 'bank']),
+  "spent_on": zod.coerce.date(),
+  "note": zod.string().min(1).max(recordExpenseBodyNoteMax),
+  "person_id": zod.string().uuid().nullish(),
+  "client_key": zod.string().uuid().optional()
+})
+
+export const RecordExpenseResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Reverse a mistaken expense (owner; S8)
+ */
+export const ReverseExpenseParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reverseExpenseBodyReasonMax = 500;
+
+
+
+export const ReverseExpenseBody = zod.object({
+  "reason": zod.string().min(1).max(reverseExpenseBodyReasonMax)
+})
+
+export const ReverseExpenseResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Expected bank balance, card days and money on its way (owner; S8)
+ */
+export const GetBankStateResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Start the bank with its current balance (owner, once; S8)
+ */
+export const startBankBodyBalanceMin = 0;
+
+
+
+export const StartBankBody = zod.object({
+  "balance": zod.number().min(startBankBodyBalanceMin)
+})
+
+export const StartBankResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Set the card commission rate (owner; S8)
+ */
+export const setBankSettingsBodyCommissionPctMin = 0;
+export const setBankSettingsBodyCommissionPctMax = 10;
+
+
+
+export const SetBankSettingsBody = zod.object({
+  "commission_pct": zod.number().min(setBankSettingsBodyCommissionPctMin).max(setBankSettingsBodyCommissionPctMax)
+})
+
+export const SetBankSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record the card money the bank paid for some days (owner; S8)
+ */
+export const recordBankPayoutBodyDaysMax = 62;
+
+export const recordBankPayoutBodyReceivedAmountMin = 0;
+
+
+
+export const RecordBankPayoutBody = zod.object({
+  "days": zod.array(zod.coerce.date()).min(1).max(recordBankPayoutBodyDaysMax),
+  "received_amount": zod.number().min(recordBankPayoutBodyReceivedAmountMin),
+  "client_key": zod.string().uuid().optional()
+})
+
+export const RecordBankPayoutResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Undo a mistaken payout (owner; S8)
+ */
+export const ReverseBankPayoutParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reverseBankPayoutBodyReasonMax = 500;
+
+
+
+export const ReverseBankPayoutBody = zod.object({
+  "reason": zod.string().min(1).max(reverseBankPayoutBodyReasonMax)
+})
+
+export const ReverseBankPayoutResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record money moved into or out of the bank (owner; S8)
+ */
+export const recordBankMovementBodyAmountExclusiveMin = 0;
+
+export const recordBankMovementBodyReasonMax = 500;
+
+
+
+export const RecordBankMovementBody = zod.object({
+  "kind": zod.enum(['transfer_in', 'transfer_out']),
+  "amount": zod.number().gt(recordBankMovementBodyAmountExclusiveMin),
+  "reason": zod.string().min(1).max(recordBankMovementBodyReasonMax),
+  "client_key": zod.string().uuid().optional()
+})
+
+export const RecordBankMovementResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Reverse a mistaken bank movement (owner; S8)
+ */
+export const ReverseBankMovementParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reverseBankMovementBodyReasonMax = 500;
+
+
+
+export const ReverseBankMovementBody = zod.object({
+  "reason": zod.string().min(1).max(reverseBankMovementBodyReasonMax)
+})
+
+export const ReverseBankMovementResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record the real bank balance against the expected one (owner; S8)
+ */
+export const recordBankCheckBodyNoteMax = 500;
+
+
+
+export const RecordBankCheckBody = zod.object({
+  "actual_balance": zod.number(),
+  "reason": zod.enum(['in_transit', 'commission_difference', 'unrecorded_expense', 'unknown']).nullish(),
+  "note": zod.string().max(recordBankCheckBodyNoteMax).nullish()
+})
+
+export const RecordBankCheckResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
  * @summary Couriers with their cash debt (S7)
  */
 export const ListCourierCashResponse = zod.record(zod.string(), zod.unknown())
