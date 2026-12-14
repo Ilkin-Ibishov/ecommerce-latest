@@ -7,20 +7,54 @@ on:
     branches: [main]
   workflow_dispatch: {}
 
+# The repo is private on GitHub Free (2000 Actions minutes a month, each job billed in whole
+# minutes). A new push to a PR cancels that PR's run still in progress, so only its latest push
+# runs to the end. Pushes to main never cancel each other: every merge is tested.
+concurrency:
+  group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  # ─── Docs-only PRs skip the full integration + E2E job ────────────────────
-  # A PR that changes only docs/, prompts/ or Markdown cannot change what integration-e2e tests
-  # (no test there reads those files), so it skips it; a skipped job counts as passed for the
-  # `main` ruleset. Pushes to main always run everything.
-  changes:
+  # ─── Reliable gate: invariants + typecheck + pure unit/property tests ─────
+  # No external dependencies (no DB secrets, no running servers, no browsers).
+  # This job must always pass and gates every push to main. It also runs the architectural
+  # invariants and decides whether integration-e2e runs: both were separate jobs, and each
+  # billed a whole minute per run for a few seconds of work.
+  unit:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       code: ${{ steps.diff.outputs.code }}
+
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - id: diff
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      # The invariant checker is dependency-free on purpose: it runs before install, so a broken
+      # lockfile cannot hide an architectural regression.
+      - name: Check invariants
+        run: node scripts/audit/check-invariants.mjs
+
+      - name: Check doc indexes are current
+        run: node scripts/docs/build-index.mjs --check
+
+      - name: Check docs size budget
+        run: node scripts/docs/check-size.mjs
+
+      # Docs-only PRs skip the full integration + E2E job. A PR that changes only docs/, prompts/
+      # or Markdown cannot change what integration-e2e tests (no test there reads those files); a
+      # skipped job counts as passed for the `main` ruleset. The unit tests do read Markdown
+      # (.claude/skills), so this job always runs. Pushes to main always run everything.
+      - name: Decide whether integration-e2e runs
+        id: diff
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "code=true" >> "$GITHUB_OUTPUT"
@@ -29,23 +63,6 @@ jobs:
           else
             echo "code=false" >> "$GITHUB_OUTPUT"
           fi
-
-  # ─── Reliable gate: typecheck + pure unit/property tests ──────────────────
-  # No external dependencies (no DB secrets, no running servers, no browsers).
-  # This job must always pass and gates every push to main.
-  unit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -57,11 +74,12 @@ jobs:
         run: pnpm exec vitest --run --project store-unit
 
   # ─── Integration + E2E: per-run local Supabase stack + running servers ────
-  # Runs in parallel with `unit` (both must pass). Uses a fresh local Supabase stack started in
+  # Starts after `unit` passes (both must pass), so a typecheck or unit failure does not also
+  # spend the minutes of this, the heaviest job. Uses a fresh local Supabase stack started in
   # the job — no repo secrets and no shared-database concurrency queue (S3b).
   integration-e2e:
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    needs: unit
+    if: needs.unit.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
 
