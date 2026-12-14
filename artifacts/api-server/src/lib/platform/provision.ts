@@ -52,8 +52,9 @@ export async function runProvisioning(
 export const DEFAULT_PAYMENT_METHODS = [
   { code: "cash", label: "Cash" },
   { code: "card", label: "Card" },
+  { code: "card_to_card", label: "Kartdan karta" },
+  { code: "debt", label: "Borc" },
   { code: "bank_transfer", label: "Bank Transfer" },
-  { code: "other", label: "Other" },
 ] as const;
 
 /** Internal Auth email for a store owner: unique per store, so one phone can own several stores. */

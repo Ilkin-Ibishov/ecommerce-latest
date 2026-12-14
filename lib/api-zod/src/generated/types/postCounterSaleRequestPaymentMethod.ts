@@ -6,11 +6,15 @@
  * OpenAPI spec version: 0.1.0
  */
 
+/**
+ * One method paying the whole total. Give this or payments.
+ */
 export type PostCounterSaleRequestPaymentMethod = typeof PostCounterSaleRequestPaymentMethod[keyof typeof PostCounterSaleRequestPaymentMethod];
 
 
 export const PostCounterSaleRequestPaymentMethod = {
   cash: 'cash',
   card: 'card',
-  other: 'other',
+  card_to_card: 'card_to_card',
+  debt: 'debt',
 } as const;

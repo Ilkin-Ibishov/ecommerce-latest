@@ -7,14 +7,27 @@
  */
 import type { PostCounterSaleRequestLinesItem } from './postCounterSaleRequestLinesItem';
 import type { PostCounterSaleRequestPaymentMethod } from './postCounterSaleRequestPaymentMethod';
+import type { PostCounterSaleRequestPaymentsItem } from './postCounterSaleRequestPaymentsItem';
 
 export interface PostCounterSaleRequest {
   id: string;
   sold_at: Date;
-  payment_method: PostCounterSaleRequestPaymentMethod;
+  /** One method paying the whole total. Give this or payments. */
+  payment_method?: PostCounterSaleRequestPaymentMethod;
+  /**
+     * Payment legs (S6): cash, card, card_to_card and debt, each at most once, summing to the total. A debt leg needs customer_id.
+     * @minItems 1
+     * @maxItems 4
+     */
+  payments?: PostCounterSaleRequestPaymentsItem[];
+  /** The till customer (S6); needed for a debt leg. */
+  customer_id?: string;
   /** @maxLength 500 */
   note?: string;
-  /** @minimum 0 */
+  /**
+     * The sale discount; a seller's counts in their discount limit (S6).
+     * @minimum 0
+     */
   owner_discount?: number;
   /** @minimum 0 */
   displayed_total: number;

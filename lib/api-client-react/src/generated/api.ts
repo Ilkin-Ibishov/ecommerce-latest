@@ -52,8 +52,13 @@ import type {
   CheckOwnDomain200,
   ChooseStorePlan201,
   ChooseStorePlanRequest,
+  CounterCustomerLimitRequest,
+  CounterCustomerRequest,
   CounterLookupParams,
   CounterLookupResult,
+  CounterRepaymentRequest,
+  CounterSettingsRequest,
+  CounterWriteOffRequest,
   CouponInput,
   CouponList,
   CouponPatch,
@@ -62,6 +67,7 @@ import type {
   CourierUnitsQuantityRequest,
   CourierWaiveRequest,
   CreateBundle201,
+  CreateCounterCustomer201,
   CreateOrderRequest,
   CreatePage201,
   CreatePageRequest,
@@ -80,7 +86,9 @@ import type {
   ErrorResponse,
   ExportOrdersCsvParams,
   FulfilReservationRequest,
+  GetCounterCustomer200,
   GetCounterSale200,
+  GetCounterSettings200,
   GetDashboardSummary200,
   GetDashboardSummaryParams,
   GetInboxCount200,
@@ -114,6 +122,9 @@ import type {
   ListBundles200,
   ListBundlesParams,
   ListCounterBundles200Item,
+  ListCounterCustomers200,
+  ListCounterCustomersParams,
+  ListCounterDebts200,
   ListCounterFlagged200,
   ListCounterSales200,
   ListCounterSalesParams,
@@ -159,6 +170,8 @@ import type {
   ProductWriteInput,
   PurgeStore200,
   PurgeStoreRequest,
+  RecordCounterRepayment200,
+  RecordCounterWriteOff200,
   RecordReservationPaymentRequest,
   ReleaseReservationRequest,
   RemoveOwnDomain200,
@@ -172,6 +185,7 @@ import type {
   SearchProductImages200,
   SearchProductImagesRequest,
   SendWhatsappSettingsTest200,
+  SetCounterCustomerLimit200,
   SetOpeningCostsRequest,
   SignupOtpRequest,
   StockItemsError,
@@ -189,6 +203,7 @@ import type {
   SupplierPatch,
   UpdateBundle200,
   UpdateCommentRequest,
+  UpdateCounterSettings200,
   UpdateOrderNotesRequest,
   UpdateOrderStatusRequest,
   UpdatePage200,
@@ -222,7 +237,8 @@ import type {
   WhatsappMaskedState,
   WhatsappSendResult,
   WhatsappStatus,
-  WhatsappTestRequest
+  WhatsappTestRequest,
+  WithdrawCounterSale200
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -4003,6 +4019,749 @@ export const usePostPendingCounterSale = <TError = ErrorType<ErrorResponse | voi
         TContext
       > => {
       return useMutation(getPostPendingCounterSaleMutationOptions(options));
+    }
+
+export const getWithdrawCounterSaleUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/counter/sales/${id}/withdraw`
+}
+
+/**
+ * @summary The seller withdraws their own sale waiting for the owner's approval (S6)
+ */
+export const withdrawCounterSale = async (id: string, options?: RequestInit): Promise<WithdrawCounterSale200> => {
+
+  return customFetch<WithdrawCounterSale200>(getWithdrawCounterSaleUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getWithdrawCounterSaleMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawCounterSale>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawCounterSale>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['withdrawCounterSale'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawCounterSale>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  withdrawCounterSale(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawCounterSaleMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawCounterSale>>>
+
+    export type WithdrawCounterSaleMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary The seller withdraws their own sale waiting for the owner's approval (S6)
+ */
+export const useWithdrawCounterSale = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawCounterSale>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawCounterSale>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getWithdrawCounterSaleMutationOptions(options));
+    }
+
+export const getListCounterCustomersUrl = (params?: ListCounterCustomersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/counter/customers?${stringifiedParams}` : `/api/admin/counter/customers`
+}
+
+/**
+ * @summary Till customers with their debt, found by name or phone (S6)
+ */
+export const listCounterCustomers = async (params?: ListCounterCustomersParams, options?: RequestInit): Promise<ListCounterCustomers200> => {
+
+  return customFetch<ListCounterCustomers200>(getListCounterCustomersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCounterCustomersQueryKey = (params?: ListCounterCustomersParams,) => {
+    return [
+    `/api/admin/counter/customers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCounterCustomersQueryOptions = <TData = Awaited<ReturnType<typeof listCounterCustomers>>, TError = ErrorType<ErrorResponse | void>>(params?: ListCounterCustomersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterCustomers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCounterCustomersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterCustomers>>> = ({ signal }) => listCounterCustomers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCounterCustomers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCounterCustomersQueryResult = NonNullable<Awaited<ReturnType<typeof listCounterCustomers>>>
+export type ListCounterCustomersQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Till customers with their debt, found by name or phone (S6)
+ */
+
+export function useListCounterCustomers<TData = Awaited<ReturnType<typeof listCounterCustomers>>, TError = ErrorType<ErrorResponse | void>>(
+ params?: ListCounterCustomersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterCustomers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCounterCustomersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateCounterCustomerUrl = () => {
+
+
+
+
+  return `/api/admin/counter/customers`
+}
+
+/**
+ * @summary Add a till customer (name and phone; S6)
+ */
+export const createCounterCustomer = async (counterCustomerRequest: CounterCustomerRequest, options?: RequestInit): Promise<CreateCounterCustomer201> => {
+
+  return customFetch<CreateCounterCustomer201>(getCreateCounterCustomerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterCustomerRequest,)
+  }
+);}
+
+
+
+
+export const getCreateCounterCustomerMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCounterCustomer>>, TError,{data: BodyType<CounterCustomerRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCounterCustomer>>, TError,{data: BodyType<CounterCustomerRequest>}, TContext> => {
+
+const mutationKey = ['createCounterCustomer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCounterCustomer>>, {data: BodyType<CounterCustomerRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCounterCustomer(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCounterCustomerMutationResult = NonNullable<Awaited<ReturnType<typeof createCounterCustomer>>>
+    export type CreateCounterCustomerMutationBody = BodyType<CounterCustomerRequest>
+    export type CreateCounterCustomerMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Add a till customer (name and phone; S6)
+ */
+export const useCreateCounterCustomer = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCounterCustomer>>, TError,{data: BodyType<CounterCustomerRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCounterCustomer>>,
+        TError,
+        {data: BodyType<CounterCustomerRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateCounterCustomerMutationOptions(options));
+    }
+
+export const getGetCounterCustomerUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/counter/customers/${id}`
+}
+
+/**
+ * @summary A till customer's card with debt sales and payments (S6)
+ */
+export const getCounterCustomer = async (id: string, options?: RequestInit): Promise<GetCounterCustomer200> => {
+
+  return customFetch<GetCounterCustomer200>(getGetCounterCustomerUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCounterCustomerQueryKey = (id: string,) => {
+    return [
+    `/api/admin/counter/customers/${id}`
+    ] as const;
+    }
+
+
+export const getGetCounterCustomerQueryOptions = <TData = Awaited<ReturnType<typeof getCounterCustomer>>, TError = ErrorType<ErrorResponse | void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCounterCustomer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCounterCustomerQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCounterCustomer>>> = ({ signal }) => getCounterCustomer(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCounterCustomer>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCounterCustomerQueryResult = NonNullable<Awaited<ReturnType<typeof getCounterCustomer>>>
+export type GetCounterCustomerQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary A till customer's card with debt sales and payments (S6)
+ */
+
+export function useGetCounterCustomer<TData = Awaited<ReturnType<typeof getCounterCustomer>>, TError = ErrorType<ErrorResponse | void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCounterCustomer>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCounterCustomerQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getSetCounterCustomerLimitUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/counter/customers/${id}/limit`
+}
+
+/**
+ * @summary Set or clear a customer's own debt limit (owner only, audited; S6)
+ */
+export const setCounterCustomerLimit = async (id: string,
+    counterCustomerLimitRequest: CounterCustomerLimitRequest, options?: RequestInit): Promise<SetCounterCustomerLimit200> => {
+
+  return customFetch<SetCounterCustomerLimit200>(getSetCounterCustomerLimitUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterCustomerLimitRequest,)
+  }
+);}
+
+
+
+
+export const getSetCounterCustomerLimitMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCounterCustomerLimit>>, TError,{id: string;data: BodyType<CounterCustomerLimitRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCounterCustomerLimit>>, TError,{id: string;data: BodyType<CounterCustomerLimitRequest>}, TContext> => {
+
+const mutationKey = ['setCounterCustomerLimit'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCounterCustomerLimit>>, {id: string;data: BodyType<CounterCustomerLimitRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setCounterCustomerLimit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCounterCustomerLimitMutationResult = NonNullable<Awaited<ReturnType<typeof setCounterCustomerLimit>>>
+    export type SetCounterCustomerLimitMutationBody = BodyType<CounterCustomerLimitRequest>
+    export type SetCounterCustomerLimitMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Set or clear a customer's own debt limit (owner only, audited; S6)
+ */
+export const useSetCounterCustomerLimit = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCounterCustomerLimit>>, TError,{id: string;data: BodyType<CounterCustomerLimitRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setCounterCustomerLimit>>,
+        TError,
+        {id: string;data: BodyType<CounterCustomerLimitRequest>},
+        TContext
+      > => {
+      return useMutation(getSetCounterCustomerLimitMutationOptions(options));
+    }
+
+export const getRecordCounterRepaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/counter/customers/${id}/repayments`
+}
+
+/**
+ * @summary Record a debt repayment (S6)
+ */
+export const recordCounterRepayment = async (id: string,
+    counterRepaymentRequest: CounterRepaymentRequest, options?: RequestInit): Promise<RecordCounterRepayment200> => {
+
+  return customFetch<RecordCounterRepayment200>(getRecordCounterRepaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterRepaymentRequest,)
+  }
+);}
+
+
+
+
+export const getRecordCounterRepaymentMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCounterRepayment>>, TError,{id: string;data: BodyType<CounterRepaymentRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCounterRepayment>>, TError,{id: string;data: BodyType<CounterRepaymentRequest>}, TContext> => {
+
+const mutationKey = ['recordCounterRepayment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCounterRepayment>>, {id: string;data: BodyType<CounterRepaymentRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  recordCounterRepayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCounterRepaymentMutationResult = NonNullable<Awaited<ReturnType<typeof recordCounterRepayment>>>
+    export type RecordCounterRepaymentMutationBody = BodyType<CounterRepaymentRequest>
+    export type RecordCounterRepaymentMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Record a debt repayment (S6)
+ */
+export const useRecordCounterRepayment = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCounterRepayment>>, TError,{id: string;data: BodyType<CounterRepaymentRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordCounterRepayment>>,
+        TError,
+        {id: string;data: BodyType<CounterRepaymentRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordCounterRepaymentMutationOptions(options));
+    }
+
+export const getRecordCounterWriteOffUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/counter/customers/${id}/write-offs`
+}
+
+/**
+ * @summary Write debt off with a reason (owner only; S6)
+ */
+export const recordCounterWriteOff = async (id: string,
+    counterWriteOffRequest: CounterWriteOffRequest, options?: RequestInit): Promise<RecordCounterWriteOff200> => {
+
+  return customFetch<RecordCounterWriteOff200>(getRecordCounterWriteOffUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterWriteOffRequest,)
+  }
+);}
+
+
+
+
+export const getRecordCounterWriteOffMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCounterWriteOff>>, TError,{id: string;data: BodyType<CounterWriteOffRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordCounterWriteOff>>, TError,{id: string;data: BodyType<CounterWriteOffRequest>}, TContext> => {
+
+const mutationKey = ['recordCounterWriteOff'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordCounterWriteOff>>, {id: string;data: BodyType<CounterWriteOffRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  recordCounterWriteOff(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordCounterWriteOffMutationResult = NonNullable<Awaited<ReturnType<typeof recordCounterWriteOff>>>
+    export type RecordCounterWriteOffMutationBody = BodyType<CounterWriteOffRequest>
+    export type RecordCounterWriteOffMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Write debt off with a reason (owner only; S6)
+ */
+export const useRecordCounterWriteOff = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordCounterWriteOff>>, TError,{id: string;data: BodyType<CounterWriteOffRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordCounterWriteOff>>,
+        TError,
+        {id: string;data: BodyType<CounterWriteOffRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordCounterWriteOffMutationOptions(options));
+    }
+
+export const getListCounterDebtsUrl = () => {
+
+
+
+
+  return `/api/admin/counter/debts`
+}
+
+/**
+ * @summary Customers who owe, oldest debt first, with the store's open debt and cap (S6)
+ */
+export const listCounterDebts = async ( options?: RequestInit): Promise<ListCounterDebts200> => {
+
+  return customFetch<ListCounterDebts200>(getListCounterDebtsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCounterDebtsQueryKey = () => {
+    return [
+    `/api/admin/counter/debts`
+    ] as const;
+    }
+
+
+export const getListCounterDebtsQueryOptions = <TData = Awaited<ReturnType<typeof listCounterDebts>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterDebts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCounterDebtsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCounterDebts>>> = ({ signal }) => listCounterDebts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCounterDebts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCounterDebtsQueryResult = NonNullable<Awaited<ReturnType<typeof listCounterDebts>>>
+export type ListCounterDebtsQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary Customers who owe, oldest debt first, with the store's open debt and cap (S6)
+ */
+
+export function useListCounterDebts<TData = Awaited<ReturnType<typeof listCounterDebts>>, TError = ErrorType<ErrorResponse | void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCounterDebts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCounterDebtsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetCounterSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/counter/settings`
+}
+
+/**
+ * @summary The till's price and debt limits (S6)
+ */
+export const getCounterSettings = async ( options?: RequestInit): Promise<GetCounterSettings200> => {
+
+  return customFetch<GetCounterSettings200>(getGetCounterSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCounterSettingsQueryKey = () => {
+    return [
+    `/api/admin/counter/settings`
+    ] as const;
+    }
+
+
+export const getGetCounterSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getCounterSettings>>, TError = ErrorType<ErrorResponse | void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCounterSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCounterSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCounterSettings>>> = ({ signal }) => getCounterSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCounterSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCounterSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getCounterSettings>>>
+export type GetCounterSettingsQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary The till's price and debt limits (S6)
+ */
+
+export function useGetCounterSettings<TData = Awaited<ReturnType<typeof getCounterSettings>>, TError = ErrorType<ErrorResponse | void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCounterSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCounterSettingsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateCounterSettingsUrl = () => {
+
+
+
+
+  return `/api/admin/counter/settings`
+}
+
+/**
+ * @summary Change the till's price and debt limits (owner only, audited; S6)
+ */
+export const updateCounterSettings = async (counterSettingsRequest: CounterSettingsRequest, options?: RequestInit): Promise<UpdateCounterSettings200> => {
+
+  return customFetch<UpdateCounterSettings200>(getUpdateCounterSettingsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      counterSettingsRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateCounterSettingsMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCounterSettings>>, TError,{data: BodyType<CounterSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateCounterSettings>>, TError,{data: BodyType<CounterSettingsRequest>}, TContext> => {
+
+const mutationKey = ['updateCounterSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateCounterSettings>>, {data: BodyType<CounterSettingsRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateCounterSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateCounterSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateCounterSettings>>>
+    export type UpdateCounterSettingsMutationBody = BodyType<CounterSettingsRequest>
+    export type UpdateCounterSettingsMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Change the till's price and debt limits (owner only, audited; S6)
+ */
+export const useUpdateCounterSettings = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateCounterSettings>>, TError,{data: BodyType<CounterSettingsRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateCounterSettings>>,
+        TError,
+        {data: BodyType<CounterSettingsRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateCounterSettingsMutationOptions(options));
     }
 
 export const getListCounterFlaggedUrl = () => {

@@ -1315,14 +1315,34 @@ export interface CategoryDeleteResponse {
   promoted_subcategories: number;
 }
 
+/**
+ * One method paying the whole total. Give this or payments.
+ */
 export type PostCounterSaleRequestPaymentMethod = typeof PostCounterSaleRequestPaymentMethod[keyof typeof PostCounterSaleRequestPaymentMethod];
 
 
 export const PostCounterSaleRequestPaymentMethod = {
   cash: 'cash',
   card: 'card',
-  other: 'other',
+  card_to_card: 'card_to_card',
+  debt: 'debt',
 } as const;
+
+export type PostCounterSaleRequestPaymentsItemMethod = typeof PostCounterSaleRequestPaymentsItemMethod[keyof typeof PostCounterSaleRequestPaymentsItemMethod];
+
+
+export const PostCounterSaleRequestPaymentsItemMethod = {
+  cash: 'cash',
+  card: 'card',
+  card_to_card: 'card_to_card',
+  debt: 'debt',
+} as const;
+
+export type PostCounterSaleRequestPaymentsItem = {
+  method: PostCounterSaleRequestPaymentsItemMethod;
+  /** @minimum 0 */
+  amount: number;
+};
 
 export type PostCounterSaleRequestLinesItem = {
   variant_id: string;
@@ -1345,10 +1365,22 @@ export type PostCounterSaleRequestLinesItem = {
 export interface PostCounterSaleRequest {
   id: string;
   sold_at: string;
-  payment_method: PostCounterSaleRequestPaymentMethod;
+  /** One method paying the whole total. Give this or payments. */
+  payment_method?: PostCounterSaleRequestPaymentMethod;
+  /**
+     * Payment legs (S6): cash, card, card_to_card and debt, each at most once, summing to the total. A debt leg needs customer_id.
+     * @minItems 1
+     * @maxItems 4
+     */
+  payments?: PostCounterSaleRequestPaymentsItem[];
+  /** The till customer (S6); needed for a debt leg. */
+  customer_id?: string;
   /** @maxLength 500 */
   note?: string;
-  /** @minimum 0 */
+  /**
+     * The sale discount; a seller's counts in their discount limit (S6).
+     * @minimum 0
+     */
   owner_discount?: number;
   /** @minimum 0 */
   displayed_total: number;
@@ -1446,6 +1478,75 @@ export interface InboxResponse {
   needs_you: InboxResponseNeedsYouItem[];
   events: InboxEvent[] | null;
   seen_at: string | null;
+}
+
+export interface CounterCustomerRequest {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 7
+     * @maxLength 20
+     */
+  phone: string;
+}
+
+export interface CounterCustomerLimitRequest {
+  /**
+     * The customer's own limit; null uses the store default.
+     * @minimum 0
+     */
+  debt_limit: number | null;
+}
+
+export type CounterRepaymentRequestMethod = typeof CounterRepaymentRequestMethod[keyof typeof CounterRepaymentRequestMethod];
+
+
+export const CounterRepaymentRequestMethod = {
+  cash: 'cash',
+  card: 'card',
+  card_to_card: 'card_to_card',
+} as const;
+
+export interface CounterRepaymentRequest {
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  method: CounterRepaymentRequestMethod;
+}
+
+export interface CounterWriteOffRequest {
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface CounterSettingsRequest {
+  /**
+     * @minimum 0
+     * @maximum 30
+     */
+  discount_limit_pct: number;
+  allow_above_list: boolean;
+  /** @minimum 0 */
+  above_list_max_pct: number | null;
+  /** @minimum 0 */
+  debt_default_limit: number;
+  /**
+     * @minimum 1
+     * @maximum 3650
+     */
+  debt_overdue_days: number;
+  debt_cap_enabled: boolean;
+  /** @minimum 0 */
+  debt_cap_amount: number;
+  /** @maxLength 80 */
+  card_to_card_label: string | null;
 }
 
 export interface VoidCounterSaleRequest {
@@ -2750,6 +2851,33 @@ export type GetCounterSale200 = { [key: string]: unknown };
 export type VoidCounterSale200 = { [key: string]: unknown };
 
 export type PostPendingCounterSale200 = { [key: string]: unknown };
+
+export type WithdrawCounterSale200 = { [key: string]: unknown };
+
+export type ListCounterCustomersParams = {
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
+};
+
+export type ListCounterCustomers200 = { [key: string]: unknown };
+
+export type CreateCounterCustomer201 = { [key: string]: unknown };
+
+export type GetCounterCustomer200 = { [key: string]: unknown };
+
+export type SetCounterCustomerLimit200 = { [key: string]: unknown };
+
+export type RecordCounterRepayment200 = { [key: string]: unknown };
+
+export type RecordCounterWriteOff200 = { [key: string]: unknown };
+
+export type ListCounterDebts200 = { [key: string]: unknown };
+
+export type GetCounterSettings200 = { [key: string]: unknown };
+
+export type UpdateCounterSettings200 = { [key: string]: unknown };
 
 export type ListCounterFlagged200 = { [key: string]: unknown };
 

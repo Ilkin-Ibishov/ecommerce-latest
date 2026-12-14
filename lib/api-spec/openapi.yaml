@@ -1544,6 +1544,326 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /admin/counter/sales/{id}/withdraw:
+    post:
+      operationId: withdrawCounterSale
+      tags: [counter]
+      summary: The seller withdraws their own sale waiting for the owner's approval (S6)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/customers:
+    get:
+      operationId: listCounterCustomers
+      tags: [counter]
+      summary: Till customers with their debt, found by name or phone (S6)
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    post:
+      operationId: createCounterCustomer
+      tags: [counter]
+      summary: Add a till customer (name and phone; S6)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterCustomerRequest"
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /admin/counter/customers/{id}:
+    get:
+      operationId: getCounterCustomer
+      tags: [counter]
+      summary: A till customer's card with debt sales and payments (S6)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/customers/{id}/limit:
+    patch:
+      operationId: setCounterCustomerLimit
+      tags: [counter]
+      summary: Set or clear a customer's own debt limit (owner only, audited; S6)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterCustomerLimitRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/customers/{id}/repayments:
+    post:
+      operationId: recordCounterRepayment
+      tags: [counter]
+      summary: Record a debt repayment (S6)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterRepaymentRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/customers/{id}/write-offs:
+    post:
+      operationId: recordCounterWriteOff
+      tags: [counter]
+      summary: Write debt off with a reason (owner only; S6)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterWriteOffRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/counter/debts:
+    get:
+      operationId: listCounterDebts
+      tags: [counter]
+      summary: Customers who owe, oldest debt first, with the store's open debt and cap (S6)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /admin/counter/settings:
+    get:
+      operationId: getCounterSettings
+      tags: [counter]
+      summary: The till's price and debt limits (S6)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    put:
+      operationId: updateCounterSettings
+      tags: [counter]
+      summary: Change the till's price and debt limits (owner only, audited; S6)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CounterSettingsRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
   /admin/counter/flagged:
     get:
       operationId: listCounterFlagged
@@ -6531,7 +6851,29 @@ components:
           format: date-time
         payment_method:
           type: string
-          enum: [cash, card, other]
+          enum: [cash, card, card_to_card, debt]
+          description: One method paying the whole total. Give this or payments.
+        payments:
+          type: array
+          minItems: 1
+          maxItems: 4
+          description: >-
+            Payment legs (S6): cash, card, card_to_card and debt, each at most once, summing to the total. A debt
+            leg needs customer_id.
+          items:
+            type: object
+            properties:
+              method:
+                type: string
+                enum: [cash, card, card_to_card, debt]
+              amount:
+                type: number
+                minimum: 0
+            required: [method, amount]
+        customer_id:
+          type: string
+          format: uuid
+          description: The till customer (S6); needed for a debt leg.
         note:
           type: string
           maxLength: 500
@@ -6539,6 +6881,7 @@ components:
           type: number
           minimum: 0
           default: 0
+          description: The sale discount; a seller's counts in their discount limit (S6).
         displayed_total:
           type: number
           minimum: 0
@@ -6572,7 +6915,7 @@ components:
                   on hand and at most the cart's quantity of the item, once per item, and the item must have no
                   active reservation (409 till_correction_invalid / till_correction_reserved).
             required: [variant_id, quantity, charged_unit_price]
-      required: [id, sold_at, payment_method, displayed_total, lines]
+      required: [id, sold_at, displayed_total, lines]
     CounterLookupItem:
       type: object
       properties:
@@ -6725,6 +7068,79 @@ components:
           type: string
           nullable: true
       required: [needs_you, events, seen_at]
+    CounterCustomerRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        phone:
+          type: string
+          minLength: 7
+          maxLength: 20
+      required: [name, phone]
+    CounterCustomerLimitRequest:
+      type: object
+      properties:
+        debt_limit:
+          type: number
+          minimum: 0
+          nullable: true
+          description: The customer's own limit; null uses the store default.
+      required: [debt_limit]
+    CounterRepaymentRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        method:
+          type: string
+          enum: [cash, card, card_to_card]
+      required: [amount, method]
+    CounterWriteOffRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required: [amount, reason]
+    CounterSettingsRequest:
+      type: object
+      properties:
+        discount_limit_pct:
+          type: number
+          minimum: 0
+          maximum: 30
+        allow_above_list:
+          type: boolean
+        above_list_max_pct:
+          type: number
+          minimum: 0
+          nullable: true
+        debt_default_limit:
+          type: number
+          minimum: 0
+        debt_overdue_days:
+          type: integer
+          minimum: 1
+          maximum: 3650
+        debt_cap_enabled:
+          type: boolean
+        debt_cap_amount:
+          type: number
+          minimum: 0
+        card_to_card_label:
+          type: string
+          maxLength: 80
+          nullable: true
+      required: [discount_limit_pct, allow_above_list, above_list_max_pct, debt_default_limit, debt_overdue_days,
+        debt_cap_enabled, debt_cap_amount, card_to_card_label]
     VoidCounterSaleRequest:
       type: object
       properties:

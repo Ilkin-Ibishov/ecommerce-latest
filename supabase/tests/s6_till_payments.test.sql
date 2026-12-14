@@ -4,7 +4,7 @@
 -- every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(54);
+select plan(57);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e6a01', 's6-owner@example.invalid'),
@@ -216,9 +216,15 @@ update public.counter_settings set discount_limit_pct = 30 where store_id = publ
 select is((pg_temp.sell(gen_random_uuid(), pg_temp.seller(), 1, 4, 0, '{}'))->'approval_reasons',
   '["discount_limit", "below_cost"]'::jsonb, 'AC 19: a sale at 4 against a cost of 5 waits with below_cost too');
 
--- AC 20: the seller withdraws a held sale (a void with the reason the API gives).
-select is((public.void_counter_sale('00000000-0000-4000-8000-0000000e6d06', 'withdrawn by the seller',
-  pg_temp.seller()))->>'status', 'voided', 'AC 20: a held sale can be withdrawn');
+-- AC 20: the seller withdraws their own held sale; nobody else can, and a sale no longer waiting cannot be.
+select throws_ok($$select public.withdraw_counter_sale('00000000-0000-4000-8000-0000000e6d08', pg_temp.owner())$$,
+  'ST016', null, 'AC 20: only the seller who rang it up may withdraw it');
+select throws_ok($$select public.withdraw_counter_sale('00000000-0000-4000-8000-0000000e6d07', pg_temp.seller())$$,
+  'ST025', null, 'AC 20: a posted sale cannot be withdrawn');
+select is((public.withdraw_counter_sale('00000000-0000-4000-8000-0000000e6d06', pg_temp.seller()))->>'status',
+  'voided', 'AC 20: the seller withdraws a held sale');
+select is((select void_reason from public.counter_sales where id = '00000000-0000-4000-8000-0000000e6d06'),
+  'withdrawn by the seller', 'AC 20: the withdrawal is a void with its reason');
 
 -- Store isolation: another store's id reads nothing.
 select is((select count(*) from public.counter_customer_debts('00000000-0000-4000-8000-0000000e6eee', null)), 0::bigint,

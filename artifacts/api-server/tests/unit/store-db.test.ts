@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createStoreDb, StoreScopeError } from "../../src/lib/store-db";
-import { STORE_SCOPED_TABLES, FIRST_STORE_ID } from "../../src/lib/store-scope";
+import { STORE_SCOPED_TABLES, STORE_SCOPED_TABLES_AFTER_T1, FIRST_STORE_ID } from "../../src/lib/store-scope";
 import { rpcAllowedForStore } from "../../src/lib/store-rpc";
 import { hostFromRequest, isFirstStoreHost } from "../../src/middlewares/storeContext";
 
@@ -87,13 +87,13 @@ describe("createStoreDb", () => {
 });
 
 describe("scoped table list", () => {
-  it("equals the T1 migration list", () => {
+  it("equals the T1 migration list plus the store tables made after it", () => {
     const dir = resolve(import.meta.dirname, "../../../../supabase/migrations");
     const file = readdirSync(dir).find((f) => f.includes("t1_add_store_id_columns"))!;
     const sql = readFileSync(resolve(dir, file), "utf8");
     const block = sql.slice(sql.indexOf("ARRAY["), sql.indexOf("];"));
     const names = [...block.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
-    expect([...STORE_SCOPED_TABLES].sort()).toEqual([...names].sort());
+    expect([...STORE_SCOPED_TABLES].sort()).toEqual([...names, ...STORE_SCOPED_TABLES_AFTER_T1].sort());
   });
 });
 

@@ -71,6 +71,15 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   // S4 WP3: the count takes the time it is posted; a full count needs the owner's confirm of its uncounted list.
   ST081: { status: 400, error: "posting_date_not_allowed" },
   ST082: { status: 409, error: "uncounted_not_confirmed" },
+  // S6 till payments: a seller's raise, payment legs, till customers and debt entries.
+  ST083: { status: 409, error: "price_raise_not_allowed" },
+  ST084: { status: 400, error: "invalid_payments" },
+  ST085: { status: 400, error: "customer_required" },
+  ST086: { status: 409, error: "invalid_debt_amount" },
+  ST087: { status: 409, error: "void_would_overpay_debt" },
+  ST088: { status: 409, error: "debt_entries_append_only" },
+  ST089: { status: 403, error: "debt_entry_not_allowed" },
+  ST090: { status: 400, error: "write_off_reason_required" },
   ST152: { status: 403, error: "plan_limit_reached" },
   // S9 manual orders, calls, transfers and edits.
   OR001: { status: 409, error: "order_not_editable" },
