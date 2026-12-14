@@ -16,6 +16,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   really cost nothing, such as a supplier's gift or a sample [Ilkin 2026-12-13, stock audit Q7 and its follow-up].
   A copied product opens at the owner's own cost of the item it was copied from, free tick kept; where that item
   has no cost, or 0 without the tick, the copy has no cost until the owner enters it [delegated 2026-12-13, #315].
+  The same rule holds at the opening count: an opening cost of 0 without the tick is refused and is never read as a
+  cost; the count sets no opening cost for an item that already has one [delegated 2026-12-14, S4].
 - D A hidden product is off the storefront but can still be sold at the counter [Ilkin 2026-12-13, stock audit Q11].
 - D Price and cost may change at any time and change only what comes after. Each sale and order keeps, as made, its
   list price, charged price, discount split, unit cost and the totals computed from them. Receipts, reports, margin,

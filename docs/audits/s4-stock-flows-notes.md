@@ -327,3 +327,47 @@ were applied live to the shared local database with `psql` (so they are not reco
 - `s4-concurrency.integration.test.ts`: 4 tests (20 rounds each) passed, no 40P01.
 - Whole API suite (`runApiTests`): `Tests 1468 passed | 5 skipped (1473)`, serial `Tests 25 passed (25)`.
 - `scripts/db/verify-integrity.sql` on the shared database: no rows in any store.
+
+## Audit fixes (counts, cost and proof)
+
+Fixes for `docs/audits/claude-s4-stock-flows-audit-counts-cost-proof.md`, branch `claude/s4-fix-b`. Each finding got a
+failing test first, then the fix. New migrations `20261214150000`–`20261214150700`; each header names its finding.
+
+| # | Finding | Fix or decision | Recorded in |
+|---|---|---|---|
+| 1 | Opening count at cost 0 with no free tick | `stocktake_opening_costs.cost_is_free` (`…150000`). The API refuses 0 without the tick when costs are saved (400, ST061, naming the items); `post_stocktake` refuses it too (ST061); the cost engine reads an opening cost of 0 without the tick as no cost (ST060, `…150100`); the API's `variantHasCost` needs an opening cost above 0. The review page has a "pulsuz" tick per row and refuses 0 without it before sending. | `docs/rules/02-catalog-and-prices.md`, `docs/rules/03-stock.md`, `docs/decisions.md` |
+| 2 | "0 sayılacaq" confirm held only ids | The confirm is a list of `{variant_id, on_hand}` (OpenAPI, API, `post_stocktake(uuid, uuid, jsonb)`; the `uuid[]` form is dropped). `stocktake_check_uncounted` (`…150300`) compares items and quantities both ways; any change → ST082 with the list as it is now. The review page sends the quantities it showed. | `docs/rules/03-stock.md` |
+| 3 | Goods receipt line at cost 0 | Decision: kept allowed with no tick. The line copies the supplier's document (a free sample on the invoice); the tick guards the owner's own cost, not a document's price. No rule said otherwise. Pinned by `s4_receipt_cost_zero.test.sql`. | `docs/rules/03-stock.md`, `docs/decisions.md` |
+| 4 | Opening count overwrote an existing cost | Decision: the opening count sets a cost only for an item with none (no free tick, no cost above 0). Saving a cost for an item with one is refused (409, ST062, naming the items: fix it on the product with a cost correction); a row already saved is ignored at posting and the units come in at the item's own average (`stocktake_apply_costs`, `…150400`). The review page shows that item's own cost with no input. | `docs/rules/02-catalog-and-prices.md`, `docs/rules/03-stock.md`, `docs/decisions.md` |
+| 5 | Review page read snapshots unlike posting | The review page takes each item's snapshot from the line counted last (`captured_at`, then `created_at`, then id), as `post_stocktake` does, and its movement window from the snapshot times to the microsecond (`stocktake-variance-rules.ts`). | this note |
+| 6 | Zones compared as typed | `stocktake_zone_key()` (`…150200`): trim, collapse spaces, Azerbaijani-safe lower case (I→ı, İ→i). `post_stocktake` counts distinct keys; the review page groups with the same rule (`toLocaleLowerCase("az")`). | `docs/rules/03-stock.md` |
+| 7 | Line snapshot read without a lock | Decision: take `FOR SHARE` on the variant in both snapshot triggers (`…150600`), so a line waits for a stock write in flight and never reads on hand from before a sale that commits after it. Proof below. | `docs/rules/03-stock.md`, this note |
+| 8 | Receipt cancel took held units | `reverse_goods_receipt` (`…150700`) also refuses, with ST008 naming the item, on hand and held, when on hand minus active holds would fall below what the cancel takes out. | `docs/rules/03-stock.md` |
+| 9 | AC 23 never checked both outcomes | The test counts "sale first" and "order first" rounds and asserts both happened. Four runs: both came up every time. | this note |
+
+**Finding 7, two sessions.** Session A locks a variant for 3 s and rolls back; session B inserts a count line for it.
+Before the fix, with A holding `FOR UPDATE`, B already waited 2.40 s (the line's foreign key check takes `FOR KEY
+SHARE`), but with A holding `FOR NO KEY UPDATE` (what an `on_hand` update takes, e.g. `decrement_stock_safe` and
+`increment_stock`, which lock nothing explicitly) B went on in 0.11 s and read the old on hand. After the fix B
+waits about 2.40 s in both cases. `post_counter_sale` and `set_variant_stock_safe` lock `FOR UPDATE`. Nothing of the
+demonstration was kept in the database.
+
+**Also noted.** The `verify_stock_integrity` run right after pgTAP reads an empty database (every pgTAP file rolls
+back), so its clean result there proves nothing about the tests' rows; each S4 pgTAP file checks on hand against the
+ledger for its own items instead. That is fine, as the brief says. `supabase/schema.snapshot.txt` is not regenerated
+here: that needs `pnpm db:rebuild`, which this fix may not run; CI's schema replay asks for it. `post_stocktake`'s
+cost section and the cost engine trigger were copied in full from their last versions (`…120300`, `…130100`); the
+other fixer's migrations (`20261214140000`–`…140500`) replace neither.
+
+### Tests changed on purpose (own commits)
+
+- `c31abdc`: `s4_stocktake.test.sql` and `s4_stocktake_full.test.sql` confirm with `{variant_id, on_hand}` (finding 2).
+- `fb26556`: `s4-wp3-stock-helpers.test.ts`: an opening cost of 0 without the tick is no cost (finding 1).
+- `e60978d`: `s4-stocktake-uncounted-list.test.ts` expects the confirm with quantities (finding 2).
+- `b7954fd`: `s4-concurrency.integration.test.ts` AC 23 asserts both outcomes (finding 9).
+
+### New tests
+
+pgTAP `s4_stocktake_opening_cost` (15), `s4_stocktake_confirm_zones` (17), `s4_receipt_cancel_holds` (9),
+`s4_receipt_cost_zero` (4); unit `s4-audit-stocktake-rules.test.ts` (10); store `s4-audit-opening-cost-ui.test.ts` (3);
+API `s4-audit-stocktake.integration.test.ts` (2).

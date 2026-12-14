@@ -34,11 +34,19 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   system quantity again. Lines of one item in different zones (location) add up; lines in the same zone or with
   none, and an item that moved between its first and last count, need the owner's resolution. A stocktake takes the
   time it is posted; nobody types a posting date [delegated 2026-12-13, S4, stock audit #12].
+  A zone is compared with its spaces trimmed and collapsed and without case (Azerbaijani I/ı and İ/i): "Rəf 1" and
+  " rəf  1 " are one zone; the review page groups zones the same way. Each line's time and system quantity wait for
+  a stock write already in progress on that item, and the review page reads them as posting does (the line counted
+  last) [delegated 2026-12-14, S4].
 - D A stocktake is opened as full or partial. A partial one leaves uncounted items as they are; a full one lists as
   "0 sayılacaq" every stock-tracked item with on hand other than 0 and no count line [delegated 2026-12-13, S4].
   A new count starts as partial until someone picks full. If the list changes between the owner's tick and posting
   (a sale or a receipt moved an item), posting is refused and the new list is shown for a new tick [delegated
-  2026-12-13, S4].
+  2026-12-13, S4]. The tick confirms each item with the quantity shown; if any quantity changed, posting is refused the
+  same way [delegated 2026-12-14, S4].
+- D The opening count sets the opening cost only of items that have no cost yet; 0 needs the "pulsuz" tick (§2). An
+  item that already has a cost keeps it: the count takes no opening cost for it, its units come in at its own
+  average, and a wrong cost is fixed on the product with a cost correction [delegated 2026-12-14, S4].
 - D A customer return goes back to stock at the cost on the original sale line. A write-off uses the current weighted
   average cost [delegated 2026-12-13].
 - D Write-off reasons the owner picks: damaged, lost, expired, used as a sample or gift, personal use (the owner
@@ -64,6 +72,9 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   receipt is never edited, only cancelled and re-entered. A cancel is allowed only while all its quantity is still on
   hand; otherwise the screen lists the short items and nothing changes [delegated 2026-12-13]. No partial cancel in
   v1: goods that arrived short are recorded with "Az gəldi" (received less) instead [Ilkin 2026-12-13, stock audit Q12].
+  A cancel also keeps the units that active holds (online orders, deposits) need: it is refused, naming the items,
+  if on hand would drop below what is held [delegated 2026-12-14, S4]. A receipt line may cost 0: it copies the
+  supplier's document (a free sample on the invoice), so no "pulsuz" tick is asked there [delegated 2026-12-14, S4].
 - D Cost is computed once, when a movement is posted, and never rewritten: the weighted average is kept at 4
   decimals and shown at 2. Each sale line keeps the average at the moment it was rung up, in an owner-only record
   beside the line [delegated 2026-12-13, S3]. A till sale held for the owner because stock was short takes the
