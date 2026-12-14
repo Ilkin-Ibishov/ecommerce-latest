@@ -1,6 +1,8 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { useThemeD } from "@/components/ui/use-theme-d"
+import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator"
 
 /**
  * Pick one of a few options shown side by side, such as the till's payment method. The look is the
@@ -40,6 +42,7 @@ export function SegmentedControl<const T extends string>({
   ...aria
 }: SegmentedControlProps<T>) {
   const refs = React.useRef<Array<HTMLButtonElement | null>>([])
+  const d = useThemeD()
   const enabled = options.map((o) => !disabled && !o.disabled)
   const selectedIndex = options.findIndex((o) => o.value === value)
   const tabStop = selectedIndex >= 0 && enabled[selectedIndex] ? selectedIndex : enabled.indexOf(true)
@@ -73,14 +76,30 @@ export function SegmentedControl<const T extends string>({
     choose(target())
   }
 
+  // Design D: one white pill slides under the chosen option; the labels stay where they are.
+  const groupRef = React.useRef<HTMLDivElement>(null)
+  const indicator = useSlidingIndicator(groupRef, selectedIndex, { selector: '[role="radio"]', active: d })
+
   return (
     <div
+      ref={groupRef}
       role="radiogroup"
       aria-label={aria["aria-label"]}
       aria-disabled={disabled || undefined}
-      className={cn("grid gap-2", className)}
+      className={cn(d ? "relative grid gap-1 rounded-xl bg-secondary p-1" : "grid gap-2", className)}
       style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}
     >
+      {d && indicator && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 rounded-[9px] bg-background shadow-[0_1px_3px_hsl(var(--foreground)/0.12)] motion-safe:transition-[transform,width,height] motion-safe:duration-[260ms] motion-safe:ease-d"
+          style={{
+            transform: `translate(${indicator.x}px, ${indicator.y}px)`,
+            width: indicator.width,
+            height: indicator.height,
+          }}
+        />
+      )}
       {options.map((option, index) => {
         const selected = index === selectedIndex
         return (
@@ -97,11 +116,15 @@ export function SegmentedControl<const T extends string>({
             onClick={() => choose(index)}
             onKeyDown={(event) => onKeyDown(event, index)}
             className={cn(
-              "rounded-lg border text-sm transition-colors",
+              d
+                ? "relative z-[1] rounded-[9px] text-sm text-foreground transition-colors hover:text-foreground"
+                : "rounded-lg border text-sm transition-colors",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               "disabled:cursor-not-allowed disabled:opacity-50",
-              size === "touch" ? "min-h-12 px-3 py-2 text-base" : "px-2 py-2",
-              selected ? "border-primary bg-primary/10 font-semibold" : "border-border",
+              size === "touch" ? "min-h-12 px-3 py-2 text-base" : d ? "min-h-10 px-3 py-2" : "px-2 py-2",
+              d
+                ? selected ? "font-semibold" : "text-muted-foreground"
+                : selected ? "border-primary bg-primary/10 font-semibold" : "border-border",
             )}
           >
             {option.label}

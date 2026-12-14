@@ -2,6 +2,7 @@ import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { useThemeD } from "@/components/ui/use-theme-d"
 
 /**
  * A message box inside a page or dialog. Danger is the error box the admin uses today
@@ -21,6 +22,19 @@ const noticeVariants = cva("flex items-start gap-3 rounded-lg border px-4 py-3 t
   defaultVariants: { tone: "info" },
 })
 
+/** Design D: flat tinted box, 10 px radius, no border; text uses the D status colours. */
+const noticeVariantsD = cva("flex items-start gap-3 rounded-[10px] border border-transparent px-4 py-3 text-sm", {
+  variants: {
+    tone: {
+      info: "bg-muted text-text-2",
+      success: "bg-success/10 text-success",
+      warning: "bg-warning/10 text-warning",
+      danger: "bg-destructive/10 text-destructive",
+    },
+  },
+  defaultVariants: { tone: "info" },
+})
+
 export type NoticeTone = NonNullable<VariantProps<typeof noticeVariants>["tone"]>
 
 export interface NoticeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
@@ -34,8 +48,9 @@ export interface NoticeProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 
 export const Notice = React.forwardRef<HTMLDivElement, NoticeProps>(
   ({ tone = "info", title, icon, action, className, children, ...props }, ref) => {
     const role = "role" in props ? props.role : tone === "danger" ? "alert" : "status"
+    const variants = useThemeD() ? noticeVariantsD : noticeVariants
     return (
-      <div ref={ref} {...props} role={role} className={cn(noticeVariants({ tone }), className)}>
+      <div ref={ref} {...props} role={role} className={cn(variants({ tone }), className)}>
         {icon && (
           <span aria-hidden="true" className="mt-0.5 shrink-0 [&_svg]:size-4">
             {icon}

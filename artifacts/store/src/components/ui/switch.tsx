@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { useThemeD } from "@/components/ui/use-theme-d"
 
 /**
  * An on/off switch in the look the page editor's ToggleSwitch has today (green when on).
@@ -18,6 +19,7 @@ export interface SwitchProps
 export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
   ({ checked, onCheckedChange, label, disabled, className, onClick, id, ...props }, ref) => {
     const autoId = React.useId()
+    const d = useThemeD()
     const buttonId = id ?? `switch-${autoId}`
     const labelId = label ? `${buttonId}-label` : undefined
 
@@ -36,18 +38,22 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
           if (!event.defaultPrevented) onCheckedChange(!checked)
         }}
         className={cn(
-          "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
+          d
+            ? "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 ease-d"
+            : "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           "disabled:cursor-not-allowed disabled:opacity-50",
-          checked ? "bg-green-500" : "bg-muted-foreground/30",
+          d ? (checked ? "bg-success" : "bg-input") : checked ? "bg-green-500" : "bg-muted-foreground/30",
           label ? undefined : className,
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
-            checked ? "translate-x-[18px]" : "translate-x-[3px]",
+            d
+              ? "inline-block h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_hsl(var(--foreground)/0.2)] transition-transform duration-200 ease-d"
+              : "inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform",
+            d ? (checked ? "translate-x-[22px]" : "translate-x-[2px]") : checked ? "translate-x-[18px]" : "translate-x-[3px]",
           )}
         />
       </button>
