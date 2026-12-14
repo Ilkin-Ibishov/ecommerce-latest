@@ -6,9 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { OnboardingChecklistStepsItemId } from './onboardingChecklistStepsItemId';
+import type { OnboardingChecklistStepsItemReason } from './onboardingChecklistStepsItemReason';
 import type { OnboardingChecklistStepsItemStatus } from './onboardingChecklistStepsItemStatus';
 
 export type OnboardingChecklistStepsItem = {
   id: OnboardingChecklistStepsItemId;
   status: OnboardingChecklistStepsItemStatus;
+  /** Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store. */
+  reason?: OnboardingChecklistStepsItemReason;
 };

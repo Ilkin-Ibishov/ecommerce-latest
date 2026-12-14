@@ -15,9 +15,10 @@ export function PlanBanner() {
   const { t } = useI18n();
   const [location] = useLocation();
   const [s, setS] = useState<StorePlanOverview | null>(null);
+  // Read once when the admin opens: the plan state changes rarely, not on every page change.
   useEffect(() => {
     loadPlan().then(setS, () => setS(null));
-  }, [location]);
+  }, []);
   if (!s || location.startsWith("/admin/plan")) return null;
 
   const link = <Link href="/admin/plan" className="font-medium underline underline-offset-2 whitespace-nowrap">{t("Admin.Plan.bannerLink")}</Link>;

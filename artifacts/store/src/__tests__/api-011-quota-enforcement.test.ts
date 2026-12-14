@@ -36,6 +36,12 @@ vi.mock("../../../api-server/src/lib/logger", () => ({
 }));
 vi.mock("../../../api-server/src/lib/audit", () => ({ writeAudit: vi.fn() }));
 vi.mock("../../../api-server/src/lib/rpc", () => ({ setProductStockSafe: vi.fn() }));
+// These tests cover the control-plane limits; the store's own plan (S15, checked first) sets no limit here.
+vi.mock("../../../api-server/src/lib/platform/plan-io", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../api-server/src/lib/platform/plan-io")>()),
+  loadPlanState: vi.fn(async () => ({ state: "none", plan: null, limits: null })),
+  writePlanLimits: vi.fn(async () => undefined),
+}));
 
 import * as quotaIo from "../../../api-server/src/lib/store-hooks/quota-io";
 import { checkQuota } from "../../../api-server/src/middlewares/enforceQuota";

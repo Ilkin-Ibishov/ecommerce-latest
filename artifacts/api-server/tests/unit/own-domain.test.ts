@@ -71,10 +71,11 @@ describe("onboarding checklist", () => {
       { id: "first_product", status: "todo" },
       { id: "whatsapp_sender", status: "todo" },
       { id: "delivery_methods", status: "not_available" },
-      { id: "store_live", status: "todo" },
+      { id: "store_live", status: "todo", reason: "platform" },
     ]);
     const live = onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "active", paused: false });
     expect(live.map((s) => s.status)).toEqual(["done", "done", "not_available", "done"]);
-    expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "active", paused: true })[3].status).toBe("todo");
+    expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "active", paused: true })[3]).toEqual({ id: "store_live", status: "todo", reason: "paused" });
+    expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "suspended", paused: false })[3]).toEqual({ id: "store_live", status: "todo", reason: "platform" });
   });
 });

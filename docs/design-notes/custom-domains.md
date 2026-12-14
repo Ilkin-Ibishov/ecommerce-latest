@@ -60,7 +60,8 @@ subdomain still works.
 3. Add the `www` pair with a Vercel redirect to the primary.
 4. Admin screen: records with copy buttons, Check button, status, and a hint when the certificate fails (a `CAA`
    record must allow `letsencrypt.org`). Text in AZ, RU and EN.
-5. Primary host in canonical, sitemap and WhatsApp order links.
+5. Primary host in canonical, sitemap and WhatsApp order links. Done 2026-12-14: sitemap and canonical use it;
+   WhatsApp messages carry no links.
 6. `VERCEL_TOKEN`, `VERCEL_PROJECT_ID` and `VERCEL_TEAM_ID` on the API host. The token never reaches the browser.
 
 ## Risks

@@ -2,7 +2,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { classifyHost } from "@/lib/host-store";
-import { setStoreId } from "@/lib/store-context";
+import { setCanonicalOrigin, setStoreId } from "@/lib/store-context";
 
 type State = "loading" | "active" | "paused" | "not-found" | "coming-soon" | "error";
 
@@ -10,8 +10,9 @@ async function resolve(hostname: string): Promise<State> {
   const res = await apiFetch(`/public/store-by-host?host=${encodeURIComponent(hostname)}`);
   if (res.status === 404) return "not-found";
   if (!res.ok) return "error";
-  const body = (await res.json()) as { id?: string; status?: string; paused?: boolean };
+  const body = (await res.json()) as { id?: string; status?: string; paused?: boolean; primary_origin?: string };
   setStoreId(body.id);
+  setCanonicalOrigin(body.primary_origin);
   if (body.status !== "active") return "coming-soon";
   return body.paused ? "paused" : "active";
 }

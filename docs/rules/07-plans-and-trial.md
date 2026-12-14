@@ -20,7 +20,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
 - D "I paid" with no transfer found after 3 days: the store pauses and the admin says why. A yearly plan cancelled
   early runs to its end with no refund. A leaving store can export products, orders and customers before the purge
   [delegated 2026-12-13].
-- D A paused store shows a "temporarily closed" page with status 503; order tracking and policy pages stay open; the
+- D A paused store shows a "temporarily closed" page; new online orders are refused with 503 (the page itself
+  answers 200, see `docs/decisions.md` 2026-12-14); order tracking and policy pages stay open; the
   admin stays usable but takes no new orders. Trial end and pause are checked when a request runs, not by a
   scheduler [delegated 2026-12-10, board 41].
 - D [delegated 2026-12-13] During the trial a store has the Biznes limits and no own domain. Staff seats are

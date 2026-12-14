@@ -22,6 +22,18 @@ export function setStoreId(id: unknown): void {
   if (typeof id === "string" && UUID.test(id)) currentStoreId = id.toLowerCase();
 }
 
+let canonicalOrigin: string | null = null;
+
+/** The store's main address for canonical links, when the host told us one; null means this page's own origin. */
+export function getCanonicalOrigin(): string | null {
+  return canonicalOrigin;
+}
+
+/** Accepts only a plain https origin, so a bad API answer cannot point canonical links elsewhere. */
+export function setCanonicalOrigin(origin: unknown): void {
+  if (typeof origin === "string" && /^https:\/\/[a-z0-9.-]+$/i.test(origin)) canonicalOrigin = origin.toLowerCase();
+}
+
 /** `fetch` that adds the store header. Passed to the Supabase client. */
 export const storeFetch: typeof fetch = (input, init) => {
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));

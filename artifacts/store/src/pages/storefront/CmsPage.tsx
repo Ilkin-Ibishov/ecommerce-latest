@@ -4,6 +4,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useDocumentHead } from "@/lib/useDocumentHead";
 import { Loader2, RefreshCw } from "lucide-react";
+import { getCanonicalOrigin } from "@/lib/store-context";
 
 interface PageTranslation {
   id: string;
@@ -102,7 +103,7 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
     }
 
     // Canonical link
-    const origin = window.location.origin;
+    const origin = getCanonicalOrigin() ?? window.location.origin;
     let canonicalTag = document.querySelector('link[rel="canonical"][data-cms-seo="true"]') as HTMLLinkElement | null;
     if (!canonicalTag) {
       canonicalTag = document.createElement("link");

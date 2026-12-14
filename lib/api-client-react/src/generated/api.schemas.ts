@@ -747,6 +747,16 @@ export interface OwnDomainCheck {
   records: OwnDomainDnsRecord[];
 }
 
+export interface StoreByHost {
+  id: string;
+  slug: string;
+  status: string;
+  paused: boolean;
+  pause_reason: string | null;
+  /** The store's main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host. */
+  primary_origin: string;
+}
+
 export type OnboardingChecklistStepsItemId = typeof OnboardingChecklistStepsItemId[keyof typeof OnboardingChecklistStepsItemId];
 
 
@@ -766,9 +776,22 @@ export const OnboardingChecklistStepsItemStatus = {
   not_available: 'not_available',
 } as const;
 
+/**
+ * Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store.
+ */
+export type OnboardingChecklistStepsItemReason = typeof OnboardingChecklistStepsItemReason[keyof typeof OnboardingChecklistStepsItemReason];
+
+
+export const OnboardingChecklistStepsItemReason = {
+  paused: 'paused',
+  platform: 'platform',
+} as const;
+
 export type OnboardingChecklistStepsItem = {
   id: OnboardingChecklistStepsItemId;
   status: OnboardingChecklistStepsItemStatus;
+  /** Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store. */
+  reason?: OnboardingChecklistStepsItemReason;
 };
 
 export interface OnboardingChecklist {
@@ -2582,6 +2605,10 @@ export type UpdateSiteSettings400Details = {[key: string]: string};
 export type UpdateSiteSettings400 = {
   error: string;
   details?: UpdateSiteSettings400Details;
+};
+
+export type GetStoreByHostParams = {
+host: string;
 };
 
 export type CreateSignup201 = { [key: string]: unknown };

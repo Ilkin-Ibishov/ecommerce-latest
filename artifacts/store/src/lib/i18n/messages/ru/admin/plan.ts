@@ -78,6 +78,8 @@ const part = {
     status_waiting_for_dns: "Записи A и CNAME пока не видны.",
     status_active: "Домен активен и стал основным адресом.",
     error_invalid_hostname: "Домен указан неверно.",
+    error_invalid_hostname_platform_domain: "Домен самой платформы добавить нельзя. Укажите свой домен.",
+    error_invalid_hostname_reserved_host: "Адреса хостинга (vercel.app, railway.app) добавить нельзя. Укажите свой домен.",
     error_hostname_taken: "Этот домен уже используется.",
     error_domain_exists: "У магазина уже есть домен.",
     error_plan_required: "Свой домен есть только в тарифе Pro.",
@@ -95,6 +97,7 @@ const part = {
     done: "Готово",
     todo: "Не сделано",
     notAvailable: "Скоро",
+    platformOpens: "Магазин открывает платформа",
   },
 } satisfies Partial<MessageSchema["Admin"]>;
 

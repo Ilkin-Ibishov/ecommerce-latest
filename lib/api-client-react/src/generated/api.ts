@@ -84,6 +84,7 @@ import type {
   GetOwnDomain200,
   GetProductPrices200,
   GetQuotaUsage200,
+  GetStoreByHostParams,
   GetStorePlan200,
   GetStoreSettings200,
   GetTrialStatus200,
@@ -161,6 +162,7 @@ import type {
   StocktakeLine,
   StocktakeList,
   StocktakeVarianceReport,
+  StoreByHost,
   SuccessResponse,
   Supplier,
   SupplierInput,
@@ -10331,6 +10333,90 @@ export const useUpdateSiteSettings = <TError = ErrorType<UpdateSiteSettings400>,
       > => {
       return useMutation(getUpdateSiteSettingsMutationOptions(options));
     }
+
+export const getGetStoreByHostUrl = (params: GetStoreByHostParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/public/store-by-host?${stringifiedParams}` : `/api/public/store-by-host`
+}
+
+/**
+ * @summary Which store a verified hostname belongs to (used by the storefront on store domains)
+ */
+export const getStoreByHost = async (params: GetStoreByHostParams, options?: RequestInit): Promise<StoreByHost> => {
+
+  return customFetch<StoreByHost>(getGetStoreByHostUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStoreByHostQueryKey = (params?: GetStoreByHostParams,) => {
+    return [
+    `/api/public/store-by-host`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetStoreByHostQueryOptions = <TData = Awaited<ReturnType<typeof getStoreByHost>>, TError = ErrorType<ErrorResponse>>(params: GetStoreByHostParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStoreByHost>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStoreByHostQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStoreByHost>>> = ({ signal }) => getStoreByHost(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStoreByHost>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStoreByHostQueryResult = NonNullable<Awaited<ReturnType<typeof getStoreByHost>>>
+export type GetStoreByHostQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Which store a verified hostname belongs to (used by the storefront on store domains)
+ */
+
+export function useGetStoreByHost<TData = Awaited<ReturnType<typeof getStoreByHost>>, TError = ErrorType<ErrorResponse>>(
+ params: GetStoreByHostParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStoreByHost>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStoreByHostQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
 
 export const getRequestSignupOtpUrl = () => {
 
