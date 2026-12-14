@@ -163,11 +163,15 @@ test.describe("Admin Panel", () => {
   });
 
   test.describe("Comments Page", () => {
-    test("displays comments sections", async ({ page }) => {
+    test("displays the review tabs", async ({ page }) => {
       await page.goto("/admin/comments");
       await expect(page.getByRole("heading", { name: "Comments" })).toBeVisible({ timeout: 20000 });
-      await expect(page.getByRole("heading", { name: /Pending Approval/ })).toBeVisible();
-      await expect(page.getByRole("heading", { name: /Approved/ })).toBeVisible();
+      // S12c: one list at a time, under tabs waiting / approved / hidden.
+      await expect(page.getByRole("tab", { name: "Pending Approval" })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("heading", { name: /Pending Approval \(\d+\)/ })).toBeVisible();
+      await page.getByRole("tab", { name: "Approved" }).click();
+      await expect(page.getByRole("heading", { name: /Approved \(\d+\)/ })).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Hidden" })).toBeVisible();
     });
   });
 
