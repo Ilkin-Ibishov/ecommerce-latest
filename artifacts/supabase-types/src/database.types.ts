@@ -68,6 +68,291 @@ export type Database = {
           },
         ];
       };
+      assembly_batches: {
+        Row: {
+          assignee_id: string | null;
+          batch_number: string;
+          box_product_id: string;
+          box_variant_id: string;
+          closed_at: string | null;
+          closed_by: string | null;
+          confirmed: number;
+          created_at: string;
+          created_by: string;
+          id: string;
+          lost: number;
+          note: string | null;
+          planned: number;
+          ready_by: string | null;
+          status: string;
+          store_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignee_id?: string | null;
+          batch_number: string;
+          box_product_id: string;
+          box_variant_id: string;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          confirmed?: number;
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          lost?: number;
+          note?: string | null;
+          planned: number;
+          ready_by?: string | null;
+          status?: string;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Update: {
+          assignee_id?: string | null;
+          batch_number?: string;
+          box_product_id?: string;
+          box_variant_id?: string;
+          closed_at?: string | null;
+          closed_by?: string | null;
+          confirmed?: number;
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          lost?: number;
+          note?: string | null;
+          planned?: number;
+          ready_by?: string | null;
+          status?: string;
+          store_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assembly_batches_assignee_fkey";
+            columns: ["store_id", "assignee_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_batches_box_fkey";
+            columns: ["store_id", "box_product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_batches_box_variant_fkey";
+            columns: ["store_id", "box_variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_batches_closed_by_fkey";
+            columns: ["store_id", "closed_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_batches_created_by_fkey";
+            columns: ["store_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_batches_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assembly_breaks: {
+        Row: {
+          actor_id: string;
+          box_cost_out: number;
+          box_product_id: string;
+          boxes: number;
+          created_at: string;
+          id: string;
+          loss: number;
+          note: string | null;
+          parts_value_in: number;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          box_cost_out: number;
+          box_product_id: string;
+          boxes: number;
+          created_at?: string;
+          id?: string;
+          loss: number;
+          note?: string | null;
+          parts_value_in: number;
+          store_id?: string;
+        };
+        Update: {
+          actor_id?: string;
+          box_cost_out?: number;
+          box_product_id?: string;
+          boxes?: number;
+          created_at?: string;
+          id?: string;
+          loss?: number;
+          note?: string | null;
+          parts_value_in?: number;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assembly_breaks_actor_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_breaks_box_fkey";
+            columns: ["store_id", "box_product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_breaks_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assembly_confirms: {
+        Row: {
+          actor_id: string;
+          batch_id: string;
+          boxes: number;
+          created_at: string;
+          id: string;
+          idempotency_key: string;
+          store_id: string;
+          unit_cost: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          batch_id: string;
+          boxes: number;
+          created_at?: string;
+          id?: string;
+          idempotency_key: string;
+          store_id?: string;
+          unit_cost: number;
+        };
+        Update: {
+          actor_id?: string;
+          batch_id?: string;
+          boxes?: number;
+          created_at?: string;
+          id?: string;
+          idempotency_key?: string;
+          store_id?: string;
+          unit_cost?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assembly_confirms_actor_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_confirms_batch_fkey";
+            columns: ["store_id", "batch_id"];
+            isOneToOne: false;
+            referencedRelation: "assembly_batches";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_confirms_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      assembly_losses: {
+        Row: {
+          actor_id: string;
+          batch_id: string;
+          created_at: string;
+          id: string;
+          note: string | null;
+          quantity: number;
+          store_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id: string;
+          batch_id: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          quantity: number;
+          store_id?: string;
+          variant_id: string;
+        };
+        Update: {
+          actor_id?: string;
+          batch_id?: string;
+          created_at?: string;
+          id?: string;
+          note?: string | null;
+          quantity?: number;
+          store_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assembly_losses_actor_fkey";
+            columns: ["store_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_losses_batch_fkey";
+            columns: ["store_id", "batch_id"];
+            isOneToOne: false;
+            referencedRelation: "assembly_batches";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "assembly_losses_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "assembly_losses_variant_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -247,6 +532,59 @@ export type Database = {
           },
           {
             foreignKeyName: "bundle_lines_variant_id_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
+      bundle_parts: {
+        Row: {
+          box_product_id: string;
+          created_at: string;
+          line_no: number;
+          quantity: number;
+          returnable: boolean;
+          store_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          box_product_id: string;
+          created_at?: string;
+          line_no: number;
+          quantity: number;
+          returnable?: boolean;
+          store_id?: string;
+          variant_id: string;
+        };
+        Update: {
+          box_product_id?: string;
+          created_at?: string;
+          line_no?: number;
+          quantity?: number;
+          returnable?: boolean;
+          store_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "bundle_parts_box_fkey";
+            columns: ["store_id", "box_product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "bundle_parts_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "bundle_parts_variant_fkey";
             columns: ["store_id", "variant_id"];
             isOneToOne: false;
             referencedRelation: "product_variants";
@@ -2598,6 +2936,7 @@ export type Database = {
           is_deal_of_day: boolean;
           is_featured: boolean;
           is_on_sale: boolean;
+          kind: string;
           original_price: number | null;
           price: number;
           search_text: string | null;
@@ -2617,6 +2956,7 @@ export type Database = {
           is_deal_of_day?: boolean;
           is_featured?: boolean;
           is_on_sale?: boolean;
+          kind?: string;
           original_price?: number | null;
           price: number;
           search_text?: string | null;
@@ -2635,6 +2975,7 @@ export type Database = {
           is_deal_of_day?: boolean;
           is_featured?: boolean;
           is_on_sale?: boolean;
+          kind?: string;
           original_price?: number | null;
           price?: number;
           search_text?: string | null;
@@ -2659,6 +3000,7 @@ export type Database = {
       reservations: {
         Row: {
           agreed_price: number;
+          assembly_batch_id: string | null;
           counter_sale_id: string | null;
           created_at: string;
           created_by: string;
@@ -2685,6 +3027,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           agreed_price: number;
+          assembly_batch_id?: string | null;
           counter_sale_id?: string | null;
           created_at?: string;
           created_by: string;
@@ -2710,6 +3053,7 @@ export type Database = {
         };
         Update: {
           agreed_price?: number;
+          assembly_batch_id?: string | null;
           counter_sale_id?: string | null;
           created_at?: string;
           created_by?: string;
@@ -2734,6 +3078,13 @@ export type Database = {
           variant_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "reservations_assembly_batch_fkey";
+            columns: ["store_id", "assembly_batch_id"];
+            isOneToOne: false;
+            referencedRelation: "assembly_batches";
+            referencedColumns: ["store_id", "id"];
+          },
           {
             foreignKeyName: "reservations_counter_sale_id_fkey";
             columns: ["store_id", "counter_sale_id"];
@@ -2778,6 +3129,84 @@ export type Database = {
           },
           {
             foreignKeyName: "reservations_variant_id_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
+      sale_line_parts: {
+        Row: {
+          cost_weight: number;
+          created_at: string;
+          id: string;
+          line_no: number | null;
+          list_price: number;
+          order_item_id: string | null;
+          part_no: number;
+          price_share: number;
+          quantity: number;
+          returnable: boolean;
+          sale_id: string | null;
+          store_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cost_weight: number;
+          created_at?: string;
+          id?: string;
+          line_no?: number | null;
+          list_price: number;
+          order_item_id?: string | null;
+          part_no: number;
+          price_share: number;
+          quantity: number;
+          returnable: boolean;
+          sale_id?: string | null;
+          store_id?: string;
+          variant_id: string;
+        };
+        Update: {
+          cost_weight?: number;
+          created_at?: string;
+          id?: string;
+          line_no?: number | null;
+          list_price?: number;
+          order_item_id?: string | null;
+          part_no?: number;
+          price_share?: number;
+          quantity?: number;
+          returnable?: boolean;
+          sale_id?: string | null;
+          store_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_line_parts_item_fkey";
+            columns: ["store_id", "order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "order_items";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "sale_line_parts_line_fkey";
+            columns: ["store_id", "sale_id", "line_no"];
+            isOneToOne: false;
+            referencedRelation: "counter_sale_lines";
+            referencedColumns: ["store_id", "sale_id", "line_no"];
+          },
+          {
+            foreignKeyName: "sale_line_parts_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sale_line_parts_variant_fkey";
             columns: ["store_id", "variant_id"];
             isOneToOne: false;
             referencedRelation: "product_variants";
@@ -4218,6 +4647,25 @@ export type Database = {
         Args: { p_city: string; p_method: string; p_order: string };
         Returns: number;
       };
+      assembly_batch_json: { Args: { p_batch_id: string }; Returns: Json };
+      assembly_batch_possible: {
+        Args: { p_batch_id: string };
+        Returns: number;
+      };
+      assembly_lower_hold: {
+        Args: {
+          p_actor_id: string;
+          p_batch_id: string;
+          p_qty: number;
+          p_used: boolean;
+          p_variant_id: string;
+        };
+        Returns: undefined;
+      };
+      assembly_release_holds: {
+        Args: { p_actor_id: string; p_batch_id: string; p_reason: string };
+        Returns: undefined;
+      };
       assert_row_in_store: {
         Args: { p_id: string; p_table: string };
         Returns: undefined;
@@ -4234,12 +4682,30 @@ export type Database = {
         Args: { p_actor_id: string; p_order_id: string; p_store_id: string };
         Returns: undefined;
       };
+      break_gift_boxes: {
+        Args: {
+          p_actor_id: string;
+          p_box_product_id: string;
+          p_boxes: number;
+          p_note: string;
+        };
+        Returns: Json;
+      };
       category_product_counts: {
         Args: Record<PropertyKey, never>;
         Returns: {
           category_id: string;
           product_count: number;
         }[];
+      };
+      confirm_assembly: {
+        Args: {
+          p_actor_id: string;
+          p_batch_id: string;
+          p_boxes: number;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
       };
       confirm_plan_invoice: {
         Args: { p_actor: string; p_invoice_id: string; p_now: string };
@@ -4361,6 +4827,16 @@ export type Database = {
         Args: { p_product_id: string; p_user_id: string };
         Returns: string;
       };
+      damage_assembly_part: {
+        Args: {
+          p_actor_id: string;
+          p_batch_id: string;
+          p_note: string;
+          p_quantity: number;
+          p_variant_id: string;
+        };
+        Returns: Json;
+      };
       decrement_stock_safe: {
         Args: {
           p_actor_id?: string;
@@ -4407,6 +4883,10 @@ export type Database = {
           p_order: string;
           p_subtotal: number;
         };
+        Returns: Json;
+      };
+      end_assembly_batch: {
+        Args: { p_actor_id: string; p_batch_id: string; p_cancel: boolean };
         Returns: Json;
       };
       find_auth_user_id_by_email: {
@@ -4530,6 +5010,7 @@ export type Database = {
         Args: { p_from: string; p_to: string };
         Returns: Json;
       };
+      gift_box_max_boxes: { Args: { p_product_id: string }; Returns: number };
       header_store_id: { Args: Record<PropertyKey, never>; Returns: string };
       increment_stock: {
         Args: {
@@ -4656,6 +5137,17 @@ export type Database = {
           p_user_id: string;
         };
         Returns: string;
+      };
+      plan_assembly_batch: {
+        Args: {
+          p_actor_id: string;
+          p_assignee_id: string;
+          p_box_product_id: string;
+          p_note: string;
+          p_planned: number;
+          p_ready_by: string;
+        };
+        Returns: Json;
       };
       post_counter_sale: {
         Args: { p_payload_hash: string; p_sale: Json; p_session_user: string };
@@ -4784,6 +5276,10 @@ export type Database = {
         Args: { p_data: Json; p_id?: string };
         Returns: string;
       };
+      save_gift_box: {
+        Args: { p_actor_id: string; p_payload: Json; p_product_id: string };
+        Returns: string;
+      };
       search_products: {
         Args: { lang_code?: string; query_text: string };
         Returns: {
@@ -4871,6 +5367,10 @@ export type Database = {
       };
       show_limit: { Args: Record<PropertyKey, never>; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
+      split_box_price: {
+        Args: { p_list: number[]; p_price: number; p_qty: number[] };
+        Returns: number[];
+      };
       stocktake_apply_costs: {
         Args: { p_moves: Json; p_stocktake_id: string };
         Returns: undefined;
@@ -4930,6 +5430,17 @@ export type Database = {
         Args: { p_id: string; p_session_user: string };
         Returns: Json;
       };
+      write_sale_line_parts: {
+        Args: {
+          p_item_id: string;
+          p_line_no: number;
+          p_one_box_price: number;
+          p_sale_id: string;
+          p_store_id: string;
+          p_variant_id: string;
+        };
+        Returns: undefined;
+      };
     };
     Enums: {
       order_status:
@@ -4951,7 +5462,8 @@ export type Database = {
         | "manual_adjustment"
         | "opening_balance"
         | "assembly_consume"
-        | "assembly_produce";
+        | "assembly_produce"
+        | "assembly_break";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -5106,6 +5618,7 @@ export const Constants = {
         "opening_balance",
         "assembly_consume",
         "assembly_produce",
+        "assembly_break",
       ],
     },
   },

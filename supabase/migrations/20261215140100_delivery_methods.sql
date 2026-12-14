@@ -1,7 +1,7 @@
 -- S10 (docs/archive/design-notes/s10-delivery.md §1, rules §4): a store's delivery methods, as in dukanim.az. Each has a
 -- price, an optional "free over" amount on the goods after discount, optional earliest and latest days, a reach
 -- (the whole country, or the cities in delivery_method_cities), a pickup flag, an active switch and a list position.
--- Writes go through save_delivery_method and add_delivery_preset (20261214213400), which validate; the API deletes
+-- Writes go through save_delivery_method and add_delivery_preset (20261215140400), which validate; the API deletes
 -- directly (owner only). Owner reads and changes, the seller reads, as coupons. Both tables start empty, so this
 -- applies the same way to an empty database and to one with rows.
 CREATE TABLE public.delivery_methods (
