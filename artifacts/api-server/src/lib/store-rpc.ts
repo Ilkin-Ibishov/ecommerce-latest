@@ -34,6 +34,12 @@ const STORE_AWARE: Record<string, boolean> = {
   receive_courier_units: true,
   mark_courier_units_not_returned: true,
   waive_courier_owed: true,
+  // S9 manual orders: each calls assert_row_in_store on the order (or the acting user) first.
+  place_manual_order: true,
+  edit_order: true,
+  log_order_call: true,
+  record_order_transfer: true,
+  void_order_transfer: true,
   admin_duplicate_product: true,
   admin_reorder_brands: true,
   admin_save_bundle: true,

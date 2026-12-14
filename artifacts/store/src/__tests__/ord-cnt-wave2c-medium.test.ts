@@ -20,6 +20,15 @@ vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toastSpy }));
 vi.mock("wouter", () => ({ Link: ({ children, href }: { children: React.ReactNode; href: string }) => React.createElement("a", { href }, children), useLocation: () => ["/admin/pages/new/edit", mocks.navigateSpy], useSearch: () => "" }));
 vi.mock("@tiptap/react", () => ({ useEditor: () => mocks.fakeEditor, EditorContent: () => React.createElement("div") }));
 vi.mock("@/components/admin/page-editor/EditorToolbar", () => ({ EditorToolbar: () => React.createElement("div") }));
+// S9: the order page shows the owner's panels to the owner, and reads calls, transfers and marks.
+vi.mock("@/lib/hooks/useAdminRole", () => ({
+  useAdminRole: () => ({ role: "admin", userId: "u-owner", isAdmin: true, isStaff: false, loading: false }),
+}));
+vi.mock("@/lib/queries/order-desk", () => ({
+  getOrderCalls: async () => [],
+  getOrderTransfers: async () => [],
+  getOrderMarks: async () => new Map(),
+}));
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     auth: { getUser: async () => ({ data: { user: { id: "user-1" } }, error: null }) },

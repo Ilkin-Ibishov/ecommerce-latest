@@ -17,7 +17,7 @@ function run(method: string, path: string) {
 }
 
 describe("adminSaleGate on a paused store", () => {
-  it.each(["/admin/counter/sales", "/admin/Counter/Sales", "/ADMIN/RESERVATIONS/", "/admin/reservations"])(
+  it.each(["/admin/counter/sales", "/admin/Counter/Sales", "/ADMIN/RESERVATIONS/", "/admin/reservations", "/admin/orders/manual"])(
     "refuses POST %s",
     async (path) => {
       const { res, next } = await run("POST", path);

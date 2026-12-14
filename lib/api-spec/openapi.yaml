@@ -3018,6 +3018,229 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/orders/manual:
+    post:
+      operationId: createManualOrder
+      tags: [orders]
+      summary: Enter a phone or WhatsApp order
+      description: S9. Staff and owner. Priced with the current list prices and the store's fee rule; starts as phone_verified and holds its stock. An Idempotency-Key header (UUID) makes a retry return the first order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualOrderRequest"
+      responses:
+        "201":
+          description: Order placed (or the first attempt's order on a retry)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManualOrderResult"
+        "400":
+          description: Validation failed or a product cannot be sold
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "409":
+          description: total_changed (with the server's prices), insufficient_available_stock (with the short lines) or idempotency_conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDeskConflict"
+
+  /admin/orders/{id}:
+    patch:
+      operationId: editOrder
+      tags: [orders]
+      summary: Change an order before a courier is assigned
+      description: S9. Staff and owner. Contact and lines; kept lines keep their price, new lines take the current price; holds, discount, fee and total are recomputed. preview answers the new totals without saving. A raised total on a confirmed order waits for the customer's yes (reconfirm).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditOrderRequest"
+      responses:
+        "200":
+          description: Saved, or the preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EditOrderResult"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: order_not_editable, legacy_order_lines, total_changed, insufficient_available_stock (with the short lines) or order_changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDeskConflict"
+
+  /admin/orders/{id}/calls:
+    post:
+      operationId: logOrderCall
+      tags: [orders]
+      summary: Log a call to the customer
+      description: S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderCallRequest"
+      responses:
+        "201":
+          description: The call
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCall"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: order_finished or confirm_not_allowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/transfers:
+    post:
+      operationId: recordOrderTransfer
+      tags: [orders]
+      summary: Mark part or all of an order paid by transfer
+      description: S9. Staff and owner. The transfers that count cannot pass the order total; the courier collects the rest.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderTransferRequest"
+      responses:
+        "201":
+          description: The transfer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderTransfer"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: transfer_not_allowed or transfer_above_total
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/orders/{id}/transfers/{transferId}/void:
+    post:
+      operationId: voidOrderTransfer
+      tags: [orders]
+      summary: Void a transfer entered by mistake
+      description: S9. Owner only, with a reason. The row is kept; a void transfer no longer counts.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: transferId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidOrderTransferRequest"
+      responses:
+        "200":
+          description: The voided transfer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderTransfer"
+        "400":
+          description: Validation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden (owner only)
+        "404":
+          description: Transfer not found on this order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: already_voided
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/orders/{id}/status:
     patch:
       operationId: updateOrderStatus
@@ -4978,6 +5201,235 @@ components:
     OrderStatus:
       type: string
       enum: [pending, phone_verified, courier_assigned, shipped, delivered, refused_at_delivery, cancelled]
+    ManualOrderItem:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        variant_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+      required: [product_id, quantity]
+    ManualOrderRequest:
+      type: object
+      properties:
+        source:
+          type: string
+          enum: [phone, whatsapp]
+        customer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customer_phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        delivery_address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        notes:
+          type: string
+          maxLength: 1000
+          nullable: true
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ManualOrderItem"
+        displayed_total:
+          type: number
+          description: The goods total staff saw (subtotal); a different server price answers 409 total_changed.
+        displayed_delivery_fee:
+          type: number
+          nullable: true
+          description: The fee staff saw; null or missing when the store has no fee rule.
+      required: [source, customer_name, customer_phone, delivery_address, items, displayed_total]
+    ManualOrderResult:
+      type: object
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        total:
+          type: number
+        delivery_fee:
+          type: number
+          nullable: true
+        customer_linked:
+          type: boolean
+          description: True when the order was linked to the store's customer account with this phone.
+        replayed:
+          type: boolean
+      required: [order_id, total, delivery_fee]
+    EditOrderLine:
+      type: object
+      description: A kept line names item_id; a new line names product_id (and variant_id when it has one).
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        product_id:
+          type: string
+          format: uuid
+        variant_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 99
+      required: [quantity]
+    EditOrderContact:
+      type: object
+      properties:
+        customer_name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        customer_phone:
+          type: string
+          minLength: 1
+          maxLength: 30
+        delivery_address:
+          type: string
+          minLength: 1
+          maxLength: 500
+        notes:
+          type: string
+          maxLength: 1000
+          nullable: true
+    EditOrderRequest:
+      type: object
+      properties:
+        contact:
+          $ref: "#/components/schemas/EditOrderContact"
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/EditOrderLine"
+        preview:
+          type: boolean
+        displayed_total:
+          type: number
+          description: The new total staff saw in the preview; required when saving new lines.
+    EditOrderResult:
+      type: object
+      properties:
+        status:
+          type: string
+        old_total:
+          type: number
+        new_total:
+          type: number
+        subtotal:
+          type: number
+        discount:
+          type: number
+        delivery_fee:
+          type: number
+          nullable: true
+        reconfirm:
+          type: boolean
+        preview:
+          type: boolean
+      required: [old_total, new_total, subtotal, discount, delivery_fee, reconfirm, preview]
+    OrderCallRequest:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum: [answered, no_answer]
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+        confirm:
+          type: boolean
+      required: [outcome]
+    OrderCall:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum: [answered, no_answer]
+        note:
+          type: string
+          nullable: true
+        called_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        confirmed:
+          type: boolean
+      required: [id, order_id, outcome, called_by, created_at]
+    OrderTransferRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: [amount]
+    VoidOrderTransferRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required: [reason]
+    OrderTransfer:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+        note:
+          type: string
+          nullable: true
+        recorded_by:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        voided_at:
+          type: string
+          format: date-time
+          nullable: true
+        voided_by:
+          type: string
+          format: uuid
+          nullable: true
+        void_reason:
+          type: string
+          nullable: true
+      required: [id, order_id, amount, recorded_by, created_at]
     UpdateOrderStatusRequest:
       type: object
       properties:
@@ -6127,6 +6579,10 @@ components:
         variant_id:
           type: string
           format: uuid
+        product_id:
+          type: string
+          format: uuid
+          description: The variant's product; a manual order (S9) sends it with the variant.
         sku:
           type: string
           nullable: true
@@ -6173,7 +6629,7 @@ components:
               quantity:
                 type: number
             required: [reservation_number, customer_name, quantity]
-      required: [variant_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
+      required: [variant_id, product_id, sku, title, image, options, price, on_hand, available, reserved_quantity, pack_quantity, reservations]
     CounterLookupResult:
       type: object
       properties:
@@ -6399,6 +6855,37 @@ components:
           type: boolean
       required:
         - success
+    OrderDeskConflict:
+      type: object
+      description: S9. A 409 from a phone order or an order edit; insufficient_available_stock names every short line.
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShortStockLine"
+      required:
+        - error
+    ShortStockLine:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        needed:
+          type: number
+        available:
+          type: number
+      required:
+        - variant_id
+        - title
+        - needed
+        - available
     ErrorResponse:
       type: object
       properties:

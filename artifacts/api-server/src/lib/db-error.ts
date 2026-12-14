@@ -72,6 +72,18 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST081: { status: 400, error: "posting_date_not_allowed" },
   ST082: { status: 409, error: "uncounted_not_confirmed" },
   ST152: { status: 403, error: "plan_limit_reached" },
+  // S9 manual orders, calls, transfers and edits.
+  OR001: { status: 409, error: "order_not_editable" },
+  OR002: { status: 409, error: "legacy_order_lines" },
+  OR003: { status: 409, error: "order_finished" },
+  OR004: { status: 409, error: "confirm_not_allowed" },
+  OR005: { status: 409, error: "transfer_not_allowed" },
+  OR006: { status: 409, error: "transfer_above_total" },
+  OR007: { status: 409, error: "already_voided" },
+  OR008: { status: 409, error: "reconfirm_required" },
+  OR009: { status: 409, error: "immutable_record" },
+  OR012: { status: 404, error: "not_found" },
+  OR013: { status: 409, error: "order_changed" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
@@ -95,7 +107,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
   if (code === "23503") {
     return { status: 409, body: { error: opts?.fkMessage ?? "conflict" }, isInternal: false };
   }
-  if (code === "22P02" || code === "23514" || code === "23502") {
+  if (code === "22P02" || code === "23514" || code === "23502" || code === "22023") {
     return { status: 400, body: { error: "invalid_input" }, isInternal: false };
   }
 
@@ -103,7 +115,7 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
     code && ST_ERROR_MAP[code]
       ? code
       : message
-        ? /\b(ST0\d{2})\b/.exec(message)?.[1]
+        ? /\b((?:ST|OR)0\d{2})\b/.exec(message)?.[1]
         : undefined;
 
   if (stCode && ST_ERROR_MAP[stCode]) {
@@ -133,7 +145,7 @@ export function sendInternalError(
 export function extractDbErrorCode(err: unknown): string | undefined {
   const { code, message } = extractCode(err);
   if (code) return code;
-  if (message) return /\b(ST0\d{2})\b/.exec(message)?.[1];
+  if (message) return /\b((?:ST|OR)0\d{2})\b/.exec(message)?.[1];
   return undefined;
 }
 

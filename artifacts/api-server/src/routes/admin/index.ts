@@ -5,6 +5,9 @@ import products from "./products";
 import banners from "./banners";
 import brandsManagement from "./brands-management";
 import orders from "./orders";
+import manualOrders from "./manual-orders";
+import orderEdit from "./order-edit";
+import orderCallsTransfers from "./order-calls-transfers";
 import courierUnits from "./courier-units";
 import categories from "./categories";
 import coupons from "./coupons";
@@ -47,7 +50,7 @@ router.use("/admin", (req, res, next) => {
   gate(req, res, next);
 });
 
-// S15 pause gate: a paused store takes no new till sales or reservations (design note s15-plans-and-trial §6).
+// S15 pause gate: a paused store takes no new till sales, reservations or phone orders (S9) (design note s15-plans-and-trial §6).
 router.use(adminSaleGate);
 
 // Usage route (GET only, admin_read gated) — registered before param routes
@@ -59,7 +62,10 @@ router.use(onboarding);
 router.use(products);
 router.use(banners);
 router.use(brandsManagement);
+router.use(manualOrders);
 router.use(orders);
+router.use(orderEdit);
+router.use(orderCallsTransfers);
 router.use(courierUnits);
 router.use(categories);
 router.use(coupons);

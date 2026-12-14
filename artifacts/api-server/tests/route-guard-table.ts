@@ -62,6 +62,12 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "GET /admin/reports/margins,/admin/margins": "owner",
   // admin/loss-report.ts
   "GET /admin/reports/losses": "owner",
+  // admin/manual-orders.ts, order-edit.ts, order-calls-transfers.ts (S9)
+  "POST /admin/orders/manual": "seller",
+  "PATCH /admin/orders/:id": "seller",
+  "POST /admin/orders/:id/calls": "seller",
+  "POST /admin/orders/:id/transfers": "seller",
+  "POST /admin/orders/:id/transfers/:transferId/void": "owner",
   // admin/orders.ts
   "PATCH /admin/orders/:id/notes": "owner",
   "GET /admin/orders/:id/notifications": "owner",

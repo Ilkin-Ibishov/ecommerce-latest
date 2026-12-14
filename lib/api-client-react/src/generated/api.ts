@@ -75,6 +75,8 @@ import type {
   CreateVariant201,
   CreateVariantRequest,
   DeleteBundle200,
+  EditOrderRequest,
+  EditOrderResult,
   ErrorResponse,
   ExportOrdersCsvParams,
   FulfilReservationRequest,
@@ -132,13 +134,20 @@ import type {
   ListVariantAvailability200,
   LookupProductImagesByBarcode200,
   LossReportResponse,
+  ManualOrderRequest,
+  ManualOrderResult,
   MarginReportResponse,
   MarkInboxSeenRequest,
   MarkStorePlanInvoicePaid200,
   MergeCart200,
   MergeCartRequest,
+  OrderCall,
+  OrderCallRequest,
+  OrderDeskConflict,
   OrderFeeResult,
   OrderStatusConflict,
+  OrderTransfer,
+  OrderTransferRequest,
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
@@ -208,6 +217,7 @@ import type {
   VerifyOtpRequest,
   VoidCounterSale200,
   VoidCounterSaleRequest,
+  VoidOrderTransferRequest,
   WhatsappCredentialsInput,
   WhatsappMaskedState,
   WhatsappSendResult,
@@ -8034,6 +8044,372 @@ export function useExportOrdersCsv<TData = Awaited<ReturnType<typeof exportOrder
 
 
 
+
+export const getCreateManualOrderUrl = () => {
+
+
+
+
+  return `/api/admin/orders/manual`
+}
+
+/**
+ * S9. Staff and owner. Priced with the current list prices and the store's fee rule; starts as phone_verified and holds its stock. An Idempotency-Key header (UUID) makes a retry return the first order.
+ * @summary Enter a phone or WhatsApp order
+ */
+export const createManualOrder = async (manualOrderRequest: ManualOrderRequest, options?: RequestInit): Promise<ManualOrderResult> => {
+
+  return customFetch<ManualOrderResult>(getCreateManualOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      manualOrderRequest,)
+  }
+);}
+
+
+
+
+export const getCreateManualOrderMutationOptions = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualOrder>>, TError,{data: BodyType<ManualOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createManualOrder>>, TError,{data: BodyType<ManualOrderRequest>}, TContext> => {
+
+const mutationKey = ['createManualOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createManualOrder>>, {data: BodyType<ManualOrderRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createManualOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateManualOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createManualOrder>>>
+    export type CreateManualOrderMutationBody = BodyType<ManualOrderRequest>
+    export type CreateManualOrderMutationError = ErrorType<ErrorResponse | void | OrderDeskConflict>
+
+    /**
+ * @summary Enter a phone or WhatsApp order
+ */
+export const useCreateManualOrder = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualOrder>>, TError,{data: BodyType<ManualOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createManualOrder>>,
+        TError,
+        {data: BodyType<ManualOrderRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateManualOrderMutationOptions(options));
+    }
+
+export const getEditOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}`
+}
+
+/**
+ * S9. Staff and owner. Contact and lines; kept lines keep their price, new lines take the current price; holds, discount, fee and total are recomputed. preview answers the new totals without saving. A raised total on a confirmed order waits for the customer's yes (reconfirm).
+ * @summary Change an order before a courier is assigned
+ */
+export const editOrder = async (id: string,
+    editOrderRequest: EditOrderRequest, options?: RequestInit): Promise<EditOrderResult> => {
+
+  return customFetch<EditOrderResult>(getEditOrderUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      editOrderRequest,)
+  }
+);}
+
+
+
+
+export const getEditOrderMutationOptions = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editOrder>>, TError,{id: string;data: BodyType<EditOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof editOrder>>, TError,{id: string;data: BodyType<EditOrderRequest>}, TContext> => {
+
+const mutationKey = ['editOrder'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof editOrder>>, {id: string;data: BodyType<EditOrderRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  editOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EditOrderMutationResult = NonNullable<Awaited<ReturnType<typeof editOrder>>>
+    export type EditOrderMutationBody = BodyType<EditOrderRequest>
+    export type EditOrderMutationError = ErrorType<ErrorResponse | void | OrderDeskConflict>
+
+    /**
+ * @summary Change an order before a courier is assigned
+ */
+export const useEditOrder = <TError = ErrorType<ErrorResponse | void | OrderDeskConflict>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof editOrder>>, TError,{id: string;data: BodyType<EditOrderRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof editOrder>>,
+        TError,
+        {id: string;data: BodyType<EditOrderRequest>},
+        TContext
+      > => {
+      return useMutation(getEditOrderMutationOptions(options));
+    }
+
+export const getLogOrderCallUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/calls`
+}
+
+/**
+ * S9. Staff and owner. Kept as written. An answered call clears "confirm again"; confirm also moves a pending order to phone_verified.
+ * @summary Log a call to the customer
+ */
+export const logOrderCall = async (id: string,
+    orderCallRequest: OrderCallRequest, options?: RequestInit): Promise<OrderCall> => {
+
+  return customFetch<OrderCall>(getLogOrderCallUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      orderCallRequest,)
+  }
+);}
+
+
+
+
+export const getLogOrderCallMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logOrderCall>>, TError,{id: string;data: BodyType<OrderCallRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logOrderCall>>, TError,{id: string;data: BodyType<OrderCallRequest>}, TContext> => {
+
+const mutationKey = ['logOrderCall'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logOrderCall>>, {id: string;data: BodyType<OrderCallRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  logOrderCall(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogOrderCallMutationResult = NonNullable<Awaited<ReturnType<typeof logOrderCall>>>
+    export type LogOrderCallMutationBody = BodyType<OrderCallRequest>
+    export type LogOrderCallMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Log a call to the customer
+ */
+export const useLogOrderCall = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logOrderCall>>, TError,{id: string;data: BodyType<OrderCallRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof logOrderCall>>,
+        TError,
+        {id: string;data: BodyType<OrderCallRequest>},
+        TContext
+      > => {
+      return useMutation(getLogOrderCallMutationOptions(options));
+    }
+
+export const getRecordOrderTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/transfers`
+}
+
+/**
+ * S9. Staff and owner. The transfers that count cannot pass the order total; the courier collects the rest.
+ * @summary Mark part or all of an order paid by transfer
+ */
+export const recordOrderTransfer = async (id: string,
+    orderTransferRequest: OrderTransferRequest, options?: RequestInit): Promise<OrderTransfer> => {
+
+  return customFetch<OrderTransfer>(getRecordOrderTransferUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      orderTransferRequest,)
+  }
+);}
+
+
+
+
+export const getRecordOrderTransferMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOrderTransfer>>, TError,{id: string;data: BodyType<OrderTransferRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordOrderTransfer>>, TError,{id: string;data: BodyType<OrderTransferRequest>}, TContext> => {
+
+const mutationKey = ['recordOrderTransfer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordOrderTransfer>>, {id: string;data: BodyType<OrderTransferRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  recordOrderTransfer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordOrderTransferMutationResult = NonNullable<Awaited<ReturnType<typeof recordOrderTransfer>>>
+    export type RecordOrderTransferMutationBody = BodyType<OrderTransferRequest>
+    export type RecordOrderTransferMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Mark part or all of an order paid by transfer
+ */
+export const useRecordOrderTransfer = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordOrderTransfer>>, TError,{id: string;data: BodyType<OrderTransferRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof recordOrderTransfer>>,
+        TError,
+        {id: string;data: BodyType<OrderTransferRequest>},
+        TContext
+      > => {
+      return useMutation(getRecordOrderTransferMutationOptions(options));
+    }
+
+export const getVoidOrderTransferUrl = (id: string,
+    transferId: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/transfers/${transferId}/void`
+}
+
+/**
+ * S9. Owner only, with a reason. The row is kept; a void transfer no longer counts.
+ * @summary Void a transfer entered by mistake
+ */
+export const voidOrderTransfer = async (id: string,
+    transferId: string,
+    voidOrderTransferRequest: VoidOrderTransferRequest, options?: RequestInit): Promise<OrderTransfer> => {
+
+  return customFetch<OrderTransfer>(getVoidOrderTransferUrl(id,transferId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      voidOrderTransferRequest,)
+  }
+);}
+
+
+
+
+export const getVoidOrderTransferMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof voidOrderTransfer>>, TError,{id: string;transferId: string;data: BodyType<VoidOrderTransferRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof voidOrderTransfer>>, TError,{id: string;transferId: string;data: BodyType<VoidOrderTransferRequest>}, TContext> => {
+
+const mutationKey = ['voidOrderTransfer'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof voidOrderTransfer>>, {id: string;transferId: string;data: BodyType<VoidOrderTransferRequest>}> = (props) => {
+          const {id,transferId,data} = props ?? {};
+
+          return  voidOrderTransfer(id,transferId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VoidOrderTransferMutationResult = NonNullable<Awaited<ReturnType<typeof voidOrderTransfer>>>
+    export type VoidOrderTransferMutationBody = BodyType<VoidOrderTransferRequest>
+    export type VoidOrderTransferMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Void a transfer entered by mistake
+ */
+export const useVoidOrderTransfer = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof voidOrderTransfer>>, TError,{id: string;transferId: string;data: BodyType<VoidOrderTransferRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof voidOrderTransfer>>,
+        TError,
+        {id: string;transferId: string;data: BodyType<VoidOrderTransferRequest>},
+        TContext
+      > => {
+      return useMutation(getVoidOrderTransferMutationOptions(options));
+    }
 
 export const getUpdateOrderStatusUrl = (id: string,) => {
 

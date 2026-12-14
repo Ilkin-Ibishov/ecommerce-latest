@@ -94,11 +94,19 @@ const EXPECTED_ROUTES = [
   "PATCH /admin/brands/reorder",
   "PATCH /admin/brands/:id",
   "DELETE /admin/brands/:id",
+  // manual-orders.ts (S9)
+  "POST /admin/orders/manual",
   // orders.ts
   "GET /admin/orders/export",
   "PATCH /admin/orders/:id/status",
   "PATCH /admin/orders/:id/notes",
   "GET /admin/orders/:id/notifications",
+  // order-edit.ts (S9)
+  "PATCH /admin/orders/:id",
+  // order-calls-transfers.ts (S9)
+  "POST /admin/orders/:id/calls",
+  "POST /admin/orders/:id/transfers",
+  "POST /admin/orders/:id/transfers/:transferId/void",
   // courier-units.ts (S4)
   "GET /admin/courier-units",
   "POST /admin/orders/:id/courier-units/receive",

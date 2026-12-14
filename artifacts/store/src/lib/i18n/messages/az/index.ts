@@ -13,10 +13,11 @@ import adminProcurement from "./admin/procurement";
 import adminCourier from "./admin/courier";
 import adminStockLoss from "./admin/stock-loss";
 import adminPlan from "./admin/plan";
+import adminOrderDesk from "./admin/order-desk";
 
 const az = {
   ...core, ...catalog, ...account, ...platform,
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk },
 };
 
 export default az;

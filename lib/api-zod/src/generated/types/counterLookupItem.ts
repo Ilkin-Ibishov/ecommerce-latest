@@ -10,6 +10,8 @@ import type { CounterLookupItemReservationsItem } from './counterLookupItemReser
 
 export interface CounterLookupItem {
   variant_id: string;
+  /** The variant's product; a manual order (S9) sends it with the variant. */
+  product_id: string;
   sku: string | null;
   title: string;
   image: string | null;

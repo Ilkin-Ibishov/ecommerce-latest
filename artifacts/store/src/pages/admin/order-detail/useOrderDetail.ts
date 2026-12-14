@@ -31,8 +31,9 @@ export function useOrderDetail(id: string) {
   const [adminNotes, setAdminNotes] = useState("");
   const [notesSaving, setNotesSaving] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
-  const loadOrder = useCallback(async () => {
-    setLoading(true);
+  // quiet: read again without the loading screen (after an S9 call, transfer or edit changed the order).
+  const loadOrder = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true);
     setLoadError(null);
     const supabase = createClient();
     try {
