@@ -61,7 +61,7 @@ select pg_temp.receipt('00000000-0000-4000-8000-0000000d7d01', 1, 5);
 select pg_temp.order('00000000-0000-4000-8000-0000000d7e01', 1, 5);
 select throws_ok($$select pg_temp.cancel('00000000-0000-4000-8000-0000000d7d01')$$, 'ST008', null,
   'F8: a cancel that takes held units is refused');
-select matches((select pg_temp.err($q$select pg_temp.cancel('00000000-0000-4000-8000-0000000d7d01')$q$)), 'S4RC-V1.*5 held',
+select matches((select pg_temp.err($q$select pg_temp.cancel('00000000-0000-4000-8000-0000000d7d01')$q$)), 'S4RC-V1.*5[.]000 held',
   'F8: the refusal names the item and what is held');
 select is((select status from public.goods_receipts where id = '00000000-0000-4000-8000-0000000d7d01') || '/' || pg_temp.on_hand(1),
   'posted/5.000', 'F8: nothing changes');
