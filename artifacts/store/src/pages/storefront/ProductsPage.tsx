@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { Filter, ArrowUpDown, ChevronDown, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts, selectRootCategoryTitles } from "@/lib/queries/storefront-reads";
+import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
+import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import BouncingLoader from "@/components/ui/BouncingLoader";
 import { useI18n } from "@/lib/i18n/context";
@@ -115,9 +116,9 @@ export default function ProductsPage({ locale }: { locale: string }) {
       }
       setCount(total ?? 0);
 
-      const { data: cats } = await selectRootCategoryTitles(supabase);
+      const cats = await fetchPublicCategories().then(buildMenu).catch(() => []);
       if (cancelled) return;
-      setCategories(cats ?? []);
+      setCategories(cats);
 
       setLoading(false);
     }

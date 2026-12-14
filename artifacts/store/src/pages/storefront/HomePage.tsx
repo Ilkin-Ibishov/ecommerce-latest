@@ -2,7 +2,8 @@ import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { selectHomeShelf, selectDealOfTheDay, selectRootCategories, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
+import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
+import { selectHomeShelf, selectDealOfTheDay, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
 import ProductCard from "@/components/storefront/ProductCard";
@@ -147,7 +148,7 @@ export default function HomePage({ locale }: { locale: string }) {
         selectHomeShelf(supabase, "is_featured"),
         selectHomeShelf(supabase, "is_on_sale"),
         selectDealOfTheDay(supabase),
-        selectRootCategories(supabase, 12),
+        fetchPublicCategories().then((rows) => buildMenu(rows).slice(0, 12)).catch(() => []),
       ]);
       const allProductIds = [
         ...(featRes.data ?? []).map((p: any) => p.id),
@@ -186,7 +187,7 @@ export default function HomePage({ locale }: { locale: string }) {
         setOnSale(saleRes.data ?? []);
         setDealOfDay(dealRes.data ?? null);
       }
-      setCategories(catRes.data ?? []);
+      setCategories(catRes);
       setLoading(false);
     }
     load();

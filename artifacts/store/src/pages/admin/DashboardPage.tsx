@@ -7,6 +7,7 @@ import { useDashboardData } from "./dashboard/useDashboardData";
 import { StockSignalsSummary, LowStockAlert } from "./dashboard/StockSignals";
 import { RevenueAndStatusCharts, RevenueByCategoryChart } from "./dashboard/RevenueCharts";
 import { TopProductsTable, RecentOrdersTable } from "./dashboard/DashboardTables";
+import { OnboardingChecklist } from "@/components/admin/OnboardingChecklist";
 
 // ─── Main Page ────────────────────────────────────────────────
 export default function DashboardPage() {
@@ -23,6 +24,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      <OnboardingChecklist />
       {/* ── Header with date range selector ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t("Admin.Dashboard.title")}</h1>

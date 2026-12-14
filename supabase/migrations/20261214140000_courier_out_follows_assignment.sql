@@ -4,10 +4,10 @@
 -- owner who turned tracking off after assignment left the units with no way back and no debt, and one who turned it
 -- on let the shop "receive" units that never left on hand.
 -- order_items_taken_out(order): each line of the order whose variant has an online_sale movement of this order.
--- assign_order_stock (20261214100000) writes one online_sale per tracked line, and tracking is a property of the
+-- assign_order_stock (20261214100210) writes one online_sale per tracked line, and tracking is a property of the
 -- variant, so every line of one variant was taken out together; orders placed before S4 took theirs out at placement
 -- (decrement_order_stock, same reference). Internal: no client role may execute it.
--- record_courier_out: body from 20261214100200; only the two track_stock tests become "taken out". Signature, owner
+-- record_courier_out: body from 20261214100230; only the two track_stock tests become "taken out". Signature, owner
 -- and grants unchanged. Receiving a unit of a variant that no longer tracks stock is still refused by the movement
 -- trigger (ST030); the owner may mark it not returned or turn tracking back on (recorded in s4-stock-flows-notes.md).
 -- Functions only: applies the same way to an empty database and to one with rows.

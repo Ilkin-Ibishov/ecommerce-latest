@@ -3,7 +3,7 @@
 -- free of a cycle today, but the design note's rule is one lock of every variant by id before the first movement,
 -- so a later change to the loop cannot break it. Steps: 1. the order (locked by set_order_status, its caller);
 -- 2. the order's variants by id, before any movement; movements by variant id; 3. cost rows by the cost engine.
--- Body otherwise as in 20261214100000_orders_stock_taken_at_placement.sql; still internal (no client grant).
+-- Body otherwise as in 20261214100210_orders_stock_taken_at_placement.sql; still internal (no client grant).
 
 CREATE OR REPLACE FUNCTION public.restock_legacy_order(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_note text)
 RETURNS integer

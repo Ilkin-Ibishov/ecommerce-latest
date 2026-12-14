@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminCommentProducts } from './adminCommentProducts';
+import type { AdminCommentUsers } from './adminCommentUsers';
 
 export interface AdminComment {
   id: string;
@@ -15,4 +17,8 @@ export interface AdminComment {
   approved: boolean;
   moderated_at: string | null;
   created_at: string;
+  /** The reviewer */
+  users?: AdminCommentUsers;
+  /** The reviewed product */
+  products?: AdminCommentProducts;
 }

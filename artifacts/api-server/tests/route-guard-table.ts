@@ -139,6 +139,17 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "DELETE /admin/suppliers/:id": "owner",
   "GET /admin/suppliers/:id": "seller",
   "PATCH /admin/suppliers/:id": "seller",
+  // admin/domain.ts (S15: own domain, Pro plan)
+  "GET /admin/domain": "owner",
+  "POST /admin/domain": "owner",
+  "DELETE /admin/domain": "owner",
+  "POST /admin/domain/check": "owner",
+  // admin/onboarding.ts (S15)
+  "GET /admin/onboarding": "owner",
+  // admin/plan.ts (S15: plan choice and manual billing)
+  "GET /admin/plan": "owner",
+  "POST /admin/plan/choose": "owner",
+  "POST /admin/plan/invoices/:id/paid": "owner",
   // admin/trial.ts
   "GET /admin/trial": "owner",
   // admin/usage.ts

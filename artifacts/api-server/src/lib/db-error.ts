@@ -7,7 +7,7 @@ export interface DbErrorOptions {
 
 export interface MappedDbError {
   status: number;
-  body: { error: string; code?: string };
+  body: { error: string; code?: string; reason?: string };
   isInternal: boolean;
 }
 
@@ -71,6 +71,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   // S4 WP3: the count takes the time it is posted; a full count needs the owner's confirm of its uncounted list.
   ST081: { status: 400, error: "posting_date_not_allowed" },
   ST082: { status: 409, error: "uncounted_not_confirmed" },
+  ST152: { status: 403, error: "plan_limit_reached" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
@@ -107,9 +108,10 @@ export function mapDbError(err: unknown, opts?: DbErrorOptions): MappedDbError {
 
   if (stCode && ST_ERROR_MAP[stCode]) {
     const entry = ST_ERROR_MAP[stCode];
+    // ST152 is the database's own plan-limit refusal; it carries the same reason as the API's limit check.
     return {
       status: entry.status,
-      body: { error: entry.error, code: stCode },
+      body: stCode === "ST152" ? { error: entry.error, code: stCode, reason: "plan_limit" } : { error: entry.error, code: stCode },
       isInternal: false,
     };
   }

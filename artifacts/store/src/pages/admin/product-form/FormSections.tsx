@@ -1,4 +1,5 @@
 import { Plus, Trash2, GripVertical } from "lucide-react";
+import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
 import { F } from "./fields";
@@ -93,21 +94,34 @@ interface CategoriesProps {
   allCategories: any[];
   categoryIds: string[];
   setCategoryIds: (updater: (prev: string[]) => string[]) => void;
+  formIdPrefix: string;
+  error?: string;
 }
 
-export function CategoriesSection({ allCategories, categoryIds, setCategoryIds }: CategoriesProps) {
+export function CategoriesSection({ allCategories, categoryIds, setCategoryIds, formIdPrefix, error }: CategoriesProps) {
   const { t, locale } = useI18n();
   return (
-    <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-      <h2 className="font-semibold">{t("Admin.ProductForm.categories")}</h2>
+    <div id={`${formIdPrefix}-category`} tabIndex={-1} className="bg-card border border-border rounded-xl p-5 space-y-4">
+      <h2 className="font-semibold">{t("Admin.ProductForm.category")}</h2>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      {allCategories.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("Admin.ProductForm.noCategories")}{" "}
+          <Link href="/admin/categories" className="text-primary underline">{t("Admin.ProductForm.addCategory")}</Link>
+        </p>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {allCategories.map((cat) => {
-          const title = getTranslatedField(cat.category_translations, locale, "title", cat.slug);
+          const own = getTranslatedField(cat.category_translations, locale, "title", cat.slug);
+          const title = cat.parent_translations
+            ? `${getTranslatedField(cat.parent_translations, locale, "title", cat.parent_slug ?? "")} > ${own}`
+            : own;
           const checked = categoryIds.includes(cat.id);
           return (
             <label key={cat.id} className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" checked={checked}
-                onChange={(e) => setCategoryIds((prev) => e.target.checked ? [...prev, cat.id] : prev.filter((id) => id !== cat.id))}
+              {/* S12b: one category per product. */}
+              <input type="radio" name="product-category" checked={checked}
+                onChange={() => setCategoryIds(() => [cat.id])}
                 className="w-4 h-4" />
               {title}
             </label>

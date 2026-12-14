@@ -81,10 +81,10 @@ describe("CNT-007: failed writes report errors, not success", () => {
   });
 
   it("CommentsPage & BannersPage show visible error and preserve state when write fails", async () => {
-    mocks.supabaseFromSpy.mockReturnValue({
-      select: () => ({ order: async () => ({ data: [{ id: "c1", content: "Nice!", approved: false, created_at: "2026-01-01T00:00:00Z", users: { full_name: "Ali" }, products: { slug: "p1", product_translations: [] } }], error: null }) }),
-    });
-    mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Write failed"));
+    // S12c: the page reads reviews from GET /admin/comments; the second call is the failed approve.
+    mocks.adminJsonSpy
+      .mockResolvedValueOnce({ items: [{ id: "c1", content: "Nice!", rating: null, approved: false, moderated_at: null, created_at: "2026-01-01T00:00:00Z", users: { full_name: "Ali" }, products: { slug: "p1", product_translations: [] } }], total: 1 })
+      .mockRejectedValueOnce(new Error("Write failed"));
     render(React.createElement(CommentsPage));
     await screen.findByText("Nice!");
     fireEvent.click(screen.getByTitle("Admin.Comments.approve"));

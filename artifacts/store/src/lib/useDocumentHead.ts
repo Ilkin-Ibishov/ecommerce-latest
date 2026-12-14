@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { getCanonicalOrigin } from "@/lib/store-context";
 
 interface DocumentHeadOptions {
   title?: string;
@@ -56,7 +57,7 @@ export function useDocumentHead({
     const canonicalUrl =
       canonical ??
       (typeof window !== "undefined"
-        ? `${window.location.origin}${window.location.pathname}`
+        ? `${getCanonicalOrigin() ?? window.location.origin}${window.location.pathname}`
         : undefined);
     upsertCanonical(canonicalUrl);
   }, [title, description, canonical, noindex]);

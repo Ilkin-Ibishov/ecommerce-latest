@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { apiFetch } from "@/lib/api-client";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
@@ -11,6 +11,7 @@ import { ArrowUpDown, ChevronDown } from "lucide-react";
 import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } from "@/components/storefront/StorefrontBreadcrumb";
 import { getCategoriesTree } from "@/lib/queries/categories";
 import { createClient } from "@/lib/supabase/client";
+import { CategoryChips } from "@/components/storefront/category/CategoryChips";
 
 const SORT_OPTIONS = [
   { value: "sort_order", labelKey: "CategoryPage.sortRecommended" },
@@ -27,9 +28,12 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   const params = new URLSearchParams(search);
   const page = Math.max(1, parseInt(params.get("page") ?? "1", 10));
   const sortParam = params.get("sort") ?? "sort_order";
+  const subParam = params.get("sub") || null;
+  const [, navigate] = useLocation();
   const pageSize = 24;
 
   const [category, setCategory] = useState<any>(null);
+  const [subcategories, setSubcategories] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -46,14 +50,35 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   });
 
   useEffect(() => {
+    // A newer slug, chip or page replaces this read; its late answer must not paint or redirect.
+    let cancelled = false;
     async function load() {
       setLoading(true);
       try {
-        const res = await apiFetch(`/categories/${slug}/products?page=${page}&limit=${pageSize}&sort=${sortParam}`);
+        setNotFound(false);
+        const subQuery = subParam ? `&sub=${encodeURIComponent(subParam)}` : "";
+        const res = await apiFetch(`/categories/${encodeURIComponent(slug)}/products?page=${page}&limit=${pageSize}&sort=${encodeURIComponent(sortParam)}${subQuery}`);
+        if (cancelled) return;
+        if (res.status === 404 && subParam) {
+          // A subcategory that was renamed, hidden or removed: show the whole category instead of "not found".
+          const rest = new URLSearchParams(search);
+          rest.delete("sub");
+          rest.delete("page");
+          const qs = rest.toString();
+          navigate(`/${locale}/categories/${slug}${qs ? `?${qs}` : ""}`, { replace: true });
+          return;
+        }
         if (res.status === 404) { setNotFound(true); setLoading(false); return; }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
+        if (cancelled) return;
+        // An old link: the API answered 301 and the browser followed it. Show the live link in the address bar.
+        if (json.category?.slug && json.category.slug !== slug) {
+          navigate(`/${locale}/categories/${json.category.slug}${search ? `?${search}` : ""}`, { replace: true });
+          return;
+        }
         setCategory(json.category);
+        setSubcategories(json.subcategories ?? []);
         setProducts(json.products ?? []);
         setCount(json.total ?? 0);
 
@@ -62,6 +87,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
           try {
             const supabase = createClient();
             const tree = await getCategoriesTree(supabase);
+            if (cancelled) return;
             const path = resolveBreadcrumbPath(tree, json.category.id, locale);
             // Remove the last segment (current category) — it becomes currentLabel
             // Prefix remaining ancestors with locale
@@ -78,10 +104,11 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
       } catch (e) {
         console.error("[CategoryPage]", e);
       }
-      setLoading(false);
+      if (!cancelled) setLoading(false);
     }
     load();
-  }, [slug, page, sortParam]);
+    return () => { cancelled = true; };
+  }, [slug, page, sortParam, subParam]);
 
   if (loading) return (
     <div className="container mx-auto px-4 py-8">
@@ -154,6 +181,9 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
         </div>
       </div>
 
+      <CategoryChips locale={locale} total={category?.product_count ?? count} subcategories={subcategories}
+        activeSub={subParam} buildHref={(sub) => buildUrl({ sub })} />
+
       {products.length === 0 ? (
         <div className="text-center py-24 text-muted-foreground">
           <p className="text-xl">{t("CategoryPage.noProducts")}</p>
@@ -184,7 +214,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
       {totalPages > 1 && (
         <div className="flex justify-center gap-2 mt-10">
           {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <Link key={p} href={`/${locale}/categories/${slug}?page=${p}${sortParam !== "sort_order" ? `&sort=${sortParam}` : ""}`}
+            <Link key={p} href={`/${locale}/categories/${slug}?page=${p}${sortParam !== "sort_order" ? `&sort=${sortParam}` : ""}${subParam ? `&sub=${encodeURIComponent(subParam)}` : ""}`}
               className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition ${p === page ? "bg-primary text-primary-foreground" : "border border-border hover:bg-accent"}`}>
               {p}
             </Link>

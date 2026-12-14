@@ -26,6 +26,8 @@ export const config = {
   get e2eDisableAuthRateLimit() { return env().E2E_DISABLE_AUTH_RATELIMIT === "1"; },
   get controlPlaneAnonKey() { return env().CONTROL_PLANE_SUPABASE_ANON_KEY ?? env().CONTROL_PLANE_SUPABASE_SERVICE_KEY ?? ""; },
   get platformQuotaUrl() { return env().PLATFORM_QUOTA_URL; },
+  /** Bank details shown on a plan invoice (S15). Empty until the platform owner sets PLAN_BANK_DETAILS. */
+  get planBankDetails() { return env().PLAN_BANK_DETAILS?.trim() ?? ""; },
   get platformStatusUrl() { return env().PLATFORM_STATUS_URL ?? ""; },
   get platformSchedulerSecret() { return env().PLATFORM_SCHEDULER_SECRET ?? ""; },
   get platformSecretMaster() { return env().PLATFORM_SECRET_MASTER; },

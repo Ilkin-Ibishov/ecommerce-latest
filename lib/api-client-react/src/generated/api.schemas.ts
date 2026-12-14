@@ -96,6 +96,7 @@ export interface ProductWriteInput {
   /** At most one entry per lang_code */
   translations?: ProductTranslationInput[];
   images?: ProductImageInput[];
+  /** At most one category (S12b, one category per product); an empty list leaves the product without one */
   category_ids?: string[];
   specs?: ProductSpecInput[];
 }
@@ -182,12 +183,19 @@ export type ProductImportRowResultErrorsItem = {
   message: string;
 };
 
+export type ProductImportRowResultWarningsItem = {
+  code: string;
+  message: string;
+};
+
 export interface ProductImportRowResult {
   row: number;
   sku: string | null;
   action: ProductImportRowResultAction;
   errors: ProductImportRowResultErrorsItem[];
   new_categories?: string[];
+  /** The row was imported with a change (S12b, e.g. only the first of several categories was used) */
+  warnings?: ProductImportRowResultWarningsItem[];
 }
 
 export type ProductImportResultSummary = {
@@ -582,6 +590,294 @@ export interface TrialInfo {
   state: TrialInfoState;
 }
 
+export interface PlanLimits {
+  /** null means no product limit */
+  products: number | null;
+  staff: number;
+}
+
+export type StorePlanCatalogEntryId = typeof StorePlanCatalogEntryId[keyof typeof StorePlanCatalogEntryId];
+
+
+export const StorePlanCatalogEntryId = {
+  start: 'start',
+  business: 'business',
+  pro: 'pro',
+} as const;
+
+export interface StorePlanCatalogEntry {
+  id: StorePlanCatalogEntryId;
+  monthly: number;
+  yearly: number;
+  points: number;
+  limits: PlanLimits;
+  own_domain: boolean;
+}
+
+export type StorePlanInvoicePlan = typeof StorePlanInvoicePlan[keyof typeof StorePlanInvoicePlan];
+
+
+export const StorePlanInvoicePlan = {
+  start: 'start',
+  business: 'business',
+  pro: 'pro',
+} as const;
+
+export type StorePlanInvoiceBillingInterval = typeof StorePlanInvoiceBillingInterval[keyof typeof StorePlanInvoiceBillingInterval];
+
+
+export const StorePlanInvoiceBillingInterval = {
+  monthly: 'monthly',
+  yearly: 'yearly',
+} as const;
+
+export type StorePlanInvoiceStatus = typeof StorePlanInvoiceStatus[keyof typeof StorePlanInvoiceStatus];
+
+
+export const StorePlanInvoiceStatus = {
+  open: 'open',
+  claimed: 'claimed',
+  paid: 'paid',
+  void: 'void',
+  rejected: 'rejected',
+} as const;
+
+export interface StorePlanInvoice {
+  id: string;
+  store_id?: string;
+  plan: StorePlanInvoicePlan;
+  billing_interval: StorePlanInvoiceBillingInterval;
+  amount: number;
+  currency?: string;
+  status: StorePlanInvoiceStatus;
+  claimed_at?: string | null;
+  decided_at?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
+  created_at?: string;
+}
+
+export type PendingPlanInvoicePlan = typeof PendingPlanInvoicePlan[keyof typeof PendingPlanInvoicePlan];
+
+
+export const PendingPlanInvoicePlan = {
+  start: 'start',
+  business: 'business',
+  pro: 'pro',
+} as const;
+
+export type PendingPlanInvoiceBillingInterval = typeof PendingPlanInvoiceBillingInterval[keyof typeof PendingPlanInvoiceBillingInterval];
+
+
+export const PendingPlanInvoiceBillingInterval = {
+  monthly: 'monthly',
+  yearly: 'yearly',
+} as const;
+
+export type PendingPlanInvoiceStatus = typeof PendingPlanInvoiceStatus[keyof typeof PendingPlanInvoiceStatus];
+
+
+export const PendingPlanInvoiceStatus = {
+  open: 'open',
+  claimed: 'claimed',
+} as const;
+
+export interface PendingPlanInvoice {
+  id: string;
+  plan: PendingPlanInvoicePlan;
+  billing_interval: PendingPlanInvoiceBillingInterval;
+  amount: number;
+  status: PendingPlanInvoiceStatus;
+  claimed_at?: string | null;
+  claim_deadline?: string | null;
+  created_at?: string;
+}
+
+export type StorePlanOverviewUsage = {
+  products?: number;
+  staff_seats?: number;
+};
+
+export type StorePlanOverviewState = typeof StorePlanOverviewState[keyof typeof StorePlanOverviewState];
+
+
+export const StorePlanOverviewState = {
+  none: 'none',
+  trial: 'trial',
+  paid: 'paid',
+  awaiting_confirmation: 'awaiting_confirmation',
+  paused: 'paused',
+} as const;
+
+export type StorePlanOverviewPauseReason = typeof StorePlanOverviewPauseReason[keyof typeof StorePlanOverviewPauseReason] | null;
+
+
+export const StorePlanOverviewPauseReason = {
+  trial_ended: 'trial_ended',
+  payment_not_found: 'payment_not_found',
+  plan_ended: 'plan_ended',
+} as const;
+
+export type StorePlanOverviewPlan = typeof StorePlanOverviewPlan[keyof typeof StorePlanOverviewPlan] | null;
+
+
+export const StorePlanOverviewPlan = {
+  start: 'start',
+  business: 'business',
+  pro: 'pro',
+} as const;
+
+export type StorePlanOverviewOwnDomain = {
+  allowed?: boolean;
+  until?: string | null;
+};
+
+export interface StorePlanOverview {
+  plans: StorePlanCatalogEntry[];
+  year_months_charged?: number;
+  claim_grace_days?: number;
+  bank_details?: string | null;
+  usage: StorePlanOverviewUsage;
+  state: StorePlanOverviewState;
+  pause_reason?: StorePlanOverviewPauseReason;
+  plan?: StorePlanOverviewPlan;
+  paid_until?: string | null;
+  trial_ends_at?: string | null;
+  trial_days_left?: number | null;
+  limits?: PlanLimits | null;
+  own_domain?: StorePlanOverviewOwnDomain;
+  pending_invoice?: PendingPlanInvoice | null;
+}
+
+export type ChooseStorePlanRequestPlan = typeof ChooseStorePlanRequestPlan[keyof typeof ChooseStorePlanRequestPlan];
+
+
+export const ChooseStorePlanRequestPlan = {
+  start: 'start',
+  business: 'business',
+  pro: 'pro',
+} as const;
+
+export type ChooseStorePlanRequestInterval = typeof ChooseStorePlanRequestInterval[keyof typeof ChooseStorePlanRequestInterval];
+
+
+export const ChooseStorePlanRequestInterval = {
+  monthly: 'monthly',
+  yearly: 'yearly',
+} as const;
+
+export interface ChooseStorePlanRequest {
+  plan: ChooseStorePlanRequestPlan;
+  interval: ChooseStorePlanRequestInterval;
+}
+
+export interface AddOwnDomainRequest {
+  /**
+     * @minLength 1
+     * @maxLength 253
+     */
+  hostname: string;
+}
+
+export type OwnDomainDnsRecordType = typeof OwnDomainDnsRecordType[keyof typeof OwnDomainDnsRecordType];
+
+
+export const OwnDomainDnsRecordType = {
+  A: 'A',
+  CNAME: 'CNAME',
+  TXT: 'TXT',
+} as const;
+
+export interface OwnDomainDnsRecord {
+  type: OwnDomainDnsRecordType;
+  name: string;
+  value: string | null;
+}
+
+export interface OwnDomain {
+  hostname: string;
+  www: string;
+  txt_verified: boolean;
+  is_primary: boolean;
+}
+
+export interface OwnDomainState {
+  allowed: boolean;
+  until?: string | null;
+  domain?: OwnDomain | null;
+  records: OwnDomainDnsRecord[];
+}
+
+export type OwnDomainCheckStatus = typeof OwnDomainCheckStatus[keyof typeof OwnDomainCheckStatus];
+
+
+export const OwnDomainCheckStatus = {
+  waiting_for_txt: 'waiting_for_txt',
+  hosting_not_configured: 'hosting_not_configured',
+  hosting_add_failed: 'hosting_add_failed',
+  needs_hosting_txt: 'needs_hosting_txt',
+  waiting_for_dns: 'waiting_for_dns',
+  active: 'active',
+} as const;
+
+export interface OwnDomainCheck {
+  status?: OwnDomainCheckStatus;
+  domain?: OwnDomain;
+  records: OwnDomainDnsRecord[];
+}
+
+export interface StoreByHost {
+  id: string;
+  slug: string;
+  status: string;
+  paused: boolean;
+  pause_reason: string | null;
+  /** The store's main address (https and its primary verified hostname), used for canonical links. Falls back to the asked host. */
+  primary_origin: string;
+}
+
+export type OnboardingChecklistStepsItemId = typeof OnboardingChecklistStepsItemId[keyof typeof OnboardingChecklistStepsItemId];
+
+
+export const OnboardingChecklistStepsItemId = {
+  first_product: 'first_product',
+  whatsapp_sender: 'whatsapp_sender',
+  delivery_methods: 'delivery_methods',
+  store_live: 'store_live',
+} as const;
+
+export type OnboardingChecklistStepsItemStatus = typeof OnboardingChecklistStepsItemStatus[keyof typeof OnboardingChecklistStepsItemStatus];
+
+
+export const OnboardingChecklistStepsItemStatus = {
+  done: 'done',
+  todo: 'todo',
+  not_available: 'not_available',
+} as const;
+
+/**
+ * Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store.
+ */
+export type OnboardingChecklistStepsItemReason = typeof OnboardingChecklistStepsItemReason[keyof typeof OnboardingChecklistStepsItemReason];
+
+
+export const OnboardingChecklistStepsItemReason = {
+  paused: 'paused',
+  platform: 'platform',
+} as const;
+
+export type OnboardingChecklistStepsItem = {
+  id: OnboardingChecklistStepsItemId;
+  status: OnboardingChecklistStepsItemStatus;
+  /** Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store. */
+  reason?: OnboardingChecklistStepsItemReason;
+};
+
+export interface OnboardingChecklist {
+  steps: OnboardingChecklistStepsItem[];
+  done: boolean;
+}
+
 export interface QuotaUsage {
   limit: number;
   usage: number;
@@ -670,6 +966,26 @@ export interface ReviewEligibility {
   status: ReviewEligibilityStatus;
 }
 
+/**
+ * The reviewer
+ */
+export type AdminCommentUsers = {
+  full_name?: string | null;
+} | null;
+
+export type AdminCommentProductsProductTranslationsItem = {
+  lang_code?: string;
+  title?: string;
+};
+
+/**
+ * The reviewed product
+ */
+export type AdminCommentProducts = {
+  slug?: string;
+  product_translations?: AdminCommentProductsProductTranslationsItem[];
+} | null;
+
 export interface AdminComment {
   id: string;
   product_id: string;
@@ -679,6 +995,10 @@ export interface AdminComment {
   approved: boolean;
   moderated_at: string | null;
   created_at: string;
+  /** The reviewer */
+  users?: AdminCommentUsers;
+  /** The reviewed product */
+  products?: AdminCommentProducts;
 }
 
 export interface AdminCommentList {
@@ -2311,6 +2631,11 @@ status?: ListAdminCommentsStatus;
  * @minimum 1
  */
 page?: number;
+/**
+ * Text the review contains (case ignored)
+ * @maxLength 200
+ */
+q?: string;
 };
 
 export type ListAdminCommentsStatus = typeof ListAdminCommentsStatus[keyof typeof ListAdminCommentsStatus];
@@ -2344,6 +2669,51 @@ export type GetQuotaUsage200Data = {[key: string]: QuotaUsage};
 
 export type GetQuotaUsage200 = {
   data?: GetQuotaUsage200Data;
+};
+
+export type GetStorePlan200 = {
+  data?: StorePlanOverview;
+};
+
+export type ChooseStorePlan201Data = {
+  invoice?: StorePlanInvoice;
+  bank_details?: string | null;
+};
+
+export type ChooseStorePlan201 = {
+  data?: ChooseStorePlan201Data;
+};
+
+export type MarkStorePlanInvoicePaid200Data = {
+  invoice?: StorePlanInvoice;
+};
+
+export type MarkStorePlanInvoicePaid200 = {
+  data?: MarkStorePlanInvoicePaid200Data;
+};
+
+export type GetOwnDomain200 = {
+  data?: OwnDomainState;
+};
+
+export type AddOwnDomain201 = {
+  data?: OwnDomainCheck;
+};
+
+export type RemoveOwnDomain200Data = {
+  removed?: string;
+};
+
+export type RemoveOwnDomain200 = {
+  data?: RemoveOwnDomain200Data;
+};
+
+export type CheckOwnDomain200 = {
+  data?: OwnDomainCheck;
+};
+
+export type GetOnboardingChecklist200 = {
+  data?: OnboardingChecklist;
 };
 
 export type GetInboxCount200 = {
@@ -2543,6 +2913,10 @@ export type UpdateSiteSettings400Details = {[key: string]: string};
 export type UpdateSiteSettings400 = {
   error: string;
   details?: UpdateSiteSettings400Details;
+};
+
+export type GetStoreByHostParams = {
+host: string;
 };
 
 export type CreateSignup201 = { [key: string]: unknown };

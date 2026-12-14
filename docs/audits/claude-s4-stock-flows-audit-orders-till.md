@@ -14,9 +14,9 @@ reserved-units guard go wrong through ordinary admin actions, and four smaller o
 ## Findings
 
 ### 1. Units "with the courier" are taken from `track_stock` at cancel time, not from what assignment took out  [severity: major]
-- Where: supabase/migrations/20261214100200_order_courier_events.sql:123 (`record_courier_out`, `WHERE l.track_stock`),
+- Where: supabase/migrations/20261214100230_order_courier_events.sql:123 (`record_courier_out`, `WHERE l.track_stock`),
   called from supabase/migrations/20261214100500_set_order_status_assign.sql:137; assignment filters on the same flag at
-  supabase/migrations/20261214100000_orders_stock_taken_at_placement.sql:105.
+  supabase/migrations/20261214100210_orders_stock_taken_at_placement.sql:105.
 - Failing scenario (both run on the local database in a rolled-back transaction):
   a) Tracked variant, on hand 3. Order of 3 placed, moved to `courier_assigned`: one `online_sale` of -3, on hand 0.
      The owner turns tracking off on the variant (allowed: on hand 0, no active reservation, `trg_guard_track_stock_change`).

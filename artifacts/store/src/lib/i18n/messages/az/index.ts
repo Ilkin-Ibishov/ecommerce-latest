@@ -12,10 +12,11 @@ import adminSettings from "./admin/settings";
 import adminProcurement from "./admin/procurement";
 import adminCourier from "./admin/courier";
 import adminStockLoss from "./admin/stock-loss";
+import adminPlan from "./admin/plan";
 
 const az = {
   ...core, ...catalog, ...account, ...platform,
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan },
 };
 
 export default az;

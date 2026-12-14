@@ -267,17 +267,16 @@ async function seed(): Promise<void> {
     throw new Error(`Failed to upsert category_translations: ${catTransError.message}`);
   }
 
-  // 5. Upsert product_categories (link all products to both categories)
+  // 5. Upsert product_categories: one category per product (S12b), spread over the categories in turn
   const productCategoryRows: { product_id: string; category_id: string }[] = [];
-  for (const [, productId] of productMap) {
-    for (const [, categoryId] of categoryMap) {
-      productCategoryRows.push({ product_id: productId, category_id: categoryId });
-    }
-  }
+  const categoryIds = [...categoryMap.values()];
+  [...productMap.values()].forEach((productId, i) => {
+    productCategoryRows.push({ product_id: productId, category_id: categoryIds[i % categoryIds.length] });
+  });
 
   const { error: prodCatError } = await supabase
     .from("product_categories")
-    .upsert(productCategoryRows, { onConflict: "product_id,category_id" });
+    .upsert(productCategoryRows, { onConflict: "store_id,product_id" });
 
   if (prodCatError) {
     throw new Error(`Failed to upsert product_categories: ${prodCatError.message}`);

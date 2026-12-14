@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
-  decideAction, decideVariantAction, validateGroup, normalizeRow, parseNumber, pickSlug, slugify, type ExistingProduct,
+  categoryCellKey, categoryPath, decideAction, decideVariantAction, validateGroup, normalizeRow, parseNumber, pickSlug, slugify,
+  type ExistingProduct,
 } from "../../src/services/product-import";
 
 const existing: ExistingProduct = {
@@ -33,7 +34,17 @@ describe("normalizeRow", () => {
   it("accepts a full row", () => {
     const { row, errors } = normalizeRow({ sku: " A1 ", name: "Çay", price: "12,5", stock: "3", category: "İçkilər | Qida", track_stock: "bəli" });
     expect(errors).toEqual([]);
-    expect(row).toMatchObject({ sku: "A1", name: "Çay", price: 12.5, stock: 3, trackStock: true, categories: ["İçkilər", "Qida"] });
+    expect(row).toMatchObject({ sku: "A1", name: "Çay", price: 12.5, stock: 3, trackStock: true, categories: ["İçkilər"], extraCategories: ["Qida"] });
+  });
+  it("reads one category per row: a name or Main > Sub, two levels at most (S12b)", () => {
+    expect(normalizeRow({ sku: "A2", category: "Geyim > Köynəklər" }).row?.categories).toEqual(["Geyim > Köynəklər"]);
+    expect(normalizeRow({ sku: "A3", category: "A > B > C" }).errors.map((e) => e.code)).toContain("category_invalid");
+    expect(categoryCellKey("Geyim > Köynəklər")).toBe("geyim>köynəklər");
+    expect(categoryPath(" Geyim ")).toEqual({ main: "Geyim" });
+  });
+  it("needs a category for a new product, not for an existing one (S12b)", () => {
+    const fresh = normalizeRow({ sku: "N2", name: "Yeni", price: 10, cost: 3 }).row!;
+    expect(decideAction(fresh, undefined).errors.map((e) => e.code)).toEqual(["category_required"]);
   });
   it("reports every problem in a row", () => {
     const { row, errors } = normalizeRow({ price: "x", stock: "1.5", compare_at_price: 1, image_urls: "ftp://a" });
@@ -93,7 +104,7 @@ describe("variants", () => {
 });
 
 describe("opening cost (S3)", () => {
-  const row = (extra: Record<string, unknown>) => normalizeRow({ sku: "N1", name: "Yeni", price: 10, ...extra }).row!;
+  const row = (extra: Record<string, unknown>) => normalizeRow({ sku: "N1", name: "Yeni", price: 10, category: "Qida", ...extra }).row!;
   const codes = (r: { errors: { code: string }[] }) => r.errors.map((e) => e.code);
   it("refuses a new product or variant without a cost", () => {
     expect(codes(decideAction(row({}), undefined))).toEqual(["cost_required"]);

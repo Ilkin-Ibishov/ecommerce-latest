@@ -1,24 +1,34 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, type ReactNode } from "react";
+import { useLocation } from "wouter";
 import { classifyHost } from "@/lib/host-store";
-import { setStoreId } from "@/lib/store-context";
+import { setCanonicalOrigin, setStoreId } from "@/lib/store-context";
 
-type State = "loading" | "active" | "not-found" | "coming-soon" | "error";
+type State = "loading" | "active" | "paused" | "not-found" | "coming-soon" | "error";
 
 async function resolve(hostname: string): Promise<State> {
   const res = await apiFetch(`/public/store-by-host?host=${encodeURIComponent(hostname)}`);
   if (res.status === 404) return "not-found";
   if (!res.ok) return "error";
-  const body = (await res.json()) as { id?: string; status?: string };
+  const body = (await res.json()) as { id?: string; status?: string; paused?: boolean; primary_origin?: string };
   setStoreId(body.id);
-  return body.status === "active" ? "active" : "coming-soon";
+  setCanonicalOrigin(body.primary_origin);
+  if (body.status !== "active") return "coming-soon";
+  return body.paused ? "paused" : "active";
 }
 
 const MESSAGES: Record<Exclude<State, "loading" | "active">, { title: string; text: string }> = {
   "not-found": { title: "Mağaza tapılmadı / Магазин не найден", text: "Bu ünvanda mağaza yoxdur. / По этому адресу магазина нет." },
+  paused: { title: "Mağaza müvəqqəti bağlıdır / Магазин временно закрыт", text: "Bir az sonra yenidən baxın. / Загляните чуть позже." },
   "coming-soon": { title: "Tezliklə açılır / Скоро открытие", text: "Bu mağaza hazırlanır. / Этот магазин готовится к открытию." },
   error: { title: "Xəta / Ошибка", text: "Bir az sonra yenidən yoxlayın. / Попробуйте позже." },
 };
+
+/**
+ * A paused store (S15, docs/rules/07-plans-and-trial.md) keeps its admin, order tracking and policy pages open;
+ * every other storefront page shows "temporarily closed". New orders are refused by the API too (503).
+ */
+export const OPEN_WHEN_PAUSED = /^\/(admin(\/|$)|[a-z]{2}\/(orders|policies|page)\/)/;
 
 /** Gate for store subdomains. The platform host and local hosts render children unchanged. */
 export function StoreHostGate({ children }: { children: ReactNode }) {
@@ -30,8 +40,9 @@ export function StoreHostGate({ children }: { children: ReactNode }) {
     resolve(host.hostname).then(setState, () => setState("error"));
   }, [host.kind === "store" ? host.hostname : ""]);
 
+  const [path] = useLocation();
   if (state === "loading") return null;
-  if (state === "active") return <>{children}</>;
+  if (state === "active" || (state === "paused" && OPEN_WHEN_PAUSED.test(path))) return <>{children}</>;
   const m = MESSAGES[state];
   return (
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, textAlign: "center", fontFamily: "system-ui, sans-serif" }}>

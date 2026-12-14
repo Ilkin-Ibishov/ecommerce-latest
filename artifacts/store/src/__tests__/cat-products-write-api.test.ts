@@ -101,8 +101,15 @@ describe("CAT-006 & CAT-007 API: PATCH /admin/products/:id pre-validation, 404, 
     };
     const r1 = await invokePatch("/admin/products/:id", { id: "p-1" }, { slug: "s", price: 55, category_ids: ["not-a-uuid"] });
     const r2 = await invokePatch("/admin/products/:id", { id: "p-1" }, { slug: "s", price: 55, category_ids: ["11111111-1111-4111-8111-111111111111"] });
+    // S12b: one category per product.
+    const r3 = await invokePatch("/admin/products/:id", { id: "p-1" }, {
+      slug: "s", price: 55,
+      category_ids: ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"],
+    });
     expect(r1.status).toBe(400);
     expect(r2.status).toBe(400);
+    expect(r3.status).toBe(400);
+    expect(r3.body).toMatchObject({ error: "A product belongs to one category" });
     expect(deleted).toEqual([]);
   });
 

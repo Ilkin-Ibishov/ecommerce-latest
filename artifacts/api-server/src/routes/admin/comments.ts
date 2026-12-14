@@ -8,6 +8,7 @@ import { UpdateCommentSchema } from "./schemas";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
+import { escapeIlike } from "../../lib/pagination";
 
 const router = Router();
 const PAGE_SIZE = 50;
@@ -21,15 +22,20 @@ router.get("/admin/comments", requireStaffOrAdmin, async (req, res): Promise<voi
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { status, page } = parsed.data;
+  const { status, page, q } = parsed.data;
   let query = req.admin!
     .from("comments")
-    .select("id, product_id, user_id, content, rating, approved, moderated_at, created_at", { count: "exact" });
+    .select(
+      "id, product_id, user_id, content, rating, approved, moderated_at, created_at, users(full_name), products(slug, product_translations(lang_code, title))",
+      { count: "exact" },
+    );
+  const text = q?.trim();
+  if (text) query = query.ilike("content", `%${escapeIlike(text)}%`);
   if (status === "pending") query = query.is("moderated_at", null);
   else if (status === "approved") query = query.eq("approved", true);
   else query = query.eq("approved", false).not("moderated_at", "is", null);
   const from = (page - 1) * PAGE_SIZE;
-  const { data, count, error } = await query.order("created_at", { ascending: false }).range(from, from + PAGE_SIZE - 1);
+  const { data, count, error } = await query.order("created_at", { ascending: false }).order("id", { ascending: false }).range(from, from + PAGE_SIZE - 1);
   if (error) {
     sendDbError(req, res, error);
     return;

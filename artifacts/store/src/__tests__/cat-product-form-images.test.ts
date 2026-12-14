@@ -63,7 +63,7 @@ vi.mock("@/lib/supabase/client", () => ({
                   product_images: [
                     { id: "img-1", url: "https://cdn.example.com/old.jpg", alt_text: "", sort_order: 0, source: "upload" },
                   ],
-                  product_categories: [],
+                  product_categories: [{ category_id: "c-1" }], // S12b: a saved product has its one category
                 },
                 error: null,
               }),

@@ -2,6 +2,9 @@ import type { MessageSchema } from "../schema";
 
 const part = {
 ProductDetail: {
+  reviewAlreadyDone: "You have already reviewed this product. Thank you!",
+  reviewNeedsDelivery: "You can review this product once an order of it has been delivered to you.",
+  reviewCheckFailed: "We could not check whether you can review. Please reload the page.",
   addToCart: "Add to Cart",
   addedToCart: "Added to Cart",
   updateCart: "Update Cart",
@@ -56,6 +59,7 @@ ProductPage: {
   notFoundBack: "Back to all products",
 },
 Categories: {
+  loadError: "Could not load the categories. Please reload the page.",
   title: "Categories",
   empty: "No categories found",
   subcategories: "subcategories",
@@ -68,6 +72,8 @@ SortDropdown: {
   name: "Name: A-Z",
 },
 CategoryPage: {
+  allChip: "All",
+  subcategoriesLabel: "Subcategories",
   loading: "Loading…",
   notFound: "Category not found",
   backToCategories: "Back to categories",

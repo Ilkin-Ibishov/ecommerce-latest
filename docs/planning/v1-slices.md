@@ -25,11 +25,11 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | S10 | Delivery | methods, cities, courier assignment and the courier's own screen (#259) | S9, S2 |
 | S11 | Returns | returns and refunds by payment method (bible §4) | S6, S10 |
 | **Phase 4** | **Catalog and storefront** | | |
-| S12 | Catalog and storefront | categories, reviews with approval, product import (#270), storefront redesign (#283, #284); S12a backend done (`docs/archive/tasks/s12-catalog-backend.md`), rest in `docs/audits/s12-open-items.md` | P |
+| S12 | Catalog and storefront | categories, reviews with approval, product import (#270), storefront redesign (#283, #284); S12a backend, S12b one category per product, S12c admin screens and S12d storefront screens done (`docs/archive/tasks/s12-catalog-backend.md`, `s12b-one-category.md`, `s12c-admin-screens.md`, `s12d-storefront-screens.md`); redesign #283/#284 after v1; rest in `docs/audits/s12-open-items.md` | P |
 | S13 | Gift boxes | prepared boxes in batches (bible §11) | S3, S6 |
 | ~~S14~~ | ~~Offline till~~ | moved after v1 on 2026-12-13 | — |
 | **Phase 5** | **Platform and launch** | | |
-| S15 | Plans and onboarding | trial, plan choice, own domain on Pro (#260, bible §7) | P |
+| S15 | Plans and onboarding (done) | trial, plan choice, own domain on Pro (#260, bible §7); `docs/archive/tasks/s15-plans-and-trial.md`; plan page, checklist, paused page | P |
 | S16 | Launch gate | smoke test on a real subdomain, store isolation check, production setup (#168, #229, #230) | all |
 
 The pilot runs in two shops once v1 is finished. The owner passes on their reviews, and each fix they need
