@@ -20,6 +20,7 @@ vi.mock("../src/lib/whatsapp", () => ({ sendWhatsAppOTP: async () => undefined }
 vi.mock("../src/middlewares/rateLimits", () => ({
   authRateLimit: (_q: unknown, _s: unknown, n: () => void) => n(),
   authPhoneRateLimit: (_q: unknown, _s: unknown, n: () => void) => n(),
+  otpSendDailyIpLimit: (_q: unknown, _s: unknown, n: () => void) => n(),
 }));
 vi.mock("../src/lib/platform/provision-steps", () => ({ buildSteps: () => ({}) }));
 vi.mock("../src/lib/platform/provision", () => ({ runProvisioning: h.provisioning }));

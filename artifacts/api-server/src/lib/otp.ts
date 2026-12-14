@@ -12,6 +12,7 @@ function asJsonObject(value: Json | null | undefined): { [key: string]: Json | u
 const OTP_TTL_MINUTES = 10;
 const COOLDOWN_SECONDS = 60;
 const MAX_REQUESTS_PER_HOUR = 5;
+const MAX_REQUESTS_PER_DAY = 10;
 const MAX_VERIFY_ATTEMPTS = 5;
 
 const IS_DEV = !isProductionRuntime();
@@ -51,6 +52,15 @@ export function _resetDevOtpStore(): void {
 
 export function validateAzPhone(phone: string): boolean {
   return /^\+994\d{9}$/.test(phone);
+}
+
+// Azerbaijani mobile prefixes (Azercell 10, 50, 51; Bakcell 55, 99; Nar 70, 77; Naxtel 60). Codes go only to
+// these, so nobody can pump codes to landlines or made-up numbers (design note password-sign-in.md, case 1).
+const AZ_MOBILE_PREFIXES = new Set(["10", "50", "51", "55", "60", "70", "77", "99"]);
+
+/** True for a canonical +994 number on an Azerbaijani mobile prefix. */
+export function isAzMobile(phone: string): boolean {
+  return validateAzPhone(phone) && AZ_MOBILE_PREFIXES.has(phone.slice(4, 6));
 }
 
 export function isBypassPhone(phone: string): boolean {
@@ -106,14 +116,16 @@ export async function requestOTP(
     const key = devKey(storeId, phone);
     if (!TEST_PHONES.has(phone)) {
       const oneHourAgo = now - 60 * 60 * 1000;
-      const recent = (devSendHistory.get(key) ?? []).filter((ts) => ts >= oneHourAgo);
-      if (recent.length >= MAX_REQUESTS_PER_HOUR) {
-        devSendHistory.set(key, recent);
+      const recent = (devSendHistory.get(key) ?? []).filter((ts) => ts >= now - 24 * 60 * 60 * 1000);
+      devSendHistory.set(key, recent);
+      if (recent.length > 0 && now - recent[recent.length - 1] < COOLDOWN_SECONDS * 1000) {
+        return { allowed: false, reason: "cooldown" };
+      }
+      if (recent.filter((ts) => ts >= oneHourAgo).length >= MAX_REQUESTS_PER_HOUR) {
         return { allowed: false, reason: "rate_limit_hour" };
       }
-      if (recent.length > 0 && now - recent[recent.length - 1] < COOLDOWN_SECONDS * 1000) {
-        devSendHistory.set(key, recent);
-        return { allowed: false, reason: "cooldown" };
+      if (recent.length >= MAX_REQUESTS_PER_DAY) {
+        return { allowed: false, reason: "rate_limit_day" };
       }
       recent.push(now);
       devSendHistory.set(key, recent);
@@ -138,6 +150,8 @@ export async function requestOTP(
     p_ttl_minutes: OTP_TTL_MINUTES,
     p_cooldown_seconds: COOLDOWN_SECONDS,
     p_max_per_hour: MAX_REQUESTS_PER_HOUR,
+    p_max_per_day: MAX_REQUESTS_PER_DAY,
+    p_store_max_per_day: config.otpStoreDailyCap,
   });
   if (error) {
     throw new Error(error.message || "Failed to request OTP");

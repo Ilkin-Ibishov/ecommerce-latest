@@ -320,6 +320,7 @@ export * from './ownDomainDnsRecordType';
 export * from './ownDomainState';
 export * from './pageLimitParameter';
 export * from './pageOffsetParameter';
+export * from './passwordLoginRequest';
 export * from './pendingPlanInvoice';
 export * from './pendingPlanInvoiceBillingInterval';
 export * from './pendingPlanInvoicePlan';

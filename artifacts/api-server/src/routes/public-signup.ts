@@ -1,10 +1,10 @@
 import { Router, type IRouter } from "express";
 import { CreateSignupBody, RequestSignupOtpBody } from "@workspace/api-zod";
 import { getAdminSupabase } from "../lib/supabase";
-import { validateAzPhone, requestOTP, verifyOTP } from "../lib/otp";
+import { validateAzPhone, isAzMobile, requestOTP, verifyOTP } from "../lib/otp";
 import { DEFAULT_STORE_ID as PLATFORM_OTP_STORE_ID } from "../lib/request-store";
 import { sendWhatsAppOTP } from "../lib/whatsapp";
-import { authRateLimit, authPhoneRateLimit } from "../middlewares/rateLimits";
+import { authRateLimit, authPhoneRateLimit, otpSendDailyIpLimit } from "../middlewares/rateLimits";
 import { runProvisioning } from "../lib/platform/provision";
 import { buildSteps } from "../lib/platform/provision-steps";
 import { trialEndsAt } from "../lib/trial";
@@ -46,10 +46,11 @@ function signupInputError(issues: ReadonlyArray<{ path: ReadonlyArray<string | n
   return { error: "Terms must be accepted", reason: "terms_required" };
 }
 
-router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, async (req, res): Promise<void> => {
+router.post("/public/signup/otp", authRateLimit, authPhoneRateLimit, otpSendDailyIpLimit, async (req, res): Promise<void> => {
   const parsed = RequestSignupOtpBody.safeParse(req.body);
   const phone = parsed.success ? parsed.data.phone : "";
-  if (!parsed.success || !validateAzPhone(phone)) {
+  // Codes go only to Azerbaijani mobile numbers (design note password-sign-in.md, case 1).
+  if (!parsed.success || !validateAzPhone(phone) || !isAzMobile(phone)) {
     res.status(400).json({ error: "Invalid Azerbaijan phone number format" });
     return;
   }

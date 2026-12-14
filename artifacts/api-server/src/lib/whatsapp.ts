@@ -76,6 +76,15 @@ export async function sendWhatsAppOTP(storeId: string, phone: string, code: stri
   return sendMessage(storeId, phone, message);
 }
 
+/** Tells the account holder their password changed, so a reset they did not ask for is noticed. */
+export async function sendWhatsAppPasswordChanged(storeId: string, phone: string): Promise<{ ok: boolean; error?: string }> {
+  const ctx = await storeContext(storeId);
+  const message =
+    `${ctx.name}: Hesabınızın şifrəsi dəyişdirildi. Bunu siz etməmisinizsə, dərhal "Şifrəni unutdum" ilə yeni şifrə qoyun` +
+    `${ctx.phone ? ` və mağaza ilə əlaqə saxlayın: ${ctx.phone}` : "."}`;
+  return sendMessage(storeId, phone, message);
+}
+
 /** Delivery-fee and grand-total lines shared by every message that states a known fee. */
 function feeAndTotalLines(deliveryFee: number, totalAzn: number): { feeLine: string; totalLine: string } {
   const feeLine = Number(deliveryFee) > 0

@@ -4,7 +4,12 @@ D decided · B built · P proposed (needs the owner's yes) · O open. `[delegate
 counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rules.md`.
 
 - D One database, `store_id` on every row; one account and phone per store [decisions 2026-11-30].
-- D Staff sign in by phone with a one-time code (WhatsApp or Telegram). No passwords [per-store auth].
+- D Everyone signs in with phone and password. A WhatsApp code is used only to sign up, for the first password and
+  for a forgotten password; it sets the new password in the same step. Changing to a different password ends every
+  other session and sends a WhatsApp notice. The owner can clear a seller's or courier's password (their sessions
+  end). Five wrong passwords make the phone wait 15, then 30, then 60 minutes [Ilkin 2026-12-14, details
+  [delegated 2026-12-14]]. Customers: password optional for now, pending Ilkin's answer. Design:
+  `docs/archive/design-notes/password-sign-in.md`.
 - B Customers may order as guests. Sign-in is optional.
 - D A deleted store is soft-deleted for 30 days, then purged [decisions, store-deletion].
 - D Own domain: in v1, Pro plan only (not Start, Biznes or the free trial). Only the owner adds or removes it, in

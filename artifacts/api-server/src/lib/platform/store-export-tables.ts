@@ -3,9 +3,10 @@
  * Generated from supabase/schema.snapshot.txt; tests/store-export-tables.test.ts fails when it drifts.
  * Excluded on purpose: platform tables (stores, store_counters, store_domains, store_signups,
  * store_plan_invoices and store_plan_limits: the platform's billing record of the store, not the store's own data) and
- * messaging_credentials (encrypted provider tokens never leave the database).
+ * messaging_credentials (encrypted provider tokens never leave the database), user_passwords (password hashes
+ * never leave the database) and password_login_throttle (short-lived sign-in lockouts).
  */
-export const EXPORT_EXCLUDED = ["stores", "store_counters", "store_domains", "store_signups", "store_plan_invoices", "store_plan_limits", "messaging_credentials"] as const;
+export const EXPORT_EXCLUDED = ["stores", "store_counters", "store_domains", "store_signups", "store_plan_invoices", "store_plan_limits", "messaging_credentials", "user_passwords", "password_login_throttle"] as const;
 
 export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["admin_inbox_seen", ["user_id"]],
@@ -14,6 +15,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["assembly_confirms", ["id"]],
   ["assembly_losses", ["id"]],
   ["audit_log", ["id"]],
+  ["auth_events", ["id"]],
   ["bank_checks", ["id"]],
   ["bank_movements", ["id"]],
   ["bank_payouts", ["id"]],
@@ -62,6 +64,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["order_transfers", ["id"]],
   ["orders", ["id"]],
   ["otp_requests", ["id"]],
+  ["otp_send_log", ["id"]],
   ["page_translations", ["id"]],
   ["pages", ["id"]],
   ["payment_methods", ["store_id", "code"]],

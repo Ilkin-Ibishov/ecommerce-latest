@@ -21,6 +21,8 @@ export default {
       'artifacts/api-server/src/lib/otp.ts', // every query and RPC takes the store id as a parameter (store-keyed OTP)
       'artifacts/api-server/src/lib/notifications.ts', // store id is passed in or derived from the order; inserts stamp store_id
       'artifacts/api-server/src/routes/auth.ts', // sign-in runs before a user exists: store id comes from the resolved host, every query filters or stamps it
+      'artifacts/api-server/src/lib/auth-session.ts', // moved out of routes/auth.ts: sign-in runs before a user exists, every query filters or stamps the host's store id
+      'artifacts/api-server/src/lib/auth-security.ts', // server-only password, throttle and audit tables: every query filters or stamps an explicit store id
       'artifacts/api-server/src/routes/seo.ts', // host to store lookup, then every query filters by that store id
       'artifacts/api-server/src/lib/store-origins.ts', // store_domains lookup for CORS
       'artifacts/api-server/src/lib/messaging-credentials.ts', // server-only table: store_api has no grants on messaging_credentials

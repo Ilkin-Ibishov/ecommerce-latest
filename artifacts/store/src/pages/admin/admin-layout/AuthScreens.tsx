@@ -121,6 +121,7 @@ export function AdminSignInScreen({
         open={loginOpen}
         onClose={() => setLoginOpen(false)}
         onSuccess={onLoginSuccess}
+        requirePassword
       />
     </div>
   );

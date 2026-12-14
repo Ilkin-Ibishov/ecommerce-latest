@@ -38,8 +38,10 @@ rewritten at the next good sign-in.
    clears, an audit row is written and WhatsApp says "your password was changed; if it was not you, reset it now".
    A first password or a new password equal to the current one is a plain sign-in: no notice, no session ends.
 4. **Code only** (`/auth/otp/verify` without `new_password`) still works, as today. It is as strong as a reset, so it
-   opens nothing new. The storefront modal offers it as "continue without a password" only while customers' passwords
-   are optional (question 1 below); the admin gate always asks for a password.
+   opens nothing new, and the API does not refuse it for staff. The window decides: in admin (`requirePassword`) the
+   password is required on the first screen and the code screen always sets a new one; in the storefront an empty
+   password sends a code, and the code screen offers an optional password (question 1 below). The answer of a code
+   sign-in carries `has_password`.
 5. A reset never changes the phone. The phone is the account.
 
 ## Staff and owner
@@ -54,7 +56,7 @@ rewritten at the next good sign-in.
 
 ## Ending sessions
 
-`public.revoke_user_sessions(p_user uuid)` (SECURITY DEFINER, service_role only) deletes the user's rows in
+`public.revoke_user_sessions(p_user_id uuid)` (SECURITY DEFINER, service_role only) deletes the user's rows in
 `auth.sessions`; their refresh tokens go with them. Our API checks every token with Auth (`getUser`), which refuses
 a token whose session is gone, so API access ends at once. A read that goes straight to the database with an old
 access token keeps working until that token expires (at most an hour).
@@ -68,7 +70,7 @@ access token keeps working until that token expires (at most an hour).
 | 3 | Finding out which phones have accounts | Same login answer for every failure, a dummy hash check when there is no account (same timing); a code is sent to any number, as today; the throttle is kept per phone whether or not an account exists |
 | 4 | Password guessing on one account, credential stuffing, spraying | 10 tries a minute per IP and per phone (existing); after 5 wrong passwords in a row the phone waits 15 minutes, then 30, then 60 (`password_login_throttle`); a good sign-in or a reset clears it |
 | 5 | Locking a victim out with wrong passwords | A delay, never a hard lock, and the code flow always works and clears the delay |
-| 6 | Weak or common password | 8 to 128 characters; refused if in the common-password list (`lib/common-passwords.txt`), if it holds the phone's 9 digits, if it is one repeated character or a simple run (12345678, qwerty12) |
+| 6 | Weak or common password | 8 to 128 characters; refused if in the common-password list (`artifacts/api-server/src/lib/common-passwords.ts`, 2105 entries), if it holds the phone's 9 digits, if it is one repeated character or a simple run (12345678, qwerty12) |
 | 7 | Stolen session sets a password | No endpoint sets a password from a session alone; only a fresh code can |
 | 8 | Phone or WhatsApp takeover (SIM swap, a recycled number) | Same exposure as today (the code is the root). The reset notice goes to WhatsApp and the audit log records it; the owner can reset a seller and remove them (sessions end); owner second step after v1 |
 | 9 | Going around the API to Supabase Auth | Auth users have no password, public sign-up is off |

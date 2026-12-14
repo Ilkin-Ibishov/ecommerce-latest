@@ -85,6 +85,11 @@ const STORE_AWARE: Record<string, boolean> = {
   consume_otp_attempt: true,
   request_otp_code: true,
   find_auth_user_id_by_email: true,
+  // Password sign-in: the two throttle functions take the store in their signature; revoke_user_sessions is called
+  // only with a user the route first found in the request's store.
+  password_login_blocked_until: true,
+  password_login_record: true,
+  revoke_user_sessions: true,
   get_dashboard_summary: true,
   get_dead_stock_signals: true,
   get_low_stock_signals: true,

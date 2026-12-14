@@ -82,8 +82,8 @@ Profile: {
   orderDiscount: "Discount:",
 },
 LoginModal: {
-  signInWithWhatsApp: "Sign in with WhatsApp",
-  phoneDescription: "Enter your phone number. We'll send a verification code via WhatsApp.",
+  signInWithWhatsApp: "Sign in",
+  phoneDescription: "Enter your phone number and password.",
   sendCode: "Send Code",
   sending: "Sending...",
   enterVerificationCode: "Enter verification code",

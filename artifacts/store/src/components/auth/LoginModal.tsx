@@ -1,24 +1,38 @@
-import { apiFetch } from "@/lib/api-client";
 import { useState } from "react";
 import { X, Phone, ArrowRight, RotateCcw } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
+import type { MessageKey } from "@/lib/i18n/messages/schema";
+import { formatPhone, isValidPhone, passwordSignIn, requestCode, startSession, verifyCode, type SignInResult } from "./login-flow";
+import { NewPasswordFields } from "./NewPasswordFields";
 
 interface LoginModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  /**
+   * Staff and owner sign-in (admin): a password is required, and the code screen always sets a new one.
+   * Off (storefront): a customer may sign in with a password or with a WhatsApp code alone.
+   */
+  requirePassword?: boolean;
 }
 
 type Step = "phone" | "otp" | "name" | "success";
 
-export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
+/**
+ * Sign-in window (design note password-sign-in.md). The first screen takes the phone and the password. "Forgot your
+ * password or first time here?" sends a WhatsApp code; the code screen then sets the new password in the same step.
+ */
+export function LoginModal({ open, onClose, onSuccess, requirePassword = false }: LoginModalProps) {
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [resetMode, setResetMode] = useState(false);
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -26,13 +40,8 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
   const { sessionId } = useCart();
   const { t } = useI18n();
 
-  const formatPhone = (value: string) => {
-    const digits = value.replace(/\D/g, "");
-    if (digits.startsWith("994")) return `+${digits}`;
-    if (digits.startsWith("0")) return `+994${digits.slice(1)}`;
-    if (digits.length > 0 && !digits.startsWith("9")) return `+994${digits}`;
-    return digits ? `+${digits}` : "";
-  };
+  const showError = (key: MessageKey, minutes?: number) =>
+    setError(t(key).replace("{minutes}", String(minutes ?? "")));
 
   const startCooldown = () => {
     setCooldown(60);
@@ -44,85 +53,58 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
     }, 1000);
   };
 
-  const handlePhoneSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const run = async (work: () => Promise<void>) => {
     setError("");
-    const formatted = formatPhone(phone);
-    if (!/^\+994\d{9}$/.test(formatted)) {
-      setError("Please enter a valid Azerbaijan phone number (+994XXXXXXXXX)");
+    setLoading(true);
+    try { await work(); } catch { showError("PasswordLogin.networkError"); } finally { setLoading(false); }
+  };
+
+  const finish = async (result: SignInResult) => {
+    if (!result.ok) {
+      showError(result.key, result.minutes);
+      if (result.restart) setStep("phone");
       return;
     }
-    setLoading(true);
-    try {
-      const res = await apiFetch("/auth/otp/request", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: formatted }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.reason === "cooldown") setError("Please wait 60 seconds before requesting a new code.");
-        else if (data.reason === "rate_limit_hour") setError("Too many requests. Please try again in an hour.");
-        else setError(data.error ?? "Failed to send OTP. Please try again.");
-        return;
-      }
-      setStep("otp");
-      startCooldown();
-    } catch {
-      setError("Network error. Please try again.");
-    } finally {
-      setLoading(false);
+    await startSession(result, sessionId);
+    if (result.isNew) {
+      setStep("name");
+    } else {
+      setStep("success");
+      setTimeout(() => { onSuccess?.(); handleClose(); }, 1500);
     }
+  };
+
+  const sendCode = (reset: boolean) => run(async () => {
+    const formatted = formatPhone(phone);
+    if (!isValidPhone(formatted)) { showError("PasswordLogin.invalidPhone"); return; }
+    const problem = await requestCode(formatted);
+    if (problem) { showError(problem); return; }
+    setResetMode(reset);
+    setStep("otp");
+    startCooldown();
+  });
+
+  const handlePhoneSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password) {
+      if (requirePassword) { showError("PasswordLogin.wrongCredentials"); return; }
+      await sendCode(false);
+      return;
+    }
+    await run(async () => {
+      const formatted = formatPhone(phone);
+      if (!isValidPhone(formatted)) { showError("PasswordLogin.invalidPhone"); return; }
+      await finish(await passwordSignIn(formatted, password));
+    });
   };
 
   const handleOtpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    if (otp.length !== 6) { setError("Please enter the 6-digit code."); return; }
-    setLoading(true);
-    try {
-      const res = await apiFetch("/auth/otp/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: formatPhone(phone), code: otp }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.reason === "invalid_code") setError("Incorrect code. Please try again.");
-        else if (data.reason === "max_attempts") { setError("Too many failed attempts. Please request a new code."); setStep("phone"); }
-        else if (data.reason === "not_found_or_expired") { setError("Code expired. Please request a new one."); setStep("phone"); }
-        else setError(data.error ?? "Verification failed.");
-        return;
-      }
-      const supabase = createClient();
-      if (data.access_token) {
-        await supabase.auth.setSession({
-          access_token: data.access_token,
-          refresh_token: data.refresh_token,
-        });
-        // Merge guest cart into user cart
-        if (sessionId) {
-          apiFetch("/cart/merge", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${data.access_token}`,
-            },
-            body: JSON.stringify({ session_id: sessionId }),
-          }).catch(() => {});
-        }
-      }
-      if (data.isNew) {
-        setStep("name");
-      } else {
-        setStep("success");
-        setTimeout(() => { onSuccess?.(); handleClose(); }, 1500);
-      }
-    } catch {
-      setError("Network error. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+    if (otp.length !== 6) { showError("PasswordLogin.codeInvalid"); return; }
+    const needPassword = requirePassword || resetMode;
+    if (needPassword && !newPassword) { showError("PasswordLogin.tooShort"); return; }
+    if (newPassword && newPassword !== confirm) { showError("PasswordLogin.mismatch"); return; }
+    await run(async () => finish(await verifyCode(formatPhone(phone), otp, newPassword || undefined)));
   };
 
   const handleNameSubmit = async (e: React.FormEvent) => {
@@ -143,11 +125,16 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
   };
 
   const handleClose = () => {
-    setStep("phone"); setPhone(""); setOtp(""); setFullName(""); setError("");
+    setStep("phone"); setPhone(""); setPassword(""); setOtp(""); setNewPassword(""); setConfirm("");
+    setResetMode(false); setFullName(""); setError("");
     onClose();
   };
 
   if (!open) return null;
+
+  const inputClass = "w-full px-4 py-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-ring text-sm";
+  const submitClass = "w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground py-3 rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50";
+  const linkClass = "text-xs text-muted-foreground hover:text-foreground w-full text-center";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -163,24 +150,23 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
               <Phone size={22} className="text-brand" />
             </div>
             <h2 className="text-xl font-bold mb-1">{t("LoginModal.signInWithWhatsApp")}</h2>
-            <p className="text-sm text-muted-foreground mb-6">
-              {t("LoginModal.phoneDescription")}
-            </p>
-            {import.meta.env.DEV && (
-              <p className="text-xs text-orange-600 mb-3 bg-orange-50 px-3 py-2 rounded-lg">
-                DEV MODE: OTP code will be logged to the server console.
-              </p>
-            )}
+            <p className="text-sm text-muted-foreground mb-6">{t("LoginModal.phoneDescription")}</p>
             <form onSubmit={handlePhoneSubmit} className="space-y-4">
               <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
-                placeholder="+994 XX XXX XX XX"
-                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-ring text-sm"
-                autoFocus />
+                placeholder="+994 XX XXX XX XX" autoComplete="tel" className={inputClass} autoFocus />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password" maxLength={128} required={requirePassword}
+                placeholder={t("PasswordLogin.passwordPlaceholder")} aria-label={t("PasswordLogin.passwordPlaceholder")}
+                className={inputClass} />
+              {!requirePassword && <p className="text-xs text-muted-foreground">{t("PasswordLogin.optionalHint")}</p>}
               {error && <p className="text-sm text-destructive">{error}</p>}
-              <button type="submit" disabled={loading}
-                className="w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground py-3 rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50">
-                {loading ? t("LoginModal.sending") : t("LoginModal.sendCode")}
+              <button type="submit" disabled={loading} className={submitClass}>
+                {loading ? t("PasswordLogin.signingIn") : t(password || requirePassword ? "PasswordLogin.signIn" : "LoginModal.sendCode")}
                 {!loading && <ArrowRight size={16} />}
+              </button>
+              <button type="button" data-testid="login-get-code" disabled={loading}
+                onClick={() => { void sendCode(true); }} className="text-xs text-brand hover:underline w-full text-center">
+                {t("PasswordLogin.getCode")}
               </button>
             </form>
           </div>
@@ -193,28 +179,28 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
               {t("LoginModal.codeSentTo").replace("{phone}", phone)}
             </p>
             <form onSubmit={handleOtpSubmit} className="space-y-4">
-              <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6}
+              <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code"
                 value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                 placeholder="------"
                 className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-ring text-center text-2xl tracking-widest font-mono"
                 autoFocus />
+              <NewPasswordFields value={newPassword} confirm={confirm} onChange={setNewPassword}
+                onConfirmChange={setConfirm} required={requirePassword || resetMode} />
               {error && <p className="text-sm text-destructive">{error}</p>}
-              <button type="submit" disabled={loading || otp.length !== 6}
-                className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50">
+              <button type="submit" disabled={loading || otp.length !== 6} className={submitClass}>
                 {loading ? t("LoginModal.verifying") : t("LoginModal.verifyCode")}
               </button>
               <div className="text-center">
                 {cooldown > 0 ? (
                   <p className="text-xs text-muted-foreground">{t("LoginModal.resendIn").replace("{seconds}", String(cooldown))}</p>
                 ) : (
-                  <button type="button" onClick={handlePhoneSubmit as any}
+                  <button type="button" onClick={() => { void sendCode(resetMode); }}
                     className="text-xs text-brand hover:underline flex items-center gap-1 mx-auto">
                     <RotateCcw size={12} /> {t("LoginModal.resendCode")}
                   </button>
                 )}
               </div>
-              <button type="button" onClick={() => setStep("phone")}
-                className="text-xs text-muted-foreground hover:text-foreground w-full text-center">
+              <button type="button" onClick={() => setStep("phone")} className={linkClass}>
                 {t("LoginModal.changePhone")}
               </button>
             </form>
@@ -227,15 +213,12 @@ export function LoginModal({ open, onClose, onSuccess }: LoginModalProps) {
             <p className="text-sm text-muted-foreground mb-6">{t("LoginModal.namePrompt")}</p>
             <form onSubmit={handleNameSubmit} className="space-y-4">
               <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)}
-                placeholder={t("LoginModal.namePlaceholder")}
-                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-ring text-sm"
-                autoFocus />
+                placeholder={t("LoginModal.namePlaceholder")} className={inputClass} autoFocus />
               <button type="submit" disabled={loading}
                 className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50">
                 {loading ? t("LoginModal.saving") : t("LoginModal.continue")}
               </button>
-              <button type="button" onClick={() => { setStep("success"); setTimeout(handleClose, 1200); }}
-                className="text-xs text-muted-foreground hover:text-foreground w-full text-center">
+              <button type="button" onClick={() => { setStep("success"); setTimeout(handleClose, 1200); }} className={linkClass}>
                 {t("LoginModal.skip")}
               </button>
             </form>

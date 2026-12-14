@@ -38,19 +38,36 @@ export async function loginAsAdmin(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Sign In with Phone" }).click();
 
   // Locale-agnostic selectors: the admin panel renders in its stored locale (pinned to "en"
-  // by pinEnglishAdmin above), so the LoginModal labels are not Azerbaijani. The phone/OTP
-  // inputs use fixed placeholders and each modal step has exactly one submit button.
+  // by pinEnglishAdmin above), so the LoginModal labels are not Azerbaijani.
+  await signInWithCode(page, "+994550000001");
+
+  await expect(dashboard).toBeVisible({ timeout: 20000 });
+}
+
+/**
+ * Fixed E2E password. The admin sign-in window always sets a password on the code screen; every run sets the same
+ * one, which the API treats as a plain sign-in (no other session is ended), so parallel workers do not sign each
+ * other out. Not a real secret: the test phones work only outside production.
+ */
+export const E2E_PASSWORD = "Satio-e2e-Pass7";
+
+/**
+ * Sign-in window: ask for a WhatsApp code ("forgot your password or first time here?"), then enter the test code and
+ * the fixed password. Locale-agnostic selectors: fixed placeholders, a test id and autocomplete="new-password".
+ */
+async function signInWithCode(page: Page, phone: string): Promise<void> {
   const phoneInput = page.getByPlaceholder("+994 XX XXX XX XX");
   await expect(phoneInput).toBeVisible({ timeout: 15000 });
-  await phoneInput.fill("+994550000001");
-  await page.locator('button[type="submit"]').click();
+  await phoneInput.fill(phone);
+  await page.getByTestId("login-get-code").click();
 
   const otpInput = page.getByPlaceholder("------");
   await expect(otpInput).toBeVisible({ timeout: 15000 });
   await otpInput.fill("999999");
+  const passwords = page.locator('input[autocomplete="new-password"]');
+  await passwords.nth(0).fill(E2E_PASSWORD);
+  await passwords.nth(1).fill(E2E_PASSWORD);
   await page.locator('button[type="submit"]').click();
-
-  await expect(dashboard).toBeVisible({ timeout: 20000 });
 }
 
 /** Saved staff session (`+994550000002`, `staff` on the test project), written by auth.setup.ts. */
@@ -61,13 +78,6 @@ export async function loginAsStaff(page: Page): Promise<void> {
   await pinEnglishAdmin(page);
   await page.goto("/admin");
   await page.getByRole("button", { name: "Sign In with Phone" }).click();
-  const phoneInput = page.getByPlaceholder("+994 XX XXX XX XX");
-  await expect(phoneInput).toBeVisible({ timeout: 15000 });
-  await phoneInput.fill("+994550000002");
-  await page.locator('button[type="submit"]').click();
-  const otpInput = page.getByPlaceholder("------");
-  await expect(otpInput).toBeVisible({ timeout: 15000 });
-  await otpInput.fill("999999");
-  await page.locator('button[type="submit"]').click();
+  await signInWithCode(page, "+994550000002");
   await expect(page).toHaveURL(/\/admin\/counter/, { timeout: 20000 });
 }
