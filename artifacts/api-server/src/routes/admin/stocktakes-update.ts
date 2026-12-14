@@ -3,13 +3,13 @@ import { requireAdmin } from "../../middlewares/requireAdmin";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
-import { router, updateStocktakeSchema, hasPostingDate, paramId } from "./stocktakes-shared";
+import { router, updateStocktakeSchema, postingDateProbe, paramId } from "./stocktakes-shared";
 
 // ─── 4. Update Header (S4: nobody types a posting date) ─────────────────────
 router.patch("/admin/stocktakes/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = paramId(req.params.id);
-  if (hasPostingDate(req.body)) {
+  if (postingDateProbe.safeParse(req.body).data === true) {
     res.status(400).json({ error: "posting_date_not_allowed", code: "ST081" });
     return;
   }

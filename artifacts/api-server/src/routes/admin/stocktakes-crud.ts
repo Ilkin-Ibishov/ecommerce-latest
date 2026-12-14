@@ -10,7 +10,7 @@ import {
   RawStocktakeLineRow,
   RawVariantTitleRow,
   createStocktakeSchema,
-  hasPostingDate,
+  postingDateProbe,
   paramId,
   pickProductTitle,
 } from "./stocktakes-shared";
@@ -66,7 +66,7 @@ router.post("/admin/stocktakes", requireStaffOrAdmin, async (req: Request, res: 
   const admin = req.admin!;
   const user = req.user!;
   const userRole = req.userRole!;
-  if (hasPostingDate(req.body)) {
+  if (postingDateProbe.safeParse(req.body).data === true) {
     res.status(400).json({ error: "posting_date_not_allowed", code: "ST081" });
     return;
   }

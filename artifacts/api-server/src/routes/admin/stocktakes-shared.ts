@@ -27,10 +27,14 @@ export interface PostStocktakeRpcClient {
 
 export const postStocktakeSchema = PostStocktakeActionBody;
 
-/** S4 (rules §3): a stocktake takes the time it is posted, so a body that carries posting_date is refused. */
-export function hasPostingDate(body: unknown): boolean {
-  return typeof body === "object" && body !== null && Object.prototype.hasOwnProperty.call(body, "posting_date");
-}
+/**
+ * S4 (rules §3): a stocktake takes the time it is posted, so a body that carries posting_date (any value, null too)
+ * is refused. Parses to true when the key is there; a body that is not an object fails and the route's schema answers.
+ */
+export const postingDateProbe = z
+  .object({})
+  .passthrough()
+  .transform((body) => Object.prototype.hasOwnProperty.call(body, "posting_date"));
 
 export interface RawStocktakeListRow {
   id: string;

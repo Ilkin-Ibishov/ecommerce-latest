@@ -104,7 +104,8 @@ BEGIN
       CASE WHEN sr.resolution_type = 'override' THEN
         (SELECT s.snapshot_on_hand FROM public.stocktake_line_snapshots s WHERE s.line_id = sr.chosen_line_id)
       ELSE
-        (SELECT s.snapshot_on_hand FROM public.stocktake_lines l
+        (SELECT s.snapshot_on_hand
+         FROM public.stocktake_lines l
          JOIN public.stocktake_line_snapshots s ON s.line_id = l.id
          WHERE l.stocktake_id = p_stocktake_id AND l.variant_id = vs.variant_id
          ORDER BY s.captured_at DESC, l.created_at DESC, l.id DESC LIMIT 1)
