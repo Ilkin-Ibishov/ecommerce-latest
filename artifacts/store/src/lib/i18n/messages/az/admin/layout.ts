@@ -30,6 +30,7 @@ export default {
     cash: "Kassa",
     cashCourier: "Kuryerdən pul qəbulu",
     cashHistory: "Kassa tarixçəsi",
+    money: "Pul",
     lossReport: "İtki hesabatı",
   },
   Layout: {

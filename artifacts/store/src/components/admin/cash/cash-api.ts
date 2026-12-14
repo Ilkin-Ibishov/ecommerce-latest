@@ -42,6 +42,7 @@ export const PERIOD_KEYS = {
   owner_take_out: "Admin.Cash.periodOwnerTakeOut",
   deposit_refund: "Admin.Cash.periodDepositRefund",
   return_refund_cash: "Admin.Cash.periodReturnRefunds",
+  expense: "Admin.Cash.periodExpense",
 } as const satisfies Record<string, TranslationKey>;
 export type PeriodKey = keyof typeof PERIOD_KEYS;
 
@@ -101,6 +102,16 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   ST141: "Admin.Cash.errHandover",
   ST142: "Admin.Cash.errHandoverChange",
   ST143: "Admin.Cash.errWriteOff",
+  // S8 money page.
+  ST170: "Admin.Money.errNotAllowed",
+  ST171: "Admin.Money.errExpense",
+  ST172: "Admin.Money.errNotReversible",
+  ST173: "Admin.Money.errBankState",
+  ST174: "Admin.Money.errMovement",
+  ST175: "Admin.Money.errPayout",
+  ST176: "Admin.Money.errCheck",
+  ST177: "Admin.Money.errRate",
+  ST178: "Admin.Money.errPeriod",
 };
 
 /** The dictionary key for a failed cash call: the database code's message, else the general error. */

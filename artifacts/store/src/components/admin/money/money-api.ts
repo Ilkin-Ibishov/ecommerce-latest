@@ -1,0 +1,97 @@
+import { apiUrl } from "@/lib/api";
+import { adminJson } from "@/lib/admin-fetch";
+import type { TranslationKey } from "@/lib/i18n/messages";
+
+// S8 money page (docs/tasks/s8-money-page.md): the shapes the money, expense and bank routes return and the dictionary
+// keys for their names. Writes go through cashPost and useCashAction, so a database code shows its own message.
+
+export const EXPENSE_CATEGORIES = {
+  rent: "Admin.Money.catRent",
+  utilities: "Admin.Money.catUtilities",
+  salary: "Admin.Money.catSalary",
+  transport: "Admin.Money.catTransport",
+  marketing: "Admin.Money.catMarketing",
+  packaging: "Admin.Money.catPackaging",
+  tax: "Admin.Money.catTax",
+  other: "Admin.Money.catOther",
+} as const satisfies Record<string, TranslationKey>;
+export type ExpenseCategory = keyof typeof EXPENSE_CATEGORIES;
+
+export const MONEY_IN_KEYS = {
+  cash: "Admin.Money.inCash",
+  card: "Admin.Money.inCard",
+  card_to_card: "Admin.Money.inCardToCard",
+  debt: "Admin.Money.inDebt",
+  bank_transfer: "Admin.Money.inBankTransfer",
+} as const satisfies Record<string, TranslationKey>;
+
+export const CHECK_REASONS = {
+  in_transit: "Admin.Money.reasonInTransit",
+  commission_difference: "Admin.Money.reasonCommission",
+  unrecorded_expense: "Admin.Money.reasonExpense",
+  unknown: "Admin.Money.reasonUnknown",
+} as const satisfies Record<string, TranslationKey>;
+export type CheckReason = keyof typeof CHECK_REASONS;
+
+export interface MoneySummary {
+  revenue: number;
+  cogs: number;
+  gross_profit: number;
+  till: { sales: number; revenue: number; cogs: number };
+  online: { orders: number; goods: number; delivery_fees: number; cogs: number };
+  expenses: Partial<Record<ExpenseCategory, number>>;
+  expenses_total: number;
+  commission_actual: number;
+  commission_estimated: number;
+  net_profit: number;
+  lines_without_cost: number;
+  money_in: Record<string, number>;
+}
+
+export interface CardDay { day: string; card_total: number; paid: boolean; estimated_commission: number | null }
+
+export interface BankState {
+  started: boolean;
+  commission_pct: number;
+  first_card_day?: string;
+  last_check_at?: string;
+  last_check_kind?: "start" | "check";
+  last_check_balance?: number;
+  expected_in_bank?: number;
+  in_transit?: number;
+  in_transit_commission?: number;
+  expected_total?: number;
+  card_days?: CardDay[];
+}
+
+export interface ExpenseRow {
+  id: string; category: ExpenseCategory; amount: number; paid_from: "cash" | "bank"; spent_on: string; note: string;
+  reversed: boolean;
+}
+export interface PayoutRow {
+  id: string; days: string[]; card_amount: number; received_amount: number; commission: number; created_at: string;
+  reversed: boolean;
+}
+export interface MovementRow {
+  id: string; kind: "transfer_in" | "transfer_out"; amount: number; reason: string; created_at: string; reversed: boolean;
+}
+export interface CheckRow {
+  id: string; kind: "start" | "check"; actual_balance: number; expected_balance: number; difference: number;
+  reason: CheckReason | null; note: string | null; created_at: string;
+}
+export interface MoneyActivity { expenses: ExpenseRow[]; payouts: PayoutRow[]; movements: MovementRow[]; checks: CheckRow[] }
+
+/** Today in the shop's business day (Asia/Baku), as YYYY-MM-DD. */
+export function bakuToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baku" }).format(now);
+}
+
+/** This month so far: from the 1st to today, in Baku. */
+export function monthSoFar(now: Date = new Date()): { from: string; to: string } {
+  const to = bakuToday(now);
+  return { from: `${to.slice(0, 8)}01`, to };
+}
+
+export function moneyPut<T = Record<string, unknown>>(path: string, body: object): Promise<T> {
+  return adminJson<T>(apiUrl(path), { method: "PUT", body: JSON.stringify(body) });
+}
