@@ -1,6 +1,6 @@
 # Daily purge of stores whose 30-day offboarding retention has ended (design note store-deletion-retention).
-# Needs repository secrets PLATFORM_API_URL (API origin, no trailing slash, e.g. https://xxx.up.railway.app)
-# and PLATFORM_SCHEDULER_SECRET (the same value as the API's PLATFORM_SCHEDULER_SECRET env). Skips cleanly when either is missing.
+# Runs for test (PLATFORM_API_URL / PLATFORM_SCHEDULER_SECRET) and production
+# (PROD_PLATFORM_API_URL / PROD_PLATFORM_SCHEDULER_SECRET). Skips cleanly when either secret is missing.
 
 name: Purge due stores
 
@@ -15,14 +15,24 @@ permissions:
 jobs:
   purge-due:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - env_name: test
+            url_secret: PLATFORM_API_URL
+            token_secret: PLATFORM_SCHEDULER_SECRET
+          - env_name: production
+            url_secret: PROD_PLATFORM_API_URL
+            token_secret: PROD_PLATFORM_SCHEDULER_SECRET
     env:
-      API_URL: ${{ secrets.PLATFORM_API_URL }}
-      TOKEN: ${{ secrets.PLATFORM_SCHEDULER_SECRET }}
+      API_URL: ${{ secrets[matrix.url_secret] }}
+      TOKEN: ${{ secrets[matrix.token_secret] }}
     steps:
-      - name: Call purge-due
+      - name: Call purge-due (${{ matrix.env_name }})
         run: |
           if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
-            echo "PLATFORM_API_URL or PLATFORM_SCHEDULER_SECRET is not set; skipping."
+            echo "${{ matrix.url_secret }} or ${{ matrix.token_secret }} is not set; skipping."
             exit 0
           fi
           code=$(curl -sS -o response.json -w '%{http_code}' --max-time 120 -X POST \
@@ -30,10 +40,10 @@ jobs:
           echo "HTTP $code"
           cat response.json
           [ "$code" = "200" ]
-      - name: Flag expired trials
+      - name: Flag expired trials (${{ matrix.env_name }})
         run: |
           if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
-            echo "PLATFORM_API_URL or PLATFORM_SCHEDULER_SECRET is not set; skipping."
+            echo "${{ matrix.url_secret }} or ${{ matrix.token_secret }} is not set; skipping."
             exit 0
           fi
           code=$(curl -sS -o response.json -w '%{http_code}' --max-time 120 -X POST \
@@ -42,11 +52,11 @@ jobs:
           cat response.json
           [ "$code" = "200" ]
       # Runs even when an earlier step failed, so a broken purge never keeps an expired own domain (S15).
-      - name: Remove expired own domains
+      - name: Remove expired own domains (${{ matrix.env_name }})
         if: always()
         run: |
           if [ -z "$API_URL" ] || [ -z "$TOKEN" ]; then
-            echo "PLATFORM_API_URL or PLATFORM_SCHEDULER_SECRET is not set; skipping."
+            echo "${{ matrix.url_secret }} or ${{ matrix.token_secret }} is not set; skipping."
             exit 0
           fi
           code=$(curl -sS -o response.json -w '%{http_code}' --max-time 120 -X POST \
