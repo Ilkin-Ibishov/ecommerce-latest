@@ -1,5 +1,5 @@
 -- S9 (rules §4, design note §2): staff log a call to the customer. Refused on a finished order (OR003). An answered
--- call clears "confirm again" (reconfirm_total), since the customer heard the new total. p_confirm (answered calls on a
+-- call clears "confirm again" (confirmed_total), since the customer heard the new total. p_confirm (answered calls on a
 -- pending order only, else OR004) also moves the order to phone_verified through set_order_status, which writes the
 -- status history. Lock order: the order row first, as set_order_status.
 CREATE FUNCTION public.log_order_call(
@@ -44,7 +44,7 @@ BEGIN
   RETURNING * INTO v_call;
 
   IF p_outcome = 'answered' THEN
-    UPDATE public.orders AS o SET reconfirm_total = NULL WHERE o.id = p_order AND o.reconfirm_total IS NOT NULL;
+    UPDATE public.orders AS o SET confirmed_total = NULL WHERE o.id = p_order AND o.confirmed_total IS NOT NULL;
   END IF;
 
   IF COALESCE(p_confirm, false) THEN

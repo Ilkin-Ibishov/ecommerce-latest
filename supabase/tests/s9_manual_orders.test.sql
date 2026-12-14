@@ -1,4 +1,4 @@
--- Slice S9 (docs/tasks/s9-manual-orders.md AC 1-10, 16-17): manual phone/WhatsApp orders, the call log, transfers and
+-- Slice S9 (docs/archive/tasks/s9-manual-orders.md AC 1-10, 16-17): manual phone/WhatsApp orders, the call log, transfers and
 -- what a seller may read. Edits and "confirm again" (AC 11-15) are in s9_order_edit.test.sql. Ids use the prefix
 -- 00000000-0000-4000-8000-000000091. Every row is rolled back.
 begin;

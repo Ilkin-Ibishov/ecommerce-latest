@@ -2,7 +2,7 @@
 -- unanswered_calls: calls without an answer since the last answered call (all of them when none was answered).
 -- no_answer: a pending order with 3 or more of them. paid_by_transfer: the transfers that are not voided.
 -- to_collect: what the courier collects (total less paid, not below 0); overpaid: paid above the total (an edit
--- lowered it; refunds are S11). reconfirm: the total waits for the customer's yes.
+-- lowered it; refunds are S11). reconfirm: the total waits for the customer's yes; reconfirm_total is that total.
 -- security_invoker, so a reader sees only the orders, calls and transfers RLS lets them read.
 CREATE VIEW public.order_marks WITH (security_invoker = true) AS
 SELECT o.store_id,
@@ -14,8 +14,8 @@ SELECT o.store_id,
        COALESCE(t.paid, 0)::numeric(10,2) AS paid_by_transfer,
        GREATEST(o.total_azn - COALESCE(t.paid, 0), 0)::numeric(10,2) AS to_collect,
        (COALESCE(t.paid, 0) > o.total_azn) AS overpaid,
-       o.reconfirm_total,
-       (o.reconfirm_total IS NOT NULL) AS reconfirm
+       CASE WHEN o.confirmed_total IS NOT NULL THEN o.total_azn END AS reconfirm_total,
+       (o.confirmed_total IS NOT NULL) AS reconfirm
 FROM public.orders AS o
 LEFT JOIN LATERAL (
   SELECT count(*) FILTER (

@@ -7,8 +7,9 @@
 -- the API at the current list price; lines left out are removed. The order's active holds are released and taken
 -- again for the new lines (ST002/ST014 roll everything back). Released holds of removed lines keep their row with no
 -- line link. p_subtotal must match the new lines (OR013, the API quoted a stale order); p_discount and, when p_set_fee,
--- p_fee are written and the total trigger recomputes the total. A phone_verified order whose total rose gets
--- reconfirm_total: the customer confirms again before a courier is assigned (trigger 20261214180800).
+-- p_fee are written and the total trigger recomputes the total. A phone_verified order whose total rose above the
+-- total the customer agreed to keeps that total in confirmed_total: the customer confirms again before a courier is
+-- assigned (trigger 20261214180800). An edit back to that total or below clears it.
 -- Lock order: the order row, then the variants of its old and new lines by id (as set_order_status).
 CREATE FUNCTION public.edit_order(
   p_order uuid,
@@ -30,6 +31,7 @@ DECLARE
   v_new_total numeric(10,2);
   v_sum numeric;
   v_reconfirm boolean := false;
+  v_agreed numeric(10,2);
   v_text text;
 BEGIN
   IF p_actor IS NULL THEN
@@ -39,7 +41,7 @@ BEGIN
   PERFORM public.assert_row_in_store('users', p_actor);
 
   SELECT o.id, o.status, o.total_azn, o.subtotal_azn, o.discount_azn, o.delivery_fee_azn, o.stock_taken_at_placement,
-         o.reconfirm_total
+         o.confirmed_total
   INTO v_order
   FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
   IF NOT FOUND THEN
@@ -168,13 +170,13 @@ BEGIN
   WHERE o.id = p_order
   RETURNING o.total_azn INTO v_new_total;
 
-  IF v_order.status = 'phone_verified'::public.order_status AND v_new_total > v_order.total_azn THEN
-    UPDATE public.orders AS o SET reconfirm_total = v_new_total WHERE o.id = p_order;
+  -- Compared with the total the customer agreed to (an earlier raise may still wait for their yes).
+  v_agreed := COALESCE(v_order.confirmed_total, v_order.total_azn);
+  IF v_order.status = 'phone_verified'::public.order_status AND v_new_total > v_agreed THEN
+    UPDATE public.orders AS o SET confirmed_total = v_agreed WHERE o.id = p_order;
     v_reconfirm := true;
-  ELSIF v_order.reconfirm_total IS NOT NULL THEN
-    -- Still waiting for the customer's yes from an earlier raise: keep the newest total to confirm.
-    UPDATE public.orders AS o SET reconfirm_total = v_new_total WHERE o.id = p_order;
-    v_reconfirm := true;
+  ELSIF v_order.confirmed_total IS NOT NULL THEN
+    UPDATE public.orders AS o SET confirmed_total = NULL WHERE o.id = p_order;
   END IF;
 
   RETURN jsonb_build_object(

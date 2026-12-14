@@ -1,9 +1,9 @@
--- Slice S9 (docs/tasks/s9-manual-orders.md AC 11-15): staff change an order before a courier is assigned; a raised
+-- Slice S9 (docs/archive/tasks/s9-manual-orders.md AC 11-15): staff change an order before a courier is assigned; a raised
 -- total on a confirmed order waits for the customer's yes before a courier. Ids use the prefix
 -- 00000000-0000-4000-8000-000000092. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-000000092a01', 's9e-owner@example.invalid'),
@@ -76,15 +76,28 @@ select throws_ok($$select public.edit_order('00000000-0000-4000-8000-000000092c0
   '{"customer_name":"  "}', null, 34, 0, false, null)$$, '22023', null, 'AC11 a name cannot become empty');
 
 -- AC13: "confirm again" blocks courier assignment until an answered call.
-select is((select reconfirm_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), 37.00::numeric,
-  'AC13 the order waits for the customer''s yes');
+select is((select confirmed_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), 27.00::numeric,
+  'AC13 the order waits for the customer''s yes and keeps the total they agreed to');
+select is((select row(reconfirm, reconfirm_total)::text from public.order_marks where order_id = '00000000-0000-4000-8000-000000092c01'),
+  '(t,37.00)', 'AC13 the marks show the total to confirm');
+-- An edit back to the agreed total clears it; raising it again asks again (audit finding 5).
+select is(pg_temp.edit(jsonb_build_array(
+    jsonb_build_object('item_id', pg_temp.line('00000000-0000-4000-8000-000000092c01', '1'), 'quantity', 3)), 24)->'reconfirm',
+  'false'::jsonb, 'AC13 an edit back to the agreed total asks nothing');
+select is((select confirmed_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), null,
+  'AC13 and clears the wait');
+select is(pg_temp.edit(jsonb_build_array(
+    jsonb_build_object('item_id', pg_temp.line('00000000-0000-4000-8000-000000092c01', '1'), 'quantity', 3),
+    jsonb_build_object('product_id', '00000000-0000-4000-8000-000000092b00', 'variant_id', '00000000-0000-4000-8000-000000092b03',
+      'quantity', 1, 'product_price_snapshot', 10, 'product_title_snapshot', 'E', 'line_total', 10)), 34)->'reconfirm',
+  'true'::jsonb, 'AC13 raising it again asks again');
 select throws_ok($$select public.set_order_status('00000000-0000-4000-8000-000000092c01', 'courier_assigned', '00000000-0000-4000-8000-000000092a01')$$,
   'OR008', null, 'AC13 no courier before the customer confirms');
 select public.log_order_call('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'no_answer', false);
-select is((select reconfirm_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), 37.00::numeric,
+select is((select confirmed_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), 27.00::numeric,
   'AC13 a call without an answer changes nothing');
 select public.log_order_call('00000000-0000-4000-8000-000000092c01', '00000000-0000-4000-8000-000000092a02', 'answered', false, 'ok 37');
-select is((select reconfirm_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), null,
+select is((select confirmed_total from public.orders where id = '00000000-0000-4000-8000-000000092c01'), null,
   'AC13 an answered call clears it');
 select is(pg_temp.edit(jsonb_build_array(
     jsonb_build_object('item_id', pg_temp.line('00000000-0000-4000-8000-000000092c01', '1'), 'quantity', 1),

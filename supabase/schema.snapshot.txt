@@ -253,6 +253,7 @@ column | order_transfers.store_id | uuid not null default public.default_store_i
 column | order_transfers.void_reason | text
 column | order_transfers.voided_at | timestamp with time zone
 column | order_transfers.voided_by | uuid
+column | orders.confirmed_total | numeric(10,2)
 column | orders.coupon_id | uuid
 column | orders.created_at | timestamp with time zone not null default now()
 column | orders.customer_name | text not null
@@ -263,7 +264,6 @@ column | orders.discount_azn | numeric(10,2) not null default 0
 column | orders.entered_by | uuid
 column | orders.id | uuid not null default gen_random_uuid()
 column | orders.notes | text
-column | orders.reconfirm_total | numeric(10,2)
 column | orders.source | text not null default 'online'::text
 column | orders.status | public.order_status not null default 'pending'::public.order_status
 column | orders.stock_taken_at_placement | boolean not null default false
@@ -750,9 +750,9 @@ constraint | order_transfers.order_transfers_pkey | PRIMARY KEY (id)
 constraint | order_transfers.order_transfers_recorded_by_fkey | FOREIGN KEY (store_id, recorded_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | order_transfers.order_transfers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_transfers.order_transfers_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['courier_assigned'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
-constraint | orders.chk_orders_reconfirm_total | CHECK (((reconfirm_total IS NULL) OR (reconfirm_total >= (0)::numeric)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
 constraint | orders.orders_coupon_id_fkey | FOREIGN KEY (store_id, coupon_id) REFERENCES public.coupons(store_id, id)
@@ -2131,6 +2131,7 @@ DECLARE
   v_new_total numeric(10,2);
   v_sum numeric;
   v_reconfirm boolean := false;
+  v_agreed numeric(10,2);
   v_text text;
 BEGIN
   IF p_actor IS NULL THEN
@@ -2140,7 +2141,7 @@ BEGIN
   PERFORM public.assert_row_in_store('users', p_actor);
 
   SELECT o.id, o.status, o.total_azn, o.subtotal_azn, o.discount_azn, o.delivery_fee_azn, o.stock_taken_at_placement,
-         o.reconfirm_total
+         o.confirmed_total
   INTO v_order
   FROM public.orders AS o WHERE o.id = p_order FOR UPDATE;
   IF NOT FOUND THEN
@@ -2269,13 +2270,13 @@ BEGIN
   WHERE o.id = p_order
   RETURNING o.total_azn INTO v_new_total;
 
-  IF v_order.status = 'phone_verified'::public.order_status AND v_new_total > v_order.total_azn THEN
-    UPDATE public.orders AS o SET reconfirm_total = v_new_total WHERE o.id = p_order;
+  -- Compared with the total the customer agreed to (an earlier raise may still wait for their yes).
+  v_agreed := COALESCE(v_order.confirmed_total, v_order.total_azn);
+  IF v_order.status = 'phone_verified'::public.order_status AND v_new_total > v_agreed THEN
+    UPDATE public.orders AS o SET confirmed_total = v_agreed WHERE o.id = p_order;
     v_reconfirm := true;
-  ELSIF v_order.reconfirm_total IS NOT NULL THEN
-    -- Still waiting for the customer's yes from an earlier raise: keep the newest total to confirm.
-    UPDATE public.orders AS o SET reconfirm_total = v_new_total WHERE o.id = p_order;
-    v_reconfirm := true;
+  ELSIF v_order.confirmed_total IS NOT NULL THEN
+    UPDATE public.orders AS o SET confirmed_total = NULL WHERE o.id = p_order;
   END IF;
 
   RETURN jsonb_build_object(
@@ -3181,8 +3182,8 @@ AS $function$
 BEGIN
   IF NEW.status = 'courier_assigned'::public.order_status
      AND OLD.status IS DISTINCT FROM NEW.status
-     AND NEW.reconfirm_total IS NOT NULL THEN
-    RAISE EXCEPTION 'The customer has not confirmed the new total % yet', NEW.reconfirm_total USING ERRCODE = 'OR008';
+     AND NEW.confirmed_total IS NOT NULL THEN
+    RAISE EXCEPTION 'The customer has not confirmed the new total % yet', NEW.total_azn USING ERRCODE = 'OR008';
   END IF;
   RETURN NEW;
 END;
@@ -3380,7 +3381,7 @@ BEGIN
   RETURNING * INTO v_call;
 
   IF p_outcome = 'answered' THEN
-    UPDATE public.orders AS o SET reconfirm_total = NULL WHERE o.id = p_order AND o.reconfirm_total IS NOT NULL;
+    UPDATE public.orders AS o SET confirmed_total = NULL WHERE o.id = p_order AND o.confirmed_total IS NOT NULL;
   END IF;
 
   IF COALESCE(p_confirm, false) THEN
@@ -7904,8 +7905,11 @@ view | order_marks | security_invoker=true
     (COALESCE(t.paid, (0)::numeric))::numeric(10,2) AS paid_by_transfer,
     (GREATEST((o.total_azn - COALESCE(t.paid, (0)::numeric)), (0)::numeric))::numeric(10,2) AS to_collect,
     (COALESCE(t.paid, (0)::numeric) > o.total_azn) AS overpaid,
-    o.reconfirm_total,
-    (o.reconfirm_total IS NOT NULL) AS reconfirm
+        CASE
+            WHEN (o.confirmed_total IS NOT NULL) THEN o.total_azn
+            ELSE NULL::numeric
+        END AS reconfirm_total,
+    (o.confirmed_total IS NOT NULL) AS reconfirm
    FROM ((public.orders o
      LEFT JOIN LATERAL ( SELECT count(*) FILTER (WHERE ((oc.outcome = 'no_answer'::text) AND (oc.created_at > COALESCE(( SELECT max(a.created_at) AS max
                    FROM public.order_calls a
