@@ -1,5 +1,5 @@
 /**
- * Billing routes — invoice listing, manual pay, and scheduler run.
+ * Billing routes — invoice listing and manual pay (control-plane invoices).
  *
  * Feature: super-admin-platform
  * Requirements: 6.10, 14.8, 14.9, 14.11, 14.12
@@ -7,14 +7,15 @@
  * Routes:
  *  GET  /platform/stores/:id/invoices    — list invoices for a store (requireSuperAdmin)
  *  POST /platform/invoices/:id/pay       — manually mark invoice paid (requireSuperAdmin)
- *  POST /platform/billing/run            — idempotent billing cycle (requireServiceCredential)
+ *
+ * POST /platform/billing/run and its scheduler were removed (issue #378): they read plan columns that
+ * control_plane.stores never had and would pause stores, which v1 billing forbids (bible §7: billing is manual,
+ * no scheduler pauses a store).
  */
 import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
-import { requireServiceCredential } from "../../middlewares/requireServiceCredential";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { applyBillingEvent, type BillingState } from "../../lib/billing/transition";
-import { runBillingCycle } from "../../lib/billing/scheduler";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { param } from "../../lib/param";
 import { sendInternalError } from "../../lib/db-error";
@@ -210,23 +211,6 @@ router.post(
     }
 
     res.json({ data: { id: invoiceId, status: "paid", paid_at: now } });
-  },
-);
-
-// ---------------------------------------------------------------------------
-// POST /platform/billing/run — idempotent billing cycle (R14.8, R14.11, R14.12)
-// ---------------------------------------------------------------------------
-router.post(
-  "/platform/billing/run",
-  requireServiceCredential,
-  async (req, res): Promise<void> => {
-    try {
-      const result = await runBillingCycle();
-      res.json({ data: result });
-    } catch (err) {
-      req.log?.error?.({ err }, "billing run failed");
-      res.status(500).json({ error: "Billing run failed" });
-    }
   },
 );
 

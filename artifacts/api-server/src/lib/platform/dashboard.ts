@@ -21,7 +21,8 @@ export interface StoreRegistryRow {
   name: string;
   platform_status: string;
   subscription_status: string;
-  subscription_plan_id: string | null;
+  /** The paid plan in force (start, business or pro); null when nothing is paid for now (issue #378). */
+  plan: string | null;
 }
 
 export interface CachedMetrics {
@@ -46,7 +47,8 @@ export interface DashboardItem {
   name: string;
   platform_status: string;
   subscription_status: string;
-  subscription_plan_id: string | null;
+  /** The paid plan in force (start, business or pro); null when nothing is paid for now (issue #378). */
+  plan: string | null;
   metrics: DashboardItemMetrics;
 }
 
@@ -171,7 +173,7 @@ export function shapeDashboard(input: {
       name: store.name,
       platform_status: store.platform_status,
       subscription_status: store.subscription_status,
-      subscription_plan_id: store.subscription_plan_id,
+      plan: store.plan,
       metrics,
     };
   });

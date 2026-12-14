@@ -56,7 +56,7 @@ router.use(storeFeedRouter);
 // Plans CRUD (literal path: /platform/plans, /platform/plans/:id — before lifecycle :id routes)
 router.use(plansRouter);
 
-// Billing routes (literal paths: /platform/billing/run, /platform/invoices/:id/pay — before lifecycle :id routes)
+// Billing routes (literal path /platform/invoices/:id/pay — before lifecycle :id routes)
 router.use(billingRouter);
 
 // Store plan invoices (S15 manual billing; literal path /platform/plan-invoices)

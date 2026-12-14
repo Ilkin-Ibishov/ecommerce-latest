@@ -4,8 +4,8 @@
  * Feature: super-admin-platform
  * Requirements: 2.1, 2.2, 2.4, 2.8, 2.9, 2.10, 6.5, 6.6, 6.7
  *
- * All routes require `requireSuperAdmin`. Uses `getControlPlaneSupabase()` for
- * all DB access — never a store client.
+ * All routes require `requireSuperAdmin`. Registry and metrics come from `getControlPlaneSupabase()`. The plan
+ * comes from store_plan_invoices of the shared database (loadPaidPlans, issue #378): the control plane holds no plan.
  */
 import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
@@ -19,6 +19,7 @@ import {
 import { validateTimeRange } from "../../lib/platform/range";
 import { param } from "../../lib/param";
 import { sendInternalError } from "../../lib/db-error";
+import { loadPaidPlans } from "../../lib/platform/plan-io";
 
 // ---------------------------------------------------------------------------
 // Router
@@ -46,10 +47,18 @@ router.get(
     // Fetch all stores from the Store_Registry
     const { data: rawStores, error: storesError } = await cp
       .from("stores")
-      .select("id, name, platform_status, subscription_status, subscription_plan_id");
+      .select("id, name, platform_status, subscription_status, shared_store_id");
 
     if (storesError) {
       sendInternalError(req, res, { err: storesError }, "failed to fetch stores");
+      return;
+    }
+
+    let paidPlans: Awaited<ReturnType<typeof loadPaidPlans>>;
+    try {
+      paidPlans = await loadPaidPlans();
+    } catch (err) {
+      sendInternalError(req, res, { err }, "failed to fetch store plans");
       return;
     }
 
@@ -59,7 +68,7 @@ router.get(
       name: s.name,
       platform_status: s.platform_status,
       subscription_status: s.subscription_status,
-      subscription_plan_id: s.subscription_plan_id,
+      plan: (s.shared_store_id && paidPlans.get(s.shared_store_id)?.plan) || null,
     }));
 
     // Apply subscription_status filter if provided (R6.6, R6.7)
@@ -115,13 +124,24 @@ router.get(
     // Fetch the store (404 if not found)
     const { data: store, error: storeError } = await cp
       .from("stores")
-      .select("id, name, platform_status, subscription_status, subscription_plan_id, owner_email, owner_name, locale, instance_url, metrics_endpoint_url, created_at, updated_at")
+      .select("id, name, platform_status, subscription_status, shared_store_id, owner_email, owner_name, locale, instance_url, metrics_endpoint_url, created_at, updated_at")
       .eq("id", storeId)
       .single();
 
     if (storeError || !store) {
       res.status(404).json({ error: "Store not found" });
       return;
+    }
+
+    const { shared_store_id: sharedStoreId, ...registry } = store;
+    let plan: string | null = null;
+    if (sharedStoreId) {
+      try {
+        plan = (await loadPaidPlans(new Date(), [sharedStoreId])).get(sharedStoreId)?.plan ?? null;
+      } catch (err) {
+        sendInternalError(req, res, { err }, "failed to fetch store plan");
+        return;
+      }
     }
 
     // Fetch its metrics cache row
@@ -151,7 +171,7 @@ router.get(
         };
 
     res.json({
-      data: { ...store, metrics },
+      data: { ...registry, plan, metrics },
     });
   },
 );

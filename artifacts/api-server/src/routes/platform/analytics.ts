@@ -4,9 +4,8 @@
  * Feature: super-admin-platform
  * Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7, 19.11
  *
- * All analytics are derived only from Control_Plane records (Store_Registry,
- * subscription_plans, audit_log transitions) — never any Store's raw records.
- * Uses `getControlPlaneSupabase()` exclusively.
+ * Analytics come from the Store_Registry and audit_log transitions (`getControlPlaneSupabase()`) and the
+ * stores' paid plan invoices in the shared database (loadPaidPlans, issue #378) — never any Store's raw records.
  */
 import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
@@ -15,9 +14,9 @@ import { validateTimeRange } from "../../lib/platform/range";
 import {
   computeAnalytics,
   type StoreRecord,
-  type PlanRecord,
   type StatusTransitionRecord,
 } from "../../lib/platform/analytics";
+import { loadPaidPlans } from "../../lib/platform/plan-io";
 import { sendInternalError } from "../../lib/db-error";
 
 // ---------------------------------------------------------------------------
@@ -52,20 +51,19 @@ router.get(
     // Fetch all stores from the Store_Registry
     const { data: rawStores, error: storesError } = await cp
       .from("stores")
-      .select("id, subscription_status, subscription_plan_id, created_at");
+      .select("id, subscription_status, shared_store_id, created_at");
 
     if (storesError) {
       sendInternalError(req, res, { err: storesError }, "analytics: failed to fetch stores");
       return;
     }
 
-    // Fetch all subscription plans
-    const { data: rawPlans, error: plansError } = await cp
-      .from("subscription_plans")
-      .select("id, name, price, billing_interval");
-
-    if (plansError) {
-      sendInternalError(req, res, { err: plansError }, "analytics: failed to fetch plans");
+    // The paid plan each store has now (shared database)
+    let paidPlans: Awaited<ReturnType<typeof loadPaidPlans>>;
+    try {
+      paidPlans = await loadPaidPlans();
+    } catch (err) {
+      sendInternalError(req, res, { err }, "analytics: failed to fetch store plans");
       return;
     }
 
@@ -90,16 +88,8 @@ router.get(
     const stores: StoreRecord[] = (rawStores ?? []).map((s) => ({
       id: s.id,
       subscription_status: s.subscription_status,
-      subscription_plan_id: s.subscription_plan_id,
+      paid: (s.shared_store_id && paidPlans.get(s.shared_store_id)) || null,
       created_at: s.created_at,
-    }));
-
-    // Shape plans into PlanRecord[]
-    const plans: PlanRecord[] = (rawPlans ?? []).map((p) => ({
-      id: p.id,
-      name: p.name,
-      price: p.price,
-      billing_interval: p.billing_interval,
     }));
 
     // Shape transitions — extract new_status from changes jsonb
@@ -118,7 +108,6 @@ router.get(
     // Compute analytics using the pure function
     const result = computeAnalytics({
       stores,
-      plans,
       transitions,
       periodFrom: from,
       periodTo: to,

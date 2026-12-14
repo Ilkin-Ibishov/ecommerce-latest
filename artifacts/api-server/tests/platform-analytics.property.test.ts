@@ -6,9 +6,9 @@ import * as fc from "fast-check";
 import {
   computeAnalytics,
   type StoreRecord,
-  type PlanRecord,
   type StatusTransitionRecord,
 } from "../src/lib/platform/analytics";
+import type { PaidPlan } from "../src/lib/platform/paid-plans";
 
 // ─── Generators ────────────────────────────────────────────────────────────────
 
@@ -19,28 +19,15 @@ const subscriptionStatusArb = fc.constantFrom(
   "cancelled" as const,
 );
 
-const billingIntervalArb = fc.constantFrom("monthly" as const, "yearly" as const);
-
-const planRecordArb: fc.Arbitrary<PlanRecord> = fc.record({
-  id: fc.uuid(),
-  name: fc.string({ minLength: 1, maxLength: 30 }),
-  price: fc.double({ min: 0.01, max: 9999.99, noNaN: true }).map((v) => Math.round(v * 100) / 100),
-  billing_interval: billingIntervalArb,
+// A store's paid plan in force now (issue #378: plans live in store_plan_invoices, not the control plane).
+const paidPlanArb: fc.Arbitrary<PaidPlan> = fc.record({
+  plan: fc.constantFrom("start" as const, "business" as const, "pro" as const),
+  monthly: fc.double({ min: 0.01, max: 9999.99, noNaN: true }).map((v) => Math.round(v * 100) / 100),
 });
 
 const isoDateArb = fc
   .date({ min: new Date("2023-01-01"), max: new Date("2025-12-31"), noInvalidDate: true })
   .map((d) => d.toISOString().slice(0, 10));
-
-const storeRecordArb = (planIds: string[]): fc.Arbitrary<StoreRecord> =>
-  fc.record({
-    id: fc.uuid(),
-    subscription_status: subscriptionStatusArb,
-    subscription_plan_id: planIds.length > 0
-      ? fc.oneof(fc.constantFrom(...planIds), fc.constant(null))
-      : fc.constant(null),
-    created_at: isoDateArb,
-  });
 
 const transitionRecordArb: fc.Arbitrary<StatusTransitionRecord> = fc.record({
   store_id: fc.uuid(),
@@ -52,12 +39,11 @@ const transitionRecordArb: fc.Arbitrary<StatusTransitionRecord> = fc.record({
 
 describe("Feature: super-admin-platform, Property 31: Analytics figures are correct aggregations with empty-state zeros", () => {
   describe("empty input → all zeros", () => {
-    it("no stores, no plans, no transitions → all zero results", () => {
+    it("no stores, no transitions → all zero results", () => {
       fc.assert(
         fc.property(isoDateArb, isoDateArb, (from, to) => {
           const result = computeAnalytics({
             stores: [],
-            plans: [],
             transitions: [],
             periodFrom: from,
             periodTo: to,
@@ -75,33 +61,28 @@ describe("Feature: super-admin-platform, Property 31: Analytics figures are corr
     });
   });
 
-  describe("MRR from active stores", () => {
-    it("MRR sums monthly-normalized prices of active stores with plans", () => {
+  describe("MRR from paid plans", () => {
+    it("MRR sums the monthly amount of every store's paid plan in force", () => {
       fc.assert(
         fc.property(
-          fc.array(planRecordArb, { minLength: 1, maxLength: 3 }),
-          (plans) => {
-            // Create all-active stores with known plan assignments
-            const stores: StoreRecord[] = plans.map((plan) => ({
-              id: `store-${plan.id}`,
-              subscription_status: "active" as const,
-              subscription_plan_id: plan.id,
+          fc.array(fc.tuple(paidPlanArb, subscriptionStatusArb), { minLength: 1, maxLength: 5 }),
+          (rows) => {
+            const stores: StoreRecord[] = rows.map(([paid, status], i) => ({
+              id: `store-${i}`,
+              subscription_status: status,
+              paid,
               created_at: "2024-01-01",
             }));
 
             const result = computeAnalytics({
               stores,
-              plans,
               transitions: [],
               periodFrom: "2024-01-01",
               periodTo: "2024-12-31",
             });
 
-            // Manually compute expected MRR
-            let expectedMrr = 0;
-            for (const plan of plans) {
-              expectedMrr += plan.billing_interval === "yearly" ? plan.price / 12 : plan.price;
-            }
+            // The registry status is not kept in step with v1 billing, so it does not gate MRR (issue #378).
+            const expectedMrr = rows.reduce((acc, [paid]) => acc + paid.monthly, 0);
             expect(result.mrr).toBe(expectedMrr.toFixed(2));
           },
         ),
@@ -109,25 +90,24 @@ describe("Feature: super-admin-platform, Property 31: Analytics figures are corr
       );
     });
 
-    it("non-active stores do not contribute to MRR", () => {
+    it("stores with nothing paid for now do not contribute to MRR", () => {
       fc.assert(
-        fc.property(
-          planRecordArb,
-          subscriptionStatusArb.filter((s) => s !== "active"),
-          (plan, status) => {
-            const stores: StoreRecord[] = [
-              { id: "store-1", subscription_status: status, subscription_plan_id: plan.id, created_at: "2024-01-01" },
-            ];
-            const result = computeAnalytics({
-              stores,
-              plans: [plan],
-              transitions: [],
-              periodFrom: "2024-01-01",
-              periodTo: "2024-12-31",
-            });
-            expect(result.mrr).toBe("0.00");
-          },
-        ),
+        fc.property(fc.array(subscriptionStatusArb, { minLength: 1, maxLength: 10 }), (statuses) => {
+          const stores: StoreRecord[] = statuses.map((status, i) => ({
+            id: `store-${i}`,
+            subscription_status: status,
+            paid: null,
+            created_at: "2024-01-01",
+          }));
+          const result = computeAnalytics({
+            stores,
+            transitions: [],
+            periodFrom: "2024-01-01",
+            periodTo: "2024-12-31",
+          });
+          expect(result.mrr).toBe("0.00");
+          expect(result.revenue_by_plan).toHaveLength(0);
+        }),
         { numRuns: 100 },
       );
     });
@@ -142,14 +122,13 @@ describe("Feature: super-admin-platform, Property 31: Analytics figures are corr
             const stores: StoreRecord[] = statuses.map((status, i) => ({
               id: `store-${i}`,
               subscription_status: status,
-              subscription_plan_id: null,
+              paid: null,
               created_at: "2024-06-01",
             }));
 
             const result = computeAnalytics({
               stores,
-              plans: [],
-              transitions: [],
+                transitions: [],
               periodFrom: "2024-01-01",
               periodTo: "2024-12-31",
             });
@@ -178,17 +157,16 @@ describe("Feature: super-admin-platform, Property 31: Analytics figures are corr
             const stores: StoreRecord[] = [];
             // Stores created within period
             for (let i = 0; i < inPeriodCount; i++) {
-              stores.push({ id: `in-${i}`, subscription_status: "active", subscription_plan_id: null, created_at: "2024-06-15" });
+              stores.push({ id: `in-${i}`, subscription_status: "active", paid: null, created_at: "2024-06-15" });
             }
             // Stores created outside period
             for (let i = 0; i < outOfPeriodCount; i++) {
-              stores.push({ id: `out-${i}`, subscription_status: "active", subscription_plan_id: null, created_at: "2023-01-01" });
+              stores.push({ id: `out-${i}`, subscription_status: "active", paid: null, created_at: "2023-01-01" });
             }
 
             const result = computeAnalytics({
               stores,
-              plans: [],
-              transitions: [],
+                transitions: [],
               periodFrom: "2024-01-01",
               periodTo: "2024-12-31",
             });
@@ -220,8 +198,7 @@ describe("Feature: super-admin-platform, Property 31: Analytics figures are corr
 
             const result = computeAnalytics({
               stores: [],
-              plans: [],
-              transitions,
+                transitions,
               periodFrom: "2024-01-01",
               periodTo: "2024-12-31",
             });
@@ -237,57 +214,47 @@ describe("Feature: super-admin-platform, Property 31: Analytics figures are corr
   describe("revenue-by-plan consistency", () => {
     it("sum of revenue_by_plan entries equals MRR (within floating point tolerance)", () => {
       fc.assert(
-        fc.property(
-          fc.array(planRecordArb, { minLength: 1, maxLength: 3 }),
-          (plans) => {
-            // Ensure unique plan IDs to avoid deduplication issues
-            const uniquePlans = plans.filter((p, i, arr) => arr.findIndex((x) => x.id === p.id) === i);
-            if (uniquePlans.length === 0) return;
+        fc.property(fc.array(paidPlanArb, { minLength: 1, maxLength: 6 }), (paids) => {
+          const stores: StoreRecord[] = paids.map((paid, i) => ({
+            id: `store-${i}`,
+            subscription_status: "active" as const,
+            paid,
+            created_at: "2024-01-01",
+          }));
 
-            const stores: StoreRecord[] = uniquePlans.map((plan, i) => ({
-              id: `store-${i}`,
-              subscription_status: "active" as const,
-              subscription_plan_id: plan.id,
-              created_at: "2024-01-01",
-            }));
-
-            const result = computeAnalytics({
-              stores,
-              plans: uniquePlans,
-              transitions: [],
-              periodFrom: "2024-01-01",
-              periodTo: "2024-12-31",
-            });
-
-            // Sum of revenue_by_plan revenues should equal MRR
-            // Both are computed from the same internal sum, so they should match exactly
-            const revenueSum = result.revenue_by_plan.reduce(
-              (acc, entry) => acc + parseFloat(entry.revenue),
-              0,
-            );
-            // Allow 0.01 tolerance due to independent toFixed(2) rounding per plan entry
-            expect(Math.abs(revenueSum - parseFloat(result.mrr))).toBeLessThanOrEqual(0.01 * uniquePlans.length);
-          },
-        ),
-        { numRuns: 100 },
-      );
-    });
-
-    it("revenue_by_plan includes only plans with active stores", () => {
-      fc.assert(
-        fc.property(planRecordArb, (plan) => {
-          // Only cancelled stores on this plan
-          const stores: StoreRecord[] = [
-            { id: "store-1", subscription_status: "cancelled", subscription_plan_id: plan.id, created_at: "2024-01-01" },
-          ];
           const result = computeAnalytics({
             stores,
-            plans: [plan],
             transitions: [],
             periodFrom: "2024-01-01",
             periodTo: "2024-12-31",
           });
-          expect(result.revenue_by_plan).toHaveLength(0);
+
+          const revenueSum = result.revenue_by_plan.reduce((acc, entry) => acc + parseFloat(entry.revenue), 0);
+          // Allow 0.01 tolerance per entry for independent toFixed(2) rounding
+          expect(Math.abs(revenueSum - parseFloat(result.mrr))).toBeLessThanOrEqual(0.01 * result.revenue_by_plan.length);
+        }),
+        { numRuns: 100 },
+      );
+    });
+
+    it("revenue_by_plan lists each paid plan once, in catalog order (start, business, pro)", () => {
+      fc.assert(
+        fc.property(fc.array(paidPlanArb, { minLength: 0, maxLength: 8 }), (paids) => {
+          const stores: StoreRecord[] = paids.map((paid, i) => ({
+            id: `store-${i}`,
+            subscription_status: "trialing" as const,
+            paid,
+            created_at: "2024-01-01",
+          }));
+          const result = computeAnalytics({
+            stores,
+            transitions: [],
+            periodFrom: "2024-01-01",
+            periodTo: "2024-12-31",
+          });
+          const expected = ["start", "business", "pro"].filter((p) => paids.some((x) => x.plan === p));
+          expect(result.revenue_by_plan.map((e) => e.plan_id)).toEqual(expected);
+          for (const entry of result.revenue_by_plan) expect(entry.plan_name).toBe(entry.plan_id);
         }),
         { numRuns: 100 },
       );
@@ -298,20 +265,18 @@ describe("Feature: super-admin-platform, Property 31: Analytics figures are corr
     it("all monetary fields are formatted as 2dp strings", () => {
       fc.assert(
         fc.property(
-          fc.array(planRecordArb, { minLength: 0, maxLength: 3 }),
+          fc.array(paidPlanArb, { minLength: 0, maxLength: 3 }),
           fc.array(transitionRecordArb, { minLength: 0, maxLength: 5 }),
-          (plans, transitions) => {
-            const planIds = plans.map((p) => p.id);
-            const stores: StoreRecord[] = plans.map((plan, i) => ({
+          (paids, transitions) => {
+            const stores: StoreRecord[] = paids.map((paid, i) => ({
               id: `store-${i}`,
               subscription_status: "active" as const,
-              subscription_plan_id: plan.id,
+              paid,
               created_at: "2024-06-01",
             }));
 
             const result = computeAnalytics({
               stores,
-              plans,
               transitions,
               periodFrom: "2024-01-01",
               periodTo: "2024-12-31",

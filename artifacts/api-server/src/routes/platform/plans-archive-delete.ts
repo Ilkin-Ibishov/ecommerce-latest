@@ -33,11 +33,12 @@ router.post(
       return;
     }
 
-    // Guard: count assigned stores (R13.13)
+    // Guard: count stores billed on this plan (R13.13). Invoices are the only record that ties a
+    // store to a control-plane plan: control_plane.stores has no plan column (issue #378).
     const { count, error: countError } = await cp
-      .from("stores")
+      .from("invoices")
       .select("id", { count: "exact", head: true })
-      .eq("subscription_plan_id", planId);
+      .eq("plan_id", planId);
 
     if (countError) {
       sendInternalError(req, res, { err: countError }, "failed to count stores for archive guard");
@@ -102,11 +103,12 @@ router.delete(
       return;
     }
 
-    // Guard: count assigned stores (R13.9)
+    // Guard: count stores billed on this plan (R13.9). Invoices are the only record that ties a
+    // store to a control-plane plan: control_plane.stores has no plan column (issue #378).
     const { count, error: countError } = await cp
-      .from("stores")
+      .from("invoices")
       .select("id", { count: "exact", head: true })
-      .eq("subscription_plan_id", planId);
+      .eq("plan_id", planId);
 
     if (countError) {
       sendInternalError(req, res, { err: countError }, "failed to count stores for delete guard");

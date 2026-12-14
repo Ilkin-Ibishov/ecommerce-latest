@@ -36,7 +36,7 @@ const storeRegistryRowArb: fc.Arbitrary<StoreRegistryRow> = fc.record({
   name: fc.string({ minLength: 1, maxLength: 80 }),
   platform_status: fc.constantFrom(...PLATFORM_STATUSES),
   subscription_status: fc.constantFrom(...SUBSCRIPTION_STATUSES),
-  subscription_plan_id: fc.option(fc.uuid(), { nil: null }),
+  plan: fc.option(fc.constantFrom("start", "business", "pro"), { nil: null }),
 });
 
 /** Cached metrics entry — `available` toggles availability, includes "unavailable" entries. */
@@ -131,8 +131,8 @@ describe("Feature: super-admin-platform, Property 18: Dashboard list shape, metr
             expect(row.subscription_status).toBe(source.subscription_status);
 
             // Plan is distinct from status: separate field carried through.
-            expect(row.subscription_plan_id).toBe(source.subscription_plan_id);
-            expect(row).toHaveProperty("subscription_plan_id");
+            expect(row.plan).toBe(source.plan);
+            expect(row).toHaveProperty("plan");
 
             // Metrics object is always present (never omitted).
             expect(row).toHaveProperty("metrics");
