@@ -12,6 +12,7 @@ import { DesignScope } from "@/components/design/DesignScope";
 import StorefrontHeader from "@/components/storefront/Header";
 import StorefrontFooter from "@/components/storefront/Footer";
 import { CartLoadNotice } from "@/components/storefront/CartLoadNotice";
+import { Analytics } from '@vercel/analytics/react';
 
 // ─── Policies pages: small static content, keep synchronous ──────────────────
 import { DeliveryPage, ReturnsPage, TermsPage } from "@/pages/storefront/PoliciesPage";
@@ -333,6 +334,7 @@ function App() {
           </WouterRouter>
         </StoreHostGate>
         <Toaster />
+        <Analytics />
       </CartProvider>
     </QueryClientProvider>
   );

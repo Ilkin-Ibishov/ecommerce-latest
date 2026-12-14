@@ -62,6 +62,7 @@
     "@sentry/react": "^11.24.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.4",
+    "@vercel/analytics": "^2.0.1",
     "@workspace/color-contrast": "workspace:*",
     "@workspace/counter-pricing": "workspace:*",
     "@workspace/order-pricing": "workspace:*",
