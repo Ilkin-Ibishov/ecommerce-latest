@@ -5,7 +5,8 @@ import { writeAudit } from "../lib/audit";
 import { router, requireStaffOrAdmin } from "./inventory-shared";
 import { ownerOnly } from "../middlewares/requireStaffOrAdmin";
 import { sendDbError } from "../lib/db-error";
-import { resolveAdjustTarget, VALID_REASONS } from "../services/stock-adjust";
+import { pickProductTitle, type RawVariantTitleRow } from "./admin/stocktakes-shared";
+import { resolveAdjustTarget, VALID_REASONS, variantHasCost, writeOffNote, type VariantCostRow } from "../services/stock-adjust";
 import { idForAttempt, isDuplicateOf, readIdempotencyKey } from "../lib/idempotency";
 
 // ─── 4. Stock Adjustment via Movement Ledger ──────────────────
@@ -38,6 +39,29 @@ router.post("/admin/stock/adjust", requireStaffOrAdmin, ownerOnly, async (req: R
   if (reason === "damage_write_off" && quantity_delta > 0) {
     return res.status(400).json({ error: "A write-off takes stock off: quantity_delta must be negative" });
   }
+  if (reason === "damage_write_off" && !body.write_off_reason) {
+    return res.status(400).json({ error: "write_off_reason_required" });
+  }
+  const storedNote = reason === "damage_write_off" && body.write_off_reason
+    ? writeOffNote(body.write_off_reason, note)
+    : note || null;
+
+  // #321: units in at no known cost would enter at 0; the owner sets the cost on the product page first.
+  if (quantity_delta > 0) {
+    const { data: cost, error: costErr } = await admin
+      .from("variant_costs").select("cost_is_free, opening_cost, avg_cost, cost_price").eq("variant_id", variant_id).maybeSingle();
+    if (costErr) return sendDbError(req, res, costErr);
+    if (!variantHasCost(cost as VariantCostRow | null)) {
+      const { data: v } = await admin
+        .from("product_variants").select("id, sku, products(product_translations(lang_code, title))").eq("id", variant_id).maybeSingle();
+      const row = (v ?? undefined) as unknown as RawVariantTitleRow | undefined;
+      return res.status(400).json({
+        error: "cost_required",
+        code: "ST060",
+        items: [{ variant_id, sku: row?.sku ?? null, title: pickProductTitle(row) }],
+      });
+    }
+  }
 
   const movementId = idem.key ? idForAttempt("stock_adjust", req.storeId ?? "", user.id, idem.key) : undefined;
   const replay = async (): Promise<Response | null> => {
@@ -65,7 +89,7 @@ router.post("/admin/stock/adjust", requireStaffOrAdmin, ownerOnly, async (req: R
     reference_type: "manual",
     transaction_id: randomUUID(),
     actor_id: user.id,
-    note: note || null,
+    note: storedNote,
   };
 
   const { error } = await (admin as any).from("stock_movements").insert(movementRow);

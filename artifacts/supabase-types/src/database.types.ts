@@ -2695,6 +2695,7 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           id: string;
+          is_full: boolean;
           is_opening_count: boolean;
           notes: string | null;
           posted_at: string | null;
@@ -2712,6 +2713,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_full?: boolean;
           is_opening_count?: boolean;
           notes?: string | null;
           posted_at?: string | null;
@@ -2728,6 +2730,7 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           id?: string;
+          is_full?: boolean;
           is_opening_count?: boolean;
           notes?: string | null;
           posted_at?: string | null;
@@ -3600,6 +3603,16 @@ export type Database = {
           variant_sku: string;
         }[];
       };
+      get_loss_report: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          actor_id: string;
+          kind: string;
+          reason: string;
+          units: number;
+          value: number;
+        }[];
+      };
       get_margin_report: {
         Args: {
           p_category_id?: string;
@@ -3699,7 +3712,7 @@ export type Database = {
         Returns: Json;
       };
       post_stocktake: {
-        Args: { p_actor_id: string; p_stocktake_id: string };
+        Args: { p_actor_id: string; p_confirmed_uncounted?: string[]; p_stocktake_id: string };
         Returns: undefined;
       };
       purge_store_data: { Args: { p_store_id: string }; Returns: Json };
@@ -3815,6 +3828,10 @@ export type Database = {
       };
       show_limit: { Args: Record<PropertyKey, never>; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
+      stocktake_uncounted: {
+        Args: { p_stocktake_id: string };
+        Returns: { on_hand: number; sku: string; variant_id: string }[];
+      };
       unaccent: { Args: { "": string }; Returns: string };
       update_reservation_price: {
         Args: {

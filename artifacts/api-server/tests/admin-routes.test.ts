@@ -143,6 +143,8 @@ const EXPECTED_ROUTES = [
   "DELETE /admin/receipts/:id/lines/:lineId",
   // margins.ts
   "GET /admin/reports/margins,/admin/margins",
+  // loss-report.ts (S4)
+  "GET /admin/reports/losses",
   // stocktakes.ts
   "GET /admin/stocktakes",
   "POST /admin/stocktakes",
@@ -153,6 +155,7 @@ const EXPECTED_ROUTES = [
   "POST /admin/stocktakes/:id/resolve",
   "POST /admin/stocktakes/:id/opening-costs",
   "POST /admin/stocktakes/:id/post",
+  "GET /admin/stocktakes/:id/uncounted",
   // stocktake-lines.ts
   "POST /admin/stocktakes/:id/lines",
   "PATCH /admin/stocktakes/:id/lines/:lineId",

@@ -4,6 +4,8 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { Check, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { WRITE_OFF_REASONS, isCostRequired, readStockError } from "@/lib/stock-items-error";
+import { checkQuickStock } from "./stock-cell-checks";
 
 const REASONS = [
   { value: "manual_adjustment", labelKey: "Admin.StockReasons.manual_adjustment" },
@@ -21,6 +23,8 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(String(initialStock));
   const [reason, setReason] = useState("manual_adjustment");
+  const [writeOffReason, setWriteOffReason] = useState("");
+  const [costMissing, setCostMissing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,41 +59,48 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   }
 
   const save = async () => {
-    const newStock = parseInt(value, 10);
-    if (isNaN(newStock) || newStock < 0) {
-      setError(t("Admin.StockCell.invalidNumber"));
+    const check = checkQuickStock({ value, initialStock, reason, writeOffReason });
+    if (check.kind === "error") {
+      setError(t(check.messageKey));
       return;
     }
-    if (newStock === initialStock) {
+    if (check.kind === "unchanged") {
       setEditing(false);
       return;
     }
 
     setSaving(true);
     setError(null);
+    setCostMissing(false);
     try {
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/stock`), {
         method: "PATCH",
-        body: JSON.stringify({ stock: newStock, reason }),
+        body: JSON.stringify(check.body),
       });
       if (!res.ok) {
-        const json = await res.json().catch(() => ({}));
-        throw new Error(json.error || t("Admin.StockCell.updateFailed"));
+        const info = readStockError(await res.json().catch(() => ({})));
+        // #321: stock in at no cost is refused; the owner enters the cost on the product page first.
+        if (isCostRequired(info)) {
+          setCostMissing(true);
+          throw new Error(t("Admin.StockCost.requiredOne"));
+        }
+        throw new Error(info.error || t("Admin.StockCell.updateFailed"));
       }
       const data = await res.json().catch(() => ({}));
-      const actualStock = typeof data.stock === "number" ? data.stock : newStock;
+      const actualStock = typeof data.stock === "number" ? data.stock : check.body.stock;
       setSaving(false);
       setEditing(false);
       onSaved(productId, actualStock);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setSaving(false);
-      setError(err.message || t("Admin.StockCell.saveFailed"));
+      setError(err instanceof Error && err.message ? err.message : t("Admin.StockCell.saveFailed"));
     }
   };
 
   const cancel = () => {
     setValue(String(initialStock));
     setError(null);
+    setCostMissing(false);
     setEditing(false);
   };
 
@@ -145,7 +156,32 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
             </option>
           ))}
         </select>
-        {error && <span className="text-[10px] text-destructive">{error}</span>}
+        {reason === "damage_write_off" && (
+          <select
+            value={writeOffReason}
+            onChange={(e) => setWriteOffReason(e.target.value)}
+            aria-label={t("Admin.WriteOffReasons.label")}
+            required
+            className="text-xs px-1.5 py-0.5 rounded border border-border bg-background text-foreground focus:outline-none max-w-[130px]"
+          >
+            <option value="">{t("Admin.WriteOffReasons.choose")}</option>
+            {WRITE_OFF_REASONS.map((code) => (
+              <option key={code} value={code}>
+                {t(`Admin.WriteOffReasons.${code}`)}
+              </option>
+            ))}
+          </select>
+        )}
+        {error && (
+          <span role="alert" className="text-[10px] text-destructive max-w-[180px] text-right">
+            {error}{" "}
+            {costMissing && (
+              <Link href={`/admin/products/${productId}/edit`} className="underline">
+                {t("Admin.StockCost.openProduct")}
+              </Link>
+            )}
+          </span>
+        )}
       </div>
     );
   }
@@ -155,6 +191,8 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       onClick={() => {
         setValue(String(initialStock));
         setReason("manual_adjustment");
+        setWriteOffReason("");
+        setCostMissing(false);
         setEditing(true);
       }}
       title={t("Admin.StockCell.editTitle")}

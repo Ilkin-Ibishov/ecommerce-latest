@@ -38,6 +38,8 @@ export interface StocktakeVarianceResponse {
     title: string;
     status: "draft" | "posted" | "cancelled";
     is_opening_count: boolean;
+    /** S4: a full count sets every uncounted item with stock to 0 once the owner confirms the list. */
+    is_full?: boolean;
     posting_date: string | null;
     notes: string | null;
   };

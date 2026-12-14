@@ -8,6 +8,7 @@ import { writeAudit } from "../../lib/audit";
 import { setProductStockSafe } from "../../lib/rpc";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
 import { param } from "../../lib/param";
+import { variantHasCost, writeOffNote, type VariantCostRow } from "../../services/stock-adjust";
 
 const UpdateProductPriceSchema = UpdateProductPriceBody.refine(
   (d) => d.original_price == null || d.original_price > d.price,
@@ -73,12 +74,17 @@ router.patch("/admin/products/:id/price", requireAdmin, validate(UpdateProductPr
 router.patch("/admin/products/:id/stock", requireAdmin, validate(UpdateProductStockSchema), async (req, res): Promise<void> => {
   const ctx = { admin: req.admin!, user: req.user! };
   const rawId = param(req, "id");
-  const { stock, reason, note } = req.validatedBody as z.infer<typeof UpdateProductStockSchema>;
+  const { stock, reason, note, write_off_reason } = req.validatedBody as z.infer<typeof UpdateProductStockSchema>;
+  if (reason === "damage_write_off" && !write_off_reason) {
+    res.status(400).json({ error: "write_off_reason_required" });
+    return;
+  }
+  const storedNote = reason === "damage_write_off" && write_off_reason ? writeOffNote(write_off_reason, note) : (note ?? undefined);
 
   // CAT-004: Refuse product-level absolute stock edits on multi-variant products
   const { data: variants, error: varErr } = await ctx.admin
     .from("product_variants")
-    .select("id")
+    .select("id, sku, on_hand")
     .eq("product_id", rawId);
 
   if (varErr) {
@@ -96,13 +102,32 @@ router.patch("/admin/products/:id/stock", requireAdmin, validate(UpdateProductSt
     return;
   }
 
+  // #321: units in at no known cost would enter at 0; the owner sets the cost on the product page first.
+  const only = variants[0] as { id: string; sku: string | null; on_hand: number | string };
+  if (reason === "damage_write_off" && stock >= Number(only.on_hand ?? 0)) {
+    res.status(400).json({ error: "A write-off takes stock off: the new stock must be lower" });
+    return;
+  }
+  if (stock > Number(only.on_hand ?? 0)) {
+    const { data: cost, error: costErr } = await ctx.admin
+      .from("variant_costs").select("cost_is_free, opening_cost, avg_cost, cost_price").eq("variant_id", only.id).maybeSingle();
+    if (costErr) {
+      sendDbError(req, res, costErr);
+      return;
+    }
+    if (!variantHasCost(cost as VariantCostRow | null)) {
+      res.status(400).json({ error: "cost_required", code: "ST060", items: [{ variant_id: only.id, sku: only.sku ?? null, title: null }] });
+      return;
+    }
+  }
+
   const { data: resultingStock, error: rpcErr } = await setProductStockSafe(
     ctx.admin,
     rawId,
     stock,
     ctx.user.id,
     reason,
-    note ?? undefined
+    storedNote
   );
 
   if (rpcErr) {

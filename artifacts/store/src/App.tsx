@@ -40,6 +40,7 @@ const AdminSuppliersPage = lazy(() => import("@/pages/admin/SuppliersPage"));
 const AdminReceiptsPage = lazy(() => import("@/pages/admin/ReceiptsPage"));
 const AdminReceiptDetailPage = lazy(() => import("@/pages/admin/ReceiptDetailPage"));
 const AdminMarginReportPage = lazy(() => import("@/pages/admin/MarginReportPage"));
+const AdminLossReportPage = lazy(() => import("@/pages/admin/LossReportPage"));
 const AdminStocktakesPage = lazy(() => import("@/pages/admin/StocktakesPage"));
 const StocktakeCountPage = lazy(() => import("@/pages/admin/StocktakeCountPage"));
 const StocktakeVariancePage = lazy(() => import("@/pages/admin/StocktakeVariancePage"));
@@ -155,6 +156,7 @@ function AdminRoutes() {
             <Route path="/admin/receipts" component={AdminReceiptsPage} />
             <Route path="/admin/suppliers" component={AdminSuppliersPage} />
             <Route path="/admin/margins" component={AdminMarginReportPage} />
+            <Route path="/admin/reports/losses" component={AdminLossReportPage} />
             <Route path="/admin/orders/:id">{(params) => <OrderDetailPage id={params.id} />}</Route>
             <Route path="/admin/orders" component={AdminOrdersPage} />
             <Route path="/admin/users" component={AdminUsersPage} />

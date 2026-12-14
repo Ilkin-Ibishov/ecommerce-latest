@@ -13,6 +13,8 @@ export interface Stocktake {
   title: string;
   status: StocktakeStatus;
   is_opening_count: boolean;
+  /** Full count; items with on hand and no count line go to 0 once the owner confirms them (S4) */
+  is_full?: boolean;
   posting_date?: string | null;
   transaction_id?: string | null;
   created_by?: string | null;

@@ -649,6 +649,33 @@ export const GetMarginReportResponse = zod.object({
 
 
 /**
+ * Per staff member and kind, for Asia/Baku dates from..to (both included). Default this Baku week, Monday to Sunday (S4).
+ * @summary Stock control (loss) report (Owner only)
+ */
+export const getLossReportQueryFromRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const getLossReportQueryToRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const GetLossReportQueryParams = zod.object({
+  "from": zod.coerce.string().regex(getLossReportQueryFromRegExp).optional(),
+  "to": zod.coerce.string().regex(getLossReportQueryToRegExp).optional()
+})
+
+export const GetLossReportResponse = zod.object({
+  "from": zod.string(),
+  "to": zod.string(),
+  "rows": zod.array(zod.object({
+  "actor_id": zod.string().nullable().describe('The staff member; null on the courier row'),
+  "actor_name": zod.string().nullish(),
+  "kind": zod.enum(['till_correction', 'stocktake_down', 'stocktake_up', 'write_off', 'void', 'courier_not_returned', 'courier_waived']),
+  "reason": zod.string().nullish().describe('Write-off reason code (other for notes written before S4)'),
+  "units": zod.number(),
+  "value": zod.number()
+}))
+})
+
+
+/**
  * @summary List stocktakes
  */
 export const listStocktakesQueryLimitDefault = 50;
@@ -673,6 +700,7 @@ export const ListStocktakesResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -693,9 +721,9 @@ export const ListStocktakesResponse = zod.object({
 export const CreateStocktakeBody = zod.object({
   "title": zod.string(),
   "is_opening_count": zod.boolean().optional(),
-  "notes": zod.string().nullish(),
-  "posting_date": zod.string().nullish()
-})
+  "is_full": zod.boolean().optional(),
+  "notes": zod.string().nullish()
+}).describe('A stocktake takes the time it is posted; a body with posting_date is refused (S4).')
 
 
 /**
@@ -712,6 +740,7 @@ export const GetStocktakeResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -747,9 +776,8 @@ export const UpdateStocktakeParams = zod.object({
 
 export const UpdateStocktakeBody = zod.object({
   "title": zod.string().optional(),
-  "notes": zod.string().nullish(),
-  "posting_date": zod.string().nullish()
-})
+  "notes": zod.string().nullish()
+}).describe('A body with posting_date is refused (S4).')
 
 export const UpdateStocktakeResponse = zod.object({
   "id": zod.string(),
@@ -757,6 +785,7 @@ export const UpdateStocktakeResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -850,6 +879,7 @@ export const GetStocktakeVarianceResponse = zod.object({
   "title": zod.string(),
   "status": zod.enum(['draft', 'posted', 'cancelled']),
   "is_opening_count": zod.boolean(),
+  "is_full": zod.boolean().optional().describe('Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)'),
   "posting_date": zod.string().nullish(),
   "transaction_id": zod.string().nullish(),
   "created_by": zod.string().nullish(),
@@ -947,10 +977,32 @@ export const SetStocktakeOpeningCostsResponse = zod.object({
 
 
 /**
+ * Every stock-tracked item with on hand other than 0 and no count line ("0 sayilacaq"). Empty for a partial count (S4).
+ * @summary Items a full count will set to 0 (Owner only)
+ */
+export const GetStocktakeUncountedParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetStocktakeUncountedResponse = zod.object({
+  "items": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "title": zod.string().nullish(),
+  "on_hand": zod.number().optional()
+}))
+})
+
+
+/**
  * @summary Atomically post stocktake
  */
 export const PostStocktakeActionParams = zod.object({
   "id": zod.coerce.string()
+})
+
+export const PostStocktakeActionBody = zod.object({
+  "confirmed_uncounted": zod.array(zod.string().uuid()).optional().describe('The owner\'s confirm of the full count\'s uncounted list, as it is at posting')
 })
 
 export const PostStocktakeActionResponse = zod.object({
@@ -2818,6 +2870,7 @@ export const setProductStockBodyNoteMax = 500;
 export const SetProductStockBody = zod.object({
   "stock": zod.number().min(setProductStockBodyStockMin).max(setProductStockBodyStockMax),
   "reason": zod.string().max(setProductStockBodyReasonMax).optional(),
+  "write_off_reason": zod.enum(['damaged', 'lost', 'expired', 'sample_gift', 'personal_use', 'decor']).optional().describe('Required with damage_write_off; stored at the start of the note (S4). No theft code.'),
   "note": zod.string().max(setProductStockBodyNoteMax).nullish()
 })
 
@@ -3075,6 +3128,7 @@ export const AdjustStockBody = zod.object({
   "quantity_delta": zod.number().min(adjustStockBodyQuantityDeltaMin).max(adjustStockBodyQuantityDeltaMax).nullish(),
   "pack_count": zod.number().min(adjustStockBodyPackCountMin).max(adjustStockBodyPackCountMax).optional(),
   "reason": zod.enum(['goods_receipt', 'customer_return', 'return_to_supplier', 'damage_write_off', 'stocktake_correction', 'manual_adjustment', 'opening_balance']),
+  "write_off_reason": zod.enum(['damaged', 'lost', 'expired', 'sample_gift', 'personal_use', 'decor']).optional().describe('Required with damage_write_off; stored at the start of the note (S4). No theft code.'),
   "note": zod.string().max(adjustStockBodyNoteMax).nullish(),
   "unit_cost": zod.number().min(adjustStockBodyUnitCostMin).max(adjustStockBodyUnitCostMax).nullish(),
   "posting_date": zod.coerce.date().optional(),

@@ -12,12 +12,13 @@ import adminSales from "./admin/sales";
 import adminSettings from "./admin/settings";
 import adminProcurement from "./admin/procurement";
 import adminCourier from "./admin/courier";
+import adminStockLoss from "./admin/stock-loss";
 
 // Typed against the az schema so a key missing from this locale is a typecheck error,
 // not a raw key rendered in the UI.
 const ru: MessageSchema = {
   ...core, ...catalog, ...account, ...platform,
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss },
 };
 
 export default ru;

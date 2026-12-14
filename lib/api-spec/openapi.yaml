@@ -637,6 +637,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/reports/losses:
+    get:
+      operationId: getLossReport
+      tags: [margins]
+      summary: Stock control (loss) report (Owner only)
+      description: Per staff member and kind, for Asia/Baku dates from..to (both included). Default this Baku week, Monday to Sunday (S4).
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+      responses:
+        "200":
+          description: Loss report rows
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LossReportResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden (owner-only)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/stocktakes:
     get:
       operationId: listStocktakes
@@ -677,7 +716,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Stocktake"
         "400":
-          description: Validation error
+          description: Validation error, or posting_date_not_allowed when the body has a posting_date (S4)
           content:
             application/json:
               schema:
@@ -731,7 +770,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Stocktake"
         "400":
-          description: Validation error
+          description: Validation error, or posting_date_not_allowed when the body has a posting_date (S4)
           content:
             application/json:
               schema:
@@ -942,6 +981,38 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/stocktakes/{id}/uncounted:
+    get:
+      operationId: getStocktakeUncounted
+      tags: [stocktakes]
+      summary: Items a full count will set to 0 (Owner only)
+      description: Every stock-tracked item with on hand other than 0 and no count line ("0 sayilacaq"). Empty for a partial count (S4).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The uncounted list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StocktakeUncountedResponse"
+        "403":
+          description: Forbidden (owner-only)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Stocktake not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/stocktakes/{id}/post:
     post:
       operationId: postStocktakeAction
@@ -953,6 +1024,12 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostStocktakeRequest"
       responses:
         "200":
           description: Stocktake posted
@@ -961,11 +1038,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/SuccessResponse"
         "400":
-          description: Error posting stocktake
+          description: Error posting stocktake; cost_required (ST060) lists the items with no cost
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
+        "409":
+          description: uncounted_not_confirmed (ST082) lists the items a full count will set to 0, or another conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItemsError"
 
   /admin/reservations:
     get:
@@ -3410,11 +3493,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProductStockResult"
         "400":
-          description: Validation failed
+          description: Validation failed; write_off_reason_required; cost_required (ST060) with the item when the new stock is above on hand and the item has no cost
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
         "404":
           description: Product or variant not found
           content:
@@ -3776,11 +3859,11 @@ paths:
                     type: number
                 required: [success, on_hand]
         "400":
-          description: Invalid body
+          description: Invalid body; write_off_reason_required; cost_required (ST060) with the item when units are added to an item with no cost
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorResponse"
+                $ref: "#/components/schemas/StockItemsError"
         "409":
           description: Insufficient stock
           content:
@@ -4367,6 +4450,10 @@ components:
         reason:
           type: string
           maxLength: 100
+        write_off_reason:
+          type: string
+          description: Required with damage_write_off; stored at the start of the note (S4). No theft code.
+          enum: [damaged, lost, expired, sample_gift, personal_use, decor]
         note:
           type: string
           maxLength: 500
@@ -6213,6 +6300,9 @@ components:
           enum: [draft, posted, cancelled]
         is_opening_count:
           type: boolean
+        is_full:
+          type: boolean
+          description: Full count; items with on hand and no count line go to 0 once the owner confirms them (S4)
         posting_date:
           type: string
           nullable: true
@@ -6312,15 +6402,15 @@ components:
 
     CreateStocktakeRequest:
       type: object
+      description: A stocktake takes the time it is posted; a body with posting_date is refused (S4).
       properties:
         title:
           type: string
         is_opening_count:
           type: boolean
+        is_full:
+          type: boolean
         notes:
-          type: string
-          nullable: true
-        posting_date:
           type: string
           nullable: true
       required:
@@ -6328,15 +6418,96 @@ components:
 
     UpdateStocktakeRequest:
       type: object
+      description: A body with posting_date is refused (S4).
       properties:
         title:
           type: string
         notes:
           type: string
           nullable: true
-        posting_date:
+
+    PostStocktakeRequest:
+      type: object
+      properties:
+        confirmed_uncounted:
+          type: array
+          description: The owner's confirm of the full count's uncounted list, as it is at posting
+          items:
+            type: string
+            format: uuid
+
+    StockItem:
+      type: object
+      properties:
+        variant_id:
+          type: string
+        sku:
           type: string
           nullable: true
+        title:
+          type: string
+          nullable: true
+        on_hand:
+          type: number
+      required: [variant_id]
+
+    StocktakeUncountedResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockItem"
+      required: [items]
+
+    StockItemsError:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockItem"
+      required: [error]
+
+    LossReportRow:
+      type: object
+      properties:
+        actor_id:
+          type: string
+          nullable: true
+          description: The staff member; null on the courier row
+        actor_name:
+          type: string
+          nullable: true
+        kind:
+          type: string
+          enum: [till_correction, stocktake_down, stocktake_up, write_off, void, courier_not_returned, courier_waived]
+        reason:
+          type: string
+          nullable: true
+          description: Write-off reason code (other for notes written before S4)
+        units:
+          type: number
+        value:
+          type: number
+      required: [actor_id, kind, units, value]
+
+    LossReportResponse:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/LossReportRow"
+      required: [from, to, rows]
 
     AddStocktakeLineRequest:
       type: object
@@ -6860,6 +7031,10 @@ components:
             - stocktake_correction
             - manual_adjustment
             - opening_balance
+        write_off_reason:
+          type: string
+          description: Required with damage_write_off; stored at the start of the note (S4). No theft code.
+          enum: [damaged, lost, expired, sample_gift, personal_use, decor]
         note:
           type: string
           maxLength: 500

@@ -114,6 +114,21 @@ export interface UpdateProductPriceRequest {
   is_on_sale?: boolean;
 }
 
+/**
+ * Required with damage_write_off; stored at the start of the note (S4). No theft code.
+ */
+export type UpdateProductStockRequestWriteOffReason = typeof UpdateProductStockRequestWriteOffReason[keyof typeof UpdateProductStockRequestWriteOffReason];
+
+
+export const UpdateProductStockRequestWriteOffReason = {
+  damaged: 'damaged',
+  lost: 'lost',
+  expired: 'expired',
+  sample_gift: 'sample_gift',
+  personal_use: 'personal_use',
+  decor: 'decor',
+} as const;
+
 export interface UpdateProductStockRequest {
   /**
      * @minimum 0
@@ -122,6 +137,8 @@ export interface UpdateProductStockRequest {
   stock: number;
   /** @maxLength 100 */
   reason?: string;
+  /** Required with damage_write_off; stored at the start of the note (S4). No theft code. */
+  write_off_reason?: UpdateProductStockRequestWriteOffReason;
   /** @maxLength 500 */
   note?: string | null;
 }
@@ -1252,6 +1269,8 @@ export interface Stocktake {
   title: string;
   status: StocktakeStatus;
   is_opening_count: boolean;
+  /** Full count; items with on hand and no count line go to 0 once the owner confirms them (S4) */
+  is_full?: boolean;
   posting_date?: string | null;
   transaction_id?: string | null;
   created_by?: string | null;
@@ -1287,17 +1306,74 @@ export interface StocktakeDetail {
   lines: StocktakeLine[];
 }
 
+/**
+ * A stocktake takes the time it is posted; a body with posting_date is refused (S4).
+ */
 export interface CreateStocktakeRequest {
   title: string;
   is_opening_count?: boolean;
+  is_full?: boolean;
   notes?: string | null;
-  posting_date?: string | null;
 }
 
+/**
+ * A body with posting_date is refused (S4).
+ */
 export interface UpdateStocktakeRequest {
   title?: string;
   notes?: string | null;
-  posting_date?: string | null;
+}
+
+export interface PostStocktakeRequest {
+  /** The owner's confirm of the full count's uncounted list, as it is at posting */
+  confirmed_uncounted?: string[];
+}
+
+export interface StockItem {
+  variant_id: string;
+  sku?: string | null;
+  title?: string | null;
+  on_hand?: number;
+}
+
+export interface StocktakeUncountedResponse {
+  items: StockItem[];
+}
+
+export interface StockItemsError {
+  error: string;
+  code?: string;
+  items?: StockItem[];
+}
+
+export type LossReportRowKind = typeof LossReportRowKind[keyof typeof LossReportRowKind];
+
+
+export const LossReportRowKind = {
+  till_correction: 'till_correction',
+  stocktake_down: 'stocktake_down',
+  stocktake_up: 'stocktake_up',
+  write_off: 'write_off',
+  void: 'void',
+  courier_not_returned: 'courier_not_returned',
+  courier_waived: 'courier_waived',
+} as const;
+
+export interface LossReportRow {
+  /** The staff member; null on the courier row */
+  actor_id: string | null;
+  actor_name?: string | null;
+  kind: LossReportRowKind;
+  /** Write-off reason code (other for notes written before S4) */
+  reason?: string | null;
+  units: number;
+  value: number;
+}
+
+export interface LossReportResponse {
+  from: string;
+  to: string;
+  rows: LossReportRow[];
 }
 
 export interface AddStocktakeLineRequest {
@@ -1648,6 +1724,21 @@ export const AdjustStockRequestReason = {
 } as const;
 
 /**
+ * Required with damage_write_off; stored at the start of the note (S4). No theft code.
+ */
+export type AdjustStockRequestWriteOffReason = typeof AdjustStockRequestWriteOffReason[keyof typeof AdjustStockRequestWriteOffReason];
+
+
+export const AdjustStockRequestWriteOffReason = {
+  damaged: 'damaged',
+  lost: 'lost',
+  expired: 'expired',
+  sample_gift: 'sample_gift',
+  personal_use: 'personal_use',
+  decor: 'decor',
+} as const;
+
+/**
  * Give variant_id, or a barcode that resolves to one. quantity_delta may be left out when a barcode gives the pack size.
  */
 export interface AdjustStockRequest {
@@ -1668,6 +1759,8 @@ export interface AdjustStockRequest {
      */
   pack_count?: number;
   reason: AdjustStockRequestReason;
+  /** Required with damage_write_off; stored at the start of the note (S4). No theft code. */
+  write_off_reason?: AdjustStockRequestWriteOffReason;
   /** @maxLength 500 */
   note?: string | null;
   /**
@@ -2000,6 +2093,17 @@ export type GetMarginReportParams = {
 startDate: string;
 endDate: string;
 categoryId?: string;
+};
+
+export type GetLossReportParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+from?: string;
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+to?: string;
 };
 
 export type ListStocktakesParams = {

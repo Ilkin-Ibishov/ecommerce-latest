@@ -138,6 +138,109 @@ shared local database with `psql` (so they are not recorded in `supabase_migrati
 - `pnpm run audit:invariants`: `All invariant checks passed.`
 - pgTAP `s4_till.test.sql` + `s4_till_pickup.test.sql`: `Files=2, Tests=88, Result: PASS`.
 
+## WP3
+
+Counts and losses (AC 17-21), branch `claude/s4-wp3`. Migrations `20261214120000`…`120400` were applied live to the
+shared local database with `psql` (not recorded in `supabase_migrations`). The first WP3 session stopped on a usage
+limit after commit `bf44bf5`; a second session finished the API, the screens, the notes and the checks.
+
+### Blocked
+
+- Nothing blocked WP3's own work.
+
+### Assumptions
+
+- **A draft made before S4 that already holds a posting date** keeps it (an update that leaves it alone passes), and
+  posts at the time it is posted. Recorded in `20261214120000_stocktakes_full_no_typed_date.sql`.
+- **Any `posting_date` key in a create or edit body is refused**, `null` included (400 `posting_date_not_allowed`,
+  ST081). Recorded in `artifacts/api-server/src/routes/admin/stocktakes-shared.ts` (`postingDateProbe`).
+- **A change of zone or note keeps a line's snapshot**; only a new quantity takes the time and on hand again.
+  Recorded in `20261214120100_stocktake_line_resnapshot.sql`.
+- **A full count locks every tracked variant of the store** at posting (lock step 2), since any of them can join the
+  "0 sayılacaq" list. Shops have hundreds of SKUs, so this stays one short lock. Recorded in
+  `20261214120300_post_stocktake_s4.sql`.
+- **Units in need a cost everywhere stock can come in by hand** (#321): stocktake posting (ST060 with the items),
+  `POST /admin/stock/adjust` and the product list's quick stock edit (400 `cost_required`, ST060, with the item).
+  The screens tell the owner to enter the cost on the product page first. Recorded in
+  `artifacts/api-server/src/services/stock-adjust.ts` (`variantHasCost`) and the routes.
+- **Loss report dating:** movements by `posting_date`, voids by `voided_at`, courier events by `created_at`, all as
+  Asia/Baku days; a waiver counts 0 units. Old write-off notes without a code show as reason `other`. Recorded in
+  `20261214120400_loss_report.sql`.
+- **Loss report screen:** one table per staff member (by name), then "unknown staff member" (movements with no
+  actor), then the courier row; period totals per kind (write-offs per reason), never added across kinds. Recorded
+  in `docs/rules/03-stock.md` (delegated line) and `artifacts/store/src/pages/admin/loss-report/group.ts`.
+- **Screen route:** `LossReportPage` is at `/admin/reports/losses`, the API's path (the design note names the page,
+  not its route), with an owner-only nav entry after the margin report. Recorded in `artifacts/store/src/App.tsx`
+  and `pages/admin/admin-layout/nav.ts`.
+- **A new count starts as partial**; anyone who may open a count may pick full (the API allows it); posting stays
+  owner only. Recorded in `docs/rules/03-stock.md` and `NewStocktakeModal.tsx`.
+- **The "0 sayılacaq" tick** is needed only when the list holds items; posting sends the ids shown. A refused post
+  (ST082) shows the new list and clears the tick (G-S4-7). Recorded in
+  `artifacts/store/src/pages/admin/stocktake-variance/uncounted.ts`.
+- **The write-off reasons on screen** are read from the OpenAPI enum (`UpdateProductStockRequestWriteOffReason`), so
+  the screen cannot offer one the API refuses. Recorded in `artifacts/store/src/lib/stock-items-error.ts`.
+- **Locale strings** for WP3 are in a new group `lib/i18n/messages/{az,en,ru}/admin/stock-loss.ts` (namespaces
+  `WriteOffReasons`, `StockCost`, `StocktakeScope`, `StockLoss`), because `inventory.ts` is near 200 lines.
+
+### Deviations from the design note
+
+- **The quick stock edit takes the write-off reason too.** The note puts the six reasons on
+  `POST /admin/stock/adjust` and in `StockCell.tsx`, but `StockCell.tsx` calls `PATCH /admin/products/:id/stock`.
+  That route now takes `write_off_reason`, stores it in the note the same way, requires a write-off to lower stock
+  and checks the cost on units in. OpenAPI `UpdateProductStockRequest` gained the field. Commit `9aa8e4b`.
+- **The voiding owner is not shown on a void row.** G-S4-6 says the void sits on the seller's row "(the voiding
+  owner is shown)". `get_loss_report` returns rows grouped by actor, kind and reason, so it has no per-sale voider.
+  Only the owner voids (AC 15), so the screen says so in a note under the tables instead.
+- **Test files:** pgTAP is three files (`s4_stocktake`, `s4_stocktake_full`, `s4_loss_report`) to stay under 200
+  lines; the API checks are in `artifacts/api-server/tests/s4-stocktake.integration.test.ts`, not the shared
+  `s4-stock-flows.integration.test.ts` the QA plan names, to avoid a conflict with WP1.
+- **Existing pages grew past 200 lines:** `StocktakeVariancePage.tsx` 292 → 310 and `StockCell.tsx` 175 → 206.
+  The new logic is in new small files (`stocktake-variance/uncounted.ts`, `useUncounted.ts`, `UncountedList.tsx`,
+  `components/admin/stock-cell-checks.ts`).
+
+### Fixed on the way
+
+- `GET /admin/stocktakes/:id/uncounted` answered 500 on the shared database: one `in()` filter with every listed id
+  made a URI too long for PostgREST. Titles are now read 100 ids at a time (`variantTitles`, commit `bad4d90`).
+- `audit:invariants` flagged `req.body` read before a schema in the posting-date refusal, and a
+  `stocktake_lines`/`snapshot_on_hand` line in `post_stocktake`; fixed in `3f3bb2c`. The SQL change is a line break
+  inside the function body; it was not re-applied live (the file drops the old 2-argument function, so it cannot be
+  re-run as is), and the live function is otherwise identical.
+
+### Existing tests changed (intended behaviour change, own commits)
+
+- `supabase/tests/posted_document_line_guards.test.sql`: the counted item gets a cost (#321), `4095dff`.
+- `artifacts/api-server/tests/route-guard-table.ts` and `admin-route-guards.test.ts`: the new owner and money
+  routes, `b5834b0`.
+- `artifacts/store/src/__tests__/cat-products-price-stock-api.test.ts`: the single-variant fixture answers the cost
+  lookup, `1784782`.
+- `artifacts/api-server/tests/admin-routes.test.ts`: the route parity list names the two new routes, `1b42a3c`.
+
+### Not verified
+
+- **The full API suite was not run.** Run here against a local server on :5000: `s4-stocktake.integration.test.ts`
+  (6 passed), `admin-routes`, `admin-route-guards`, `admin-routing`, `admin-*-schemas`, `variants-ledger*`,
+  `store-isolation-cross-ids` (all passed). `s3-freeze-cost.integration.test.ts` fails in its setup: its fixture
+  adds stock to an item with no cost, which WP4's live cost guard (#321) refuses; WP4 fixes that fixture.
+- **No `pnpm db:rebuild`**, as instructed; `supabase/schema.snapshot.txt` was not regenerated.
+
+### Open items
+
+- **Merge conflicts are likely** in `lib/api-spec/openapi.yaml` and the generated clients, `lib/db-error.ts`,
+  `artifacts/supabase-types/src/database.types.ts` and the i18n `index.ts` files. Re-run codegen after the merge.
+
+### Checks run (last results)
+
+- `pnpm run typecheck`: pass. `pnpm run audit:invariants`: `All invariant checks passed.`
+- `pnpm test:unit`: `Test Files 187 passed (187)`, `Tests 1419 passed (1419)`, with the new
+  `s4-stocktake-uncounted-list` (5), `s4-stock-cell-write-off` (5) and `s4-loss-report-page` (5) tests and three
+  quick-stock API cases in `cat-products-price-stock-api.test.ts`.
+- `pnpm run docs:size` fails (non-archive `.md` above 350 KB). It already failed before WP3's notes; the S4 merge
+  archives the slice's notes, which brings it back under.
+- pgTAP against the live database: `s4_stocktake` 36/36, `s4_stocktake_full` 28/28, `s4_loss_report` 13/13,
+  `posted_document_line_guards` 31/31, `schema_security` 7/7.
+- Codegen: `pnpm --filter @workspace/api-spec run codegen` leaves no diff.
+
 ## WP4
 
 Proof (AC 22-26), issue #321 and S3 open items 14-16, branch `claude/s4-wp4`. Migrations `20261214130000`…`130500`

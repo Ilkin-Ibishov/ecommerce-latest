@@ -68,6 +68,9 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST078: { status: 409, error: "till_correction_reserved" },
   ST079: { status: 409, error: "void_day_closed" },
   ST080: { status: 409, error: "order_hold_not_fulfillable" },
+  // S4 WP3: the count takes the time it is posted; a full count needs the owner's confirm of its uncounted list.
+  ST081: { status: 400, error: "posting_date_not_allowed" },
+  ST082: { status: 409, error: "uncounted_not_confirmed" },
 };
 
 function extractCode(err: unknown): { code?: string; message?: string } {
