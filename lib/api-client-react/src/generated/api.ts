@@ -108,6 +108,10 @@ import type {
   CreateUserRequest,
   CreateVariant201,
   CreateVariantRequest,
+  CustomerReturn,
+  CustomerReturnPreview,
+  CustomerReturnRequest,
+  CustomerReturnSource,
   DamageAssemblyPart200,
   DamageAssemblyPart409,
   DamageAssemblyPartRequest,
@@ -125,6 +129,7 @@ import type {
   GetCounterCustomer200,
   GetCounterSale200,
   GetCounterSettings200,
+  GetCustomerReturnSourceParams,
   GetDashboardSummary200,
   GetDashboardSummaryParams,
   GetGiftBox200,
@@ -177,6 +182,7 @@ import type {
   ListCourierHandovers200,
   ListCourierHandoversParams,
   ListCourierOrdersToSettle200,
+  ListCustomerReturnsParams,
   ListDeadStockSignals200,
   ListDeadStockSignalsParams,
   ListDeliveryMethodsParams,
@@ -233,6 +239,7 @@ import type {
   RecordCounterWriteOff200,
   RecordCourierHandover200,
   RecordReservationPaymentRequest,
+  RejectCustomerReturnRequest,
   ReleaseReservationRequest,
   RemoveOwnDomain200,
   ReopenCourierHandover200,
@@ -15355,5 +15362,539 @@ export const useSetCourierOrderNote = <TError = ErrorType<ErrorResponse | void>,
         TContext
       > => {
       return useMutation(getSetCourierOrderNoteMutationOptions(options));
+    }
+
+export const getListCustomerReturnsUrl = (params?: ListCustomerReturnsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/returns?${stringifiedParams}` : `/api/admin/returns`
+}
+
+/**
+ * S11. The owner sees every return; a seller sees the returns they recorded. status filters (waiting returns are needs_owner).
+ * @summary Customer returns, newest first
+ */
+export const listCustomerReturns = async (params?: ListCustomerReturnsParams, options?: RequestInit): Promise<CustomerReturn[]> => {
+
+  return customFetch<CustomerReturn[]>(getListCustomerReturnsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListCustomerReturnsQueryKey = (params?: ListCustomerReturnsParams,) => {
+    return [
+    `/api/admin/returns`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListCustomerReturnsQueryOptions = <TData = Awaited<ReturnType<typeof listCustomerReturns>>, TError = ErrorType<void>>(params?: ListCustomerReturnsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomerReturns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListCustomerReturnsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listCustomerReturns>>> = ({ signal }) => listCustomerReturns(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listCustomerReturns>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListCustomerReturnsQueryResult = NonNullable<Awaited<ReturnType<typeof listCustomerReturns>>>
+export type ListCustomerReturnsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Customer returns, newest first
+ */
+
+export function useListCustomerReturns<TData = Awaited<ReturnType<typeof listCustomerReturns>>, TError = ErrorType<void>>(
+ params?: ListCustomerReturnsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listCustomerReturns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListCustomerReturnsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateCustomerReturnUrl = () => {
+
+
+
+
+  return `/api/admin/returns`
+}
+
+/**
+ * S11. Staff and owner. The owner's return posts at once (stock back, money out by payment method); a seller's return waits for the owner and moves nothing. An Idempotency-Key header (UUID) is required; a retry answers the first return.
+ * @summary Take goods back from a till sale or an order, or transfer back a prepaid order
+ */
+export const createCustomerReturn = async (customerReturnRequest: CustomerReturnRequest, options?: RequestInit): Promise<CustomerReturn> => {
+
+  return customFetch<CustomerReturn>(getCreateCustomerReturnUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      customerReturnRequest,)
+  }
+);}
+
+
+
+
+export const getCreateCustomerReturnMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerReturn>>, TError,{data: BodyType<CustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCustomerReturn>>, TError,{data: BodyType<CustomerReturnRequest>}, TContext> => {
+
+const mutationKey = ['createCustomerReturn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCustomerReturn>>, {data: BodyType<CustomerReturnRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCustomerReturn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCustomerReturnMutationResult = NonNullable<Awaited<ReturnType<typeof createCustomerReturn>>>
+    export type CreateCustomerReturnMutationBody = BodyType<CustomerReturnRequest>
+    export type CreateCustomerReturnMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Take goods back from a till sale or an order, or transfer back a prepaid order
+ */
+export const useCreateCustomerReturn = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerReturn>>, TError,{data: BodyType<CustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createCustomerReturn>>,
+        TError,
+        {data: BodyType<CustomerReturnRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateCustomerReturnMutationOptions(options));
+    }
+
+export const getGetCustomerReturnSourceUrl = (params?: GetCustomerReturnSourceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/returns/source?${stringifiedParams}` : `/api/admin/returns/source`
+}
+
+/**
+ * S11. Lines with what can still come back and what was paid, earlier returns, and for an order how much transfer can go back.
+ * @summary A till sale by receipt number, or an order, as the new-return screen shows it
+ */
+export const getCustomerReturnSource = async (params?: GetCustomerReturnSourceParams, options?: RequestInit): Promise<CustomerReturnSource> => {
+
+  return customFetch<CustomerReturnSource>(getGetCustomerReturnSourceUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerReturnSourceQueryKey = (params?: GetCustomerReturnSourceParams,) => {
+    return [
+    `/api/admin/returns/source`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCustomerReturnSourceQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerReturnSource>>, TError = ErrorType<ErrorResponse | void>>(params?: GetCustomerReturnSourceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomerReturnSource>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerReturnSourceQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerReturnSource>>> = ({ signal }) => getCustomerReturnSource(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerReturnSource>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCustomerReturnSourceQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerReturnSource>>>
+export type GetCustomerReturnSourceQueryError = ErrorType<ErrorResponse | void>
+
+
+/**
+ * @summary A till sale by receipt number, or an order, as the new-return screen shows it
+ */
+
+export function useGetCustomerReturnSource<TData = Awaited<ReturnType<typeof getCustomerReturnSource>>, TError = ErrorType<ErrorResponse | void>>(
+ params?: GetCustomerReturnSourceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomerReturnSource>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCustomerReturnSourceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getPreviewCustomerReturnUrl = () => {
+
+
+
+
+  return `/api/admin/returns/preview`
+}
+
+/**
+ * @summary What a return would refund and how, without recording it
+ */
+export const previewCustomerReturn = async (customerReturnRequest: CustomerReturnRequest, options?: RequestInit): Promise<CustomerReturnPreview> => {
+
+  return customFetch<CustomerReturnPreview>(getPreviewCustomerReturnUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      customerReturnRequest,)
+  }
+);}
+
+
+
+
+export const getPreviewCustomerReturnMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewCustomerReturn>>, TError,{data: BodyType<CustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewCustomerReturn>>, TError,{data: BodyType<CustomerReturnRequest>}, TContext> => {
+
+const mutationKey = ['previewCustomerReturn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewCustomerReturn>>, {data: BodyType<CustomerReturnRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewCustomerReturn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewCustomerReturnMutationResult = NonNullable<Awaited<ReturnType<typeof previewCustomerReturn>>>
+    export type PreviewCustomerReturnMutationBody = BodyType<CustomerReturnRequest>
+    export type PreviewCustomerReturnMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary What a return would refund and how, without recording it
+ */
+export const usePreviewCustomerReturn = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewCustomerReturn>>, TError,{data: BodyType<CustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof previewCustomerReturn>>,
+        TError,
+        {data: BodyType<CustomerReturnRequest>},
+        TContext
+      > => {
+      return useMutation(getPreviewCustomerReturnMutationOptions(options));
+    }
+
+export const getGetCustomerReturnUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/returns/${id}`
+}
+
+/**
+ * @summary One return with its lines and refunds
+ */
+export const getCustomerReturn = async (id: string, options?: RequestInit): Promise<CustomerReturn> => {
+
+  return customFetch<CustomerReturn>(getGetCustomerReturnUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerReturnQueryKey = (id: string,) => {
+    return [
+    `/api/admin/returns/${id}`
+    ] as const;
+    }
+
+
+export const getGetCustomerReturnQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerReturn>>, TError = ErrorType<void>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomerReturn>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerReturnQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerReturn>>> = ({ signal }) => getCustomerReturn(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerReturn>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCustomerReturnQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerReturn>>>
+export type GetCustomerReturnQueryError = ErrorType<void>
+
+
+/**
+ * @summary One return with its lines and refunds
+ */
+
+export function useGetCustomerReturn<TData = Awaited<ReturnType<typeof getCustomerReturn>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomerReturn>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCustomerReturnQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getApproveCustomerReturnUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/returns/${id}/approve`
+}
+
+/**
+ * S11. Owner only. Stock and money move now, dated now.
+ * @summary Approve a seller's waiting return
+ */
+export const approveCustomerReturn = async (id: string, options?: RequestInit): Promise<CustomerReturn> => {
+
+  return customFetch<CustomerReturn>(getApproveCustomerReturnUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getApproveCustomerReturnMutationOptions = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveCustomerReturn>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveCustomerReturn>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['approveCustomerReturn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveCustomerReturn>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveCustomerReturn(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveCustomerReturnMutationResult = NonNullable<Awaited<ReturnType<typeof approveCustomerReturn>>>
+
+    export type ApproveCustomerReturnMutationError = ErrorType<void | ErrorResponse>
+
+    /**
+ * @summary Approve a seller's waiting return
+ */
+export const useApproveCustomerReturn = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveCustomerReturn>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveCustomerReturn>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getApproveCustomerReturnMutationOptions(options));
+    }
+
+export const getRejectCustomerReturnUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/returns/${id}/reject`
+}
+
+/**
+ * S11. Owner only. Nothing moves; the return stays with its reason.
+ * @summary Reject a seller's waiting return with a reason
+ */
+export const rejectCustomerReturn = async (id: string,
+    rejectCustomerReturnRequest: RejectCustomerReturnRequest, options?: RequestInit): Promise<CustomerReturn> => {
+
+  return customFetch<CustomerReturn>(getRejectCustomerReturnUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      rejectCustomerReturnRequest,)
+  }
+);}
+
+
+
+
+export const getRejectCustomerReturnMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectCustomerReturn>>, TError,{id: string;data: BodyType<RejectCustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rejectCustomerReturn>>, TError,{id: string;data: BodyType<RejectCustomerReturnRequest>}, TContext> => {
+
+const mutationKey = ['rejectCustomerReturn'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rejectCustomerReturn>>, {id: string;data: BodyType<RejectCustomerReturnRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  rejectCustomerReturn(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RejectCustomerReturnMutationResult = NonNullable<Awaited<ReturnType<typeof rejectCustomerReturn>>>
+    export type RejectCustomerReturnMutationBody = BodyType<RejectCustomerReturnRequest>
+    export type RejectCustomerReturnMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Reject a seller's waiting return with a reason
+ */
+export const useRejectCustomerReturn = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rejectCustomerReturn>>, TError,{id: string;data: BodyType<RejectCustomerReturnRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rejectCustomerReturn>>,
+        TError,
+        {id: string;data: BodyType<RejectCustomerReturnRequest>},
+        TContext
+      > => {
+      return useMutation(getRejectCustomerReturnMutationOptions(options));
     }
 

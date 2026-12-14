@@ -1,6 +1,6 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
-import { useParams } from "wouter";
+import { Link, useParams } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ReceiptBody, type ReceiptSaleData } from "@/components/admin/counter/ReceiptBody";
@@ -59,6 +59,11 @@ export default function CounterReceiptPage() {
           showLineCurrency: false,
         }}
       />
+      {sale.status === "posted" && (
+        <Link href={`/admin/returns/new?sale=${sale.sale_number}`} className="mt-4 block w-full rounded border border-black py-2 text-center font-sans print:hidden">
+          {t("Admin.Returns.returnAction")}
+        </Link>
+      )}
       <button type="button" onClick={() => window.print()} className="mt-4 w-full rounded bg-black py-2 font-sans text-white print:hidden">{t("Admin.Counter.printReceipt")}</button>
     </div>
   );

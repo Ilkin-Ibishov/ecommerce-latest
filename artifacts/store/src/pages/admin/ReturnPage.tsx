@@ -1,0 +1,128 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "wouter";
+import { apiUrl } from "@/lib/api";
+import { adminJson } from "@/lib/admin-fetch";
+import { useI18n } from "@/lib/i18n/context";
+import { useAdminRole } from "@/lib/hooks/useAdminRole";
+import { formatDateTime } from "@/lib/format-date";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Money } from "@/components/ui/money";
+import { Notice } from "@/components/ui/notice";
+import { ReturnRefunds } from "@/components/admin/returns/ReturnRefunds";
+import { returnError, STATUS_LABEL, type ReturnDetail } from "@/lib/returns";
+
+// S11 one return (AC 9-10, 14): what came back, why, and how the money went back. A seller's return waits; only the
+// owner approves it (stock and money move then) or rejects it with a reason. A recorded return is never edited.
+export default function ReturnPage({ id }: { id: string }) {
+  const { t } = useI18n();
+  const { isAdmin: isOwner } = useAdminRole();
+  const [ret, setRet] = useState<ReturnDetail | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setRet(await adminJson<ReturnDetail>(apiUrl(`/admin/returns/${id}`)));
+    } catch (e) {
+      setLoadError(returnError(e, t));
+    }
+  }, [id, t]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const decide = async (action: "approve" | "reject") => {
+    setBusy(true);
+    setError(null);
+    try {
+      await adminJson(apiUrl(`/admin/returns/${id}/${action}`), {
+        method: "POST",
+        body: JSON.stringify(action === "reject" ? { reason: reason.trim() } : {}),
+      });
+      setRejecting(false);
+      await load();
+    } catch (e) {
+      setError(returnError(e, t));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loadError) return <Notice tone="danger">{loadError}</Notice>;
+  if (!ret) return <p className="p-6 text-muted-foreground">{t("Admin.Common.loading")}</p>;
+
+  return (
+    <div className="max-w-3xl space-y-4">
+      <Link href="/admin/returns" className="text-sm text-muted-foreground hover:text-foreground">{t("Admin.Returns.back")}</Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-bold">{t("Admin.Returns.number").replace("{n}", String(ret.return_number))}</h1>
+        <Badge variant={ret.status === "posted" ? "success" : ret.status === "needs_owner" ? "warning" : "secondary"}>
+          {t(STATUS_LABEL[ret.status])}
+        </Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {ret.source === "counter_sale" ? (
+          <Link href={`/admin/counter/receipt/${ret.sale_id}`} className="underline">
+            {t("Admin.Returns.fromSale").replace("{n}", String(ret.sale_number ?? ""))}
+          </Link>
+        ) : (
+          <Link href={`/admin/orders/${ret.order_id}`} className="underline">
+            {t("Admin.Returns.fromOrder").replace("{id}", (ret.order_id ?? "").slice(0, 8).toUpperCase())}
+          </Link>
+        )}
+        {" · "}{formatDateTime(ret.created_at)}
+      </p>
+
+      {ret.lines.length > 0 && (
+        <ul className="divide-y divide-border rounded-xl border border-border text-sm">
+          {ret.lines.map((l) => (
+            <li key={l.id} className="flex flex-wrap justify-between gap-3 p-3">
+              <span>{l.sku ?? "—"} × {l.quantity} · {t(`Admin.Returns.reason_${l.reason}`)}</span>
+              <Money value={l.refund_amount} className="tabular-nums" />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="rounded-xl border border-border p-4">
+        <p className="mb-2 font-medium">{t("Admin.Returns.refundTotal")}: <Money value={ret.refund_total} /></p>
+        {ret.status === "posted" ? (
+          <ReturnRefunds refunds={ret.refunds} feeRefund={Number(ret.fee_refund ?? 0)} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t(ret.status === "rejected" ? "Admin.Returns.nothingMoved" : "Admin.Returns.movesAtApproval")}</p>
+        )}
+      </div>
+      {ret.note && <p className="text-sm">{t("Admin.Returns.note")}: {ret.note}</p>}
+      {ret.reject_reason && <Notice tone="warning">{t("Admin.Returns.rejectedBecause").replace("{reason}", ret.reject_reason)}</Notice>}
+
+      {error && <Notice tone="danger">{error}</Notice>}
+      {isOwner && ret.status === "needs_owner" && (
+        <div className="flex flex-wrap items-end gap-2">
+          {!rejecting ? (
+            <>
+              <Button type="button" disabled={busy} onClick={() => void decide("approve")}>{t("Admin.Returns.approve")}</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => { setRejecting(true); setReason(""); }}>
+                {t("Admin.Returns.reject")}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Field label={t("Admin.Returns.rejectReason")} className="min-w-64 flex-1">
+                <Input value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
+              </Field>
+              <Button type="button" variant="destructive" disabled={busy || !reason.trim()} onClick={() => void decide("reject")}>
+                {t("Admin.Returns.reject")}
+              </Button>
+              <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>{t("Admin.Returns.cancel")}</Button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

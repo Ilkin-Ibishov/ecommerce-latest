@@ -4785,3 +4785,278 @@ export const SetCourierOrderNoteResponse = zod.object({
 })
 
 
+/**
+ * S11. The owner sees every return; a seller sees the returns they recorded. status filters (waiting returns are needs_owner).
+ * @summary Customer returns, newest first
+ */
+export const ListCustomerReturnsQueryParams = zod.object({
+  "status": zod.enum(['posted', 'needs_owner', 'rejected']).optional()
+})
+
+export const ListCustomerReturnsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "return_number": zod.number(),
+  "source": zod.enum(['counter_sale', 'order']),
+  "sale_id": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "order_id": zod.string().nullish(),
+  "status": zod.enum(['posted', 'needs_owner', 'rejected']),
+  "refund_total": zod.number(),
+  "fee_refund": zod.number().optional(),
+  "order_method": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "created_by": zod.string().optional(),
+  "created_at": zod.string().optional(),
+  "posted_at": zod.string().nullish(),
+  "resolved_by": zod.string().nullish(),
+  "resolved_at": zod.string().nullish(),
+  "reject_reason": zod.string().nullish(),
+  "lines": zod.array(zod.object({
+  "id": zod.string().optional(),
+  "line_no": zod.number().nullish(),
+  "order_item_id": zod.string().nullish(),
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "quantity": zod.number(),
+  "reason": zod.string(),
+  "refund_amount": zod.number()
+})).optional(),
+  "refunds": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional(),
+  "replayed": zod.boolean().optional()
+})
+export const ListCustomerReturnsResponse = zod.array(ListCustomerReturnsResponseItem)
+
+
+/**
+ * S11. Staff and owner. The owner's return posts at once (stock back, money out by payment method); a seller's return waits for the owner and moves nothing. An Idempotency-Key header (UUID) is required; a retry answers the first return.
+ * @summary Take goods back from a till sale or an order, or transfer back a prepaid order
+ */
+export const createCustomerReturnBodyTransferAmountExclusiveMin = 0;
+
+
+export const createCustomerReturnBodyLinesItemQuantityMax = 100000;
+
+export const createCustomerReturnBodyLinesMax = 200;
+
+export const createCustomerReturnBodyNoteMax = 500;
+
+
+
+export const CreateCustomerReturnBody = zod.object({
+  "source": zod.enum(['counter_sale', 'order']),
+  "sale_id": zod.string().uuid().optional(),
+  "order_id": zod.string().uuid().optional(),
+  "method": zod.enum(['cash', 'card_to_card']).optional(),
+  "transfer_amount": zod.number().gt(createCustomerReturnBodyTransferAmountExclusiveMin).optional(),
+  "lines": zod.array(zod.object({
+  "line_no": zod.number().min(1).optional(),
+  "order_item_id": zod.string().uuid().optional(),
+  "quantity": zod.number().min(1).max(createCustomerReturnBodyLinesItemQuantityMax),
+  "reason": zod.enum(['change_of_mind', 'faulty', 'damaged'])
+})).max(createCustomerReturnBodyLinesMax),
+  "note": zod.string().max(createCustomerReturnBodyNoteMax).nullish()
+})
+
+
+/**
+ * S11. Lines with what can still come back and what was paid, earlier returns, and for an order how much transfer can go back.
+ * @summary A till sale by receipt number, or an order, as the new-return screen shows it
+ */
+
+
+
+export const GetCustomerReturnSourceQueryParams = zod.object({
+  "sale_number": zod.coerce.number().min(1).optional(),
+  "order_id": zod.coerce.string().uuid().optional()
+})
+
+export const GetCustomerReturnSourceResponse = zod.object({
+  "source": zod.enum(['counter_sale', 'order']),
+  "lines": zod.array(zod.record(zod.string(), zod.unknown())),
+  "returns": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+/**
+ * @summary What a return would refund and how, without recording it
+ */
+export const previewCustomerReturnBodyTransferAmountExclusiveMin = 0;
+
+
+export const previewCustomerReturnBodyLinesItemQuantityMax = 100000;
+
+export const previewCustomerReturnBodyLinesMax = 200;
+
+export const previewCustomerReturnBodyNoteMax = 500;
+
+
+
+export const PreviewCustomerReturnBody = zod.object({
+  "source": zod.enum(['counter_sale', 'order']),
+  "sale_id": zod.string().uuid().optional(),
+  "order_id": zod.string().uuid().optional(),
+  "method": zod.enum(['cash', 'card_to_card']).optional(),
+  "transfer_amount": zod.number().gt(previewCustomerReturnBodyTransferAmountExclusiveMin).optional(),
+  "lines": zod.array(zod.object({
+  "line_no": zod.number().min(1).optional(),
+  "order_item_id": zod.string().uuid().optional(),
+  "quantity": zod.number().min(1).max(previewCustomerReturnBodyLinesItemQuantityMax),
+  "reason": zod.enum(['change_of_mind', 'faulty', 'damaged'])
+})).max(previewCustomerReturnBodyLinesMax),
+  "note": zod.string().max(previewCustomerReturnBodyNoteMax).nullish()
+})
+
+export const PreviewCustomerReturnResponse = zod.object({
+  "refund_total": zod.number(),
+  "fee_refund": zod.number().optional(),
+  "waits_for_owner": zod.boolean(),
+  "lines": zod.array(zod.record(zod.string(), zod.unknown())).optional(),
+  "refunds": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+}))
+})
+
+
+/**
+ * @summary One return with its lines and refunds
+ */
+export const GetCustomerReturnParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const GetCustomerReturnResponse = zod.object({
+  "id": zod.string().uuid(),
+  "return_number": zod.number(),
+  "source": zod.enum(['counter_sale', 'order']),
+  "sale_id": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "order_id": zod.string().nullish(),
+  "status": zod.enum(['posted', 'needs_owner', 'rejected']),
+  "refund_total": zod.number(),
+  "fee_refund": zod.number().optional(),
+  "order_method": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "created_by": zod.string().optional(),
+  "created_at": zod.string().optional(),
+  "posted_at": zod.string().nullish(),
+  "resolved_by": zod.string().nullish(),
+  "resolved_at": zod.string().nullish(),
+  "reject_reason": zod.string().nullish(),
+  "lines": zod.array(zod.object({
+  "id": zod.string().optional(),
+  "line_no": zod.number().nullish(),
+  "order_item_id": zod.string().nullish(),
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "quantity": zod.number(),
+  "reason": zod.string(),
+  "refund_amount": zod.number()
+})).optional(),
+  "refunds": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional(),
+  "replayed": zod.boolean().optional()
+})
+
+
+/**
+ * S11. Owner only. Stock and money move now, dated now.
+ * @summary Approve a seller's waiting return
+ */
+export const ApproveCustomerReturnParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const ApproveCustomerReturnResponse = zod.object({
+  "id": zod.string().uuid(),
+  "return_number": zod.number(),
+  "source": zod.enum(['counter_sale', 'order']),
+  "sale_id": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "order_id": zod.string().nullish(),
+  "status": zod.enum(['posted', 'needs_owner', 'rejected']),
+  "refund_total": zod.number(),
+  "fee_refund": zod.number().optional(),
+  "order_method": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "created_by": zod.string().optional(),
+  "created_at": zod.string().optional(),
+  "posted_at": zod.string().nullish(),
+  "resolved_by": zod.string().nullish(),
+  "resolved_at": zod.string().nullish(),
+  "reject_reason": zod.string().nullish(),
+  "lines": zod.array(zod.object({
+  "id": zod.string().optional(),
+  "line_no": zod.number().nullish(),
+  "order_item_id": zod.string().nullish(),
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "quantity": zod.number(),
+  "reason": zod.string(),
+  "refund_amount": zod.number()
+})).optional(),
+  "refunds": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional(),
+  "replayed": zod.boolean().optional()
+})
+
+
+/**
+ * S11. Owner only. Nothing moves; the return stays with its reason.
+ * @summary Reject a seller's waiting return with a reason
+ */
+export const RejectCustomerReturnParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const rejectCustomerReturnBodyReasonMax = 500;
+
+
+
+export const RejectCustomerReturnBody = zod.object({
+  "reason": zod.string().min(1).max(rejectCustomerReturnBodyReasonMax)
+})
+
+export const RejectCustomerReturnResponse = zod.object({
+  "id": zod.string().uuid(),
+  "return_number": zod.number(),
+  "source": zod.enum(['counter_sale', 'order']),
+  "sale_id": zod.string().nullish(),
+  "sale_number": zod.number().nullish(),
+  "order_id": zod.string().nullish(),
+  "status": zod.enum(['posted', 'needs_owner', 'rejected']),
+  "refund_total": zod.number(),
+  "fee_refund": zod.number().optional(),
+  "order_method": zod.string().nullish(),
+  "note": zod.string().nullish(),
+  "created_by": zod.string().optional(),
+  "created_at": zod.string().optional(),
+  "posted_at": zod.string().nullish(),
+  "resolved_by": zod.string().nullish(),
+  "resolved_at": zod.string().nullish(),
+  "reject_reason": zod.string().nullish(),
+  "lines": zod.array(zod.object({
+  "id": zod.string().optional(),
+  "line_no": zod.number().nullish(),
+  "order_item_id": zod.string().nullish(),
+  "variant_id": zod.string(),
+  "sku": zod.string().nullish(),
+  "quantity": zod.number(),
+  "reason": zod.string(),
+  "refund_amount": zod.number()
+})).optional(),
+  "refunds": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number()
+})).optional(),
+  "replayed": zod.boolean().optional()
+})
+
+

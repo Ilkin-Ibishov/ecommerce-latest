@@ -72,6 +72,9 @@ const AdminCourierHandoverPage = lazy(() => import("@/pages/admin/CourierHandove
 const AdminCounterCustomerPage = lazy(() => import("@/pages/admin/CounterCustomerPage"));
 const AdminGiftBoxesPage = lazy(() => import("@/pages/admin/GiftBoxesPage"));
 const AdminGiftBoxPage = lazy(() => import("@/pages/admin/GiftBoxPage"));
+const AdminReturnsPage = lazy(() => import("@/pages/admin/ReturnsPage"));
+const AdminNewReturnPage = lazy(() => import("@/pages/admin/NewReturnPage"));
+const AdminReturnPage = lazy(() => import("@/pages/admin/ReturnPage"));
 
 // ─── Platform pages (lazy — super-admin only) ────────────────────────────────
 const StoreDashboardPage = lazy(() => import("@/pages/platform/StoreDashboardPage"));
@@ -163,6 +166,9 @@ function AdminRoutes() {
             <Route path="/admin/counter/customers/:id">{(params) => <AdminCounterCustomerPage id={params.id} />}</Route>
             <Route path="/admin/gift-boxes" component={AdminGiftBoxesPage} />
             <Route path="/admin/gift-boxes/:id">{(params) => <AdminGiftBoxPage id={params.id} />}</Route>
+            <Route path="/admin/returns" component={AdminReturnsPage} />
+            <Route path="/admin/returns/new" component={AdminNewReturnPage} />
+            <Route path="/admin/returns/:id">{(params) => <AdminReturnPage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id/count">{(params) => <StocktakeCountPage id={params.id} />}</Route>
             <Route path="/admin/stocktakes/:id/review">{(params) => <StocktakeVariancePage id={params.id} />}</Route>
             <Route path="/admin/stocktakes" component={AdminStocktakesPage} />

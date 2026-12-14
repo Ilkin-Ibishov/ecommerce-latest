@@ -1172,6 +1172,7 @@ export type Database = {
           kind: string;
           method: string | null;
           reason: string | null;
+          return_id: string | null;
           reverses_entry_id: string | null;
           store_id: string;
         };
@@ -1186,6 +1187,7 @@ export type Database = {
           kind: string;
           method?: string | null;
           reason?: string | null;
+          return_id?: string | null;
           reverses_entry_id?: string | null;
           store_id?: string;
         };
@@ -1199,6 +1201,7 @@ export type Database = {
           kind?: string;
           method?: string | null;
           reason?: string | null;
+          return_id?: string | null;
           reverses_entry_id?: string | null;
           store_id?: string;
         };
@@ -1215,6 +1218,13 @@ export type Database = {
             columns: ["store_id", "customer_id"];
             isOneToOne: false;
             referencedRelation: "counter_customers";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "counter_debt_entries_return_id_fkey";
+            columns: ["store_id", "return_id"];
+            isOneToOne: false;
+            referencedRelation: "customer_returns";
             referencedColumns: ["store_id", "id"];
           },
           {
@@ -1912,6 +1922,228 @@ export type Database = {
           },
           {
             foreignKeyName: "courier_handovers_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customer_return_lines: {
+        Row: {
+          created_at: string;
+          id: string;
+          line_no: number | null;
+          order_item_id: string | null;
+          quantity: number;
+          reason: string;
+          refund_amount: number;
+          return_id: string;
+          store_id: string;
+          variant_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          line_no?: number | null;
+          order_item_id?: string | null;
+          quantity: number;
+          reason: string;
+          refund_amount: number;
+          return_id: string;
+          store_id?: string;
+          variant_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          line_no?: number | null;
+          order_item_id?: string | null;
+          quantity?: number;
+          reason?: string;
+          refund_amount?: number;
+          return_id?: string;
+          store_id?: string;
+          variant_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_return_lines_order_item_id_fkey";
+            columns: ["store_id", "order_item_id"];
+            isOneToOne: false;
+            referencedRelation: "order_items";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_return_lines_return_id_fkey";
+            columns: ["store_id", "return_id"];
+            isOneToOne: false;
+            referencedRelation: "customer_returns";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_return_lines_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "customer_return_lines_variant_id_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
+          },
+        ];
+      };
+      customer_return_refunds: {
+        Row: {
+          amount: number;
+          created_at: string;
+          id: string;
+          method: string;
+          return_id: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          created_at?: string;
+          id?: string;
+          method: string;
+          return_id: string;
+          store_id?: string;
+        };
+        Update: {
+          amount?: number;
+          created_at?: string;
+          id?: string;
+          method?: string;
+          return_id?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_return_refunds_return_id_fkey";
+            columns: ["store_id", "return_id"];
+            isOneToOne: false;
+            referencedRelation: "customer_returns";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_return_refunds_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customer_returns: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          fee_refund: number;
+          id: string;
+          note: string | null;
+          order_id: string | null;
+          order_method: string | null;
+          payload_hash: string;
+          posted_at: string | null;
+          refund_total: number;
+          reject_reason: string | null;
+          request_key: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          return_number: number;
+          sale_id: string | null;
+          source: string;
+          status: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          fee_refund?: number;
+          id?: string;
+          note?: string | null;
+          order_id?: string | null;
+          order_method?: string | null;
+          payload_hash: string;
+          posted_at?: string | null;
+          refund_total: number;
+          reject_reason?: string | null;
+          request_key: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          return_number: number;
+          sale_id?: string | null;
+          source: string;
+          status: string;
+          store_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          fee_refund?: number;
+          id?: string;
+          note?: string | null;
+          order_id?: string | null;
+          order_method?: string | null;
+          payload_hash?: string;
+          posted_at?: string | null;
+          refund_total?: number;
+          reject_reason?: string | null;
+          request_key?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          return_number?: number;
+          sale_id?: string | null;
+          source?: string;
+          status?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_returns_created_by_fkey";
+            columns: ["store_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_returns_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: false;
+            referencedRelation: "order_marks";
+            referencedColumns: ["store_id", "order_id"];
+          },
+          {
+            foreignKeyName: "customer_returns_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: false;
+            referencedRelation: "orders";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_returns_resolved_by_fkey";
+            columns: ["store_id", "resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_returns_sale_id_fkey";
+            columns: ["store_id", "sale_id"];
+            isOneToOne: false;
+            referencedRelation: "counter_sales";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "customer_returns_store_id_fkey";
             columns: ["store_id"];
             isOneToOne: false;
             referencedRelation: "stores";
@@ -3117,6 +3349,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "pickup_payments_order_id_fkey";
+            columns: ["store_id", "order_id"];
+            isOneToOne: true;
+            referencedRelation: "order_marks";
+            referencedColumns: ["store_id", "order_id"];
           },
           {
             foreignKeyName: "pickup_payments_order_id_fkey";
@@ -5237,6 +5476,10 @@ export type Database = {
         Args: { p_close_id: string; p_note: string; p_session_user: string };
         Returns: Json;
       };
+      approve_customer_return: {
+        Args: { p_actor: string; p_id: string };
+        Returns: Json;
+      };
       assembly_batch_json: { Args: { p_batch_id: string }; Returns: Json };
       assembly_batch_possible: {
         Args: { p_batch_id: string };
@@ -5376,6 +5619,13 @@ export type Database = {
         }[];
       };
       counter_debt_lock: { Args: { p_store_id: string }; Returns: undefined };
+      counter_return_split: {
+        Args: { p_sale: string; p_total: number };
+        Returns: {
+          amount: number;
+          method: string;
+        }[];
+      };
       counter_sale_json: { Args: { p_id: string }; Returns: Json };
       counter_settings_effective: {
         Args: { p_store_id: string };
@@ -5438,6 +5688,15 @@ export type Database = {
           total_azn: number;
         }[];
       };
+      create_customer_return: {
+        Args: {
+          p_actor: string;
+          p_payload: Json;
+          p_payload_hash: string;
+          p_request_key: string;
+        };
+        Returns: Json;
+      };
       create_reservation: {
         Args: {
           p_actor_id?: string;
@@ -5459,6 +5718,19 @@ export type Database = {
       customer_can_review: {
         Args: { p_product_id: string; p_user_id: string };
         Returns: string;
+      };
+      customer_return_json: { Args: { p_id: string }; Returns: Json };
+      customer_return_plan: {
+        Args: { p_actor: string; p_lock: boolean; p_payload: Json };
+        Returns: Json;
+      };
+      customer_return_post: {
+        Args: { p_actor: string; p_id: string };
+        Returns: undefined;
+      };
+      customer_return_source: {
+        Args: { p_order_id?: string; p_sale_number?: number; p_source: string };
+        Returns: Json;
       };
       damage_assembly_part: {
         Args: {
@@ -5685,6 +5957,13 @@ export type Database = {
         Args: { p_agreed: number; p_order: string };
         Returns: boolean;
       };
+      order_item_paid_totals: {
+        Args: { p_order: string };
+        Returns: {
+          item_id: string;
+          paid_total: number;
+        }[];
+      };
       order_item_variants: {
         Args: { p_order_id: string };
         Returns: {
@@ -5803,6 +6082,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      preview_customer_return: {
+        Args: { p_actor: string; p_payload: Json };
+        Returns: Json;
+      };
       purge_store_data: { Args: { p_store_id: string }; Returns: Json };
       rebuild_on_hand: {
         Args: { p_variant_id: string };
@@ -5897,6 +6180,10 @@ export type Database = {
           p_payment_method?: string;
           p_reservation_id: string;
         };
+        Returns: Json;
+      };
+      reject_customer_return: {
+        Args: { p_actor: string; p_id: string; p_reason: string };
         Returns: Json;
       };
       release_order_holds: {

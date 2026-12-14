@@ -41,6 +41,7 @@ export const PERIOD_KEYS = {
   top_up: "Admin.Cash.periodTopUp",
   owner_take_out: "Admin.Cash.periodOwnerTakeOut",
   deposit_refund: "Admin.Cash.periodDepositRefund",
+  return_refund_cash: "Admin.Cash.periodReturnRefunds",
 } as const satisfies Record<string, TranslationKey>;
 export type PeriodKey = keyof typeof PERIOD_KEYS;
 

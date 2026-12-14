@@ -56,6 +56,8 @@ tags:
     description: Gift boxes, assembly batches and breaking boxes (S13)
   - name: delivery
     description: Delivery cities and methods, courier assignment and the courier's own deliveries (S10)
+  - name: returns
+    description: Customer returns of till sales and orders, and transfers back
 paths:
   /healthz:
     get:
@@ -6526,6 +6528,235 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Not a courier, or not their delivery (DL030)
+  /admin/returns:
+    get:
+      operationId: listCustomerReturns
+      tags: [returns]
+      summary: Customer returns, newest first
+      description: S11. The owner sees every return; a seller sees the returns they recorded. status filters (waiting returns are needs_owner).
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [posted, needs_owner, rejected]
+      responses:
+        "200":
+          description: Returns
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CustomerReturn"
+        "403":
+          description: Forbidden
+    post:
+      operationId: createCustomerReturn
+      tags: [returns]
+      summary: Take goods back from a till sale or an order, or transfer back a prepaid order
+      description: S11. Staff and owner. The owner's return posts at once (stock back, money out by payment method); a seller's return waits for the owner and moves nothing. An Idempotency-Key header (UUID) is required; a retry answers the first return.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerReturnRequest"
+      responses:
+        "201":
+          description: The return (replayed true on a retry)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerReturn"
+        "400":
+          description: invalid_input or idempotency key missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Sale or order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: not_returnable, return_window_closed, return_quantity_exceeded, box_parts_changed, transfer_back_exceeded or idempotency_conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/returns/source:
+    get:
+      operationId: getCustomerReturnSource
+      tags: [returns]
+      summary: A till sale by receipt number, or an order, as the new-return screen shows it
+      description: S11. Lines with what can still come back and what was paid, earlier returns, and for an order how much transfer can go back.
+      parameters:
+        - name: sale_number
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+        - name: order_id
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The sale or order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerReturnSource"
+        "400":
+          description: Give a sale_number or an order_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/returns/preview:
+    post:
+      operationId: previewCustomerReturn
+      tags: [returns]
+      summary: What a return would refund and how, without recording it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerReturnRequest"
+      responses:
+        "200":
+          description: Lines with refunds, the refund split and whether it waits for the owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerReturnPreview"
+        "400":
+          description: invalid_input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Forbidden
+        "409":
+          description: The return cannot be taken (same codes as recording it)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/returns/{id}:
+    get:
+      operationId: getCustomerReturn
+      tags: [returns]
+      summary: One return with its lines and refunds
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The return
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerReturn"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+  /admin/returns/{id}/approve:
+    post:
+      operationId: approveCustomerReturn
+      tags: [returns]
+      summary: Approve a seller's waiting return
+      description: S11. Owner only. Stock and money move now, dated now.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The posted return
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerReturn"
+        "403":
+          description: Owner only
+        "404":
+          description: Not found
+        "409":
+          description: return_not_waiting, not_returnable or transfer_back_exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /admin/returns/{id}/reject:
+    post:
+      operationId: rejectCustomerReturn
+      tags: [returns]
+      summary: Reject a seller's waiting return with a reason
+      description: S11. Owner only. Nothing moves; the return stays with its reason.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectCustomerReturnRequest"
+      responses:
+        "200":
+          description: The rejected return
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerReturn"
+        "400":
+          description: A reason is required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Owner only
+        "404":
+          description: Not found
+        "409":
+          description: return_not_waiting
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   parameters:
     PageLimit:
@@ -10797,3 +11028,188 @@ components:
           maxLength: 100
       required:
         - confirmation
+
+    CustomerReturnLineInput:
+      type: object
+      properties:
+        line_no:
+          type: integer
+          minimum: 1
+        order_item_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 100000
+        reason:
+          type: string
+          enum: [change_of_mind, faulty, damaged]
+      required: [quantity, reason]
+    CustomerReturnRequest:
+      type: object
+      properties:
+        source:
+          type: string
+          enum: [counter_sale, order]
+        sale_id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        method:
+          type: string
+          enum: [cash, card_to_card]
+        transfer_amount:
+          type: number
+          exclusiveMinimum: 0
+        lines:
+          type: array
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/CustomerReturnLineInput"
+        note:
+          type: string
+          maxLength: 500
+          nullable: true
+      required: [source, lines]
+    RejectCustomerReturnRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+      required: [reason]
+    CustomerReturnRefund:
+      type: object
+      properties:
+        method:
+          type: string
+          enum: [cash, card, card_to_card, debt]
+        amount:
+          type: number
+      required: [method, amount]
+    CustomerReturnLine:
+      type: object
+      properties:
+        id:
+          type: string
+        line_no:
+          type: integer
+          nullable: true
+        order_item_id:
+          type: string
+          nullable: true
+        variant_id:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        quantity:
+          type: integer
+        reason:
+          type: string
+        refund_amount:
+          type: number
+      required: [variant_id, quantity, reason, refund_amount]
+    CustomerReturn:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+          format: uuid
+        return_number:
+          type: integer
+        source:
+          type: string
+          enum: [counter_sale, order]
+        sale_id:
+          type: string
+          nullable: true
+        sale_number:
+          type: integer
+          nullable: true
+        order_id:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [posted, needs_owner, rejected]
+        refund_total:
+          type: number
+        fee_refund:
+          type: number
+        order_method:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        created_by:
+          type: string
+        created_at:
+          type: string
+        posted_at:
+          type: string
+          nullable: true
+        resolved_by:
+          type: string
+          nullable: true
+        resolved_at:
+          type: string
+          nullable: true
+        reject_reason:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerReturnLine"
+        refunds:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerReturnRefund"
+        replayed:
+          type: boolean
+      required: [id, return_number, source, status, refund_total]
+    CustomerReturnPreview:
+      type: object
+      additionalProperties: true
+      properties:
+        refund_total:
+          type: number
+        fee_refund:
+          type: number
+        waits_for_owner:
+          type: boolean
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        refunds:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerReturnRefund"
+      required: [refund_total, refunds, waits_for_owner]
+    CustomerReturnSource:
+      type: object
+      additionalProperties: true
+      properties:
+        source:
+          type: string
+          enum: [counter_sale, order]
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        returns:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [source, lines, returns]

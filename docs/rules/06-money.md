@@ -11,7 +11,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   for the owner's approval; the box starts with the owner's first count [delegated 2026-12-14, S7].
 - B Expected cash = opening amount (what was kept at the last close; the owner's first count starts the box) + cash sales + cash from couriers + debt repaid in
   cash + cash deposits + top-ups − deposits handed back − cash refunds − expenses and take-outs recorded during the day.
-  Every non-sale cash movement needs a reason and a name. Cash refunds come with S11, expenses with S8 [S7].
+  Every non-sale cash movement needs a reason and a name. Cash refunds of returns leave the box (S11), expenses come with S8 [S7].
 - B Courier settlement counts only delivered cash orders. Card payments on the courier's terminal are not cash. The
   owner or a seller ticks the orders whose cash was handed over and enters the amount; a shortfall stays as the
   courier's debt; an excess first pays the courier's open debt and the rest is recorded as extra (the later courier

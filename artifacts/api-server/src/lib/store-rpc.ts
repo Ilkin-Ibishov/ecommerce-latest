@@ -103,6 +103,14 @@ const STORE_AWARE: Record<string, boolean> = {
   confirm_courier_handover: true,
   reopen_courier_handover: true,
   write_off_courier_debt: true,
+  // S11 returns: each reads and writes only default_store_id(); the plan calls assert_row_in_store on the sale or
+  // order, approve and reject call it on the return, and the source lookup finds a sale or order only in that store.
+  customer_return_source: true,
+  preview_customer_return: true,
+  create_customer_return: true,
+  customer_return_json: true,
+  approve_customer_return: true,
+  reject_customer_return: true,
   search_products: true,
 };
 

@@ -113,6 +113,17 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST146: { status: 409, error: "invalid_pickup_handover" },
   ST147: { status: 409, error: "pickup_payment_required" },
   ST152: { status: 403, error: "plan_limit_reached" },
+  // S11 customer returns.
+  ST160: { status: 400, error: "invalid_input" },
+  ST161: { status: 409, error: "immutable_record" },
+  ST162: { status: 403, error: "role_not_allowed" },
+  ST163: { status: 409, error: "return_not_waiting" },
+  ST164: { status: 409, error: "not_returnable" },
+  ST165: { status: 409, error: "return_window_closed" },
+  ST166: { status: 409, error: "return_quantity_exceeded" },
+  ST167: { status: 409, error: "box_parts_changed" },
+  ST168: { status: 409, error: "transfer_back_exceeded" },
+  ST169: { status: 409, error: "sale_has_return" },
   // S9 manual orders, calls, transfers and edits.
   OR001: { status: 409, error: "order_not_editable" },
   OR002: { status: 409, error: "legacy_order_lines" },
