@@ -7,7 +7,7 @@ import { FileQuestion, RefreshCw, WifiOff } from "lucide-react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { EmptyState } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cmsContentClass } from "@/components/storefront/info/cmsContentClass";
 import { getCanonicalOrigin } from "@/lib/store-context";
 

@@ -15,6 +15,7 @@ import { SupplierModal, type SupplierItem } from "@/components/admin/SupplierMod
 
 import { dButtonVariants } from "@/components/ui/button";
 import { dChip } from "@/lib/design/d-classes";
+import { EmptyState } from "@/components/ui/empty-state";
 const PAGE_SIZE = 25;
 
 export default function SuppliersPage() {
@@ -158,9 +159,7 @@ export default function SuppliersPage() {
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-border rounded-xl text-sm text-muted-foreground">
-          {t("Admin.Suppliers.empty")}
-        </div>
+        <EmptyState variant="muted" message={t("Admin.Suppliers.empty")} />
       ) : (
         <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">

@@ -14,7 +14,7 @@ import { Shimmer } from "@/components/ui/shimmer";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import { dButtonVariants } from "@/components/ui/button";
@@ -134,7 +134,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   );
   if (notFound) return (
     <div className={cn(D_CONTAINER, "py-12 md:py-20")}>
-      <EmptyState title={t("ProductPage.notFound")} titleAs="h1">
+      <EmptyState variant="muted" title={t("ProductPage.notFound")} as="h1">
         <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("ProductPage.notFoundBack")}</Link>
       </EmptyState>
     </div>

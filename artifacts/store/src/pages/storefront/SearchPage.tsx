@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { SearchField } from "@/components/storefront/browse/SearchField";
 import { RecentSearches } from "@/components/storefront/browse/RecentSearches";
-import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FilterChip, chipClass } from "@/components/storefront/browse/FilterChip";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "@/components/storefront/browse/recentSearches";
 
@@ -145,7 +145,7 @@ export default function SearchPage({ locale }: { locale: string }) {
           showSkeleton ? <ProductGrid products={[]} loading={true} locale={locale} /> : <div className="min-h-[40vh]" />
         ) : results.length === 0 ? (
           <div className="flex flex-col gap-8">
-            <EmptyState align="start" title={t("StoreBrowse.search.noResultsTitle")} body={t("StoreBrowse.search.noResultsBody")}>
+            <EmptyState variant="muted" align="start" title={t("StoreBrowse.search.noResultsTitle")} message={t("StoreBrowse.search.noResultsBody")}>
               <Link href={`/${locale}/categories`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("StoreBrowse.search.browseCategories")}</Link>
               <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Search.browseAll")}</Link>
             </EmptyState>

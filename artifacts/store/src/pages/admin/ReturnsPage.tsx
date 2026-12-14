@@ -13,6 +13,7 @@ import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusB
 import { STATUS_LABEL, type ReturnRow, type ReturnStatus } from "@/lib/returns";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 type Filter = "all" | ReturnStatus;
 const RETURN_TONE: Record<ReturnStatus, StatusTone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
 
@@ -67,7 +68,7 @@ export default function ReturnsPage() {
       {rows === null && !error ? (
         <div role="status" aria-label={t("Admin.Common.loading")} className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="d-skeleton h-16 rounded-2xl" />)}</div>
       ) : rows && rows.length === 0 ? (
-        <p className="d-fade rounded-2xl bg-muted px-4 py-10 text-center text-sm text-muted-foreground">{t("Admin.Returns.none")}</p>
+        <EmptyState variant="muted" message={t("Admin.Returns.none")} />
       ) : (
         <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
           {(rows ?? []).map((r) => (

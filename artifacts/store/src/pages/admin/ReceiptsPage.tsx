@@ -14,6 +14,7 @@ import { formatDate } from "@/lib/format-date";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { dChip } from "@/lib/design/d-classes";
+import { EmptyState } from "@/components/ui/empty-state";
 export interface ReceiptListItem {
   id: string;
   receipt_number: string;
@@ -135,9 +136,7 @@ export default function ReceiptsPage() {
           </button>
         </div>
       ) : receipts.length === 0 ? (
-        <div className="text-center py-12 border border-dashed border-border rounded-xl text-sm text-muted-foreground">
-          {t("Admin.Receipts.empty")}
-        </div>
+        <EmptyState variant="muted" message={t("Admin.Receipts.empty")} />
       ) : (
         <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">

@@ -13,7 +13,7 @@
  */
 import { useI18n } from "@/lib/i18n/context";
 import { Store } from "lucide-react";
-import { EmptyState } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export function SuspendedNotice() {
   const { t } = useI18n();

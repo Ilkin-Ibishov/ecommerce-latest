@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { CartLine } from "./cart/CartLine";
 import { CartPromo, type AppliedPromo } from "./cart/CartPromo";
 import { FreeDeliveryBar } from "./cart/FreeDeliveryBar";
-import { EmptyState } from "./states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";

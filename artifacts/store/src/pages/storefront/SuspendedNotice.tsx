@@ -1,6 +1,6 @@
 import { useI18n } from "@/lib/i18n/context";
 import { Store } from "lucide-react";
-import { EmptyState } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /**
  * SuspendedNotice — Shown when the store's platform_status is 'suspended'.

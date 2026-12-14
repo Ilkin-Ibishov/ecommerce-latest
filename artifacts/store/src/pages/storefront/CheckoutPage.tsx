@@ -23,7 +23,7 @@ import { CheckoutSubmit } from "@/components/storefront/checkout/CheckoutSubmit"
 import { CheckoutPayBar } from "@/components/storefront/checkout/CheckoutPayBar";
 import { CheckoutSuccess } from "@/components/storefront/checkout/CheckoutSuccess";
 import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
-import { EmptyState } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";

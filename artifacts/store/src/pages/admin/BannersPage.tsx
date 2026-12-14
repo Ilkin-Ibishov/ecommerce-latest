@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 /**
  * Validates banner URLs (`cta_url` / `image_url`): allows empty strings, safe
  * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects
@@ -267,10 +268,7 @@ export default function BannersPage() {
       {loading ? (
         <div className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</div>
       ) : pageError && banners.length === 0 ? null : banners.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed border-border rounded-xl text-muted-foreground">
-          <ImageIcon size={40} className="mx-auto mb-3 opacity-30" />
-          <p>{t("Admin.Banners.emptyState")}</p>
-        </div>
+        <EmptyState variant="muted" icon={ImageIcon} message={t("Admin.Banners.emptyState")} />
       ) : (
         <div className="space-y-3">
           {banners.map((b) => (

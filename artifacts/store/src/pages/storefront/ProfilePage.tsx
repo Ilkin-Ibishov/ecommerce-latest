@@ -9,7 +9,7 @@ import { OrderCard } from "@/components/storefront/profile/OrderCard";
 import { InlineEditor } from "@/components/storefront/profile/InlineEditor";
 import { AccountNav, type AccountTab } from "@/components/storefront/profile/AccountNav";
 import { AccountSkeleton } from "@/components/storefront/profile/AccountSkeleton";
-import { EmptyState } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { Package, UserRound } from "lucide-react";
 

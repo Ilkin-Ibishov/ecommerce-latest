@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { controlVariantsD } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 export interface MarginCategoryBreakdown {
   category_id: string | null;
   category_name: string;
@@ -393,9 +394,7 @@ export default function MarginReportPage() {
           />
         </div>
       ) : (
-        <div className="text-center py-12 border border-dashed border-border rounded-xl text-sm text-muted-foreground">
-          {t("Admin.Margins.empty")}
-        </div>
+        <EmptyState variant="muted" message={t("Admin.Margins.empty")} />
       )}
     </div>
   );

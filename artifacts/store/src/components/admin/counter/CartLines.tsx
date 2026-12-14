@@ -7,6 +7,7 @@ import { TillCountInput } from "./TillCountInput";
 import { correctableLineKeys } from "./till-checks";
 import { BoxPartsNote } from "./BoxPartsNote";
 
+import { EmptyState } from "@/components/ui/empty-state";
 function QuantityCell({
   quantity,
   disabled,
@@ -127,10 +128,7 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
   const [invalidPriceKey, setInvalidPriceKey] = useState<string | null>(null);
   if (lines.length === 0) {
     return (
-      <div className="d-fade flex flex-col items-center gap-1 py-10 text-center">
-        <p className="font-medium text-ink">{t("Admin.Counter.cartEmpty")}</p>
-        <p className="text-sm text-muted-foreground">{t("Admin.SellUi.cartEmptyHint")}</p>
-      </div>
+      <EmptyState variant="compact" as="p" title={t("Admin.Counter.cartEmpty")} message={t("Admin.SellUi.cartEmptyHint")} className="py-10" />
     );
   }
   const qtyByVariant = new Map<string, number>();

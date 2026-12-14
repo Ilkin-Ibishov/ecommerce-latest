@@ -11,6 +11,7 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import { getTranslatedField } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 interface PageTranslation {
   id: string;
   locale: string;
@@ -149,10 +150,7 @@ export default function PagesPage() {
 
       {/* Table */}
       {pages.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed border-border rounded-xl text-muted-foreground">
-          <FileText size={40} className="mx-auto mb-3 opacity-30" />
-          <p>{t("Admin.Pages.emptyState")}</p>
-        </div>
+        <EmptyState variant="muted" icon={FileText} message={t("Admin.Pages.emptyState")} />
       ) : (
         <div className="overflow-hidden border-t border-border">
           <div className="overflow-x-auto">

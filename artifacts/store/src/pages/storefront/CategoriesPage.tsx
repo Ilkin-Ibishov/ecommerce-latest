@@ -4,7 +4,7 @@ import { fetchPublicCategories, buildMenu, type MenuCategory } from "@/lib/queri
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { chipClass } from "@/components/storefront/browse/FilterChip";
 
 import { D_CONTAINER } from "@/lib/design/d-classes";
@@ -50,7 +50,7 @@ export default function CategoriesPage({ locale }: { locale: string }) {
         ) : <div className="min-h-[40vh]" />
       ) : categories.length === 0 ? (
         <div role={failed ? "alert" : undefined}>
-          <EmptyState title={t(failed ? "Categories.loadError" : "Categories.empty")} />
+          <EmptyState variant="muted" title={t(failed ? "Categories.loadError" : "Categories.empty")} />
         </div>
       ) : (
         <ul className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">

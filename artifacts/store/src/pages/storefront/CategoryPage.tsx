@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { CategoryChips } from "@/components/storefront/category/CategoryChips";
 import { ListingHead } from "@/components/storefront/browse/ListingHead";
 import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortControl";
-import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ListingPagination } from "@/components/storefront/browse/ListingPagination";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -126,7 +126,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   if (notFound) return (
     <div className={cn(D_CONTAINER, "py-16 md:py-24")}>
       <h1 className="sr-only">{t("CategoryPage.notFound")}</h1>
-      <EmptyState title={t("CategoryPage.notFound")}>
+      <EmptyState variant="muted" title={t("CategoryPage.notFound")}>
         <Link href={`/${locale}/categories`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("CategoryPage.backToCategories")}</Link>
       </EmptyState>
     </div>
@@ -168,7 +168,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
 
       <div aria-busy={loading} className={cn("mt-6 transition-opacity duration-[220ms] md:mt-8", loading && "opacity-50")}>
         {products.length === 0 ? (
-          <EmptyState title={t("StoreBrowse.listing.emptyCategoryTitle")} body={t("StoreBrowse.listing.emptyCategoryBody")}>
+          <EmptyState variant="muted" title={t("StoreBrowse.listing.emptyCategoryTitle")} message={t("StoreBrowse.listing.emptyCategoryBody")}>
             <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("CategoryPage.browseAll")}</Link>
           </EmptyState>
         ) : (

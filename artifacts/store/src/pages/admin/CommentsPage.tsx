@@ -15,6 +15,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { CommentRow, type AdminCommentRow, type CommentTab } from "./comments/CommentRow";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 // S12c: reviews are read through GET /admin/comments (the API's page size), so sellers see waiting reviews too.
 const PAGE_SIZE = 50;
 const TABS: CommentTab[] = ["pending", "approved", "hidden"];
@@ -138,7 +139,7 @@ export default function AdminCommentsPage() {
         <section>
           <h2 className="mb-3 text-sm font-medium text-muted-foreground"><span className="tabular">{`${t(TAB_LABEL[tab])} (${total})`}</span></h2>
           {comments.length === 0 ? (
-            <p className="rounded-2xl bg-muted px-4 py-10 text-center text-sm text-muted-foreground">{t(tab === "pending" ? "Admin.Comments.emptyPending" : "Admin.Comments.emptyApproved")}</p>
+            <EmptyState variant="muted" message={t(tab === "pending" ? "Admin.Comments.emptyPending" : "Admin.Comments.emptyApproved")} />
           ) : (
             <div className="space-y-3">
               {comments.map((c) => (

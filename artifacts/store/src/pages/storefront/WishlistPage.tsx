@@ -9,7 +9,7 @@ import { LoginModal } from "@/components/auth/LoginModal";
 import { useI18n } from "@/lib/i18n/context";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
-import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { gridColumns } from "@/components/storefront/ProductGrid";
 import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 
@@ -81,7 +81,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
     return (
       <div className={cn(D_CONTAINER, "py-12 md:py-20")}>
         <h1 className="sr-only">{t("Wishlist.title")}</h1>
-        <EmptyState title={t("Wishlist.title")} body={t("Wishlist.signInPrompt")} className="mx-auto max-w-[640px]">
+        <EmptyState variant="muted" title={t("Wishlist.title")} message={t("Wishlist.signInPrompt")} className="mx-auto max-w-[640px]">
           <button onClick={() => setShowLogin(true)} className={dButtonVariants({ size: "touch" })}>
             {t("Wishlist.signInButton")}
           </button>
@@ -103,7 +103,7 @@ export default function WishlistPage({ locale }: { locale: string }) {
       {loading ? (
         showSkeleton ? <ProductSkeletonGrid count={4} className={gridColumns()} /> : <div className="min-h-[40vh]" />
       ) : items.length === 0 ? (
-        <EmptyState title={t("StoreBrowse.wishlist.emptyTitle")} body={t("StoreBrowse.wishlist.emptyBody")}>
+        <EmptyState variant="muted" title={t("StoreBrowse.wishlist.emptyTitle")} message={t("StoreBrowse.wishlist.emptyBody")}>
           <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Wishlist.browseProducts")}</Link>
         </EmptyState>
       ) : (

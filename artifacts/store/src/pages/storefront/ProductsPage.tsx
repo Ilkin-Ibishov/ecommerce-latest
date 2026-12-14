@@ -14,7 +14,7 @@ import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortCo
 import { ProductsFilters } from "@/components/storefront/browse/ProductsFilters";
 import { BottomSheet } from "@/components/storefront/browse/BottomSheet";
 import { RemovableChip } from "@/components/storefront/browse/FilterChip";
-import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ListingPagination } from "@/components/storefront/browse/ListingPagination";
 
 import { dButtonVariants } from "@/components/ui/button";
@@ -270,9 +270,9 @@ export default function ProductsPage({ locale }: { locale: string }) {
           ) : loading ? (
             showSkeleton ? <ProductGrid products={[]} loading locale={locale} columns={3} /> : <div className="min-h-[50vh]" />
           ) : (
-            <EmptyState
+            <EmptyState variant="muted"
               title={activeFilterCount > 0 ? t("StoreBrowse.listing.emptyFilteredTitle") : t("Products.noProductsFound")}
-              body={activeFilterCount > 0 ? t("StoreBrowse.listing.emptyFilteredBody") : undefined}
+              message={activeFilterCount > 0 ? t("StoreBrowse.listing.emptyFilteredBody") : undefined}
             >
               <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Products.resetFilters")}</Link>
             </EmptyState>

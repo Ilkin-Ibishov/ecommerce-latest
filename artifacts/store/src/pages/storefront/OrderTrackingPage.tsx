@@ -6,7 +6,7 @@ import { userFetch } from "@/lib/user-fetch";
 import { StatusStepper } from "@/components/storefront/order/StatusStepper";
 import { OrderTrackSkeleton } from "@/components/storefront/order/OrderTrackSkeleton";
 import { OrderDetailsCard } from "@/components/storefront/order/OrderDetailsCard";
-import { EmptyState } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { cn } from "@/lib/utils";
 import { Check, LogIn, RotateCw, SearchX, WifiOff, X } from "lucide-react";

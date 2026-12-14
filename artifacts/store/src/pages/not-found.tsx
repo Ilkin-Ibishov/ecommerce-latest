@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { useDocumentHead } from "@/lib/useDocumentHead";
 import { useI18n } from "@/lib/i18n/context";
-import { EmptyState } from "@/components/storefront/states/EmptyState";
+import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
 export default function NotFound({ locale = "az" }: { locale?: string }) {
