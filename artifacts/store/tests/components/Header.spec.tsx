@@ -21,7 +21,7 @@ test("desktop nav visible", async ({ mount, page }) => {
   );
 
   // Scope assertions to the <header> element (excludes MobileBottomNav)
-  const header = component.locator("header");
+  const header = component.locator("header").first(); // the site header; the cart drawer has its own <header>
 
   // Logo link to the storefront home is visible (logo renders as either an
   // <img> when a logo_url is configured, or the store name text otherwise).
@@ -52,7 +52,7 @@ test("mobile menu toggle", async ({ mount, page }) => {
   );
 
   // Scope to the <header> element (excludes MobileBottomNav)
-  const header = component.locator("header");
+  const header = component.locator("header").first(); // the site header; the cart drawer has its own <header>
 
   // Design D: the menu is a full-height drawer (a dialog in a portal, outside <header>), so it
   // is not in the page until the hamburger opens it.
