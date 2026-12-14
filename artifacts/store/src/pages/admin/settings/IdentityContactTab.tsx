@@ -11,7 +11,7 @@ interface IdentityContactTabProps {
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-card border border-border rounded-xl p-5 space-y-4">
+    <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
       <h3 className="font-semibold text-base border-b border-border pb-2">{title}</h3>
       {children}
     </div>

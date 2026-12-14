@@ -128,7 +128,7 @@ export default function TypographyTab({ settings, onChange, errors = {} }: Typog
 
   return (
     <div className="space-y-6">
-      <div className="bg-card border border-border rounded-xl p-5 space-y-6">
+      <div className="rounded-2xl border border-border bg-card p-5 space-y-6">
         <div>
           <h3 className="font-semibold text-base border-b border-border pb-2">{t("Admin.Settings.typography")}</h3>
           <p className="text-xs text-muted-foreground mt-2">

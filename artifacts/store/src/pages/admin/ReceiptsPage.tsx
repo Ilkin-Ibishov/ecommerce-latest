@@ -10,6 +10,7 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewReceiptModal } from "@/components/admin/NewReceiptModal";
 import { formatDate } from "@/lib/format-date";
+import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
 export interface ReceiptListItem {
   id: string;
@@ -81,7 +82,7 @@ export default function ReceiptsPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px] flex items-center gap-2">
             <Truck size={24} className="text-brand" />
             {t("Admin.Receipts.title")}
           </h1>
@@ -90,7 +91,7 @@ export default function ReceiptsPage() {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
+          className={dBtnPrimary}
         >
           <Plus size={16} />
           {t("Admin.Receipts.newReceipt")}
@@ -146,7 +147,7 @@ export default function ReceiptsPage() {
         <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-muted/40 border-b border-border text-xs text-muted-foreground">
+              <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t("Admin.Receipts.receiptNumber")}</th>
                   <th className="px-4 py-3">{t("Admin.Receipts.supplier")}</th>

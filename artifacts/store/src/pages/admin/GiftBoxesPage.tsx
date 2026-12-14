@@ -9,6 +9,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { GiftBoxForm } from "@/components/admin/gift-boxes/GiftBoxForm";
 import { draftBody, emptyDraft, giftBoxError, money, type GiftBoxDraft, type GiftBoxRow } from "@/lib/gift-boxes";
+import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 
 const PAGE_SIZE = 25;
 
@@ -53,7 +54,7 @@ export default function GiftBoxesPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("Admin.GiftBoxes.title")}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.GiftBoxes.title")}</h1>
         <div className="flex items-center gap-3">
           <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
           {isOwner && !draft && (
@@ -66,7 +67,7 @@ export default function GiftBoxesPage() {
       {loadError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{loadError.message}</span>
-          <button type="button" onClick={() => void refetch()} className="px-3 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium">{t("Admin.Common.retry")}</button>
+          <button type="button" onClick={() => void refetch()} className={dBtnSecondary}>{t("Admin.Common.retry")}</button>
         </div>
       )}
 

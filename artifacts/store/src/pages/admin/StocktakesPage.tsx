@@ -12,6 +12,8 @@ import { adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
 import { NewStocktakeModal } from "@/components/admin/NewStocktakeModal";
 import { formatDate } from "@/lib/format-date";
+import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 interface StocktakeItem {
   id: string;
@@ -101,7 +103,7 @@ export default function StocktakesPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px] flex items-center gap-2">
             <ClipboardCheck size={24} className="text-brand" />
             {t("Admin.Stocktakes.title")}
           </h1>
@@ -110,7 +112,7 @@ export default function StocktakesPage() {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90 shadow-sm"
+          className={dBtnPrimary}
         >
           <Plus size={18} />
           {t("Admin.Stocktakes.newCount")}
@@ -165,13 +167,13 @@ export default function StocktakesPage() {
           </button>
         </div>
       ) : stocktakes.length === 0 ? (
-        <div className="p-12 text-center bg-card border border-border rounded-xl">
+        <div className="p-12 text-center rounded-2xl border border-border bg-card">
           <ClipboardCheck size={36} className="mx-auto text-muted-foreground/50 mb-3" />
           <p className="text-foreground font-medium">{t("Admin.Stocktakes.empty")}</p>
           <p className="text-xs text-muted-foreground mt-1">{t("Admin.Stocktakes.startFirst")}</p>
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-xl overflow-hidden shadow-sm">
+        <div className="overflow-hidden border-t border-border">
           <table className="w-full text-left text-sm">
             <thead className="bg-muted/50 text-xs font-semibold text-muted-foreground border-b border-border uppercase tracking-wider">
               <tr>
@@ -228,7 +230,7 @@ export default function StocktakesPage() {
                     {st.status === "draft" && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/count`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:opacity-90"
+                        className={dBtnPrimary}
                       >
                         {t("Admin.Stocktakes.countAction")}
                       </Link>
@@ -236,7 +238,7 @@ export default function StocktakesPage() {
                     {isAdmin && (
                       <Link
                         href={`/admin/stocktakes/${st.id}/review`}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-input bg-background hover:bg-muted text-foreground"
+                        className={cn(dBtnSecondary)}
                       >
                         {st.status === "draft"
                           ? t("Admin.Stocktakes.reviewAction")

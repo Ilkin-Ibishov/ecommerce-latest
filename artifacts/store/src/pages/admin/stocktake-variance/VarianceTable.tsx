@@ -4,6 +4,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { formatLocalTime, type VarianceItemResponse } from "./types";
 import { OpeningCostCell } from "./OpeningCostCell";
 import { missingOpeningCost, type FreeInputs } from "./opening-costs";
+import { dBtnPrimary, dInput } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 interface Props {
   items: VarianceItemResponse[];
@@ -44,7 +46,7 @@ export function VarianceTable({
   return (
     <form
       onSubmit={onSubmit}
-      className="bg-card border border-border rounded-xl overflow-hidden shadow-sm"
+      className="overflow-hidden border-t border-border"
     >
       <div className="px-5 py-3.5 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold text-sm">
@@ -57,7 +59,7 @@ export function VarianceTable({
             onChange={(e) => setVarianceSearch(e.target.value)}
             placeholder={t("Admin.Common.search")}
             aria-label={t("Admin.Common.search")}
-            className="px-2.5 py-1 rounded-lg border border-border bg-background text-xs w-44 focus:outline-none focus:ring-1 focus:ring-ring"
+            className={cn(dInput, "w-44")}
           />
           <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
             <input
@@ -73,7 +75,7 @@ export function VarianceTable({
           <button
             type="submit"
             disabled={savingCosts}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+            className={dBtnPrimary}
           >
             <Save size={13} />
             {savingCosts ? t("Admin.Common.saving") : t("Admin.Common.save")}

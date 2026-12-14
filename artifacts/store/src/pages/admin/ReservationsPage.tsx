@@ -14,6 +14,7 @@ import { AgedReservationsList } from "@/components/admin/AgedReservationsList";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BookmarkCheck, Plus, CheckCircle, DollarSign, Clock } from "lucide-react";
 import { DepositMethodPicker, type DepositMethod } from "@/components/admin/cash/DepositMethodPicker";
+import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
 interface ReservationItem {
   id: string;
@@ -256,7 +257,7 @@ export default function ReservationsPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px] flex items-center gap-2">
             <BookmarkCheck className="text-brand" />
             {t("Admin.Reservations.title")}
           </h1>
@@ -265,7 +266,7 @@ export default function ReservationsPage() {
         <button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition shadow-sm"
+          className={dBtnPrimary}
         >
           <Plus size={14} /> {t("Admin.Reservations.newDeposit")}
         </button>
@@ -388,7 +389,7 @@ export default function ReservationsPage() {
                 <button
                   type="submit"
                   disabled={paying}
-                  className="px-3 py-1 rounded bg-primary text-primary-foreground font-semibold disabled:opacity-50"
+                  className={dBtnPrimary}
                 >
                   {paying ? t("Admin.Reservations.recording") : t("Admin.Reservations.recordPayment")}
                 </button>

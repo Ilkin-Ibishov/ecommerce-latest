@@ -11,6 +11,7 @@ import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { SupplierModal, type SupplierItem } from "@/components/admin/SupplierModal";
+import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
 const PAGE_SIZE = 25;
 
@@ -86,7 +87,7 @@ export default function SuppliersPage() {
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px] flex items-center gap-2">
             <Building2 size={24} className="text-brand" />
             {t("Admin.Suppliers.title")}
           </h1>
@@ -98,7 +99,7 @@ export default function SuppliersPage() {
             setEditingSupplier(null);
             setModalOpen(true);
           }}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
+          className={dBtnPrimary}
         >
           <Plus size={16} />
           {t("Admin.Suppliers.addSupplier")}
@@ -169,7 +170,7 @@ export default function SuppliersPage() {
         <div className="border border-border rounded-xl overflow-hidden bg-card">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-muted/40 border-b border-border text-xs text-muted-foreground">
+              <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3">{t("Admin.Suppliers.name")}</th>
                   <th className="px-4 py-3">{t("Admin.Suppliers.phone")}</th>

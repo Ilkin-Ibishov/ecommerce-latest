@@ -54,7 +54,7 @@ export default function DeliveryTab({ settings, onChange, errors = {} }: Deliver
   }
 
   return (
-    <div className="bg-card border border-border rounded-xl p-5 space-y-6">
+    <div className="rounded-2xl border border-border bg-card p-5 space-y-6">
       <h2 className="font-semibold text-base border-b border-border pb-2">
         {t("Admin.Settings.deliverySettings")}
       </h2>

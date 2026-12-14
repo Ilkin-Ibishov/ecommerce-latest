@@ -85,7 +85,7 @@ export default function PlanPage() {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      <h1 className="text-2xl font-bold">{t("Admin.Plan.title")}</h1>
+      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Plan.title")}</h1>
       <StateNotice s={s} t={t} />
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
 

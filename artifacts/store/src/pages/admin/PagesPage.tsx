@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { getTranslatedField } from "@/lib/utils";
+import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
 
 interface PageTranslation {
   id: string;
@@ -135,10 +136,10 @@ export default function PagesPage() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Pages.title")}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Pages.title")}</h1>
         <Link
           href="/admin/pages/new/edit"
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition"
+          className={dBtnPrimary}
         >
           <Plus size={16} /> {t("Admin.Pages.createPage")}
         </Link>
@@ -151,7 +152,7 @@ export default function PagesPage() {
           <p>{t("Admin.Pages.emptyState")}</p>
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="overflow-hidden border-t border-border">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

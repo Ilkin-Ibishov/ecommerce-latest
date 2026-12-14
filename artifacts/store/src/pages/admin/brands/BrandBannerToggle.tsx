@@ -53,7 +53,7 @@ export function BrandBannerToggle({ onError }: { onError: (message: string | nul
   };
 
   return (
-      <div className="bg-card border border-border rounded-xl px-4 py-3 flex items-center justify-between">
+      <div className="rounded-2xl border border-border bg-card px-4 py-3 flex items-center justify-between">
         <span className="text-sm font-medium">{t("Admin.Brands.showBanner")}</span>
         <button
           onClick={handleBannerToggle}

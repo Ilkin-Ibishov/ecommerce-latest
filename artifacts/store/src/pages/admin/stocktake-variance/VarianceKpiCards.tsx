@@ -7,7 +7,7 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
   const { t } = useI18n();
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
+      <div className="p-5 rounded-2xl border border-border bg-card shadow-sm space-y-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
           <TrendingDown size={16} className="text-destructive" />
           <span>{t("Admin.Stocktakes.shrinkage")}</span>
@@ -33,7 +33,7 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
         <p className="text-[11px] opacity-80">{t("Admin.Stocktakes.unvaluedHint")}</p>
       </div>
 
-      <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
+      <div className="p-5 rounded-2xl border border-border bg-card shadow-sm space-y-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
           <span>{t("Admin.Stocktakes.coverage")}</span>
         </div>
@@ -45,7 +45,7 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
         </p>
       </div>
 
-      <div className="p-5 bg-card border border-border rounded-xl shadow-sm space-y-1">
+      <div className="p-5 rounded-2xl border border-border bg-card shadow-sm space-y-1">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground uppercase">
           <Layers size={16} className="text-brand" />
           <span>{t("Admin.Stocktakes.conflicts")}</span>

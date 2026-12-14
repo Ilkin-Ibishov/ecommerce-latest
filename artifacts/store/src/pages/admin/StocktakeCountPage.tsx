@@ -11,6 +11,8 @@ import { StocktakeTypoModal } from "@/components/admin/StocktakeTypoModal";
 import { BarcodeVariantPicker } from "@/components/admin/BarcodeVariantPicker";
 import { scanBarcode } from "@/lib/barcode-scan";
 import type { BarcodeScanMatch } from "@workspace/api-client-react";
+import { dBtnPrimary } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 /** What is being counted: from a scan match, or from a line being recounted. */
 const LOCATIONS = ["shelf_a", "shelf_b", "store_room", "front"] as const; // neutral values stored as location_note
@@ -269,7 +271,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         <div className="px-2.5 py-1 rounded-full bg-primary/10 text-brand font-bold text-xs">{t("Admin.Stocktakes.scansCount").replace("{count}", String(visibleLines.length))}</div>
       </div>
 
-      <div className="bg-card border border-border rounded-xl p-3 flex items-center justify-between gap-2 shadow-sm">
+      <div className="rounded-2xl border border-border bg-card p-3 flex items-center justify-between gap-2 shadow-sm">
         <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
           <MapPin size={16} className="text-brand" />
           <span>{t("Admin.Stocktakes.location")}</span>
@@ -290,7 +292,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-xl p-4 shadow-sm space-y-3">
+      <div className="rounded-2xl border border-border bg-card p-4 shadow-sm space-y-3">
         <form onSubmit={handleScan} className="flex gap-2">
           <div className="relative flex-1">
             <Barcode size={18} className="absolute left-3 top-3 text-muted-foreground" />
@@ -305,7 +307,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-input bg-background font-mono focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
-          <button type="submit" disabled={searching} className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:opacity-90">
+          <button type="submit" disabled={searching} className={dBtnPrimary}>
             {searching ? "…" : t("Admin.Stocktakes.find")}
           </button>
         </form>
@@ -352,7 +354,7 @@ export default function StocktakeCountPage({ id }: StocktakeCountPageProps) {
               type="button"
               disabled={saving}
               onClick={handleSaveCount}
-              className="w-full py-3.5 rounded-xl bg-primary text-primary-foreground font-bold text-base hover:opacity-90 disabled:opacity-50 shadow-md flex items-center justify-center gap-2 active:scale-98"
+              className={cn(dBtnPrimary, "w-full")}
             >
               <Check size={18} /> {saving ? t("Admin.Common.saving") : t("Admin.Stocktakes.saveCount").replace("{qty}", countedQty)}
             </button>

@@ -7,6 +7,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { SearchInput } from "@/components/admin/SearchInput";
 import { Badge } from "@/components/ui/badge";
+import { dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 interface ReorderItem {
   variant_id: string; product_id: string; product_title: string; variant_sku: string;
@@ -85,7 +87,7 @@ export default function ReorderPage() {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-md mx-auto my-12 p-6 bg-card border border-border rounded-xl text-center space-y-3">
+      <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-border bg-card text-center space-y-3">
         <ShieldAlert size={36} className="text-destructive mx-auto" aria-hidden="true" />
         <h2 className="text-lg font-bold text-foreground">{t("Admin.Layout.adminAccessRequired")}</h2>
         <p className="text-xs text-muted-foreground">{t("Admin.Reorder.ownerOnlyNotice")}</p>
@@ -101,12 +103,12 @@ export default function ReorderPage() {
             <ArrowLeft size={14} />
             {t("Admin.Reorder.backToInventory")}
           </Link>
-          <h1 className="text-2xl font-bold">{t("Admin.Reorder.title")}</h1>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] text-foreground sm:text-[32px]">{t("Admin.Reorder.title")}</h1>
           <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Reorder.subtitle")}</p>
         </div>
         <div className="flex items-center gap-2">
           <SearchInput value={search} onChange={setSearch} />
-          <button type="button" onClick={loadData} disabled={loading} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold transition">
+          <button type="button" onClick={loadData} disabled={loading} className={cn(dBtnSecondary)}>
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             {t("Common.retry")}
           </button>
@@ -116,7 +118,7 @@ export default function ReorderPage() {
       {loading ? (
         <div className="space-y-4">
           {[1, 2].map((i) => (
-            <div key={i} className="bg-card border border-border rounded-xl p-6 space-y-3">
+            <div key={i} className="rounded-2xl border border-border bg-card p-6 space-y-3">
               <div className="h-5 w-48 bg-muted animate-pulse rounded" />
               <div className="h-24 bg-muted/50 animate-pulse rounded" />
             </div>
@@ -141,14 +143,14 @@ export default function ReorderPage() {
           </button>
         </div>
       ) : groups.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground text-sm">
+        <div className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground text-sm">
           {t("Admin.Reorder.emptyState")}
         </div>
       ) : (
         <div className="space-y-6">
           {groups.map((group) => (
-            <div key={group.name} className="bg-card border border-border rounded-xl overflow-hidden">
-              <div className="px-5 py-3.5 bg-muted/40 border-b border-border flex items-center justify-between flex-wrap gap-2">
+            <div key={group.name} className="overflow-hidden border-t border-border">
+              <div className="px-5 py-3.5 border-b border-border flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <h2 className="font-semibold text-sm flex items-center gap-2">
                     <Building2 size={16} className="text-brand" />

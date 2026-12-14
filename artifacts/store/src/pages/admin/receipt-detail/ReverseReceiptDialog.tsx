@@ -1,6 +1,8 @@
 import { useId } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { dBtnSecondary, dInput } from "@/components/admin/stock-ui/d-styles";
+import { cn } from "@/lib/utils";
 
 interface Props {
   open: boolean;
@@ -53,7 +55,7 @@ export function ReverseReceiptDialog({
                 if (error) setError(null);
               }}
               placeholder={t("Admin.Receipts.reasonPlaceholder")}
-              className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+              className={cn(dInput, "w-full resize-none")}
             />
           </div>
           <DialogFooter className="gap-2 sm:gap-2">
@@ -61,7 +63,7 @@ export function ReverseReceiptDialog({
               type="button"
               disabled={actionLoading}
               onClick={() => setOpen(false)}
-              className="px-4 py-2 rounded-lg border border-border text-sm font-medium text-muted-foreground hover:bg-muted transition disabled:opacity-50"
+              className={cn(dBtnSecondary, "text-muted-foreground")}
             >
               {t("Admin.Common.cancel")}
             </button>

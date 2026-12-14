@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { dBtnPrimary, dBtnSecondary } from "@/components/admin/stock-ui/d-styles";
 
 type State = {
   configured: boolean;
@@ -101,7 +102,7 @@ export default function WhatsAppSection() {
   const inputClass = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
 
   return (
-    <section className="bg-card border border-border rounded-xl p-5 space-y-4" aria-labelledby={`${statusId}-title`}>
+    <section className="rounded-2xl border border-border bg-card p-5 space-y-4" aria-labelledby={`${statusId}-title`}>
       <h2 id={`${statusId}-title`} className="font-semibold text-base border-b border-border pb-2">
         {t("Admin.Settings.whatsappTitle")}
       </h2>
@@ -146,13 +147,13 @@ export default function WhatsAppSection() {
           <button
             type="submit"
             disabled={busy}
-            className="px-4 py-2 text-sm font-medium rounded-lg bg-primary text-primary-foreground disabled:opacity-50"
+            className={dBtnPrimary}
           >
             {busy ? t("Admin.Settings.whatsappSaving") : t("Admin.Settings.whatsappSave")}
           </button>
           {state?.configured && (
             <>
-              <button type="button" disabled={busy} onClick={sendTest} className="px-4 py-2 text-sm rounded-lg border border-border disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={sendTest} className={dBtnSecondary}>
                 {t("Admin.Settings.whatsappTest")}
               </button>
               <button type="button" disabled={busy} onClick={remove} className="px-4 py-2 text-sm rounded-lg border border-border text-destructive disabled:opacity-50">
