@@ -4,6 +4,8 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
+
 interface Props {
   title: string;
   dirty: boolean;
@@ -16,16 +18,15 @@ interface Props {
 /**
  * The product form's save bar. Desktop (lg+): sticky at the top with the title, like the board.
  * Phone and tablet: sticky at the bottom so "Save" is always under the thumb. One button in the DOM
- * either way (CSS order moves it). Set --admin-bottom-nav-h if the shell adds a bottom nav.
+ * either way (CSS order moves it).
  */
 export function SaveBar({ title, dirty, saving, onSave, backHref, backLabel }: Props) {
   const { t } = useI18n();
   const state = saving ? t("Admin.StockUi.common.saving") : dirty ? t("Admin.StockUi.common.unsaved") : t("Admin.StockUi.common.allSaved");
   return (
-    <div
+    <StickyActionBar
       className={cn(
-        "sticky z-20 -mx-4 flex items-center gap-3 border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/85 md:-mx-6 md:px-6",
-        "order-last bottom-[var(--admin-bottom-nav-h,0px)] border-t py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
+        "z-20 order-last flex items-center gap-3",
         "lg:order-first lg:top-0 lg:bottom-auto lg:border-b lg:border-t-0 lg:py-4",
       )}
     >
@@ -52,6 +53,6 @@ export function SaveBar({ title, dirty, saving, onSave, backHref, backLabel }: P
         {saving && <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
         {saving ? t("Admin.Common.saving") : t("Admin.ProductForm.saveProduct")}
       </button>
-    </div>
+    </StickyActionBar>
   );
 }

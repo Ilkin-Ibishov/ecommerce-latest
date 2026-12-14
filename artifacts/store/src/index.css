@@ -716,6 +716,12 @@ body.theme-d {
   color: hsl(var(--foreground));
 }
 
+/* Phone bottom-nav heights (both navs hide from md up), read by components/ui/sticky-action-bar.tsx. */
+@media (width < 48rem) {
+  :root { --store-bottom-nav-h: calc(4rem + 1px + env(safe-area-inset-bottom, 0px)); }
+  .admin-theme { --admin-bottom-nav-h: calc(3.75rem + 1px + max(0.5rem, env(safe-area-inset-bottom, 0px))); }
+}
+
 @keyframes d-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes d-pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes d-fade { from { opacity: 0; } to { opacity: 1; } }

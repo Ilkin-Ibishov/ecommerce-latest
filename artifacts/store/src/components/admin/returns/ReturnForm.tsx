@@ -14,6 +14,7 @@ import {
   RETURN_REASONS, returnBody, returnError,
   type ReturnDraftLine, type ReturnReason, type ReturnRefund, type ReturnSource,
 } from "@/lib/returns";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 
 interface Preview { refund_total: number; fee_refund?: number; waits_for_owner: boolean; refunds: ReturnRefund[] }
 
@@ -149,12 +150,12 @@ export function ReturnForm({ source }: { source: ReturnSource }) {
         </Notice>
       )}
 
-      <div className="sticky bottom-0 z-10 -mx-4 flex gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+      <StickyActionBar inlineFrom="md" className="flex gap-2">
         <Button type="button" variant="outline" size="md" className="flex-1 rounded-[10px] md:flex-none" disabled={!ready || busy} onClick={() => void showPreview()}>{t("Admin.Returns.preview")}</Button>
         <Button type="button" variant="accent" size="md" className="flex-1 rounded-[10px] md:flex-none" disabled={!ready || busy || !preview} onClick={() => void save()}>
           {preview?.waits_for_owner ? t("Admin.Returns.sendForApproval") : t("Admin.Returns.record")}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

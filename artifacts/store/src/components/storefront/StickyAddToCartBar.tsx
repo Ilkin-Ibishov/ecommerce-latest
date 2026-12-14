@@ -3,6 +3,7 @@ import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { ProxiedImage } from "./product-detail/ProxiedImage";
 
@@ -24,12 +25,7 @@ interface StickyAddToCartBarProps {
  * StickyAddToCartBar — fixed bottom bar that appears when the primary CTA
  * scrolls out of view on viewports below 1024px.
  *
- * Positioning:
- * - Below md (< 768px): bottom offset accounts for MobileBottomNav (h-16 = 4rem) + safe area
- * - md+ (≥ 768px): MobileBottomNav is hidden (md:hidden), so bar sits at bottom: 0
- * - lg+ (≥ 1024px): bar is hidden entirely (lg:hidden)
- *
- * z-index: 45 — above page content (z-40), below MobileBottomNav (z-50) and modals (z-50+)
+ * It sits above MobileBottomNav on phones and is hidden from lg up.
  */
 export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBarProps) {
   const [visible, setVisible] = useState(false);
@@ -94,17 +90,17 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
   const onSale = product.original_price != null && product.original_price > Number(product.price);
 
   return (
-    <div
+    <StickyActionBar
+      nav="store"
+      placement="fixed"
       className={cn(
-        "fixed right-0 left-0 z-[45] lg:hidden",
-        "bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] md:bottom-0",
-        "border-t border-border bg-background/95 shadow-[0_-8px_24px_-12px] shadow-foreground/15 backdrop-blur",
+        "shadow-[0_-8px_24px_-12px] shadow-foreground/15 lg:hidden",
         "transition-[translate,visibility] duration-[260ms] ease-(--ease-d) motion-reduce:transition-none",
         visible ? "visible translate-y-0" : "invisible translate-y-full",
       )}
       aria-hidden={!visible}
     >
-      <div className="mx-auto flex max-w-[1296px] items-center gap-3 px-4 py-2.5 md:px-6">
+      <div className="mx-auto flex max-w-[1296px] items-center gap-3 md:px-2">
         {product.image && (
           <div className="size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
             <ProxiedImage src={product.image} preset="thumbnail" alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -136,6 +132,6 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
           />
         )}
       </div>
-    </div>
+    </StickyActionBar>
   );
 }

@@ -78,7 +78,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
   const logoUrl = settings.logo_url;
 
   return (
-    <footer className="mt-16 w-full max-w-full overflow-x-clip border-t border-border bg-background pb-[calc(4rem+env(safe-area-inset-bottom))] text-sm md:mt-24 md:pb-0">
+    <footer className="mt-16 w-full max-w-full overflow-x-clip border-t border-border bg-background pb-[var(--store-bottom-nav-h,0px)] text-sm md:mt-24">
       <div className={cn(D_CONTAINER, "pt-10 md:pt-14")}>
         <div className="grid gap-8 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] md:gap-8">
 

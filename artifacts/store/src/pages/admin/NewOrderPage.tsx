@@ -12,7 +12,7 @@ import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
 import { feeOf } from "@/lib/delivery";
 import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { PhoneActionBar } from "@/components/admin/sell-ui/PhoneActionBar";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL, D_PANEL_MUTED, D_PANEL_TITLE } from "@/lib/design/d-classes";
@@ -133,7 +133,7 @@ export default function NewOrderPage() {
           {form.error && <Notice tone="danger">{form.error}</Notice>}
         </aside>
 
-        <PhoneActionBar className="lg:col-start-2 lg:-mt-1">
+        <StickyActionBar inlineFrom="md" className="flex items-center gap-2 lg:col-start-2 lg:-mt-1">
           <button type="submit" disabled={form.saving} className={cn(dButtonVariants(), "min-h-12 w-full text-base md:min-h-12")}>
             {form.saving
               ? t("Admin.OrderDesk.saving")
@@ -141,7 +141,7 @@ export default function NewOrderPage() {
                 ? t("Admin.OrderDesk.saveWithTotals")
                 : t("Admin.OrderDesk.save")}
           </button>
-        </PhoneActionBar>
+        </StickyActionBar>
       </form>
     </div>
   );

@@ -15,6 +15,7 @@ import { Notice } from "@/components/ui/notice";
 import { ExchangeBox } from "@/components/admin/returns/ExchangeBox";
 import { ReturnRefunds } from "@/components/admin/returns/ReturnRefunds";
 import { returnError, STATUS_LABEL, type ReturnDetail } from "@/lib/returns";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 
 // S11 one return (AC 9-10, 14): what came back, why, and how the money went back. A seller's return waits; only the
 // owner approves it (stock and money move then) or rejects it with a reason. A recorded return is never edited.
@@ -110,7 +111,7 @@ export default function ReturnPage({ id }: { id: string }) {
 
       {error && <Notice tone="danger">{error}</Notice>}
       {isOwner && ret.status === "needs_owner" && (
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <StickyActionBar inlineFrom="md" className="flex flex-wrap items-end gap-2">
           {!rejecting ? (
             <>
               <Button type="button" variant="accent" size="md" className="flex-1 rounded-[10px] md:flex-none" disabled={busy} onClick={() => void decide("approve")}>{t("Admin.Returns.approve")}</Button>
@@ -129,7 +130,7 @@ export default function ReturnPage({ id }: { id: string }) {
               <Button type="button" variant="ghost" disabled={busy} onClick={() => setRejecting(false)}>{t("Admin.Returns.cancel")}</Button>
             </>
           )}
-        </div>
+        </StickyActionBar>
       )}
     </div>
   );

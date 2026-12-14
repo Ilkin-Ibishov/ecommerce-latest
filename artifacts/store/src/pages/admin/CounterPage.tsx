@@ -21,6 +21,7 @@ import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL, D_PANEL_TITLE } from "@/lib/design/d-classes";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
 // live in useCounterSale.
 export default function CounterPage() {
@@ -118,12 +119,12 @@ export default function CounterPage() {
         </section>
         {/* Phone: the total stays in reach at the bottom and jumps to the payment block below the cart. */}
         {lines.length > 0 && (
-          <div className="sticky bottom-0 z-10 -mx-4 border-t border-border bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:-mx-6 md:px-6 lg:hidden">
+          <StickyActionBar className="lg:hidden">
             <a href="#till-checkout" className={cn(dButtonVariants(), "min-h-12 w-full justify-between text-base md:min-h-12")}>
               <span>{t("Admin.SellUi.goToPayment")}</span>
               <Money value={priced.total_amount} />
             </a>
-          </div>
+          </StickyActionBar>
         )}
       </div>
 
