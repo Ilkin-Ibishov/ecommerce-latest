@@ -93,3 +93,82 @@ jobs:
           path: backup-*.tar.gz.gpg
           retention-days: 30
           if-no-files-found: error
+
+  backup-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      pg:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: restore }
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PROJECT_REF: ${{ secrets.PROD_SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.PROD_SUPABASE_DB_PASSWORD }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check production secrets
+        id: check
+        run: |
+          if [ -z "$PROJECT_REF" ] || [ -z "$SUPABASE_DB_PASSWORD" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "Production backup secrets not configured yet; skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: latest
+
+      - name: Dump production schema and data
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/b/supabase" && cd "$RUNNER_TEMP/b"
+          supabase init --force >/dev/null
+          supabase link --project-ref "$PROJECT_REF"
+          supabase db dump --linked -s public,private,control_plane,auth -f schema.sql
+          supabase db dump --linked -s public,private,auth --data-only --use-copy -f data.sql
+          cp supabase/.temp/pooler-url pooler-url
+
+      - name: Live production row counts
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          cd "$RUNNER_TEMP/b"
+          url=$(cat pooler-url)
+          counts_sql="select format('%I.%I', schemaname, tablename) t, (xpath('/row/c/text()', query_to_xml(format('select count(*) c from %I.%I', schemaname, tablename), false, true, '')))[1]::text::bigint n from pg_tables where schemaname in ('public') order by 1"
+          echo "$counts_sql" > counts.sql
+          PGPASSWORD="$SUPABASE_DB_PASSWORD" psql "$url" -At -F' ' -f counts.sql > live-counts.txt
+
+      - name: Restore production dump into scratch Postgres and compare
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          cd "$RUNNER_TEMP/b"
+          export PGPASSWORD=restore
+          R="psql -h localhost -p 5433 -U postgres"
+          $R -q -c "create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create role supabase_auth_admin nologin; create role authenticator nologin; create role supabase_admin nologin; create role dashboard_user nologin; create role supabase_storage_admin nologin; create role pgbouncer nologin; create role store_api nologin;" || true
+          $R -q -c "create schema if not exists extensions; create extension if not exists pgcrypto schema extensions; create extension if not exists \"uuid-ossp\" schema extensions; create extension if not exists pg_trgm schema public; create extension if not exists unaccent schema public;" || true
+          $R -q -v ON_ERROR_STOP=1 -f schema.sql
+          $R -q -v ON_ERROR_STOP=1 -c "set session_replication_role = replica" -f data.sql
+          $R -At -F' ' -f counts.sql > restored-counts.txt
+          diff live-counts.txt restored-counts.txt && echo "Row counts match ($(wc -l < live-counts.txt) tables)"
+
+      - name: Encrypt production backup
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          cd "$RUNNER_TEMP/b"
+          tar czf - schema.sql data.sql | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --symmetric --cipher-algo AES256 -o "$GITHUB_WORKSPACE/backup-prod-$(date -u +%Y%m%d).tar.gz.gpg"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: db-backup-production
+          path: backup-prod-*.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
