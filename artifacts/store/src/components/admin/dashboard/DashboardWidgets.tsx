@@ -1,13 +1,6 @@
-export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse bg-muted rounded ${className}`} />;
-}
+import { cn } from "@/lib/utils";
 
-export function RevenueTooltip({ active, payload, label }: any) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-popover border border-border rounded-lg px-3 py-2 text-xs shadow-lg">
-      <p className="text-muted-foreground mb-1">{label}</p>
-      <p className="font-bold text-brand">{Number(payload[0].value).toFixed(2)} AZN</p>
-    </div>
-  );
+/** Design D loading block: a soft shimmer (still when the user asks for reduced motion). */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden="true" className={cn("d-skeleton rounded-md", className)} />;
 }

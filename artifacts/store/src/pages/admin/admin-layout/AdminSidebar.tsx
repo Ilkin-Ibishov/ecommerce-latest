@@ -1,10 +1,17 @@
-import { Link } from "wouter";
-import { LogOut, X } from "lucide-react";
+import { ArrowUpRight, LogOut, X } from "lucide-react";
+import { MotionConfig } from "framer-motion";
 import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
 import { LOCALE_STORAGE_KEY } from "@/lib/admin-locale";
 import { useI18n } from "@/lib/i18n/context";
-import { navItems } from "./nav";
+import { cn } from "@/lib/utils";
+import { BrandMark } from "./BrandMark";
+import { SidebarNav } from "./SidebarNav";
 
+/**
+ * One element, two looks. Tablet and desktop: the sticky 248 px sidebar (shop, bell, grouped
+ * menu, shop link, language, sign out; search sits in the top bar). Phone: the "More" sheet that slides up from the
+ * bottom bar, with the same menu as white cards on a grey page.
+ */
 export function AdminSidebar({
   sidebarRef,
   closeButtonRef,
@@ -12,6 +19,7 @@ export function AdminSidebar({
   sidebarOpen,
   setSidebarOpen,
   storeName,
+  logoUrl,
   userRole,
   location,
   inboxCount,
@@ -25,6 +33,7 @@ export function AdminSidebar({
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
   storeName: string;
+  logoUrl?: string | null;
   userRole: string | null;
   location: string;
   inboxCount: number;
@@ -33,6 +42,8 @@ export function AdminSidebar({
   onSignOut: () => void;
 }) {
   const { t } = useI18n();
+  const roleLabel = userRole === "admin" ? t("Admin.Shell.roleOwner") : t("Admin.Shell.roleStaff");
+  const storeHref = `/${adminLocale}`;
   return (
     <aside
       ref={sidebarRef}
@@ -40,73 +51,86 @@ export function AdminSidebar({
       role={isMobile && sidebarOpen ? "dialog" : undefined}
       aria-modal={isMobile && sidebarOpen ? true : undefined}
       aria-label={isMobile && sidebarOpen ? t("Admin.Layout.adminPanel") : undefined}
-      className={`
-      fixed top-0 left-0 h-full z-40 w-56 bg-card border-r border-border shrink-0
-      flex flex-col transition-transform duration-200 ease-in-out
-      md:translate-x-0 md:sticky md:top-0 md:h-screen
-      ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}
-    `}>
-      <div className="px-5 py-5 border-b border-border flex items-center justify-between shrink-0">
-        <div>
-          <span className="font-bold text-lg text-brand">{storeName}</span>
-          <p className="text-xs text-muted-foreground mt-0.5">{t("Admin.Layout.adminPanel")}</p>
+      className={cn(
+        "fixed inset-x-0 bottom-0 z-40 flex max-h-[92dvh] flex-col rounded-t-2xl bg-muted",
+        "transition-transform duration-(--d-change) ease-d motion-reduce:transition-none",
+        sidebarOpen ? "translate-y-0 shadow-xl" : "translate-y-full",
+        "md:sticky md:top-0 md:inset-auto md:z-auto md:h-dvh md:max-h-none md:w-56 md:shrink-0 md:translate-y-0 md:rounded-none md:border-r md:border-border md:bg-card md:shadow-none lg:w-[248px]",
+      )}
+    >
+      <MotionConfig reducedMotion="user">
+        {/* Phone sheet handle and header */}
+        <div className="shrink-0 md:hidden">
+          <span aria-hidden="true" className="mx-auto mt-2.5 block h-1 w-10 rounded-full bg-input" />
         </div>
-        {/* Close button — mobile only */}
-        <button
-          ref={closeButtonRef}
-          type="button"
-          onClick={() => setSidebarOpen(false)}
-          className="md:hidden p-1.5 rounded-lg hover:bg-muted text-muted-foreground transition"
-          aria-label={t("Admin.Layout.closeMenu")}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      </div>
-      <nav aria-label={t("Admin.Layout.adminPanel")} className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {navItems.filter((item) => !item.adminOnly || userRole === "admin").map(({ href, labelKey, icon: Icon }) => {
-          const active = href === "/admin" ? location === "/admin" : location.startsWith(href);
-          const isNotifications = href === "/admin/notifications";
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={`flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
-                active ? "bg-primary/20 text-brand font-medium" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-              }`}
+
+        {/* Shop row */}
+        <div className="flex shrink-0 items-center gap-3 px-4 pb-3 pt-3 max-md:border-b max-md:border-border max-md:bg-card md:px-3 md:pb-2 md:pt-[18px]">
+          <BrandMark name={storeName} logoUrl={logoUrl} className="max-md:size-11 max-md:rounded-xl" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink md:text-base">{storeName}</span>
+            <span className="truncate text-xs text-muted-foreground max-md:text-[13px]">{roleLabel}</span>
+          </span>
+          <a
+            href={storeHref}
+            target="_blank"
+            rel="noreferrer"
+            className="d-link text-sm font-semibold text-ink md:hidden"
+          >
+            {t("Admin.Shell.viewStoreShort")}
+            <ArrowUpRight size={14} aria-hidden="true" className="ml-0.5 inline" />
+          </a>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="d-press flex size-11 items-center justify-center rounded-[10px] text-ink hover:bg-muted md:hidden"
+            aria-label={t("Admin.Layout.closeMenu")}
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-3 md:py-1">
+          <SidebarNav userRole={userRole} location={location} inboxCount={inboxCount} />
+        </div>
+
+        {/* Footer: shop link, language, who is signed in */}
+        <div className="shrink-0 space-y-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 md:px-3 md:pb-3">
+          <a
+            href={storeHref}
+            target="_blank"
+            rel="noreferrer"
+            className="hidden items-center gap-1 px-2.5 text-sm text-muted-foreground transition-colors hover:text-ink md:inline-flex"
+          >
+            {t("Admin.Shell.viewStore")}
+            <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+          <div className="px-1 md:px-1.5">
+            <LocaleSwitcher
+              current={adminLocale}
+              onChange={(locale) => {
+                localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+                setAdminLocale(locale);
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-2.5 rounded-2xl bg-card p-2 md:rounded-none md:border-t md:border-border md:bg-transparent md:px-1.5 md:pb-0 md:pt-3">
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[13px] font-semibold text-ink">
+              {Array.from(roleLabel)[0]}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm text-ink">{roleLabel}</span>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="d-press inline-flex min-h-11 items-center gap-2 rounded-[10px] px-2.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-ink focus-visible:ring-2 focus-visible:ring-ring md:min-h-9"
             >
-              <span className="flex items-center gap-3">
-                <Icon size={16} aria-hidden="true" />
-                {t(labelKey)}
-              </span>
-              {isNotifications && inboxCount > 0 && (
-                <span className="inline-flex items-center rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">
-                  {inboxCount > 99 ? "99+" : inboxCount}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </nav>
-      <div className="px-3 py-2 border-t border-border shrink-0">
-        <LocaleSwitcher
-          current={adminLocale}
-          onChange={(locale) => {
-            localStorage.setItem(LOCALE_STORAGE_KEY, locale);
-            setAdminLocale(locale);
-          }}
-        />
-      </div>
-      <div className="p-3 border-t border-border shrink-0">
-        <button
-          type="button"
-          onClick={onSignOut}
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground transition w-full"
-        >
-          <LogOut size={16} aria-hidden="true" />
-          {t("Admin.Layout.signOut")}
-        </button>
-      </div>
+              <LogOut size={16} aria-hidden="true" />
+              {t("Admin.Layout.signOut")}
+            </button>
+          </div>
+        </div>
+      </MotionConfig>
     </aside>
   );
 }

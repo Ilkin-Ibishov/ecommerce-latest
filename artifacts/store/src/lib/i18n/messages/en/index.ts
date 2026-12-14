@@ -20,6 +20,7 @@ import adminReturns from "./admin/returns";
 import adminCash from "./admin/cash";
 import adminMoney from "./admin/money";
 import adminDelivery from "./admin/delivery";
+import adminShell from "./admin/shell";
 import delivery from "./delivery";
 import signIn from "./sign-in";
 import storeBuy from "./store-buy";
@@ -31,7 +32,7 @@ import storeChrome from "./store-chrome";
 const en: MessageSchema = {
   ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn, ...storeBuy, ...storeBrowse, ...storeChrome,
 
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney, ...adminShell },
 };
 
 export default en;

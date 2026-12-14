@@ -25,9 +25,9 @@ export function OnboardingChecklist() {
   if (!list || list.done) return null;
 
   return (
-    <section className="rounded-lg border p-4 space-y-2" aria-labelledby="onboarding-title">
-      <h2 id="onboarding-title" className="text-base font-semibold">{t("Admin.Onboarding.title")}</h2>
-      <ul className="space-y-1.5 text-sm">
+    <section className="d-rise flex flex-col gap-3 rounded-2xl bg-muted p-5" aria-labelledby="onboarding-title">
+      <h2 id="onboarding-title" className="text-base font-semibold text-ink">{t("Admin.Onboarding.title")}</h2>
+      <ul className="flex flex-col gap-2 text-sm">
         {list.steps.map((s) => {
           const label = t(`Admin.Onboarding.step_${s.id}` as TranslationKey);
           // A paused plan is the owner's to renew; a store that is not open for any other reason only the platform can open.
@@ -36,9 +36,9 @@ export function OnboardingChecklist() {
           const Icon = s.status === "done" ? CheckCircle2 : s.status === "todo" ? Circle : Clock;
           const state = s.status === "done" ? t("Admin.Onboarding.done") : s.status === "todo" ? t("Admin.Onboarding.todo") : t("Admin.Onboarding.notAvailable");
           return (
-            <li key={s.id} className="flex items-center gap-2">
-              <Icon size={16} aria-hidden="true" className={s.status === "done" ? "text-green-700 dark:text-green-400" : "text-muted-foreground"} />
-              {href ? <Link href={href} className="underline underline-offset-2">{label}</Link> : <span className={s.status === "not_available" ? "text-muted-foreground" : undefined}>{label}</span>}
+            <li key={s.id} className="flex min-h-8 items-center gap-2.5">
+              <Icon size={18} aria-hidden="true" className={s.status === "done" ? "text-success" : "text-subtle"} />
+              {href ? <Link href={href} className="font-medium text-ink underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground">{label}</Link> : <span className={s.status === "not_available" ? "text-muted-foreground" : s.status === "done" ? "text-text-2 line-through decoration-subtle" : "text-ink"}>{label}</span>}
               <span className="sr-only">: {state}</span>
               {s.status === "not_available" && <span className="text-xs text-muted-foreground">({state})</span>}
               {platformOnly && <span className="text-xs text-muted-foreground">({t("Admin.Onboarding.platformOpens")})</span>}
