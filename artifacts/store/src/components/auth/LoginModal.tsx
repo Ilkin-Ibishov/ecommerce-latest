@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { X, Phone, ArrowRight, RotateCcw } from "lucide-react";
+import { X, ArrowRight, RotateCcw, Check } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import { useCart } from "@/lib/cart/context";
@@ -7,6 +8,7 @@ import { useI18n } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
 import { formatPhone, isValidPhone, passwordSignIn, requestCode, startSession, verifyCode, type SignInResult } from "./login-flow";
 import { NewPasswordFields } from "./NewPasswordFields";
+import { OtpBoxes } from "./OtpBoxes";
 
 interface LoginModalProps {
   open: boolean;
@@ -132,40 +134,58 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
 
   if (!open) return null;
 
-  const inputClass = "w-full px-4 py-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-ring text-sm";
-  const submitClass = "w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground py-3 rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50";
-  const linkClass = "text-xs text-muted-foreground hover:text-foreground w-full text-center";
+  const inputClass =
+    "h-[52px] w-full rounded-[10px] border border-input bg-background px-4 text-base text-ink placeholder:text-subtle transition-colors duration-[120ms] " +
+    "focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
+  const submitClass =
+    "d-press flex h-[52px] w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-base font-semibold text-primary-foreground " +
+    "hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-60";
+  const linkClass =
+    "min-h-11 w-full rounded-[10px] text-center text-sm text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const spinner = <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-primary-foreground/40 border-t-primary-foreground motion-reduce:animate-none" />;
+  const titleClass = "text-[22px] font-bold tracking-tight text-ink";
+  const leadClass = "mt-1.5 text-[15px] leading-relaxed text-muted-foreground";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={handleClose} />
-      <div className="relative bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6 border border-border">
-        <button onClick={handleClose} className="absolute top-4 right-4 p-1.5 rounded-lg hover:bg-accent transition">
-          <X size={18} />
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" onKeyDown={(e) => { if (e.key === "Escape") handleClose(); }}>
+      <div className="d-fade absolute inset-0 bg-ink/55" onClick={handleClose} aria-hidden="true" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-modal-title"
+        className="d-rise relative max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-background px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 shadow-xl sm:max-w-[420px] sm:rounded-2xl sm:p-7"
+      >
+        <span aria-hidden="true" className="mx-auto -mt-2 mb-4 block h-1 w-10 rounded-full bg-border sm:hidden" />
+        <button
+          type="button"
+          onClick={handleClose}
+          aria-label={t("Aria.close")}
+          className="absolute right-3 top-3 flex size-11 items-center justify-center rounded-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <X size={20} aria-hidden="true" />
         </button>
 
         {step === "phone" && (
-          <div>
-            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 mb-4">
-              <Phone size={22} className="text-brand" />
-            </div>
-            <h2 className="text-xl font-bold mb-1">{t("LoginModal.signInWithWhatsApp")}</h2>
-            <p className="text-sm text-muted-foreground mb-6">{t("LoginModal.phoneDescription")}</p>
-            <form onSubmit={handlePhoneSubmit} className="space-y-4">
-              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
+          <div key="phone" className="d-fade">
+            <h2 id="login-modal-title" className={cn(titleClass, "pr-10")}>{t("LoginModal.signInWithWhatsApp")}</h2>
+            <p className={leadClass}>{t("LoginModal.phoneDescription")}</p>
+            <form onSubmit={handlePhoneSubmit} className="mt-6 flex flex-col gap-3">
+              <label htmlFor="login-phone" className="text-sm font-semibold text-ink">{t("StoreBuy.login.phoneLabel")}</label>
+              <input id="login-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
                 placeholder="+994 XX XXX XX XX" autoComplete="tel" className={inputClass} autoFocus />
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password" maxLength={128} required={requirePassword}
                 placeholder={t("PasswordLogin.passwordPlaceholder")} aria-label={t("PasswordLogin.passwordPlaceholder")}
                 className={inputClass} />
-              {!requirePassword && <p className="text-xs text-muted-foreground">{t("PasswordLogin.optionalHint")}</p>}
-              {error && <p className="text-sm text-destructive">{error}</p>}
-              <button type="submit" disabled={loading} className={submitClass}>
+              {!requirePassword && <p className="text-[13px] leading-relaxed text-muted-foreground">{t("PasswordLogin.optionalHint")}</p>}
+              {error && <p role="alert" className="d-fade text-sm font-medium text-destructive">{error}</p>}
+              <button type="submit" disabled={loading} className={cn(submitClass, "mt-1")}>
+                {loading && spinner}
                 {loading ? t("PasswordLogin.signingIn") : t(password || requirePassword ? "PasswordLogin.signIn" : "LoginModal.sendCode")}
-                {!loading && <ArrowRight size={16} />}
+                {!loading && <ArrowRight size={18} aria-hidden="true" />}
               </button>
               <button type="button" data-testid="login-get-code" disabled={loading}
-                onClick={() => { void sendCode(true); }} className="text-xs text-brand hover:underline w-full text-center">
+                onClick={() => { void sendCode(true); }} className={cn(linkClass, "font-medium text-ink underline decoration-input underline-offset-4 hover:decoration-ink")}>
                 {t("PasswordLogin.getCode")}
               </button>
             </form>
@@ -173,49 +193,47 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
         )}
 
         {step === "otp" && (
-          <div>
-            <h2 className="text-xl font-bold mb-1">{t("LoginModal.enterVerificationCode")}</h2>
-            <p className="text-sm text-muted-foreground mb-6">
-              {t("LoginModal.codeSentTo").replace("{phone}", phone)}
+          <div key="otp" className="d-fade">
+            <h2 id="login-modal-title" className={cn(titleClass, "pr-10")}>{t("LoginModal.enterVerificationCode")}</h2>
+            <p className={leadClass}>
+              {t("LoginModal.codeSentTo").replace("{phone}", phone)}{" "}
+              <button type="button" onClick={() => setStep("phone")}
+                className="font-semibold text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+                {t("LoginModal.changePhone")}
+              </button>
             </p>
-            <form onSubmit={handleOtpSubmit} className="space-y-4">
-              <input type="text" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code"
-                value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                placeholder="------"
-                className="w-full px-4 py-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-ring text-center text-2xl tracking-widest font-mono"
-                autoFocus />
+            <form onSubmit={handleOtpSubmit} className="mt-6 flex flex-col gap-4">
+              <OtpBoxes value={otp} onChange={setOtp} label={t("LoginModal.enterVerificationCode")} />
               <NewPasswordFields value={newPassword} confirm={confirm} onChange={setNewPassword}
                 onConfirmChange={setConfirm} required={requirePassword || resetMode} />
-              {error && <p className="text-sm text-destructive">{error}</p>}
+              {error && <p role="alert" className="d-fade text-sm font-medium text-destructive">{error}</p>}
               <button type="submit" disabled={loading || otp.length !== 6} className={submitClass}>
+                {loading && spinner}
                 {loading ? t("LoginModal.verifying") : t("LoginModal.verifyCode")}
               </button>
-              <div className="text-center">
+              <div className="flex min-h-11 items-center justify-center">
                 {cooldown > 0 ? (
-                  <p className="text-xs text-muted-foreground">{t("LoginModal.resendIn").replace("{seconds}", String(cooldown))}</p>
+                  <p className="tabular text-sm text-muted-foreground" aria-live="polite">{t("LoginModal.resendIn").replace("{seconds}", String(cooldown))}</p>
                 ) : (
                   <button type="button" onClick={() => { void sendCode(resetMode); }}
-                    className="text-xs text-brand hover:underline flex items-center gap-1 mx-auto">
-                    <RotateCcw size={12} /> {t("LoginModal.resendCode")}
+                    className="flex min-h-11 items-center gap-1.5 rounded-[10px] px-3 text-sm font-medium text-ink transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <RotateCcw size={14} aria-hidden="true" /> {t("LoginModal.resendCode")}
                   </button>
                 )}
               </div>
-              <button type="button" onClick={() => setStep("phone")} className={linkClass}>
-                {t("LoginModal.changePhone")}
-              </button>
             </form>
           </div>
         )}
 
         {step === "name" && (
-          <div>
-            <h2 className="text-xl font-bold mb-1">{t("LoginModal.welcome")}</h2>
-            <p className="text-sm text-muted-foreground mb-6">{t("LoginModal.namePrompt")}</p>
-            <form onSubmit={handleNameSubmit} className="space-y-4">
-              <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)}
-                placeholder={t("LoginModal.namePlaceholder")} className={inputClass} autoFocus />
-              <button type="submit" disabled={loading}
-                className="w-full bg-primary text-primary-foreground py-3 rounded-xl font-medium hover:bg-primary/90 transition disabled:opacity-50">
+          <div key="name" className="d-fade">
+            <h2 id="login-modal-title" className={cn(titleClass, "pr-10")}>{t("LoginModal.welcome")}</h2>
+            <p className={leadClass}>{t("LoginModal.namePrompt")}</p>
+            <form onSubmit={handleNameSubmit} className="mt-6 flex flex-col gap-3">
+              <input type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} autoComplete="name"
+                placeholder={t("LoginModal.namePlaceholder")} aria-label={t("LoginModal.namePlaceholder")} className={inputClass} autoFocus />
+              <button type="submit" disabled={loading} className={submitClass}>
+                {loading && spinner}
                 {loading ? t("LoginModal.saving") : t("LoginModal.continue")}
               </button>
               <button type="button" onClick={() => { setStep("success"); setTimeout(handleClose, 1200); }} className={linkClass}>
@@ -226,12 +244,12 @@ export function LoginModal({ open, onClose, onSuccess, requirePassword = false }
         )}
 
         {step === "success" && (
-          <div className="text-center py-4">
-            <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-4">
-              <span className="text-3xl">✓</span>
-            </div>
-            <h2 className="text-xl font-bold mb-1">{t("LoginModal.successTitle")}</h2>
-            <p className="text-sm text-muted-foreground">{t("LoginModal.successMessage")}</p>
+          <div key="success" className="d-fade flex flex-col items-center py-6 text-center" role="status">
+            <span className="d-pop flex size-16 items-center justify-center rounded-full bg-success/15 text-success" aria-hidden="true">
+              <Check size={30} strokeWidth={2.5} />
+            </span>
+            <h2 id="login-modal-title" className={cn(titleClass, "mt-4")}>{t("LoginModal.successTitle")}</h2>
+            <p className={leadClass}>{t("LoginModal.successMessage")}</p>
           </div>
         )}
       </div>

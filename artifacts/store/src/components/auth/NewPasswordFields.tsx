@@ -9,9 +9,9 @@ export function NewPasswordFields({ value, confirm, onChange, onConfirmChange, r
   required: boolean;
 }) {
   const { t } = useI18n();
-  const inputClass = "w-full px-4 py-3 rounded-xl border border-border bg-background focus:outline-none focus:ring-2 focus:ring-ring text-sm";
+  const inputClass = "h-[52px] w-full rounded-[10px] border border-input bg-background px-4 text-base text-ink placeholder:text-subtle transition-colors duration-[120ms] focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30";
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <p className="text-sm text-muted-foreground">
         {t(required ? "PasswordLogin.newPasswordRequired" : "PasswordLogin.newPasswordOptional")}
       </p>
@@ -21,7 +21,7 @@ export function NewPasswordFields({ value, confirm, onChange, onConfirmChange, r
       <input type="password" autoComplete="new-password" value={confirm} required={required || value.length > 0} maxLength={128}
         onChange={(e) => onConfirmChange(e.target.value)} placeholder={t("PasswordLogin.confirmPassword")}
         aria-label={t("PasswordLogin.confirmPassword")} className={inputClass} />
-      <p className="text-xs text-muted-foreground">{t("PasswordLogin.rules")}</p>
+      <p className="text-[13px] leading-relaxed text-muted-foreground">{t("PasswordLogin.rules")}</p>
     </div>
   );
 }

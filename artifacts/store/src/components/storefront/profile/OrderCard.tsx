@@ -1,73 +1,45 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
-import { Package, Clock, MapPin, ChevronDown, ChevronUp, Check, ShoppingCart } from "lucide-react";
+import { ChevronDown, Check, RotateCcw } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { OrderProgressBars } from "./OrderProgressBars";
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  pending: { label: "Pending", color: "bg-yellow-100 text-yellow-700" },
-  phone_verified: { label: "Confirmed", color: "bg-blue-100 text-blue-700" },
-  courier_assigned: { label: "Courier Assigned", color: "bg-indigo-100 text-indigo-700" },
-  shipped: { label: "Shipped", color: "bg-purple-100 text-purple-700" },
-  delivered: { label: "Delivered", color: "bg-green-100 text-green-700" },
-  refused_at_delivery: { label: "Refused", color: "bg-red-100 text-red-700" },
-  cancelled: { label: "Cancelled", color: "bg-gray-100 text-gray-500" },
+/** Status label keys, shared with the tracking page. */
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  pending: "OrderTracking.stepPending",
+  phone_verified: "OrderTracking.stepVerified",
+  courier_assigned: "OrderTracking.stepCourierAssigned",
+  shipped: "OrderTracking.stepShipped",
+  delivered: "OrderTracking.stepDelivered",
+  refused_at_delivery: "OrderTracking.statusRefusedAtDelivery",
+  cancelled: "OrderTracking.statusCancelled",
 };
 
-const STEPPER_STEPS = [
-  { key: "pending", label: "Pending" },
-  { key: "phone_verified", label: "Confirmed" },
-  { key: "shipped", label: "Shipped" },
-  { key: "delivered", label: "Delivered" },
-];
+const LOCALE_MAP: Record<string, string> = { az: "az-AZ", ru: "ru-RU", en: "en-US" };
 
-const STEP_ORDER = ["pending", "phone_verified", "courier_assigned", "shipped", "delivered"];
-
-function StatusStepper({ status }: { status: string }) {
-  const isNegative = status === "refused_at_delivery" || status === "cancelled";
-  const currentIdx = STEP_ORDER.indexOf(status);
-
-  if (isNegative) {
-    return (
-      <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${STATUS_LABELS[status]?.color ?? "bg-gray-100 text-gray-500"}`}>
-        {STATUS_LABELS[status]?.label ?? status}
-      </span>
-    );
-  }
-
-  return (
-    <div className="flex items-center w-full">
-      {STEPPER_STEPS.map((step, idx) => {
-        const stepOrderIdx = STEP_ORDER.indexOf(step.key);
-        const isComplete = currentIdx >= stepOrderIdx;
-        const isLast = idx === STEPPER_STEPS.length - 1;
-        return (
-          <div key={step.key} className="flex items-center flex-1 min-w-0">
-            <div className="flex flex-col items-center shrink-0">
-              <div className={`w-5 h-5 rounded-full flex items-center justify-center border-2 transition-colors
-                ${isComplete ? "bg-primary border-primary text-primary-foreground" : "bg-background border-border text-muted-foreground"}`}>
-                {isComplete ? <Check size={10} strokeWidth={3} /> : <span className="text-[9px] font-bold">{idx + 1}</span>}
-              </div>
-              <span className={`text-[9px] mt-0.5 text-center leading-tight whitespace-nowrap
-                ${isComplete ? "text-brand font-semibold" : "text-muted-foreground"}`}>
-                {step.label}
-              </span>
-            </div>
-            {!isLast && (
-              <div className={`h-0.5 flex-1 mx-1 mb-3 rounded ${currentIdx > stepOrderIdx ? "bg-primary" : "bg-border"}`} />
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-export function OrderCard({ order, locale }: { order: any; locale: string }) {
+/**
+ * One order in the account (Account + MShopAccount boards): number and date, item count and total, the
+ * status in words, four progress bars, then "Track" and "Order again". "Details" folds open the lines,
+ * address and note.
+ */
+export function OrderCard({ order, locale, index = 0 }: { order: any; locale: string; index?: number }) {
   const [expanded, setExpanded] = useState(false);
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<number | null>(null);
+  const detailsId = useId();
   const { addItem } = useCart();
   const { t } = useI18n();
-  const status = STATUS_LABELS[order.status] ?? { label: order.status, color: "bg-gray-100 text-gray-500" };
+
+  useEffect(() => () => { if (addedTimer.current !== null) window.clearTimeout(addedTimer.current); }, []);
+
+  const status: string = order.status;
+  const failed = status === "refused_at_delivery" || status === "cancelled";
+  const statusText = STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : status;
+  const lines: any[] = order.order_items ?? [];
+  const itemCount = lines.reduce((n, i) => n + Number(i.quantity || 0), 0);
+  const created = new Date(order.created_at).toLocaleDateString(LOCALE_MAP[locale] ?? "en-US", { day: "numeric", month: "long" });
 
   const handleReorder = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -82,74 +54,87 @@ export function OrderCard({ order, locale }: { order: any; locale: string }) {
         image: null,
       }, item.quantity);
     }
+    setAdded(true);
+    if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);
+    addedTimer.current = window.setTimeout(() => setAdded(false), 2000);
   };
 
+  const outlineBtn =
+    "d-press inline-flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-input bg-background px-3.5 " +
+    "text-sm font-medium text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10";
+
   return (
-    <div className="border border-border rounded-xl overflow-hidden">
-      <button
-        className="w-full flex items-center justify-between p-4 hover:bg-accent/50 transition text-left"
-        onClick={() => setExpanded((v) => !v)}
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-            <Package size={18} className="text-brand" />
-          </div>
-          <div>
-            <p className="font-mono text-xs text-muted-foreground">#{order.id.slice(0, 8).toUpperCase()}</p>
-            <p className="font-semibold text-sm">{Number(order.total_azn).toFixed(2)} AZN</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${status.color}`}>{status.label}</span>
-          <span className="text-muted-foreground">
-            {expanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+    <article
+      className="d-rise flex flex-col gap-3.5 rounded-2xl bg-background p-4 sm:rounded-none sm:border-b sm:border-border sm:px-0 sm:py-5"
+      style={{ "--i": index } as React.CSSProperties}
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-[15px] font-semibold text-ink sm:text-base">
+            <span className="font-mono">#{order.id.slice(0, 8).toUpperCase()}</span> · {created}
+          </h3>
+          <span className="tabular text-sm text-muted-foreground">
+            {t("StoreBuy.account.itemsCount").replace("{count}", String(itemCount))} · {Number(order.total_azn).toFixed(2)} AZN
           </span>
         </div>
-      </button>
+        <span className={cn("text-sm font-semibold", failed ? "text-destructive" : status === "delivered" ? "text-success" : "text-ink")}>
+          {statusText}
+        </span>
+      </div>
 
-      {expanded && (
-        <div className="border-t border-border p-4 bg-muted/30 space-y-3">
-          <StatusStepper status={order.status} />
+      {!failed && <OrderProgressBars status={status} />}
 
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Clock size={12} />
-            {new Date(order.created_at).toLocaleString()}
-          </div>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <MapPin size={12} />
-            {order.delivery_address}
-          </div>
-          {Number(order.discount_azn) > 0 && (
-            <p className="text-xs text-green-600 font-medium">{t("Profile.orderDiscount")} -{Number(order.discount_azn).toFixed(2)} AZN</p>
-          )}
-          <div className="space-y-2 pt-1">
-            {(order.order_items ?? []).map((item: any) => (
-              <div key={item.id} className="flex justify-between text-sm">
-                <span className="text-muted-foreground line-clamp-1 flex-1 mr-2">{item.product_title_snapshot} ×{item.quantity}</span>
-                <span className="font-medium shrink-0">{Number(item.line_total).toFixed(2)} AZN</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <Link href={`/${locale}/orders/${order.id.slice(0, 8)}`} className={outlineBtn}>
+          {t("OrderTracking.trackOrder")}
+        </Link>
+        {lines.length > 0 && (
+          <button
+            type="button"
+            onClick={handleReorder}
+            className={cn(outlineBtn, added && "border-success bg-success text-white hover:bg-success")}
+          >
+            {added ? <Check size={14} aria-hidden="true" /> : <RotateCcw size={14} aria-hidden="true" />}
+            {added ? t("StoreBuy.account.addedToCart") : t("Profile.reorderAll")}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          className="ml-auto inline-flex h-11 items-center gap-1 rounded-[10px] px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-10"
+        >
+          {t("StoreBuy.account.details")}
+          <ChevronDown size={16} aria-hidden="true" className={cn("transition-transform duration-[220ms] ease-d motion-reduce:transition-none", expanded && "rotate-180")} />
+        </button>
+      </div>
+
+      <div
+        id={detailsId}
+        className={cn(
+          "grid transition-[grid-template-rows,visibility] duration-[220ms] ease-d motion-reduce:transition-none",
+          expanded ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="flex flex-col gap-2 rounded-xl bg-muted p-4 text-sm">
+            {lines.map((item: any) => (
+              <div key={item.id} className="flex justify-between gap-3">
+                <span className="line-clamp-1 flex-1 text-text-2">{item.product_title_snapshot} ×{item.quantity}</span>
+                <span className="tabular shrink-0 font-medium text-ink">{Number(item.line_total).toFixed(2)} AZN</span>
               </div>
             ))}
+            {Number(order.discount_azn) > 0 && (
+              <p className="tabular font-medium text-success">{t("Profile.orderDiscount")} -{Number(order.discount_azn).toFixed(2)} AZN</p>
+            )}
+            <p className="border-t border-border pt-2 text-muted-foreground">
+              {new Date(order.created_at).toLocaleString()} · {order.delivery_address}
+            </p>
+            {order.notes && <p className="text-muted-foreground italic">{t("Profile.note")} {order.notes}</p>}
           </div>
-          {order.notes && (
-            <p className="text-xs text-muted-foreground italic">{t("Profile.note")} {order.notes}</p>
-          )}
-          {(order.order_items ?? []).length > 0 && (
-            <button
-              onClick={handleReorder}
-              className="flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand/80 transition pt-1"
-            >
-              <ShoppingCart size={13} />
-              {t("Profile.reorderAll")}
-            </button>
-          )}
-          <Link
-            href={`/${locale}/orders/${order.id.slice(0, 8)}`}
-            className="text-brand hover:underline text-sm font-medium focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
-          >
-            {t("OrderTracking.trackOrder")}
-          </Link>
         </div>
-      )}
-    </div>
+      </div>
+    </article>
   );
 }

@@ -4,6 +4,12 @@ import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import { StatusStepper } from "@/components/storefront/order/StatusStepper";
+import { OrderTrackSkeleton } from "@/components/storefront/order/OrderTrackSkeleton";
+import { OrderDetailsCard } from "@/components/storefront/order/OrderDetailsCard";
+import { EmptyState, stateActionPrimary, stateActionSecondary } from "@/components/storefront/states/EmptyState";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { cn } from "@/lib/utils";
+import { Check, LogIn, RotateCw, SearchX, WifiOff, X } from "lucide-react";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
 interface OrderTrackingPageProps {
@@ -40,9 +46,16 @@ const LOCALE_MAP: Record<string, string> = {
   en: "en-US",
 };
 
-function formatCurrency(amount: number): string {
-  return `${amount.toFixed(2)} AZN`;
-}
+/** Headline per order status (OrderTrack board): says where the order is in plain words. */
+const STATUS_HEADLINE: Record<string, string> = {
+  pending: "StoreBuy.track.head.pending",
+  phone_verified: "StoreBuy.track.head.confirmed",
+  courier_assigned: "StoreBuy.track.head.courier",
+  shipped: "StoreBuy.track.head.shipped",
+  delivered: "StoreBuy.track.head.delivered",
+  cancelled: "StoreBuy.track.head.cancelled",
+  refused_at_delivery: "StoreBuy.track.head.refused",
+};
 
 function formatDate(dateStr: string, locale: string): string {
   const dateLocale = LOCALE_MAP[locale] || "en-US";
@@ -94,6 +107,7 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
   const [order, setOrder] = useState<OrderData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<{ type: "auth" | "not_found" | "network" } | null>(null);
+  const showSkeleton = useDelayedFlag(loading);
 
   const fetchOrder = useCallback(async () => {
     setLoading(true);
@@ -125,64 +139,42 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
     fetchOrder();
   }, [fetchOrder]);
 
-  // Loading state
+  const backLink = (
+    <Link href={`/${locale}/profile`} className={stateActionSecondary}>
+      {t("OrderTracking.backToProfile")}
+    </Link>
+  );
+
+  // Loading state: the skeleton shows only if loading takes longer than 300 ms.
   if (loading) {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-8">
-        <div className="animate-pulse space-y-6">
-          <div className="h-8 w-48 rounded bg-muted" />
-          <div className="h-24 rounded bg-muted" />
-          <div className="h-40 rounded bg-muted" />
-        </div>
-      </div>
-    );
+    return <div className="min-h-[60vh] bg-muted">{showSkeleton && <OrderTrackSkeleton />}</div>;
   }
 
-  // Auth error - sign in required
   if (error?.type === "auth") {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-8 text-center">
-        <h1 className="text-2xl font-bold mb-4">{t("OrderTracking.orderTracking")}</h1>
-        <p className="text-muted-foreground mb-4">{t("OrderTracking.signInRequired")}</p>
-        <Link
-          href={`/${locale}/profile`}
-          className="text-brand hover:underline focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
-        >
-          {t("OrderTracking.backToProfile")}
-        </Link>
-      </div>
+      <EmptyState as="h1" icon={LogIn} title={t("OrderTracking.orderTracking")} message={t("OrderTracking.signInRequired")}>
+        {backLink}
+      </EmptyState>
     );
   }
 
-  // Not found error
   if (error?.type === "not_found") {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-8 text-center">
-        <h1 className="text-2xl font-bold mb-4">{t("OrderTracking.orderTracking")}</h1>
-        <p className="text-muted-foreground mb-4">{t("OrderTracking.orderNotFound")}</p>
-        <Link
-          href={`/${locale}/profile`}
-          className="text-brand hover:underline focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
-        >
-          {t("OrderTracking.backToProfile")}
-        </Link>
-      </div>
+      <EmptyState as="h1" icon={SearchX} title={t("OrderTracking.orderNotFound")} message={t("StoreBuy.track.notFoundHint")}>
+        {backLink}
+      </EmptyState>
     );
   }
 
-  // Network error with retry
   if (error?.type === "network") {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-8 text-center">
-        <h1 className="text-2xl font-bold mb-4">{t("OrderTracking.orderTracking")}</h1>
-        <p className="text-muted-foreground mb-4">{t("OrderTracking.networkError")}</p>
-        <button
-          onClick={fetchOrder}
-          className="bg-primary text-primary-foreground px-6 py-2 rounded-lg font-medium hover:bg-primary/90 transition focus-visible:ring-1 focus-visible:ring-ring"
-        >
+      <EmptyState as="h1" icon={WifiOff} title={t("OrderTracking.orderTracking")} message={t("OrderTracking.networkError")} role="alert">
+        <button type="button" onClick={fetchOrder} className={stateActionPrimary}>
+          <RotateCw size={16} aria-hidden="true" />
           {t("OrderTracking.retry")}
         </button>
-      </div>
+        {backLink}
+      </EmptyState>
     );
   }
 
@@ -190,113 +182,49 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
   if (!order) return null;
 
   const deliveryMessage = getDeliveryMessage(order.status, order.status_history, locale, t);
+  const failed = order.status === "cancelled" || order.status === "refused_at_delivery";
+  const feeKnown = order.delivery_fee_azn !== null && order.delivery_fee_azn !== undefined;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
-      {/* Page title */}
-      <h1 className="text-2xl font-bold mb-6">{t("OrderTracking.orderTracking")}</h1>
-
-      {/* Status Stepper */}
-      <div className="mb-8">
-        <StatusStepper
-          status={order.status}
-          history={order.status_history}
-          locale={locale}
-        />
-      </div>
-
-      {/* Order details section */}
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold mb-4">{t("OrderTracking.orderDetails")}</h2>
-
-        <div className="space-y-3">
-          {/* Customer name */}
-          <div>
-            <span className="text-muted-foreground text-sm">{t("OrderTracking.customerName")}</span>
-            <p className="font-medium">{order.customer_name}</p>
-          </div>
-
-          {/* Delivery address */}
-          <div>
-            <span className="text-muted-foreground text-sm">{t("OrderTracking.deliveryAddress")}</span>
-            <p className="font-medium">{order.delivery_address}</p>
-          </div>
-
-          {/* Order date */}
-          <div>
-            <span className="text-muted-foreground text-sm">{t("OrderTracking.orderDate")}</span>
-            <p className="font-medium">{formatDate(order.created_at, locale)}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Order items section */}
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold mb-4">{t("OrderTracking.orderItems")}</h2>
-
-        <div className="space-y-3">
-          {order.order_items.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between border-b border-border pb-3 last:border-0"
-            >
-              <div>
-                <p className="font-medium">{item.product_title_snapshot}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t("OrderTracking.quantity")}: {item.quantity}
-                </p>
-              </div>
-              <p className="font-medium">{formatCurrency(item.line_total)}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Discount (only if > 0) */}
-        {order.discount_azn > 0 && (
-          <div className="flex items-center justify-between mt-4 text-green-600">
-            <span>{t("OrderTracking.discount")}</span>
-            <span>-{formatCurrency(order.discount_azn)}</span>
-          </div>
-        )}
-
-        {/* Delivery line */}
-        <div className="flex items-center justify-between text-sm mt-3">
-          <span>{t("OrderTracking.delivery")}</span>
-          <span>
-            {order.delivery_fee_azn === null || order.delivery_fee_azn === undefined
-              ? t("OrderTracking.deliveryToldAtConfirmation")
-              : Number(order.delivery_fee_azn) === 0
-              ? t("OrderTracking.free")
-              : formatCurrency(Number(order.delivery_fee_azn))}
+    <div className="bg-muted">
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-3 px-4 py-6 sm:gap-4 sm:px-6 sm:py-10">
+        <section className="d-rise flex flex-col gap-3 rounded-2xl bg-background p-6 sm:p-8">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "d-pop flex size-12 items-center justify-center rounded-full",
+              failed ? "bg-destructive/10 text-destructive" : "bg-success/15 text-success",
+            )}
+          >
+            {failed ? <X size={24} strokeWidth={2.5} /> : <Check size={24} strokeWidth={2.5} />}
           </span>
-        </div>
-
-        {/* Order total */}
-        <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
-          <span className="font-semibold">
-            {order.delivery_fee_azn === null || order.delivery_fee_azn === undefined
-              ? t("Checkout.goodsTotal")
-              : t("OrderTracking.orderTotal")}
-          </span>
-          <span className="font-bold text-lg">{formatCurrency(order.total_azn)}</span>
-        </div>
-      </section>
-
-      {/* Delivery info section */}
-      {deliveryMessage && (
-        <section className="mb-8">
-          <h2 className="text-xl font-semibold mb-2">{t("OrderTracking.deliveryInfo")}</h2>
-          <p className="text-muted-foreground">{deliveryMessage}</p>
+          <p className="text-sm font-medium text-muted-foreground">
+            {t("OrderTracking.orderTracking")} · <span className="font-mono">#{shortId.toUpperCase()}</span>
+          </p>
+          <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-3xl">
+            {t(STATUS_HEADLINE[order.status] ?? STATUS_HEADLINE.pending)}
+          </h1>
+          {deliveryMessage && <p className="text-base leading-relaxed text-muted-foreground">{deliveryMessage}</p>}
+          <div className="flex flex-wrap gap-2 pt-1 text-sm text-ink">
+            <span className="rounded-full bg-secondary px-3 py-1.5">{formatDate(order.created_at, locale)}</span>
+            <span className="tabular rounded-full bg-secondary px-3 py-1.5">
+              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", Number(order.total_azn).toFixed(2))}
+            </span>
+          </div>
         </section>
-      )}
 
-      {/* Back to profile link */}
-      <Link
-        href={`/${locale}/profile`}
-        className="text-brand hover:underline text-sm focus-visible:ring-1 focus-visible:ring-ring rounded px-1"
-      >
-        ← {t("OrderTracking.backToProfile")}
-      </Link>
+        <section aria-labelledby="track-progress" className="d-rise rounded-2xl bg-background px-6 pb-3 pt-6 sm:px-8 sm:pt-7" style={{ "--i": 1 } as React.CSSProperties}>
+          <h2 id="track-progress" className="mb-4 text-lg font-bold text-ink">{t("StoreBuy.track.progressTitle")}</h2>
+          <StatusStepper status={order.status} history={order.status_history} locale={locale} />
+        </section>
+
+        <OrderDetailsCard order={order} feeKnown={feeKnown} />
+
+        <div className="d-rise flex flex-col gap-2 pt-1 sm:flex-row" style={{ "--i": 3 } as React.CSSProperties}>
+          <Link href={`/${locale}`} className={stateActionPrimary}>{t("Checkout.continueShopping")}</Link>
+          {backLink}
+        </div>
+      </div>
     </div>
   );
 }

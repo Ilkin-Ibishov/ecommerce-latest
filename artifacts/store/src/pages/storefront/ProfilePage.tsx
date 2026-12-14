@@ -7,7 +7,11 @@ import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
 import { OrderCard } from "@/components/storefront/profile/OrderCard";
 import { InlineEditor } from "@/components/storefront/profile/InlineEditor";
-import { Package, User, Home } from "lucide-react";
+import { AccountNav, type AccountTab } from "@/components/storefront/profile/AccountNav";
+import { AccountSkeleton } from "@/components/storefront/profile/AccountSkeleton";
+import { EmptyState, stateActionPrimary } from "@/components/storefront/states/EmptyState";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { Package, UserRound } from "lucide-react";
 
 export default function ProfilePage({ locale }: { locale: string }) {
   const [user, setUser] = useState<any>(null);
@@ -18,6 +22,9 @@ export default function ProfilePage({ locale }: { locale: string }) {
   const supabase = createClient();
   const { profile, loading: profileLoading, updateProfile } = useProfile();
   const { t } = useI18n();
+  const [tab, setTab] = useState<AccountTab>("orders");
+  const showSkeleton = useDelayedFlag(pageLoading);
+  const showOrdersSkeleton = useDelayedFlag(ordersLoading);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: any) => {
@@ -52,119 +59,103 @@ export default function ProfilePage({ locale }: { locale: string }) {
   };
 
   if (pageLoading) {
-    return <div className="container mx-auto px-4 py-16 text-center text-muted-foreground">{t("Profile.loading")}</div>;
+    return <div className="min-h-[60vh]" aria-busy="true">{showSkeleton && <AccountSkeleton variant="page" />}</div>;
   }
 
   if (!user) {
     return (
-      <div className="container mx-auto px-4 py-16 max-w-lg text-center">
-        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-          <Package size={36} className="text-brand" />
-        </div>
-        <h1 className="text-2xl font-bold mb-2">{t("Profile.signInTitle")}</h1>
-        <p className="text-muted-foreground mb-6">{t("Profile.signInPrompt")}</p>
-        <button
-          onClick={() => setShowLogin(true)}
-          className="bg-primary text-primary-foreground px-8 py-3 rounded-xl font-semibold hover:bg-primary/90 transition"
-        >
-          {t("Profile.signInButton")}
-        </button>
+      <>
+        <EmptyState as="h1" icon={UserRound} title={t("Profile.signInTitle")} message={t("Profile.signInPrompt")}>
+          <button type="button" onClick={() => setShowLogin(true)} className={stateActionPrimary}>
+            {t("Profile.signInButton")}
+          </button>
+        </EmptyState>
         <LoginModal open={showLogin} onClose={() => setShowLogin(false)} onSuccess={() => {}} />
-      </div>
+      </>
     );
   }
 
   const displayName = profile?.full_name || profile?.phone || user?.phone || user?.email || "there";
+  const phone = profile?.phone ?? user?.phone ?? "";
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-2xl space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{t("Profile.title")}</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">{t("Profile.welcomeBack").replace("{name}", displayName)}</p>
-        </div>
-        <button
-          onClick={handleSignOut}
-          className="text-sm text-muted-foreground hover:text-destructive transition border border-border px-4 py-2 rounded-lg"
-        >
-          {t("Profile.signOut")}
-        </button>
+    <div className="mx-auto grid w-full max-w-[1296px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 lg:px-8 lg:py-10">
+      <AccountNav
+        name={displayName}
+        phone={phone}
+        tab={tab}
+        onTab={setTab}
+        ordersCount={ordersLoading ? null : orders.length}
+        locale={locale}
+        onSignOut={handleSignOut}
+      />
+
+      <div
+        key={tab}
+        role="tabpanel"
+        id={`account-panel-${tab}`}
+        aria-labelledby={`account-tab-${tab}`}
+        className="d-fade flex min-w-0 flex-col gap-6"
+      >
+        {tab === "orders" && (
+          <>
+            <div className="flex items-baseline justify-between gap-4">
+              <h1 className="text-[26px] font-semibold tracking-tight text-ink sm:text-[32px]">{t("Profile.myOrders")}</h1>
+              {!ordersLoading && orders.length > 0 && (
+                <span className="tabular text-sm text-muted-foreground">{t("StoreBuy.account.ordersCount").replace("{count}", String(orders.length))}</span>
+              )}
+            </div>
+            {ordersLoading ? (
+              <div aria-busy="true">{showOrdersSkeleton && <AccountSkeleton variant="orders" />}</div>
+            ) : orders.length === 0 ? (
+              <EmptyState variant="panel" icon={Package} title={t("Profile.noOrders")} message={t("StoreBuy.account.noOrdersHint")} className="max-w-none rounded-2xl bg-muted">
+                <Link href={`/${locale}/products`} className={stateActionPrimary}>{t("Profile.startShopping")}</Link>
+              </EmptyState>
+            ) : (
+              <div className="-mx-4 flex flex-col gap-2.5 bg-muted px-4 py-3 sm:mx-0 sm:gap-0 sm:border-t sm:border-border sm:bg-transparent sm:p-0">
+                {orders.map((order, i) => (
+                  <OrderCard key={order.id} order={order} locale={locale} index={i} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "profile" && (
+          <section aria-labelledby="account-profile-title" className="flex max-w-[520px] flex-col gap-5">
+            <h1 id="account-profile-title" className="text-[26px] font-semibold tracking-tight text-ink sm:text-[32px]">{t("Profile.personalInfo")}</h1>
+            {profileLoading ? <AccountSkeleton variant="fields" /> : (
+              <div className="flex flex-col">
+                <InlineEditor label={t("Profile.phoneNumber")} value={phone} readOnly />
+                <InlineEditor
+                  label={t("Profile.fullName")}
+                  value={profile?.full_name ?? ""}
+                  placeholder={t("Profile.addName")}
+                  onSave={(v) => updateProfile({ full_name: v })}
+                />
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === "address" && (
+          <section aria-labelledby="account-address-title" className="flex max-w-[520px] flex-col gap-5">
+            <h1 id="account-address-title" className="text-[26px] font-semibold tracking-tight text-ink sm:text-[32px]">{t("Profile.defaultAddress")}</h1>
+            {profileLoading ? <AccountSkeleton variant="fields" /> : (
+              <div className="flex flex-col gap-3 rounded-2xl border border-border p-5">
+                <InlineEditor
+                  label={t("Profile.addressLabel")}
+                  value={profile?.default_address ?? ""}
+                  placeholder={t("Profile.addressPlaceholder")}
+                  multiline
+                  onSave={(v) => updateProfile({ default_address: v })}
+                />
+                <p className="text-[13px] leading-relaxed text-muted-foreground">{t("Profile.addressNote")}</p>
+              </div>
+            )}
+          </section>
+        )}
       </div>
-
-      {/* ── Personal Info ── */}
-      <section className="bg-card border border-border rounded-xl p-5 space-y-4">
-        <h2 className="font-semibold flex items-center gap-2 text-base">
-          <User size={16} /> {t("Profile.personalInfo")}
-        </h2>
-        {profileLoading ? (
-          <p className="text-sm text-muted-foreground animate-pulse">{t("Profile.loading")}</p>
-        ) : (
-          <>
-            <InlineEditor
-              label={t("Profile.phoneNumber")}
-              value={profile?.phone ?? user?.phone ?? ""}
-              readOnly
-            />
-            <InlineEditor
-              label={t("Profile.fullName")}
-              value={profile?.full_name ?? ""}
-              placeholder={t("Profile.addName")}
-              onSave={(v) => updateProfile({ full_name: v })}
-            />
-          </>
-        )}
-      </section>
-
-      {/* ── Default Delivery Address ── */}
-      <section className="bg-card border border-border rounded-xl p-5 space-y-4">
-        <h2 className="font-semibold flex items-center gap-2 text-base">
-          <Home size={16} /> {t("Profile.defaultAddress")}
-        </h2>
-        {profileLoading ? (
-          <p className="text-sm text-muted-foreground animate-pulse">{t("Profile.loading")}</p>
-        ) : (
-          <>
-            <InlineEditor
-              label={t("Profile.addressLabel")}
-              value={profile?.default_address ?? ""}
-              placeholder={t("Profile.addressPlaceholder")}
-              multiline
-              onSave={(v) => updateProfile({ default_address: v })}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("Profile.addressNote")}
-            </p>
-          </>
-        )}
-      </section>
-
-      {/* ── Orders ── */}
-      <section>
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <Package size={18} /> {t("Profile.myOrders")}
-          {orders.length > 0 && (
-            <span className="text-xs bg-primary/10 text-brand px-2 py-0.5 rounded-full">{orders.length}</span>
-          )}
-        </h2>
-
-        {ordersLoading ? (
-          <div className="text-center py-12 text-muted-foreground">{t("Profile.loading")}</div>
-        ) : orders.length === 0 ? (
-          <div className="text-center py-12 border border-dashed border-border rounded-xl">
-            <Package size={40} className="mx-auto text-muted-foreground/30 mb-3" />
-            <p className="text-muted-foreground">{t("Profile.noOrders")}</p>
-            <Link href={`/${locale}/products`} className="text-brand hover:underline text-sm mt-2 inline-block">
-              {t("Profile.startShopping")}
-            </Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {orders.map((order) => (
-              <OrderCard key={order.id} order={order} locale={locale} />
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

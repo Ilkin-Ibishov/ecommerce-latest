@@ -22,13 +22,14 @@ import adminMoney from "./admin/money";
 import adminDelivery from "./admin/delivery";
 import delivery from "./delivery";
 import signIn from "./sign-in";
+import storeBuy from "./store-buy";
 import storeBrowse from "./store-browse";
 import storeChrome from "./store-chrome";
 
 // Typed against the az schema so a key missing from this locale is a typecheck error,
 // not a raw key rendered in the UI.
 const ru: MessageSchema = {
-  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn, ...storeBrowse, ...storeChrome,
+  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn, ...storeBuy, ...storeBrowse, ...storeChrome,
 
   Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney },
 };

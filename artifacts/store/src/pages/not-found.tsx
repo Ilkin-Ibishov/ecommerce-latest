@@ -1,22 +1,17 @@
 import { Link } from "wouter";
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle } from "lucide-react";
 import { useDocumentHead } from "@/lib/useDocumentHead";
+import { useI18n } from "@/lib/i18n/context";
+import { EmptyState, stateActionPrimary } from "@/components/storefront/states/EmptyState";
 
 export default function NotFound({ locale = "az" }: { locale?: string }) {
   useDocumentHead({ title: "404", noindex: true });
+  const { t } = useI18n();
 
   return (
-    <div className="min-h-[60vh] w-full flex items-center justify-center px-4 py-16">
-      <Card className="w-full max-w-md">
-        <CardContent className="pt-6 text-center space-y-4">
-          <AlertCircle className="h-10 w-10 text-destructive mx-auto" />
-          <h1 className="text-2xl font-bold">404</h1>
-          <Link href={`/${locale}`} className="inline-block text-sm text-brand hover:underline">
-            ← {locale.toUpperCase()}
-          </Link>
-        </CardContent>
-      </Card>
+    <div className="flex min-h-[60vh] w-full items-center justify-center">
+      <EmptyState mark="404" as="h1" title={t("StoreBuy.states.notFoundTitle")} message={t("StoreBuy.states.notFoundHint")}>
+        <Link href={`/${locale}`} className={stateActionPrimary}>{t("StoreBuy.states.goHome")}</Link>
+      </EmptyState>
     </div>
   );
 }
