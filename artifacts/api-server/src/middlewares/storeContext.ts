@@ -9,6 +9,17 @@ const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 /** Paths that run without a store (design note §2.1). Matched against req.path under /api. */
 const EXEMPT = [/^\/health/, /^\/public\/store-by-host/, /^\/public\/signup/, /^\/platform\//, /^\/store-metrics/];
 
+/**
+ * GET/HEAD /platform/notifications is a store-admin proxy (requireAdmin), not a super-admin
+ * platform endpoint, so it must still resolve its store from the request host.
+ */
+function isStoreExempt(req: Pick<Request, "method" | "path">): boolean {
+  if ((req.method === "GET" || req.method === "HEAD") && req.path === "/platform/notifications") {
+    return false;
+  }
+  return EXEMPT.some((re) => re.test(req.path));
+}
+
 export function hostFromRequest(req: Pick<Request, "headers">): string | null {
   const explicit = req.headers["x-store-host"];
   let host = typeof explicit === "string" ? explicit : "";
@@ -38,7 +49,7 @@ export function isFirstStoreHost(host: string): boolean {
  * In production an unresolved host is always an error.
  */
 export async function storeContext(req: Request, res: Response, next: NextFunction): Promise<void> {
-  if (EXEMPT.some((re) => re.test(req.path))) {
+  if (isStoreExempt(req)) {
     next();
     return;
   }

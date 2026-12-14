@@ -13,6 +13,8 @@
 import { Router, type IRouter } from "express";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { config } from "../../lib/config";
+import { storeCredentialFor } from "../../lib/platform/store-credential";
+import { storeIdOf } from "../../lib/store-scope";
 
 const router: IRouter = Router();
 
@@ -20,20 +22,30 @@ router.get(
   "/platform/notifications",
   requireAdmin,
   async (req, res): Promise<void> => {
-    const secret = config.storePlatformSecret;
-    if (!secret) {
+    const storeId = req.storeId ?? storeIdOf(req);
+    const controlPlaneUrl = config.platformControlPlaneUrl?.trim().replace(/\/+$/, "");
+    const secret = storeCredentialFor(storeId);
+    if (!controlPlaneUrl || !secret) {
       res.status(503).json({ error: "Service unavailable" });
       return;
     }
 
-    const upstreamUrl = `${config.platformControlPlaneUrl}/api/store-feed`;
+    const upstreamUrl = `${controlPlaneUrl}/api/platform/store-feed/notifications`;
 
-    const response = await fetch(upstreamUrl, {
-      headers: {
-        Authorization: `Bearer ${secret}`,
-        "Content-Type": "application/json",
-      },
-    });
+    let response: globalThis.Response;
+    try {
+      response = await fetch(upstreamUrl, {
+        headers: {
+          Authorization: `Bearer ${secret}`,
+          "x-store-id": storeId,
+          "Content-Type": "application/json",
+        },
+      });
+    } catch (err) {
+      req.log?.warn?.({ err, storeId }, "notifications proxy upstream request failed");
+      res.status(502).json({ error: "Upstream unavailable" });
+      return;
+    }
 
     if (!response.ok) {
       res.status(response.status).json({ error: "Upstream error" });
