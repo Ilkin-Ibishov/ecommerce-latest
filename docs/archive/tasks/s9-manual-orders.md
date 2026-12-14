@@ -1,6 +1,6 @@
 # Slice S9: Manual orders
 
-Status: active
+Status: done (merged with S9)
 Plan row: `docs/planning/v1-slices.md` S9. Depends on: S4 (holds at placement, stock out at courier assignment).
 
 ## Purpose

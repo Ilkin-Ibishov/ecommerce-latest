@@ -27,7 +27,7 @@ Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes
   (whole suite through `pnpm db:rebuild --skip-api`), and the in-process integration files
   `admin-route-guards`, `admin-routes`, `enforce-quota`.
 
-## Audit findings (docs/audits/claude-s15-plans-trial-audit.md)
+## Audit findings (docs/archive/audits/claude-s15-plans-trial-audit.md)
 - 1 blocker, store made before plans paused on "choose": fixed, such a store is "none" until something is paid.
 - 2 major, pause gate bypassed by URL case: fixed, the path is compared in lower case (unit test billing-gate).
 - 3 major, period overlap in confirm_plan_invoice: fixed, a plan starts after the same or higher plan's paid time

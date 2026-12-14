@@ -1,5 +1,5 @@
 # Audit: claude/s9-manual-orders
-Spec: docs/tasks/s9-manual-orders.md   Reviewed: 77e29c2   Date: 2026-12-14
+Spec: docs/archive/tasks/s9-manual-orders.md   Reviewed: 77e29c2   Date: 2026-12-14
 
 ## Verdict
 BLOCK — the manual-order API sends unrounded floating-point line totals and subtotals that `place_manual_order` checks exactly, so most real phone orders (any non-integer price times 3, or two lines like 1.10 + 2.20) are refused with 400; AC1 fails in production while every test passes because tests use integer prices.
