@@ -36,7 +36,9 @@ export const authPhoneRateLimit = rateLimit({
       req.body && typeof req.body === "object" && typeof req.body.phone === "string"
         ? req.body.phone
         : "";
-    return `phone:${normalizePhone(raw)}`;
+    const storeId = (req as { store?: { id?: string } }).store?.id;
+    const scope = storeId ? `store:${storeId}` : "platform";
+    return `${scope}:phone:${normalizePhone(raw)}`;
   },
   message: { error: "Too many authentication attempts, please try again later" },
   skip: (req) =>
