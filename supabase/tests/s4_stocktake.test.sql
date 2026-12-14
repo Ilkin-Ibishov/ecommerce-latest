@@ -60,8 +60,8 @@ end $$;
 -- Schema of the package.
 select has_column('public', 'stocktakes', 'is_full', 'a stocktake is opened as full or partial');
 select col_default_is('public', 'stocktakes', 'is_full', 'false', 'existing and new counts are partial unless chosen');
-select has_function('public', 'post_stocktake', array['uuid', 'uuid', 'uuid[]'],
-  'post_stocktake takes the confirmed "0 sayilacaq" list');
+select has_function('public', 'post_stocktake', array['uuid', 'uuid', 'jsonb'],
+  'post_stocktake takes the confirmed "0 sayilacaq" list (items and the quantities the owner saw)');
 select hasnt_function('public', 'post_stocktake', array['uuid', 'uuid'], 'the two-argument post_stocktake is gone');
 select has_function('public', 'stocktake_uncounted', array['uuid'], 'the uncounted list can be read');
 

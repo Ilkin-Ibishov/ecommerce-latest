@@ -37,9 +37,11 @@ create function pg_temp.st(p_id uuid, p_full boolean, p_opening boolean default 
 create function pg_temp.line(p_st uuid, n text, q numeric) returns void language sql as $$
   insert into public.stocktake_lines (stocktake_id, variant_id, counter_id, counted_quantity)
   values (p_st, pg_temp.v(n), '00000000-0000-4000-8000-0000000d3ea2', q) $$;
+-- The owner confirms the listed items with the quantities the list shows now (audit finding 2: the confirm holds
+-- what the owner saw; s4_stocktake_confirm_zones.test.sql covers a list that moved after the tick).
 create function pg_temp.post(p_st uuid, p_confirmed text[] default null) returns void language sql as $$
   select public.post_stocktake(p_st, '00000000-0000-4000-8000-0000000d3ea1',
-    (select array_agg(pg_temp.v(c)) from unnest(p_confirmed) c)) $$;
+    (select jsonb_agg(jsonb_build_object('variant_id', pg_temp.v(c), 'on_hand', pg_temp.on_hand(c))) from unnest(p_confirmed) c)) $$;
 create function pg_temp.detail(p_sql text) returns jsonb language plpgsql as $$
 declare v text;
 begin
