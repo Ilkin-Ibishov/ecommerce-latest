@@ -21,14 +21,14 @@ export function SortableHeader({ label, sortKey, currentSort, currentDir, onSort
     <th
       scope="col"
       aria-sort={isActive ? (currentDir === "asc" ? "ascending" : "descending") : undefined}
-      className={cn("p-0 font-medium text-muted-foreground", className)}
+      className={cn("sticky top-0 z-[1] bg-background p-0 text-xs font-semibold whitespace-nowrap text-ink", className)}
     >
       <button
         type="button"
         aria-description={t("Admin.Common.sortable")}
         onClick={() => onSort(sortKey, nextDir)}
         className={cn(
-          "w-full min-h-[36px] px-4 py-3 inline-flex items-center gap-1 font-medium hover:text-foreground transition select-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          "inline-flex h-11 w-full select-none items-center gap-1 px-3 font-semibold transition-colors duration-(--d-touch) hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
           isRightAligned && "justify-end",
         )}
       >
@@ -40,7 +40,7 @@ export function SortableHeader({ label, sortKey, currentSort, currentDir, onSort
             <ChevronDown size={14} aria-hidden="true" />
           )
         ) : (
-          <ChevronsUpDown size={14} className="opacity-30" aria-hidden="true" />
+          <ChevronsUpDown size={14} className="text-subtle" aria-hidden="true" />
         )}
       </button>
     </th>

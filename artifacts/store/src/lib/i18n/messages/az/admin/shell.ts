@@ -76,6 +76,7 @@ export default {
     todayReorderMeta: "Miqdar satış sürətinə görə hesablanıb",
     todayNotSelling: "{count} məhsul 90 gündür satılmır",
     todayNotSellingMeta: "Pul rəfdə yatıb qalır",
+    todayCall: "Zəng et",
     todayOpen: "Aç",
     todaySeeList: "Siyahıya bax",
     todayLook: "Bax",

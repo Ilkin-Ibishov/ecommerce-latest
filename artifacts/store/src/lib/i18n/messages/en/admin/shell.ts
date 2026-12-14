@@ -76,6 +76,7 @@ export default {
     todayReorderMeta: "Amounts follow how fast they sell",
     todayNotSelling: "{count} products unsold for 90 days",
     todayNotSellingMeta: "Money is sitting on the shelf",
+    todayCall: "Call",
     todayOpen: "Open",
     todaySeeList: "See the list",
     todayLook: "Look",

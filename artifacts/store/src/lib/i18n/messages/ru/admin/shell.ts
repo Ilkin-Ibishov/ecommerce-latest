@@ -76,6 +76,7 @@ export default {
     todayReorderMeta: "Количество рассчитано по скорости продаж",
     todayNotSelling: "Не продаются 90 дней: {count}",
     todayNotSellingMeta: "Деньги лежат на полке",
+    todayCall: "Позвонить",
     todayOpen: "Открыть",
     todaySeeList: "Смотреть список",
     todayLook: "Смотреть",

@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
 
 export interface PaginationProps {
   page: number;
@@ -15,8 +16,9 @@ export interface PaginationProps {
  * by the admin list pages (UsersPage): a Prev link, up to 7 numbered page
  * links, a Next link, and a "Page X of Y" indicator. Renders nothing when there
  * is a single page or fewer. Uses wouter <Link> so URL behavior matches the
- * existing inline pagination.
+ * existing inline pagination. Design D: quiet text buttons, the current page in ink.
  */
+const STEP = "d-press flex h-10 items-center rounded-[10px] px-3 text-sm font-medium text-ink transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:h-11";
 export function Pagination({ page, totalPages, buildHref, totalLabel }: PaginationProps) {
   const { t } = useI18n();
 
@@ -30,12 +32,12 @@ export function Pagination({ page, totalPages, buildHref, totalLabel }: Paginati
   const windowStart = totalPages <= 7 ? 1 : Math.max(1, Math.min(clampedPage - 3, totalPages - 6));
 
   return (
-    <nav className="flex items-center justify-center gap-1.5 flex-wrap" aria-label={t("Admin.Common.paginationAria")}>
+    <nav className="flex flex-wrap items-center justify-center gap-1 pt-4" aria-label={t("Admin.Common.paginationAria")}>
       {clampedPage > 1 && (
         <Link
           href={buildHref(prevPage)}
           aria-label={t("Admin.Common.prevPageAria")}
-          className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-sm text-muted-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className={STEP}
         >
           {t("Admin.Common.prev")}
         </Link>
@@ -49,9 +51,10 @@ export function Pagination({ page, totalPages, buildHref, totalLabel }: Paginati
             href={buildHref(p)}
             aria-label={t("Admin.Common.pageNAria").replace("{page}", String(p))}
             aria-current={isCurrent ? "page" : undefined}
-            className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
-              isCurrent ? "bg-primary text-primary-foreground" : "border border-border hover:bg-muted text-muted-foreground"
-            }`}
+            className={cn(
+              "d-press flex size-10 items-center justify-center rounded-[10px] text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-md:size-11",
+              isCurrent ? "bg-foreground font-semibold text-background" : "text-text-2 hover:bg-muted hover:text-ink",
+            )}
           >
             {p}
           </Link>
@@ -61,12 +64,12 @@ export function Pagination({ page, totalPages, buildHref, totalLabel }: Paginati
         <Link
           href={buildHref(nextPage)}
           aria-label={t("Admin.Common.nextPageAria")}
-          className="px-3 py-1.5 rounded-lg border border-border hover:bg-muted text-sm text-muted-foreground transition focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+          className={STEP}
         >
           {t("Admin.Common.next")}
         </Link>
       )}
-      <span className="text-xs text-muted-foreground ml-2">
+      <span className="ml-2 text-[13px] text-muted-foreground tabular-nums">
         {t("Admin.Common.pageOf").replace("{page}", String(clampedPage)).replace("{total}", String(totalPages))}
         {totalLabel ? ` · ${totalLabel}` : ""}
       </span>
