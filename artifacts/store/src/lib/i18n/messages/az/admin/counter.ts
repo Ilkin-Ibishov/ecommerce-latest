@@ -91,6 +91,8 @@ export default {
     cashierLabel: "Kassir:",
     discountLabel: "Endirim:",
     totalUpper: "CƏMİ:",
+    receiptDepositLabel: "Ödənilmiş depozit:",
+    receiptPaidNowLabel: "İndi ödənildi:",
     paymentMethodReceiptLabel: "Ödəniş üsulu:",
     tenderedLabel: "Ödənildi:",
     thankYou: "Təşəkkür edirik!",

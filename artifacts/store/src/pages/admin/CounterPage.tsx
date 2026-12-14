@@ -15,6 +15,7 @@ import { optionLabel, type CartLine, type CounterBundle, type LookupItem } from 
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
 import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
+import { bundleCartLines } from "@/components/admin/counter/bundle-lines";
 import { useI18n } from "@/lib/i18n/context";
 
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
@@ -73,10 +74,7 @@ export default function CounterPage() {
     });
   };
 
-  const addBundle = (b: CounterBundle) => setLines((cur) => [...cur, ...b.lines.map((l) => ({
-    key: crypto.randomUUID(), variant_id: l.variant_id, title: l.title, options: "", quantity: l.quantity,
-    unit_price: l.price, list_price: l.price, on_hand: l.on_hand, available: l.track_stock === false ? null : l.on_hand, reserved_quantity: 0, reservations: [], bundle_id: b.id,
-  }))]);
+  const addBundle = (b: CounterBundle) => setLines((cur) => [...cur, ...bundleCartLines(b, () => crypto.randomUUID())]);
 
   const takes = reservedTakes(lines);
   const takesSig = reservedTakesSignature(takes);

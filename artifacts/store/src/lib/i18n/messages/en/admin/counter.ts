@@ -93,6 +93,8 @@ const part = {
     cashierLabel: "Cashier:",
     discountLabel: "Discount:",
     totalUpper: "TOTAL:",
+    receiptDepositLabel: "Deposit paid:",
+    receiptPaidNowLabel: "Paid now:",
     paymentMethodReceiptLabel: "Payment method:",
     tenderedLabel: "Tendered:",
     thankYou: "Thank you!",

@@ -93,6 +93,8 @@ const part = {
     cashierLabel: "Кассир:",
     discountLabel: "Скидка:",
     totalUpper: "ИТОГО:",
+    receiptDepositLabel: "Внесён залог:",
+    receiptPaidNowLabel: "Оплачено сейчас:",
     paymentMethodReceiptLabel: "Способ оплаты:",
     tenderedLabel: "Оплачено:",
     thankYou: "Спасибо за покупку!",
