@@ -65,8 +65,18 @@ export async function storeFee(db: OrderDb, subtotal: number): Promise<number | 
   return quote === null ? null : quote.fee;
 }
 
+/** Sum of the lines whose variant belongs to a gift box (products.kind 'bundle'): coupons skip them (S13). */
+export async function boxLinesTotal(db: OrderDb, lines: { variant_id: string | null; line_total: number }[]): Promise<number> {
+  const ids = [...new Set(lines.map((l) => l.variant_id).filter((v): v is string => !!v))];
+  if (ids.length === 0) return 0;
+  const { data } = await db.from("product_variants").select("id, products!inner ( kind )").in("id", ids);
+  const boxes = new Set(((data ?? []) as unknown as { id: string; products: { kind: string } | null }[])
+    .filter((v) => v.products?.kind === "bundle").map((v) => v.id));
+  return lines.reduce((s, l) => s + (l.variant_id && boxes.has(l.variant_id) ? Math.round(l.line_total * 100) : 0), 0) / 100;
+}
+
 /** The discount of the order's coupon on a new subtotal: 0 when the subtotal is under its minimum. */
-export async function couponDiscount(db: OrderDb, couponId: string | null, subtotal: number): Promise<number> {
+export async function couponDiscount(db: OrderDb, couponId: string | null, subtotal: number, boxTotal = 0): Promise<number> {
   if (!couponId) return 0;
   const { data: coupon } = await db
     .from("coupons")
@@ -81,6 +91,7 @@ export async function couponDiscount(db: OrderDb, couponId: string | null, subto
       min_order_amount: coupon.min_order_amount,
     },
     subtotal,
+    subtotal - boxTotal,
   );
   return result.ok ? result.discount_amount : 0;
 }

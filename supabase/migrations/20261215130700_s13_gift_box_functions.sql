@@ -135,8 +135,15 @@ BEGIN
       RAISE EXCEPTION 'Gift box not found' USING ERRCODE = 'ST016';
     END IF;
     UPDATE public.product_variants SET sku = v_sku, barcode = v_barcode, price = v_price, updated_at = now()
-    WHERE product_id = p_product_id;
+    WHERE product_id = p_product_id
+    RETURNING id INTO v_var;
     DELETE FROM public.product_translations WHERE product_id = p_product_id;
+  END IF;
+  -- The till scans variant_barcodes (counter lookup), so the box's barcode lives there too.
+  DELETE FROM public.variant_barcodes WHERE variant_id = v_var AND is_primary;
+  IF v_barcode IS NOT NULL THEN
+    INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, is_primary, pack_quantity)
+    VALUES (v_store, v_var, v_barcode, true, 1);
   END IF;
   INSERT INTO public.product_translations (product_id, store_id, lang_code, title)
   SELECT v_id, v_store, l, v_name FROM unnest(ARRAY['az', 'en', 'ru']) l;

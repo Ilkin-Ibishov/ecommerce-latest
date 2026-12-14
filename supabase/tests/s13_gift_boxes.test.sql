@@ -2,7 +2,7 @@
 -- their parts kept on the sale line. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(89);
+select plan(91);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -117,6 +117,12 @@ select is((select count(*)::int from public.product_variants where product_id = 
 select is((select on_hand from public.product_variants where id = (select id from k where name = 'boxv')), 0.000, 'on hand 0');
 select is((select count(*)::int from public.bundle_parts where box_product_id = (select id from k where name = 'box')), 4, 'and four parts');
 select is((select count(*)::int from public.product_translations where product_id = (select id from k where name = 'box')), 3, 'named in az, en and ru');
+select is(public.save_gift_box((select id from k where name = 'box'), '00000000-0000-4000-8000-0000000130a1',
+             pg_temp.box_payload(pg_temp.parts()) || '{"barcode":"S13BOX0001"}'), (select id from k where name = 'box'),
+  'the owner edits the box while it has no stock');
+select ok(exists (select 1 from public.variant_barcodes vb where vb.barcode = 'S13BOX0001'
+                  and vb.variant_id = (select id from k where name = 'boxv') and vb.is_primary),
+  'the box barcode is in the till barcode list');
 select throws_ok($$select public.save_gift_box(null, '00000000-0000-4000-8000-0000000130a1',
     pg_temp.box_payload(jsonb_build_array(jsonb_build_object('variant_id', (select id from k where name = 'boxv'), 'quantity', 1),
                                           jsonb_build_object('variant_id', '00000000-0000-4000-8000-0000000130c1', 'quantity', 1))))$$,

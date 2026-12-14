@@ -82,6 +82,17 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST090: { status: 400, error: "write_off_reason_required" },
   ST091: { status: 409, error: "debt_turned_off" },
   ST092: { status: 409, error: "debt_entry_not_reversible" },
+  // S13 gift boxes.
+  ST130: { status: 400, error: "invalid_gift_box" },
+  ST131: { status: 409, error: "gift_box_parts_locked" },
+  ST132: { status: 409, error: "parts_short" },
+  ST133: { status: 409, error: "more_than_batch_holds" },
+  ST134: { status: 409, error: "batch_not_open" },
+  ST135: { status: 409, error: "more_than_free_boxes" },
+  ST136: { status: 409, error: "box_out_of_stock" },
+  ST137: { status: 403, error: "box_below_price" },
+  ST138: { status: 409, error: "assembly_hold_locked" },
+  ST139: { status: 403, error: "role_not_allowed" },
   ST152: { status: 403, error: "plan_limit_reached" },
   // S9 manual orders, calls, transfers and edits.
   OR001: { status: 409, error: "order_not_editable" },

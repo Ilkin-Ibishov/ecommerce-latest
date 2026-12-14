@@ -213,6 +213,17 @@ const EXPECTED_ROUTES = [
   "POST /admin/bundles",
   "PUT /admin/bundles/:id",
   "DELETE /admin/bundles/:id",
+  // gift-boxes.ts, gift-box-batches.ts (S13)
+  "GET /admin/gift-boxes",
+  "POST /admin/gift-boxes",
+  "GET /admin/gift-boxes/:id",
+  "PUT /admin/gift-boxes/:id",
+  "POST /admin/gift-boxes/:id/batches",
+  "POST /admin/assembly-batches/:id/confirm",
+  "POST /admin/assembly-batches/:id/damage",
+  "POST /admin/assembly-batches/:id/close",
+  "POST /admin/assembly-batches/:id/cancel",
+  "POST /admin/gift-boxes/:id/break",
   // inventory-signals.ts (M4)
   "GET /admin/inventory/signals/summary",
   "GET /admin/inventory/signals/low-stock",

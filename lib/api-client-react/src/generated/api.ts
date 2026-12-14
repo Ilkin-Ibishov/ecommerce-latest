@@ -40,11 +40,16 @@ import type {
   BrandInput,
   BrandList,
   BrandPatch,
+  BreakGiftBoxes200,
+  BreakGiftBoxes409,
+  BreakGiftBoxesRequest,
   BulkDeleteResult,
   BulkFlagRequest,
   BulkFlagResult,
   BulkIdsRequest,
   BundleRequest,
+  CancelAssemblyBatch200,
+  CancelAssemblyBatch409,
   CategoryDeleteInput,
   CategoryDeleteResponse,
   CategoryInput,
@@ -52,6 +57,11 @@ import type {
   CheckOwnDomain200,
   ChooseStorePlan201,
   ChooseStorePlanRequest,
+  CloseAssemblyBatch200,
+  CloseAssemblyBatch409,
+  ConfirmAssembly200,
+  ConfirmAssembly409,
+  ConfirmAssemblyRequest,
   CounterCustomerLimitRequest,
   CounterCustomerRequest,
   CounterDebtReversalRequest,
@@ -69,6 +79,8 @@ import type {
   CourierWaiveRequest,
   CreateBundle201,
   CreateCounterCustomer201,
+  CreateGiftBox201,
+  CreateGiftBox409,
   CreateOrderRequest,
   CreatePage201,
   CreatePageRequest,
@@ -81,6 +93,9 @@ import type {
   CreateUserRequest,
   CreateVariant201,
   CreateVariantRequest,
+  DamageAssemblyPart200,
+  DamageAssemblyPart409,
+  DamageAssemblyPartRequest,
   DeleteBundle200,
   EditOrderRequest,
   EditOrderResult,
@@ -92,6 +107,8 @@ import type {
   GetCounterSettings200,
   GetDashboardSummary200,
   GetDashboardSummaryParams,
+  GetGiftBox200,
+  GetGiftBox409,
   GetInboxCount200,
   GetLossReportParams,
   GetMarginReportAliasParams,
@@ -104,6 +121,7 @@ import type {
   GetStorePlan200,
   GetStoreSettings200,
   GetTrialStatus200,
+  GiftBoxRequest,
   GoodsReceipt,
   GoodsReceiptInput,
   GoodsReceiptLine,
@@ -132,6 +150,9 @@ import type {
   ListCouponsParams,
   ListDeadStockSignals200,
   ListDeadStockSignalsParams,
+  ListGiftBoxes200,
+  ListGiftBoxes409,
+  ListGiftBoxesParams,
   ListGoodsReceiptsParams,
   ListLowStockSignals200,
   ListLowStockSignalsParams,
@@ -160,6 +181,9 @@ import type {
   OrderStatusConflict,
   OrderTransfer,
   OrderTransferRequest,
+  PlanAssemblyBatch201,
+  PlanAssemblyBatch409,
+  PlanAssemblyBatchRequest,
   PostCounterSale201,
   PostCounterSaleRequest,
   PostPendingCounterSale200,
@@ -206,6 +230,8 @@ import type {
   UpdateBundle200,
   UpdateCommentRequest,
   UpdateCounterSettings200,
+  UpdateGiftBox200,
+  UpdateGiftBox409,
   UpdateOrderNotesRequest,
   UpdateOrderStatusRequest,
   UpdatePage200,
@@ -4914,6 +4940,738 @@ export function useListCounterFlagged<TData = Awaited<ReturnType<typeof listCoun
 
 
 
+
+export const getListGiftBoxesUrl = (params?: ListGiftBoxesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/gift-boxes?${stringifiedParams}` : `/api/admin/gift-boxes`
+}
+
+/**
+ * @summary Gift boxes with stock (seller and owner; cost for the owner only)
+ */
+export const listGiftBoxes = async (params?: ListGiftBoxesParams, options?: RequestInit): Promise<ListGiftBoxes200> => {
+
+  return customFetch<ListGiftBoxes200>(getListGiftBoxesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGiftBoxesQueryKey = (params?: ListGiftBoxesParams,) => {
+    return [
+    `/api/admin/gift-boxes`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListGiftBoxesQueryOptions = <TData = Awaited<ReturnType<typeof listGiftBoxes>>, TError = ErrorType<ErrorResponse | void | ListGiftBoxes409>>(params?: ListGiftBoxesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGiftBoxes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGiftBoxesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGiftBoxes>>> = ({ signal }) => listGiftBoxes(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGiftBoxes>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListGiftBoxesQueryResult = NonNullable<Awaited<ReturnType<typeof listGiftBoxes>>>
+export type ListGiftBoxesQueryError = ErrorType<ErrorResponse | void | ListGiftBoxes409>
+
+
+/**
+ * @summary Gift boxes with stock (seller and owner; cost for the owner only)
+ */
+
+export function useListGiftBoxes<TData = Awaited<ReturnType<typeof listGiftBoxes>>, TError = ErrorType<ErrorResponse | void | ListGiftBoxes409>>(
+ params?: ListGiftBoxesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGiftBoxes>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListGiftBoxesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getCreateGiftBoxUrl = () => {
+
+
+
+
+  return `/api/admin/gift-boxes`
+}
+
+/**
+ * @summary Create a gift box product with its parts (owner only, S13)
+ */
+export const createGiftBox = async (giftBoxRequest: GiftBoxRequest, options?: RequestInit): Promise<CreateGiftBox201> => {
+
+  return customFetch<CreateGiftBox201>(getCreateGiftBoxUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      giftBoxRequest,)
+  }
+);}
+
+
+
+
+export const getCreateGiftBoxMutationOptions = <TError = ErrorType<ErrorResponse | void | CreateGiftBox409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGiftBox>>, TError,{data: BodyType<GiftBoxRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGiftBox>>, TError,{data: BodyType<GiftBoxRequest>}, TContext> => {
+
+const mutationKey = ['createGiftBox'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGiftBox>>, {data: BodyType<GiftBoxRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGiftBox(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGiftBoxMutationResult = NonNullable<Awaited<ReturnType<typeof createGiftBox>>>
+    export type CreateGiftBoxMutationBody = BodyType<GiftBoxRequest>
+    export type CreateGiftBoxMutationError = ErrorType<ErrorResponse | void | CreateGiftBox409>
+
+    /**
+ * @summary Create a gift box product with its parts (owner only, S13)
+ */
+export const useCreateGiftBox = <TError = ErrorType<ErrorResponse | void | CreateGiftBox409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGiftBox>>, TError,{data: BodyType<GiftBoxRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createGiftBox>>,
+        TError,
+        {data: BodyType<GiftBoxRequest>},
+        TContext
+      > => {
+      return useMutation(getCreateGiftBoxMutationOptions(options));
+    }
+
+export const getGetGiftBoxUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/gift-boxes/${id}`
+}
+
+/**
+ * @summary A gift box with parts, bought separately, batches and the most boxes possible
+ */
+export const getGiftBox = async (id: string, options?: RequestInit): Promise<GetGiftBox200> => {
+
+  return customFetch<GetGiftBox200>(getGetGiftBoxUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGiftBoxQueryKey = (id: string,) => {
+    return [
+    `/api/admin/gift-boxes/${id}`
+    ] as const;
+    }
+
+
+export const getGetGiftBoxQueryOptions = <TData = Awaited<ReturnType<typeof getGiftBox>>, TError = ErrorType<ErrorResponse | void | GetGiftBox409>>(id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGiftBox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGiftBoxQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGiftBox>>> = ({ signal }) => getGiftBox(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGiftBox>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGiftBoxQueryResult = NonNullable<Awaited<ReturnType<typeof getGiftBox>>>
+export type GetGiftBoxQueryError = ErrorType<ErrorResponse | void | GetGiftBox409>
+
+
+/**
+ * @summary A gift box with parts, bought separately, batches and the most boxes possible
+ */
+
+export function useGetGiftBox<TData = Awaited<ReturnType<typeof getGiftBox>>, TError = ErrorType<ErrorResponse | void | GetGiftBox409>>(
+ id: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGiftBox>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGiftBoxQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getUpdateGiftBoxUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/gift-boxes/${id}`
+}
+
+/**
+ * @summary Edit a gift box; parts only while it has no stock and no open batch (owner only)
+ */
+export const updateGiftBox = async (id: string,
+    giftBoxRequest: GiftBoxRequest, options?: RequestInit): Promise<UpdateGiftBox200> => {
+
+  return customFetch<UpdateGiftBox200>(getUpdateGiftBoxUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      giftBoxRequest,)
+  }
+);}
+
+
+
+
+export const getUpdateGiftBoxMutationOptions = <TError = ErrorType<ErrorResponse | void | UpdateGiftBox409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGiftBox>>, TError,{id: string;data: BodyType<GiftBoxRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGiftBox>>, TError,{id: string;data: BodyType<GiftBoxRequest>}, TContext> => {
+
+const mutationKey = ['updateGiftBox'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGiftBox>>, {id: string;data: BodyType<GiftBoxRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateGiftBox(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGiftBoxMutationResult = NonNullable<Awaited<ReturnType<typeof updateGiftBox>>>
+    export type UpdateGiftBoxMutationBody = BodyType<GiftBoxRequest>
+    export type UpdateGiftBoxMutationError = ErrorType<ErrorResponse | void | UpdateGiftBox409>
+
+    /**
+ * @summary Edit a gift box; parts only while it has no stock and no open batch (owner only)
+ */
+export const useUpdateGiftBox = <TError = ErrorType<ErrorResponse | void | UpdateGiftBox409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGiftBox>>, TError,{id: string;data: BodyType<GiftBoxRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateGiftBox>>,
+        TError,
+        {id: string;data: BodyType<GiftBoxRequest>},
+        TContext
+      > => {
+      return useMutation(getUpdateGiftBoxMutationOptions(options));
+    }
+
+export const getPlanAssemblyBatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/gift-boxes/${id}/batches`
+}
+
+/**
+ * @summary Plan a batch that holds N × qty of every stocked part, all or none (owner only)
+ */
+export const planAssemblyBatch = async (id: string,
+    planAssemblyBatchRequest: PlanAssemblyBatchRequest, options?: RequestInit): Promise<PlanAssemblyBatch201> => {
+
+  return customFetch<PlanAssemblyBatch201>(getPlanAssemblyBatchUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      planAssemblyBatchRequest,)
+  }
+);}
+
+
+
+
+export const getPlanAssemblyBatchMutationOptions = <TError = ErrorType<ErrorResponse | void | PlanAssemblyBatch409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planAssemblyBatch>>, TError,{id: string;data: BodyType<PlanAssemblyBatchRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof planAssemblyBatch>>, TError,{id: string;data: BodyType<PlanAssemblyBatchRequest>}, TContext> => {
+
+const mutationKey = ['planAssemblyBatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof planAssemblyBatch>>, {id: string;data: BodyType<PlanAssemblyBatchRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  planAssemblyBatch(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PlanAssemblyBatchMutationResult = NonNullable<Awaited<ReturnType<typeof planAssemblyBatch>>>
+    export type PlanAssemblyBatchMutationBody = BodyType<PlanAssemblyBatchRequest>
+    export type PlanAssemblyBatchMutationError = ErrorType<ErrorResponse | void | PlanAssemblyBatch409>
+
+    /**
+ * @summary Plan a batch that holds N × qty of every stocked part, all or none (owner only)
+ */
+export const usePlanAssemblyBatch = <TError = ErrorType<ErrorResponse | void | PlanAssemblyBatch409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof planAssemblyBatch>>, TError,{id: string;data: BodyType<PlanAssemblyBatchRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof planAssemblyBatch>>,
+        TError,
+        {id: string;data: BodyType<PlanAssemblyBatchRequest>},
+        TContext
+      > => {
+      return useMutation(getPlanAssemblyBatchMutationOptions(options));
+    }
+
+export const getBreakGiftBoxesUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/gift-boxes/${id}/break`
+}
+
+/**
+ * @summary Break boxes back into parts (owner only)
+ */
+export const breakGiftBoxes = async (id: string,
+    breakGiftBoxesRequest: BreakGiftBoxesRequest, options?: RequestInit): Promise<BreakGiftBoxes200> => {
+
+  return customFetch<BreakGiftBoxes200>(getBreakGiftBoxesUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      breakGiftBoxesRequest,)
+  }
+);}
+
+
+
+
+export const getBreakGiftBoxesMutationOptions = <TError = ErrorType<ErrorResponse | void | BreakGiftBoxes409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof breakGiftBoxes>>, TError,{id: string;data: BodyType<BreakGiftBoxesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof breakGiftBoxes>>, TError,{id: string;data: BodyType<BreakGiftBoxesRequest>}, TContext> => {
+
+const mutationKey = ['breakGiftBoxes'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof breakGiftBoxes>>, {id: string;data: BodyType<BreakGiftBoxesRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  breakGiftBoxes(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BreakGiftBoxesMutationResult = NonNullable<Awaited<ReturnType<typeof breakGiftBoxes>>>
+    export type BreakGiftBoxesMutationBody = BodyType<BreakGiftBoxesRequest>
+    export type BreakGiftBoxesMutationError = ErrorType<ErrorResponse | void | BreakGiftBoxes409>
+
+    /**
+ * @summary Break boxes back into parts (owner only)
+ */
+export const useBreakGiftBoxes = <TError = ErrorType<ErrorResponse | void | BreakGiftBoxes409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof breakGiftBoxes>>, TError,{id: string;data: BodyType<BreakGiftBoxesRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof breakGiftBoxes>>,
+        TError,
+        {id: string;data: BodyType<BreakGiftBoxesRequest>},
+        TContext
+      > => {
+      return useMutation(getBreakGiftBoxesMutationOptions(options));
+    }
+
+export const getConfirmAssemblyUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/assembly-batches/${id}/confirm`
+}
+
+/**
+ * @summary Confirm boxes ready, parts out and boxes in (owner or seller)
+ */
+export const confirmAssembly = async (id: string,
+    confirmAssemblyRequest: ConfirmAssemblyRequest, options?: RequestInit): Promise<ConfirmAssembly200> => {
+
+  return customFetch<ConfirmAssembly200>(getConfirmAssemblyUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      confirmAssemblyRequest,)
+  }
+);}
+
+
+
+
+export const getConfirmAssemblyMutationOptions = <TError = ErrorType<ErrorResponse | void | ConfirmAssembly409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAssembly>>, TError,{id: string;data: BodyType<ConfirmAssemblyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmAssembly>>, TError,{id: string;data: BodyType<ConfirmAssemblyRequest>}, TContext> => {
+
+const mutationKey = ['confirmAssembly'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmAssembly>>, {id: string;data: BodyType<ConfirmAssemblyRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmAssembly(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmAssemblyMutationResult = NonNullable<Awaited<ReturnType<typeof confirmAssembly>>>
+    export type ConfirmAssemblyMutationBody = BodyType<ConfirmAssemblyRequest>
+    export type ConfirmAssemblyMutationError = ErrorType<ErrorResponse | void | ConfirmAssembly409>
+
+    /**
+ * @summary Confirm boxes ready, parts out and boxes in (owner or seller)
+ */
+export const useConfirmAssembly = <TError = ErrorType<ErrorResponse | void | ConfirmAssembly409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAssembly>>, TError,{id: string;data: BodyType<ConfirmAssemblyRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmAssembly>>,
+        TError,
+        {id: string;data: BodyType<ConfirmAssemblyRequest>},
+        TContext
+      > => {
+      return useMutation(getConfirmAssemblyMutationOptions(options));
+    }
+
+export const getDamageAssemblyPartUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/assembly-batches/${id}/damage`
+}
+
+/**
+ * @summary Write off a part damaged while preparing, from the batch hold (owner or seller)
+ */
+export const damageAssemblyPart = async (id: string,
+    damageAssemblyPartRequest: DamageAssemblyPartRequest, options?: RequestInit): Promise<DamageAssemblyPart200> => {
+
+  return customFetch<DamageAssemblyPart200>(getDamageAssemblyPartUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      damageAssemblyPartRequest,)
+  }
+);}
+
+
+
+
+export const getDamageAssemblyPartMutationOptions = <TError = ErrorType<ErrorResponse | void | DamageAssemblyPart409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof damageAssemblyPart>>, TError,{id: string;data: BodyType<DamageAssemblyPartRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof damageAssemblyPart>>, TError,{id: string;data: BodyType<DamageAssemblyPartRequest>}, TContext> => {
+
+const mutationKey = ['damageAssemblyPart'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof damageAssemblyPart>>, {id: string;data: BodyType<DamageAssemblyPartRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  damageAssemblyPart(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DamageAssemblyPartMutationResult = NonNullable<Awaited<ReturnType<typeof damageAssemblyPart>>>
+    export type DamageAssemblyPartMutationBody = BodyType<DamageAssemblyPartRequest>
+    export type DamageAssemblyPartMutationError = ErrorType<ErrorResponse | void | DamageAssemblyPart409>
+
+    /**
+ * @summary Write off a part damaged while preparing, from the batch hold (owner or seller)
+ */
+export const useDamageAssemblyPart = <TError = ErrorType<ErrorResponse | void | DamageAssemblyPart409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof damageAssemblyPart>>, TError,{id: string;data: BodyType<DamageAssemblyPartRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof damageAssemblyPart>>,
+        TError,
+        {id: string;data: BodyType<DamageAssemblyPartRequest>},
+        TContext
+      > => {
+      return useMutation(getDamageAssemblyPartMutationOptions(options));
+    }
+
+export const getCloseAssemblyBatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/assembly-batches/${id}/close`
+}
+
+/**
+ * @summary Close a batch and release the rest of its holds (owner only)
+ */
+export const closeAssemblyBatch = async (id: string, options?: RequestInit): Promise<CloseAssemblyBatch200> => {
+
+  return customFetch<CloseAssemblyBatch200>(getCloseAssemblyBatchUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCloseAssemblyBatchMutationOptions = <TError = ErrorType<ErrorResponse | void | CloseAssemblyBatch409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeAssemblyBatch>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof closeAssemblyBatch>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['closeAssemblyBatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeAssemblyBatch>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  closeAssemblyBatch(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CloseAssemblyBatchMutationResult = NonNullable<Awaited<ReturnType<typeof closeAssemblyBatch>>>
+
+    export type CloseAssemblyBatchMutationError = ErrorType<ErrorResponse | void | CloseAssemblyBatch409>
+
+    /**
+ * @summary Close a batch and release the rest of its holds (owner only)
+ */
+export const useCloseAssemblyBatch = <TError = ErrorType<ErrorResponse | void | CloseAssemblyBatch409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeAssemblyBatch>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof closeAssemblyBatch>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCloseAssemblyBatchMutationOptions(options));
+    }
+
+export const getCancelAssemblyBatchUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/assembly-batches/${id}/cancel`
+}
+
+/**
+ * @summary Cancel a batch with no box confirmed (owner only)
+ */
+export const cancelAssemblyBatch = async (id: string, options?: RequestInit): Promise<CancelAssemblyBatch200> => {
+
+  return customFetch<CancelAssemblyBatch200>(getCancelAssemblyBatchUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getCancelAssemblyBatchMutationOptions = <TError = ErrorType<ErrorResponse | void | CancelAssemblyBatch409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAssemblyBatch>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelAssemblyBatch>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['cancelAssemblyBatch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelAssemblyBatch>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelAssemblyBatch(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelAssemblyBatchMutationResult = NonNullable<Awaited<ReturnType<typeof cancelAssemblyBatch>>>
+
+    export type CancelAssemblyBatchMutationError = ErrorType<ErrorResponse | void | CancelAssemblyBatch409>
+
+    /**
+ * @summary Cancel a batch with no box confirmed (owner only)
+ */
+export const useCancelAssemblyBatch = <TError = ErrorType<ErrorResponse | void | CancelAssemblyBatch409>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAssemblyBatch>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelAssemblyBatch>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getCancelAssemblyBatchMutationOptions(options));
+    }
 
 export const getListBundlesUrl = (params?: ListBundlesParams,) => {
   const normalizedParams = new URLSearchParams();

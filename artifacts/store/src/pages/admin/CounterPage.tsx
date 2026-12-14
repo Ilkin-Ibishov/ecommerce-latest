@@ -1,8 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { priceCounterSale } from "@workspace/counter-pricing";
-import { apiUrl } from "@/lib/api";
-import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { LookupBox } from "@/components/admin/counter/LookupBox";
 import { VariantPicker } from "@/components/admin/counter/VariantPicker";
@@ -11,12 +9,11 @@ import { PickupPanel } from "@/components/admin/counter/PickupPanel";
 import { CounterCheckoutPanel } from "@/components/admin/counter/CounterCheckoutPanel";
 import { PaymentConfirmationModal } from "@/components/admin/counter/PaymentConfirmationModal";
 import { ReceiptModal } from "@/components/admin/counter/ReceiptModal";
-import { optionLabel, type CartLine, type CounterBundle, type LookupItem } from "@/components/admin/counter/types";
+import { optionLabel, type CartLine, type LookupItem } from "@/components/admin/counter/types";
 import { addQuantity, computeChange } from "@/components/admin/counter/counter-input";
 import { useCounterSale } from "@/components/admin/counter/useCounterSale";
 import { useTillPayment } from "@/components/admin/counter/useTillPayment";
 import { reservedTakes, reservedTakesSignature } from "@/components/admin/counter/till-checks";
-import { bundleCartLines } from "@/components/admin/counter/bundle-lines";
 import { useI18n } from "@/lib/i18n/context";
 
 // The till (M3a). The cart lives here until Complete; posting the sale, its retry and outcome
@@ -24,7 +21,6 @@ import { useI18n } from "@/lib/i18n/context";
 export default function CounterPage() {
   const { t } = useI18n();
   const [lines, setLines] = useState<CartLine[]>([]);
-  const [bundles, setBundles] = useState<CounterBundle[]>([]);
   const [picker, setPicker] = useState<LookupItem[] | null>(null);
   // A scan still in flight holds Complete. The onResults guard below reads the state of the
   // render the scan was sent from, so it cannot drop a late result: one landing after Complete
@@ -36,15 +32,11 @@ export default function CounterPage() {
   // The cart the seller confirmed taking reserved units for; any change to those units asks again.
   const [confirmedTakes, setConfirmedTakes] = useState<string | null>(null);
 
-  useEffect(() => {
-    adminFetch(apiUrl("/admin/counter/bundles")).then((r) => (r.ok ? r.json() : [])).then(setBundles).catch(() => {});
-  }, []);
-
   const priced = useMemo(() => priceCounterSale(
     lines.map((l, i) => ({ line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id })),
-    bundles.map((b) => ({ id: b.id, bundle_price: b.bundle_price, lines: b.lines })),
+    [], // S13: gift boxes replace the old till bundles; a box is one line at its own price.
     Number(discount) || 0,
-  ), [lines, bundles, discount]);
+  ), [lines, discount]);
   const till = useTillPayment(priced.total_amount);
 
   const {
@@ -77,11 +69,10 @@ export default function CounterPage() {
         key: crypto.randomUUID(), variant_id: item.variant_id, title: item.title, options: optionLabel(item.options),
         quantity: addQuantity(0, item.pack_quantity), unit_price: item.price, list_price: item.price, on_hand: item.on_hand, available: item.available,
         reserved_quantity: item.reserved_quantity, reservations: item.reservations, bundle_id: null,
+        box_parts: item.box_parts ?? null,
       }];
     });
   };
-
-  const addBundle = (b: CounterBundle) => setLines((cur) => [...cur, ...bundleCartLines(b, () => crypto.randomUUID())]);
 
   const takes = reservedTakes(lines);
   const takesSig = reservedTakesSignature(takes);
@@ -106,16 +97,6 @@ export default function CounterPage() {
             items.length === 1 ? addItem(items[0]) : setPicker(items);
           }}
         />
-        {bundles.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {bundles.map((b) => (
-              <button key={b.id} type="button" disabled={pending} onClick={() => addBundle(b)}
-                className="rounded-full border border-border px-3 py-1 text-sm hover:bg-muted disabled:opacity-50">
-                + {b.name}{b.bundle_price !== null && ` (${b.bundle_price.toFixed(2)} AZN)`}{b.available !== undefined && ` · ${b.available === null ? "—" : t("Admin.Counter.bundleAvailable").replace("{n}", String(b.available))}`}
-              </button>
-            ))}
-          </div>
-        )}
         <CartLines lines={lines} nets={priced.lines.map((l: { net_line_total: number }) => l.net_line_total)} locked={pending}
           onQuantity={(key, q) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, quantity: q } : l)))}
           onPrice={(key, p) => setLines((cur) => cur.map((l) => (l.key === key ? { ...l, unit_price: p } : l)))}

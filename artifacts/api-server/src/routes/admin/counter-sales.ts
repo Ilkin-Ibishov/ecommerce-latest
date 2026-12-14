@@ -159,11 +159,15 @@ router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request,
   ).eq("id", id);
   // §6: another cashier's sale is "not found" for a seller, so its lines are never sent.
   if (req.userRole !== "admin") saleQuery = saleQuery.eq("cashier_id", req.user!.id);
-  const [sale, lines] = await Promise.all([
+  const [sale, lines, parts] = await Promise.all([
     saleQuery.maybeSingle(),
     admin.from("counter_sale_lines")
       .select("*, product_variants ( sku, products ( product_translations ( lang_code, title ) ) )")
       .eq("sale_id", id).order("line_no"),
+    // S13 AC 15: a gift box line lists its parts on the receipt, without prices.
+    admin.from("sale_line_parts")
+      .select("line_no, part_no, quantity, product_variants ( sku, products ( product_translations ( lang_code, title ) ) )")
+      .eq("sale_id", id).order("line_no").order("part_no"),
   ]);
   if (sale.error) {
     sendDbError(req, res, sale.error);
@@ -174,7 +178,12 @@ router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request,
     return;
   }
   const { payload_hash: _hash, ...header } = sale.data;
-  res.json(forRole({ ...(header as Obj), lines: (lines.data ?? []) as Json[] }, req.userRole));
+  const partsOf = (lineNo: number) => (parts.data ?? []).filter((p) => p.line_no === lineNo).map((p) => {
+    const t = p.product_variants?.products?.product_translations ?? [];
+    return { title: t.find((x) => x.lang_code === "az")?.title ?? t[0]?.title ?? p.product_variants?.sku ?? "", quantity: p.quantity };
+  });
+  const withParts = (lines.data ?? []).map((l) => ({ ...l, parts: partsOf(l.line_no) }));
+  res.json(forRole({ ...(header as Obj), lines: withParts as unknown as Json[] }, req.userRole));
 });
 
 router.post("/admin/counter/sales/:id/void", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {

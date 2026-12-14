@@ -49,6 +49,13 @@ const STORE_AWARE: Record<string, boolean> = {
   log_order_call: true,
   record_order_transfer: true,
   void_order_transfer: true,
+  // S13 gift boxes: each calls assert_row_in_store on the box product or the batch first.
+  save_gift_box: true,
+  plan_assembly_batch: true,
+  confirm_assembly: true,
+  damage_assembly_part: true,
+  end_assembly_batch: true,
+  break_gift_boxes: true,
   admin_duplicate_product: true,
   admin_reorder_brands: true,
   admin_save_bundle: true,

@@ -44,11 +44,12 @@ out at their average, parts back in at their average.
 
 ## Old bundles
 The old `bundles`/`bundle_lines` tables and `counter_sale_lines.bundle_id` stay for old sales. The till no longer
-loads them and the old admin page is removed; the routes stay until issue cleanup (open item).
+loads them and the old admin page is unreachable (route and menu entry removed; the file stays because tests render
+it); the routes and the page file go in a cleanup issue (open item).
 
 ## API (owner unless marked)
 `GET /admin/gift-boxes` (staff), `POST /admin/gift-boxes`, `GET /admin/gift-boxes/:id` (staff),
-`PUT /admin/gift-boxes/:id/parts`, `POST /admin/gift-boxes/:id/batches` (plan; 409 with `max_boxes` and `short`),
+`PUT /admin/gift-boxes/:id` (name, price, SKU, barcode, parts), `POST /admin/gift-boxes/:id/batches` (plan; 409 with `max_boxes` and `short`),
 `POST /admin/assembly-batches/:id/confirm` (staff), `POST /admin/assembly-batches/:id/damage` (staff),
 `POST /admin/assembly-batches/:id/close`, `POST /admin/assembly-batches/:id/cancel`,
 `POST /admin/gift-boxes/:id/break`. Till lookup items carry `box_parts` for a box.
@@ -56,4 +57,16 @@ loads them and the old admin page is removed; the routes stay until issue cleanu
 ## Error codes
 ST130 bad box or parts list · ST131 parts list locked · ST132 parts short · ST133 more than planned or reserved ·
 ST134 batch not open / has boxes · ST135 break more than free box stock · ST136 box over on hand at the till ·
-ST137 seller below box price.
+ST137 seller below box price · ST138 assembly hold changed outside a batch function · ST139 role not allowed.
+
+## Choices made while building
+- A box's barcode is its variant's primary row in `variant_barcodes`, which the till lookup reads.
+- The box name is stored the same in az, en and ru; the slug is `gift-box-<id>`. The box has no opening cost: its
+  cost comes only from confirmed batches.
+- A batch closes by itself when confirmed + lost reach planned. A damaged part is written off from the batch's hold
+  and `lost` is recomputed from what the holds can still make.
+- ST137 checks both the unit price and the line total after a cart discount; a hold pick-up sale skips it (the
+  price was agreed when the hold was made).
+- Assembly holds show in the till lookup's holds list with an empty customer name, so the seller sees why units
+  are not free.
+- Coupons skip box lines in the order quote and in staff order edits; the minimum order counts the whole cart.

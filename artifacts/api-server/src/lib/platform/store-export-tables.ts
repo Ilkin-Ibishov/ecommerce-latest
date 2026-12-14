@@ -9,10 +9,15 @@ export const EXPORT_EXCLUDED = ["stores", "store_counters", "store_domains", "st
 
 export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> = [
   ["admin_inbox_seen", ["user_id"]],
+  ["assembly_batches", ["id"]],
+  ["assembly_breaks", ["id"]],
+  ["assembly_confirms", ["id"]],
+  ["assembly_losses", ["id"]],
   ["audit_log", ["id"]],
   ["banners", ["id"]],
   ["brand_entries", ["id"]],
   ["bundle_lines", ["bundle_id", "variant_id"]],
+  ["bundle_parts", ["box_product_id", "line_no"]],
   ["bundles", ["id"]],
   ["cart_items", ["id"]],
   ["categories", ["id"]],
@@ -53,6 +58,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["product_variants", ["id"]],
   ["products", ["id"]],
   ["reservations", ["id"]],
+  ["sale_line_parts", ["id"]],
   ["site_settings", ["id"]],
   ["size_guides", ["id"]],
   ["stock_movement_costs", ["movement_id"]],

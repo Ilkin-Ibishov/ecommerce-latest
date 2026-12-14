@@ -5,6 +5,7 @@ import { MAX_QUANTITY, MAX_UNIT_PRICE, parseUnitPrice, resolveQuantityInput } fr
 import { useI18n } from "@/lib/i18n/context";
 import { TillCountInput } from "./TillCountInput";
 import { correctableLineKeys } from "./till-checks";
+import { BoxPartsNote } from "./BoxPartsNote";
 
 function QuantityCell({
   quantity,
@@ -147,6 +148,7 @@ export function CartLines({ lines, nets, locked, onQuantity, onPrice, onRemove, 
             <div className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{line.title}</p>
+                <BoxPartsNote parts={line.box_parts} label={t("Admin.GiftBoxes.inBox")} />
                 <p className="text-sm text-muted-foreground">
                   {line.options}{line.options && " · "}
                   {line.bundle_id ? (

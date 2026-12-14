@@ -3,7 +3,7 @@ import { EditOrderBody } from "@workspace/api-zod";
 import type { Json } from "@workspace/supabase-types";
 import { orderTotal } from "@workspace/order-pricing";
 import { requireStaffOrAdmin } from "../../middlewares/requireStaffOrAdmin";
-import { couponDiscount, priceLines, storeFee } from "../../services/order-lines-price";
+import { boxLinesTotal, couponDiscount, priceLines, storeFee } from "../../services/order-lines-price";
 import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import { shortLines } from "../../services/order-short-lines";
@@ -61,6 +61,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
 
   // The new list: kept lines (with their own price) and new lines priced now; a new line for a kept variant adds to it.
   let items: Line[] | null = null;
+  let couponBase: { variant_id: string | null; line_total: number }[] = [];
   if (body.items) {
     const byId = new Map(current.map((l) => [l.id, l]));
     const kept = new Map<string, { item_id: string; quantity: number; price: number; variant_id: string | null }>();
@@ -93,13 +94,19 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
       ...[...kept.values()].map((k) => ({ item_id: k.item_id, quantity: k.quantity, line_total: cents(k.price * k.quantity) / 100 })),
       ...fresh,
     ];
+    couponBase = [
+      ...[...kept.values()].map((k) => ({ variant_id: k.variant_id, line_total: cents(k.price * k.quantity) / 100 })),
+      ...fresh.map((f) => ({ variant_id: (f.variant_id as string | null | undefined) ?? null, line_total: Number(f.line_total) })),
+    ];
   }
 
   const subtotal = items
     ? items.reduce((s, l) => s + cents(Number(l.line_total)), 0) / 100
     : current.reduce((s, l) => s + cents(Number(l.line_total)), 0) / 100;
   // A contact-only edit leaves the money as it is.
-  const discount = items ? await couponDiscount(db, order.coupon_id, subtotal) : Number(order.discount_azn ?? 0);
+  const discount = items
+    ? await couponDiscount(db, order.coupon_id, subtotal, await boxLinesTotal(db, couponBase))
+    : Number(order.discount_azn ?? 0);
   const ruleFee = items ? await storeFee(db, subtotal) : null;
   const fee = ruleFee ?? (order.delivery_fee_azn === null ? null : Number(order.delivery_fee_azn));
   const newTotal = orderTotal(subtotal, discount, fee ?? 0);
