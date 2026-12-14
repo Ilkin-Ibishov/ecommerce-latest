@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
-import type { CartLine, Outcome } from "@/components/admin/counter/types";
+import { APPROVAL_REASON_KEYS, type CartLine, type Outcome } from "@/components/admin/counter/types";
+import type { PaymentLeg } from "@/components/admin/counter/payments";
 import { computeChange } from "@/components/admin/counter/counter-input";
 import { counterSaleErrorKey } from "@/components/admin/counter/counterSaleError";
 import { countsToSend } from "@/components/admin/counter/till-checks";
@@ -10,17 +11,20 @@ import { countsToSend } from "@/components/admin/counter/till-checks";
 interface SaleInput {
   lines: CartLine[];
   displayedTotal: number;
-  payment: "cash" | "card" | "other";
-  isOwner: boolean;
-  ownerDiscount: string;
+  legs: PaymentLeg[];
+  customerId: string | null;
+  discount: string; // the sale discount; a seller's counts toward the owner's limit (S6 AC 9)
   tenderedAmount: string;
   // Clears the cart, discount and tender once the server has the sale.
   onPosted: () => void;
+  // A held sale the seller withdrew: the till gets its cart back to ring again (S6 AC 12).
+  onWithdrawn: (lines: CartLine[]) => void;
 }
+
 
 // Posting a counter sale. After Complete the cart is frozen until the outcome is known, and a
 // retry resends the same id (design note Q2, audit A10.2).
-export function useCounterSale({ lines, displayedTotal, payment, isOwner, ownerDiscount, tenderedAmount, onPosted }: SaleInput) {
+export function useCounterSale({ lines, displayedTotal, legs, customerId, discount, tenderedAmount, onPosted, onWithdrawn }: SaleInput) {
   const { t } = useI18n();
   const [saleId, setSaleId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false); // Complete sent, outcome unknown
@@ -29,6 +33,7 @@ export function useCounterSale({ lines, displayedTotal, payment, isOwner, ownerD
   const [showConfirm, setShowConfirm] = useState(false);
   const [completedReceipt, setCompletedReceipt] = useState<{ id: string; tendered?: number | null; change?: number | null } | null>(null);
   const soldAtRef = useRef<string | null>(null);
+  const sentLinesRef = useRef<CartLine[]>([]);
 
   useEffect(() => {
     if (!pending) return;
@@ -45,12 +50,14 @@ export function useCounterSale({ lines, displayedTotal, payment, isOwner, ownerD
     setPending(true);
     setOutcome(null);
     const counts = countsToSend(lines);
+    sentLinesRef.current = lines;
     try {
       const res = await adminFetch(apiUrl("/admin/counter/sales"), {
         method: "POST",
         body: JSON.stringify({
-          id: saleId, sold_at: (soldAtRef.current ??= new Date().toISOString()), payment_method: payment,
-          owner_discount: isOwner ? Number(ownerDiscount) || 0 : 0, displayed_total: displayedTotal,
+          id: saleId, sold_at: (soldAtRef.current ??= new Date().toISOString()), payments: legs,
+          ...(customerId ? { customer_id: customerId } : {}),
+          owner_discount: Number(discount) || 0, displayed_total: displayedTotal,
           lines: lines.map((l) => ({
             variant_id: l.variant_id, quantity: l.quantity, charged_unit_price: l.unit_price, bundle_id: l.bundle_id,
             ...(counts.has(l.key) ? { counted_quantity: counts.get(l.key) } : {}),
@@ -91,11 +98,20 @@ export function useCounterSale({ lines, displayedTotal, payment, isOwner, ownerD
       const serverTotal = Number(data.total_amount);
       const { change: serverChange } = computeChange(tenderedAmount, serverTotal);
       const tNum = parseFloat(tenderedAmount);
-      const finalTendered = payment === "cash" && !isNaN(tNum) ? tNum : null;
+      const isCash = legs.length === 1 && legs[0].method === "cash";
+      const finalTendered = isCash && !isNaN(tNum) ? tNum : null;
       const finalChange = finalTendered !== null && serverTotal === displayedTotal ? serverChange : null;
 
       setShowConfirm(false);
-      setOutcome(data.status === "needs_owner"
+      const reasons: string[] = Array.isArray(data.approval_reasons) ? data.approval_reasons : [];
+      const held = data.status === "needs_owner" && data.needs_owner_reason === "approval";
+      setOutcome(held
+        ? {
+          kind: "needs_owner", saleId: data.id, withdrawable: true,
+          text: t("Admin.Counter.saleHeldForApproval").replace("{saleNumber}", String(data.sale_number))
+            .replace("{reasons}", reasons.map((r) => t(APPROVAL_REASON_KEYS[r] ?? r)).join(", ")),
+        }
+        : data.status === "needs_owner"
         ? { kind: "needs_owner", text: t("Admin.Counter.saleNeedsOwner").replace("{saleNumber}", String(data.sale_number)), saleId: data.id }
         : { kind: "posted", text: t("Admin.Counter.salePosted").replace("{saleNumber}", String(data.sale_number)), saleId: data.id });
       setCompletedReceipt({ id: data.id, tendered: finalTendered, change: finalChange });
@@ -128,8 +144,20 @@ export function useCounterSale({ lines, displayedTotal, payment, isOwner, ownerD
     setOutcome({ kind: "error", text: t("Admin.Counter.discardedCheckSales") });
   };
 
+  // The seller takes back a sale that waits for the owner's approval; the server voids it (S6 AC 12).
+  const withdraw = async (id: string) => {
+    const res = await adminFetch(apiUrl(`/admin/counter/sales/${id}/withdraw`), { method: "POST" }).catch(() => null);
+    if (!res?.ok) {
+      setOutcome({ kind: "error", text: t("Admin.Counter.withdrawFailed") });
+      return;
+    }
+    setCompletedReceipt(null);
+    setOutcome({ kind: "needs_owner", text: t("Admin.Counter.saleWithdrawn") });
+    onWithdrawn(sentLinesRef.current);
+  };
+
   return {
-    saleId, pending, outcome, setOutcome, showConfirm, setShowConfirm, completedReceipt, setCompletedReceipt,
+    withdraw, saleId, pending, outcome, setOutcome, showConfirm, setShowConfirm, completedReceipt, setCompletedReceipt,
     canDiscard: pending && outcome?.kind === "error" && failedAttempts >= 3,
     complete, handleOpenConfirm, discardAttempt,
   };

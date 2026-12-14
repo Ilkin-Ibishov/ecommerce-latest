@@ -76,6 +76,24 @@ column | comments.product_id | uuid not null
 column | comments.rating | integer
 column | comments.store_id | uuid not null default public.default_store_id()
 column | comments.user_id | uuid not null
+column | counter_customers.created_at | timestamp with time zone not null default now()
+column | counter_customers.created_by | uuid not null
+column | counter_customers.debt_limit | numeric(12,2)
+column | counter_customers.id | uuid not null default gen_random_uuid()
+column | counter_customers.name | text not null
+column | counter_customers.phone | text not null
+column | counter_customers.store_id | uuid not null default public.default_store_id()
+column | counter_customers.updated_at | timestamp with time zone not null default now()
+column | counter_debt_entries.actor_id | uuid not null
+column | counter_debt_entries.amount | numeric(12,2) not null
+column | counter_debt_entries.created_at | timestamp with time zone not null default now()
+column | counter_debt_entries.customer_id | uuid not null
+column | counter_debt_entries.id | uuid not null default gen_random_uuid()
+column | counter_debt_entries.kind | text not null
+column | counter_debt_entries.method | text
+column | counter_debt_entries.reason | text
+column | counter_debt_entries.reverses_entry_id | uuid
+column | counter_debt_entries.store_id | uuid not null default public.default_store_id()
 column | counter_sale_line_costs.created_at | timestamp with time zone not null default now()
 column | counter_sale_line_costs.line_no | integer not null
 column | counter_sale_line_costs.sale_id | uuid not null
@@ -98,9 +116,11 @@ column | counter_sale_payments.created_at | timestamp with time zone not null de
 column | counter_sale_payments.method | text not null
 column | counter_sale_payments.sale_id | uuid not null
 column | counter_sale_payments.store_id | uuid not null default public.default_store_id()
+column | counter_sales.approval_reasons | text[]
 column | counter_sales.bundle_discount | numeric(12,2) not null default 0
 column | counter_sales.cashier_id | uuid not null
 column | counter_sales.created_at | timestamp with time zone not null default now()
+column | counter_sales.customer_id | uuid
 column | counter_sales.deposit_amount | numeric(12,2) not null default 0
 column | counter_sales.displayed_total | numeric(12,2) not null
 column | counter_sales.id | uuid not null
@@ -122,6 +142,17 @@ column | counter_sales.total_mismatch | boolean not null default false
 column | counter_sales.void_reason | text
 column | counter_sales.voided_at | timestamp with time zone
 column | counter_sales.voided_by | uuid
+column | counter_settings.above_list_max_pct | numeric(6,2)
+column | counter_settings.allow_above_list | boolean not null default true
+column | counter_settings.card_to_card_label | text
+column | counter_settings.debt_cap_amount | numeric(12,2) not null default 1000
+column | counter_settings.debt_cap_enabled | boolean not null default true
+column | counter_settings.debt_default_limit | numeric(12,2) not null default 100
+column | counter_settings.debt_overdue_days | integer not null default 30
+column | counter_settings.discount_limit_pct | numeric(5,2) not null default 10
+column | counter_settings.store_id | uuid not null default public.default_store_id()
+column | counter_settings.updated_at | timestamp with time zone not null default now()
+column | counter_settings.updated_by | uuid
 column | coupon_usages.coupon_id | uuid not null
 column | coupon_usages.created_at | timestamp with time zone not null default now()
 column | coupon_usages.id | uuid not null default gen_random_uuid()
@@ -628,6 +659,25 @@ constraint | comments.comments_product_id_fkey | FOREIGN KEY (store_id, product_
 constraint | comments.comments_rating_check | CHECK (((rating >= 1) AND (rating <= 5)))
 constraint | comments.comments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | comments.comments_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | counter_customers.chk_counter_customers_debt_limit | CHECK (((debt_limit IS NULL) OR (debt_limit >= (0)::numeric)))
+constraint | counter_customers.chk_counter_customers_name | CHECK (((char_length(TRIM(BOTH FROM name)) >= 1) AND (char_length(TRIM(BOTH FROM name)) <= 120)))
+constraint | counter_customers.chk_counter_customers_phone | CHECK ((phone ~ '^\+?[0-9]{7,15}$'::text))
+constraint | counter_customers.counter_customers_created_by_fkey | FOREIGN KEY (store_id, created_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | counter_customers.counter_customers_pkey | PRIMARY KEY (id)
+constraint | counter_customers.counter_customers_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | counter_customers.counter_customers_store_id_id_key | UNIQUE (store_id, id)
+constraint | counter_customers.counter_customers_store_phone_key | UNIQUE (store_id, phone)
+constraint | counter_debt_entries.chk_counter_debt_entries_method | CHECK ((((kind = 'repayment'::text) AND (method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text]))) OR ((kind <> 'repayment'::text) AND (method IS NULL))))
+constraint | counter_debt_entries.chk_counter_debt_entries_reason | CHECK (((kind = 'repayment'::text) OR ((reason IS NOT NULL) AND (char_length(TRIM(BOTH FROM reason)) > 0))))
+constraint | counter_debt_entries.chk_counter_debt_entries_reverses | CHECK (((kind = 'reversal'::text) = (reverses_entry_id IS NOT NULL)))
+constraint | counter_debt_entries.counter_debt_entries_actor_id_fkey | FOREIGN KEY (store_id, actor_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | counter_debt_entries.counter_debt_entries_amount_check | CHECK ((amount > (0)::numeric))
+constraint | counter_debt_entries.counter_debt_entries_customer_id_fkey | FOREIGN KEY (store_id, customer_id) REFERENCES public.counter_customers(store_id, id) ON DELETE RESTRICT
+constraint | counter_debt_entries.counter_debt_entries_kind_check | CHECK ((kind = ANY (ARRAY['repayment'::text, 'write_off'::text, 'reversal'::text])))
+constraint | counter_debt_entries.counter_debt_entries_pkey | PRIMARY KEY (id)
+constraint | counter_debt_entries.counter_debt_entries_reverses_entry_id_fkey | FOREIGN KEY (store_id, reverses_entry_id) REFERENCES public.counter_debt_entries(store_id, id) ON DELETE RESTRICT
+constraint | counter_debt_entries.counter_debt_entries_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | counter_debt_entries.counter_debt_entries_store_id_id_key | UNIQUE (store_id, id)
 constraint | counter_sale_line_costs.counter_sale_line_costs_pkey | PRIMARY KEY (sale_id, line_no)
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_line_costs.counter_sale_line_costs_store_id_sale_id_line_no_fkey | FOREIGN KEY (store_id, sale_id, line_no) REFERENCES public.counter_sale_lines(store_id, sale_id, line_no) ON DELETE CASCADE
@@ -649,12 +699,15 @@ constraint | counter_sale_payments.counter_sale_payments_sale_id_fkey | FOREIGN 
 constraint | counter_sale_payments.counter_sale_payments_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sale_payments.trg_counter_sale_payments_sum | TRIGGER DEFERRABLE INITIALLY DEFERRED
 constraint | counter_sales.chk_counter_needs_owner_reason | CHECK (((status <> 'needs_owner'::text) OR (needs_owner_reason IS NOT NULL)))
+constraint | counter_sales.chk_counter_needs_owner_reason_values | CHECK (((needs_owner_reason IS NULL) OR (needs_owner_reason = ANY (ARRAY['on_hand'::text, 'approval'::text]))))
 constraint | counter_sales.chk_counter_sale_deposit | CHECK (((deposit_amount >= (0)::numeric) AND (deposit_amount <= total_amount)))
+constraint | counter_sales.chk_counter_sales_approval_reasons | CHECK (((approval_reasons IS NULL) OR ((cardinality(approval_reasons) > 0) AND (approval_reasons <@ ARRAY['discount_limit'::text, 'below_cost'::text, 'debt_limit'::text, 'debt_overdue'::text, 'debt_cap'::text]))))
 constraint | counter_sales.chk_counter_void_attribution | CHECK (((status <> 'voided'::text) OR ((voided_by IS NOT NULL) AND (voided_at IS NOT NULL) AND (void_reason IS NOT NULL) AND (char_length(TRIM(BOTH FROM void_reason)) > 0))))
 constraint | counter_sales.counter_sales_bundle_discount_check | CHECK ((bundle_discount >= (0)::numeric))
 constraint | counter_sales.counter_sales_cashier_id_fkey | FOREIGN KEY (store_id, cashier_id) REFERENCES public.users(store_id, id)
+constraint | counter_sales.counter_sales_customer_id_fkey | FOREIGN KEY (store_id, customer_id) REFERENCES public.counter_customers(store_id, id) ON DELETE RESTRICT
 constraint | counter_sales.counter_sales_owner_discount_check | CHECK ((owner_discount >= (0)::numeric))
-constraint | counter_sales.counter_sales_payment_method_check | CHECK ((payment_method = ANY (ARRAY['cash'::text, 'card'::text, 'other'::text])))
+constraint | counter_sales.counter_sales_payment_method_check | CHECK ((payment_method = ANY (ARRAY['cash'::text, 'card'::text, 'other'::text, 'card_to_card'::text, 'debt'::text, 'split'::text])))
 constraint | counter_sales.counter_sales_pkey | PRIMARY KEY (id)
 constraint | counter_sales.counter_sales_posted_by_fkey | FOREIGN KEY (store_id, posted_by) REFERENCES public.users(store_id, id)
 constraint | counter_sales.counter_sales_resolved_by_fkey | FOREIGN KEY (store_id, resolved_by) REFERENCES public.users(store_id, id)
@@ -665,6 +718,15 @@ constraint | counter_sales.counter_sales_store_sale_number_key | UNIQUE (store_i
 constraint | counter_sales.counter_sales_total_amount_check | CHECK ((total_amount >= (0)::numeric))
 constraint | counter_sales.counter_sales_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id)
 constraint | counter_sales.trg_counter_sales_has_payments | TRIGGER DEFERRABLE INITIALLY DEFERRED
+constraint | counter_settings.counter_settings_above_list_max_pct_check | CHECK (((above_list_max_pct IS NULL) OR (above_list_max_pct >= (0)::numeric)))
+constraint | counter_settings.counter_settings_card_to_card_label_check | CHECK (((card_to_card_label IS NULL) OR (char_length(card_to_card_label) <= 80)))
+constraint | counter_settings.counter_settings_debt_cap_amount_check | CHECK ((debt_cap_amount >= (0)::numeric))
+constraint | counter_settings.counter_settings_debt_default_limit_check | CHECK ((debt_default_limit >= (0)::numeric))
+constraint | counter_settings.counter_settings_debt_overdue_days_check | CHECK (((debt_overdue_days >= 1) AND (debt_overdue_days <= 3650)))
+constraint | counter_settings.counter_settings_discount_limit_pct_check | CHECK (((discount_limit_pct >= (0)::numeric) AND (discount_limit_pct <= (30)::numeric)))
+constraint | counter_settings.counter_settings_pkey | PRIMARY KEY (store_id)
+constraint | counter_settings.counter_settings_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | counter_settings.counter_settings_updated_by_fkey | FOREIGN KEY (store_id, updated_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | coupon_usages.coupon_usages_coupon_id_fkey | FOREIGN KEY (store_id, coupon_id) REFERENCES public.coupons(store_id, id) ON DELETE CASCADE
 constraint | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | UNIQUE (coupon_id, user_id, order_id)
 constraint | coupon_usages.coupon_usages_pkey | PRIMARY KEY (id)
@@ -1927,6 +1989,64 @@ BEGIN
 END;
 $function$
 
+function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | CREATE OR REPLACE FUNCTION public.counter_customer_debts(p_store_id uuid, p_customer_id uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(customer_id uuid, name text, phone text, own_limit numeric, effective_limit numeric, debt_total numeric, paid_total numeric, balance numeric, owed_since timestamp with time zone, overdue boolean, last_sale_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  WITH st AS (
+    SELECT s.debt_default_limit, s.debt_overdue_days FROM public.counter_settings_effective(p_store_id) s
+  ), cust AS (
+    SELECT c.id, c.name, c.phone, c.debt_limit
+    FROM public.counter_customers c
+    -- Only the caller's own store (the request's store): another store's id reads nothing.
+    WHERE c.store_id = p_store_id AND p_store_id = public.default_store_id()
+      AND (p_customer_id IS NULL OR c.id = p_customer_id)
+  ), debts AS (
+    SELECT cs.customer_id AS cid, p.amount, COALESCE(cs.resolved_at, cs.posting_date) AS dated, cs.id AS sale_id
+    FROM public.counter_sales cs
+    JOIN public.counter_sale_payments p ON p.sale_id = cs.id AND p.method = 'debt'
+    WHERE cs.store_id = p_store_id AND cs.status = 'posted' AND cs.customer_id IN (SELECT cu.id FROM cust cu)
+  ), paid AS (
+    -- A reversal puts an earlier repayment or write-off back on the balance.
+    SELECT e.customer_id AS cid, sum(CASE WHEN e.kind = 'reversal' THEN -e.amount ELSE e.amount END) AS amount
+    FROM public.counter_debt_entries e
+    WHERE e.store_id = p_store_id AND e.customer_id IN (SELECT cu.id FROM cust cu)
+    GROUP BY e.customer_id
+  ), running AS (
+    SELECT d.cid, d.dated,
+      sum(d.amount) OVER (PARTITION BY d.cid ORDER BY d.dated, d.sale_id) AS cum
+    FROM debts d
+  ), agg AS (
+    SELECT d.cid, sum(d.amount) AS debt_total, max(d.dated) AS last_sale_at FROM debts d GROUP BY d.cid
+  )
+  SELECT cu.id, cu.name, cu.phone, cu.debt_limit,
+    COALESCE(cu.debt_limit, st.debt_default_limit),
+    COALESCE(a.debt_total, 0)::numeric(12,2),
+    COALESCE(pd.amount, 0)::numeric(12,2),
+    (COALESCE(a.debt_total, 0) - COALESCE(pd.amount, 0))::numeric(12,2),
+    os.owed_since,
+    os.owed_since IS NOT NULL AND os.owed_since < now() - make_interval(days => st.debt_overdue_days),
+    a.last_sale_at
+  FROM cust cu
+  CROSS JOIN st
+  LEFT JOIN agg a ON a.cid = cu.id
+  LEFT JOIN paid pd ON pd.cid = cu.id
+  LEFT JOIN LATERAL (
+    SELECT min(r.dated) AS owed_since FROM running r
+    WHERE r.cid = cu.id AND r.cum > COALESCE(pd.amount, 0)
+  ) os ON true
+$function$
+
+function | counter_debt_lock(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.counter_debt_lock(p_store_id uuid)
+ RETURNS void
+ LANGUAGE sql
+ SET search_path TO ''
+AS $function$
+  SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('counter_debt:' || p_store_id::text, 0));
+$function$
+
 function | counter_sale_json(p_id uuid) | CREATE OR REPLACE FUNCTION public.counter_sale_json(p_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -1938,8 +2058,13 @@ AS $function$
     'sale_number', cs.sale_number,
     'status', cs.status,
     'needs_owner_reason', cs.needs_owner_reason,
+    'approval_reasons', to_jsonb(COALESCE(cs.approval_reasons, ARRAY[]::text[])),
+    'customer_id', cs.customer_id,
     'total_amount', cs.total_amount,
     'total_mismatch', cs.total_mismatch,
+    'payments', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('method', p.method, 'amount', p.amount) ORDER BY p.method)
+      FROM public.counter_sale_payments p WHERE p.sale_id = cs.id), '[]'::jsonb),
     'lines', COALESCE((
       SELECT jsonb_agg(jsonb_build_object(
         'line_no', l.line_no,
@@ -1948,6 +2073,32 @@ AS $function$
         'posted_after_count', l.posted_after_count) ORDER BY l.line_no)
       FROM public.counter_sale_lines l WHERE l.sale_id = cs.id), '[]'::jsonb))
   FROM public.counter_sales cs WHERE cs.id = p_id;
+$function$
+
+function | counter_settings_effective(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.counter_settings_effective(p_store_id uuid)
+ RETURNS public.counter_settings
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT s.* FROM (
+    SELECT cs.* FROM public.counter_settings cs WHERE cs.store_id = p_store_id
+    UNION ALL
+    SELECT p_store_id, 10, true, NULL, 100, 30, true, 1000, NULL, NULL, now()
+    WHERE NOT EXISTS (SELECT 1 FROM public.counter_settings cs2 WHERE cs2.store_id = p_store_id)
+  ) s
+  -- Only the caller's own store (the request's store): another store's id reads nothing.
+  WHERE p_store_id = public.default_store_id()
+$function$
+
+function | counter_store_open_debt(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.counter_store_open_debt(p_store_id uuid)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(sum(GREATEST(d.balance, 0)), 0)::numeric(12,2)
+  FROM public.counter_customer_debts(p_store_id, NULL) d
 $function$
 
 function | courier_line_balance(p_item_id uuid) | CREATE OR REPLACE FUNCTION public.courier_line_balance(p_item_id uuid)
@@ -3673,6 +3824,18 @@ DECLARE
   v_wanted integer;
   v_locked integer;
   v_corrections jsonb;
+  v_store uuid := public.default_store_id();
+  v_role text;
+  v_payments jsonb;
+  v_header_method text;
+  v_debt numeric(12,2) := 0;
+  v_customer uuid;
+  v_settings public.counter_settings;
+  v_list_total numeric;
+  v_cuts numeric;
+  v_cost numeric;
+  v_reasons text[] := ARRAY[]::text[];
+  v_debt_row record;
 BEGIN
   -- Lock order (design note S4): 1. the sale is its own insert; 2. every variant of the sale, by id, before any
   -- movement; 3. cost rows (counter_sale_line_costs, variant_costs) only after, through the line and movement triggers.
@@ -3741,14 +3904,101 @@ BEGIN
      OR (SELECT sum((l->>'net_line_total')::numeric) FROM jsonb_array_elements(p_sale->'lines') l) <> v_total THEN
     RAISE EXCEPTION 'Line totals do not sum to the sale total %', v_total USING ERRCODE = 'ST023';
   END IF;
+  -- S6: payment legs (ST084). Without payments, the old single method pays the whole total.
+  v_payments := CASE WHEN jsonb_typeof(p_sale->'payments') = 'array' THEN p_sale->'payments'
+    ELSE jsonb_build_array(jsonb_build_object('method', p_sale->>'payment_method', 'amount', v_total)) END;
+  IF jsonb_array_length(v_payments) = 0
+     OR EXISTS (
+       SELECT 1 FROM jsonb_array_elements(v_payments) e
+       WHERE jsonb_typeof(e) <> 'object'
+          OR COALESCE(e->>'method', '') NOT IN ('cash', 'card', 'card_to_card', 'debt')
+          OR jsonb_typeof(e->'amount') IS DISTINCT FROM 'number'
+          OR (e->>'amount')::numeric < 0
+          OR (e->>'amount')::numeric <> round((e->>'amount')::numeric, 2)
+          OR (v_total > 0 AND (e->>'amount')::numeric = 0))
+     OR (SELECT count(DISTINCT e->>'method') <> count(*) FROM jsonb_array_elements(v_payments) e)
+     OR (v_total = 0 AND jsonb_array_length(v_payments) <> 1)
+     OR (SELECT sum((e->>'amount')::numeric) FROM jsonb_array_elements(v_payments) e) <> v_total THEN
+    RAISE EXCEPTION 'Payments must be cash, card, card_to_card or debt, each once, summing to the total %', v_total
+      USING ERRCODE = 'ST084';
+  END IF;
+  v_header_method := CASE WHEN jsonb_array_length(v_payments) = 1 THEN v_payments->0->>'method' ELSE 'split' END;
+  SELECT COALESCE(sum((e->>'amount')::numeric), 0) INTO v_debt
+  FROM jsonb_array_elements(v_payments) e WHERE e->>'method' = 'debt';
+  -- S6: the till customer must be the store's; a debt leg needs one (ST085).
+  IF NULLIF(p_sale->>'customer_id', '') IS NOT NULL THEN
+    IF (p_sale->>'customer_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+      RAISE EXCEPTION 'Till customer not found' USING ERRCODE = 'ST085';
+    END IF;
+    v_customer := (p_sale->>'customer_id')::uuid;
+    PERFORM public.assert_row_in_store('counter_customers', v_customer);
+    IF NOT EXISTS (SELECT 1 FROM public.counter_customers c WHERE c.id = v_customer AND c.store_id = v_store) THEN
+      RAISE EXCEPTION 'Till customer not found: %', v_customer USING ERRCODE = 'ST085';
+    END IF;
+  END IF;
+  IF v_debt > 0 AND v_customer IS NULL THEN
+    RAISE EXCEPTION 'A debt sale needs the customer''s name and phone' USING ERRCODE = 'ST085';
+  END IF;
+  -- S6: a seller's limits (rules §2, §5). The owner has none.
+  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
+  IF v_role IS DISTINCT FROM 'admin' THEN
+    v_settings := public.counter_settings_effective(v_store);
+    IF EXISTS (
+      SELECT 1 FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, charged_unit_price numeric)
+      JOIN public.product_variants pv ON pv.id = l.variant_id
+      WHERE l.charged_unit_price > pv.price
+        AND (NOT v_settings.allow_above_list
+             OR (v_settings.above_list_max_pct IS NOT NULL
+                 AND l.charged_unit_price > round(pv.price * (1 + v_settings.above_list_max_pct / 100), 2)))
+    ) THEN
+      RAISE EXCEPTION 'A seller may not sell above the standard price beyond the store''s setting' USING ERRCODE = 'ST083';
+    END IF;
+    SELECT sum(l.quantity * pv.price),
+           sum(l.quantity * GREATEST(pv.price - l.charged_unit_price, 0)),
+           sum(l.quantity * COALESCE(vc.avg_cost, vc.cost_price, 0))
+    INTO v_list_total, v_cuts, v_cost
+    FROM jsonb_to_recordset(p_sale->'lines') AS l(variant_id uuid, quantity integer, charged_unit_price numeric)
+    JOIN public.product_variants pv ON pv.id = l.variant_id
+    LEFT JOIN public.variant_costs vc ON vc.variant_id = l.variant_id;
+    v_cuts := v_cuts + COALESCE((p_sale->>'owner_discount')::numeric, 0);
+    IF v_cuts > round(v_list_total * v_settings.discount_limit_pct / 100, 2) THEN
+      v_reasons := array_append(v_reasons, 'discount_limit');
+    END IF;
+    IF v_total < round(v_cost, 2) THEN
+      v_reasons := array_append(v_reasons, 'below_cost');
+    END IF;
+  END IF;
+  -- S6: debt checks under the store's debt lock, taken after the variant locks (lock order above).
+  IF v_debt > 0 THEN
+    PERFORM public.counter_debt_lock(v_store);
+    SELECT d.balance, d.effective_limit, d.overdue INTO v_debt_row
+    FROM public.counter_customer_debts(v_store, v_customer) d;
+    -- A limit of 0 turns debt off for this customer, for the owner too (rules §5, Ilkin 2026-12-13): ST091.
+    IF v_debt_row.effective_limit = 0 THEN
+      RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
+    END IF;
+    IF v_role IS DISTINCT FROM 'admin' THEN
+      IF v_debt_row.balance + v_debt > v_debt_row.effective_limit THEN
+        v_reasons := array_append(v_reasons, 'debt_limit');
+      END IF;
+      IF v_debt_row.overdue THEN
+        v_reasons := array_append(v_reasons, 'debt_overdue');
+      END IF;
+      IF v_settings.debt_cap_enabled
+         AND public.counter_store_open_debt(v_store) + v_debt > v_settings.debt_cap_amount THEN
+        v_reasons := array_append(v_reasons, 'debt_cap');
+      END IF;
+    END IF;
+  END IF;
   INSERT INTO public.counter_sales (
     id, payload_hash, sold_at, posting_date, payment_method, bundle_discount, owner_discount,
-    total_amount, displayed_total, total_mismatch, note, cashier_id, posted_by, status
+    total_amount, displayed_total, total_mismatch, note, cashier_id, posted_by, status, customer_id, approval_reasons
   ) VALUES (
-    v_id, p_payload_hash, (p_sale->>'sold_at')::timestamptz, v_posting, p_sale->>'payment_method',
+    v_id, p_payload_hash, (p_sale->>'sold_at')::timestamptz, v_posting, v_header_method,
     COALESCE((p_sale->>'bundle_discount')::numeric, 0), COALESCE((p_sale->>'owner_discount')::numeric, 0),
     v_total, (p_sale->>'displayed_total')::numeric, (p_sale->>'displayed_total')::numeric <> v_total,
-    NULLIF(trim(p_sale->>'note'), ''), p_session_user, p_session_user, 'posted'
+    NULLIF(trim(p_sale->>'note'), ''), p_session_user, p_session_user, 'posted', v_customer,
+    NULLIF(v_reasons, ARRAY[]::text[])
   )
   ON CONFLICT (id) DO NOTHING;
   GET DIAGNOSTICS v_inserted = ROW_COUNT;
@@ -3760,7 +4010,9 @@ BEGIN
     RETURN public.counter_sale_json(v_id) || jsonb_build_object('replayed', true);
   END IF;
   INSERT INTO public.counter_sale_payments (sale_id, method, amount, created_at)
-  VALUES (v_id, p_sale->>'payment_method', v_total, v_posting);
+  SELECT v_id, e->>'method', (e->>'amount')::numeric, v_posting
+  FROM jsonb_array_elements(v_payments) e
+  ORDER BY e->>'method';
   INSERT INTO public.counter_sale_lines (
     sale_id, line_no, variant_id, quantity, list_unit_price, charged_unit_price, bundle_id,
     net_line_total, price_mismatch, reservation_override
@@ -3783,6 +4035,21 @@ BEGIN
     WHERE status = 'active'
     GROUP BY variant_id
   ) r ON r.variant_id = l.variant_id;
+  -- S6: a seller's sale that needs the owner's approval waits: no movement and no debt until approved. A till count
+  -- the seller typed is what the shelf held now, so it is written as a correction right away (audit m1); otherwise
+  -- the approval would sell from the old figure and could fail with ST001.
+  IF cardinality(v_reasons) > 0 THEN
+    UPDATE public.counter_sales SET status = 'needs_owner', needs_owner_reason = 'approval' WHERE id = v_id;
+    INSERT INTO public.stock_movements (
+      variant_id, quantity_delta, reason, reference_type, reference_id, transaction_id, posting_date, actor_id, note
+    )
+    SELECT c.variant_id, c.counted - pv.on_hand, 'stocktake_correction', 'counter_sale', v_id::text, v_id, v_posting,
+           p_session_user, 'Till correction'
+    FROM jsonb_to_recordset(COALESCE(v_corrections, '[]'::jsonb)) AS c(variant_id uuid, counted integer)
+    JOIN public.product_variants pv ON pv.id = c.variant_id
+    ORDER BY c.variant_id;
+    RETURN public.counter_sale_json(v_id) || jsonb_build_object('replayed', false);
+  END IF;
   -- The correction and the sale share one savepoint: a sale still short parks needs_owner and keeps no correction.
   BEGIN
     INSERT INTO public.stock_movements (
@@ -3922,9 +4189,22 @@ BEGIN
   WHERE pv.id IN (SELECT variant_id FROM public.counter_sale_lines WHERE sale_id = p_id)
   ORDER BY pv.id
   FOR UPDATE;
+  -- S6 (audit M3): a held debt sale takes the debt lock after the variant locks, like post_counter_sale, and a limit
+  -- of 0 that applies now refuses it, the owner's approval too (rules §5): ST091.
+  IF EXISTS (SELECT 1 FROM public.counter_sale_payments p WHERE p.sale_id = p_id AND p.method = 'debt') THEN
+    PERFORM public.counter_debt_lock(public.default_store_id());
+    IF EXISTS (
+      SELECT 1 FROM public.counter_sales cs
+      JOIN public.counter_customer_debts(public.default_store_id(), cs.customer_id) d ON true
+      WHERE cs.id = p_id AND d.effective_limit = 0
+    ) THEN
+      RAISE EXCEPTION 'Debt is turned off for this customer (limit 0)' USING ERRCODE = 'ST091';
+    END IF;
+  END IF;
   -- #316 (Ilkin 2026-12-13): a sale parked because stock was short takes its cost now, at approval,
   -- so goods received in between are what it costs. The engine then books the movement at that cost.
-  IF v_reason = 'on_hand' THEN
+  -- S6: a sale held for the owner's approval takes its cost at approval the same way.
+  IF v_reason IN ('on_hand', 'approval') THEN
     PERFORM set_config('inventory.reprice_parked_sale', p_id::text, true);
     UPDATE public.counter_sale_line_costs c
     SET unit_cost = COALESCE(vc.avg_cost, vc.cost_price)
@@ -4640,6 +4920,52 @@ BEGIN
 END;
 $function$
 
+function | record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_role text;
+  v_balance numeric;
+  v_id uuid;
+BEGIN
+  PERFORM public.assert_row_in_store('counter_customers', p_customer_id);
+  SELECT c.store_id INTO v_store FROM public.counter_customers c WHERE c.id = p_customer_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Till customer not found: %', p_customer_id USING ERRCODE = 'ST085';
+  END IF;
+  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
+  IF v_role IS NULL OR v_role NOT IN ('admin', 'staff') THEN
+    RAISE EXCEPTION 'Only the owner or a seller records debt payments' USING ERRCODE = 'ST089';
+  END IF;
+  IF p_kind = 'write_off' AND v_role <> 'admin' THEN
+    RAISE EXCEPTION 'Only the owner writes debt off' USING ERRCODE = 'ST089';
+  END IF;
+  IF p_kind = 'write_off' AND COALESCE(trim(p_reason), '') = '' THEN
+    RAISE EXCEPTION 'A write-off needs a reason' USING ERRCODE = 'ST090';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount <> round(p_amount, 2) THEN
+    RAISE EXCEPTION 'An amount must be above 0 with at most two decimals' USING ERRCODE = 'ST086';
+  END IF;
+  PERFORM public.counter_debt_lock(v_store);
+  SELECT d.balance INTO v_balance FROM public.counter_customer_debts(v_store, p_customer_id) d;
+  IF p_amount > COALESCE(v_balance, 0) THEN
+    RAISE EXCEPTION 'The amount % is more than the balance %', p_amount, COALESCE(v_balance, 0) USING ERRCODE = 'ST086';
+  END IF;
+  INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, method, reason, actor_id)
+  VALUES (v_store, p_customer_id, p_kind, p_amount,
+          CASE WHEN p_kind = 'repayment' THEN p_method END,
+          NULLIF(trim(p_reason), ''),
+          p_session_user)
+  RETURNING id INTO v_id;
+  RETURN (SELECT to_jsonb(d) || jsonb_build_object('entry_id', v_id)
+          FROM public.counter_customer_debts(v_store, p_customer_id) d);
+END;
+$function$
+
 function | record_courier_out(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_refused jsonb) | CREATE OR REPLACE FUNCTION public.record_courier_out(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_refused jsonb)
  RETURNS integer
  LANGUAGE plpgsql
@@ -4939,6 +5265,41 @@ BEGIN
     END IF;
   END LOOP;
   RETURN v_restocked_count;
+END;
+$function$
+
+function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_entry public.counter_debt_entries%ROWTYPE;
+  v_role text;
+  v_id uuid;
+BEGIN
+  PERFORM public.assert_row_in_store('counter_debt_entries', p_entry_id);
+  v_store := public.default_store_id();
+  SELECT u.role INTO v_role FROM public.users u WHERE u.id = p_session_user AND u.store_id = v_store;
+  IF v_role IS DISTINCT FROM 'admin' THEN
+    RAISE EXCEPTION 'Only the owner reverses a debt entry' USING ERRCODE = 'ST089';
+  END IF;
+  IF COALESCE(trim(p_reason), '') = '' THEN
+    RAISE EXCEPTION 'A reversal needs a reason' USING ERRCODE = 'ST090';
+  END IF;
+  PERFORM public.counter_debt_lock(v_store);
+  SELECT e.* INTO v_entry FROM public.counter_debt_entries e WHERE e.id = p_entry_id AND e.store_id = v_store;
+  IF NOT FOUND OR v_entry.kind = 'reversal'
+     OR EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.reverses_entry_id = p_entry_id) THEN
+    RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
+  END IF;
+  INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, reverses_entry_id, actor_id)
+  VALUES (v_store, v_entry.customer_id, 'reversal', v_entry.amount, trim(p_reason), p_entry_id, p_session_user)
+  RETURNING id INTO v_id;
+  RETURN (SELECT to_jsonb(d) || jsonb_build_object('entry_id', v_id)
+          FROM public.counter_customer_debts(v_store, v_entry.customer_id) d);
 END;
 $function$
 
@@ -5921,6 +6282,16 @@ BEGIN
 END;
 $function$
 
+function | trg_counter_debt_entries_append_only() | CREATE OR REPLACE FUNCTION public.trg_counter_debt_entries_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'counter_debt_entries rows are written once and never changed' USING ERRCODE = 'ST088';
+END;
+$function$
+
 function | trg_counter_sale_payments_immutable() | CREATE OR REPLACE FUNCTION public.trg_counter_sale_payments_immutable()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -6735,6 +7106,9 @@ DECLARE
   v_status text;
   v_posting timestamptz;
   v_resolved timestamptz;
+  v_customer uuid;
+  v_debt numeric(12,2);
+  v_balance numeric(12,2);
 BEGIN
   -- Lock order (design note S4): 1. the sale row; 2. its variants by id, before the reversing movements;
   -- 3. cost rows only after, through the movement trigger.
@@ -6782,6 +7156,19 @@ BEGIN
       JOIN public.stocktakes st ON st.id = sl.stocktake_id AND st.status <> 'cancelled'
       WHERE sl.variant_id = l.variant_id AND s.captured_at > v_posting)
     WHERE l.sale_id = p_id;
+    -- S6: the debt leg leaves the customer's debt; repayments may not end up above the debt (ST087).
+    SELECT cs.customer_id, p.amount INTO v_customer, v_debt
+    FROM public.counter_sales cs
+    JOIN public.counter_sale_payments p ON p.sale_id = cs.id AND p.method = 'debt'
+    WHERE cs.id = p_id;
+    IF v_debt IS NOT NULL AND v_customer IS NOT NULL THEN
+      PERFORM public.counter_debt_lock(public.default_store_id());
+      SELECT d.balance INTO v_balance FROM public.counter_customer_debts(public.default_store_id(), v_customer) d;
+      IF COALESCE(v_balance, 0) - v_debt < 0 THEN
+        RAISE EXCEPTION 'Voiding sale % would leave the customer''s repayments above their debt', p_id
+          USING ERRCODE = 'ST087';
+      END IF;
+    END IF;
   END IF;
   UPDATE public.counter_sales
   SET status = 'voided', voided_by = p_session_user, voided_at = now(), void_reason = trim(p_reason)
@@ -6848,6 +7235,30 @@ BEGIN
 END;
 $function$
 
+function | withdraw_counter_sale(p_id uuid, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.withdraw_counter_sale(p_id uuid, p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+DECLARE
+  v_status text;
+  v_reason text;
+  v_cashier uuid;
+BEGIN
+  PERFORM public.assert_row_in_store('counter_sales', p_id);
+  SELECT status, needs_owner_reason, cashier_id INTO v_status, v_reason, v_cashier
+  FROM public.counter_sales WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND OR v_cashier IS DISTINCT FROM p_session_user THEN
+    RAISE EXCEPTION 'Counter sale not found: %', p_id USING ERRCODE = 'ST016';
+  END IF;
+  IF v_status <> 'needs_owner' OR v_reason IS DISTINCT FROM 'approval' THEN
+    RAISE EXCEPTION 'Counter sale % is no longer waiting for approval', p_id USING ERRCODE = 'ST025';
+  END IF;
+  RETURN public.void_counter_sale(p_id, 'withdrawn by the seller', p_session_user);
+END;
+$function$
+
 grant column | users.default_address | authenticated:UPDATE
 grant column | users.full_name | authenticated:UPDATE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
@@ -6867,7 +7278,11 @@ grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:
 grant function | confirm_plan_invoice(p_invoice_id uuid, p_actor text, p_now timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
 grant function | consume_otp_attempt(p_store_id uuid, p_phone text, p_code_hash text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | counter_debt_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | counter_settings_effective(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | counter_store_open_debt(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_line_balance(p_item_id uuid) | postgres:EXECUTE
 grant function | create_reservation(p_variant_id uuid, p_quantity numeric, p_customer_name text, p_customer_phone text, p_agreed_price numeric, p_paid_amount numeric, p_hold_type text, p_notes text, p_expires_at timestamp with time zone, p_actor_id uuid, p_reservation_number text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | current_store_id() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -6917,6 +7332,7 @@ grant function | receipt_line_landed_cost(p_line_id uuid) | postgres:EXECUTE, se
 grant function | receipt_line_landed_total(p_line_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | receive_courier_units(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | recompute_variant_cost(p_variant_id uuid, p_from_date timestamp with time zone) | postgres:EXECUTE, service_role:EXECUTE
+grant function | record_counter_debt_entry(p_customer_id uuid, p_kind text, p_amount numeric, p_method text, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | record_courier_out(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_refused jsonb) | postgres:EXECUTE
 grant function | record_order_transfer(p_order uuid, p_actor uuid, p_amount numeric, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | record_reservation_payment(p_reservation_id uuid, p_amount numeric, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -6925,6 +7341,7 @@ grant function | release_order_holds(p_order_id uuid, p_actor_id uuid) | postgre
 grant function | request_otp_code(p_store_id uuid, p_phone text, p_code_hash text, p_ttl_minutes integer, p_cooldown_seconds integer, p_max_per_hour integer) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | restock_legacy_order(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_note text) | postgres:EXECUTE
+grant function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -6943,6 +7360,7 @@ grant function | trg_apply_stock_movement() | anon:EXECUTE, authenticated:EXECUT
 grant function | trg_capture_stocktake_line_snapshot() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_comments_never_edited() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_cost_stock_movement() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_counter_debt_entries_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_enforce_product_plan_limit() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_enforce_staff_plan_limit() | postgres:EXECUTE, service_role:EXECUTE
@@ -6976,6 +7394,7 @@ grant function | verify_stock_integrity() | service_role:EXECUTE, store_api:EXEC
 grant function | void_counter_sale(p_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | void_order_transfer(p_order uuid, p_transfer uuid, p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | waive_courier_owed(p_item_id uuid, p_note text, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | withdraw_counter_sale(p_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant relation | admin_inbox_seen | postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | audit_log | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | banners | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -6986,10 +7405,13 @@ grant relation | cart_items | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFE
 grant relation | categories | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | category_translations | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | comments | anon:DELETE, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | counter_customers | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
+grant relation | counter_debt_entries | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sale_line_costs | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sale_lines | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | counter_sale_payments | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | counter_sales | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
+grant relation | counter_settings | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | coupon_usages | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | coupons | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | goods_receipt_costs | anon:DELETE, anon:INSERT, anon:MAINTAIN, anon:REFERENCES, anon:SELECT, anon:TRIGGER, anon:TRUNCATE, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:MAINTAIN, authenticated:REFERENCES, authenticated:SELECT, authenticated:TRIGGER, authenticated:TRUNCATE, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -7079,6 +7501,17 @@ index | comments.comments_one_per_customer_product | CREATE UNIQUE INDEX comment
 index | comments.comments_pkey | CREATE UNIQUE INDEX comments_pkey ON public.comments USING btree (id)
 index | comments.comments_product_idx | CREATE INDEX comments_product_idx ON public.comments USING btree (product_id, approved)
 index | comments.comments_store_waiting_idx | CREATE INDEX comments_store_waiting_idx ON public.comments USING btree (store_id, created_at) WHERE (moderated_at IS NULL)
+index | counter_customers.counter_customers_pkey | CREATE UNIQUE INDEX counter_customers_pkey ON public.counter_customers USING btree (id)
+index | counter_customers.counter_customers_store_id_id_key | CREATE UNIQUE INDEX counter_customers_store_id_id_key ON public.counter_customers USING btree (store_id, id)
+index | counter_customers.counter_customers_store_phone_key | CREATE UNIQUE INDEX counter_customers_store_phone_key ON public.counter_customers USING btree (store_id, phone)
+index | counter_customers.idx_counter_customers_created_by | CREATE INDEX idx_counter_customers_created_by ON public.counter_customers USING btree (store_id, created_by)
+index | counter_customers.idx_counter_customers_store_name | CREATE INDEX idx_counter_customers_store_name ON public.counter_customers USING btree (store_id, lower(name))
+index | counter_debt_entries.counter_debt_entries_pkey | CREATE UNIQUE INDEX counter_debt_entries_pkey ON public.counter_debt_entries USING btree (id)
+index | counter_debt_entries.counter_debt_entries_store_id_id_key | CREATE UNIQUE INDEX counter_debt_entries_store_id_id_key ON public.counter_debt_entries USING btree (store_id, id)
+index | counter_debt_entries.idx_counter_debt_entries_actor | CREATE INDEX idx_counter_debt_entries_actor ON public.counter_debt_entries USING btree (store_id, actor_id)
+index | counter_debt_entries.idx_counter_debt_entries_customer | CREATE INDEX idx_counter_debt_entries_customer ON public.counter_debt_entries USING btree (customer_id, created_at)
+index | counter_debt_entries.idx_counter_debt_entries_store_created | CREATE INDEX idx_counter_debt_entries_store_created ON public.counter_debt_entries USING btree (store_id, created_at)
+index | counter_debt_entries.uq_counter_debt_entries_reverses | CREATE UNIQUE INDEX uq_counter_debt_entries_reverses ON public.counter_debt_entries USING btree (reverses_entry_id)
 index | counter_sale_line_costs.counter_sale_line_costs_pkey | CREATE UNIQUE INDEX counter_sale_line_costs_pkey ON public.counter_sale_line_costs USING btree (sale_id, line_no)
 index | counter_sale_line_costs.idx_counter_sale_line_costs_store | CREATE INDEX idx_counter_sale_line_costs_store ON public.counter_sale_line_costs USING btree (store_id)
 index | counter_sale_lines.counter_sale_lines_pkey | CREATE UNIQUE INDEX counter_sale_lines_pkey ON public.counter_sale_lines USING btree (sale_id, line_no)
@@ -7088,8 +7521,11 @@ index | counter_sale_payments.counter_sale_payments_pkey | CREATE UNIQUE INDEX c
 index | counter_sales.counter_sales_pkey | CREATE UNIQUE INDEX counter_sales_pkey ON public.counter_sales USING btree (id)
 index | counter_sales.counter_sales_store_id_id_key | CREATE UNIQUE INDEX counter_sales_store_id_id_key ON public.counter_sales USING btree (store_id, id)
 index | counter_sales.counter_sales_store_sale_number_key | CREATE UNIQUE INDEX counter_sales_store_sale_number_key ON public.counter_sales USING btree (store_id, sale_number)
+index | counter_sales.idx_counter_sales_customer | CREATE INDEX idx_counter_sales_customer ON public.counter_sales USING btree (store_id, customer_id) WHERE (customer_id IS NOT NULL)
 index | counter_sales.idx_counter_sales_needs_owner | CREATE INDEX idx_counter_sales_needs_owner ON public.counter_sales USING btree (created_at) WHERE (status = 'needs_owner'::text)
 index | counter_sales.idx_counter_sales_posting_date | CREATE INDEX idx_counter_sales_posting_date ON public.counter_sales USING btree (posting_date DESC)
+index | counter_settings.counter_settings_pkey | CREATE UNIQUE INDEX counter_settings_pkey ON public.counter_settings USING btree (store_id)
+index | counter_settings.idx_counter_settings_updated_by | CREATE INDEX idx_counter_settings_updated_by ON public.counter_settings USING btree (store_id, updated_by)
 index | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | CREATE UNIQUE INDEX coupon_usages_coupon_id_user_id_order_id_key ON public.coupon_usages USING btree (coupon_id, user_id, order_id)
 index | coupon_usages.coupon_usages_pkey | CREATE UNIQUE INDEX coupon_usages_pkey ON public.coupon_usages USING btree (id)
 index | coupons.coupons_pkey | CREATE UNIQUE INDEX coupons_pkey ON public.coupons USING btree (id)
@@ -7294,6 +7730,12 @@ policy | public.comments.comments_public_read | PERMISSIVE | SELECT | public | u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text)))))
 policy | public.comments.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.comments.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_customers.CounterCustomers: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.counter_customers.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_customers.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_debt_entries.CounterDebtEntries: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.counter_debt_entries.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_debt_entries.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_line_costs.SaleLineCosts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.counter_sale_line_costs.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sale_line_costs.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -7306,6 +7748,9 @@ policy | public.counter_sale_payments.store_isolation | RESTRICTIVE | SELECT | a
 policy | public.counter_sales.CounterSales: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.counter_sales.store_api_scope | PERMISSIVE | ALL | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.counter_sales.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_settings.CounterSettings: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
+policy | public.counter_settings.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.counter_settings.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.coupon_usages.CouponUsages: admin | PERMISSIVE | ALL | public | using (EXISTS ( SELECT 1
    FROM public.users u
   WHERE ((u.id = auth.uid()) AND (u.role = 'admin'::text))))
@@ -7635,10 +8080,13 @@ table | cart_items | rls=true forced=false replica=d
 table | categories | rls=true forced=false replica=d
 table | category_translations | rls=true forced=false replica=d
 table | comments | rls=true forced=false replica=d
+table | counter_customers | rls=true forced=false replica=d
+table | counter_debt_entries | rls=true forced=false replica=d
 table | counter_sale_line_costs | rls=true forced=false replica=d
 table | counter_sale_lines | rls=true forced=false replica=d
 table | counter_sale_payments | rls=true forced=false replica=d
 table | counter_sales | rls=true forced=false replica=d
+table | counter_settings | rls=true forced=false replica=d
 table | coupon_usages | rls=true forced=false replica=d
 table | coupons | rls=true forced=false replica=d
 table | goods_receipt_costs | rls=true forced=false replica=d
@@ -7717,6 +8165,11 @@ trigger | public.category_translations.trg_category_translations_store_api_guard
 trigger | public.comments.trg_comments_guard_store_id | CREATE TRIGGER trg_comments_guard_store_id BEFORE UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.comments.trg_comments_never_edited | CREATE TRIGGER trg_comments_never_edited BEFORE INSERT OR UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_comments_never_edited() enabled=O
 trigger | public.comments.trg_comments_store_api_guard | CREATE TRIGGER trg_comments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.comments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_customers.trg_counter_customers_guard_store_id | CREATE TRIGGER trg_counter_customers_guard_store_id BEFORE UPDATE ON public.counter_customers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_customers.trg_counter_customers_store_api_guard | CREATE TRIGGER trg_counter_customers_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_customers FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_debt_entries.trg_counter_debt_entries_append_only | CREATE TRIGGER trg_counter_debt_entries_append_only BEFORE DELETE OR UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_counter_debt_entries_append_only() enabled=O
+trigger | public.counter_debt_entries.trg_counter_debt_entries_guard_store_id | CREATE TRIGGER trg_counter_debt_entries_guard_store_id BEFORE UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_debt_entries.trg_counter_debt_entries_store_api_guard | CREATE TRIGGER trg_counter_debt_entries_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_debt_entries FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_append_only | CREATE TRIGGER trg_counter_sale_line_costs_append_only BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_cost_immutable() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_guard_store_id | CREATE TRIGGER trg_counter_sale_line_costs_guard_store_id BEFORE UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sale_line_costs.trg_counter_sale_line_costs_store_api_guard | CREATE TRIGGER trg_counter_sale_line_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sale_line_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -7732,6 +8185,8 @@ trigger | public.counter_sales.counter_sales_guard_header_update | CREATE TRIGGE
 trigger | public.counter_sales.trg_counter_sales_guard_store_id | CREATE TRIGGER trg_counter_sales_guard_store_id BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sales.trg_counter_sales_has_payments | CREATE CONSTRAINT TRIGGER trg_counter_sales_has_payments AFTER INSERT OR UPDATE OF total_amount ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sales_has_payments() enabled=O
 trigger | public.counter_sales.trg_counter_sales_store_api_guard | CREATE TRIGGER trg_counter_sales_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.counter_settings.trg_counter_settings_guard_store_id | CREATE TRIGGER trg_counter_settings_guard_store_id BEFORE UPDATE ON public.counter_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.counter_settings.trg_counter_settings_store_api_guard | CREATE TRIGGER trg_counter_settings_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.coupon_usages.trg_coupon_usages_guard_store_id | CREATE TRIGGER trg_coupon_usages_guard_store_id BEFORE UPDATE ON public.coupon_usages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.coupon_usages.trg_coupon_usages_store_api_guard | CREATE TRIGGER trg_coupon_usages_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.coupon_usages FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.coupons.trg_coupons_guard_store_id | CREATE TRIGGER trg_coupons_guard_store_id BEFORE UPDATE ON public.coupons FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

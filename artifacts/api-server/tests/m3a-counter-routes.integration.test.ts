@@ -8,7 +8,7 @@ import { createStockedVariant } from "./helpers/stocked-variant.js";
 
 /**
  * M3a counter routes through Express: who may do what (M3 spec §13), staff never see the
- * owner-only flags, and a staff discount is ignored. Needs the API server (CI integration-e2e).
+ * owner-only flags, and a staff discount above the seller's limit waits for the owner (S6). Needs the API server (CI integration-e2e).
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
 const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { global: { headers: { "x-store-id": "00000000-0000-4000-8000-000000000001" } }, auth: { persistSession: false } });
@@ -64,13 +64,13 @@ describe("M3a counter routes", () => {
     expect(detail.lines[0]).not.toHaveProperty("reservation_override");
   });
 
-  it("a staff owner-discount is ignored, not applied", async () => {
+  it("a staff sale discount is applied, and above the seller's limit the sale waits for the owner (S6)", async () => {
     await setRole("staff");
-    const body = saleBody({ owner_discount: 5 });
+    const body = saleBody({ owner_discount: 5, displayed_total: 15 });
     const res = await call("POST", "/admin/counter/sales", body);
     expect(res.status).toBe(201);
-    const { data } = await db.from("counter_sales").select("owner_discount, total_amount").eq("id", body.id).single();
-    expect(data).toMatchObject({ owner_discount: 0, total_amount: 20 });
+    const { data } = await db.from("counter_sales").select("owner_discount, total_amount, status, approval_reasons").eq("id", body.id).single();
+    expect(data).toMatchObject({ owner_discount: 5, total_amount: 15, status: "needs_owner", approval_reasons: ["discount_limit"] });
   });
 
   it("staff cannot void, post pending, see flagged sales or edit bundles", async () => {

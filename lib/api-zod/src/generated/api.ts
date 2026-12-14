@@ -1369,6 +1369,10 @@ export const ListCounterSalesResponse = zod.object({
 /**
  * @summary Post a counter sale (idempotent by id)
  */
+export const postCounterSaleBodyPaymentsItemAmountMin = 0;
+
+export const postCounterSaleBodyPaymentsMax = 4;
+
 export const postCounterSaleBodyNoteMax = 500;
 
 export const postCounterSaleBodyOwnerDiscountDefault = 0;
@@ -1389,9 +1393,14 @@ export const postCounterSaleBodyLinesMax = 200;
 export const PostCounterSaleBody = zod.object({
   "id": zod.string().uuid(),
   "sold_at": zod.coerce.date(),
-  "payment_method": zod.enum(['cash', 'card', 'other']),
+  "payment_method": zod.enum(['cash', 'card', 'card_to_card', 'debt']).optional().describe('One method paying the whole total. Give this or payments.'),
+  "payments": zod.array(zod.object({
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "amount": zod.number().min(postCounterSaleBodyPaymentsItemAmountMin)
+})).min(1).max(postCounterSaleBodyPaymentsMax).optional().describe('Payment legs (S6): cash, card, card_to_card and debt, each at most once, summing to the total. A debt leg needs customer_id.'),
+  "customer_id": zod.string().uuid().optional().describe('The till customer (S6); needed for a debt leg.'),
   "note": zod.string().max(postCounterSaleBodyNoteMax).optional(),
-  "owner_discount": zod.number().min(postCounterSaleBodyOwnerDiscountMin).default(postCounterSaleBodyOwnerDiscountDefault),
+  "owner_discount": zod.number().min(postCounterSaleBodyOwnerDiscountMin).default(postCounterSaleBodyOwnerDiscountDefault).describe('The sale discount; a seller\'s counts in their discount limit (S6).'),
   "displayed_total": zod.number().min(postCounterSaleBodyDisplayedTotalMin),
   "lines": zod.array(zod.object({
   "variant_id": zod.string().uuid(),
@@ -1439,6 +1448,170 @@ export const PostPendingCounterSaleParams = zod.object({
 })
 
 export const PostPendingCounterSaleResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary The seller withdraws their own sale waiting for the owner's approval (S6)
+ */
+export const WithdrawCounterSaleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const WithdrawCounterSaleResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Till customers with their debt, found by name or phone (S6)
+ */
+export const ListCounterCustomersQueryParams = zod.object({
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)')
+})
+
+export const ListCounterCustomersResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Add a till customer (name and phone; S6)
+ */
+export const createCounterCustomerBodyNameMax = 120;
+
+export const createCounterCustomerBodyPhoneMin = 7;
+export const createCounterCustomerBodyPhoneMax = 20;
+
+
+
+export const CreateCounterCustomerBody = zod.object({
+  "name": zod.string().min(1).max(createCounterCustomerBodyNameMax),
+  "phone": zod.string().min(createCounterCustomerBodyPhoneMin).max(createCounterCustomerBodyPhoneMax)
+})
+
+
+/**
+ * @summary A till customer's card with debt sales and payments (S6)
+ */
+export const GetCounterCustomerParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const GetCounterCustomerResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Set or clear a customer's own debt limit (owner only, audited; S6)
+ */
+export const SetCounterCustomerLimitParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const setCounterCustomerLimitBodyDebtLimitMin = 0;
+
+
+
+export const SetCounterCustomerLimitBody = zod.object({
+  "debt_limit": zod.number().min(setCounterCustomerLimitBodyDebtLimitMin).nullable().describe('The customer\'s own limit; null uses the store default.')
+})
+
+export const SetCounterCustomerLimitResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record a debt repayment (S6)
+ */
+export const RecordCounterRepaymentParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const recordCounterRepaymentBodyAmountExclusiveMin = 0;
+
+
+
+export const RecordCounterRepaymentBody = zod.object({
+  "amount": zod.number().gt(recordCounterRepaymentBodyAmountExclusiveMin),
+  "method": zod.enum(['cash', 'card', 'card_to_card'])
+})
+
+export const RecordCounterRepaymentResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Write debt off with a reason (owner only; S6)
+ */
+export const RecordCounterWriteOffParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const recordCounterWriteOffBodyAmountExclusiveMin = 0;
+
+export const recordCounterWriteOffBodyReasonMax = 500;
+
+
+
+export const RecordCounterWriteOffBody = zod.object({
+  "amount": zod.number().gt(recordCounterWriteOffBodyAmountExclusiveMin),
+  "reason": zod.string().min(1).max(recordCounterWriteOffBodyReasonMax)
+})
+
+export const RecordCounterWriteOffResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Undo a repayment or write-off typed by mistake, with a reason (owner only; S6)
+ */
+export const ReverseCounterDebtEntryParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reverseCounterDebtEntryBodyReasonMax = 500;
+
+
+
+export const ReverseCounterDebtEntryBody = zod.object({
+  "reason": zod.string().min(1).max(reverseCounterDebtEntryBodyReasonMax)
+})
+
+
+/**
+ * @summary Customers who owe, oldest debt first, with the store's open debt and cap (S6)
+ */
+export const ListCounterDebtsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary The till's price and debt limits (S6)
+ */
+export const GetCounterSettingsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Change the till's price and debt limits (owner only, audited; S6)
+ */
+export const updateCounterSettingsBodyDiscountLimitPctMin = 0;
+export const updateCounterSettingsBodyDiscountLimitPctMax = 30;
+
+export const updateCounterSettingsBodyAboveListMaxPctMin = 0;
+
+export const updateCounterSettingsBodyDebtDefaultLimitMin = 0;
+
+export const updateCounterSettingsBodyDebtOverdueDaysMax = 3650;
+
+export const updateCounterSettingsBodyDebtCapAmountMin = 0;
+
+export const updateCounterSettingsBodyCardToCardLabelMax = 80;
+
+
+
+export const UpdateCounterSettingsBody = zod.object({
+  "discount_limit_pct": zod.number().min(updateCounterSettingsBodyDiscountLimitPctMin).max(updateCounterSettingsBodyDiscountLimitPctMax),
+  "allow_above_list": zod.boolean(),
+  "above_list_max_pct": zod.number().min(updateCounterSettingsBodyAboveListMaxPctMin).nullable(),
+  "debt_default_limit": zod.number().min(updateCounterSettingsBodyDebtDefaultLimitMin),
+  "debt_overdue_days": zod.number().min(1).max(updateCounterSettingsBodyDebtOverdueDaysMax),
+  "debt_cap_enabled": zod.boolean(),
+  "debt_cap_amount": zod.number().min(updateCounterSettingsBodyDebtCapAmountMin),
+  "card_to_card_label": zod.string().max(updateCounterSettingsBodyCardToCardLabelMax).nullable()
+})
+
+export const UpdateCounterSettingsResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

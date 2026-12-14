@@ -176,6 +176,8 @@ describe("Phase M4 Track Stock Integration Tests", () => {
   });
 
   it("4b. counter sales with tracked and non-tracked lines appear in get_margin_report with cogs=0 for non-tracked", async () => {
+    // S6: a seller's sale this far under the list price waits for the owner's approval; the owner rings this one.
+    await setRole("admin");
     const trackedId = await createVariant(db, { track: true, onHand: 5, actor: actorId });
     const nonTrackedId = await createVariant(db, { track: false });
 

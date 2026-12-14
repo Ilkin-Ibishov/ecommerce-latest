@@ -1,22 +1,17 @@
 import { useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Banknote, CreditCard, HelpCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { computeChange } from "./counter-input";
 import { useI18n } from "@/lib/i18n/context";
-
-const PAYMENT_METHODS = [
-  { method: "cash" as const, Icon: Banknote, labelKey: "Admin.Counter.paymentCash" as const },
-  { method: "card" as const, Icon: CreditCard, labelKey: "Admin.Counter.paymentCard" as const },
-  { method: "other" as const, Icon: HelpCircle, labelKey: "Admin.Counter.paymentOther" as const },
-];
+import { LEG_LABEL_KEYS } from "./SplitPaymentEditor";
+import type { TillPayment } from "./useTillPayment";
 
 export function PaymentConfirmationModal({
   open,
   onClose,
   onConfirm,
   totalAmount,
-  paymentMethod,
-  onPaymentMethodChange,
+  till,
   tenderedAmount,
   onTenderedAmountChange,
   pending,
@@ -25,15 +20,14 @@ export function PaymentConfirmationModal({
   onClose: () => void;
   onConfirm: () => void;
   totalAmount: number;
-  paymentMethod: "cash" | "card" | "other";
-  onPaymentMethodChange: (m: "cash" | "card" | "other") => void;
+  till: TillPayment;
   tenderedAmount: string;
   onTenderedAmountChange: (val: string) => void;
   pending: boolean;
 }) {
   const { t } = useI18n();
   const tenderedNum = parseFloat(tenderedAmount);
-  const isCash = paymentMethod === "cash";
+  const isCash = till.choice === "cash";
   const hasTendered = tenderedAmount.trim() !== "" && !isNaN(tenderedNum);
   const { sufficient: isSufficient, change: changeDue } = computeChange(tenderedAmount, totalAmount);
 
@@ -49,7 +43,7 @@ export function PaymentConfirmationModal({
     return list.slice(0, 4);
   }, [totalAmount]);
 
-  const canConfirm = !pending && (!isCash || isSufficient);
+  const canConfirm = !pending && till.problem === null && (!isCash || isSufficient);
 
   return (
     <Dialog open={open} onOpenChange={(val) => { if (!val && !pending) onClose(); }}>
@@ -70,31 +64,24 @@ export function PaymentConfirmationModal({
             </p>
           </div>
 
-          {/* Payment Method Selector */}
+          {/* What the sale is paid with (S6): one line per leg, and who owes the debt part. */}
           <div>
-            <span id="payment-method-label" className="mb-1.5 block text-xs font-semibold uppercase text-muted-foreground">
+            <span className="mb-1.5 block text-xs font-semibold uppercase text-muted-foreground">
               {t("Admin.Counter.paymentMethodLabel")}
             </span>
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="payment-method-label">
-              {PAYMENT_METHODS.map(({ method, Icon, labelKey }) => (
-                <button
-                  key={method}
-                  type="button"
-                  role="radio"
-                  aria-checked={paymentMethod === method}
-                  disabled={pending}
-                  onClick={() => onPaymentMethodChange(method)}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg border p-2.5 text-sm font-medium transition-colors ${
-                    paymentMethod === method
-                      ? "border-primary bg-primary/10 text-brand"
-                      : "border-border hover:bg-muted"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  {t(labelKey)}
-                </button>
+            <ul className="space-y-1 rounded-lg border border-border p-2.5 text-sm">
+              {till.legs.map((l) => (
+                <li key={l.method} className="flex justify-between">
+                  <span>{t(LEG_LABEL_KEYS[l.method])}</span>
+                  <span className="tabular-nums">{l.amount.toFixed(2)} AZN</span>
+                </li>
               ))}
-            </div>
+              {till.customer && till.debtAmount > 0 && (
+                <li className="text-muted-foreground">
+                  {t("Admin.Counter.debtOn").replace("{name}", till.customer.name).replace("{phone}", till.customer.phone)}
+                </li>
+              )}
+            </ul>
           </div>
 
           {/* Cash Change Calculator */}
@@ -161,15 +148,16 @@ export function PaymentConfirmationModal({
             </div>
           )}
 
-          {paymentMethod === "card" && (
+          {till.choice === "card" && (
             <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
               {t("Admin.Counter.cardInstructions").replace("{amount}", totalAmount.toFixed(2))}
             </div>
           )}
 
-          {paymentMethod === "other" && (
+          {till.choice === "card_to_card" && (
             <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
-              {t("Admin.Counter.otherInstructions").replace("{amount}", totalAmount.toFixed(2))}
+              {t("Admin.Counter.cardToCardInstructions").replace("{amount}", totalAmount.toFixed(2))}
+              {till.cardToCardLabel && <span className="mt-1 block font-semibold text-foreground">{till.cardToCardLabel}</span>}
             </div>
           )}
         </div>

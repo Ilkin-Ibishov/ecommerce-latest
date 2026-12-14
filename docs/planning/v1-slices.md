@@ -17,7 +17,7 @@ the owner ruled that they must be fixed first (PRs #297 and #298 carry the audit
 | ~~S5~~ | ~~Proof under load~~ | merged into S4 on 2026-12-13; heavy load testing comes after the pilot | — |
 | P | Design system (done) | base parts in the current look for new shop screens: field, inputs, checkbox, switch, segmented choice, notice, money (#282); theme from M1 (#289); no Satio on shop screens (owner, 2026-12-13) | S0 |
 | **Phase 2** | **Daily money** | | |
-| S6 | Till payments | cash, card, card to card, debt with its limit, split payment, line price edit | S4, P |
+| S6 | Till payments (done) | cash, card, card to card, debt with its limit, split payment, line price edit | S4, P |
 | S7 | Till close and courier hand-over | blind count, differences over 5 AZN to the owner, courier cash (#280) | S6 |
 | S8 | Bank, expenses, profit | money page, fees, expenses (#279) | S7 |
 | **Phase 3** | **Orders and delivery** | | |

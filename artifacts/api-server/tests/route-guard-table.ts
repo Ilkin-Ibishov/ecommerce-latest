@@ -36,6 +36,19 @@ export const ROUTE_GUARDS: Record<string, "owner" | "seller"> = {
   "GET /admin/counter/sales/:id": "seller",
   "POST /admin/counter/sales/:id/post-pending": "owner",
   "POST /admin/counter/sales/:id/void": "owner",
+  "POST /admin/counter/sales/:id/withdraw": "seller",
+  // admin/counter-customers.ts (S6)
+  "GET /admin/counter/customers": "seller",
+  "POST /admin/counter/customers": "seller",
+  "GET /admin/counter/customers/:id": "seller",
+  "PATCH /admin/counter/customers/:id/limit": "owner",
+  "POST /admin/counter/customers/:id/repayments": "seller",
+  "POST /admin/counter/customers/:id/write-offs": "owner",
+  "POST /admin/counter/debt-entries/:id/reverse": "owner",
+  "GET /admin/counter/debts": "seller",
+  // admin/counter-settings.ts (S6)
+  "GET /admin/counter/settings": "seller",
+  "PUT /admin/counter/settings": "owner",
   // admin/coupons.ts
   "GET /admin/coupons": "owner",
   "POST /admin/coupons": "owner",

@@ -39,7 +39,17 @@ export interface CartLine {
   counted_quantity?: number | null; // the seller's "there are N" on a short line (S4 AC 11)
 }
 
-export type Outcome = { kind: "posted" | "needs_owner" | "error"; text: string; saleId?: string };
+// withdrawable: a seller's sale held for the owner's approval, which the seller may take back (S6 AC 12).
+export type Outcome = { kind: "posted" | "needs_owner" | "error"; text: string; saleId?: string; withdrawable?: boolean };
 
 export const optionLabel = (options: LookupItem["options"]) =>
   options.map((o) => o.value).filter(Boolean).join(" · ");
+
+// Why a seller's sale waits for the owner's approval (S6 AC 8-13): reason code to till text.
+export const APPROVAL_REASON_KEYS: Record<string, string> = {
+  discount_limit: "Admin.Counter.reasonDiscountLimit",
+  below_cost: "Admin.Counter.reasonBelowCost",
+  debt_limit: "Admin.Counter.reasonDebtLimit",
+  debt_overdue: "Admin.Counter.reasonDebtOverdue",
+  debt_cap: "Admin.Counter.reasonDebtCap",
+};

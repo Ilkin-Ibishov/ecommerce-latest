@@ -9,6 +9,7 @@ import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import TypographyTabComponent from "./settings/TypographyTab";
 import IdentityContactTab from "./settings/IdentityContactTab";
 import DeliveryTab from "./settings/DeliveryTab";
+import TillSettingsSection from "./settings/TillSettingsSection";
 import WhatsAppSection from "./settings/WhatsAppSection";
 import {
   validateSettings,
@@ -21,7 +22,8 @@ import { useI18n } from "@/lib/i18n/context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Tab = SettingsTab;
+// "till": the owner's till limits (S6), saved on their own like the WhatsApp section.
+type Tab = SettingsTab | "till";
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -357,6 +359,7 @@ export default function AdminSettingsPage() {
         <TabButton active={activeTab === "identity"} label={t("Admin.Settings.tabIdentity")} onClick={() => setActiveTab("identity")} />
         <TabButton active={activeTab === "typography"} label={t("Admin.Settings.tabTypography")} onClick={() => setActiveTab("typography")} />
         <TabButton active={activeTab === "delivery"} label={t("Admin.Settings.tabDelivery")} onClick={() => setActiveTab("delivery")} />
+        <TabButton active={activeTab === "till"} label={t("Admin.Settings.tabTill")} onClick={() => setActiveTab("till")} />
       </div>
 
       {/* Branding Tab */}
@@ -460,6 +463,7 @@ export default function AdminSettingsPage() {
 
       {/* Messaging: saved on its own, apart from the settings form */}
       {activeTab === "identity" && <WhatsAppSection />}
+      {activeTab === "till" && <TillSettingsSection />}
 
       <ConfirmDialog {...unsavedDialogProps} />
     </div>

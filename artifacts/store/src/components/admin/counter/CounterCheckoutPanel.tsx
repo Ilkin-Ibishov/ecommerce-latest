@@ -2,14 +2,15 @@ import { useI18n } from "@/lib/i18n/context";
 import type { Outcome } from "./types";
 import type { ReservedTake } from "./till-checks";
 import { ReservedTakeConfirm } from "./ReservedTakeConfirm";
+import { TillPaymentSection } from "./TillPaymentSection";
+import type { TillPayment } from "./useTillPayment";
 
 export function CounterCheckoutPanel({
   priced,
   isOwner,
-  ownerDiscount,
-  onOwnerDiscountChange,
-  payment,
-  onPaymentChange,
+  discount,
+  onDiscountChange,
+  till,
   tenderedAmount,
   onTenderedAmountChange,
   hasValidCashTender,
@@ -20,6 +21,7 @@ export function CounterCheckoutPanel({
   lookupBusy,
   onCompleteClick,
   onViewReceipt,
+  onWithdraw,
   canDiscard,
   onDiscard,
   reservedTakes = [],
@@ -28,10 +30,9 @@ export function CounterCheckoutPanel({
 }: {
   priced: { bundle_discount: number; total_amount: number };
   isOwner: boolean;
-  ownerDiscount: string;
-  onOwnerDiscountChange: (val: string) => void;
-  payment: "cash" | "card" | "other";
-  onPaymentChange: (p: "cash" | "card" | "other") => void;
+  discount: string;
+  onDiscountChange: (val: string) => void;
+  till: TillPayment;
   tenderedAmount: string;
   onTenderedAmountChange: (val: string) => void;
   hasValidCashTender: boolean;
@@ -42,6 +43,7 @@ export function CounterCheckoutPanel({
   lookupBusy?: boolean;
   onCompleteClick: () => void;
   onViewReceipt: (saleId: string) => void;
+  onWithdraw: (saleId: string) => void;
   canDiscard?: boolean;
   onDiscard?: () => void;
   reservedTakes?: ReservedTake[];
@@ -59,46 +61,28 @@ export function CounterCheckoutPanel({
           <span>−{priced.bundle_discount.toFixed(2)}</span>
         </p>
       )}
-      {isOwner && (
-        <label className="flex items-center justify-between gap-2 text-sm">
-          {t("Admin.Counter.ownerDiscountLabel")}
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={ownerDiscount}
-            disabled={pending}
-            onChange={(e) => onOwnerDiscountChange(e.target.value)}
-            className="w-24 rounded border border-border bg-background px-2 py-1 text-right"
-          />
-        </label>
-      )}
+      <label className="flex items-center justify-between gap-2 text-sm">
+        {t("Admin.Counter.ownerDiscountLabel")}
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          value={discount}
+          disabled={pending}
+          onChange={(e) => onDiscountChange(e.target.value)}
+          className="w-24 rounded border border-border bg-background px-2 py-1 text-right"
+        />
+      </label>
       <p className="flex justify-between text-2xl font-bold">
         <span>{t("Admin.Counter.total")}</span>
         <span>{priced.total_amount.toFixed(2)} AZN</span>
       </p>
 
-      {/* Tender Radio Selector */}
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("Admin.Counter.paymentMethod")}>
-        {(["cash", "card", "other"] as const).map((m) => (
-          <button
-            key={m}
-            type="button"
-            role="radio"
-            aria-checked={payment === m}
-            disabled={pending}
-            onClick={() => onPaymentChange(m)}
-            className={`rounded-lg border px-2 py-2 text-sm ${
-              payment === m ? "border-primary bg-primary/10 font-semibold" : "border-border"
-            }`}
-          >
-            {m === "cash" ? t("Admin.Counter.paymentCash") : m === "card" ? t("Admin.Counter.paymentCard") : t("Admin.Counter.paymentOther")}
-          </button>
-        ))}
-      </div>
+      <TillPaymentSection till={till} total={priced.total_amount} isOwner={isOwner} disabled={pending} />
 
       {/* Cash Change Calculator */}
-      {payment === "cash" && (
+      {till.choice === "cash" && (
         <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-2.5 text-sm">
           <label className="flex items-center justify-between gap-2">
             <span className="text-muted-foreground">{t("Admin.Counter.tenderedAmountLabel")}</span>
@@ -130,7 +114,7 @@ export function CounterCheckoutPanel({
       <button
         type="button"
         onClick={onCompleteClick}
-        disabled={!hasLines || lookupBusy || reservedBlocked || (pending && outcome?.kind !== "error")}
+        disabled={!hasLines || lookupBusy || reservedBlocked || till.problem !== null || (pending && outcome?.kind !== "error")}
         className="w-full rounded-lg bg-primary py-3 text-lg font-semibold text-primary-foreground disabled:opacity-50"
       >
         {pending && outcome?.kind === "error" ? t("Admin.Counter.resend") : t("Admin.Counter.complete")}
@@ -161,6 +145,11 @@ export function CounterCheckoutPanel({
               className="font-medium underline hover:opacity-80"
             >
               {t("Admin.Counter.viewReceipt")}
+            </button>
+          )}{" "}
+          {outcome.withdrawable && outcome.saleId && (
+            <button type="button" onClick={() => onWithdraw(outcome.saleId!)} className="font-medium underline hover:opacity-80">
+              {t("Admin.Counter.withdrawSale")}
             </button>
           )}
         </p>

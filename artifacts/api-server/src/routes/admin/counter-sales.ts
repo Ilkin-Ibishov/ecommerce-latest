@@ -58,17 +58,24 @@ router.post("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, re
     line_no: i + 1, variant_id: l.variant_id, quantity: l.quantity,
     charged_unit_price: l.charged_unit_price, bundle_id: l.bundle_id ?? null,
   }));
+  if (!body.payments && !body.payment_method) {
+    res.status(400).json({ error: "invalid_payments", details: "payments or payment_method is needed" });
+    return;
+  }
   let priced;
   try {
-    // A staff session's owner discount is ignored, not rejected (M3 spec §6).
-    priced = priceCounterSale(lines, bundles, req.userRole === "admin" ? body.owner_discount : 0);
+    // S6: the sale discount is the seller's too; the database holds a sale above their discount limit for the owner.
+    priced = priceCounterSale(lines, bundles, body.owner_discount);
   } catch (e) {
     res.status(400).json({ error: (e as Error).message });
     return;
   }
 
   const sale = {
-    id: body.id, sold_at: body.sold_at.toISOString(), payment_method: body.payment_method,
+    id: body.id, sold_at: body.sold_at.toISOString(), payment_method: body.payment_method ?? null,
+    // S6: payment legs and the till customer; post_counter_sale checks both (ST084, ST085).
+    ...(body.payments ? { payments: body.payments } : {}),
+    ...(body.customer_id ? { customer_id: body.customer_id } : {}),
     note: body.note ?? null, displayed_total: body.displayed_total,
     bundle_discount: priced.bundle_discount, owner_discount: priced.owner_discount,
     total_amount: priced.total_amount,
@@ -110,7 +117,7 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
 
   let query = req.admin!.from("counter_sales")
     .select(
-      "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )",
+      "id, sale_number, sold_at, posting_date, payment_method, total_amount, status, needs_owner_reason, approval_reasons, total_mismatch, voided_at, void_reason, cashier:users!counter_sales_cashier_id_fkey ( full_name )",
       { count: "exact" },
     );
   // §6: a seller sees only their own till sales; the owner sees every sale.
@@ -147,7 +154,9 @@ router.get("/admin/counter/sales", requireStaffOrAdmin, async (req: Request, res
 router.get("/admin/counter/sales/:id", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   const id = String(req.params.id);
-  let saleQuery = admin.from("counter_sales").select("*, cashier:users!counter_sales_cashier_id_fkey ( full_name )").eq("id", id);
+  let saleQuery = admin.from("counter_sales").select(
+    "*, cashier:users!counter_sales_cashier_id_fkey ( full_name ), customer:counter_customers!counter_sales_customer_id_fkey ( name, phone ), counter_sale_payments ( method, amount )",
+  ).eq("id", id);
   // §6: another cashier's sale is "not found" for a seller, so its lines are never sent.
   if (req.userRole !== "admin") saleQuery = saleQuery.eq("cashier_id", req.user!.id);
   const [sale, lines] = await Promise.all([
@@ -184,6 +193,18 @@ router.post("/admin/counter/sales/:id/void", requireStaffOrAdmin, ownerOnly, asy
   res.json(data);
 });
 
+// S6: the seller who rang a sale up withdraws it while it waits for the owner's approval.
+router.post("/admin/counter/sales/:id/withdraw", requireStaffOrAdmin, async (req: Request, res: Response): Promise<void> => {
+  const id = String(req.params.id);
+  const { data, error } = await req.admin!.rpc("withdraw_counter_sale", { p_id: id, p_session_user: req.user!.id });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "withdraw_counter_sale", entityType: "counter_sale", entityId: id, details: {} });
+  res.json(forRole(asObj(data), req.userRole));
+});
+
 router.post("/admin/counter/sales/:id/post-pending", requireStaffOrAdmin, ownerOnly, async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
   const { data, error } = await req.admin!.rpc("post_pending_counter_sale", { p_id: id, p_session_user: req.user!.id });
@@ -205,7 +226,7 @@ router.get("/admin/counter/flagged", requireStaffOrAdmin, ownerOnly, async (req:
       .order("line_no", { ascending: true })
       .limit(500),
     admin.from("counter_sales")
-      .select("id, sale_number, posting_date, total_amount, displayed_total, status, needs_owner_reason, total_mismatch")
+      .select("id, sale_number, posting_date, total_amount, displayed_total, status, needs_owner_reason, approval_reasons, total_mismatch")
       .or("status.eq.needs_owner,total_mismatch.eq.true")
       .order("posting_date", { ascending: false })
       .order("id", { ascending: false })

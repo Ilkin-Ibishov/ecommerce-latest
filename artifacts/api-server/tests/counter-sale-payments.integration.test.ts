@@ -163,7 +163,7 @@ describe("counter_sale_payments integration (spec §6)", () => {
 
   it("a voided sale keeps its payment rows", async () => {
     const v = await createStockedVariant(db, actor, 5);
-    const s = sale([{ variant_id: v, quantity: 1, price: 12 }], randomUUID(), "other");
+    const s = sale([{ variant_id: v, quantity: 1, price: 12 }], randomUUID(), "card_to_card");
     const posted = await post(s);
     expect(posted.error).toBeNull();
 
@@ -173,7 +173,7 @@ describe("counter_sale_payments integration (spec §6)", () => {
     const { data: payments } = await db.from("counter_sale_payments").select("*").eq("sale_id", s.id);
     expect(payments).toHaveLength(1);
     expect(payments![0].amount).toBe(12);
-    expect(payments![0].method).toBe("other");
+    expect(payments![0].method).toBe("card_to_card");
   });
 
   it("an UPDATE or DELETE on a payment row is refused by trigger (2BP01)", async () => {

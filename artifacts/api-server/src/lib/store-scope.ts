@@ -1,5 +1,8 @@
 import { isProductionRuntime } from "./runtime-env";
-// Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql).
+// Store tables made after T1 that routes read and write through storeDb() (S6 till payments). Each has store_id,
+// RLS and a store_isolation policy in its own migration.
+export const STORE_SCOPED_TABLES_AFTER_T1: readonly string[] = ["counter_customers", "counter_debt_entries", "counter_settings"];
+// Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql), plus the ones above.
 // storeDb() refuses any table not listed here. tests/unit/store-scope-list.test.ts keeps this list
 // equal to the migration, so a new store_id table cannot be forgotten.
 export const STORE_SCOPED_TABLES: readonly string[] = [
@@ -56,6 +59,7 @@ export const STORE_SCOPED_TABLES: readonly string[] = [
   "variant_costs",
   "variant_option_values",
   "wishlists",
+  ...STORE_SCOPED_TABLES_AFTER_T1,
 ];
 
 /** The first store (T1 backfill id). Non-production fallback and the only store RPCs without p_store_id may serve. */

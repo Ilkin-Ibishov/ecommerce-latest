@@ -31,7 +31,8 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   asks for stays the store's own duty on its own cash register or POS. Interim wording until the accountant confirms
   it for platform stores [audit 2026-12-13 C1].
 - D No gift certificates or store credit [decisions 2026-11-18].
-- B The owner can apply `owner_discount` on a sale.
+- B The owner and a seller can apply `owner_discount` on a sale. A seller's sale past a limit waits for the
+  owner's approval in the sales list; limit 0 = no debt; the owner reverses a mistaken debt entry [S6, delegated].
 - D One discount limit per seller: price changes and sale discounts together may lower a sale by at most 10% of its
   list total (the owner can set 0–30% per store). Above it, or when the total falls below cost, the owner approves
   on the phone. The owner has no limit; a sale below cost is flagged in the margin report [owner 2026-12-09, board
