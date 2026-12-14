@@ -33,7 +33,7 @@ export function onboardingSteps(input: OnboardingInput): Array<{ id: string; sta
     { id: "delivery_methods", status: "not_available" },
     live
       ? { id: "store_live", status: "done" }
-      : { id: "store_live", status: "todo", reason: input.paused ? "paused" : "platform" },
+      : { id: "store_live", status: "todo", reason: input.storeStatus === "active" ? "paused" : "platform" },
   ];
 }
 

@@ -26,7 +26,9 @@ $$;
 
 REVOKE ALL ON FUNCTION public.trg_enforce_product_plan_limit() FROM PUBLIC, anon, authenticated;
 
-CREATE TRIGGER trg_products_plan_limit
+-- Named to sort after trg_products_store_api_guard: Postgres runs BEFORE triggers by name, and a store_api write
+-- naming another store must be refused by the guard before this trigger takes that store's lock.
+CREATE TRIGGER trg_products_zz_plan_limit
   BEFORE INSERT ON public.products
   FOR EACH ROW
   EXECUTE FUNCTION public.trg_enforce_product_plan_limit();

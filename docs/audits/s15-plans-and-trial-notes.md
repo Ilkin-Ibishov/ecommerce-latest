@@ -53,7 +53,10 @@ Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes
 ## Open items (not this PR)
 - The paused page answers 200 by decision (`docs/decisions.md`, 2026-12-14): the storefront is a static SPA, so a
   503 needs an edge check on every page load; the API refuses new orders with 503 as rule §7 asks.
-- `store_plan_limits` is refreshed on each API check; a plan that changes by time (trial end) is written at the
-  next check. Every product and staff create goes through such a check, so a stale row only matters for the lock.
+- `store_plan_limits` is written only by the API's limit check, so it is missing before a store's first API create
+  and stale after a time change (trial end) until the next check. Every API create runs that check first. An
+  owner's direct database insert of products (existing "Products: admin write" policy) skips both: issue #331.
+- Two checks racing right after an upgrade can write the older limits last; that one create gets 403 and a retry
+  works. Accepted as minor.
 - `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `PLAN_BANK_DETAILS` on the API host, and Vercel Pro: Ilkin.
 - `purge-due.yml` is failing (#135); the new step runs even when earlier steps fail.

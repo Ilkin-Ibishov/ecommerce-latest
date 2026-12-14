@@ -34,7 +34,8 @@ $$;
 
 REVOKE ALL ON FUNCTION public.trg_enforce_staff_plan_limit() FROM PUBLIC, anon, authenticated;
 
-CREATE TRIGGER trg_users_staff_plan_limit
+-- Named to sort after trg_users_store_api_guard (Postgres runs BEFORE triggers by name).
+CREATE TRIGGER trg_users_zz_staff_plan_limit
   BEFORE INSERT OR UPDATE OF role ON public.users
   FOR EACH ROW
   EXECUTE FUNCTION public.trg_enforce_staff_plan_limit();

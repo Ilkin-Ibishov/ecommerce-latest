@@ -77,5 +77,7 @@ describe("onboarding checklist", () => {
     expect(live.map((s) => s.status)).toEqual(["done", "done", "not_available", "done"]);
     expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "active", paused: true })[3]).toEqual({ id: "store_live", status: "todo", reason: "paused" });
     expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "suspended", paused: false })[3]).toEqual({ id: "store_live", status: "todo", reason: "platform" });
+    // Renewing does not open a store the platform closed, so a closed and paused store still says "platform".
+    expect(onboardingSteps({ products: 3, whatsappConfigured: true, storeStatus: "suspended", paused: true })[3]).toEqual({ id: "store_live", status: "todo", reason: "platform" });
   });
 });
