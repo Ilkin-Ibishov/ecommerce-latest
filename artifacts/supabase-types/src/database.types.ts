@@ -4781,7 +4781,7 @@ export type Database = {
         Returns: undefined;
       };
       save_delivery_method: {
-        Args: { p_data: Json; p_id: string };
+        Args: { p_data: Json; p_id?: string };
         Returns: string;
       };
       search_products: {

@@ -1,6 +1,6 @@
 -- S10 (docs/design-notes/s10-delivery.md §3, rules §4): the owner's writes to delivery methods, validated here so a
 -- refused input changes nothing (DL040).
---   save_delivery_method(p_id, p_data): p_data holds the whole method: name, price, free_over, eta_min_days,
+--   save_delivery_method(p_data, p_id): p_data holds the whole method: name, price, free_over, eta_min_days,
 --     eta_max_days, reach_all, is_pickup, is_active, position and cities (an array of names from delivery_cities()).
 --     Inserts when p_id is null (position defaults to the end of the list), otherwise updates the method of the
 --     request's store (DL042 when there is none). The cities are replaced in the same step; "only chosen cities"
@@ -9,7 +9,7 @@
 --     method (DL041): Bakı daxili 5 AZN free over 150, 1 day; Sumqayıt və Abşeron 7 AZN free over 150, 1-2 days;
 --     Rayonlara 10 AZN free over 200, 2-4 days, the other 69 cities; Mağazadan götürmə, free, whole country, pickup.
 -- Owner only is checked by the API; both run for store_api and service_role. Functions only: no data changes.
-CREATE FUNCTION public.save_delivery_method(p_id uuid, p_data jsonb)
+CREATE FUNCTION public.save_delivery_method(p_data jsonb, p_id uuid DEFAULT NULL)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -94,8 +94,8 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.save_delivery_method(uuid, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.save_delivery_method(uuid, jsonb) TO service_role, store_api;
+REVOKE ALL ON FUNCTION public.save_delivery_method(jsonb, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.save_delivery_method(jsonb, uuid) TO service_role, store_api;
 
 CREATE FUNCTION public.add_delivery_preset()
 RETURNS integer

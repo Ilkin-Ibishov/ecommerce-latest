@@ -5854,7 +5854,7 @@ BEGIN
 END;
 $function$
 
-function | save_delivery_method(p_id uuid, p_data jsonb) | CREATE OR REPLACE FUNCTION public.save_delivery_method(p_id uuid, p_data jsonb)
+function | save_delivery_method(p_data jsonb, p_id uuid) | CREATE OR REPLACE FUNCTION public.save_delivery_method(p_data jsonb, p_id uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7905,7 +7905,7 @@ grant function | reserve_order_stock(p_order_id uuid, p_actor_id uuid) | postgre
 grant function | restock_legacy_order(p_order_id uuid, p_store_id uuid, p_actor_id uuid, p_note text) | postgres:EXECUTE
 grant function | reverse_counter_debt_entry(p_entry_id uuid, p_reason text, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | reverse_goods_receipt(p_receipt_id uuid, p_actor_id uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
-grant function | save_delivery_method(p_id uuid, p_data jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | save_delivery_method(p_data jsonb, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | search_products(query_text text, lang_code text) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE

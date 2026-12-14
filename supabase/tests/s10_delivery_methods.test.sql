@@ -26,7 +26,7 @@ select is((select count(*)::int from public.delivery_cities() d where not exists
 select throws_ok($$select public.add_delivery_preset()$$, 'DL041', null, 'AC3 the set is refused once the store has methods');
 
 -- AC2: the owner adds and changes methods; bad input is refused as a whole.
-create function pg_temp.save(p_id uuid, p_data jsonb) returns uuid language sql as $$ select public.save_delivery_method(p_id, p_data) $$;
+create function pg_temp.save(p_id uuid, p_data jsonb) returns uuid language sql as $$ select public.save_delivery_method(p_data, p_id) $$;
 select throws_ok($$select pg_temp.save(null, '{"name":"  ","price":3}')$$, 'DL040', null, 'AC2 a name is required');
 select throws_ok($$select pg_temp.save(null, '{"name":"X","price":-1}')$$, 'DL040', null, 'AC2 a price below 0 is refused');
 select throws_ok($$select pg_temp.save(null, '{"name":"X","price":"abc"}')$$, 'DL040', null, 'AC2 a price must be a number');
@@ -56,7 +56,7 @@ select is((select count(*)::int from public.delivery_method_cities where method_
 -- The fee rule: the price, or 0 once the goods reach "free over".
 select is(array[public.delivery_fee_for(5, 150, 149.99), public.delivery_fee_for(5, 150, 150), public.delivery_fee_for(5, null, 1000)],
   array[5, 0, 5]::numeric[], 'fee: price below free over, 0 at or above it, always the price without it');
-select ok(not has_function_privilege('authenticated', 'public.save_delivery_method(uuid, jsonb)', 'EXECUTE')
+select ok(not has_function_privilege('authenticated', 'public.save_delivery_method(jsonb, uuid)', 'EXECUTE')
   and not has_function_privilege('anon', 'public.add_delivery_preset()', 'EXECUTE'), 'only the API may change methods');
 
 select * from finish();

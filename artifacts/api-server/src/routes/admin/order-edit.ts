@@ -8,10 +8,12 @@ import { writeAudit } from "../../lib/audit";
 import { isStErrorCode, sendDbError } from "../../lib/db-error";
 import { shortLines } from "../../services/order-short-lines";
 import { param } from "../../lib/param";
+import { chooseDelivery, loadDeliveryMethods } from "../../services/delivery-methods";
 
 // S9 (rules §4, design note s9-manual-orders §3): staff change an order before a courier is assigned. Kept lines keep
 // their price; a new line takes the current list price (one already on a kept line adds to it); the order's coupon
-// discount and the store's fee follow the new subtotal (a store with no fee rule keeps the order's fee); a contact-only
+// discount and the fee follow the new subtotal (the order's delivery method since S10, else the store's fee rule; a store
+// with no fee rule keeps the order's fee); city and method may change too (S10); a contact-only
 // edit changes no money. preview
 // answers the totals without saving; saving new lines needs the total staff saw. edit_order does the rest in one
 // transaction (status, holds, "confirm again").
@@ -26,7 +28,8 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   const parsed = EditOrderBody.safeParse(req.body);
   const body = parsed.success ? parsed.data : null;
   const badLine = body?.items?.some((l) => !Number.isInteger(l.quantity) || (!l.item_id && !l.product_id));
-  if (!body || badLine || (!body.items && !body.contact)) {
+  const changesDelivery = body ? body.city !== undefined || body.delivery_method_id !== undefined : false;
+  if (!body || badLine || (!body.items && !body.contact && !changesDelivery)) {
     res.status(400).json({ error: "invalid_input" });
     return;
   }
@@ -34,7 +37,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   const db = req.admin!;
   const { data: order, error: orderErr } = await db
     .from("orders")
-    .select("id, status, total_azn, confirmed_total, discount_azn, delivery_fee_azn, coupon_id")
+    .select("id, status, total_azn, confirmed_total, discount_azn, delivery_fee_azn, coupon_id, city, delivery_method_id, delivery_method_name")
     .eq("id", orderId)
     .maybeSingle();
   if (orderErr) {
@@ -107,7 +110,26 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
   const discount = items
     ? await couponDiscount(db, order.coupon_id, subtotal, await boxLinesTotal(db, couponBase))
     : Number(order.discount_azn ?? 0);
-  const ruleFee = items ? await storeFee(db, subtotal) : null;
+  // S10: an order placed with a delivery method (or given one now) takes its fee from the method, recomputed on a
+  // change of lines or delivery; the database prices it again. Other orders keep the store's old fee rule.
+  const methodMode = changesDelivery || order.delivery_method_name !== null;
+  const moneyChanges = Boolean(items) || changesDelivery;
+  let delivery: { city: string; methodId: string } | null = null;
+  let ruleFee: number | null = null;
+  if (methodMode && moneyChanges) {
+    const city = body.city ?? order.city;
+    const methodId = body.delivery_method_id ?? order.delivery_method_id;
+    const choice = chooseDelivery(await loadDeliveryMethods(db), city, methodId, Math.max(0, subtotal - discount));
+    if (choice.kind !== "ok") {
+      const refusal = choice.kind === "refused" ? choice : { status: 400, body: { error: "delivery_required" } };
+      res.status(refusal.status).json(refusal.body);
+      return;
+    }
+    delivery = { city: choice.city, methodId: choice.method.id };
+    ruleFee = choice.fee;
+  } else if (items && !methodMode) {
+    ruleFee = await storeFee(db, subtotal);
+  }
   const fee = ruleFee ?? (order.delivery_fee_azn === null ? null : Number(order.delivery_fee_azn));
   const newTotal = orderTotal(subtotal, discount, fee ?? 0);
   const oldTotal = Number(order.total_azn);
@@ -125,21 +147,22 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     res.json({ ...answer, preview: true });
     return;
   }
-  if (items && (typeof body.displayed_total !== "number" || cents(body.displayed_total) !== cents(newTotal))) {
+  if (moneyChanges && (typeof body.displayed_total !== "number" || cents(body.displayed_total) !== cents(newTotal))) {
     res.status(409).json({ error: "total_changed", ...answer, preview: true });
     return;
   }
 
-  const { data, error } = await db.rpc("edit_order", {
+  const common = {
     p_order: orderId,
     p_actor: req.user!.id,
     p_contact: (body.contact ?? null) as unknown as Json,
     p_items: (items ?? null) as unknown as Json,
     p_subtotal: subtotal,
     p_discount: discount,
-    p_set_fee: ruleFee !== null,
-    p_fee: ruleFee ?? 0,
-  });
+  };
+  const { data, error } = delivery
+    ? await db.rpc("edit_order_with_delivery", { ...common, p_city: delivery.city, p_method: delivery.methodId })
+    : await db.rpc("edit_order", { ...common, p_set_fee: ruleFee !== null, p_fee: ruleFee ?? 0 });
   if (error) {
     if (items && isStErrorCode(error, "ST014")) {
       // Name every short line; the order's own holds count as free, since the edit releases them first.
@@ -168,6 +191,7 @@ router.patch("/admin/orders/:id", requireStaffOrAdmin, async (req: Request, res:
     entityId: orderId,
     details: {
       contact: body.contact ? Object.keys(body.contact) : [],
+      delivery: delivery ? { city: delivery.city, method_id: delivery.methodId } : null,
       lines: items ? items.length : null,
       old_total: oldTotal,
       new_total: Number(saved.new_total ?? newTotal),

@@ -16,6 +16,8 @@ export interface PlaceOrderInput {
   couponId: string | null;
   /** Priced lines: product_id, variant_id, quantity and the *_snapshot / line_total columns. */
   items: Record<string, unknown>[];
+  /** S10: city and method on a store with delivery methods (place_order_with_delivery); null keeps place_order. */
+  delivery?: { city: string; methodId: string } | null;
 }
 
 export type PlaceOrderResult =
@@ -39,6 +41,11 @@ function mapError(err: RpcError): PlaceOrderResult | null {
   if (msg.includes("coupon_unavailable")) {
     return { ok: false, status: 400, body: { error: "Coupon is no longer available" } };
   }
+  // S10: the method's fee moved since the quote (DL004), or the method no longer reaches the city (DL001-DL003).
+  if (err.code === "DL004") return { ok: false, status: 409, body: { error: "total_changed", code: "DL004" } };
+  if (err.code === "DL001" || err.code === "DL002" || err.code === "DL003") {
+    return { ok: false, status: 400, body: { error: "delivery_method_unavailable", code: err.code } };
+  }
   // The database text names variant ids and stock levels; the shopper only needs to know it is out of stock (AR-18).
   if (typeof err.code === "string" && /^ST\d{3}$/.test(err.code)) {
     return { ok: false, status: 409, body: { error: "Out of stock" } };
@@ -47,11 +54,11 @@ function mapError(err: RpcError): PlaceOrderResult | null {
 }
 
 /**
- * Places an order through the `place_order` database function: stock, order, items, status history and coupon
+ * Places an order through the `place_order` database function (`place_order_with_delivery` with a city and method): stock, order, items, status history and coupon
  * redemption commit together or not at all. Unknown errors are thrown (central handler -> 500).
  */
 export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<PlaceOrderResult> {
-  const { error } = await db.rpc("place_order", {
+  const args = {
     p_order_id: input.orderId,
     p_user_id: input.userId,
     p_customer_name: input.customerName,
@@ -64,7 +71,10 @@ export async function placeOrder(db: DbHandle, input: PlaceOrderInput): Promise<
     p_total: input.total,
     p_coupon_id: input.couponId ?? undefined,
     p_items: input.items as unknown as Json,
-  });
+  };
+  const { error } = input.delivery
+    ? await db.rpc("place_order_with_delivery", { ...args, p_city: input.delivery.city, p_method: input.delivery.methodId })
+    : await db.rpc("place_order", args);
   if (!error) return { ok: true };
   const err = error as RpcError;
   // A retry with the same Idempotency-Key reaches the orders primary key; the whole call rolled back (AR-13).

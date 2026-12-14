@@ -84,3 +84,26 @@ export function orderTotal(subtotal: number, discount: number, fee: number): num
   const feeQ = toQ(fee);
   return toAzn(Math.max(0, subtotalQ - discountQ) + feeQ);
 }
+
+/** A store delivery method as the fee rule needs it (S10, design note s10-delivery §2). */
+export interface MethodFeeRule {
+  price: number;
+  free_over: number | null;
+}
+
+/**
+ * The fee of a delivery method (S10): the method's price, or 0 once the goods after discount reach its "free over"
+ * amount. Mirrors the database's delivery_fee_for, which stays the authority.
+ */
+export function methodDeliveryFee(method: MethodFeeRule, goodsAfterDiscount: number): number {
+  const freeOver = method.free_over;
+  if (freeOver !== null && freeOver !== undefined && toQ(goodsAfterDiscount) >= toQ(freeOver)) return 0;
+  return toAzn(toQ(method.price));
+}
+
+/** How much more the goods need before a method's delivery is free; null when it already is or never is. */
+export function methodFreeRemaining(method: MethodFeeRule, goodsAfterDiscount: number): number | null {
+  if (method.free_over === null || method.free_over === undefined || toQ(method.price) <= 0) return null;
+  const gap = toQ(method.free_over) - toQ(goodsAfterDiscount);
+  return gap > 0 ? toAzn(gap) : null;
+}

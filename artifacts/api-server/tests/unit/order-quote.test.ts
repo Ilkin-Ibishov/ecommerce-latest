@@ -10,6 +10,7 @@ function fakeDb(tables: Rows): OrderDb {
       select: () => b,
       in: () => b,
       eq: () => b,
+      order: () => b,
       maybeSingle: async () => ({ data }),
       then: (resolve: (v: any) => void) => resolve({ data }),
     };
