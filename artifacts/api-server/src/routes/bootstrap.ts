@@ -1,6 +1,6 @@
 import { findAuthUserIdByEmail, phoneAuthEmail } from "../lib/phone-auth";
 import { storeIdOf } from "../lib/store-scope";
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { storeDb } from "../lib/store-db";
@@ -15,26 +15,23 @@ const BootstrapAdminBodySchema = z.object({
   secret: z.string().optional(),
 });
 
-// POST /bootstrap/admin
-// Creates the very first admin account. Disabled once any admin exists.
-// Always requires BOOTSTRAP_SECRET env var to match body.secret (or x-bootstrap-secret header)
-// and fails closed when BOOTSTRAP_SECRET is unset.
-router.post("/bootstrap/admin", async (req, res): Promise<void> => {
-  // Fail-closed: verify BOOTSTRAP_SECRET before any body schema validation so
-  // unauthenticated callers always get 403 rather than a 400 schema oracle.
+/**
+ * Fail-closed timing-safe check against BOOTSTRAP_SECRET.
+ * Reads `x-bootstrap-secret` header (and optionally `body.secret` for POST /bootstrap/admin).
+ */
+function verifyBootstrapSecret(req: Request, res: Response, allowBody: boolean): boolean {
   const bootstrapSecret = config.bootstrapSecret;
   if (!bootstrapSecret) {
     res.status(403).json({ error: "Forbidden" });
-    return;
+    return false;
   }
 
-  // Only the secret is read here, so a bad body still gets 403 and not a schema error.
-  const secretField = BootstrapAdminBodySchema.pick({ secret: true }).safeParse(req.body ?? {});
-  const providedSecret =
-    req.get("x-bootstrap-secret") ||
-    (secretField.success ? secretField.data.secret ?? "" : "");
+  let providedSecret = req.get("x-bootstrap-secret") || "";
+  if (!providedSecret && allowBody) {
+    const secretField = BootstrapAdminBodySchema.pick({ secret: true }).safeParse(req.body ?? {});
+    providedSecret = secretField.success ? secretField.data.secret ?? "" : "";
+  }
 
-  // Constant-time comparison to prevent timing attacks
   const secretBuffer = Buffer.from(bootstrapSecret, "utf8");
   const providedBuffer = Buffer.from(providedSecret, "utf8");
 
@@ -43,8 +40,19 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
     !timingSafeEqual(secretBuffer, providedBuffer)
   ) {
     res.status(403).json({ error: "Forbidden" });
-    return;
+    return false;
   }
+  return true;
+}
+
+// POST /bootstrap/admin
+// Creates the very first admin account. Disabled once any admin exists.
+// Always requires BOOTSTRAP_SECRET env var to match body.secret (or x-bootstrap-secret header)
+// and fails closed when BOOTSTRAP_SECRET is unset.
+router.post("/bootstrap/admin", async (req, res): Promise<void> => {
+  // Fail-closed: verify BOOTSTRAP_SECRET before any body schema validation so
+  // unauthenticated callers always get 403 rather than a 400 schema oracle.
+  if (!verifyBootstrapSecret(req, res, true)) return;
 
   const parsed = BootstrapAdminBodySchema.safeParse(req.body ?? {});
   if (!parsed.success) {
@@ -133,8 +141,10 @@ router.post("/bootstrap/admin", async (req, res): Promise<void> => {
   res.json({ ok: true, message: authErr ? "Existing user promoted to admin." : "Admin account created. You can now sign in." });
 });
 
-// GET /bootstrap/status — returns whether bootstrap is still available
+// GET /bootstrap/status — returns whether bootstrap is still available (requires BOOTSTRAP_SECRET)
 router.get("/bootstrap/status", async (req, res): Promise<void> => {
+  if (!verifyBootstrapSecret(req, res, false)) return;
+
   const admin = storeDb(req);
   const { data, error } = await admin
     .from("users")
