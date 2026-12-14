@@ -137,3 +137,90 @@ shared local database with `psql` (so they are not recorded in `supabase_migrati
   `artifacts/store/src/__tests__/s4-counter-reservation-warning.test.ts` (9 tests).
 - `pnpm run audit:invariants`: `All invariant checks passed.`
 - pgTAP `s4_till.test.sql` + `s4_till_pickup.test.sql`: `Files=2, Tests=88, Result: PASS`.
+
+## WP4
+
+Proof (AC 22-26), issue #321 and S3 open items 14-16, branch `claude/s4-wp4`. Migrations `20261214130000`…`130500`
+were applied live to the shared local database with `psql` (so they are not recorded in `supabase_migrations`).
+
+### Blocked
+
+- Nothing blocked WP4's own work.
+- `supabase/schema.snapshot.txt` was not regenerated: that needs `pnpm db:rebuild --skip-api`, which resets the shared
+  database, and the builders were told not to run it. Regenerate it after the rebase, as the design note says.
+- WP3's test files (`s4_stocktake*`, `s4_loss_report*`) are not on this branch, so they did not run here. WP3's
+  migrations were live during every run below and no test on this branch failed because of them.
+
+### Assumptions
+
+- **A call with no store is refused.** `verify_stock_integrity` runs as `store_api` and saw no rows without store
+  claims, so a check could pass on an empty read (fact 7). It now raises 42501 when `current_store_id()` is null;
+  `scripts/db/verify-integrity.sql` and the tests set the claims of the store they check (a `pg_temp` helper in
+  `s3_freeze_cost`, `s4_orders*`, the fuzz and the reports test). Recorded in `20261214130000`.
+- **The reports test breaks more than on hand.** `verify_stock_integrity_reports.test.sql` breaks on hand
+  (`ledger_vs_on_hand`), a cost row, an order hold past `phone_verified` and courier units, each inside the rolled-back
+  test with `session_replication_role = replica`, and asserts each is reported. Recorded in that file.
+- **#321 (S3 item 6): the cost engine refuses stock in on a variant with no cost**, with the existing code ST060. It
+  checks only a stock-in that takes its unit cost from the running average (adjustment, count up, import, opening
+  balance) when that average is 0, the variant tracks stock and is not marked free. Receipts, reversals and returns
+  carry their own cost. The import refuses a row that raises an item with no cost when the row gives none; the test
+  seed and the fixtures set an opening cost first. Recorded in `20261214130100` and `services/product-import*.ts`.
+- **S3 item 14: a posted till sale cannot go back to `needs_owner`** except in the transaction that wrote it
+  (`post_counter_sale` parking a short sale: `created_at = now()`). Recorded in `20261214130200`.
+- **S3 item 15: cancelling a goods receipt is owner only in the database** (ST076, the S4 owner code): the actor must
+  be an `admin` of the receipt's store. Recorded in `20261214130300`.
+- **S3 item 16, the race: a receipt cancel locks the receipt's variants by id before its checks**, so a till sale of
+  the same goods either commits first (the Cin7 check sees its out: ST063) or waits for the cancel. Recorded in
+  `20261214130300`; proven 20 times in `s4-concurrency.integration.test.ts` (both outcomes came up: in one run 12 of
+  20 rounds the cancel went first). The test gives each item one unit before the receipt, so a sale first leaves the
+  item not short and the Cin7 rule decides, not the short check (ST008).
+- **S3 item 16 (a): an order's out still counts for the receipt cancel, kept on purpose.** Under S4 an order moves
+  stock only at courier assignment. A cancel before assignment writes no movement, so nothing counts. A cancel after
+  it leaves the units with the courier; when they come back, `receive_courier_units` writes a `customer_return` with no
+  link to the `online_sale` (and it may be partial or never come). The goods did leave, so by the Cin7 rule
+  (rules §3) the receipt is no longer cancelled and a wrong price is fixed with a cost correction. Legacy orders
+  (restocked by `restock_legacy_order`) read the same way. Recorded in this file.
+- **S3 item 16 (b): an unchanged save that sets the opening cost of a variant with none is acceptable.** It happens
+  only when the form sends a cost (`correctCostIfChanged`): the figure the owner sees becomes the opening cost,
+  `set_opening_cost` still refuses 0 without the free tick (ST061) and refuses once stock moved (ST062, then it is a
+  correction). With #321 such a variant cannot take stock in until it has a cost, so this save is the remedy, not a
+  silent write. No change. Recorded in this file.
+- **The concurrency test reads integrity for the round's items only.** The test database is shared with every other
+  test file, and a row another file left is not the race's outcome. Recorded in `tests/helpers/s4-concurrency.ts`.
+- **AC 23 alternates which call is sent first**, so both outcomes come up over 20 rounds (sent at once, the sale won
+  every round). Both still go out in one `Promise.all`. Recorded in the test.
+- **The concurrency test makes its signed-in test user the owner** for the run (`reverse_goods_receipt` is owner only)
+  and sets it back to `customer` before cleanup. Recorded in the test.
+
+### Deviations from the design note
+
+- **Migrations the design note does not name:** its WP4 row lists only `20261214130000_verify_stock_integrity_s4`.
+  Added: `…130100_cost_engine_refuses_stock_in_without_cost` (#321), `…130200_counter_sale_no_return_to_needs_owner`
+  (S3 item 14), `…130300_reverse_goods_receipt_owner_and_lock_order` (S3 items 15, 16), `…130400_post_goods_receipt_lock_order`
+  and `…130500_restock_legacy_order_lock_order` (AC 24). Each header says why.
+- **Two writers broke the lock order and were fixed** (the review in the concurrency test header lists every function
+  that inserts `stock_movements`): `post_goods_receipt` locked no variant and inserted in line order, and
+  `restock_legacy_order` locked each variant inside its loop. The loop kept ascending ids, so it could not deadlock,
+  but it broke the rule "never lock variants one by one in a loop". `reverse_goods_receipt` read on hand unlocked.
+- **The concurrency test races more than AC 24 names:** a goods receipt posts in the same round as assignment, the
+  till sale and the stocktake, and a fourth test races a till sale against a receipt cancel (S3 item 16).
+
+### Existing tests changed (intended behaviour change, own commits)
+
+- `8cc1fe0`, `ded7064`: pgTAP and API fixtures give a variant an opening cost before its first stock in (#321). No
+  assertion changed.
+- `eba53f6`: `s3_freeze_cost` and the three `s4_orders*` files call `verify_stock_integrity` under the store's claims.
+- `ea9d3b0`: the stock fuzz test models S4 order stock (AC 26; every kind of step ran: 14).
+- `2dc2501`: `counter-sale-payments.integration.test.ts` counts a pick-up's deposit toward the total. WP2 made
+  payments + `deposit_amount` = total (`20261214110000`); the check still summed payments alone and failed in the
+  full API run once a pick-up sale with a deposit existed. A WP2 leftover, fixed here.
+
+### Checks run (last results)
+
+- `pnpm run typecheck`: pass.
+- `pnpm test:unit`: `Test Files 184 passed (184)`, `Tests 1400 passed (1400)`.
+- `pnpm run audit:invariants`: `All invariant checks passed.`
+- Full pgTAP from this worktree: `Files=62, Tests=905, Result: PASS`.
+- `s4-concurrency.integration.test.ts`: 4 tests (20 rounds each) passed, no 40P01.
+- Whole API suite (`runApiTests`): `Tests 1468 passed | 5 skipped (1473)`, serial `Tests 25 passed (25)`.
+- `scripts/db/verify-integrity.sql` on the shared database: no rows in any store.
