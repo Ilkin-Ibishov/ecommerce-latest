@@ -8834,6 +8834,7 @@ components:
                 type: string
                 format: uuid
                 nullable: true
+                description: Old till bundles are gone (S13 gift boxes); a line with a bundle_id is refused (400 old_bundle).
               counted_quantity:
                 type: integer
                 minimum: 1
