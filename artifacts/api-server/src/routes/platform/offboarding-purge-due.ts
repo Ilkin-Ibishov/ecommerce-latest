@@ -6,6 +6,7 @@
 import { Router, type IRouter } from "express";
 import { requireServiceCredential } from "../../middlewares/requireServiceCredential";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
+import { resolveControlPlaneEnv } from "../../lib/env";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { purgeSharedStore } from "../../lib/platform/purge-store";
 import { markStorePurged } from "../../lib/platform/purge-records";
@@ -14,6 +15,13 @@ import { sendInternalError } from "../../lib/db-error";
 const router: IRouter = Router();
 
 router.post("/platform/offboarding/purge-due", requireServiceCredential, async (req, res): Promise<void> => {
+  const { url, serviceKey } = resolveControlPlaneEnv(process.env);
+  if (!url || !serviceKey) {
+    req.log?.warn?.("purge-due: control plane is not configured (CONTROL_PLANE_SUPABASE_URL / _SERVICE_KEY missing)");
+    res.status(503).json({ error: "Control plane is not configured" });
+    return;
+  }
+
   const cp = getControlPlaneSupabase();
   const now = new Date();
   const { data: due, error } = await cp
@@ -28,7 +36,16 @@ router.post("/platform/offboarding/purge-due", requireServiceCredential, async (
 
   const result = { purged: [] as string[], failed: [] as string[], skipped: 0 };
   for (const row of due ?? []) {
-    const { data: store } = await cp.from("stores").select("id, shared_store_id").eq("id", row.store_id).maybeSingle();
+    const { data: store, error: storeErr } = await cp
+      .from("stores")
+      .select("id, shared_store_id")
+      .eq("id", row.store_id)
+      .maybeSingle();
+    if (storeErr) {
+      req.log?.error?.({ err: storeErr, storeId: row.store_id }, "purge-due: store lookup failed");
+      result.failed.push(row.store_id);
+      continue;
+    }
     if (!store?.shared_store_id) { result.skipped++; continue; }
     try {
       const summary = await purgeSharedStore(store.shared_store_id);
