@@ -22,7 +22,8 @@ const PICKUP_ERRORS: Record<string, "Admin.Counter.pickupShortfall" | "Admin.Cou
 };
 
 // Deposit pick-up at the till: fulfil_reservation writes a till sale at the agreed price, paid by
-// the deposit plus the balance in the chosen method (S4 AC 16, rules 05-counter.md).
+// the deposit plus the balance in the chosen method (S4 AC 16, rules 05-counter.md). The method
+// choice shows only once holds are found, so the till keeps one Cash/Card choice on screen.
 export function PickupPanel() {
   const { t } = useI18n();
   const [method, setMethod] = useState<"cash" | "card">("cash");
@@ -68,6 +69,7 @@ export function PickupPanel() {
         <button type="button" onClick={() => void search()} disabled={!query.trim()}
           className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium disabled:opacity-50">{t("Admin.Counter.pickupSearch")}</button>
       </div>
+      {found.length > 0 && (
       <fieldset className="mt-2 flex flex-wrap items-center gap-3 text-sm">
         <legend className="mb-1 font-medium">{t("Admin.Counter.pickupMethod")}</legend>
         {(["cash", "card"] as const).map((m) => (
@@ -78,6 +80,7 @@ export function PickupPanel() {
           </span>
         ))}
       </fieldset>
+      )}
       {message && <p role="status" className="mt-2 text-sm">{message}</p>}
       <ul className="mt-2 space-y-2">
         {found.map((r) => (
