@@ -5,7 +5,7 @@ const part = {
   OrderDesk: {
     newOrder: "Новый заказ",
     newOrderTitle: "Заказ по телефону или WhatsApp",
-    backToOrders: "← Заказы",
+    backToOrders: "Заказы",
     source: "Откуда пришёл",
     sourcePhone: "Телефон",
     sourceWhatsapp: "WhatsApp",

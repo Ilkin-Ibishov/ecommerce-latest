@@ -14,15 +14,15 @@ export function RefusedLinesInput({
   const { t } = useI18n();
   if (items.length === 0) return null;
   return (
-    <fieldset className="space-y-2 border border-border rounded-lg p-3" disabled={disabled}>
-      <legend className="text-xs font-medium px-1">{t("Admin.OrderDetail.refusedLinesTitle")}</legend>
+    <fieldset className="space-y-3 rounded-[10px] bg-muted p-3 md:p-4" disabled={disabled}>
+      <legend className="px-1 text-sm font-semibold text-ink">{t("Admin.OrderDetail.refusedLinesTitle")}</legend>
       <p id="refused-lines-hint" className="text-xs text-muted-foreground">{t("Admin.OrderDetail.refusedLinesHint")}</p>
       {items.map((item) => {
         const name = item.product_title_snapshot ?? item.sku_snapshot ?? item.id.slice(0, 8);
         const inputId = `refused-${item.id}`;
         return (
           <div key={item.id} className="flex items-center gap-3 flex-wrap">
-            <label htmlFor={inputId} className="text-sm text-muted-foreground min-w-[180px]">
+            <label htmlFor={inputId} className="min-w-[180px] flex-1 text-sm text-ink">
               {t("Admin.OrderDetail.refusedUnitsLabel").replace("{name}", `${name} ×${item.quantity}`)}
             </label>
             <input
@@ -36,7 +36,7 @@ export function RefusedLinesInput({
               onChange={(e) => setRefused({ ...refused, [item.id]: e.target.value })}
               placeholder="0"
               aria-describedby="refused-lines-hint"
-              className="px-3 py-2 rounded-lg border border-border bg-background text-sm w-24 focus:outline-none focus:ring-2 focus:ring-ring user-invalid:border-destructive"
+              className="tabular w-24 h-11 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10 user-invalid:border-destructive"
             />
           </div>
         );

@@ -21,9 +21,9 @@ export function OrderEditPanel({ order, onSaved }: { order: EditableOrder & { st
   const canSave = edit.moneyDirty ? edit.preview !== null && edit.lines.length > 0 : edit.contactChanged;
 
   return (
-    <section aria-labelledby="order-edit" className="space-y-4 rounded-xl border border-border bg-card p-5 no-print">
+    <section aria-labelledby="order-edit" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6 no-print">
       <div className="space-y-1">
-        <h2 id="order-edit" className="text-sm font-semibold">{t("Admin.OrderDesk.editTitle")}</h2>
+        <h2 id="order-edit" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDesk.editTitle")}</h2>
         <p className="text-xs text-muted-foreground">{legacy ? t("Admin.OrderDesk.legacyLines") : t("Admin.OrderDesk.editHint")}</p>
       </div>
       <form

@@ -1,11 +1,11 @@
 export const STATUS_COLORS: Record<string, string> = {
-  pending: "bg-yellow-500/20 text-yellow-400",
-  phone_verified: "bg-blue-500/20 text-blue-400",
-  courier_assigned: "bg-purple-500/20 text-purple-400",
-  shipped: "bg-indigo-500/20 text-indigo-400",
-  delivered: "bg-green-500/20 text-green-400",
-  refused_at_delivery: "bg-red-500/20 text-red-400",
-  cancelled: "bg-gray-500/20 text-gray-400",
+  pending: "bg-warning/10 text-warning",
+  phone_verified: "bg-secondary text-ink",
+  courier_assigned: "bg-secondary text-ink",
+  shipped: "bg-secondary text-ink",
+  delivered: "bg-success/10 text-success",
+  refused_at_delivery: "bg-destructive/10 text-destructive",
+  cancelled: "bg-secondary text-muted-foreground",
 };
 
 export const STATUS_KEY_MAP: Record<string, string> = {
@@ -19,10 +19,10 @@ export const STATUS_KEY_MAP: Record<string, string> = {
 };
 
 export const NOTIF_STATUS_COLORS: Record<string, string> = {
-  sent: "bg-green-500/20 text-green-400",
-  pending: "bg-yellow-500/20 text-yellow-400",
-  retrying: "bg-orange-500/20 text-orange-400",
-  failed: "bg-red-500/20 text-red-400",
+  sent: "bg-success/10 text-success",
+  pending: "bg-warning/10 text-warning",
+  retrying: "bg-warning/10 text-warning",
+  failed: "bg-destructive/10 text-destructive",
 };
 
 export const NOTIF_TYPE_KEY_MAP: Record<string, string> = {

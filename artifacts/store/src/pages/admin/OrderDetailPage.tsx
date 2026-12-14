@@ -3,7 +3,6 @@ import { Printer } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { getAllowedNextStatuses } from "@/lib/order-status";
 import { orderStockNoticeKey } from "./order-detail/stock-notice";
-import { STATUS_COLORS } from "./order-detail/constants";
 import { getStatusLabelFactory } from "./order-detail/status-label";
 import { useOrderDetail } from "./order-detail/useOrderDetail";
 import { useOrderNotifications } from "./order-detail/useOrderNotifications";
@@ -13,6 +12,14 @@ import { OrderNotesPanel } from "./order-detail/OrderNotesPanel";
 import { OrderNotificationsPanel } from "./order-detail/OrderNotificationsPanel";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Notice } from "@/components/ui/notice";
+import { cn } from "@/lib/utils";
+import { formatDateTime } from "@/lib/format-date";
+import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
+import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { OrderTimeline } from "@/components/admin/sell-ui/OrderTimeline";
+import { OrderDetailSkeleton } from "@/components/admin/sell-ui/OrderDetailSkeleton";
+import { orderStatusTone } from "@/components/admin/sell-ui/status-tones";
+import { BUTTON_OUTLINE, PANEL_MUTED } from "@/components/admin/sell-ui/panel-classes";
 import { useOrderDesk } from "./order-detail/useOrderDesk";
 import { OrderMarkNotices } from "./order-detail/OrderMarkNotices";
 import { OrderCallsPanel } from "./order-detail/OrderCallsPanel";
@@ -36,57 +43,55 @@ export default function OrderDetailPage({ id }: { id: string }) {
   const desk = useOrderDesk(id, () => void loadOrder(true));
   const linked = new URLSearchParams(window.location.search).get("linked") === "1";
 
-  if (loading) return <div className="text-muted-foreground">{t("Admin.Common.loading")}</div>;
+  if (loading) return <OrderDetailSkeleton label={t("Admin.Common.loading")} />;
   if (loadError) return (
     <div className="space-y-4">
-      <Link href="/admin/orders" className="text-sm text-muted-foreground hover:text-foreground">{t("Admin.OrderDetail.backToOrders")}</Link>
-      <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">
-        <span>{loadError}</span>
-        <button
-          type="button"
-          onClick={() => void loadOrder()}
-          className="px-3 py-1 rounded-md border border-border bg-background text-foreground text-xs font-medium hover:bg-muted transition shrink-0"
-        >
-          {t("Admin.Common.retry")}
-        </button>
-      </div>
+      <SellPageHeader title={t("Admin.Orders.title")} back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders") }} />
+      <Notice
+        tone="danger"
+        action={
+          <button type="button" onClick={() => void loadOrder()} className={BUTTON_OUTLINE}>
+            {t("Admin.Common.retry")}
+          </button>
+        }
+      >
+        {loadError}
+      </Notice>
     </div>
   );
   if (!order) return (
     <div className="space-y-4">
-      <Link href="/admin/orders" className="text-sm text-muted-foreground hover:text-foreground">{t("Admin.OrderDetail.backToOrders")}</Link>
-      <p className="text-muted-foreground">{t("Admin.OrderDetail.notFound")}</p>
+      <SellPageHeader title={t("Admin.OrderDetail.notFound")} back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders") }} />
+      <p className="text-muted-foreground">{t("Admin.SellUi.orderNotFoundHint")}</p>
     </div>
   );
 
-  const statusClass = STATUS_COLORS[order.status] ?? "bg-gray-500/20 text-gray-400";
   const allowedNextStatuses = getAllowedNextStatuses(order.status);
   const selectableStatuses = [order.status, ...allowedNextStatuses];
   const isTerminalStatus = allowedNextStatuses.length === 0;
   const stockNoticeKey = orderStockNoticeKey(order, newStatus);
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      {/* Header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <Link href="/admin/orders" className="text-muted-foreground hover:text-foreground text-sm no-print">{t("Admin.OrderDetail.backToOrders")}</Link>
-        <h1 className="text-2xl font-bold">{t("Admin.OrderDetail.orderTitle").replace("{id}", order.id.slice(0, 8).toUpperCase())}</h1>
-        <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${statusClass}`}>
-          {getStatusLabel(order.status)}
-        </span>
-        <button
-          onClick={() => window.print()}
-          className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm text-muted-foreground hover:bg-muted transition no-print"
-        >
-          <Printer size={14} /> {t("Admin.OrderDetail.print")}
-        </button>
-        {/* S11: a delivered order takes a return; a cancelled or refused one can send a transfer back. */}
-        {RETURN_STATUSES.has(order.status) && (
-          <Link href={`/admin/returns/new?order=${order.id}`} className="rounded-lg border border-border px-3 py-1.5 text-sm no-print hover:bg-muted">
-            {t("Admin.Returns.returnAction")}
-          </Link>
-        )}
-      </div>
+    <div className="space-y-5 md:space-y-6">
+      <SellPageHeader
+        back={{ href: "/admin/orders", label: t("Admin.OrderDetail.backToOrders"), className: "no-print" }}
+        title={t("Admin.OrderDetail.orderTitle").replace("{id}", order.id.slice(0, 8).toUpperCase())}
+        badge={<StatusBadge tone={orderStatusTone(order.status)} className="text-[13px]">{getStatusLabel(order.status)}</StatusBadge>}
+        subtitle={<span className="tabular">{formatDateTime(order.created_at)} · {order.customer_name}</span>}
+        actions={
+          <div className="flex flex-wrap gap-2 no-print">
+            <button type="button" onClick={() => window.print()} className={BUTTON_OUTLINE}>
+              <Printer size={15} aria-hidden="true" /> {t("Admin.OrderDetail.print")}
+            </button>
+            {/* S11: a delivered order takes a return; a cancelled or refused one can send a transfer back. */}
+            {RETURN_STATUSES.has(order.status) && (
+              <Link href={`/admin/returns/new?order=${order.id}`} className={BUTTON_OUTLINE}>
+                {t("Admin.Returns.returnAction")}
+              </Link>
+            )}
+          </div>
+        }
+      />
 
       {/* Print-only store header */}
       <div className="hidden print:block border-b pb-4 mb-4">
@@ -94,58 +99,68 @@ export default function OrderDetailPage({ id }: { id: string }) {
         <p className="text-sm text-gray-500">{new Date(order.created_at).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" })}</p>
       </div>
 
-      {error && <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg no-print">{error}</div>}
+      <section aria-label={t("Admin.SellUi.orderRoad")} className={cn(PANEL_MUTED, "no-print")}>
+        <OrderTimeline status={order.status} label={getStatusLabel} ariaLabel={t("Admin.SellUi.orderRoad")} />
+      </section>
+
+      {error && <Notice tone="danger" className="no-print">{error}</Notice>}
 
       {linked && <Notice tone="info" className="no-print">{t("Admin.OrderDesk.customerLinked")}</Notice>}
       <OrderMarkNotices mark={desk.mark} total={Number(order.total_azn)} />
       {desk.loadError && <Notice tone="danger" className="no-print">{desk.loadError}</Notice>}
 
-      <OrderSummaryCards order={order} />
+      <div className={cn("grid items-start gap-5 md:gap-6", isAdmin && "lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]")}>
+        <div className="min-w-0 space-y-5 md:space-y-6">
+          <OrderSummaryCards order={order} />
 
-      <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
-      <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
-      <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />
-      <OrderTransfersPanel
-        status={order.status}
-        transfers={desk.transfers}
-        isOwner={isAdmin}
-        recordTransfer={desk.recordTransfer}
-        voidTransfer={desk.voidTransfer}
-      />
+          <OrderCourierPanel order={order} onChanged={() => void loadOrder(true)} />
+          <OrderEditPanel order={order} onSaved={() => { void loadOrder(true); void desk.reload(); }} />
+          <OrderCallsPanel status={order.status} calls={desk.calls} logCall={desk.logCall} />
+          <OrderTransfersPanel
+            status={order.status}
+            transfers={desk.transfers}
+            isOwner={isAdmin}
+            recordTransfer={desk.recordTransfer}
+            voidTransfer={desk.voidTransfer}
+          />
+        </div>
 
-      {isAdmin && (<>
-      {/* Update Delivery Fee & Status — hidden on print */}
-      <OrderStatusPanel
-        order={order}
-        newStatus={newStatus}
-        setNewStatus={setNewStatus}
-        saving={saving}
-        saved={saved}
-        deliveryFeeInput={deliveryFeeInput}
-        setDeliveryFeeInput={setDeliveryFeeInput}
-        feeSaving={feeSaving}
-        feeSaved={feeSaved}
-        selectableStatuses={selectableStatuses}
-        isTerminalStatus={isTerminalStatus}
-        stockNoticeKey={stockNoticeKey}
-        refused={refused}
-        setRefused={setRefused}
-        handleSaveFee={handleSaveFee}
-        handleSaveStatus={handleSaveStatus}
-      />
+        {isAdmin && (
+        <aside className="min-w-0 space-y-5 md:space-y-6 lg:sticky lg:top-6">
+          {/* Update Delivery Fee & Status — hidden on print */}
+          <OrderStatusPanel
+            order={order}
+            newStatus={newStatus}
+            setNewStatus={setNewStatus}
+            saving={saving}
+            saved={saved}
+            deliveryFeeInput={deliveryFeeInput}
+            setDeliveryFeeInput={setDeliveryFeeInput}
+            feeSaving={feeSaving}
+            feeSaved={feeSaved}
+            selectableStatuses={selectableStatuses}
+            isTerminalStatus={isTerminalStatus}
+            stockNoticeKey={stockNoticeKey}
+            refused={refused}
+            setRefused={setRefused}
+            handleSaveFee={handleSaveFee}
+            handleSaveStatus={handleSaveStatus}
+          />
 
-      {/* Admin Notes — hidden on print */}
-      <OrderNotesPanel
-        adminNotes={adminNotes}
-        setAdminNotes={setAdminNotes}
-        notesSaving={notesSaving}
-        notesSaved={notesSaved}
-        handleSaveNotes={handleSaveNotes}
-      />
+          {/* Admin Notes — hidden on print */}
+          <OrderNotesPanel
+            adminNotes={adminNotes}
+            setAdminNotes={setAdminNotes}
+            notesSaving={notesSaving}
+            notesSaved={notesSaved}
+            handleSaveNotes={handleSaveNotes}
+          />
 
-      {/* WhatsApp Notifications Log — hidden on print */}
-      <OrderNotificationsPanel notif={notif} />
-      </>)}
+          {/* WhatsApp Notifications Log — hidden on print */}
+          <OrderNotificationsPanel notif={notif} />
+        </aside>
+        )}
+      </div>
     </div>
   );
 }

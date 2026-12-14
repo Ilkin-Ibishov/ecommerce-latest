@@ -45,8 +45,8 @@ export function OrderCallsPanel({
   };
 
   return (
-    <section aria-labelledby="order-calls" className="space-y-3 rounded-xl border border-border bg-card p-5 no-print">
-      <h2 id="order-calls" className="text-sm font-semibold">{t("Admin.OrderDesk.callsTitle")}</h2>
+    <section aria-labelledby="order-calls" className="space-y-3 rounded-2xl border border-border bg-card p-4 md:p-6 no-print">
+      <h2 id="order-calls" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.OrderDesk.callsTitle")}</h2>
       {calls.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Admin.OrderDesk.noCalls")}</p>
       ) : (

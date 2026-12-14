@@ -19,6 +19,7 @@ import adminGiftBoxes from "./admin/gift-boxes";
 import adminReturns from "./admin/returns";
 import adminCash from "./admin/cash";
 import adminMoney from "./admin/money";
+import adminSellUi from "./admin/sell-ui";
 import adminDelivery from "./admin/delivery";
 import delivery from "./delivery";
 import signIn from "./sign-in";
@@ -28,7 +29,7 @@ import signIn from "./sign-in";
 const ru: MessageSchema = {
   ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn,
 
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney },
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney, ...adminSellUi },
 };
 
 export default ru;

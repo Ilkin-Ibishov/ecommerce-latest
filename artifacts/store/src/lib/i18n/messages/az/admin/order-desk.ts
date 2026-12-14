@@ -3,7 +3,7 @@ export default {
   OrderDesk: {
     newOrder: "Yeni sifariş",
     newOrderTitle: "Telefon və ya WhatsApp sifarişi",
-    backToOrders: "← Sifarişlər",
+    backToOrders: "Sifarişlər",
     source: "Haradan gəldi",
     sourcePhone: "Telefon",
     sourceWhatsapp: "WhatsApp",

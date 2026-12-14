@@ -1,59 +1,84 @@
+import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
+import { Money } from "@/components/ui/money";
+import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
+import { PANEL, PANEL_TITLE } from "@/components/admin/sell-ui/panel-classes";
 
+/** One label and value row; the label keeps its trailing colon in the text for screen readers. */
+function Row({ label, children, strong = false }: { label: string; children: ReactNode; strong?: boolean }) {
+  return (
+    <div className="grid grid-cols-[minmax(96px,auto)_1fr] gap-3 py-1.5">
+      <dt className="text-muted-foreground">{label.replace(/:$/, "")}</dt>
+      <dd className={strong ? "font-semibold text-ink" : "text-ink"}>{children}</dd>
+    </div>
+  );
+}
 
 export function OrderSummaryCards({ order }: { order: any }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
+  const items = order.order_items ?? [];
+  const feeMissing = order.delivery_fee_azn === null || order.delivery_fee_azn === undefined;
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-          <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionCustomer")}</h2>
-          <div className="space-y-1 text-sm">
-            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldName")}</span> {order.customer_name}</p>
-            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldPhone")}</span> {order.customer_phone}</p>
-            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldAddress")}</span> {order.delivery_address}</p>
-            {order.notes && <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldNotes")}</span> {order.notes}</p>}
-          </div>
-        </div>
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+        <section className={PANEL}>
+          <h2 className={PANEL_TITLE}>{t("Admin.OrderDetail.sectionCustomer")}</h2>
+          <dl className="mt-3 text-sm">
+            <Row label={t("Admin.OrderDetail.fieldName")}>{order.customer_name}</Row>
+            <Row label={t("Admin.OrderDetail.fieldPhone")}>
+              <a href={`tel:${order.customer_phone}`} className="d-link tabular">{order.customer_phone}</a>
+            </Row>
+            <Row label={t("Admin.OrderDetail.fieldAddress")}>{order.delivery_address}</Row>
+            {order.notes && <Row label={t("Admin.OrderDetail.fieldNotes")}>{order.notes}</Row>}
+          </dl>
+        </section>
 
-        <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-          <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionOrderInfo")}</h2>
-          <div className="space-y-1 text-sm">
-            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldPlaced")}</span> {formatDateTime(order.created_at)}</p>
-            <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldSubtotal")}</span> {Number(order.subtotal_azn ?? order.total_azn).toFixed(2)} AZN</p>
+        <section className={PANEL}>
+          <h2 className={PANEL_TITLE}>{t("Admin.OrderDetail.sectionOrderInfo")}</h2>
+          <dl className="mt-3 text-sm">
+            <Row label={t("Admin.OrderDetail.fieldPlaced")}><span className="tabular">{formatDateTime(order.created_at)}</span></Row>
+            <Row label={t("Admin.OrderDetail.fieldSubtotal")}><Money value={order.subtotal_azn ?? order.total_azn} /></Row>
             {Number(order.discount_azn) > 0 && (
-              <p><span className="text-muted-foreground">{t("Admin.OrderDetail.fieldDiscount")}</span> -{Number(order.discount_azn).toFixed(2)} AZN {order.coupons?.code && `(${order.coupons.code})`}</p>
+              <Row label={t("Admin.OrderDetail.fieldDiscount")}>
+                <Money value={-Number(order.discount_azn)} /> {order.coupons?.code && <span className="text-muted-foreground">({order.coupons.code})</span>}
+              </Row>
             )}
-            <p>
-              <span className="text-muted-foreground">{t("Admin.OrderDetail.fieldDelivery")}</span>{" "}
-              {order.delivery_fee_azn === null || order.delivery_fee_azn === undefined ? (
-                <span className="text-amber-500 font-medium">{t("Admin.OrderDetail.deliveryNotSet")}</span>
+            <Row label={t("Admin.OrderDetail.fieldDelivery")}>
+              {feeMissing ? (
+                <StatusBadge tone="warning">{t("Admin.OrderDetail.deliveryNotSet")}</StatusBadge>
               ) : Number(order.delivery_fee_azn) === 0 ? (
                 t("Admin.OrderDetail.free")
               ) : (
-                `${Number(order.delivery_fee_azn).toFixed(2)} AZN`
+                <Money value={order.delivery_fee_azn} />
               )}
-            </p>
-            <p className="font-bold"><span className="text-muted-foreground font-normal">{t("Admin.OrderDetail.fieldTotal")}</span> {Number(order.total_azn).toFixed(2)} AZN</p>
-          </div>
-        </div>
+            </Row>
+            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-border pt-3">
+              <dt className="font-semibold text-ink">{t("Admin.OrderDetail.fieldTotal").replace(/:$/, "")}</dt>
+              <dd className="text-lg font-semibold text-ink"><Money value={order.total_azn} /></dd>
+            </div>
+          </dl>
+        </section>
       </div>
 
       {/* Items */}
-      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
-        <h2 className="font-semibold text-sm">{t("Admin.OrderDetail.sectionItems")}</h2>
-        <div className="divide-y divide-border">
-          {(order.order_items ?? []).map((item: any) => (
-            <div key={item.id} className="flex justify-between py-2 text-sm">
-              <span className="text-muted-foreground">
-                {item.product_title_snapshot ?? item.products?.product_translations?.[0]?.title ?? t("Admin.Counter.productFallback")} ×{item.quantity}
-              </span>
-              <span className="font-medium">{Number(item.line_total).toFixed(2)} AZN</span>
-            </div>
-          ))}
+      <section className={PANEL}>
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className={PANEL_TITLE}>{t("Admin.OrderDetail.sectionItems")}</h2>
+          <span className="text-sm text-muted-foreground">{t("Admin.SellUi.itemsCount").replace("{count}", String(items.length))}</span>
         </div>
-      </div>
+        <ul className="mt-2 divide-y divide-border">
+          {items.map((item: any) => (
+            <li key={item.id} className="flex items-baseline justify-between gap-4 py-3 text-sm">
+              <span className="min-w-0 text-ink">
+                {item.product_title_snapshot ?? item.products?.product_translations?.[0]?.title ?? t("Admin.Counter.productFallback")}
+                <span className="tabular ml-1.5 text-muted-foreground">×{item.quantity}</span>
+              </span>
+              <Money value={item.line_total} className="font-semibold text-ink" />
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

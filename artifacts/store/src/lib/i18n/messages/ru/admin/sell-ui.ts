@@ -1,0 +1,13 @@
+// Admin B (design D): new texts for the selling and money screens (orders, till, cash, money, returns, couriers, inbox).
+export default {
+  SellUi: {
+    ordersSubtitle: "Подтверждайте новые заказы, передавайте курьеру, закрывайте доставленные.",
+    orderNotFoundHint: "Заказ удалён или ссылка неверна. Вернитесь к списку и найдите его снова.",
+    orderRoad: "Путь заказа",
+    sectionMoney: "Оплата",
+    itemsCount: "Товаров: {count}",
+    newOrderSubtitle: "Если клиент позвонил или написал в WhatsApp, оформите заказ здесь. Дальше он идёт как обычный.",
+    customerSection: "Клиент и доставка",
+    summarySection: "Итог",
+  },
+};
