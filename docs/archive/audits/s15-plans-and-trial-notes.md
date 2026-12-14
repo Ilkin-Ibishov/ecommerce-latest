@@ -1,7 +1,7 @@
 # Slice S15 plans and trial: builder notes
 
 Spec `docs/archive/tasks/s15-plans-and-trial.md`, design note `docs/design-notes/s15-plans-and-trial.md`, QA plan
-`docs/audits/s15-plans-and-trial-qa.md`.
+`docs/archive/audits/s15-plans-and-trial-qa.md`.
 
 ## Gaps
 ### G-S15-1: limits count visible products, but products cannot be hidden yet   status: ruled

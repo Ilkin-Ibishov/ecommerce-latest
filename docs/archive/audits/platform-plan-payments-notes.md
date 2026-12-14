@@ -28,7 +28,7 @@ Design note `docs/archive/design-notes/platform-plan-payments.md`. Built by Clau
 
 ## Open items
 - `PLAN_BANK_DETAILS` on the API host (Ilkin): for the pilot, the WhatsApp text, for example "Ödəniş üçün
-  WhatsApp-a yazın: +994 …". Recorded in `docs/audits/s15-plans-and-trial-notes.md` (open items).
+  WhatsApp-a yazın: +994 …". Recorded in `docs/archive/audits/s15-plans-and-trial-notes.md` (open items).
 - Platform login setup above (Ilkin, #137).
 - The platform panel runs in English (`PlatformLayout` sets locale `en`); the az and ru texts exist for when it
   follows the browser language. Its nav links are plain text like the others.

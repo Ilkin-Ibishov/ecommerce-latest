@@ -1,7 +1,7 @@
 # Design note: platform Plan payments page
 
 Status: decided by Claude under Ilkin's delegation (2026-12-13 20:55); asked for by Ilkin on 2026-12-14
-("is there no admin page for me in v1?"). Closes gap G-S15-2 (`docs/audits/s15-plans-and-trial-notes.md`).
+("is there no admin page for me in v1?"). Closes gap G-S15-2 (`docs/archive/audits/s15-plans-and-trial-notes.md`).
 Notes: `docs/archive/audits/platform-plan-payments-notes.md`.
 
 ## Why
