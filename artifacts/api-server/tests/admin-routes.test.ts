@@ -236,6 +236,24 @@ const EXPECTED_ROUTES = [
   "POST /admin/inbox/seen",
   // dashboard.ts (SHL-005, SHL-006)
   "GET /admin/dashboard/summary",
+  // S7 cash box, movements and courier hand-overs.
+  "GET /admin/cash/box",
+  "GET /admin/cash/people",
+  "POST /admin/cash/start",
+  "POST /admin/cash/counts",
+  "POST /admin/cash/closes",
+  "GET /admin/cash/closes",
+  "POST /admin/cash/closes/:id/approve",
+  "GET /admin/cash/movements",
+  "POST /admin/cash/movements",
+  "POST /admin/cash/movements/:id/reverse",
+  "GET /admin/couriers/cash",
+  "GET /admin/couriers/:id/orders-to-settle",
+  "POST /admin/couriers/:id/debt-write-offs",
+  "GET /admin/courier-handovers",
+  "POST /admin/courier-handovers",
+  "POST /admin/courier-handovers/:id/confirm",
+  "POST /admin/courier-handovers/:id/reopen",
 ] as const;
 
 describe("admin router registration parity (R9.4, design §13)", () => {

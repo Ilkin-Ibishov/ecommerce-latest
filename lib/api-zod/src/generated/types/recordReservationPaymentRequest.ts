@@ -5,7 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { RecordReservationPaymentRequestPaymentMethod } from './recordReservationPaymentRequestPaymentMethod';
 
 export interface RecordReservationPaymentRequest {
   amount: number;
+  /** How the payment was made; only cash enters the cash box (S7). */
+  payment_method?: RecordReservationPaymentRequestPaymentMethod;
 }

@@ -11,4 +11,6 @@ export interface CounterRepaymentRequest {
   /** @exclusiveMinimum 0 */
   amount: number;
   method: CounterRepaymentRequestMethod;
+  /** Sent again with a retry, so the repayment is recorded once (S7, issue 336). */
+  client_key?: string;
 }

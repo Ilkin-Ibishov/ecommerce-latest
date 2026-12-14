@@ -1508,6 +1508,97 @@ export interface CounterCustomerLimitRequest {
   debt_limit: number | null;
 }
 
+export type CashCountRequestCounts = {[key: string]: number};
+
+/**
+ * Whole counts by denomination; keys 200, 100, 50, 20, 10, 5, 1 (AZN) and 0.50, 0.20, 0.10, 0.05, 0.03, 0.01.
+ */
+export interface CashCountRequest {
+  counts: CashCountRequestCounts;
+}
+
+export interface CashCloseRequest {
+  period_close_id: string;
+  /** @minimum 0 */
+  kept_amount: number;
+  taken_by?: string | null;
+  /** @maxLength 500 */
+  reason?: string | null;
+}
+
+export interface CashCloseApprovalRequest {
+  /** @maxLength 500 */
+  note?: string | null;
+}
+
+export type CashMovementRequestKind = typeof CashMovementRequestKind[keyof typeof CashMovementRequestKind];
+
+
+export const CashMovementRequestKind = {
+  top_up: 'top_up',
+  owner_take_out: 'owner_take_out',
+  deposit_refund: 'deposit_refund',
+} as const;
+
+export interface CashMovementRequest {
+  kind: CashMovementRequestKind;
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+  person_id: string;
+  reservation_id?: string | null;
+  client_key?: string;
+}
+
+export interface ReasonRequest {
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export type CourierHandoverRequestOrdersItemMethod = typeof CourierHandoverRequestOrdersItemMethod[keyof typeof CourierHandoverRequestOrdersItemMethod];
+
+
+export const CourierHandoverRequestOrdersItemMethod = {
+  cash: 'cash',
+  card: 'card',
+} as const;
+
+export type CourierHandoverRequestOrdersItem = {
+  order_id: string;
+  method: CourierHandoverRequestOrdersItemMethod;
+};
+
+export interface CourierHandoverRequest {
+  courier_id: string;
+  /**
+     * @minItems 1
+     * @maxItems 200
+     */
+  orders: CourierHandoverRequestOrdersItem[];
+  /** @minimum 0 */
+  cash_amount: number;
+  /** @maxLength 500 */
+  note?: string | null;
+  client_key?: string;
+}
+
+export interface CourierDebtWriteOffRequest {
+  /** @exclusiveMinimum 0 */
+  amount: number;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  reason: string;
+}
+
 export type CounterRepaymentRequestMethod = typeof CounterRepaymentRequestMethod[keyof typeof CounterRepaymentRequestMethod];
 
 
@@ -1521,6 +1612,8 @@ export interface CounterRepaymentRequest {
   /** @exclusiveMinimum 0 */
   amount: number;
   method: CounterRepaymentRequestMethod;
+  /** Sent again with a retry, so the repayment is recorded once (S7, issue 336). */
+  client_key?: string;
 }
 
 export interface CounterDebtReversalRequest {
@@ -2232,6 +2325,18 @@ export const CreateReservationRequestHoldType = {
   cart_hold: 'cart_hold',
 } as const;
 
+/**
+ * How the deposit was paid; only cash enters the cash box (S7).
+ */
+export type CreateReservationRequestPaymentMethod = typeof CreateReservationRequestPaymentMethod[keyof typeof CreateReservationRequestPaymentMethod];
+
+
+export const CreateReservationRequestPaymentMethod = {
+  cash: 'cash',
+  card: 'card',
+  card_to_card: 'card_to_card',
+} as const;
+
 export interface CreateReservationRequest {
   variant_id: string;
   quantity: number;
@@ -2242,10 +2347,26 @@ export interface CreateReservationRequest {
   paid_amount?: number;
   notes?: string;
   expires_at?: string;
+  /** How the deposit was paid; only cash enters the cash box (S7). */
+  payment_method?: CreateReservationRequestPaymentMethod;
 }
+
+/**
+ * How the payment was made; only cash enters the cash box (S7).
+ */
+export type RecordReservationPaymentRequestPaymentMethod = typeof RecordReservationPaymentRequestPaymentMethod[keyof typeof RecordReservationPaymentRequestPaymentMethod];
+
+
+export const RecordReservationPaymentRequestPaymentMethod = {
+  cash: 'cash',
+  card: 'card',
+  card_to_card: 'card_to_card',
+} as const;
 
 export interface RecordReservationPaymentRequest {
   amount: number;
+  /** How the payment was made; only cash enters the cash box (S7). */
+  payment_method?: RecordReservationPaymentRequestPaymentMethod;
 }
 
 /**
@@ -2980,6 +3101,74 @@ export type RecordCounterWriteOff200 = { [key: string]: unknown };
 export type ReverseCounterDebtEntry201 = { [key: string]: unknown };
 
 export type ListCounterDebts200 = { [key: string]: unknown };
+
+export type GetCashBox200 = { [key: string]: unknown };
+
+export type ListCashPeople200 = { [key: string]: unknown };
+
+export type StartCashBox200 = { [key: string]: unknown };
+
+export type RecordCashCount200 = { [key: string]: unknown };
+
+export type ListCashClosesParams = {
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type ListCashCloses200 = { [key: string]: unknown };
+
+export type CloseCashBox200 = { [key: string]: unknown };
+
+export type ApproveCashClose200 = { [key: string]: unknown };
+
+export type ListCashMovementsParams = {
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type ListCashMovements200 = { [key: string]: unknown };
+
+export type RecordCashMovement200 = { [key: string]: unknown };
+
+export type ReverseCashMovement200 = { [key: string]: unknown };
+
+export type ListCourierCash200 = { [key: string]: unknown };
+
+export type ListCourierOrdersToSettle200 = { [key: string]: unknown };
+
+export type WriteOffCourierDebt200 = { [key: string]: unknown };
+
+export type ListCourierHandoversParams = {
+status?: ListCourierHandoversStatus;
+/**
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: number;
+};
+
+export type ListCourierHandoversStatus = typeof ListCourierHandoversStatus[keyof typeof ListCourierHandoversStatus];
+
+
+export const ListCourierHandoversStatus = {
+  waiting_owner: 'waiting_owner',
+  confirmed: 'confirmed',
+  reopened: 'reopened',
+} as const;
+
+export type ListCourierHandovers200 = { [key: string]: unknown };
+
+export type RecordCourierHandover200 = { [key: string]: unknown };
+
+export type ConfirmCourierHandover200 = { [key: string]: unknown };
+
+export type ReopenCourierHandover200 = { [key: string]: unknown };
 
 export type GetCounterSettings200 = { [key: string]: unknown };
 

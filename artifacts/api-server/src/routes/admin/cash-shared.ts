@@ -1,0 +1,46 @@
+import type { Request, Response } from "express";
+import { writeAudit } from "../../lib/audit";
+import { callAdminRpc, sendDbError } from "../../lib/db-error";
+
+// S7 cash box and courier hand-over routes (docs/design-notes/s7-till-close.md §4). The database functions check
+// the role and the rules (ST120–ST134); these helpers only call them, record the audit line and send the answer.
+
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function idParam(req: Request, res: Response): string | null {
+  const id = String(req.params.id);
+  if (!UUID.test(id)) {
+    res.status(404).json({ error: "not_found" });
+    return null;
+  }
+  return id;
+}
+
+export function limitOf(req: Request): number {
+  const n = Number(req.query.limit);
+  return Number.isInteger(n) && n >= 1 && n <= 200 ? n : 50;
+}
+
+export interface CashAudit {
+  action: string;
+  entityType: string;
+  entityId?: string;
+  details?: Record<string, unknown>;
+}
+
+/** Calls an S7 function with the session user, writes the audit line on success and sends the result. */
+export async function runCashRpc(
+  req: Request, res: Response, fn: string, params: Record<string, unknown>, audit: CashAudit | null, status = 200,
+): Promise<void> {
+  const { data, error } = await callAdminRpc(req.admin!, fn, { ...params, p_session_user: req.user!.id });
+  if (error) {
+    sendDbError(req, res, error);
+    return;
+  }
+  if (audit) {
+    const rec = (data ?? {}) as { id?: unknown };
+    const entityId = audit.entityId ?? (typeof rec.id === "string" ? rec.id : undefined);
+    writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: audit.action, entityType: audit.entityType, entityId, details: audit.details ?? {} });
+  }
+  res.status(status).json(data ?? {});
+}

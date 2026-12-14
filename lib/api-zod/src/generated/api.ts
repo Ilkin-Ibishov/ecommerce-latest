@@ -1073,6 +1073,7 @@ export const ListReservationsResponse = zod.object({
  */
 export const createReservationBodyHoldTypeDefault = `deposit`;
 export const createReservationBodyPaidAmountDefault = 0;
+export const createReservationBodyPaymentMethodDefault = `cash`;
 
 export const CreateReservationBody = zod.object({
   "variant_id": zod.string(),
@@ -1083,7 +1084,8 @@ export const CreateReservationBody = zod.object({
   "agreed_price": zod.number(),
   "paid_amount": zod.number().default(createReservationBodyPaidAmountDefault),
   "notes": zod.string().optional(),
-  "expires_at": zod.coerce.date().optional()
+  "expires_at": zod.coerce.date().optional(),
+  "payment_method": zod.enum(['cash', 'card', 'card_to_card']).default(createReservationBodyPaymentMethodDefault).describe('How the deposit was paid; only cash enters the cash box (S7).')
 })
 
 
@@ -1136,15 +1138,18 @@ export const ListAgedReservationsResponse = zod.object({
 
 
 /**
- * Staff records an additional cash installment against an active deposit
+ * Staff records an additional installment against an active deposit, with its method (S7)
  * @summary Record payment installment
  */
 export const RecordReservationPaymentParams = zod.object({
   "id": zod.coerce.string()
 })
 
+export const recordReservationPaymentBodyPaymentMethodDefault = `cash`;
+
 export const RecordReservationPaymentBody = zod.object({
-  "amount": zod.number()
+  "amount": zod.number(),
+  "payment_method": zod.enum(['cash', 'card', 'card_to_card']).default(recordReservationPaymentBodyPaymentMethodDefault).describe('How the payment was made; only cash enters the cash box (S7).')
 })
 
 export const RecordReservationPaymentResponse = zod.object({
@@ -1531,7 +1536,8 @@ export const recordCounterRepaymentBodyAmountExclusiveMin = 0;
 
 export const RecordCounterRepaymentBody = zod.object({
   "amount": zod.number().gt(recordCounterRepaymentBodyAmountExclusiveMin),
-  "method": zod.enum(['cash', 'card', 'card_to_card'])
+  "method": zod.enum(['cash', 'card', 'card_to_card']),
+  "client_key": zod.string().uuid().optional().describe('Sent again with a retry, so the repayment is recorded once (S7, issue 336).')
 })
 
 export const RecordCounterRepaymentResponse = zod.record(zod.string(), zod.unknown())
@@ -1578,6 +1584,257 @@ export const ReverseCounterDebtEntryBody = zod.object({
  * @summary Customers who owe, oldest debt first, with the store's open debt and cap (S6)
  */
 export const ListCounterDebtsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary The cash box now, blind for a seller (S7)
+ */
+export const GetCashBoxResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary The owners and sellers who can give or take cash (S7)
+ */
+export const ListCashPeopleResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Start the cash box with a counted amount (owner; S7)
+ */
+export const startCashBoxBodyCountsMinOne = 0;
+export const startCashBoxBodyCountsMaxOne = 100000;
+
+
+
+export const StartCashBoxBody = zod.object({
+  "counts": zod.record(zod.string(), zod.number().min(startCashBoxBodyCountsMinOne).max(startCashBoxBodyCountsMaxOne))
+}).describe('Whole counts by denomination; keys 200, 100, 50, 20, 10, 5, 1 (AZN) and 0.50, 0.20, 0.10, 0.05, 0.03, 0.01.')
+
+export const StartCashBoxResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record a blind count by denomination (S7)
+ */
+export const recordCashCountBodyCountsMinOne = 0;
+export const recordCashCountBodyCountsMaxOne = 100000;
+
+
+
+export const RecordCashCountBody = zod.object({
+  "counts": zod.record(zod.string(), zod.number().min(recordCashCountBodyCountsMinOne).max(recordCashCountBodyCountsMaxOne))
+}).describe('Whole counts by denomination; keys 200, 100, 50, 20, 10, 5, 1 (AZN) and 0.50, 0.20, 0.10, 0.05, 0.03, 0.01.')
+
+export const RecordCashCountResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Closes of the cash box, newest first (owner; S7)
+ */
+export const listCashClosesQueryLimitMax = 200;
+
+
+
+export const ListCashClosesQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCashClosesQueryLimitMax).optional()
+})
+
+export const ListCashClosesResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Close the current period (S7)
+ */
+export const closeCashBoxBodyKeptAmountMin = 0;
+
+export const closeCashBoxBodyReasonMax = 500;
+
+
+
+export const CloseCashBoxBody = zod.object({
+  "period_close_id": zod.string().uuid(),
+  "kept_amount": zod.number().min(closeCashBoxBodyKeptAmountMin),
+  "taken_by": zod.string().uuid().nullish(),
+  "reason": zod.string().max(closeCashBoxBodyReasonMax).nullish()
+})
+
+export const CloseCashBoxResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Approve a seller's close over 5 AZN (owner; S7)
+ */
+export const ApproveCashCloseParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const approveCashCloseBodyNoteMax = 500;
+
+
+
+export const ApproveCashCloseBody = zod.object({
+  "note": zod.string().max(approveCashCloseBodyNoteMax).nullish()
+})
+
+export const ApproveCashCloseResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Cash movements, newest first (owner; S7)
+ */
+export const listCashMovementsQueryLimitMax = 200;
+
+
+
+export const ListCashMovementsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCashMovementsQueryLimitMax).optional()
+})
+
+export const ListCashMovementsResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Record a top-up, owner take-out or deposit refund (S7)
+ */
+export const recordCashMovementBodyAmountExclusiveMin = 0;
+
+export const recordCashMovementBodyReasonMax = 500;
+
+
+
+export const RecordCashMovementBody = zod.object({
+  "kind": zod.enum(['top_up', 'owner_take_out', 'deposit_refund']),
+  "amount": zod.number().gt(recordCashMovementBodyAmountExclusiveMin),
+  "reason": zod.string().min(1).max(recordCashMovementBodyReasonMax),
+  "person_id": zod.string().uuid(),
+  "reservation_id": zod.string().uuid().nullish(),
+  "client_key": zod.string().uuid().optional()
+})
+
+export const RecordCashMovementResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Reverse a mistaken cash movement (owner; S7)
+ */
+export const ReverseCashMovementParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reverseCashMovementBodyReasonMax = 500;
+
+
+
+export const ReverseCashMovementBody = zod.object({
+  "reason": zod.string().min(1).max(reverseCashMovementBodyReasonMax)
+})
+
+export const ReverseCashMovementResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Couriers with their cash debt (S7)
+ */
+export const ListCourierCashResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Delivered orders a courier still has to settle (S7)
+ */
+export const ListCourierOrdersToSettleParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListCourierOrdersToSettleResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Write a courier's debt off (owner; S7)
+ */
+export const WriteOffCourierDebtParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const writeOffCourierDebtBodyAmountExclusiveMin = 0;
+
+export const writeOffCourierDebtBodyReasonMax = 500;
+
+
+
+export const WriteOffCourierDebtBody = zod.object({
+  "amount": zod.number().gt(writeOffCourierDebtBodyAmountExclusiveMin),
+  "reason": zod.string().min(1).max(writeOffCourierDebtBodyReasonMax)
+})
+
+export const WriteOffCourierDebtResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Courier hand-overs, newest first (S7)
+ */
+export const listCourierHandoversQueryLimitMax = 200;
+
+
+
+export const ListCourierHandoversQueryParams = zod.object({
+  "status": zod.enum(['waiting_owner', 'confirmed', 'reopened']).optional(),
+  "limit": zod.coerce.number().min(1).max(listCourierHandoversQueryLimitMax).optional()
+})
+
+export const ListCourierHandoversResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Accept a courier's cash hand-over (S7)
+ */
+export const recordCourierHandoverBodyOrdersMax = 200;
+
+export const recordCourierHandoverBodyCashAmountMin = 0;
+
+export const recordCourierHandoverBodyNoteMax = 500;
+
+
+
+export const RecordCourierHandoverBody = zod.object({
+  "courier_id": zod.string().uuid(),
+  "orders": zod.array(zod.object({
+  "order_id": zod.string().uuid(),
+  "method": zod.enum(['cash', 'card'])
+})).min(1).max(recordCourierHandoverBodyOrdersMax),
+  "cash_amount": zod.number().min(recordCourierHandoverBodyCashAmountMin),
+  "note": zod.string().max(recordCourierHandoverBodyNoteMax).nullish(),
+  "client_key": zod.string().uuid().optional()
+})
+
+export const RecordCourierHandoverResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Confirm a seller's hand-over (owner; S7)
+ */
+export const ConfirmCourierHandoverParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ConfirmCourierHandoverResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Reopen a hand-over with a reason (owner; S7)
+ */
+export const ReopenCourierHandoverParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const reopenCourierHandoverBodyReasonMax = 500;
+
+
+
+export const ReopenCourierHandoverBody = zod.object({
+  "reason": zod.string().min(1).max(reopenCourierHandoverBodyReasonMax)
+})
+
+export const ReopenCourierHandoverResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**
