@@ -2,7 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { toastCartAdd } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { AnimatedCartButton } from "./AnimatedCartButton";
+import { ProxiedImage } from "./product-detail/ProxiedImage";
 
 interface StickyAddToCartBarProps {
   product: {
@@ -10,6 +12,8 @@ interface StickyAddToCartBarProps {
     slug: string;
     title: string;
     price: number;
+    /** Price before the sale, shown struck through; null when not on sale. */
+    original_price?: number | null;
     image: string | null;
     stock: number | null;
   };
@@ -87,33 +91,38 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
   }, [addItem, hasValidPrice, product, t]);
 
   const outOfStock = product.stock === 0;
+  const onSale = product.original_price != null && product.original_price > Number(product.price);
 
   return (
     <div
-      className={[
-        "fixed left-0 right-0 z-[45] lg:hidden",
+      className={cn(
+        "fixed right-0 left-0 z-[45] lg:hidden",
         "bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] md:bottom-0",
-        "bg-background border-t border-border",
-        "transition-transform duration-200 ease-in-out",
-        visible ? "translate-y-0" : "translate-y-full",
-      ].join(" ")}
+        "border-t border-border bg-background/95 shadow-[0_-8px_24px_-12px] shadow-foreground/15 backdrop-blur",
+        "transition-[translate,visibility] duration-[260ms] ease-(--ease-d) motion-reduce:transition-none",
+        visible ? "visible translate-y-0" : "invisible translate-y-full",
+      )}
       aria-hidden={!visible}
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
-        {/* Product info: title + price */}
-        <div className="flex flex-col min-w-0 max-w-[50%]">
-          <span className="text-sm font-medium truncate">{product.title}</span>
-          <span className="text-sm font-bold text-brand">
-            {Number(product.price).toFixed(2)} AZN
+      <div className="mx-auto flex max-w-[1296px] items-center gap-3 px-4 py-2.5 md:px-6">
+        {product.image && (
+          <div className="size-11 shrink-0 overflow-hidden rounded-lg bg-muted">
+            <ProxiedImage src={product.image} preset="thumbnail" alt="" loading="lazy" className="h-full w-full object-cover" />
+          </div>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-sm font-medium">{product.title}</span>
+          <span className="flex items-baseline gap-2 tabular-nums">
+            <span className={cn("text-[15px] font-semibold", onSale && "text-destructive")}>{Number(product.price).toFixed(2)} AZN</span>
+            {onSale && <span className="text-xs text-muted-foreground line-through">{Number(product.original_price).toFixed(2)}</span>}
           </span>
         </div>
 
-        {/* Add to cart action */}
         {outOfStock || !hasValidPrice ? (
           <button
             type="button"
             disabled
-            className="inline-flex items-center justify-center h-9 px-4 text-sm font-medium rounded-md bg-muted text-muted-foreground opacity-50 cursor-not-allowed"
+            className="inline-flex h-11 shrink-0 cursor-not-allowed items-center justify-center rounded-[10px] bg-muted px-4 text-sm font-semibold text-muted-foreground"
           >
             {t("StickyBar.outOfStock")}
           </button>
@@ -121,7 +130,9 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
           <AnimatedCartButton
             onAdd={handleAdd}
             label={t("StickyBar.addToCart")}
+            successLabel={t("StoreBrowse.product.inCart")}
             size="sm"
+            className="h-11 shrink-0"
           />
         )}
       </div>

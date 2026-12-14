@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import { apiFetch, apiJson } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { fill } from "../browse/layout";
 import { StarInput } from "./StarInput";
+
+const MAX = 2000;
 
 type Eligibility = "ok" | "already_reviewed" | "no_delivered_order";
 type CheckState = "checking" | "failed" | Eligibility;
@@ -55,10 +59,10 @@ export function ReviewForm({ productId, userId, onSignIn }: { productId: string;
     setSending(false);
   };
 
-  const box = "mb-8 bg-secondary/40 rounded-xl p-4 space-y-3";
+  const box = "rounded-2xl bg-muted p-4 md:p-5 space-y-3";
   // Always mounted, so a screen reader reads the success message when it appears.
   const live = (
-    <p role="status" className={status === "success" ? `${box} text-sm text-green-600 font-medium` : "sr-only"}>
+    <p role="status" className={status === "success" ? "d-pop rounded-2xl bg-success/10 p-4 text-[15px] font-medium text-success md:p-5" : "sr-only"}>
       {status === "success" ? t("ProductDetail.reviewSuccess") : ""}
     </p>
   );
@@ -66,9 +70,9 @@ export function ReviewForm({ productId, userId, onSignIn }: { productId: string;
     if (!signedIn) {
       return (
         <div className={box}>
-          <p className="text-sm font-medium">{t("ProductDetail.writeReview")}</p>
-          <p className="text-xs text-muted-foreground">
-            <button type="button" onClick={onSignIn} className="text-brand underline">{t("ProductDetail.signInToReview")}</button> {t("ProductDetail.signInToReviewSuffix")}
+          <p className="text-[15px] font-semibold">{t("ProductDetail.writeReview")}</p>
+          <p className="text-sm text-text-2">
+            <button type="button" onClick={onSignIn} className="font-medium text-foreground underline underline-offset-4 hover:decoration-2">{t("ProductDetail.signInToReview")}</button> {t("ProductDetail.signInToReviewSuffix")}
           </p>
         </div>
       );
@@ -77,22 +81,26 @@ export function ReviewForm({ productId, userId, onSignIn }: { productId: string;
     if (check !== "ok") {
       const key = check === "already_reviewed" ? "ProductDetail.reviewAlreadyDone"
         : check === "no_delivered_order" ? "ProductDetail.reviewNeedsDelivery" : "ProductDetail.reviewCheckFailed";
-      return <p className={`${box} text-sm text-muted-foreground`}>{t(key)}</p>;
+      return <p className={cn(box, "text-sm leading-relaxed text-text-2")}>{t(key)}</p>;
     }
     return (
-      <form onSubmit={submit} className={box}>
-        <p className="text-sm font-medium">{t("ProductDetail.writeReview")}</p>
-        <div>
-          <p className="text-xs text-muted-foreground mb-1">{t("ProductDetail.ratingLabel")}</p>
+      <form onSubmit={submit} className={cn(box, "d-rise space-y-4")}>
+        <p className="text-[15px] font-semibold">{t("ProductDetail.writeReview")}</p>
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">{t("StoreBrowse.reviews.rate")}</p>
           <StarInput value={rating} onChange={setRating} />
         </div>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t("ProductDetail.reviewPlaceholder")}
-          aria-label={t("ProductDetail.writeReview")} rows={3} maxLength={2000}
-          className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
-        {status === "error" && <p className="text-xs text-destructive" role="alert">{t("ProductDetail.reviewError")}</p>}
+        <label className="block space-y-1.5">
+          <span className="text-sm font-semibold">{t("StoreBrowse.reviews.yourReview")}</span>
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={t("ProductDetail.reviewPlaceholder")}
+            aria-label={t("ProductDetail.writeReview")} rows={4} maxLength={MAX}
+            className="block w-full resize-none rounded-xl border border-input bg-background p-3 text-[15px] leading-relaxed transition-colors focus:border-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30" />
+          <span className="block text-xs tabular-nums text-muted-foreground">{fill(t("StoreBrowse.reviews.chars"), { count: text.length, max: MAX })}</span>
+        </label>
+        {status === "error" && <p className="text-sm text-destructive" role="alert">{t("ProductDetail.reviewError")}</p>}
         <button type="submit" disabled={sending || !text.trim()}
-          className="flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
-          <Send size={14} />
+          className="d-press inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-foreground px-6 text-[15px] font-semibold text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-auto">
+          <Send size={16} aria-hidden />
           {sending ? t("ProductDetail.submittingReview") : t("ProductDetail.submitReview")}
         </button>
       </form>

@@ -4,6 +4,7 @@ import { Heart } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { toastWishlist } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface Props {
   productId: string;
@@ -64,16 +65,27 @@ export function WishlistButton({ productId, productName, onAuthRequired, classNa
     setLoading(false);
   };
 
+  const label = t(wishlisted ? "StoreBrowse.wishlist.remove" : "StoreBrowse.wishlist.add");
+
   return (
     <button
+      type="button"
       onClick={toggle}
       disabled={loading || !checked}
-      title={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
-      className={`flex items-center justify-center border border-border rounded-xl transition hover:bg-accent disabled:opacity-50 ${className}`}
+      title={label}
+      aria-label={label}
+      aria-pressed={wishlisted}
+      className={cn(
+        "d-press flex shrink-0 items-center justify-center rounded-[10px] border border-input bg-background transition-colors hover:border-foreground disabled:opacity-50",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        className,
+      )}
     >
       <Heart
-        size={18}
-        className={wishlisted ? "fill-red-500 text-red-500" : "text-muted-foreground"}
+        key={wishlisted ? "on" : "off"}
+        size={20}
+        aria-hidden
+        className={cn(wishlisted ? "d-pop fill-current text-destructive" : "text-foreground")}
       />
     </button>
   );

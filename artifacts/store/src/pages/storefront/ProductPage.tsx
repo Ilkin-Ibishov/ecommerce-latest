@@ -11,6 +11,11 @@ import { getTranslatedField } from "@/lib/utils";
 import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } from "@/components/storefront/StorefrontBreadcrumb";
 import { getCategoriesTree } from "@/lib/queries/categories";
 import { Shimmer } from "@/components/ui/shimmer";
+import { Link } from "wouter";
+import { cn } from "@/lib/utils";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { D_CONTAINER, D_BTN_SECONDARY } from "@/components/storefront/browse/layout";
 
 export default function ProductPage({ locale, slug }: { locale: string; slug: string }) {
   const [product, setProduct] = useState<any>(null);
@@ -18,6 +23,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   const [notFound, setNotFound] = useState(false);
   const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
   const { t } = useI18n();
+  const showSkeleton = useDelayedFlag(loading);
   const { getStoreName } = useSettings();
   const storeName = getStoreName(locale);
   useDocumentHead({
@@ -97,48 +103,44 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
   }, [slug, locale]);
 
   if (loading) return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb placeholder */}
-      <Shimmer className="h-4 w-48 rounded mb-6" />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-        {/* Gallery area */}
-        <Shimmer className="aspect-square rounded-2xl" />
-        {/* Product info area */}
-        <div className="space-y-4">
-          {/* Title */}
-          <Shimmer className="h-8 w-3/4 rounded" />
-          {/* Price */}
-          <Shimmer className="h-10 w-40 rounded" />
-          {/* Description */}
-          <div className="space-y-2">
-            <Shimmer className="h-4 w-full rounded" />
-            <Shimmer className="h-4 w-5/6 rounded" />
-            <Shimmer className="h-4 w-2/3 rounded" />
+    <div className={cn(D_CONTAINER, "pt-4 pb-16")} aria-busy="true">
+      {showSkeleton && (
+        <div aria-hidden className="d-fade">
+          <Shimmer className="mb-6 h-4 w-48 rounded" />
+          <div className="grid gap-6 md:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14">
+            <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-3.5">
+              <div className="hidden flex-col gap-2.5 lg:flex">
+                {[0, 1, 2, 3].map((i) => <Shimmer key={i} className="size-[76px] rounded-[10px]" />)}
+              </div>
+              <Shimmer className="-mx-4 aspect-square md:mx-0 md:rounded-xl" />
+            </div>
+            <div className="flex flex-col gap-4">
+              <Shimmer className="h-4 w-24 rounded" />
+              <Shimmer className="h-9 w-4/5 rounded" />
+              <Shimmer className="h-9 w-40 rounded" />
+              <Shimmer className="h-4 w-32 rounded" />
+              <div className="flex gap-2.5 pt-2">
+                <Shimmer className="h-14 w-[132px] rounded-[10px]" />
+                <Shimmer className="h-14 flex-1 rounded-[10px]" />
+                <Shimmer className="size-14 rounded-[10px]" />
+              </div>
+              <Shimmer className="h-32 w-full rounded-xl" />
+            </div>
           </div>
-          {/* Variants / size selection */}
-          <div className="flex gap-2 pt-2">
-            <Shimmer className="h-10 w-16 rounded-lg" />
-            <Shimmer className="h-10 w-16 rounded-lg" />
-            <Shimmer className="h-10 w-16 rounded-lg" />
-            <Shimmer className="h-10 w-16 rounded-lg" />
-          </div>
-          {/* CTA button */}
-          <Shimmer className="h-12 w-full rounded-full mt-4" />
-          {/* Additional details block */}
-          <Shimmer className="h-24 w-full rounded-xl" />
         </div>
-      </div>
+      )}
     </div>
   );
   if (notFound) return (
-    <div className="container mx-auto px-4 py-16 text-center">
-      <h1 className="text-2xl font-bold mb-4">{t("ProductPage.notFound")}</h1>
-      <a href={`/${locale}/products`} className="text-brand hover:underline">{t("ProductPage.notFoundBack")}</a>
+    <div className={cn(D_CONTAINER, "py-12 md:py-20")}>
+      <EmptyState title={t("ProductPage.notFound")} titleAs="h1">
+        <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("ProductPage.notFoundBack")}</Link>
+      </EmptyState>
     </div>
   );
 
   return (
-    <div className="container mx-auto px-4 pt-4">
+    <div className={cn(D_CONTAINER, "pt-4")}>
       <StorefrontBreadcrumb
         segments={breadcrumbSegments}
         currentLabel={product._translation.title}
