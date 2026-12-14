@@ -46,13 +46,15 @@ begin
   perform set_config('request.jwt.claims', coalesce(v_old, ''), true);
   return v_n;
 end $$;
+-- The owner rings the sales up: receipts here cost up to 40 against a price of 20, and since S6 a seller's sale below
+-- cost waits for the owner's approval (rules §5); that rule has its own tests in s6_till_payments.test.sql.
 create function pg_temp.sale(p_id uuid, p_v uuid, p_q int, p_counted int) returns void language sql as $$
   select null::void from public.post_counter_sale(jsonb_build_object('id', p_id, 'sold_at', now(), 'payment_method',
     'cash', 'note', null, 'displayed_total', p_q * 20, 'bundle_discount', 0, 'owner_discount', 0,
     'total_amount', p_q * 20, 'lines', jsonb_build_array(jsonb_build_object('line_no', 1, 'variant_id', p_v,
     'quantity', p_q, 'charged_unit_price', 20, 'bundle_id', null, 'net_line_total', p_q * 20)
     || case when p_counted is null then '{}'::jsonb else jsonb_build_object('counted_quantity', p_counted) end)),
-    'h-' || p_id, '00000000-0000-4000-8000-00000000f002') $$;
+    'h-' || p_id, '00000000-0000-4000-8000-00000000f001') $$;
 
 -- One run; returns the broken invariants. The run's rows are undone by the final raise.
 create function pg_temp.fuzz(p_seed int, p_steps int, p_neg boolean) returns setof text language plpgsql as $fz$
