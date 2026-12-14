@@ -45,6 +45,18 @@ describe("S10 DeliveryPicker", () => {
     expect(onMethod).toHaveBeenCalledWith("m1");
   });
 
+  it("suppresses the native select caret alongside the single custom chevron", () => {
+    const { container } = render(
+      h(DeliveryPicker, { options: options(), city: "", methodId: "", goods: 60, onCityChange: () => {}, onMethodChange: () => {} }),
+    );
+    const select = container.querySelector("select");
+    expect(select).not.toBeNull();
+    expect(select?.className).toContain("appearance-none");
+    expect(select?.className).toContain("bg-none");
+    expect(select?.className).toContain("[-webkit-appearance:none]");
+    expect(container.querySelectorAll("svg.lucide-chevron-down")).toHaveLength(1);
+  });
+
   it("says when no method reaches the chosen city", () => {
     render(h(DeliveryPicker, { options: options({ methods: [] }), city: "Gəncə", methodId: "", goods: 60, onCityChange: () => {}, onMethodChange: () => {} }));
     expect(screen.getByText("Delivery.noMethodForCity")).toBeTruthy();

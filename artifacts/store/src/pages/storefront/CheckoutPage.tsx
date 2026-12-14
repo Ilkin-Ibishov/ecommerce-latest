@@ -303,9 +303,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
 
   const shownTotal = deliveryQuote === null ? goodsAmt : total;
   const totalLabel = deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.total");
-  const submitLabel = deliveryQuote === null
-    ? `${t("Checkout.goodsTotal")} · ${goodsAmt.toFixed(2)} AZN`
-    : `${t("Checkout.placeOrder")} · ${total.toFixed(2)} AZN`;
+  const submitLabel = `${t("Checkout.placeOrder")} · ${shownTotal.toFixed(2)} AZN`;
   const clearError = (key: string) => setFieldErrors((e) => ({ ...e, [key]: "" }));
   const threshold = settings.delivery_fee_azn !== null && settings.free_delivery_threshold_azn !== null
     ? Number(settings.free_delivery_threshold_azn) : null;
@@ -433,7 +431,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       <CheckoutPayBar
         onPress={() => formRef.current?.requestSubmit()}
         loading={loading}
-        label={deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.placeOrder")}
+        label={t("Checkout.placeOrder")}
         totalLabel={totalLabel}
         totalAmount={shownTotal}
         note={t("StoreBuy.checkout.payOnDeliveryShort")}

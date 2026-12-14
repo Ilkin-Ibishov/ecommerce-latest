@@ -121,4 +121,21 @@ describe("CheckoutPage input security constraints (S1 / Task D)", () => {
     expect(couponInput).not.toBeNull();
     expect(couponInput?.maxLength).toBe(50);
   });
+
+  it("keeps Checkout.placeOrder on submit CTA while summary totalLabel uses Checkout.goodsTotal when deliveryQuote is null", () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ "prod-1": { price: 50, available: 10 } }),
+    }));
+
+    const { container } = render(
+      React.createElement(CheckoutPage, { locale: "az" }),
+    );
+
+    const submitBtn = container.querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(submitBtn).not.toBeNull();
+    expect(submitBtn?.textContent).toContain("Sifariş ver · 50.00 AZN");
+    expect(submitBtn?.textContent).not.toContain("Checkout.goodsTotal");
+    expect(container.textContent).toContain("Checkout.goodsTotal");
+  });
 });

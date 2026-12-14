@@ -33,10 +33,10 @@ test.describe("Checkout Delivery Cost at Confirmation", () => {
     const goodsLabel = page.locator("text=Məhsulların məbləği").first();
     await expect(goodsLabel).toBeVisible({ timeout: 10_000 });
 
-    // Submit button also shows "Məhsulların məbləği"
+    // Submit button uses the actionable place-order label with the shown goods amount
     const submitBtn = checkoutForm(page).locator('button[type="submit"]');
     await expect(submitBtn).toBeVisible();
-    await expect(submitBtn).toContainText("Məhsulların məbləği");
+    await expect(submitBtn).toContainText("Sifariş ver");
 
     // Explaining sentence must be visible under summary
     const explanation = page.locator("text=Çatdırılma haqqı ünvanınıza görə dəyişir");

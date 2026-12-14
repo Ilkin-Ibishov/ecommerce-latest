@@ -18,7 +18,7 @@ interface DeliveryPickerProps {
 }
 
 const FIELD =
-  "h-11 w-full appearance-none rounded-[10px] border bg-background pl-3.5 pr-10 text-[15px] text-ink transition-colors duration-[120ms] " +
+  "h-11 w-full appearance-none bg-none [-webkit-appearance:none] [-moz-appearance:none] rounded-[10px] border bg-background pl-3.5 pr-10 text-[15px] text-ink transition-colors duration-[120ms] " +
   "focus:border-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 disabled:opacity-60";
 
 /**
