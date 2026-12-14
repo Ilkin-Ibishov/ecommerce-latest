@@ -2,14 +2,15 @@
 /**
  * Size budget for the markdown that agents read. Per-session files are loaded into every thread, so
  * each extra KB is paid for on every run; the total bounds what a "read the docs" task can cost.
- * Archive files are ignored (docs/archive/ is hidden from search by .ignore).
+ * Archive files are ignored (docs/archive/ is hidden from search by .rgignore).
  * Dependency-free so it runs before install. Raise a budget only with the owner's agreement.
  */
 import { execSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const files = execSync('git ls-files "*.md"', { cwd: ROOT, encoding: 'utf8' })
   .split('\n').filter((f) => f && !f.startsWith('docs/archive/'));
 const size = (f) => statSync(path.join(ROOT, f)).size;

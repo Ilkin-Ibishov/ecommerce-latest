@@ -2,7 +2,7 @@
 
 # docs/archive/admin-panel — index
 
-Admin panel findings that are fixed, with the fix rounds' notes and plan. Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.
+Admin panel findings that are fixed, with the fix rounds' notes and plan. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
 123 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.

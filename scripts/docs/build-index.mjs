@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHECK = process.argv.includes('--check');
 
-const ARCHIVED = 'Finished phases only, kept as a record. `.ignore` hides docs/archive/ from project-wide search; search it by path.';
+const ARCHIVED = 'Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.';
 const TARGETS = [
   { dir: 'docs/audits', what: 'Reviews, verdicts and every agent\'s own notes for work still open. Move them to docs/archive/audits/ when the phase merges.' },
   { dir: 'docs/tasks', status: true, what: 'Specs. Architect-owned: agents read them, never edit them. Each carries a `Status:` line under its title (active | deferred); a shipped spec moves to docs/archive/tasks/.' },
