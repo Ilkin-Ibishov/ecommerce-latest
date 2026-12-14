@@ -4,7 +4,7 @@ import { mapDbError, sendDbError } from "../../lib/db-error";
 import { escapeIlike, fetchAllPaged, quotePostgrestValue } from "../../lib/pagination";
 
 const PRODUCT_LIST_SELECT =
-  "id, slug, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
+  "id, slug, kind, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories(category_id), product_variants(id, on_hand, is_default)" as const;
 
 async function fetchLowStockProductIds(
   admin: NonNullable<Express.Request["admin"]>,
@@ -36,6 +36,7 @@ async function fetchLowStockProductIds(
 interface RawAdminProductRow {
   id: string;
   slug: string;
+  kind?: string | null;
   sku: string | null;
   price: number;
   original_price?: number | null;
@@ -53,6 +54,8 @@ interface RawAdminProductRow {
 export interface AdminProductListItem {
   id: string;
   slug: string;
+  /** "bundle" for a gift box (#340: its edit and copy open the gift box page), otherwise "single". */
+  kind: string;
   sku: string | null;
   price: number;
   original_price: number | null;
@@ -74,6 +77,7 @@ export function mapAdminProductRow(row: RawAdminProductRow): AdminProductListIte
   return {
     id: row.id,
     slug: row.slug,
+    kind: row.kind ?? "single",
     sku: row.sku ?? null,
     price: Number(row.price),
     original_price: row.original_price != null ? Number(row.original_price) : null,
@@ -133,7 +137,7 @@ router.get("/admin/products", requireAdmin, async (req, res): Promise<void> => {
 
   const selectCols =
     cat && !needsVariantPostProcessing
-      ? "id, slug, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default)"
+      ? "id, slug, kind, sku, price, original_price, is_featured, is_on_sale, is_deal_of_day, brand, sort_order, product_images(url, sort_order), product_translations(lang_code, title), product_categories!inner(category_id), product_variants(id, on_hand, is_default)"
       : PRODUCT_LIST_SELECT;
 
   let searchOrFilter: string | null = null;
