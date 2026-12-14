@@ -12,8 +12,8 @@ Ilkin's delegation (2026-12-13 20:55). v1 means bugs, gaps against Ilkin's rules
 | #335 | A till line tagged with an old bundle skipped the seller's discount limit | PR #359 (the API refuses such lines) |
 | #355 | Flaky gift box line edit test in the full unit run | PR #358 |
 | #343 | Flaky observability test | Already fixed on main with #338; closed |
-| #349 | Exchange with no money out needs no approval (rules §5) | The exchange PR, `docs/rules/05-counter.md` |
-| #353 | Margin report: a returned service line stays in revenue | After S8 merges (S8 owns the margin report) |
+| #349 | Exchange with no money out needs no approval (rules §5) | PR #362, `docs/rules/05-counter.md` |
+| #353 | Margin report: a returned service line stays in revenue | PR #363 |
 
 ## After v1
 
