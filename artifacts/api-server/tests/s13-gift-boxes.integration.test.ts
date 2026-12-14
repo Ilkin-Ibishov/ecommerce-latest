@@ -7,7 +7,7 @@ import { generatePhone } from "./helpers/isolation.js";
 import { createStockedVariant } from "./helpers/stocked-variant.js";
 
 /**
- * S13 gift boxes through Express (docs/tasks/s13-gift-boxes.md): roles on every route, planning with short parts,
+ * S13 gift boxes through Express (docs/archive/tasks/s13-gift-boxes.md): roles on every route, planning with short parts,
  * confirming (idempotent, no cost for a seller), breaking, closing, and selling a box at the till. Needs the API server
  * (CI integration-e2e). Ledger rows stay in the test project; the box is pushed to the end of the storefront list.
  */

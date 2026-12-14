@@ -1,6 +1,6 @@
 # S13 gift boxes: design
 
-Spec `docs/tasks/s13-gift-boxes.md`. Model and numbers: `docs/design-notes/bundles.md`. Decided by Claude on the
+Spec `docs/archive/tasks/s13-gift-boxes.md`. Model and numbers: `docs/design-notes/bundles.md`. Decided by Claude on the
 owner's delegation (2026-12-13 20:55); the owner may veto. Migrations apply to an empty database and to one with rows:
 every new column has a default, no row is rewritten, and old `bundles` rows are left as they are.
 

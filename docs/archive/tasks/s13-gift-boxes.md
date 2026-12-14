@@ -2,7 +2,7 @@
 
 Status: active
 Plan row: `docs/planning/v1-slices.md` S13. Depends on: S3 (freeze cost), S6 (till payments). Rules: `docs/rules/11-bundles.md`;
-reasoning and worked numbers: `docs/design-notes/bundles.md`. Design: `docs/design-notes/s13-gift-boxes.md`.
+reasoning and worked numbers: `docs/design-notes/bundles.md`. Design: `docs/archive/design-notes/s13-gift-boxes.md`.
 
 ## Purpose
 A shop designs a gift box (for example a New Year box: teddy, perfume, candle, card and wrapping), prepares boxes ahead

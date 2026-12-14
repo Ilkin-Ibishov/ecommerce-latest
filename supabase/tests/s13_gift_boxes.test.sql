@@ -1,4 +1,4 @@
--- Slice S13 (docs/tasks/s13-gift-boxes.md): gift boxes made of parts, prepared in batches, broken back, sold with
+-- Slice S13 (docs/archive/tasks/s13-gift-boxes.md): gift boxes made of parts, prepared in batches, broken back, sold with
 -- their parts kept on the sale line. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;

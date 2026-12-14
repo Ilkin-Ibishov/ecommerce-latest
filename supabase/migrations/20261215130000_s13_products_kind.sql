@@ -1,4 +1,4 @@
--- S13 gift boxes (docs/design-notes/s13-gift-boxes.md, rules §11): a product is a single item or a gift box
+-- S13 gift boxes (docs/archive/design-notes/s13-gift-boxes.md, rules §11): a product is a single item or a gift box
 -- ("bundle"). A box has exactly one variant: its prepared boxes. Existing products stay "single" (column default), so
 -- this applies the same way to an empty database and to one with rows.
 ALTER TABLE public.products
