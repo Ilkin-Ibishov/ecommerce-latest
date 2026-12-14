@@ -1,14 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { fetchPublicCategories, buildMenu, type MenuCategory } from "@/lib/queries/public-categories";
 import { useI18n } from "@/lib/i18n/context";
-import BouncingLoader from "@/components/ui/BouncingLoader";
+import { cn } from "@/lib/utils";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { D_CONTAINER, fill } from "@/components/storefront/browse/layout";
+import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { chipClass } from "@/components/storefront/browse/FilterChip";
+
+const SUBS_SHOWN = 5;
 
 export default function CategoriesPage({ locale }: { locale: string }) {
   const [categories, setCategories] = useState<MenuCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const { t } = useI18n();
+  const showSkeleton = useDelayedFlag(loading);
 
   useEffect(() => {
     let live = true;
@@ -22,68 +29,79 @@ export default function CategoriesPage({ locale }: { locale: string }) {
   const getTitle = (translations: any[] | null) =>
     translations?.find((t: any) => t.lang_code === locale)?.title ?? translations?.[0]?.title ?? "Untitled";
 
-  if (loading) return <div className="flex items-center justify-center min-h-[60vh]"><BouncingLoader /></div>;
-
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-8">{t("Categories.title")}</h1>
-      {categories.length === 0 ? (
-        <p role={failed ? "alert" : undefined} className="text-muted-foreground text-center py-16">{t(failed ? "Categories.loadError" : "Categories.empty")}</p>
+    <div className={cn(D_CONTAINER, "pt-6 pb-20 md:pt-8 lg:pt-10")}>
+      <header className="mb-8 flex flex-col gap-2 md:mb-10">
+        <h1 className="d-rise text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[36px] lg:text-[44px]">{t("Categories.title")}</h1>
+        <p className="text-[15px] text-muted-foreground md:text-base">{t("StoreBrowse.categories.subtitle")}</p>
+      </header>
+
+      {loading ? (
+        showSkeleton ? (
+          <div aria-hidden className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className="flex flex-col gap-3">
+                <span className="d-skeleton block aspect-[4/3] rounded-2xl" />
+                <span className="d-skeleton block h-5 w-1/2 rounded-md" />
+              </div>
+            ))}
+          </div>
+        ) : <div className="min-h-[40vh]" />
+      ) : categories.length === 0 ? (
+        <div role={failed ? "alert" : undefined}>
+          <EmptyState title={t(failed ? "Categories.loadError" : "Categories.empty")} />
+        </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {categories.map((cat) => {
-            const subs: any[] = cat.subcategories ?? [];
+        <ul className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+          {categories.map((cat, i) => {
+            const title = getTitle(cat.category_translations);
+            const subs = cat.subcategories ?? [];
+            const href = `/${locale}/categories/${cat.slug}`;
             return (
-              <div key={cat.id} className="rounded-2xl border border-border bg-card overflow-hidden hover:shadow-md transition">
-                <Link
-                  href={`/${locale}/categories/${cat.slug}`}
-                  className="flex items-center gap-4 p-4 hover:bg-accent transition group"
-                >
-                  {cat.icon_url ? (
-                    <div className="w-14 h-14 rounded-xl overflow-hidden bg-muted shrink-0">
-                      <img src={cat.icon_url} alt={getTitle(cat.category_translations)} className="object-cover w-full h-full" />
-                    </div>
-                  ) : (
-                    <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition-transform duration-200">
-                      🛍️
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <h2 className="font-semibold group-hover:text-brand transition line-clamp-1">
-                      {getTitle(cat.category_translations)}
-                    </h2>
-                    {subs.length > 0 && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{subs.length} {t("Categories.subcategories")}</p>
+              <li key={cat.id} className="d-rise flex min-w-0 flex-col gap-3" style={{ "--i": Math.min(i, 11) } as CSSProperties}>
+                <Link href={href} className="group flex flex-col gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4">
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+                    {cat.icon_url ? (
+                      <img
+                        src={cat.icon_url}
+                        alt=""
+                        loading={i < 3 ? "eager" : "lazy"}
+                        className="h-full w-full object-cover transition-transform duration-[400ms] ease-(--ease-d) group-hover:scale-[1.03] motion-reduce:transition-none"
+                      />
+                    ) : (
+                      <span aria-hidden className="flex h-full w-full items-center justify-center text-[64px] font-semibold text-subtle transition-transform duration-[400ms] ease-(--ease-d) group-hover:scale-[1.03] motion-reduce:transition-none">
+                        {title.charAt(0).toUpperCase()}
+                      </span>
                     )}
                   </div>
-                  <span className="text-muted-foreground text-lg">›</span>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2 className="truncate text-lg font-semibold tracking-[-0.01em] md:text-xl">
+                      <span className="d-link">{title}</span>
+                    </h2>
+                    <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                      {fill(t("StoreBrowse.categories.count"), { count: cat.product_count })}
+                    </span>
+                  </div>
                 </Link>
 
                 {subs.length > 0 && (
-                  <div className="px-4 pb-3 pt-0 flex flex-wrap gap-1.5 border-t border-border bg-muted/30">
-                    {subs.slice(0, 5).map((sub: any) => (
-                      <Link
-                        key={sub.id}
-                        href={`/${locale}/categories/${sub.slug}`}
-                        className="text-xs px-2.5 py-1 rounded-full bg-background border border-border hover:border-primary hover:text-brand transition"
-                      >
+                  <nav aria-label={`${t("CategoryPage.subcategoriesLabel")}: ${title}`} className="flex flex-wrap gap-2">
+                    {subs.slice(0, SUBS_SHOWN).map((sub) => (
+                      <Link key={sub.id} href={`/${locale}/categories/${sub.slug}`} className={chipClass(false, "h-10 px-3.5 md:h-9")}>
                         {getTitle(sub.category_translations)}
                       </Link>
                     ))}
-                    {subs.length > 5 && (
-                      <Link
-                        href={`/${locale}/categories/${cat.slug}`}
-                        className="text-xs px-2.5 py-1 rounded-full bg-background border border-border text-muted-foreground hover:text-foreground transition"
-                      >
-                        +{subs.length - 5} {t("Categories.more")}
+                    {subs.length > SUBS_SHOWN && (
+                      <Link href={href} className={chipClass(false, "h-10 px-3.5 text-muted-foreground md:h-9")}>
+                        {fill(t("StoreBrowse.categories.more"), { count: subs.length - SUBS_SHOWN })}
                       </Link>
                     )}
-                  </div>
+                  </nav>
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );

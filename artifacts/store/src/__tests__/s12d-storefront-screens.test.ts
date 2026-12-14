@@ -53,10 +53,11 @@ describe("S12d category page", () => {
     mocks.apiFetch.mockResolvedValue(page(cat("geyim", null, 7), [cat("koynek", "geyim", 4), cat("sapka", "geyim", 0)]));
     render(React.createElement(CategoryPage, { locale: "az", slug: "geyim" }));
     const all = await screen.findByRole("link", { name: /CategoryPage.allChip/ });
-    expect(all.textContent).toContain("(7)");
+    // Design D: the count is a quiet number after the label, no brackets.
+    expect(all.querySelector("span")?.textContent).toBe("7");
     const sub = screen.getByRole("link", { name: /KOYNEK/ });
     expect(sub.getAttribute("aria-current")).toBe("page");
-    expect(sub.textContent).toContain("(4)");
+    expect(sub.querySelector("span")?.textContent).toBe("4");
     expect(screen.queryByRole("link", { name: /SAPKA/ })).toBeNull();
     expect(mocks.apiFetch.mock.calls[0][0]).toContain("&sub=koynek");
   });

@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getProxyUrl } from "@/lib/image-proxy";
-import { ImageMagnifier } from "./ImageMagnifier";
 import { useI18n } from "@/lib/i18n/context";
+import { fill } from "./browse/layout";
+import { ProxiedImage } from "./product-detail/ProxiedImage";
+import { ImageLightbox } from "./product-detail/ImageLightbox";
 
 interface ProductImage {
   id: string;
@@ -14,370 +15,165 @@ interface ProductImage {
 
 interface ProductGalleryProps {
   images: ProductImage[];
+  /** Product title, used as the image text when an image has none. */
+  title?: string;
+  /** Overlay in the top-left corner, e.g. the sale badge. */
+  badge?: ReactNode;
 }
 
-/**
- * ProxiedImage renders an image through the wsrv.nl proxy with an onError
- * fallback to the raw URL if the proxy fails.
- */
-function ProxiedImage({
-  src,
-  preset,
-  alt,
-  className,
-  loading,
-  onClick,
-  onLoad,
-}: {
-  src: string;
-  preset: "thumbnail" | "gallery" | "lightbox";
-  alt: string;
-  className?: string;
-  loading?: "lazy" | "eager";
-  onClick?: () => void;
-  onLoad?: (e: React.SyntheticEvent<HTMLImageElement>) => void;
-}) {
-  const [imgSrc, setImgSrc] = useState(() => getProxyUrl(src, preset));
-
-  // Reset src if the raw URL changes
-  useEffect(() => {
-    setImgSrc(getProxyUrl(src, preset));
-  }, [src, preset]);
-
-  const handleError = () => {
-    // Fallback to raw URL on proxy failure
-    if (imgSrc !== src) {
-      setImgSrc(src);
-    }
-  };
-
-  return (
-    <img
-      src={imgSrc}
-      alt={alt}
-      className={className}
-      loading={loading}
-      onClick={onClick}
-      onLoad={onLoad}
-      onError={handleError}
-      draggable={false}
-    />
-  );
-}
+const reduceMotion = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Full-screen lightbox overlay for desktop image viewing.
- * Uses the "lightbox" preset for high-resolution images.
- * Closes on backdrop click or Escape key.
+ * Design D product gallery (Product board). One snap-scrolling strip serves every size: on phone it is
+ * swiped with dots below; on tablet and desktop the thumbnails (a row, or a column on desktop) move it.
+ * With a mouse the photo zooms toward the pointer; a click or tap opens the full-screen viewer.
  */
-function Lightbox({
-  images,
-  initialIndex,
-  onClose,
-}: {
-  images: ProductImage[];
-  initialIndex: number;
-  onClose: () => void;
-}) {
+export default function ProductGallery({ images, title = "", badge }: ProductGalleryProps) {
   const { t } = useI18n();
-  const [currentIndex, setCurrentIndex] = useState(initialIndex);
-
-  const prev = useCallback(
-    () => setCurrentIndex((i) => (i - 1 + images.length) % images.length),
-    [images.length]
-  );
-  const next = useCallback(
-    () => setCurrentIndex((i) => (i + 1) % images.length),
-    [images.length]
-  );
+  const sorted = [...images].sort((a, b) => a.sort_order - b.sort_order);
+  const [active, setActive] = useState(0);
+  const [zoom, setZoom] = useState<{ i: number; x: number; y: number } | null>(null);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const frame = useRef(0);
+  const firstId = sorted[0]?.id;
 
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") prev();
-      if (e.key === "ArrowRight") next();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose, prev, next]);
+    setActive(0);
+    trackRef.current?.scrollTo?.({ left: 0 });
+  }, [firstId, sorted.length]);
 
-  // Prevent body scroll while lightbox is open
-  useEffect(() => {
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, []);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
-  const current = images[currentIndex];
-
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
-      onClick={onClose}
-    >
-      {/* Close button */}
-      <button
-        onClick={onClose}
-        className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-        aria-label={t("Aria.closeLightbox")}
-      >
-        <X size={20} />
-      </button>
-
-      {/* Navigation arrows (only for multi-image) */}
-      {images.length > 1 && (
-        <>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              prev();
-            }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-            aria-label={t("Aria.previousImage")}
-          >
-            <ChevronLeft size={20} />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              next();
-            }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-            aria-label={t("Aria.nextImage")}
-          >
-            <ChevronRight size={20} />
-          </button>
-        </>
-      )}
-
-      {/* Lightbox image */}
-      <div onClick={(e) => e.stopPropagation()}>
-        <ProxiedImage
-          src={current.url}
-          preset="lightbox"
-          alt={current.alt_text ?? ""}
-          className="max-h-[85vh] max-w-[90vw] object-contain rounded-lg"
-          loading="eager"
-        />
-      </div>
-
-      {/* Dot indicators */}
-      {images.length > 1 && (
-        <div className="absolute bottom-4 flex gap-2">
-          {images.map((_, i) => (
-            <button
-              key={i}
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrentIndex(i);
-              }}
-              className={cn(
-                "w-2.5 h-2.5 rounded-full transition",
-                i === currentIndex ? "bg-white" : "bg-white/40"
-              )}
-              aria-label={`Go to image ${i + 1}`}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * ProductGallery — Interactive product image gallery component.
- *
- * Features:
- * - Primary image displayed large with "gallery" proxy preset
- * - Thumbnail strip for multi-image products
- * - Click-to-select thumbnail
- * - Left/right swipe navigation on mobile (touch events)
- * - Lightbox on desktop click with "lightbox" preset
- * - Lazy-loads non-visible images
- * - Hides navigation controls for single-image products
- * - onError fallback to raw URL for proxy failures
- */
-export default function ProductGallery({ images }: ProductGalleryProps) {
-  const { t } = useI18n();
-  // Sort images by sort_order to ensure primary is first
-  const sortedImages = [...images].sort((a, b) => a.sort_order - b.sort_order);
-
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [showLightbox, setShowLightbox] = useState(false);
-  const [naturalDimensions, setNaturalDimensions] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
-
-  // Touch tracking for swipe navigation
-  const touchStartX = useRef<number | null>(null);
-  const touchEndX = useRef<number | null>(null);
-
-  const hasMultipleImages = sortedImages.length > 1;
-  const currentImage = sortedImages[activeIndex] ?? null;
-
-  // Reset index when images change
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [images.length]);
-
-  // Reset natural dimensions when active image changes
-  useEffect(() => {
-    setNaturalDimensions({ width: 0, height: 0 });
-  }, [activeIndex]);
-
-  const goToPrev = useCallback(() => {
-    setActiveIndex((i) => (i - 1 + sortedImages.length) % sortedImages.length);
-  }, [sortedImages.length]);
-
-  const goToNext = useCallback(() => {
-    setActiveIndex((i) => (i + 1) % sortedImages.length);
-  }, [sortedImages.length]);
-
-  // Swipe handlers
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchEndX.current = null;
+  const goTo = (index: number) => {
+    const next = (index + sorted.length) % sorted.length;
+    setActive(next);
+    const track = trackRef.current;
+    track?.scrollTo?.({ left: next * track.clientWidth, behavior: reduceMotion() ? "auto" : "smooth" });
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    touchEndX.current = e.touches[0].clientX;
+  const onScroll = () => {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const track = trackRef.current;
+      if (!track || track.clientWidth === 0) return;
+      setActive(Math.round(track.scrollLeft / track.clientWidth));
+    });
   };
 
-  const handleTouchEnd = () => {
-    if (touchStartX.current === null || touchEndX.current === null) return;
-
-    const deltaX = touchStartX.current - touchEndX.current;
-    const SWIPE_THRESHOLD = 50;
-
-    if (Math.abs(deltaX) > SWIPE_THRESHOLD) {
-      if (deltaX > 0) {
-        // Swiped left → next image
-        goToNext();
-      } else {
-        // Swiped right → previous image
-        goToPrev();
-      }
-    }
-
-    touchStartX.current = null;
-    touchEndX.current = null;
+  const onPointerMove = (e: PointerEvent<HTMLButtonElement>, i: number) => {
+    if (e.pointerType !== "mouse" || reduceMotion()) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    setZoom({ i, x: ((e.clientX - box.left) / box.width) * 100, y: ((e.clientY - box.top) / box.height) * 100 });
   };
 
-  // Desktop click opens lightbox
-  const handleMainImageClick = () => {
-    if (currentImage) {
-      setShowLightbox(true);
-    }
-  };
-
-  // Capture natural image dimensions on load
-  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    setNaturalDimensions({ width: img.naturalWidth, height: img.naturalHeight });
-  };
-
-  if (sortedImages.length === 0) {
+  if (sorted.length === 0) {
     return (
-      <div className="aspect-square rounded-2xl bg-muted border border-border flex items-center justify-center">
-        <span className="text-muted-foreground text-sm">{t("Aria.noImage")}</span>
+      <div className="flex aspect-square items-center justify-center rounded-xl bg-muted">
+        <span className="text-sm text-muted-foreground">{t("Aria.noImage")}</span>
       </div>
     );
   }
 
-  return (
-    <div className="space-y-3">
-      {/* Main image area */}
-      <div
-        className="relative aspect-square rounded-2xl overflow-hidden bg-muted border border-border cursor-zoom-in group"
-        onTouchStart={hasMultipleImages ? handleTouchStart : undefined}
-        onTouchMove={hasMultipleImages ? handleTouchMove : undefined}
-        onTouchEnd={hasMultipleImages ? handleTouchEnd : undefined}
-      >
-        <ImageMagnifier
-          src={currentImage!.url}
-          alt={currentImage!.alt_text ?? ""}
-          naturalWidth={naturalDimensions.width}
-          naturalHeight={naturalDimensions.height}
-          lensSrc={getProxyUrl(currentImage!.url, "lightbox")}
-          onImageClick={handleMainImageClick}
-          className="w-full h-full"
-        >
-          <ProxiedImage
-            src={currentImage!.url}
-            preset="gallery"
-            alt={currentImage!.alt_text ?? ""}
-            className="object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
-            loading="eager"
-            onLoad={handleImageLoad}
-          />
-        </ImageMagnifier>
+  const many = sorted.length > 1;
 
-        {/* Zoom icon overlay on hover (desktop) */}
-        <div className="absolute top-3 right-3 w-9 h-9 bg-black/30 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition pointer-events-none">
-          <ZoomIn size={16} />
+  return (
+    <section
+      aria-label={t("StoreBrowse.product.gallery")}
+      className={cn("flex min-w-0 flex-col gap-3", many && "lg:grid lg:grid-cols-[76px_minmax(0,1fr)] lg:items-start lg:gap-3.5")}
+    >
+      <div className="group relative min-w-0 lg:order-2">
+        <div
+          ref={trackRef}
+          onScroll={onScroll}
+          className="-mx-4 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:mx-0 md:overflow-hidden md:rounded-xl [&::-webkit-scrollbar]:hidden"
+        >
+          {sorted.map((img, i) => {
+            const zoomed = zoom?.i === i;
+            return (
+              <button
+                key={img.id}
+                type="button"
+                onClick={() => setLightbox(i)}
+                onPointerMove={(e) => onPointerMove(e, i)}
+                onPointerLeave={() => setZoom(null)}
+                aria-label={`${t("StoreBrowse.product.openImage")} · ${fill(t("StoreBrowse.product.imageCounter"), { n: i + 1, total: sorted.length })}`}
+                className="relative aspect-square w-full shrink-0 snap-center overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring md:cursor-zoom-in"
+              >
+                <div
+                  className={cn("h-full w-full transition-transform duration-[220ms] ease-(--ease-d)", zoomed ? "scale-[1.8]" : "scale-100")}
+                  style={zoomed ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
+                >
+                  <ProxiedImage
+                    src={img.url}
+                    preset="gallery"
+                    alt={img.alt_text || title}
+                    loading={i === 0 ? "eager" : "lazy"}
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Navigation arrows for multi-image (visible on hover, desktop) */}
-        {hasMultipleImages && (
+        {badge && <div className="pointer-events-none absolute top-3 left-3 md:top-4 md:left-4">{badge}</div>}
+
+        {many && (
           <>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                goToPrev();
-              }}
-              className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-foreground shadow-sm opacity-0 group-hover:opacity-100 transition"
-              aria-label={t("Aria.previousImage")}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                goToNext();
-              }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white/80 hover:bg-white rounded-full flex items-center justify-center text-foreground shadow-sm opacity-0 group-hover:opacity-100 transition"
-              aria-label={t("Aria.nextImage")}
-            >
-              <ChevronRight size={16} />
-            </button>
+            {([-1, 1] as const).map((step) => (
+              <button
+                key={step}
+                type="button"
+                onClick={() => goTo(active + step)}
+                aria-label={t(step < 0 ? "Aria.previousImage" : "Aria.nextImage")}
+                className={cn(
+                  "d-press absolute top-1/2 hidden size-11 -translate-y-1/2 items-center justify-center rounded-full bg-background/95 text-foreground shadow-md md:flex",
+                  "opacity-0 transition-opacity duration-[220ms] group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  step < 0 ? "left-3" : "right-3",
+                )}
+              >
+                {step < 0 ? <ChevronLeft size={20} aria-hidden /> : <ChevronRight size={20} aria-hidden />}
+              </button>
+            ))}
+            <span className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-foreground/70 px-2.5 py-1 text-xs font-medium tabular-nums text-background md:hidden" aria-hidden>
+              {fill(t("StoreBrowse.product.imageCounter"), { n: active + 1, total: sorted.length })}
+            </span>
+            <div className="mt-3 flex justify-center gap-1.5 md:hidden" aria-hidden>
+              {sorted.map((img, i) => (
+                <span
+                  key={img.id}
+                  className={cn("h-1.5 rounded-full transition-[width,background-color] duration-[220ms] ease-(--ease-d)", i === active ? "w-5 bg-foreground" : "w-1.5 bg-input")}
+                />
+              ))}
+            </div>
           </>
         )}
       </div>
 
-      {/* Thumbnail strip (only for multi-image products) */}
-      {hasMultipleImages && (
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {sortedImages.map((img, i) => (
+      {many && (
+        <div className="hidden gap-2.5 overflow-x-auto p-0.5 [scrollbar-width:none] md:flex lg:order-1 lg:max-h-[640px] lg:flex-col lg:overflow-y-auto">
+          {sorted.map((img, i) => (
             <button
               key={img.id}
-              onClick={() => setActiveIndex(i)}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-label={fill(t("StoreBrowse.product.imageN"), { n: i + 1 })}
+              aria-current={i === active ? "true" : undefined}
               className={cn(
-                "relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 transition",
-                activeIndex === i
-                  ? "border-primary ring-2 ring-primary/30"
-                  : "border-border hover:border-primary/50"
+                "size-[76px] shrink-0 overflow-hidden rounded-[10px] bg-muted transition-[border-color,opacity] duration-[120ms]",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                i === active ? "border-2 border-foreground" : "border border-border opacity-80 hover:border-input hover:opacity-100",
               )}
-              aria-label={`View image ${i + 1}`}
             >
-              <ProxiedImage
-                src={img.url}
-                preset="thumbnail"
-                alt={img.alt_text ?? ""}
-                className="object-cover w-full h-full"
-                loading={i === 0 ? "eager" : "lazy"}
-              />
+              <ProxiedImage src={img.url} preset="thumbnail" alt="" loading={i < 5 ? "eager" : "lazy"} className="h-full w-full object-cover" />
             </button>
           ))}
         </div>
       )}
 
-      {/* Lightbox */}
-      {showLightbox && (
-        <Lightbox
-          images={sortedImages}
-          initialIndex={activeIndex}
-          onClose={() => setShowLightbox(false)}
-        />
-      )}
-    </div>
+      {lightbox !== null && <ImageLightbox images={sorted} initial={lightbox} onClose={() => setLightbox(null)} />}
+    </section>
   );
 }

@@ -1,11 +1,18 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useSearch } from "wouter";
-import { Tag } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { selectTitleSearchFallback, selectProductImagesBySlugs } from "@/lib/queries/storefront-reads";
 import { useI18n } from "@/lib/i18n/context";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
+import { cn } from "@/lib/utils";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { D_BTN_SECONDARY, D_CONTAINER, fill } from "@/components/storefront/browse/layout";
+import { SearchField } from "@/components/storefront/browse/SearchField";
+import { RecentSearches } from "@/components/storefront/browse/RecentSearches";
+import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { FilterChip, chipClass } from "@/components/storefront/browse/FilterChip";
+import { clearRecentSearches, readRecentSearches, rememberSearch } from "@/components/storefront/browse/recentSearches";
 
 interface SearchResult {
   id: string;
@@ -30,6 +37,10 @@ export default function SearchPage({ locale }: { locale: string }) {
   const [categories, setCategories] = useState<CategoryMatch[]>([]);
   const [loading, setLoading] = useState(false);
   const { t } = useI18n();
+  const [recent, setRecent] = useState<string[]>([]);
+  const showSkeleton = useDelayedFlag(loading);
+
+  useEffect(() => { setRecent(q.trim() ? rememberSearch(q) : readRecentSearches()); }, [q]);
 
   useEffect(() => {
     if (!q.trim()) { setResults([]); setCategories([]); return; }
@@ -84,57 +95,75 @@ export default function SearchPage({ locale }: { locale: string }) {
       .catch(() => { setResults([]); setLoading(false); });
   }, [q, locale]);
 
+  const clearRecent = () => { clearRecentSearches(); setRecent([]); };
+  const others = recent.filter((term) => term.toLowerCase() !== q.trim().toLowerCase());
+
   if (!q.trim()) return (
-    <div className="container mx-auto px-4 py-16 text-center">
-      <p className="text-muted-foreground">{t("Search.enterSearchTerm")}</p>
+    <div className={cn(D_CONTAINER, "pt-6 pb-20 md:pt-10")}>
+      <div className="mx-auto flex max-w-[640px] flex-col gap-8">
+        <div className="flex flex-col gap-2">
+          <h1 className="d-rise text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[36px]">{t("StoreBrowse.search.emptyTitle")}</h1>
+          <p className="text-[15px] text-muted-foreground">{t("StoreBrowse.search.emptyBody")}</p>
+        </div>
+        <SearchField locale={locale} initial="" autoFocus />
+        <RecentSearches locale={locale} items={recent} onClear={clearRecent} />
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/${locale}/categories`} className={chipClass(false)}>{t("StoreBrowse.search.browseCategories")}</Link>
+          <Link href={`/${locale}/products`} className={chipClass(false)}>{t("StoreBrowse.search.browseAll")}</Link>
+        </div>
+      </div>
     </div>
   );
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold mb-2">{t("Search.resultsFor")} &ldquo;{q}&rdquo;</h1>
-      <p className="text-muted-foreground mb-6">{loading ? t("Search.searching") : t("Search.resultsCount").replace("{count}", String(results.length))}</p>
+    <div className={cn(D_CONTAINER, "pt-5 pb-20 md:pt-8")}>
+      <SearchField locale={locale} initial={q} className="max-w-[640px]" />
 
-      {/* Category matches */}
-      {!loading && categories.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-sm font-medium text-muted-foreground mb-2">{t("SearchSuggestions.categories")}</h2>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/${locale}/categories/${cat.slug}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border hover:border-primary hover:text-brand transition text-sm"
-              >
-                <Tag size={12} />
-                {cat.title}
-              </Link>
-            ))}
+      <header className="mt-8 flex flex-col gap-1.5 md:mt-10">
+        <h1 aria-live="polite" className="text-2xl font-semibold leading-tight tracking-[-0.02em] md:text-[32px]">
+          {loading ? fill(t("StoreBrowse.search.searchingTitle"), { q }) : fill(t("StoreBrowse.search.resultsTitle"), { q, count: results.length })}
+        </h1>
+        <p className="text-[15px] text-muted-foreground">{t("StoreBrowse.search.searchedIn")}</p>
+      </header>
+
+      {!loading && (results.length > 0 || categories.length > 0) && (
+        <nav aria-label={t("SearchSuggestions.categories")}
+          className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+          {results.length > 0 && (
+            <span aria-current="page" className={chipClass(true)}>{fill(t("StoreBrowse.search.all"), { count: results.length })}</span>
+          )}
+          {categories.map((cat) => (
+            <FilterChip key={cat.id} href={`/${locale}/categories/${cat.slug}`}>{cat.title}</FilterChip>
+          ))}
+        </nav>
+      )}
+
+      <div className="mt-6 md:mt-8" aria-busy={loading}>
+        {loading ? (
+          showSkeleton ? <ProductGrid products={[]} loading={true} locale={locale} /> : <div className="min-h-[40vh]" />
+        ) : results.length === 0 ? (
+          <div className="flex flex-col gap-8">
+            <EmptyState align="start" title={t("StoreBrowse.search.noResultsTitle")} body={t("StoreBrowse.search.noResultsBody")}>
+              <Link href={`/${locale}/categories`} className={D_BTN_SECONDARY}>{t("StoreBrowse.search.browseCategories")}</Link>
+              <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("Search.browseAll")}</Link>
+            </EmptyState>
+            <RecentSearches locale={locale} items={others} onClear={clearRecent} className="max-w-[640px]" />
           </div>
-        </div>
-      )}
-
-      {loading ? (
-        <ProductGrid products={[]} loading={true} locale={locale} />
-      ) : results.length === 0 ? (
-        <div className="text-center py-16">
-          <p className="text-lg font-medium mb-2">{t("Search.noResults")}</p>
-          <p className="text-muted-foreground text-sm mb-4">&ldquo;{q}&rdquo;</p>
-          <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline">{t("Search.browseAll")}</Link>
-        </div>
-      ) : (
-        <ProductGrid
-          products={results.map((product) => ({
-            id: product.id ?? product.slug,
-            slug: product.slug,
-            title: product.title,
-            price: product.price,
-            image: product.image,
-          }))}
-          loading={false}
-          locale={locale}
-        />
-      )}
+        ) : (
+          <ProductGrid
+            products={results.map((product) => ({
+              id: product.id ?? product.slug,
+              slug: product.slug,
+              title: product.title,
+              price: product.price,
+              image: product.image,
+            }))}
+            loading={false}
+            locale={locale}
+            headingLevel={2}
+          />
+        )}
+      </div>
     </div>
   );
 }

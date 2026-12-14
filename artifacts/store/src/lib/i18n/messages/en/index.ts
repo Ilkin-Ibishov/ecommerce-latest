@@ -22,11 +22,12 @@ import adminMoney from "./admin/money";
 import adminDelivery from "./admin/delivery";
 import delivery from "./delivery";
 import signIn from "./sign-in";
+import storeBrowse from "./store-browse";
 
 // Typed against the az schema so a key missing from this locale is a typecheck error,
 // not a raw key rendered in the UI.
 const en: MessageSchema = {
-  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn,
+  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn, ...storeBrowse,
 
   Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney },
 };

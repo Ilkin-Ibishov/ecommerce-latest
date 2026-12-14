@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { Heart, Trash2, ShoppingCart } from "lucide-react";
+import { X, Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import { useCart } from "@/lib/cart/context";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { useI18n } from "@/lib/i18n/context";
-import { getTranslatedField } from "@/lib/utils";
+import { cn, getTranslatedField } from "@/lib/utils";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { D_BTN_PRIMARY, D_BTN_SECONDARY, D_CONTAINER, fill } from "@/components/storefront/browse/layout";
+import { EmptyState } from "@/components/storefront/browse/EmptyState";
+import { gridColumns } from "@/components/storefront/ProductGrid";
+import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 
 export default function WishlistPage({ locale }: { locale: string }) {
   const [user, setUser] = useState<any>(null);
@@ -17,6 +22,10 @@ export default function WishlistPage({ locale }: { locale: string }) {
   const { addItem } = useCart();
   const supabase = createClient();
   const { t } = useI18n();
+  const [addedId, setAddedId] = useState<string | null>(null);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showSkeleton = useDelayedFlag(loading);
+  useEffect(() => () => { if (addedTimer.current) clearTimeout(addedTimer.current); }, []);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: any) => {
@@ -52,83 +61,95 @@ export default function WishlistPage({ locale }: { locale: string }) {
     const price = Number(product.price);
     if (!Number.isFinite(price) || price <= 0) return;
     const title = getTranslatedField(product.product_translations, locale, "title", "Product");
-    addItem({
+    const added = addItem({
       product_id: product.id,
       slug: product.slug,
       title,
       price,
       image: product.product_images?.[0]?.url ?? null,
     });
+    if (added) {
+      setAddedId(item.id);
+      if (addedTimer.current) clearTimeout(addedTimer.current);
+      addedTimer.current = setTimeout(() => setAddedId(null), 1800);
+    }
   };
 
   if (!user && !loading) {
     return (
-      <div className="container mx-auto px-4 py-16 max-w-lg text-center">
-        <Heart size={48} className="mx-auto text-muted-foreground/30 mb-4" />
-        <h1 className="text-2xl font-bold mb-2">{t("Wishlist.title")}</h1>
-        <p className="text-muted-foreground mb-6">{t("Wishlist.signInPrompt")}</p>
-        <button onClick={() => setShowLogin(true)}
-          className="bg-primary text-primary-foreground px-8 py-3 rounded-xl font-semibold hover:bg-primary/90 transition">
-          {t("Wishlist.signInButton")}
-        </button>
+      <div className={cn(D_CONTAINER, "py-12 md:py-20")}>
+        <h1 className="sr-only">{t("Wishlist.title")}</h1>
+        <EmptyState title={t("Wishlist.title")} body={t("Wishlist.signInPrompt")} className="mx-auto max-w-[640px]">
+          <button onClick={() => setShowLogin(true)} className={D_BTN_PRIMARY}>
+            {t("Wishlist.signInButton")}
+          </button>
+        </EmptyState>
         <LoginModal open={showLogin} onClose={() => setShowLogin(false)} onSuccess={() => {}} />
       </div>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-6 flex items-center gap-2">
-        <Heart size={22} className="text-brand" /> {t("Wishlist.title")}
-        {items.length > 0 && <span className="text-base font-normal text-muted-foreground">({items.length} {t("Wishlist.items")})</span>}
-      </h1>
+    <div className={cn(D_CONTAINER, "pt-6 pb-20 md:pt-8 lg:pt-10")}>
+      <header className="mb-6 flex flex-col gap-1 md:mb-8">
+        <h1 className="d-rise text-[28px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[36px] lg:text-[44px]">{t("Wishlist.title")}</h1>
+        <p className="min-h-5 text-sm text-muted-foreground tabular-nums">
+          {!loading && items.length > 0 ? fill(t("StoreBrowse.wishlist.count"), { count: items.length }) : ""}
+        </p>
+      </header>
 
       {loading ? (
-        <div className="text-center py-12 text-muted-foreground">{t("Wishlist.loading")}</div>
+        showSkeleton ? <ProductSkeletonGrid count={4} className={gridColumns()} /> : <div className="min-h-[40vh]" />
       ) : items.length === 0 ? (
-        <div className="text-center py-16 border border-dashed border-border rounded-2xl">
-          <Heart size={48} className="mx-auto text-muted-foreground/30 mb-4" />
-          <p className="text-muted-foreground mb-3">{t("Wishlist.emptyWishlist")}</p>
-          <Link href={`/${locale}/products`} className="text-brand hover:underline text-sm">{t("Wishlist.browseProducts")}</Link>
-        </div>
+        <EmptyState title={t("StoreBrowse.wishlist.emptyTitle")} body={t("StoreBrowse.wishlist.emptyBody")}>
+          <Link href={`/${locale}/products`} className={D_BTN_SECONDARY}>{t("Wishlist.browseProducts")}</Link>
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-          {items.map((item: any) => {
+        <ul className={gridColumns()}>
+          {items.map((item: any, i: number) => {
             const product = item.products;
             if (!product) return null;
             const title = getTranslatedField(product.product_translations, locale, "title", "Product");
             const img = product.product_images?.[0]?.url ?? null;
+            const href = `/${locale}/products/${product.slug}`;
+            const added = addedId === item.id;
             return (
-              <div key={item.id} className="group rounded-xl border border-border overflow-hidden">
-                <Link href={`/${locale}/products/${product.slug}`}>
-                  <div className="aspect-square bg-muted overflow-hidden">
+              <li key={item.id} className="group d-rise flex min-w-0 flex-col gap-3" style={{ "--i": Math.min(i, 11) } as CSSProperties}>
+                <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-muted">
+                  <Link href={href} tabIndex={-1} aria-hidden className="block h-full w-full">
                     {img ? (
-                      <img src={img} alt={title} className="object-cover w-full h-full group-hover:scale-105 transition duration-300" />
+                      <img src={img} alt="" loading={i < 4 ? "eager" : "lazy"}
+                        className="h-full w-full object-cover transition-transform duration-[400ms] ease-(--ease-d) group-hover:scale-[1.03] motion-reduce:transition-none" />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">No image</div>
+                      <span className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">{t("StoreBrowse.wishlist.noImage")}</span>
                     )}
-                  </div>
-                </Link>
-                <div className="p-3 space-y-2">
-                  <Link href={`/${locale}/products/${product.slug}`}>
-                    <h2 className="font-medium text-sm line-clamp-2 hover:text-brand transition">{title}</h2>
                   </Link>
-                  <p className="font-bold text-brand text-sm">{Number(product.price).toFixed(2)} AZN</p>
-                  <div className="flex gap-1.5">
-                    <button onClick={() => addToCart(item)}
-                      className="flex-1 flex items-center justify-center gap-1 text-xs bg-primary text-primary-foreground py-1.5 rounded-lg hover:bg-primary/90 transition">
-                      <ShoppingCart size={12} /> {t("Wishlist.add")}
-                    </button>
-                    <button onClick={() => removeItem(item.product_id)}
-                      className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-destructive border border-border rounded-lg transition">
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.product_id)}
+                    aria-label={`${t("StoreBrowse.wishlist.remove")}: ${title}`}
+                    className="d-press absolute top-2 right-2 flex size-10 items-center justify-center rounded-full bg-background/95 text-foreground shadow-md hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <X size={18} />
+                  </button>
                 </div>
-              </div>
+                <div className="flex flex-col gap-1">
+                  <Link href={href} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+                    <h2 className="font-medium text-[15px] leading-snug line-clamp-2"><span className="d-link">{title}</span></h2>
+                  </Link>
+                  <p className="text-base font-semibold tabular-nums">{Number(product.price).toFixed(2)} AZN</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => addToCart(item)}
+                  className={cn(D_BTN_PRIMARY, "mt-auto h-11 w-full px-3 text-sm", added && "bg-success text-white hover:bg-success")}
+                >
+                  {added ? <><Check size={16} aria-hidden className="d-pop" />{t("StoreBrowse.product.inCart")}</> : t("StoreBrowse.wishlist.addToCart")}
+                </button>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </div>
   );
