@@ -105,3 +105,31 @@ export function pickProductTitle(v: RawVariantTitleRow | undefined): string | nu
   const translations = v?.products?.product_translations ?? [];
   return translations.find((t) => t.lang_code === "az")?.title ?? translations[0]?.title ?? null;
 }
+
+/** Ids per lookup: a list of hundreds of ids in one `in(...)` filter is longer than PostgREST takes in a URL. */
+export const TITLE_LOOKUP_CHUNK = 100;
+
+export interface VariantTitleDb {
+  from(table: "product_variants"): {
+    select(cols: string): {
+      in(col: string, values: string[]): PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>;
+    };
+  };
+}
+
+/** Titles of the variants, looked up in chunks (a full count's uncounted list can hold every item of the shop). */
+export async function variantTitles(
+  db: VariantTitleDb,
+  ids: string[],
+): Promise<{ titles: Map<string, string | null>; error: { message: string } | null }> {
+  const titles = new Map<string, string | null>();
+  for (let i = 0; i < ids.length; i += TITLE_LOOKUP_CHUNK) {
+    const { data, error } = await db
+      .from("product_variants")
+      .select("id, sku, products(product_translations(lang_code, title))")
+      .in("id", ids.slice(i, i + TITLE_LOOKUP_CHUNK));
+    if (error) return { titles, error };
+    for (const v of (data ?? []) as RawVariantTitleRow[]) titles.set(v.id, pickProductTitle(v));
+  }
+  return { titles, error: null };
+}

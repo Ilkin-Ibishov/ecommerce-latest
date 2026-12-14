@@ -32,7 +32,7 @@ async function variant(onHand: number, cost: number | null): Promise<string> {
   if (pErr || !product) throw new Error(`product: ${pErr?.message}`);
   await db.from("product_translations").insert({ product_id: product.id, lang_code: "az", title: `Test məhsulu ${stamp}` });
   const { data: v, error: vErr } = await db
-    .from("product_variants").insert({ product_id: product.id, sku: `FIX-WP3-${stamp}`, price: 10, on_hand: 0 }).select("id").single();
+    .from("product_variants").insert({ product_id: product.id, sku: `FIX-WP3-${stamp}`, price: 10, on_hand: 0, is_default: true }).select("id").single();
   if (vErr || !v) throw new Error(`variant: ${vErr?.message}`);
   if (cost !== null) {
     const { error } = await db.rpc("set_opening_cost", { p_variant_id: v.id, p_cost: cost, p_is_free: false });
@@ -147,6 +147,27 @@ describe("S4 counts, write-offs and the loss report through the API", () => {
     expect(r.rows).toEqual(expect.arrayContaining([
       expect.objectContaining({ actor_id: session.userId, kind: "write_off", reason: "expired", value: expect.any(Number) }),
     ]));
+  });
+
+  it("#321 and §6: the product list's quick stock edit needs a cost to add and a reason to write off", async () => {
+    await setRole("admin");
+    const productOf = async (variantId: string): Promise<string> => {
+      const { data } = await db.from("product_variants").select("product_id").eq("id", variantId).single();
+      return data!.product_id as string;
+    };
+    const noCost = await productOf(await variant(0, null));
+    const up = await call("PATCH", `/admin/products/${noCost}/stock`, { stock: 2, reason: "manual_adjustment" });
+    expect(up.status).toBe(400);
+    expect(await up.json()).toMatchObject({ error: "cost_required", code: "ST060" });
+
+    const v = await variant(4, 5);
+    const p = await productOf(v);
+    const bare = await call("PATCH", `/admin/products/${p}/stock`, { stock: 3, reason: "damage_write_off" });
+    expect(await bare.json()).toMatchObject({ error: "write_off_reason_required" });
+    const ok = await call("PATCH", `/admin/products/${p}/stock`, { stock: 3, reason: "damage_write_off", write_off_reason: "decor" });
+    expect(ok.status).toBe(200);
+    const { data: mv } = await db.from("stock_movements").select("note, quantity_delta").eq("variant_id", v).eq("reason", "damage_write_off").single();
+    expect(mv).toMatchObject({ note: "decor", quantity_delta: -1 });
   });
 
   it("AC21: the loss report is the owner's and takes real dates only", async () => {

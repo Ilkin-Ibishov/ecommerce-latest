@@ -6,11 +6,11 @@ import { sendStockItemsError } from "../../lib/stock-item-errors";
 import {
   router,
   PostStocktakeRpcClient,
-  RawVariantTitleRow,
   openingCostsSchema,
   paramId,
-  pickProductTitle,
   postStocktakeSchema,
+  variantTitles,
+  type VariantTitleDb,
 } from "./stocktakes-shared";
 
 // ─── 8. Set Opening Costs (Owner-Only) ────────────────────────────────────────
@@ -143,17 +143,10 @@ router.get("/admin/stocktakes/:id/uncounted", requireAdmin, async (req: Request,
     return;
   }
   const rows = data ?? [];
-  const titles = new Map<string, string | null>();
-  if (rows.length > 0) {
-    const { data: variants, error: vErr } = await admin
-      .from("product_variants")
-      .select("id, sku, products(product_translations(lang_code, title))")
-      .in("id", rows.map((r) => r.variant_id));
-    if (vErr) {
-      sendDbError(req, res, vErr);
-      return;
-    }
-    for (const v of (variants ?? []) as unknown as RawVariantTitleRow[]) titles.set(v.id, pickProductTitle(v));
+  const { titles, error: tErr } = await variantTitles(admin as unknown as VariantTitleDb, rows.map((r) => r.variant_id));
+  if (tErr) {
+    sendDbError(req, res, tErr);
+    return;
   }
   res.json({
     items: rows.map((r) => ({
