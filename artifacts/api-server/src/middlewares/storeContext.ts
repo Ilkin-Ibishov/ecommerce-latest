@@ -14,7 +14,7 @@ const EXEMPT = [/^\/health/, /^\/public\/store-by-host/, /^\/public\/signup/, /^
  * platform endpoint, so it must still resolve its store from the request host.
  */
 function isStoreExempt(req: Pick<Request, "method" | "path">): boolean {
-  if ((req.method === "GET" || req.method === "HEAD") && req.path === "/platform/notifications") {
+  if ((req.method === "GET" || req.method === "HEAD") && /^\/platform\/notifications\/?$/.test(req.path)) {
     return false;
   }
   return EXEMPT.some((re) => re.test(req.path));

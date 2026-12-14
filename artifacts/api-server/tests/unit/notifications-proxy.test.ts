@@ -96,6 +96,10 @@ describe("S16 A3: GET /platform/notifications store context & proxy", () => {
     expect(getRes.status).toBe(400);
     expect(await getRes.json()).toEqual({ error: "Store host required" });
 
+    const trailingSlashRes = await realFetch(`${baseUrl}/api/platform/notifications/`);
+    expect(trailingSlashRes.status).toBe(400);
+    expect(await trailingSlashRes.json()).toEqual({ error: "Store host required" });
+
     const postRes = await realFetch(`${baseUrl}/api/platform/notifications`, { method: "POST" });
     expect(postRes.status).toBe(201);
   });
