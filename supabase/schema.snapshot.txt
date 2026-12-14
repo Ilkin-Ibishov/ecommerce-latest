@@ -2082,6 +2082,7 @@ DECLARE
   v_unit numeric(12,4) := 0;
   v_confirm uuid := pg_catalog.gen_random_uuid();
   v_part record;
+  v_done integer;
 BEGIN
   PERFORM public.assert_row_in_store('assembly_batches', p_batch_id);
   IF NOT EXISTS (SELECT 1 FROM public.users u
@@ -2095,7 +2096,12 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Batch not found' USING ERRCODE = 'ST016';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.assembly_confirms ac WHERE ac.batch_id = p_batch_id AND ac.idempotency_key = p_idempotency_key) THEN
+  SELECT ac.boxes INTO v_done FROM public.assembly_confirms ac
+  WHERE ac.batch_id = p_batch_id AND ac.idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_done <> p_boxes THEN
+      RAISE EXCEPTION 'This confirm was already saved with % boxes', v_done USING ERRCODE = 'ST133';
+    END IF;
     RETURN public.assembly_batch_json(p_batch_id);
   END IF;
   IF v_batch.status <> 'open' THEN
@@ -2105,10 +2111,21 @@ BEGIN
     RAISE EXCEPTION 'The batch can make % more boxes', public.assembly_batch_possible(p_batch_id) USING ERRCODE = 'ST133';
   END IF;
 
-  -- Parts in id order (the lock order of planning and selling). The cost is read before the parts go out.
+  -- Parts and the box in id order (the lock order of planning, selling and breaking). The cost is read before the
+  -- parts go out.
   PERFORM 1 FROM public.product_variants pv
   WHERE pv.id IN (SELECT bp.variant_id FROM public.bundle_parts bp WHERE bp.box_product_id = v_batch.box_product_id)
+     OR pv.id = v_batch.box_variant_id
   ORDER BY pv.id FOR UPDATE;
+  -- A till sale may have taken held parts after the seller confirmed taking reserved units: never make boxes from
+  -- parts that are gone, whatever the store's negative-stock setting.
+  SELECT pv.sku, pv.on_hand INTO v_part
+  FROM public.bundle_parts bp JOIN public.product_variants pv ON pv.id = bp.variant_id
+  WHERE bp.box_product_id = v_batch.box_product_id AND pv.track_stock AND pv.on_hand < bp.quantity * p_boxes
+  ORDER BY pv.id LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'Part % has only % on hand', COALESCE(v_part.sku, '?'), v_part.on_hand USING ERRCODE = 'ST133';
+  END IF;
   SELECT COALESCE(sum(bp.quantity * COALESCE(vc.avg_cost, vc.cost_price, 0)), 0) INTO v_unit
   FROM public.bundle_parts bp LEFT JOIN public.variant_costs vc ON vc.variant_id = bp.variant_id
   WHERE bp.box_product_id = v_batch.box_product_id;
@@ -2573,6 +2590,7 @@ DECLARE
   v_store uuid := public.default_store_id();
   v_batch public.assembly_batches%ROWTYPE;
   v_possible integer;
+  v_part record;
 BEGIN
   PERFORM public.assert_row_in_store('assembly_batches', p_batch_id);
   IF NOT EXISTS (SELECT 1 FROM public.users u
@@ -2601,6 +2619,18 @@ BEGIN
 
   v_possible := public.assembly_batch_possible(p_batch_id);
   UPDATE public.assembly_batches SET lost = planned - confirmed - v_possible, updated_at = now() WHERE id = p_batch_id;
+  -- The other parts' holds shrink to what the batch can still make, so the units no box needs are free again.
+  IF v_possible > 0 THEN
+    FOR v_part IN
+      SELECT r.variant_id, r.quantity - bp.quantity * v_possible AS extra
+      FROM public.reservations r
+      JOIN public.bundle_parts bp ON bp.box_product_id = v_batch.box_product_id AND bp.variant_id = r.variant_id
+      WHERE r.assembly_batch_id = p_batch_id AND r.status = 'active' AND r.quantity > bp.quantity * v_possible
+      ORDER BY r.variant_id
+    LOOP
+      PERFORM public.assembly_lower_hold(p_batch_id, v_part.variant_id, v_part.extra, p_actor_id, false);
+    END LOOP;
+  END IF;
   IF v_possible = 0 THEN
     PERFORM public.assembly_release_holds(p_batch_id, p_actor_id, 'Batch done');
     UPDATE public.assembly_batches SET status = 'closed', closed_by = p_actor_id, closed_at = now(), updated_at = now()
@@ -7604,6 +7634,33 @@ BEGIN
 END;
 $function$
 
+function | trg_reservation_box_price_check() | CREATE OR REPLACE FUNCTION public.trg_reservation_box_price_check()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_price numeric;
+  v_role text;
+BEGIN
+  IF NEW.hold_type IN ('assembly', 'order_hold') THEN
+    RETURN NEW;
+  END IF;
+  SELECT pv.price INTO v_price
+  FROM public.product_variants pv JOIN public.products p ON p.id = pv.product_id
+  WHERE pv.id = NEW.variant_id AND p.kind = 'bundle';
+  IF NOT FOUND THEN
+    RETURN NEW;
+  END IF;
+  SELECT u.role INTO v_role FROM public.users u WHERE u.id = NEW.created_by;
+  IF v_role IS DISTINCT FROM 'admin' AND NEW.agreed_price < v_price * NEW.quantity THEN
+    RAISE EXCEPTION 'A seller cannot hold a gift box below its price' USING ERRCODE = 'ST137';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_resnapshot_stocktake_line() | CREATE OR REPLACE FUNCTION public.trg_resnapshot_stocktake_line()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -8296,6 +8353,7 @@ grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, serv
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_product_kind_immutable() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_reservation_box_price_check() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_resnapshot_stocktake_line() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sale_line_cost_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sale_line_keep_cost() | postgres:EXECUTE, service_role:EXECUTE
@@ -9260,6 +9318,7 @@ trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products
 trigger | public.products.trg_products_store_api_guard | CREATE TRIGGER trg_products_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.products.trg_products_updated_at | CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.set_updated_at() enabled=O
 trigger | public.products.trg_products_zz_plan_limit | CREATE TRIGGER trg_products_zz_plan_limit BEFORE INSERT ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_product_plan_limit() enabled=O
+trigger | public.reservations.trg_reservations_box_price_check | CREATE TRIGGER trg_reservations_box_price_check BEFORE INSERT ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_reservation_box_price_check() enabled=O
 trigger | public.reservations.trg_reservations_guard_assembly | CREATE TRIGGER trg_reservations_guard_assembly BEFORE INSERT OR DELETE OR UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_assembly_reservation() enabled=O
 trigger | public.reservations.trg_reservations_guard_store_id | CREATE TRIGGER trg_reservations_guard_store_id BEFORE UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.reservations.trg_reservations_store_api_guard | CREATE TRIGGER trg_reservations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O

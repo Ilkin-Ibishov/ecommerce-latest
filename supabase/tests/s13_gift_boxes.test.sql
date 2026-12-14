@@ -2,7 +2,7 @@
 -- their parts kept on the sale line. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(91);
+select plan(96);
 
 -- People: an owner and a seller in the default store.
 insert into auth.users (id, email) values
@@ -183,6 +183,8 @@ select is((select status || ' ' || confirmed || ' ' || lost from public.assembly
 select lives_ok($$select public.confirm_assembly((select id from k where name = 'b1'), 10, 'k1', '00000000-0000-4000-8000-0000000130a2')$$,
   'the same idempotency key again is accepted');
 select is((select on_hand from public.product_variants where id = (select id from k where name = 'boxv')), 10.000, 'and counts once');
+select throws_ok($$select public.confirm_assembly((select id from k where name = 'b1'), 5, 'k1', '00000000-0000-4000-8000-0000000130a2')$$,
+  'ST133', null, 'the same key with another box count is refused');
 select throws_ok($$select public.confirm_assembly((select id from k where name = 'b1'), 1, 'k2', '00000000-0000-4000-8000-0000000130a1')$$,
   'ST134', null, 'a closed batch takes no more boxes');
 
@@ -210,6 +212,8 @@ insert into k select 'b3', (public.plan_assembly_batch((select id from k where n
 select is((public.damage_assembly_part((select id from k where name = 'b3'), '00000000-0000-4000-8000-0000000130c2', 2, 'dropped', '00000000-0000-4000-8000-0000000130a2')->>'possible')::int,
   3, 'two perfumes broken: 3 boxes are still possible');
 select is((select lost from public.assembly_batches where id = (select id from k where name = 'b3')), 2, 'two boxes are lost');
+select is((select quantity from public.reservations where assembly_batch_id = (select id from k where name = 'b3')
+           and variant_id = '00000000-0000-4000-8000-0000000130c1' and status = 'active'), 3.000, 'the teddy hold shrinks to the 3 boxes left');
 select is((select note from public.stock_movements where reason = 'damage_write_off' and transaction_id = (select id from k where name = 'b3')),
   'damaged: QB-3 dropped', 'written off as damaged, for the loss report');
 select throws_ok($$select public.damage_assembly_part((select id from k where name = 'b3'), '00000000-0000-4000-8000-0000000130c2', 4, null, '00000000-0000-4000-8000-0000000130a1')$$,
@@ -281,6 +285,18 @@ values ('00000000-0000-4000-8000-0000000130d1', (select id from k where name = '
 select is((select array_agg(slp.price_share order by slp.part_no) from public.sale_line_parts slp
            join public.order_items oi on oi.id = slp.order_item_id where oi.order_id = '00000000-0000-4000-8000-0000000130d1'),
   array[26.00, 21.67, 13.00, 4.33]::numeric[], 'an online order line keeps the same split');
+
+-- Audit: a seller's hold on a box is agreed at least at the box price; parts gone from the shelf make no boxes.
+select throws_ok($$select public.create_reservation((select id from k where name = 'boxv'), 1, 'A', '1', 10, 0, 'deposit', null, null, '00000000-0000-4000-8000-0000000130a2')$$,
+  'ST137', null, 'a seller cannot hold a box below its price');
+select lives_ok($$select public.create_reservation((select id from k where name = 'boxv'), 1, 'A', '1', 10, 0, 'deposit', null, null, '00000000-0000-4000-8000-0000000130a1')$$,
+  'the owner may agree a lower box price');
+insert into k select 'b6', (public.plan_assembly_batch((select id from k where name = 'box'), 1, null, null, null, '00000000-0000-4000-8000-0000000130a1')->>'id')::uuid;
+insert into public.stock_movements (variant_id, quantity_delta, reason, actor_id)
+select '00000000-0000-4000-8000-0000000130c1', -on_hand, 'manual_adjustment', '00000000-0000-4000-8000-0000000130a1'
+from public.product_variants where id = '00000000-0000-4000-8000-0000000130c1';
+select throws_ok($$select public.confirm_assembly((select id from k where name = 'b6'), 1, 'k1', '00000000-0000-4000-8000-0000000130a1')$$,
+  'ST133', null, 'a batch makes no box from parts that are gone');
 
 -- Ledger: every box and part movement has its cost row.
 select is((select count(*)::int from public.stock_movements sm left join public.stock_movement_costs smc on smc.movement_id = sm.id

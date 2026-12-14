@@ -186,6 +186,7 @@ DECLARE
   v_unit numeric(12,4) := 0;
   v_confirm uuid := pg_catalog.gen_random_uuid();
   v_part record;
+  v_done integer;
 BEGIN
   PERFORM public.assert_row_in_store('assembly_batches', p_batch_id);
   IF NOT EXISTS (SELECT 1 FROM public.users u
@@ -199,7 +200,12 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Batch not found' USING ERRCODE = 'ST016';
   END IF;
-  IF EXISTS (SELECT 1 FROM public.assembly_confirms ac WHERE ac.batch_id = p_batch_id AND ac.idempotency_key = p_idempotency_key) THEN
+  SELECT ac.boxes INTO v_done FROM public.assembly_confirms ac
+  WHERE ac.batch_id = p_batch_id AND ac.idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_done <> p_boxes THEN
+      RAISE EXCEPTION 'This confirm was already saved with % boxes', v_done USING ERRCODE = 'ST133';
+    END IF;
     RETURN public.assembly_batch_json(p_batch_id);
   END IF;
   IF v_batch.status <> 'open' THEN
@@ -209,10 +215,21 @@ BEGIN
     RAISE EXCEPTION 'The batch can make % more boxes', public.assembly_batch_possible(p_batch_id) USING ERRCODE = 'ST133';
   END IF;
 
-  -- Parts in id order (the lock order of planning and selling). The cost is read before the parts go out.
+  -- Parts and the box in id order (the lock order of planning, selling and breaking). The cost is read before the
+  -- parts go out.
   PERFORM 1 FROM public.product_variants pv
   WHERE pv.id IN (SELECT bp.variant_id FROM public.bundle_parts bp WHERE bp.box_product_id = v_batch.box_product_id)
+     OR pv.id = v_batch.box_variant_id
   ORDER BY pv.id FOR UPDATE;
+  -- A till sale may have taken held parts after the seller confirmed taking reserved units: never make boxes from
+  -- parts that are gone, whatever the store's negative-stock setting.
+  SELECT pv.sku, pv.on_hand INTO v_part
+  FROM public.bundle_parts bp JOIN public.product_variants pv ON pv.id = bp.variant_id
+  WHERE bp.box_product_id = v_batch.box_product_id AND pv.track_stock AND pv.on_hand < bp.quantity * p_boxes
+  ORDER BY pv.id LIMIT 1;
+  IF FOUND THEN
+    RAISE EXCEPTION 'Part % has only % on hand', COALESCE(v_part.sku, '?'), v_part.on_hand USING ERRCODE = 'ST133';
+  END IF;
   SELECT COALESCE(sum(bp.quantity * COALESCE(vc.avg_cost, vc.cost_price, 0)), 0) INTO v_unit
   FROM public.bundle_parts bp LEFT JOIN public.variant_costs vc ON vc.variant_id = bp.variant_id
   WHERE bp.box_product_id = v_batch.box_product_id;
@@ -261,6 +278,7 @@ DECLARE
   v_store uuid := public.default_store_id();
   v_batch public.assembly_batches%ROWTYPE;
   v_possible integer;
+  v_part record;
 BEGIN
   PERFORM public.assert_row_in_store('assembly_batches', p_batch_id);
   IF NOT EXISTS (SELECT 1 FROM public.users u
@@ -289,6 +307,18 @@ BEGIN
 
   v_possible := public.assembly_batch_possible(p_batch_id);
   UPDATE public.assembly_batches SET lost = planned - confirmed - v_possible, updated_at = now() WHERE id = p_batch_id;
+  -- The other parts' holds shrink to what the batch can still make, so the units no box needs are free again.
+  IF v_possible > 0 THEN
+    FOR v_part IN
+      SELECT r.variant_id, r.quantity - bp.quantity * v_possible AS extra
+      FROM public.reservations r
+      JOIN public.bundle_parts bp ON bp.box_product_id = v_batch.box_product_id AND bp.variant_id = r.variant_id
+      WHERE r.assembly_batch_id = p_batch_id AND r.status = 'active' AND r.quantity > bp.quantity * v_possible
+      ORDER BY r.variant_id
+    LOOP
+      PERFORM public.assembly_lower_hold(p_batch_id, v_part.variant_id, v_part.extra, p_actor_id, false);
+    END LOOP;
+  END IF;
   IF v_possible = 0 THEN
     PERFORM public.assembly_release_holds(p_batch_id, p_actor_id, 'Batch done');
     UPDATE public.assembly_batches SET status = 'closed', closed_by = p_actor_id, closed_at = now(), updated_at = now()
