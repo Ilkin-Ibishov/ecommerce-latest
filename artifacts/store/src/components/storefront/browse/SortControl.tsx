@@ -3,7 +3,7 @@ import { Link } from "wouter";
 import { Check, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
-import { SlidingTabs } from "./SlidingTabs";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { BottomSheet } from "./BottomSheet";
 import { fill } from "./layout";
 
@@ -28,11 +28,12 @@ export function SortTabs({ value, hrefFor, className }: { value: string; hrefFor
   const label = useSortLabels();
   const active = (LISTING_SORTS as readonly string[]).includes(value) ? value : "sort_order";
   return (
-    <SlidingTabs
+    <UnderlineTabs
+      size="spaced"
       className={className}
-      label={t("StoreBrowse.listing.sortAria")}
+      ariaLabel={t("StoreBrowse.listing.sortAria")}
       active={active}
-      tabs={LISTING_SORTS.map((s) => ({ key: s, label: label(s), href: hrefFor(s) }))}
+      items={LISTING_SORTS.map((s) => ({ key: s, label: label(s), href: hrefFor(s) }))}
     />
   );
 }

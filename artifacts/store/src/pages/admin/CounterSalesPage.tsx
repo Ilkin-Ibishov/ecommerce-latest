@@ -5,7 +5,7 @@ import { adminFetch, adminJson, AdminApiError } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { useI18n } from "@/lib/i18n/context";
 import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
-import { SlidingTabs } from "@/components/admin/sell-ui/SlidingTabs";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
 import { useAdminList, buildAdminListHref } from "@/lib/hooks/useAdminList";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -328,7 +328,7 @@ export default function CounterSalesPage() {
         subtitle={t("Admin.SellUi.salesSubtitle")}
       />
       {isOwner && (
-        <SlidingTabs
+        <UnderlineTabs
           asTabs
           ariaLabel={t("Admin.Counter.salesTitle")}
           active={tab}

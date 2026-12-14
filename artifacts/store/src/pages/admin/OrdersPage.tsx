@@ -15,7 +15,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { Money } from "@/components/ui/money";
 import { OrderMarkBadges, useOrderMarks } from "@/components/admin/order-desk/OrderMarkBadges";
 import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
-import { SlidingTabs } from "@/components/admin/sell-ui/SlidingTabs";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge } from "@/components/admin/sell-ui/StatusBadge";
 import { orderStatusTone } from "@/components/admin/sell-ui/status-tones";
 import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
@@ -247,7 +247,7 @@ export default function AdminOrdersPage() {
         }
       />
       {exporter.error}
-      <SlidingTabs items={tabs} active={status} ariaLabel={t("Admin.Orders.columnStatus")} />
+      <UnderlineTabs items={tabs} active={status} ariaLabel={t("Admin.Orders.columnStatus")} />
       {/* Remount on status change so the status-bound fetcher refetches. */}
       <OrdersListView key={status} status={status} fromDate={fromDate} toDate={toDate} />
     </div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
-import { SlidingTabs } from "@/components/admin/sell-ui/SlidingTabs";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
 import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
@@ -120,7 +120,7 @@ export default function AdminCommentsPage() {
         ) : undefined}
       />
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <SlidingTabs asTabs ariaLabel={t("Admin.Comments.title")} active={tab} className="md:flex-1"
+        <UnderlineTabs asTabs ariaLabel={t("Admin.Comments.title")} active={tab} className="md:flex-1"
           items={TABS.map((id) => ({ key: id, label: t(TAB_LABEL[id]), onSelect: () => switchTab(id) }))} />
         <div className="md:w-72"><SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} /></div>
       </div>

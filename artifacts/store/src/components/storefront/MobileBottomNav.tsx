@@ -5,6 +5,7 @@ import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 import { CartCountBadge } from "./header/CartIconButton";
 
 interface MobileBottomNavProps {
@@ -45,13 +46,7 @@ export default function MobileBottomNav({
       className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
     >
       <div ref={barRef} className="relative flex h-16 items-stretch">
-        {line && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 top-0 h-0.5 rounded-full bg-foreground motion-safe:transition-transform motion-safe:duration-[260ms] motion-safe:ease-d"
-            style={{ width: 24, transform: `translateX(${line.x + line.width / 2 - 12}px)` }}
-          />
-        )}
+        <SlidingIndicator rect={line} variant="dash" />
         <Link href={`/${locale}`} data-slide-item="" aria-current={homeActive ? "page" : undefined} className={cn(ITEM, tone(homeActive))}>
           <Home size={22} strokeWidth={homeActive ? 2 : 1.75} aria-hidden="true" />
           <span>{t("MobileBottomNav.home")}</span>

@@ -8,7 +8,7 @@ import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
 import { Plus } from "lucide-react";
 import { SellPageHeader } from "@/components/admin/sell-ui/SellPageHeader";
-import { SlidingTabs } from "@/components/admin/sell-ui/SlidingTabs";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { StatusBadge, type StatusTone } from "@/components/admin/sell-ui/StatusBadge";
 import { BUTTON_ACCENT } from "@/components/admin/sell-ui/panel-classes";
 import { STATUS_LABEL, type ReturnRow, type ReturnStatus } from "@/lib/returns";
@@ -53,7 +53,7 @@ export default function ReturnsPage() {
           </Link>
         }
       />
-      <SlidingTabs
+      <UnderlineTabs
         ariaLabel={t("Admin.Returns.filter")}
         active={filter}
         items={([

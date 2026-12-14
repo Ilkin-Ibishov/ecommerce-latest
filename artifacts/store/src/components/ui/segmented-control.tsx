@@ -3,6 +3,7 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 import { useThemeD } from "@/components/ui/use-theme-d"
 import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator"
+import { SlidingIndicator } from "@/components/ui/sliding-indicator"
 
 /**
  * Pick one of a few options shown side by side, such as the till's payment method. The look is the
@@ -89,17 +90,7 @@ export function SegmentedControl<const T extends string>({
       className={cn(d ? "relative grid gap-1 rounded-xl bg-secondary p-1" : "grid gap-2", className)}
       style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}
     >
-      {d && indicator && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 rounded-[9px] bg-background shadow-[0_1px_3px_hsl(var(--foreground)/0.12)] motion-safe:transition-[transform,width,height] motion-safe:duration-[260ms] motion-safe:ease-d"
-          style={{
-            transform: `translate(${indicator.x}px, ${indicator.y}px)`,
-            width: indicator.width,
-            height: indicator.height,
-          }}
-        />
-      )}
+      <SlidingIndicator rect={indicator} variant="pill" />
       {options.map((option, index) => {
         const selected = index === selectedIndex
         return (

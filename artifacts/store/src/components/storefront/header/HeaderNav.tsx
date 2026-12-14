@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 import type { NavPage } from "./useHeaderPages";
 
 export interface HeaderLink {
@@ -59,13 +60,7 @@ export function HeaderNav({ links }: { links: HeaderLink[] }) {
           </Link>
         );
       })}
-      {line && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute left-0 top-0 h-0.5 rounded-full bg-foreground motion-safe:transition-[transform,width] motion-safe:duration-[260ms] motion-safe:ease-d"
-          style={{ width: line.width, transform: `translate(${line.x}px, ${line.y + line.height - 2}px)` }}
-        />
-      )}
+      <SlidingIndicator rect={line} />
     </nav>
   );
 }

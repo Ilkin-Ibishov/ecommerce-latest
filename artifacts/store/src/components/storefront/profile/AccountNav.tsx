@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Link } from "wouter";
 import { Heart, LogOut } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
 
 export type AccountTab = "orders" | "profile" | "address";
 
@@ -26,22 +28,16 @@ interface AccountNavProps {
 export function AccountNav({ name, phone, tab, onTab, ordersCount, locale, onSignOut }: AccountNavProps) {
   const { t } = useI18n();
   const listRef = useRef<HTMLDivElement>(null);
-  const [bar, setBar] = useState<{ x: number; w: number } | null>(null);
   const labels: Record<AccountTab, string> = {
     orders: t("Profile.myOrders"),
     profile: t("Profile.personalInfo"),
     address: t("Profile.defaultAddress"),
   };
 
-  useLayoutEffect(() => {
-    const measure = () => {
-      const el = listRef.current?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
-      if (el) setBar({ x: el.offsetLeft, w: el.offsetWidth });
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [tab, ordersCount]);
+  const bar = useSlidingIndicator(listRef, ACCOUNT_TABS.indexOf(tab), {
+    selector: '[role="tab"]',
+    revision: ordersCount ?? -1,
+  });
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
@@ -100,13 +96,7 @@ export function AccountNav({ name, phone, tab, onTab, ordersCount, locale, onSig
               </button>
             );
           })}
-          {bar && (
-            <span
-              aria-hidden="true"
-              className="absolute bottom-0 left-0 h-0.5 rounded-full bg-ink transition-[transform,width] duration-[220ms] ease-d motion-reduce:transition-none lg:hidden"
-              style={{ width: bar.w, transform: `translateX(${bar.x}px)` }}
-            />
-          )}
+          <SlidingIndicator rect={bar} className="lg:hidden" />
         </div>
         <Link
           href={`/${locale}/wishlist`}

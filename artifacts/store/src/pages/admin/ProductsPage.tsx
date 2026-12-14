@@ -15,7 +15,7 @@ import { BulkBar } from "@/components/admin/BulkBar";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { StockPageHeader } from "@/components/admin/stock-ui/StockPageHeader";
-import { UnderlineTabs } from "@/components/admin/stock-ui/UnderlineTabs";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { ErrorNotice } from "@/components/admin/stock-ui/ErrorNotice";
 import { ListSkeleton } from "@/components/admin/stock-ui/ListSkeleton";
 import { dBtnPrimary, dBtnSecondary, dTable, dTableWrap, dTh, dThead } from "@/components/admin/stock-ui/d-styles";
@@ -306,10 +306,10 @@ export default function AdminProductsPage() {
 
       <div className="space-y-3">
         <UnderlineTabs
-          aria-label={t("Admin.StockUi.products.filterLabel")}
-          tabs={flagTabs}
-          value={flagFilter}
-          onChange={setFlag}
+          asTabs
+          ariaLabel={t("Admin.StockUi.products.filterLabel")}
+          items={flagTabs.map((tab) => ({ key: tab.value, label: tab.label, onSelect: () => setFlag(tab.value) }))}
+          active={flagFilter}
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1 sm:max-w-sm">
