@@ -109,6 +109,7 @@ const ST_ERROR_MAP: Record<string, { status: number; error: string }> = {
   ST142: { status: 409, error: "courier_handover_not_changeable" },
   ST143: { status: 400, error: "invalid_courier_write_off" },
   ST144: { status: 409, error: "immutable_cash_record" },
+  ST145: { status: 409, error: "courier_debt_over_limit" },
   ST152: { status: 403, error: "plan_limit_reached" },
   // S9 manual orders, calls, transfers and edits.
   OR001: { status: 409, error: "order_not_editable" },

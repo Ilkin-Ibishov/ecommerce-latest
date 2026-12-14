@@ -236,6 +236,7 @@ column | counter_sales.voided_by | uuid
 column | counter_settings.above_list_max_pct | numeric(6,2)
 column | counter_settings.allow_above_list | boolean not null default true
 column | counter_settings.card_to_card_label | text
+column | counter_settings.courier_debt_limit | numeric(12,2) not null default 200
 column | counter_settings.debt_cap_amount | numeric(12,2) not null default 1000
 column | counter_settings.debt_cap_enabled | boolean not null default true
 column | counter_settings.debt_default_limit | numeric(12,2) not null default 100
@@ -965,6 +966,7 @@ constraint | counter_sales.counter_sales_store_sale_number_key | UNIQUE (store_i
 constraint | counter_sales.counter_sales_total_amount_check | CHECK ((total_amount >= (0)::numeric))
 constraint | counter_sales.counter_sales_voided_by_fkey | FOREIGN KEY (store_id, voided_by) REFERENCES public.users(store_id, id)
 constraint | counter_sales.trg_counter_sales_has_payments | TRIGGER DEFERRABLE INITIALLY DEFERRED
+constraint | counter_settings.chk_counter_settings_courier_debt_limit | CHECK ((courier_debt_limit >= (0)::numeric))
 constraint | counter_settings.counter_settings_above_list_max_pct_check | CHECK (((above_list_max_pct IS NULL) OR (above_list_max_pct >= (0)::numeric)))
 constraint | counter_settings.counter_settings_card_to_card_label_check | CHECK (((card_to_card_label IS NULL) OR (char_length(card_to_card_label) <= 80)))
 constraint | counter_settings.counter_settings_debt_cap_amount_check | CHECK ((debt_cap_amount >= (0)::numeric))
@@ -2205,6 +2207,8 @@ AS $function$
 DECLARE
   v_order record;
   v_role text;
+  v_limit numeric;
+  v_debt numeric;
 BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
@@ -2225,6 +2229,17 @@ BEGIN
   END IF;
   IF v_order.is_pickup THEN
     RAISE EXCEPTION 'A pickup order takes no courier' USING ERRCODE = 'DL021';
+  END IF;
+
+  -- S7 (#345): a courier whose cash debt is over the store's limit gets no new order with cash to collect.
+  IF p_courier IS DISTINCT FROM v_order.courier_id
+     AND EXISTS (SELECT 1 FROM public.order_marks m WHERE m.order_id = p_order AND m.to_collect > 0) THEN
+    SELECT s.courier_debt_limit INTO v_limit FROM public.counter_settings_effective(v_order.store_id) s;
+    SELECT d.balance INTO v_debt FROM public.courier_cash_debts(v_order.store_id) d WHERE d.courier_id = p_courier;
+    IF COALESCE(v_debt, 0) > COALESCE(v_limit, 200) THEN
+      RAISE EXCEPTION 'This courier owes % AZN, over the store''s limit of % AZN', v_debt, COALESCE(v_limit, 200)
+        USING ERRCODE = 'ST145';
+    END IF;
   END IF;
 
   IF v_order.status = 'phone_verified'::public.order_status THEN
@@ -3055,7 +3070,7 @@ AS $function$
   SELECT s.* FROM (
     SELECT cs.* FROM public.counter_settings cs WHERE cs.store_id = p_store_id
     UNION ALL
-    SELECT p_store_id, 10, true, NULL, 100, 30, true, 1000, NULL, NULL, now()
+    SELECT p_store_id, 10, true, NULL, 100, 30, true, 1000, NULL, NULL, now(), 200
     WHERE NOT EXISTS (SELECT 1 FROM public.counter_settings cs2 WHERE cs2.store_id = p_store_id)
   ) s
   -- Only the caller's own store (the request's store): another store's id reads nothing.

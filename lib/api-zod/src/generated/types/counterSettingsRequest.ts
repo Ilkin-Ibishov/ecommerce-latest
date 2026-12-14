@@ -27,4 +27,9 @@ export interface CounterSettingsRequest {
   debt_cap_amount: number;
   /** @maxLength 80 */
   card_to_card_label: string | null;
+  /**
+     * A courier owing more cash than this gets no new order with cash to collect (default 200 AZN).
+     * @minimum 0
+     */
+  courier_debt_limit?: number;
 }

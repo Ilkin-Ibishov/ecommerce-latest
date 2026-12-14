@@ -15,13 +15,15 @@ interface TillSettings {
   debt_cap_enabled: boolean;
   debt_cap_amount: number;
   card_to_card_label: string | null;
+  courier_debt_limit: number;
 }
-type Form = Record<"discount" | "aboveMax" | "debtLimit" | "overdueDays" | "capAmount" | "label", string> &
+type Form = Record<"discount" | "aboveMax" | "debtLimit" | "overdueDays" | "capAmount" | "courierLimit" | "label", string> &
   { allowAbove: boolean; capEnabled: boolean };
 
 const toForm = (s: TillSettings): Form => ({
   discount: String(s.discount_limit_pct), aboveMax: s.above_list_max_pct === null ? "" : String(s.above_list_max_pct),
   debtLimit: String(s.debt_default_limit), overdueDays: String(s.debt_overdue_days), capAmount: String(s.debt_cap_amount),
+  courierLimit: String(s.courier_debt_limit),
   label: s.card_to_card_label ?? "", allowAbove: s.allow_above_list, capEnabled: s.debt_cap_enabled,
 });
 const num = (v: string) => (v.trim() === "" ? NaN : Number(v.replace(",", ".")));
@@ -47,7 +49,8 @@ export default function TillSettingsSection() {
   const daysBad = !(Number.isInteger(days) && days >= 1 && days <= 3650);
   const limitBad = !(num(form.debtLimit) >= 0);
   const capBad = !(num(form.capAmount) >= 0);
-  const invalid = discountBad || aboveBad || daysBad || limitBad || capBad || form.label.length > 80;
+  const courierBad = !(num(form.courierLimit) >= 0);
+  const invalid = discountBad || aboveBad || daysBad || limitBad || capBad || courierBad || form.label.length > 80;
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,6 +65,7 @@ export default function TillSettingsSection() {
           above_list_max_pct: form.aboveMax.trim() === "" ? null : num(form.aboveMax),
           debt_default_limit: num(form.debtLimit), debt_overdue_days: days, debt_cap_enabled: form.capEnabled,
           debt_cap_amount: num(form.capAmount), card_to_card_label: form.label.trim() === "" ? null : form.label.trim(),
+          courier_debt_limit: num(form.courierLimit),
         }),
       });
       setForm(toForm(saved));
@@ -104,6 +108,9 @@ export default function TillSettingsSection() {
           <Input inputMode="decimal" value={form.capAmount} onChange={(e) => set({ capAmount: e.target.value })} />
         </Field>
       )}
+      <Field label={t("Admin.Counter.setCourierDebtLimit")} hint={t("Admin.Counter.setCourierDebtLimitHint")} error={courierBad ? bad : undefined}>
+        <Input inputMode="decimal" value={form.courierLimit} onChange={(e) => set({ courierLimit: e.target.value })} />
+      </Field>
       <Field label={t("Admin.Counter.setCardToCardLabel")} hint={t("Admin.Counter.setCardToCardHint")}>
         <Input value={form.label} maxLength={80} onChange={(e) => set({ label: e.target.value })} />
       </Field>

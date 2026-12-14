@@ -208,6 +208,8 @@ const part = {
     setOverdueDays: "Days until a debt is overdue",
     setCapEnabled: "Store-wide debt cap",
     setCapAmount: "Debt cap (AZN)",
+    setCourierDebtLimit: "Courier cash debt limit (AZN)",
+    setCourierDebtLimitHint: "A courier owing more than this gets no new order with cash to collect.",
     setCardToCardLabel: "Card to card text",
     setCardToCardHint: "Shown at the till, e.g. the card's last digits and holder. Up to 80 characters.",
     debtTurnedOff: "Debt is turned off for this customer (limit 0). The owner can change the limit.",
