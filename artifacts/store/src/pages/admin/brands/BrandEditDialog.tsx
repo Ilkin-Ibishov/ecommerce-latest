@@ -4,7 +4,9 @@ import { apiUrl } from "@/lib/api";
 import { useI18n } from "@/lib/i18n/context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { BrandEntry } from "./types";
+import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function useBrandEditor(refresh: () => void) {
   const { t } = useI18n();
   const [editModal, setEditModal] = useState<{ open: boolean; brand: BrandEntry | null }>({
@@ -175,7 +177,7 @@ export function BrandEditDialog({ editor }: { editor: BrandEditor }) {
               type="button"
               onClick={handleEditSave}
               disabled={editSaving}
-              className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50"
+              className={cn(dButtonVariants(), "flex-1")}
             >
               {editSaving ? t("Admin.Brands.save") + "..." : t("Admin.Brands.save")}
             </button>

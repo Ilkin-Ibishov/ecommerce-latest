@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ShieldAlert, TrendingDown } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { ShieldAlert } from "lucide-react";
 import type { LossReportResponse } from "@workspace/api-client-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -52,7 +53,7 @@ export default function LossReportPage() {
   }
   if (!isAdmin) {
     return (
-      <div className="max-w-md mx-auto my-12 p-6 bg-card border border-border rounded-xl text-center space-y-3">
+      <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-border bg-card text-center space-y-3">
         <ShieldAlert size={36} className="text-destructive mx-auto" aria-hidden="true" />
         <h2 className="text-lg font-bold text-foreground">{t("Admin.Layout.adminAccessRequired")}</h2>
         <p className="text-xs text-muted-foreground">{t("Admin.StockLoss.ownerOnlyNotice")}</p>
@@ -71,20 +72,17 @@ export default function LossReportPage() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <TrendingDown size={24} className="text-brand" aria-hidden="true" />
-          {t("Admin.StockLoss.title")}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t("Admin.StockLoss.subtitle")}</p>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.StockLoss.title")}
+        subtitle={t("Admin.StockLoss.subtitle")}
+      />
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void load(from, to);
         }}
-        className="flex flex-wrap items-end gap-3 bg-card border border-border rounded-xl p-4"
+        className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4"
       >
         <Field label={t("Admin.StockLoss.from")}>
           <Input type="date" required value={from} max={to} onChange={(e) => setFrom(e.target.value)} />

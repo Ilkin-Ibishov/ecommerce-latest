@@ -45,7 +45,7 @@ for a new session and stays under 5 KB. Decisions: `docs/decisions.md`. Business
    preflight and smoke commands. The production run (#168, #230) waits on the owner's steps there.
 2. Courier cash settlement and daily close (#280; design note `docs/design-notes/cash-and-expenses.md`, merged). With no online card, all money passes
    through couriers and the counter, so this is the first v1 feature.
-3. Redesign M2 and M3 (#283, #284); M1 merged in #289.
+3. Redesign M2+M3 (#283, #284), note `design-notes/shop-redesign.md`.
 
 ## Waiting on the owner (label `blocked:owner`)
 

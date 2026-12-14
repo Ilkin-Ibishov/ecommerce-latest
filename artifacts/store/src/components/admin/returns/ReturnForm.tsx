@@ -14,6 +14,7 @@ import {
   RETURN_REASONS, returnBody, returnError,
   type ReturnDraftLine, type ReturnReason, type ReturnRefund, type ReturnSource,
 } from "@/lib/returns";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 
 interface Preview { refund_total: number; fee_refund?: number; waits_for_owner: boolean; refunds: ReturnRefund[] }
 
@@ -72,8 +73,8 @@ export function ReturnForm({ source }: { source: ReturnSource }) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-border p-4 text-sm">
-        <p className="font-medium">
+      <div className="d-fade rounded-2xl bg-muted p-4 text-sm md:p-5">
+        <p className="font-semibold text-ink">
           {isOrder ? t("Admin.Returns.fromOrder").replace("{id}", source.label) : t("Admin.Returns.fromSale").replace("{n}", source.label.slice(1))}
           {source.soldOn && ` · ${source.soldOn}`}
           {source.customer && ` · ${source.customer}`}
@@ -83,13 +84,13 @@ export function ReturnForm({ source }: { source: ReturnSource }) {
         )}
       </div>
 
-      <ul className="divide-y divide-border rounded-xl border border-border">
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
         {source.lines.map((l) => {
           const line = picked[l.key];
           return (
-            <li key={l.key} className="flex flex-wrap items-end gap-3 p-3">
+            <li key={l.key} className="flex flex-wrap items-end gap-3 px-4 py-3.5 md:px-5">
               <div className="min-w-48 flex-1 text-sm">
-                <p className="font-medium">{l.title}{l.isBox && ` · ${t("Admin.Returns.box")}`}</p>
+                <p className="font-medium text-ink">{l.title}{l.isBox && ` · ${t("Admin.Returns.box")}`}</p>
                 <p className="text-muted-foreground">
                   {t("Admin.Returns.lineFacts")
                     .replace("{sold}", String(l.quantity)).replace("{back}", String(l.returned)).replace("{left}", String(l.left))}
@@ -149,12 +150,12 @@ export function ReturnForm({ source }: { source: ReturnSource }) {
         </Notice>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={!ready || busy} onClick={() => void showPreview()}>{t("Admin.Returns.preview")}</Button>
-        <Button type="button" disabled={!ready || busy || !preview} onClick={() => void save()}>
+      <StickyActionBar inlineFrom="md" className="flex gap-2">
+        <Button type="button" variant="outline" size="md" className="flex-1 rounded-[10px] md:flex-none" disabled={!ready || busy} onClick={() => void showPreview()}>{t("Admin.Returns.preview")}</Button>
+        <Button type="button" variant="accent" size="md" className="flex-1 rounded-[10px] md:flex-none" disabled={!ready || busy || !preview} onClick={() => void save()}>
           {preview?.waits_for_owner ? t("Admin.Returns.sendForApproval") : t("Admin.Returns.record")}
         </Button>
-      </div>
+      </StickyActionBar>
     </div>
   );
 }

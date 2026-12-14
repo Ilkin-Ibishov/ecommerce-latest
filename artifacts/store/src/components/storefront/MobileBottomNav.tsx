@@ -1,7 +1,12 @@
+import { useRef } from "react";
 import { Link, useLocation } from "wouter";
-import { Home, Grid3X3, Search, ShoppingCart, User } from "lucide-react";
+import { Home, LayoutGrid, Search, ShoppingBag, User } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator";
+import { SlidingIndicator } from "@/components/ui/sliding-indicator";
+import { CartCountBadge } from "./header/CartIconButton";
 
 interface MobileBottomNavProps {
   locale: string;
@@ -10,6 +15,14 @@ interface MobileBottomNavProps {
   onAccountClick: () => void;
 }
 
+const ITEM =
+  "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-xs transition-colors duration-200 ease-d " +
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&>svg]:transition-transform active:[&>svg]:scale-90";
+
+/**
+ * Phone bottom bar (Mobile board). The current tab is ink and semibold with a short ink line
+ * that slides over it; the others are quiet grey. Sits above the home indicator (safe area).
+ */
 export default function MobileBottomNav({
   locale,
   onSearchClick,
@@ -19,56 +32,46 @@ export default function MobileBottomNav({
   const [location] = useLocation();
   const { itemCount } = useCart();
   const { t } = useI18n();
+  const barRef = useRef<HTMLDivElement>(null);
 
   const isActive = (path: string) => location === path || location.startsWith(path + "/");
+  const homeActive = location === `/${locale}`;
+  const productsActive = isActive(`/${locale}/products`);
+  const line = useSlidingIndicator(barRef, homeActive ? 0 : productsActive ? 1 : -1);
+  const tone = (active: boolean) => (active ? "font-semibold text-foreground" : "font-medium text-muted-foreground");
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t border-border safe-area-pb">
-      <div className="flex items-stretch h-16">
-        <Link
-          href={`/${locale}`}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${isActive(`/${locale}`) && location === `/${locale}` ? "text-brand" : "text-muted-foreground"}`}
-        >
-          <Home size={22} />
+    <nav
+      aria-label={t("StoreChrome.bottomNav.label")}
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+    >
+      <div ref={barRef} className="relative flex h-16 items-stretch">
+        <SlidingIndicator rect={line} variant="dash" />
+        <Link href={`/${locale}`} data-slide-item="" aria-current={homeActive ? "page" : undefined} className={cn(ITEM, tone(homeActive))}>
+          <Home size={22} strokeWidth={homeActive ? 2 : 1.75} aria-hidden="true" />
           <span>{t("MobileBottomNav.home")}</span>
         </Link>
 
-        <Link
-          href={`/${locale}/products`}
-          className={`flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${isActive(`/${locale}/products`) ? "text-brand" : "text-muted-foreground"}`}
-        >
-          <Grid3X3 size={22} />
+        <Link href={`/${locale}/products`} data-slide-item="" aria-current={productsActive ? "page" : undefined} className={cn(ITEM, tone(productsActive))}>
+          <LayoutGrid size={22} strokeWidth={productsActive ? 2 : 1.75} aria-hidden="true" />
           <span>{t("MobileBottomNav.products")}</span>
         </Link>
 
-        <button
-          onClick={onSearchClick}
-          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-brand"
-        >
-          <Search size={22} />
+        <button type="button" onClick={onSearchClick} className={cn(ITEM, tone(false), "hover:text-foreground")}>
+          <Search size={22} strokeWidth={1.75} aria-hidden="true" />
           <span>{t("MobileBottomNav.search")}</span>
         </button>
 
-        <button
-          onClick={onCartClick}
-          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-brand relative"
-        >
+        <button type="button" onClick={onCartClick} className={cn(ITEM, tone(false), "hover:text-foreground")}>
           <span className="relative">
-            <ShoppingCart size={22} />
-            {itemCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 w-4 h-4 bg-primary text-primary-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
-                {itemCount > 9 ? "9+" : itemCount}
-              </span>
-            )}
+            <ShoppingBag size={22} strokeWidth={1.75} aria-hidden="true" />
+            <CartCountBadge count={itemCount} className="-right-2.5 -top-1.5" />
           </span>
           <span>{t("MobileBottomNav.cart")}</span>
         </button>
 
-        <button
-          onClick={onAccountClick}
-          className="flex-1 flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:text-brand"
-        >
-          <User size={22} />
+        <button type="button" onClick={onAccountClick} className={cn(ITEM, tone(false), "hover:text-foreground")}>
+          <User size={22} strokeWidth={1.75} aria-hidden="true" />
           <span>{t("MobileBottomNav.account")}</span>
         </button>
       </div>

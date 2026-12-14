@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
@@ -74,32 +75,33 @@ export function HappenedSection({ events }: HappenedSectionProps) {
   return (
     <section className="space-y-3" aria-labelledby="happened-heading">
       <div className="flex items-center justify-between">
-        <h2 id="happened-heading" className="text-lg font-semibold">
+        <h2 id="happened-heading" className="text-lg font-semibold tracking-[-0.02em] text-ink">
           {t("Notifications.happenedTitle")}
         </h2>
       </div>
 
       {events.length === 0 ? (
-        <div className="rounded-lg border border-border bg-card p-6 text-sm text-muted-foreground">
+        <div className="rounded-2xl bg-muted p-6 text-center text-sm text-muted-foreground">
           {t("Notifications.happenedEmpty")}
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           {events.map((event) => {
             const text = renderEventText(event, t);
             const content = (
               <article
-                className={`rounded-lg border p-4 transition-colors ${
-                  event.unread
-                    ? "border-primary/40 bg-primary/5"
-                    : "border-border bg-card hover:bg-muted/30"
-                }`}
+                className={cn(
+                  "relative px-4 py-3.5 transition-colors duration-[120ms] md:px-5",
+                  event.unread ? "bg-primary/5" : "",
+                  event.link && "hover:bg-muted/60",
+                )}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       {event.unread && (
-                        <span className="inline-flex items-center rounded-full bg-primary/20 px-2 py-0.5 text-xs font-semibold text-brand">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                          <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
                           {t("Notifications.unread")}
                         </span>
                       )}
@@ -107,7 +109,7 @@ export function HappenedSection({ events }: HappenedSectionProps) {
                         {formatDateTime(event.time)}
                       </time>
                     </div>
-                    <p className="text-sm font-medium leading-snug">{text}</p>
+                    <p className={cn("text-sm leading-snug", event.unread ? "font-semibold text-ink" : "text-text-2")}>{text}</p>
                   </div>
                 </div>
               </article>
@@ -118,7 +120,7 @@ export function HappenedSection({ events }: HappenedSectionProps) {
                 <Link
                   key={event.id}
                   href={event.link}
-                  className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg"
+                  className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   {content}
                 </Link>

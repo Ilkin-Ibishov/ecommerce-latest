@@ -3,6 +3,8 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 type State = {
   configured: boolean;
   instance_id?: string;
@@ -98,11 +100,11 @@ export default function WhatsAppSection() {
     }
   }
 
-  const inputClass = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
+  const inputClass = controlVariantsD();
 
   return (
-    <section className="bg-card border border-border rounded-xl p-5 space-y-4" aria-labelledby={`${statusId}-title`}>
-      <h2 id={`${statusId}-title`} className="font-semibold text-base border-b border-border pb-2">
+    <section className="rounded-2xl border border-border bg-card p-4 sm:p-6 space-y-4" aria-labelledby={`${statusId}-title`}>
+      <h2 id={`${statusId}-title`} className="text-base font-semibold tracking-[-0.01em] text-foreground">
         {t("Admin.Settings.whatsappTitle")}
       </h2>
       <p className="text-sm text-muted-foreground">{t("Admin.Settings.whatsappHint")}</p>
@@ -146,13 +148,13 @@ export default function WhatsAppSection() {
           <button
             type="submit"
             disabled={busy}
-            className="px-4 py-2 text-sm font-medium rounded-lg bg-primary text-primary-foreground disabled:opacity-50"
+            className={dButtonVariants()}
           >
             {busy ? t("Admin.Settings.whatsappSaving") : t("Admin.Settings.whatsappSave")}
           </button>
           {state?.configured && (
             <>
-              <button type="button" disabled={busy} onClick={sendTest} className="px-4 py-2 text-sm rounded-lg border border-border disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={sendTest} className={dButtonVariants({ variant: "outline" })}>
                 {t("Admin.Settings.whatsappTest")}
               </button>
               <button type="button" disabled={busy} onClick={remove} className="px-4 py-2 text-sm rounded-lg border border-border text-destructive disabled:opacity-50">

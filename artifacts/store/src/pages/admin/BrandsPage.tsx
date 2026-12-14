@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus } from "lucide-react";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
 import { apiUrl } from "@/lib/api";
@@ -15,6 +16,7 @@ import { BrandBannerToggle } from "./brands/BrandBannerToggle";
 import { BrandEditDialog, useBrandEditor } from "./brands/BrandEditDialog";
 import { buildBrandColumns } from "./brands/brandColumns";
 
+import { dButtonVariants } from "@/components/ui/button";
 /**
  * Admin brand management page. Uses useAdminList + DataTable pattern.
  * Provides CRUD operations for brand entries and a global brand banner toggle.
@@ -189,16 +191,17 @@ export default function BrandsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Brands.title")}</h1>
-        <button
-          onClick={editor.openNew}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition"
-        >
-          <Plus size={16} /> {t("Admin.Brands.addBrand")}
-        </button>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Brands.title")}
+        actions={
+          <button
+            onClick={editor.openNew}
+            className={dButtonVariants()}
+          >
+            <Plus size={16} /> {t("Admin.Brands.addBrand")}
+          </button>
+        }
+      />
 
       {/* Brand Banner Toggle */}
       <BrandBannerToggle onError={setActionError} />
@@ -217,7 +220,7 @@ export default function BrandsPage() {
           <button
             onClick={handleSaveOrder}
             disabled={savingOrder}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50"
+            className={dButtonVariants()}
           >
             {savingOrder ? t("Admin.Brands.saveOrder") + "..." : t("Admin.Brands.saveOrder")}
           </button>
@@ -227,7 +230,7 @@ export default function BrandsPage() {
       {listError && (
         <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
           <span>{listError.message}</span>
-          <button type="button" onClick={refetch} className="px-3 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
+          <button type="button" onClick={refetch} className={dButtonVariants({ variant: "outline" })}>
             {t("Admin.Common.retry")}
           </button>
         </div>

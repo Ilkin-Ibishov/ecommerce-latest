@@ -1,6 +1,6 @@
-import { Link } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
+import { FilterChip } from "@/components/storefront/browse/FilterChip";
 
 interface ChipCategory {
   id: string;
@@ -24,17 +24,12 @@ export function CategoryChips({ locale, total, subcategories, activeSub, buildHr
   const { t } = useI18n();
   const shown = subcategories.filter((s) => s.product_count > 0);
   if (shown.length === 0) return null;
-  const chip = (key: string, label: string, count: number, sub: string | null) => {
-    const active = activeSub === sub;
-    return (
-      <Link key={key} href={buildHref(sub)} aria-current={active ? "page" : undefined}
-        className={`text-sm px-3 py-1.5 rounded-full border transition whitespace-nowrap ${active ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border hover:border-primary hover:text-brand"}`}>
-        {label} <span className={active ? "opacity-80" : "text-muted-foreground"}>({count})</span>
-      </Link>
-    );
-  };
+  const chip = (key: string, label: string, count: number, sub: string | null) => (
+    <FilterChip key={key} href={buildHref(sub)} selected={activeSub === sub} count={count}>{label}</FilterChip>
+  );
   return (
-    <nav aria-label={t("CategoryPage.subcategoriesLabel")} className="flex flex-wrap gap-2 mb-6">
+    <nav aria-label={t("CategoryPage.subcategoriesLabel")}
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0 py-1">
       {chip("all", t("CategoryPage.allChip"), total, null)}
       {shown.map((s) => chip(s.id, getTranslatedField(s.category_translations, locale, "title", s.slug), s.product_count, s.slug))}
     </nav>

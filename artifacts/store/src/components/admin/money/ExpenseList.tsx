@@ -8,13 +8,13 @@ import { ReverseButton } from "./ReverseButton";
 export function ExpenseList({ rows, onChanged }: { rows: ExpenseRow[]; onChanged: () => void }) {
   const { t } = useI18n();
   return (
-    <section className="space-y-2">
+    <section className="space-y-2 rounded-2xl border border-border bg-card p-4 md:p-6">
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">{t("Admin.Money.noExpenses")}</p> : (
         <div tabIndex={0} role="region" aria-labelledby="expense-list-caption" className="overflow-x-auto">
           <table className="w-full text-sm">
-            <caption id="expense-list-caption" className="text-left text-base font-semibold">{t("Admin.Money.expensesTitle")}</caption>
+            <caption id="expense-list-caption" className="pb-3 text-left text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Money.expensesTitle")}</caption>
             <thead>
-              <tr className="border-b border-border text-left">
+              <tr className="border-b border-border text-left text-xs text-muted-foreground">
                 <th scope="col" className="py-1">{t("Admin.Money.spentOnLabel")}</th>
                 <th scope="col">{t("Admin.Money.categoryLabel")}</th>
                 <th scope="col">{t("Admin.Money.paidFromLabel")}</th>
@@ -25,12 +25,12 @@ export function ExpenseList({ rows, onChanged }: { rows: ExpenseRow[]; onChanged
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-b border-border align-top">
-                  <th scope="row" className="py-1 font-normal">{formatDate(r.spent_on)}</th>
+                <tr key={r.id} className="border-b border-border align-top last:border-0">
+                  <th scope="row" className="py-2.5 font-normal text-text-2">{formatDate(r.spent_on)}</th>
                   <td>{t(EXPENSE_CATEGORIES[r.category])}</td>
                   <td>{t(r.paid_from === "cash" ? "Admin.Money.paidCash" : "Admin.Money.paidBank")}</td>
                   <td className="max-w-xs break-words">{r.note}</td>
-                  <td className={`text-right ${r.reversed ? "line-through" : ""}`}><Money value={r.amount} /></td>
+                  <td className={`py-2.5 text-right font-semibold text-ink ${r.reversed ? "line-through opacity-60" : ""}`}><Money value={r.amount} /></td>
                   <td className="pl-2">
                     {r.reversed ? <span className="text-muted-foreground">{t("Admin.Money.reversed")}</span>
                       : <ReverseButton path={`/admin/expenses/${r.id}/reverse`} label={t("Admin.Money.reverse")} onDone={onChanged} />}

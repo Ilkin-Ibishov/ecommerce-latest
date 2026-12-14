@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus, Pencil, Trash2, X } from "lucide-react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -12,7 +13,10 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useSearch } from "wouter";
 import { formatDate } from "@/lib/format-date";
+import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
 interface Coupon {
   id: string; code: string; description: string | null;
   discount_type: "percentage" | "fixed"; discount_value: number;
@@ -235,7 +239,7 @@ export default function AdminCouponsPage() {
           type="button"
           aria-pressed={c.is_active}
           onClick={() => toggleActive(c)}
-          className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-green-500/20 text-green-400" : "bg-muted text-muted-foreground"}`}
+          className={`px-2 py-0.5 rounded-full text-xs font-medium transition ${c.is_active ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
         >
           {c.is_active ? t("Admin.Coupons.statusActive") : t("Admin.Coupons.statusInactive")}
         </button>
@@ -248,7 +252,7 @@ export default function AdminCouponsPage() {
       cell: (c) => (
         <div className="flex items-center justify-end gap-1">
           <button type="button" aria-label={t("Admin.Common.edit")} onClick={() => openEdit(c)} className="p-1.5 rounded hover:bg-muted/50 text-muted-foreground hover:text-foreground transition"><Pencil size={13} /></button>
-          <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-red-500/20 text-muted-foreground hover:text-red-400 transition disabled:opacity-50"><Trash2 size={13} /></button>
+          <button type="button" aria-label={t("Admin.Common.delete")} disabled={deletingId === c.id} onClick={() => handleDelete(c)} className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition disabled:opacity-50"><Trash2 size={13} /></button>
         </div>
       ),
     },
@@ -256,14 +260,16 @@ export default function AdminCouponsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t("Admin.Coupons.title")}</h1>
+      <AdminPageHeader
+        title={t("Admin.Coupons.title")}
+      />
       {error && (
         <div role="alert" className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">
           {error}
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" onClick={openNew} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+        <button type="button" onClick={openNew} className={dButtonVariants()}>
           <Plus size={16} /> {t("Admin.Coupons.newCoupon")}
         </button>
         <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
@@ -276,7 +282,7 @@ export default function AdminCouponsPage() {
             e.preventDefault();
             void handleSave();
           }}
-          className="bg-card border border-border rounded-xl p-5 space-y-4"
+          className="rounded-2xl border border-border bg-card p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
             <h3 className="font-semibold">{editing ? t("Admin.Coupons.editCoupon") : t("Admin.Coupons.newCoupon")}</h3>
@@ -288,7 +294,7 @@ export default function AdminCouponsPage() {
             <div>
               <label htmlFor="coupon-discount-type" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelType")}</label>
               <select id="coupon-discount-type" name="discount_type" value={form.discount_type} onChange={(e) => setForm((f) => ({ ...f, discount_type: e.target.value as "percentage" | "fixed" }))}
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                className={cn(controlVariantsD(), "w-full")}>
                 <option value="percentage">{t("Admin.Coupons.typePercentage")}</option>
                 <option value="fixed">{t("Admin.Coupons.typeFixed")}</option>
               </select>
@@ -299,7 +305,7 @@ export default function AdminCouponsPage() {
             <div>
               <label htmlFor="coupon-expires-at" className="block text-xs text-muted-foreground mb-1">{t("Admin.Coupons.labelExpires")}</label>
               <input id="coupon-expires-at" name="expires_at" type="date" value={form.expires_at ?? ""} onChange={(e) => setForm((f) => ({ ...f, expires_at: e.target.value || null }))}
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                className={cn(controlVariantsD(), "w-full")} />
             </div>
             <div className="flex items-center gap-2 mt-5">
               <input type="checkbox" id="is_active" name="is_active" checked={form.is_active} onChange={(e) => setForm((f) => ({ ...f, is_active: e.target.checked }))} className="w-4 h-4" />
@@ -307,7 +313,7 @@ export default function AdminCouponsPage() {
             </div>
           </div>
           <button type="submit" disabled={saving}
-            className="px-5 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition disabled:opacity-50">
+            className={dButtonVariants()}>
             {saving ? t("Admin.Common.saving") : t("Admin.Coupons.saveCoupon")}
           </button>
         </form>
@@ -369,7 +375,7 @@ function F({
         autoCorrect={autoCorrect}
         autoCapitalize={autoCapitalize}
         spellCheck={spellCheck}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        className={cn(controlVariantsD(), "w-full")}
       />
     </div>
   );
@@ -387,7 +393,7 @@ function N({ id, name, label, value, max, step = "any", onChange }: { id: string
         step={step}
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        className={cn(controlVariantsD(), "w-full")}
       />
     </div>
   );

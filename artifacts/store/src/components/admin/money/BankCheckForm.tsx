@@ -37,8 +37,8 @@ export function BankCheckForm({ expected, onSaved }: { expected: number; onSaved
     });
   };
   return (
-    <form onSubmit={save} aria-labelledby="bank-check-title" className="space-y-3 rounded-lg border border-border p-4">
-      <h3 id="bank-check-title" className="font-semibold">{t("Admin.Money.bankCheckTitle")}</h3>
+    <form onSubmit={save} aria-labelledby="bank-check-title" className="space-y-3 rounded-2xl border border-border p-4 md:p-5">
+      <h3 id="bank-check-title" className="font-semibold text-ink">{t("Admin.Money.bankCheckTitle")}</h3>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label={t("Admin.Money.bankBalanceLabel")} required
           error={actual.trim() !== "" && !valid ? t("Admin.Cash.errAmount") : undefined}>

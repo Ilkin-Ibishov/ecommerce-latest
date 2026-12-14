@@ -14,12 +14,12 @@ export function ReservedTakeConfirm({ takes, confirmed, disabled, onConfirmedCha
   if (takes.length === 0) return null;
   const items = takes.map((r) => `${r.title} (${r.units})`).join(", ");
   return (
-    <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+    <div className="d-fade space-y-2 rounded-[12px] bg-warning/10 p-3 text-sm text-warning">
       <p id="reserved-take-warning" className="flex items-start gap-1.5">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         {t("Admin.Counter.reservedTakeWarning").replace("{items}", items)}
       </p>
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-11 items-center gap-2">
         <input
           id="reserved-take-confirm"
           name="reserved_take_confirm"
@@ -28,9 +28,9 @@ export function ReservedTakeConfirm({ takes, confirmed, disabled, onConfirmedCha
           disabled={disabled}
           aria-describedby="reserved-take-warning"
           onChange={(e) => onConfirmedChange(e.target.checked)}
-          className="h-4 w-4 accent-primary"
+          className="size-5 accent-primary"
         />
-        <label htmlFor="reserved-take-confirm" className="font-medium">{t("Admin.Counter.reservedTakeConfirm")}</label>
+        <label htmlFor="reserved-take-confirm" className="font-medium text-ink">{t("Admin.Counter.reservedTakeConfirm")}</label>
       </div>
     </div>
   );

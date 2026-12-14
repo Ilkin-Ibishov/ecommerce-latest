@@ -5,7 +5,10 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ReceiptBody, type ReceiptSaleData } from "@/components/admin/counter/ReceiptBody";
 import { useI18n } from "@/lib/i18n/context";
+import { Printer } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
+import { dButtonVariants } from "@/components/ui/button";
 // A plain receipt (M3 spec §11): a view of the sale document, printed by the browser on narrow
 // paper. No fiscal fields; if the accountant's written answer adds any, they go here only.
 export default function CounterReceiptPage() {
@@ -23,10 +26,30 @@ export default function CounterReceiptPage() {
     }).catch(() => {});
   }, [id]);
 
-  if (!sale) return <p className="p-6 text-muted-foreground">{t("Admin.Common.loading")}</p>;
+  if (!sale) return <p role="status" className="p-6 text-sm text-muted-foreground">{t("Admin.Common.loading")}</p>;
 
   return (
-    <div className="mx-auto max-w-[80mm] bg-white p-4 font-mono text-[12px] text-black print:p-0">
+    <div className="space-y-5 md:space-y-6">
+    <AdminPageHeader
+      className="print:hidden"
+      back={{ href: "/admin/counter/sales", label: t("Admin.Counter.salesTitle") }}
+      title={`${t("Admin.SellUi.receiptTitle")} #${sale.sale_number}`}
+      actions={
+        <>
+          {sale.status === "posted" && (
+            <Link href={`/admin/returns/new?sale=${sale.sale_number}`} className={dButtonVariants({ variant: "outline" })}>
+              {t("Admin.Returns.returnAction")}
+            </Link>
+          )}
+          <button type="button" onClick={() => window.print()} className={dButtonVariants()}>
+            <Printer className="size-4" aria-hidden="true" />
+            {t("Admin.Counter.printReceipt")}
+          </button>
+        </>
+      }
+    />
+    <div className="rounded-2xl bg-muted px-3 py-6 md:py-10 print:bg-transparent print:p-0">
+    <div className="d-rise mx-auto max-w-[80mm] bg-white p-4 font-sans tabular text-[12px] leading-normal text-black shadow-[0_8px_20px_-12px_rgb(0_0_0/0.4)] print:p-0 print:shadow-none">
       <style>{"@media print { body * { visibility: hidden; } #receipt, #receipt * { visibility: visible; } #receipt { position: absolute; left: 0; top: 0; width: 80mm; } }"}</style>
       <ReceiptBody
         id="receipt"
@@ -59,12 +82,8 @@ export default function CounterReceiptPage() {
           showLineCurrency: false,
         }}
       />
-      {sale.status === "posted" && (
-        <Link href={`/admin/returns/new?sale=${sale.sale_number}`} className="mt-4 block w-full rounded border border-black py-2 text-center font-sans print:hidden">
-          {t("Admin.Returns.returnAction")}
-        </Link>
-      )}
-      <button type="button" onClick={() => window.print()} className="mt-4 w-full rounded bg-black py-2 font-sans text-white print:hidden">{t("Admin.Counter.printReceipt")}</button>
+    </div>
+    </div>
     </div>
   );
 }

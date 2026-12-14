@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Notice } from "@/components/ui/notice";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -81,36 +81,39 @@ export default function CourierHandoverPage() {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold">{t("Admin.Cash.courierTitle")}</h1>
-          <p className="text-sm text-muted-foreground">{t("Admin.Cash.courierSubtitle")}</p>
-        </div>
-        <Link href="/admin/cash" className="text-sm text-brand underline">{t("Admin.Cash.title")}</Link>
-      </div>
+    <div className="space-y-5 md:space-y-6">
+      <AdminPageHeader
+        back={{ href: "/admin/cash", label: t("Admin.Cash.title") }}
+        title={t("Admin.Cash.courierTitle")}
+        subtitle={t("Admin.Cash.courierSubtitle")}
+      />
+      <div className="max-w-md">
       <Field label={t("Admin.Cash.courierLabel")} hint={couriers.length === 0 ? t("Admin.Cash.emptyCouriers") : undefined}>
         <NativeSelect value={courier} onChange={(e) => { setCourier(e.target.value); setMessage(null); setReceipt(null); }}>
           <option value="">{t("Admin.Cash.choosePerson")}</option>
           {couriers.map((c) => <option key={c.courier_id} value={c.courier_id}>{c.full_name}</option>)}
         </NativeSelect>
       </Field>
+      </div>
       {courier && <CourierOrdersTable rows={orders} loading={loading} selection={selection} onChange={setSelection} />}
       {courier && orders.length > 0 && (
-        <section className="space-y-3 rounded-lg border border-border p-4">
-          <p className="text-sm">{t("Admin.Cash.expectedCash")}: <Money value={expected} className="font-semibold" /></p>
+        <section className="d-rise space-y-4 rounded-2xl bg-muted p-4 md:max-w-xl md:p-6">
+          <p className="flex flex-col gap-1 text-sm text-muted-foreground">
+            {t("Admin.Cash.expectedCash")}
+            <Money value={expected} className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink" />
+          </p>
           <Field label={t("Admin.Cash.cashReceived")} error={cents === null ? t("Admin.Cash.errAmount") : undefined}>
-            <Input type="text" inputMode="decimal" autoComplete="off" value={cash} onChange={(e) => setCash(e.target.value)} />
+            <Input type="text" inputMode="decimal" autoComplete="off" value={cash} onChange={(e) => setCash(e.target.value)} className="tabular h-12 bg-background text-lg" />
           </Field>
           <Field label={t("Admin.Cash.handoverNote")}>
             <Textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-          <Button type="button" onClick={save} disabled={busy || !ready}>{t("Admin.Cash.saveHandover")}</Button>
+          <Button type="button" variant="accent" size="md" className="w-full rounded-[10px]" onClick={save} disabled={busy || !ready}>{t("Admin.Cash.saveHandover")}</Button>
         </section>
       )}
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
       {message && receipt && (
-        <a href={receipt} target="_blank" rel="noreferrer" className="text-sm text-brand underline">{t("Admin.Cash.receiptLink")}</a>
+        <a href={receipt} target="_blank" rel="noreferrer" className="d-link inline-flex min-h-11 items-center text-sm font-medium text-ink">{t("Admin.Cash.receiptLink")}</a>
       )}
     </div>
   );

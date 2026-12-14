@@ -21,7 +21,7 @@ export function useOrderMarks(orderIds: string[]): Map<string, OrderMarkRow> {
   return marks;
 }
 
-const BADGE = "px-2 py-0.5 rounded-full text-xs font-medium";
+const BADGE = "inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold";
 
 /** Small badges for an order: where it came from, no answer, confirm again, paid by transfer, to collect. */
 export function OrderMarkBadges({ mark }: { mark: OrderMarkRow | undefined }) {
@@ -31,14 +31,14 @@ export function OrderMarkBadges({ mark }: { mark: OrderMarkRow | undefined }) {
   const paid = Number(mark.paid_by_transfer ?? 0) > 0;
   return (
     <>
-      {mark.source === "phone" && <span className={`${BADGE} bg-muted text-muted-foreground`}>{t("Admin.OrderDesk.markPhone")}</span>}
-      {mark.source === "whatsapp" && <span className={`${BADGE} bg-muted text-muted-foreground`}>{t("Admin.OrderDesk.markWhatsapp")}</span>}
-      {mark.no_answer && <span className={`${BADGE} bg-amber-500/20 text-amber-700 dark:text-amber-400`}>{t("Admin.OrderDesk.markNoAnswer")}</span>}
-      {mark.reconfirm && <span className={`${BADGE} bg-destructive/15 text-destructive`}>{t("Admin.OrderDesk.markReconfirm")}</span>}
-      {mark.overpaid && <span className={`${BADGE} bg-destructive/15 text-destructive`}>{t("Admin.OrderDesk.markOverpaid")}</span>}
+      {mark.source === "phone" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markPhone")}</span>}
+      {mark.source === "whatsapp" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markWhatsapp")}</span>}
+      {mark.no_answer && <span className={`${BADGE} bg-warning/10 text-warning`}>{t("Admin.OrderDesk.markNoAnswer")}</span>}
+      {mark.reconfirm && <span className={`${BADGE} bg-destructive/10 text-destructive`}>{t("Admin.OrderDesk.markReconfirm")}</span>}
+      {mark.overpaid && <span className={`${BADGE} bg-destructive/10 text-destructive`}>{t("Admin.OrderDesk.markOverpaid")}</span>}
       {paid && !mark.overpaid && (toCollect > 0
-        ? <span className={`${BADGE} bg-blue-500/15 text-blue-700 dark:text-blue-300`}>{t("Admin.OrderDesk.markToCollect").replace("{amount}", formatAzn(toCollect))}</span>
-        : <span className={`${BADGE} bg-green-500/15 text-green-700 dark:text-green-400`}>{t("Admin.OrderDesk.markPaid")}</span>)}
+        ? <span className={`${BADGE} bg-secondary text-ink`}>{t("Admin.OrderDesk.markToCollect").replace("{amount}", formatAzn(toCollect))}</span>
+        : <span className={`${BADGE} bg-success/10 text-success`}>{t("Admin.OrderDesk.markPaid")}</span>)}
     </>
   );
 }

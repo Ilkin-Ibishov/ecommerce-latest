@@ -9,17 +9,18 @@ export function CashPeriodSummary({ state }: { state: CashBoxState }) {
   if (state.expected === undefined) return null;
   const keys = Object.keys(PERIOD_KEYS) as PeriodKey[];
   return (
-    <section className="space-y-2 rounded-lg border border-border p-4 text-sm">
-      <p className="text-base">
-        {t("Admin.Cash.expected")}: <Money value={state.expected} className="font-semibold" />
+    <section className="d-rise space-y-4 rounded-2xl bg-muted p-4 text-sm md:p-6">
+      <p className="flex flex-col gap-1">
+        <span className="text-muted-foreground">{t("Admin.Cash.expected")}</span>
+        <Money value={state.expected} className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[32px]" />
       </p>
-      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+      <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border-t border-border pt-3 text-text-2">
         <dt>{t("Admin.Cash.opening")}</dt>
-        <dd className="text-right"><Money value={state.opening} /></dd>
+        <dd className="text-right text-ink"><Money value={state.opening} /></dd>
         {keys.map((k) => (
           <div key={k} className="contents">
             <dt>{t(PERIOD_KEYS[k])}</dt>
-            <dd className="text-right"><Money value={state.period?.[k] ?? 0} signed /></dd>
+            <dd className="text-right text-ink"><Money value={state.period?.[k] ?? 0} signed /></dd>
           </div>
         ))}
       </dl>

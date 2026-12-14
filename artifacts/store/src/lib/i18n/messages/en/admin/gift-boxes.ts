@@ -46,7 +46,6 @@ const part = {
     breakAction: "Break",
     breakConfirm: "{n} boxes are taken apart and their parts go back to stock.",
     breakDone: "Done. Assembly loss: {n} AZN",
-    confirm_title: "Confirm",
     none: "No boxes yet",
     inBox: "In the box",
     failed: "That did not work. Try again.",

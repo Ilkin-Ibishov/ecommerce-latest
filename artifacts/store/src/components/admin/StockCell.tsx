@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { WRITE_OFF_REASONS, isCostRequired, readStockError } from "@/lib/stock-items-error";
 import { checkQuickStock } from "./stock-cell-checks";
 
+import { TONE_TEXT, stockTone } from "@/lib/design/tones";
 const REASONS = [
   { value: "manual_adjustment", labelKey: "Admin.StockReasons.manual_adjustment" },
   { value: "damage_write_off", labelKey: "Admin.StockReasons.damage_write_off" },
@@ -31,9 +32,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
   if (readOnly) {
     return (
       <span
-        className={`font-medium text-right w-full inline-flex items-center justify-end gap-1 ${
-          initialStock === 0 ? "text-red-400" : initialStock < 5 ? "text-orange-400" : ""
-        }`}
+        className={`font-medium text-right w-full inline-flex items-center justify-end gap-1 ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
       >
         <span>{initialStock}</span>
         {variantCount !== undefined && variantCount > 1 && (
@@ -48,9 +47,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
       <Link
         href={`/admin/products/${productId}/edit`}
         title={t("Admin.StockCell.total").replace("{count}", String(variantCount))}
-        className={`font-medium hover:underline text-right w-full inline-flex items-center justify-end gap-1 ${
-          initialStock === 0 ? "text-red-400" : initialStock < 5 ? "text-orange-400" : ""
-        }`}
+        className={`font-medium hover:underline text-right w-full inline-flex items-center justify-end gap-1 ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
       >
         <span>{initialStock}</span>
         <span className="text-[10px] font-normal text-muted-foreground">({variantCount})</span>
@@ -196,9 +193,7 @@ export function StockCell({ productId, initialStock, variantCount, readOnly = fa
         setEditing(true);
       }}
       title={t("Admin.StockCell.editTitle")}
-      className={`font-medium hover:underline cursor-text text-right w-full block ${
-        initialStock === 0 ? "text-red-400" : initialStock < 5 ? "text-orange-400" : ""
-      }`}
+      className={`font-medium hover:underline cursor-text text-right w-full block ${TONE_TEXT[stockTone(initialStock, initialStock < 5)]}`}
     >
       {saving ? "…" : initialStock}
     </button>

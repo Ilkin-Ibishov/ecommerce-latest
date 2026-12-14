@@ -4,13 +4,20 @@ import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 import { formatDateTime } from "@/lib/format-date";
-import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
-import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Plus } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
+import { Badge } from "@/components/ui/badge";
+import type { Tone } from "@/lib/design/tones";
 import { STATUS_LABEL, type ReturnRow, type ReturnStatus } from "@/lib/returns";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 type Filter = "all" | ReturnStatus;
+const RETURN_TONE: Record<ReturnStatus, Tone> = { needs_owner: "warning", posted: "success", rejected: "neutral" };
 
 // S11 returns list (AC 9, 13): the owner sees every return and the ones waiting for a decision first; a seller sees
 // the returns they recorded. A return opens on its own page; a new one starts from a receipt or an order.
@@ -38,36 +45,38 @@ export default function ReturnsPage() {
   }, [filter, load]);
 
   return (
-    <div className="space-y-4 max-w-4xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("Admin.Returns.title")}</h1>
-        <Link href="/admin/returns/new" className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">
-          {t("Admin.Returns.new")}
-        </Link>
-      </div>
-      <SegmentedControl
-        aria-label={t("Admin.Returns.filter")}
-        value={filter}
-        onValueChange={setFilter}
-        className="max-w-md"
-        options={[
-          { value: "needs_owner", label: t("Admin.Returns.statusWaiting") },
-          { value: "posted", label: t("Admin.Returns.statusPosted") },
-          { value: "rejected", label: t("Admin.Returns.statusRejected") },
-          { value: "all", label: t("Admin.Returns.filterAll") },
-        ]}
+    <div className="max-w-4xl space-y-5 md:space-y-6">
+      <AdminPageHeader
+        title={t("Admin.Returns.title")}
+        subtitle={t("Admin.SellUi.returnsSubtitle")}
+        actions={
+          <Link href="/admin/returns/new" className={dButtonVariants()}>
+            <Plus className="size-4" aria-hidden="true" />
+            {t("Admin.Returns.new")}
+          </Link>
+        }
+      />
+      <UnderlineTabs
+        ariaLabel={t("Admin.Returns.filter")}
+        active={filter}
+        items={([
+          ["needs_owner", "Admin.Returns.statusWaiting"],
+          ["posted", "Admin.Returns.statusPosted"],
+          ["rejected", "Admin.Returns.statusRejected"],
+          ["all", "Admin.Returns.filterAll"],
+        ] as const).map(([key, label]) => ({ key, label: t(label), onSelect: () => setFilter(key) }))}
       />
       {error && <Notice tone="danger">{t("Admin.Returns.loadFailed")}</Notice>}
       {rows === null && !error ? (
-        <p className="py-6 text-sm text-muted-foreground">{t("Admin.Common.loading")}</p>
+        <div role="status" aria-label={t("Admin.Common.loading")} className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}</div>
       ) : rows && rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border py-8 text-center text-sm text-muted-foreground">{t("Admin.Returns.none")}</p>
+        <EmptyState variant="muted" message={t("Admin.Returns.none")} />
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
           {(rows ?? []).map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+            <li key={r.id} className="d-rise relative flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 transition-colors duration-[120ms] hover:bg-muted/60 md:px-5">
               <div className="min-w-48 flex-1">
-                <Link href={`/admin/returns/${r.id}`} className="font-medium text-brand underline">
+                <Link href={`/admin/returns/${r.id}`} className="tabular font-semibold text-ink after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-ring">
                   {t("Admin.Returns.number").replace("{n}", String(r.return_number))}
                 </Link>
                 <p className="text-sm text-muted-foreground">
@@ -77,10 +86,8 @@ export default function ReturnsPage() {
                   {" · "}{formatDateTime(r.created_at)}
                 </p>
               </div>
-              <Money value={r.refund_total} className="tabular-nums" />
-              <Badge variant={r.status === "posted" ? "success" : r.status === "needs_owner" ? "warning" : "secondary"}>
-                {t(STATUS_LABEL[r.status])}
-              </Badge>
+              <Money value={r.refund_total} className="font-semibold text-ink" />
+              <Badge variant={RETURN_TONE[r.status]}>{t(STATUS_LABEL[r.status])}</Badge>
             </li>
           ))}
         </ul>

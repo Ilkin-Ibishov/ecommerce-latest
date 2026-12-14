@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { TrendingUp, ShieldAlert, Calendar, AlertTriangle } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { ShieldAlert, Calendar, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { adminJson } from "@/lib/admin-fetch";
@@ -9,7 +10,11 @@ import { selectCategoryTitles } from "@/lib/queries/admin-reads";
 import { getTranslatedField } from "@/lib/utils";
 import { MarginKpis, type MarginKpiData } from "@/components/admin/MarginKpis";
 import { MarginContributorsTable, type MarginContributor } from "@/components/admin/MarginContributorsTable";
+import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
 export interface MarginCategoryBreakdown {
   category_id: string | null;
   category_name: string;
@@ -230,7 +235,7 @@ export default function MarginReportPage() {
 
   if (!isAdmin) {
     return (
-      <div className="max-w-md mx-auto my-12 p-6 bg-card border border-border rounded-xl text-center space-y-3">
+      <div className="max-w-md mx-auto my-12 p-6 rounded-2xl border border-border bg-card text-center space-y-3">
         <ShieldAlert size={36} className="text-destructive mx-auto" />
         <h2 className="text-lg font-bold text-foreground">{t("Admin.Layout.adminAccessRequired")}</h2>
         <p className="text-xs text-muted-foreground">{t("Admin.Margins.ownerOnlyNotice")}</p>
@@ -240,15 +245,12 @@ export default function MarginReportPage() {
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <TrendingUp size={24} className="text-brand" />
-          {t("Admin.Margins.title")}
-        </h1>
-        <p className="text-sm text-muted-foreground">{t("Admin.Margins.subtitle")}</p>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Margins.title")}
+        subtitle={t("Admin.Margins.subtitle")}
+      />
 
-      <form onSubmit={handleApply} className="flex flex-wrap items-center gap-3 bg-card border border-border rounded-xl p-4">
+      <form onSubmit={handleApply} className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center gap-2">
           <Calendar size={16} className="text-muted-foreground" />
           <input
@@ -256,7 +258,7 @@ export default function MarginReportPage() {
             aria-label={t("Admin.Margins.from")}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="px-2.5 py-1.5 text-xs bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
           />
           <span className="text-xs text-muted-foreground">—</span>
           <input
@@ -264,7 +266,7 @@ export default function MarginReportPage() {
             aria-label={t("Admin.Margins.to")}
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="px-2.5 py-1.5 text-xs bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+            className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
           />
         </div>
 
@@ -272,7 +274,7 @@ export default function MarginReportPage() {
           aria-label={t("Admin.Margins.category")}
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-background border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-primary"
+          className={cn(controlVariantsD(), "w-auto min-h-10 text-sm")}
         >
           <option value="">{t("Admin.Margins.allCategories")}</option>
           {categories.map((c) => (
@@ -282,7 +284,7 @@ export default function MarginReportPage() {
 
         <button
           type="submit"
-          className="px-4 py-1.5 text-xs font-medium rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition ml-auto"
+          className={cn(dButtonVariants(), "ml-auto")}
         >
           {t("Admin.Margins.apply")}
         </button>
@@ -310,8 +312,8 @@ export default function MarginReportPage() {
       ) : report ? (
         <div className="space-y-6">
           {report.unpricedUnitsOut > 0 && (
-            <div className="p-4 bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-300 rounded-xl text-sm flex items-center gap-3">
-              <AlertTriangle size={20} className="shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="p-4 bg-warning/10 border border-warning/30 text-warning rounded-xl text-sm flex items-center gap-3">
+              <AlertTriangle size={20} className="shrink-0 text-warning" />
               <div>
                 <span className="font-semibold block">
                   {report.unpricedUnitsOut} {t("Admin.Margins.unpricedUnitsNote")}
@@ -335,14 +337,14 @@ export default function MarginReportPage() {
           </div>
 
           {report.categories.length > 0 && (
-            <div className="bg-card border border-border rounded-xl overflow-hidden space-y-3 p-4">
+            <div className="rounded-2xl border border-border bg-card overflow-hidden space-y-3 p-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-semibold text-sm text-foreground">{t("Admin.Nav.categories")}</h3>
                 <span className="text-xs text-muted-foreground">{report.categories.length}</span>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[540px] text-left text-xs">
-                  <thead className="bg-muted/30 border-b border-border text-muted-foreground">
+                  <thead className="border-b border-border text-muted-foreground">
                     <tr>
                       <th scope="col" className="px-3 py-2">{t("Admin.Margins.category")}</th>
                       <th scope="col" className="px-3 py-2 text-right">{t("Admin.Margins.unitsSold")}</th>
@@ -362,12 +364,12 @@ export default function MarginReportPage() {
                           <td className="px-3 py-2 text-right text-foreground">{Number(cat.revenue).toFixed(2)} AZN</td>
                           <td className="px-3 py-2 text-right text-muted-foreground">{Number(cat.cogs).toFixed(2)} AZN</td>
                           <td className={`px-3 py-2 text-right font-semibold ${
-                            pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                            pos ? "text-success" : "text-destructive"
                           }`}>
                             {Number(cat.gross_margin).toFixed(2)} AZN
                           </td>
                           <td className={`px-3 py-2 text-right font-semibold ${
-                            pos ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                            pos ? "text-success" : "text-destructive"
                           }`}>
                             {Number(cat.cogs) <= 0 && Number(cat.revenue) > 0 ? (
                               <span title={t("Admin.Margins.costMissing")} className="text-muted-foreground">—</span>
@@ -392,9 +394,7 @@ export default function MarginReportPage() {
           />
         </div>
       ) : (
-        <div className="text-center py-12 border border-dashed border-border rounded-xl text-sm text-muted-foreground">
-          {t("Admin.Margins.empty")}
-        </div>
+        <EmptyState variant="muted" message={t("Admin.Margins.empty")} />
       )}
     </div>
   );

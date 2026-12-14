@@ -9,20 +9,22 @@ export interface AnimatedCartButtonProps {
   className?: string;
   label?: string;
   size?: "sm" | "md" | "lg";
+  /** Words shown beside the check mark after a successful add; screen-reader only when left out. */
+  successLabel?: string;
 }
 
 export type ButtonState = "idle" | "loading" | "success" | "error";
 
 const sizeClasses = {
-  sm: "h-8 px-3 text-xs",
-  md: "h-9 px-4 text-sm",
-  lg: "h-10 px-6 text-base",
+  sm: "h-10 px-4 text-sm",
+  md: "h-12 px-5 text-[15px]",
+  lg: "h-14 px-6 text-base",
 } as const;
 
 const iconSizes = {
   sm: 14,
   md: 16,
-  lg: 18,
+  lg: 20,
 } as const;
 
 /**
@@ -32,9 +34,9 @@ const iconSizes = {
  *   idle → loading → success → idle (after 1800ms)
  *   idle → loading → error   → idle (after 600ms)
  *
- * - Morph animation via CSS transitions on width/background-color/border-radius
+ * - Colour change via CSS transitions on background-color (design D accent button)
  * - Loading spinner only shown when onAdd is async (returns Promise)
- * - Success: checkmark icon + green-500 background; dispatches `cart-badge-bounce` event
+ * - Success: checkmark icon + success-green background; dispatches `cart-badge-bounce` event
  * - Error: shake animation (3 oscillations, 4px, 400ms)
  * - pointer-events: none during non-idle states
  * - prefers-reduced-motion: skip transitions, show final state immediately
@@ -43,8 +45,9 @@ export function AnimatedCartButton({
   onAdd,
   disabled = false,
   className,
-  label = "Add to Cart",
+  label,
   size = "md",
+  successLabel,
 }: AnimatedCartButtonProps) {
   const { t } = useI18n();
   const [state, setState] = useState<ButtonState>("idle");
@@ -105,45 +108,33 @@ export function AnimatedCartButton({
       aria-disabled={isNonIdle || disabled}
       aria-busy={state === "loading"}
       className={cn(
-        // Base styles
-        "inline-flex items-center justify-center gap-2 rounded-md font-medium",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        "disabled:opacity-50",
-        // Size
+        // Design D accent button: press feedback, success turns green with a check mark.
+        "d-press relative inline-flex items-center justify-center gap-2 rounded-[10px] font-semibold",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground",
         sizeClasses[size],
-        // Transitions (respects prefers-reduced-motion)
-        !skipTransition &&
-          "transition-all duration-300 ease-in-out",
-        // State-based styles
-        state === "idle" &&
-          "bg-primary text-primary-foreground border border-primary-border hover-elevate active-elevate-2",
-        state === "loading" &&
-          "bg-primary text-primary-foreground border border-primary-border",
-        state === "success" &&
-          "bg-green-500 text-white border border-green-600",
-        state === "error" &&
-          "bg-primary text-primary-foreground border border-primary-border animate-cart-shake",
-        // Pointer events none during non-idle
+        !skipTransition && "transition-[background-color,color,transform] duration-[220ms] ease-(--ease-d)",
+        (state === "idle" || state === "loading") && "bg-primary text-primary-foreground hover:bg-primary/90",
+        state === "success" && "bg-success text-background",
+        state === "error" && "bg-primary text-primary-foreground animate-cart-shake",
         isNonIdle && "pointer-events-none",
         className
       )}
     >
       {state === "loading" && (
-        <Loader2 size={iconSizes[size]} className="animate-spin" />
+        <Loader2 size={iconSizes[size]} className="animate-spin" aria-hidden />
       )}
-      {state === "success" && <Check size={iconSizes[size]} />}
-      {state === "idle" && <ShoppingCart size={iconSizes[size]} />}
-      {state === "error" && <ShoppingCart size={iconSizes[size]} />}
+      {state === "success" && <Check size={iconSizes[size]} className="d-pop" aria-hidden />}
+      {(state === "idle" || state === "error") && <ShoppingCart size={iconSizes[size]} aria-hidden />}
 
-      {/* Show label in idle and error states; hide in loading/success for morph effect */}
       {(state === "idle" || state === "error") && (
-        <span>{label}</span>
+        <span className="truncate">{label ?? t("ProductCard.addToCart")}</span>
       )}
       {state === "loading" && (
-        <span className="sr-only">Loading</span>
+        <span className="sr-only">{t("StoreBrowse.product.adding")}</span>
       )}
       {state === "success" && (
-        <span className="sr-only">{t("Aria.added")}</span>
+        <span className={successLabel ? "d-fade truncate" : "sr-only"}>{successLabel ?? t("Aria.added")}</span>
       )}
     </button>
   );

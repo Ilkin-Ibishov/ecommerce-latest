@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
@@ -11,6 +14,9 @@ import { SearchInput } from "@/components/admin/SearchInput";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { CommentRow, type AdminCommentRow, type CommentTab } from "./comments/CommentRow";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 // S12c: reviews are read through GET /admin/comments (the API's page size), so sellers see waiting reviews too.
 const PAGE_SIZE = 50;
 const TABS: CommentTab[] = ["pending", "approved", "hidden"];
@@ -101,46 +107,40 @@ export default function AdminCommentsPage() {
     setSelected((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   const switchTab = (next: CommentTab) => { setSelected(new Set()); setTab(next); };
 
-  if (loading && listRows.length === 0 && shownTab === tab) return <div className="text-muted-foreground">{t("Admin.Common.loading")}</div>;
+  if (loading && listRows.length === 0 && shownTab === tab) return <div role="status" className="text-sm text-muted-foreground">{t("Admin.Common.loading")}</div>;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("Admin.Comments.title")}</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
-          <div role="tablist" className="flex gap-1 border border-border rounded-lg p-1 bg-muted/20">
-            {TABS.map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => switchTab(id)}
-                className={`px-3 py-1 text-xs rounded-md font-medium transition ${tab === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                {t(TAB_LABEL[id])}
-              </button>
-            ))}
-          </div>
-          {tab === "pending" && selected.size > 0 && (
-            <button type="button" disabled={bulkApproving} onClick={approveSelected}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-500 text-white text-sm font-medium hover:bg-green-600 transition disabled:opacity-50">
-              <CheckCircle size={14} />
-              {t("Admin.Comments.approveSelected").replace("{count}", String(selected.size))}
-            </button>
-          )}
-        </div>
+    <div className="max-w-4xl space-y-5 md:space-y-6">
+      <AdminPageHeader
+        title={t("Admin.Comments.title")}
+        subtitle={t("Admin.SellUi.reviewsSubtitle")}
+        actions={tab === "pending" && selected.size > 0 ? (
+          <button type="button" disabled={bulkApproving} onClick={approveSelected} className={cn(dButtonVariants(), "d-pop")}>
+            <CheckCircle size={16} aria-hidden="true" />
+            {t("Admin.Comments.approveSelected").replace("{count}", String(selected.size))}
+          </button>
+        ) : undefined}
+      />
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <UnderlineTabs asTabs ariaLabel={t("Admin.Comments.title")} active={tab} className="md:flex-1"
+          items={TABS.map((id) => ({ key: id, label: t(TAB_LABEL[id]), onSelect: () => switchTab(id) }))} />
+        <div className="md:w-72"><SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} /></div>
       </div>
       {error && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">
-          <span>{error}</span>
-          <div className="flex items-center gap-3 shrink-0">
-            {loadFailed && <button type="button" onClick={refetch} className="text-xs underline">{t("Admin.Common.retry")}</button>}
-            <button type="button" onClick={() => setActionError("")} className="text-xs underline">✕</button>
-          </div>
-        </div>
+        <Notice
+          tone="danger"
+          action={loadFailed ? <button type="button" onClick={refetch} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button> : undefined}
+          onDismiss={() => setActionError("")}
+        >
+          {error}
+        </Notice>
       )}
-      {shownTab !== tab && !loadFailed && <p className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</p>}
+      {shownTab !== tab && !loadFailed && <p role="status" className="text-sm text-muted-foreground">{t("Admin.Common.loading")}</p>}
       {shownTab === tab && (!loadFailed || comments.length > 0) && (
         <section>
-          <h2 className="font-semibold mb-3">{`${t(TAB_LABEL[tab])} (${total})`}</h2>
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground"><span className="tabular">{`${t(TAB_LABEL[tab])} (${total})`}</span></h2>
           {comments.length === 0 ? (
-            <p className="text-muted-foreground text-sm">{t(tab === "pending" ? "Admin.Comments.emptyPending" : "Admin.Comments.emptyApproved")}</p>
+            <EmptyState variant="muted" message={t(tab === "pending" ? "Admin.Comments.emptyPending" : "Admin.Comments.emptyApproved")} />
           ) : (
             <div className="space-y-3">
               {comments.map((c) => (

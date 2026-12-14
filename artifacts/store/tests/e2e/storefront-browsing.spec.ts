@@ -18,7 +18,7 @@ test.describe("Storefront Browsing", () => {
     await expect(page.locator("h1")).toBeVisible({ timeout: 10_000 });
 
     // Header navigation is present
-    await expect(page.locator("header")).toBeVisible();
+    await expect(page.getByRole("banner")).toBeVisible();
 
     // At least one link to products exists
     const productsLink = page.locator('a[href*="/products"]').first();
@@ -75,7 +75,7 @@ test.describe("Storefront Browsing", () => {
     await page.waitForLoadState("networkidle");
 
     // Cart button exists in header (desktop)
-    const cartBtn = page.locator('[aria-label="Cart"], [aria-label="Səbət"], [aria-label="Корзина"]');
+    const cartBtn = page.locator('button[aria-label="Cart"], button[aria-label="Səbət"], button[aria-label="Корзина"]').first();
     await expect(cartBtn).toBeVisible({ timeout: 5_000 });
   });
 

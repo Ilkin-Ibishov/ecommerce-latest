@@ -40,7 +40,3 @@ export function refusal(err: unknown): { code: string | null; body: Record<strin
   return { code: typeof body.error === "string" ? body.error : null, body };
 }
 
-/** Fills "{name}" placeholders in a message. */
-export function fill(text: string, vars: Record<string, string | number>): string {
-  return Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), text);
-}

@@ -1,17 +1,21 @@
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
-import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
 import { feeOf } from "@/lib/delivery";
+import { cn } from "@/lib/utils";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { D_PANEL, D_PANEL_MUTED, D_PANEL_TITLE } from "@/lib/design/d-classes";
 /** S9: a seller types a phone or WhatsApp order. It is saved confirmed, with stock held for it. */
 export default function NewOrderPage() {
   const { t } = useI18n();
@@ -26,13 +30,12 @@ export default function NewOrderPage() {
   const priceMoved = form.serverTotals !== null && Math.round(form.serverTotals.subtotal * 100) !== Math.round(form.subtotal * 100);
 
   return (
-    <div className="max-w-3xl space-y-6">
-      <div className="space-y-1">
-        <Link href="/admin/orders" className="text-sm text-muted-foreground hover:text-foreground">
-          {t("Admin.OrderDesk.backToOrders")}
-        </Link>
-        <h1 className="text-2xl font-bold">{t("Admin.OrderDesk.newOrderTitle")}</h1>
-      </div>
+    <div className="space-y-5 md:space-y-6">
+      <AdminPageHeader
+        back={{ href: "/admin/orders", label: t("Admin.OrderDesk.backToOrders") }}
+        title={t("Admin.OrderDesk.newOrderTitle")}
+        subtitle={t("Admin.SellUi.newOrderSubtitle")}
+      />
 
       <form
         noValidate
@@ -40,11 +43,13 @@ export default function NewOrderPage() {
           e.preventDefault();
           void form.submit();
         }}
-        className="space-y-6"
+        className="grid items-start gap-5 md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)]"
       >
-        <section className="space-y-4 rounded-xl border border-border bg-card p-5">
-          <div className="space-y-1">
-            <p aria-hidden="true" className="text-sm font-medium">{t("Admin.OrderDesk.source")}</p>
+        <div className="min-w-0 space-y-5 md:space-y-6">
+        <section className={cn(D_PANEL, "space-y-4")} aria-labelledby="order-customer">
+          <h2 id="order-customer" className={D_PANEL_TITLE}>{t("Admin.SellUi.customerSection")}</h2>
+          <div className="space-y-2">
+            <p aria-hidden="true" className="text-sm font-medium text-ink">{t("Admin.OrderDesk.source")}</p>
             <SegmentedControl<ManualSource>
               aria-label={t("Admin.OrderDesk.source")}
               options={[
@@ -53,21 +58,24 @@ export default function NewOrderPage() {
               ]}
               value={form.source}
               onValueChange={form.setSource}
+              className="max-w-sm"
             />
           </div>
-          <Field label={t("Admin.OrderDesk.customerName")} required>
-            <Input value={form.name} onChange={(e) => form.setName(e.target.value)} autoComplete="off" maxLength={200} />
-          </Field>
-          <Field label={t("Admin.OrderDesk.customerPhone")} hint={t("Admin.OrderDesk.phoneHint")} required>
-            <Input
-              type="tel"
-              inputMode="tel"
-              autoComplete="off"
-              value={form.phone}
-              onChange={(e) => form.setPhone(e.target.value)}
-              maxLength={30}
-            />
-          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t("Admin.OrderDesk.customerName")} required>
+              <Input value={form.name} onChange={(e) => form.setName(e.target.value)} autoComplete="off" maxLength={200} />
+            </Field>
+            <Field label={t("Admin.OrderDesk.customerPhone")} hint={t("Admin.OrderDesk.phoneHint")} required>
+              <Input
+                type="tel"
+                inputMode="tel"
+                autoComplete="off"
+                value={form.phone}
+                onChange={(e) => form.setPhone(e.target.value)}
+                maxLength={30}
+              />
+            </Field>
+          </div>
           <Field label={t("Admin.OrderDesk.address")} required>
             <Textarea rows={2} value={form.address} onChange={(e) => form.setAddress(e.target.value)} maxLength={500} />
           </Field>
@@ -85,46 +93,55 @@ export default function NewOrderPage() {
           </Field>
         </section>
 
-        <section className="space-y-4 rounded-xl border border-border bg-card p-5" aria-labelledby="order-products">
-          <h2 id="order-products" className="text-sm font-semibold">{t("Admin.OrderDesk.products")}</h2>
+        <section className={cn(D_PANEL, "space-y-4")} aria-labelledby="order-products">
+          <h2 id="order-products" className={D_PANEL_TITLE}>{t("Admin.OrderDesk.products")}</h2>
           <VariantSearch onPick={(item) => form.setLines(addVariantLine(form.lines, lineFromLookup(item)))} />
           <OrderLinesEditor lines={form.lines} onChange={form.setLines} disabled={form.saving} />
-          <dl className="space-y-1 text-sm">
-            <div className="flex justify-between">
-              <dt>{t("Admin.OrderDesk.subtotal")}</dt>
-              <dd><Money value={form.serverTotals?.subtotal ?? form.subtotal} /></dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>{t("Admin.OrderDesk.deliveryFee")}</dt>
-              <dd>
-                {shownFee === undefined
-                  ? <span className="text-muted-foreground">{t("Admin.OrderDesk.feeLater")}</span>
-                  : shownFee === null
-                    ? <span className="text-muted-foreground">{t("Admin.OrderDesk.feeNone")}</span>
-                    : <Money value={shownFee} />}
-              </dd>
-            </div>
-            {form.serverTotals && (
-              <div className="flex justify-between font-semibold">
-                <dt>{t("Admin.OrderDesk.total")}</dt>
-                <dd><Money value={form.serverTotals.total} /></dd>
-              </div>
-            )}
-          </dl>
         </section>
+        </div>
 
-        {form.serverTotals && (
-          <Notice tone="warning">{priceMoved ? t("Admin.OrderDesk.totalsChanged") : t("Admin.OrderDesk.feeCheck")}</Notice>
-        )}
-        {form.error && <Notice tone="danger">{form.error}</Notice>}
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+          <section className={cn(D_PANEL_MUTED, "space-y-3")} aria-labelledby="order-totals">
+            <h2 id="order-totals" className={D_PANEL_TITLE}>{t("Admin.SellUi.summarySection")}</h2>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{t("Admin.OrderDesk.subtotal")}</dt>
+                <dd><Money value={form.serverTotals?.subtotal ?? form.subtotal} className="text-ink" /></dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-muted-foreground">{t("Admin.OrderDesk.deliveryFee")}</dt>
+                <dd className="text-right">
+                  {shownFee === undefined
+                    ? <span className="text-muted-foreground">{t("Admin.OrderDesk.feeLater")}</span>
+                    : shownFee === null
+                      ? <span className="text-muted-foreground">{t("Admin.OrderDesk.feeNone")}</span>
+                      : <Money value={shownFee} className="text-ink" />}
+                </dd>
+              </div>
+              {form.serverTotals && (
+                <div className="flex items-baseline justify-between gap-3 border-t border-input pt-3 text-base font-semibold text-ink">
+                  <dt>{t("Admin.OrderDesk.total")}</dt>
+                  <dd className="d-pop text-lg"><Money value={form.serverTotals.total} /></dd>
+                </div>
+              )}
+            </dl>
+          </section>
 
-        <Button type="submit" size="md" disabled={form.saving}>
-          {form.saving
-            ? t("Admin.OrderDesk.saving")
-            : form.serverTotals
-              ? t("Admin.OrderDesk.saveWithTotals")
-              : t("Admin.OrderDesk.save")}
-        </Button>
+          {form.serverTotals && (
+            <Notice tone="warning">{priceMoved ? t("Admin.OrderDesk.totalsChanged") : t("Admin.OrderDesk.feeCheck")}</Notice>
+          )}
+          {form.error && <Notice tone="danger">{form.error}</Notice>}
+        </aside>
+
+        <StickyActionBar inlineFrom="md" className="flex items-center gap-2 lg:col-start-2 lg:-mt-1">
+          <button type="submit" disabled={form.saving} className={cn(dButtonVariants(), "min-h-12 w-full text-base md:min-h-12")}>
+            {form.saving
+              ? t("Admin.OrderDesk.saving")
+              : form.serverTotals
+                ? t("Admin.OrderDesk.saveWithTotals")
+                : t("Admin.OrderDesk.save")}
+          </button>
+        </StickyActionBar>
       </form>
     </div>
   );

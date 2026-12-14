@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import {
@@ -20,49 +21,6 @@ const LOCALE_MAP: Record<string, string> = {
   en: "en-US",
 };
 
-function CheckIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={3}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
-
-function StepIndicator({ state, index }: { state: StepState; index: number }) {
-  if (state === "completed" || state === "success") {
-    return (
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-        <CheckIcon className="h-4 w-4" />
-      </div>
-    );
-  }
-
-  if (state === "active") {
-    return (
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-primary/20">
-        <span className="text-xs font-bold">{index + 1}</span>
-      </div>
-    );
-  }
-
-  // future
-  return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
-      <span className="text-xs font-medium">{index + 1}</span>
-    </div>
-  );
-}
-
 function formatTimestamp(changedAt: string, locale: string): string {
   const dateLocale = LOCALE_MAP[locale] || "en-US";
   const date = new Date(changedAt);
@@ -74,133 +32,105 @@ function formatTimestamp(changedAt: string, locale: string): string {
   });
 }
 
+function StepDot({ state }: { state: StepState }) {
+  const done = state === "completed" || state === "success";
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "relative z-10 mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full border-2 bg-background transition-colors duration-[220ms] ease-d",
+        done && "border-ink bg-ink text-background",
+        state === "active" && "border-ink",
+        (state === "future" || state === "failure") && "border-input",
+      )}
+    >
+      {done && (
+        <svg viewBox="0 0 24 24" className="size-2.5" fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      )}
+      {state === "active" && <span className="size-1.5 rounded-full bg-ink motion-safe:animate-pulse" />}
+    </span>
+  );
+}
+
+/**
+ * Order progress as a vertical timeline (OrderTrack board): done steps are ink dots, the current step an
+ * ink ring with a bold label, and the line between reached steps fills with the shop's accent, one
+ * segment after another (off under reduced motion). A cancelled or refused order shows its reason below.
+ */
 export function StatusStepper({ status, history, locale }: StatusStepperProps) {
   const { t } = useI18n();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setShown(true));
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
   const stepStates = deriveStepStates(status, history);
-
-  // Determine current active step index for accessibility
   const currentStepIdx = stepStates.findIndex((s) => s === "active");
-  const activeIdx =
-    currentStepIdx >= 0 ? currentStepIdx : STEP_INDEX[status] ?? 0;
-  const currentStepLabel = t(HAPPY_PATH_STEPS[activeIdx].labelKey as any);
-
-  const isTerminalFailure =
-    status === "cancelled" || status === "refused_at_delivery";
+  const activeIdx = currentStepIdx >= 0 ? currentStepIdx : STEP_INDEX[status] ?? 0;
+  const currentStepLabel = t(HAPPY_PATH_STEPS[activeIdx].labelKey);
+  const isTerminalFailure = status === "cancelled" || status === "refused_at_delivery";
+  const reached = (s: StepState | undefined) => s === "completed" || s === "success" || s === "active";
 
   return (
     <div className="w-full">
-      <div
-        className="flex flex-col gap-0 sm:flex-row sm:items-start"
-        aria-label={`Order progress: step ${activeIdx + 1} of 5, ${currentStepLabel}`}
-        role="group"
+      <ol
+        aria-label={t("StoreBuy.track.progressLabel")
+          .replace("{step}", String(activeIdx + 1))
+          .replace("{total}", String(HAPPY_PATH_STEPS.length))
+          .replace("{label}", currentStepLabel)}
       >
         {HAPPY_PATH_STEPS.map((step, i) => {
           const state = stepStates[i];
-          const isActive = state === "active";
           const isLast = i === HAPPY_PATH_STEPS.length - 1;
-
-          // Find timestamp for completed/success steps
-          const historyEntry =
-            state === "completed" || state === "success"
-              ? history.find((h) => h.new_status === step.key)
-              : undefined;
-
-          const lineCompleted = state === "completed" || state === "success";
+          const done = state === "completed" || state === "success";
+          const historyEntry = done ? history.find((h) => h.new_status === step.key) : undefined;
+          const lineFilled = shown && done && reached(stepStates[i + 1]);
 
           return (
-            <div
+            <li
               key={step.key}
-              className={cn("flex", "flex-col", !isLast && "sm:flex-1")}
+              className="grid min-h-[60px] grid-cols-[18px_minmax(0,1fr)_auto] gap-x-3.5"
+              {...(state === "active" ? { "aria-current": "step" as const } : {})}
             >
-              {/* Vertical layout (mobile): indicator + label in row, connector below */}
-              <div className="flex items-center sm:hidden">
-                <StepIndicator state={state} index={i} />
-                <div
-                  className="ml-3"
-                  {...(isActive ? { "aria-current": "step" as const } : {})}
-                >
-                  <p
-                    className={cn(
-                      "text-sm",
-                      state === "completed" || state === "success"
-                        ? "text-brand font-medium"
-                        : state === "active"
-                          ? "text-brand font-semibold"
-                          : "text-muted-foreground",
-                    )}
-                  >
-                    {t(step.labelKey as any)}
-                  </p>
-                  {historyEntry && (
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {formatTimestamp(historyEntry.changed_at, locale)}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Vertical connector line (mobile) */}
-              {!isLast && (
-                <div
-                  className={cn(
-                    "ml-[15px] h-6 w-0.5 sm:hidden",
-                    lineCompleted ? "bg-primary" : "bg-muted",
-                  )}
-                  aria-hidden="true"
-                />
-              )}
-
-              {/* Horizontal layout (desktop): indicator + line, then label below */}
-              <div className="hidden sm:flex sm:items-center">
-                <StepIndicator state={state} index={i} />
+              <span className="flex flex-col items-center">
+                <StepDot state={state} />
                 {!isLast && (
-                  <div
-                    className={cn(
-                      "h-0.5 flex-1 mx-1",
-                      lineCompleted ? "bg-primary" : "bg-muted",
-                    )}
-                    aria-hidden="true"
-                  />
+                  <span className="relative -mb-0.5 w-0.5 flex-1 overflow-hidden bg-border" aria-hidden="true">
+                    <span
+                      className={cn(
+                        "absolute inset-0 origin-top bg-primary transition-transform duration-[400ms] ease-d motion-reduce:transition-none",
+                        lineFilled ? "scale-y-100" : "scale-y-0",
+                      )}
+                      style={{ transitionDelay: `${i * 120}ms` }}
+                    />
+                  </span>
                 )}
-              </div>
-
-              {/* Desktop label below indicator */}
-              <div
-                className="hidden sm:block sm:mt-2 sm:text-center sm:pr-2"
-                {...(isActive ? { "aria-current": "step" as const } : {})}
+              </span>
+              <span
+                className={cn(
+                  "pb-5 text-[15px] leading-snug sm:text-base",
+                  state === "active" ? "font-bold text-ink" : done ? "font-medium text-ink" : "font-medium text-muted-foreground",
+                )}
               >
-                <p
-                  className={cn(
-                    "text-sm",
-                    state === "completed" || state === "success"
-                      ? "text-brand font-medium"
-                      : state === "active"
-                        ? "text-brand font-semibold"
-                        : "text-muted-foreground",
-                  )}
-                >
-                  {t(step.labelKey as any)}
-                </p>
-                {historyEntry && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {formatTimestamp(historyEntry.changed_at, locale)}
-                  </p>
-                )}
-              </div>
-            </div>
+                {t(step.labelKey)}
+              </span>
+              <span className="tabular pt-0.5 text-[13px] text-muted-foreground sm:text-sm">
+                {historyEntry ? formatTimestamp(historyEntry.changed_at, locale) : ""}
+              </span>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
-      {/* Terminal failure badge */}
       {isTerminalFailure && (
-        <div className="mt-4 flex items-center gap-2">
-          <span className="inline-flex items-center rounded-md px-3 py-1 text-sm font-medium bg-destructive/10 text-destructive">
-            {status === "cancelled"
-              ? t("OrderTracking.statusCancelled" as any)
-              : t("OrderTracking.statusRefusedAtDelivery" as any)}
-          </span>
-        </div>
+        <p className="mt-1 inline-flex items-center gap-2 rounded-md bg-destructive/10 px-3 py-1.5 text-sm font-medium text-destructive">
+          {status === "cancelled"
+            ? t("OrderTracking.statusCancelled")
+            : t("OrderTracking.statusRefusedAtDelivery")}
+        </p>
       )}
     </div>
   );

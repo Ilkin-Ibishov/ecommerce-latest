@@ -97,7 +97,7 @@ export function ReceiptBody({
 
   return (
     <div id={id} className={className}>
-      <p className="text-center text-sm font-bold">{shop.name || labels.defaultTitle}</p>
+      <p className="text-center text-base font-semibold">{shop.name || labels.defaultTitle}</p>
       {shop.phone && <p className="text-center text-[11px] text-muted-foreground print:text-black">{shop.phone}</p>}
       <p className="mt-2 font-semibold">
         {labels.salePrefix} #{sale.sale_number}

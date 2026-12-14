@@ -12,22 +12,15 @@
  * Requirements: 3.3, 3.4, 3.7, 4.1, 4.2, 4.3, 4.5
  */
 import { useI18n } from "@/lib/i18n/context";
-import { AlertTriangle } from "lucide-react";
+import { Store } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export function SuspendedNotice() {
   const { t } = useI18n();
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
-      <div className="rounded-full bg-amber-100 p-4 mb-6">
-        <AlertTriangle className="h-10 w-10 text-amber-600" aria-hidden="true" />
-      </div>
-      <h1 className="text-2xl font-semibold text-gray-900 mb-3">
-        {t("SuspendedNotice.title")}
-      </h1>
-      <p className="text-gray-600 max-w-md">
-        {t("SuspendedNotice.message")}
-      </p>
+    <div className="flex min-h-[60vh] items-center justify-center">
+      <EmptyState icon={Store} as="h1" role="status" title={t("SuspendedNotice.title")} message={t("SuspendedNotice.message")} />
     </div>
   );
 }

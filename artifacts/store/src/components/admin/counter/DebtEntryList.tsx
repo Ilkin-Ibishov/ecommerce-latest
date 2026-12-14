@@ -53,27 +53,27 @@ export function DebtEntryList({ entries, isOwner, onDone }: { entries: DebtEntry
     }
   };
 
-  if (entries.length === 0) return <p className="rounded-lg border border-border p-3 text-sm text-muted-foreground">{t("Admin.Common.noResults")}</p>;
+  if (entries.length === 0) return <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">{t("Admin.Common.noResults")}</p>;
   return (
-    <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+    <ul className="divide-y divide-border rounded-2xl border border-border bg-card text-sm">
       {entries.map((e) => (
-        <li key={e.id} className="space-y-2 p-3">
-          <div className="flex flex-wrap justify-between gap-2">
-            <span>
+        <li key={e.id} className="space-y-3 px-4 py-3 md:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <span className="font-medium text-ink">
               {t(ENTRY_TITLE[e.kind])}
               {e.kind === "repayment" ? ` · ${t(legLabel(e.method ?? ""))}` : ` · ${e.reason ?? ""}`}
               {reversed.has(e.id) && ` · ${t("Admin.Counter.entryReversed")}`}
             </span>
-            <span className="tabular-nums">{e.kind === "reversal" ? "+" : "−"}{Number(e.amount).toFixed(2)} AZN</span>
-            <span className="text-muted-foreground">{formatDateTime(e.created_at)} · {e.actor?.full_name ?? ""}</span>
+            <span className={e.kind === "reversal" ? "tabular font-semibold text-ink" : "tabular font-semibold text-success"}>{e.kind === "reversal" ? "+" : "−"}{Number(e.amount).toFixed(2)} AZN</span>
+            <span className="w-full text-[13px] text-muted-foreground sm:w-auto">{formatDateTime(e.created_at)} · {e.actor?.full_name ?? ""}</span>
             {isOwner && e.kind !== "reversal" && e.kind !== "return" && !reversed.has(e.id) && target !== e.id && (
-              <button type="button" className="text-destructive underline" disabled={busy} onClick={() => { setTarget(e.id); setReason(""); }}>
+              <button type="button" className="d-press inline-flex min-h-11 items-center rounded-[10px] px-2 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50 md:min-h-9" disabled={busy} onClick={() => { setTarget(e.id); setReason(""); }}>
                 {t("Admin.Counter.reversalAction")}
               </button>
             )}
           </div>
           {target === e.id && (
-            <fieldset className="flex flex-wrap items-end gap-2" disabled={busy}>
+            <fieldset className="d-fade flex flex-wrap items-end gap-2 rounded-[10px] bg-destructive/5 p-3" disabled={busy}>
               <legend className="sr-only">{t("Admin.Counter.reversalAction")}</legend>
               <Field label={t("Admin.Counter.reversalReason")}>
                 <Input value={reason} maxLength={500} onChange={(ev) => setReason(ev.target.value)} />
@@ -86,7 +86,7 @@ export function DebtEntryList({ entries, isOwner, onDone }: { entries: DebtEntry
           )}
         </li>
       ))}
-      {message && <li role="status" className="p-3 text-destructive">{message}</li>}
+      {message && <li role="status" className="px-4 py-3 text-destructive">{message}</li>}
     </ul>
   );
 }

@@ -31,8 +31,8 @@ export function TillCountInput({ onHand, cartQuantity, value, disabled, onChange
     t(key).replace("{n}", String(onHand)).replace("{max}", String(cartQuantity));
 
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-      <label htmlFor={id} className="font-medium">{t("Admin.Counter.tillCountLabel")}</label>
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-[10px] bg-muted px-3 py-2 text-sm">
+      <label htmlFor={id} className="font-medium text-ink">{t("Admin.Counter.tillCountLabel")}</label>
       <input
         id={id}
         name="counted_quantity"
@@ -49,7 +49,7 @@ export function TillCountInput({ onHand, cartQuantity, value, disabled, onChange
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); commit(); }
         }}
-        className="w-16 rounded-md border border-border bg-background px-2 py-1 text-center tabular-nums focus:outline-none focus:ring-2 focus:ring-primary"
+        className="h-11 w-16 rounded-[10px] border border-input bg-background px-2 text-center text-base tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10"
       />
       <span id={`${id}-help`} role="status" className={invalid ? "text-destructive" : "text-muted-foreground"}>
         {invalid ? range("Admin.Counter.tillCountInvalid") : range("Admin.Counter.tillCountHint")}

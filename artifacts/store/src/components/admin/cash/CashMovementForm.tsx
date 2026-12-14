@@ -39,8 +39,8 @@ export function CashMovementForm({ people, onSaved }: { people: CashPerson[]; on
     return { tone: "success", text: t("Admin.Cash.movementSaved") };
   });
   return (
-    <section className="space-y-3 rounded-lg border border-border p-4">
-      <h2 className="text-base font-semibold">{t("Admin.Cash.movementTitle")}</h2>
+    <section className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <h2 className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Cash.movementTitle")}</h2>
       <SegmentedControl aria-label={t("Admin.Cash.kindLabel")} value={kind} onValueChange={edit(setKind)} disabled={busy}
         options={[
           { value: "top_up", label: t("Admin.Cash.kindTopUp") },
@@ -63,7 +63,7 @@ export function CashMovementForm({ people, onSaved }: { people: CashPerson[]; on
         <Textarea rows={2} maxLength={500} value={reason} onChange={(e) => edit(setReason)(e.target.value)} />
       </Field>
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
-      <Button type="button" onClick={save} disabled={busy || !ready}>{t("Admin.Cash.saveMovement")}</Button>
+      <Button type="button" className="min-h-11 w-full rounded-[10px] sm:w-auto md:min-h-10" onClick={save} disabled={busy || !ready}>{t("Admin.Cash.saveMovement")}</Button>
     </section>
   );
 }

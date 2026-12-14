@@ -239,13 +239,13 @@ export function ImageUploadTab({
             >
               {uploading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Uploading…
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  {t("Admin.StockUi.common.uploading")}
                 </>
               ) : (
                 <>
-                  <Upload className="h-4 w-4" />
-                  Upload
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                  {t("Admin.StockUi.common.upload")}
                 </>
               )}
             </button>

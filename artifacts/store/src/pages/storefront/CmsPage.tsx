@@ -3,9 +3,16 @@ import { apiFetch } from "@/lib/api-client";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useDocumentHead } from "@/lib/useDocumentHead";
-import { Loader2, RefreshCw } from "lucide-react";
+import { FileQuestion, RefreshCw, WifiOff } from "lucide-react";
+import { Link } from "wouter";
+import { cn } from "@/lib/utils";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { EmptyState } from "@/components/ui/empty-state";
+import { cmsContentClass } from "@/components/storefront/info/cmsContentClass";
 import { getCanonicalOrigin } from "@/lib/store-context";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 interface PageTranslation {
   id: string;
   locale: string;
@@ -30,6 +37,7 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
   const storeName = getStoreName(locale);
   const [state, setState] = useState<PageState>("loading");
   const [page, setPage] = useState<CmsPageData | null>(null);
+  const showSkeleton = useDelayedFlag(state === "loading");
 
   useDocumentHead({
     title: page?.translation ? `${page.translation.meta_title || page.translation.title} — ${storeName}` : storeName,
@@ -141,58 +149,46 @@ export default function CmsPage({ locale, slug }: { locale: string; slug: string
 
   if (state === "loading") {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:pt-14" role="status" aria-label={t("Common.loading")}>
+        {showSkeleton && (
+          <div className="max-w-[680px] space-y-4" aria-hidden="true">
+            <Skeleton className="h-10 w-3/4 rounded-[10px]" />
+            <Skeleton className="mt-8 h-4 w-full rounded-md" />
+            <Skeleton className="h-4 w-11/12 rounded-md" />
+            <Skeleton className="h-4 w-4/5 rounded-md" />
+            <Skeleton className="mt-6 h-4 w-full rounded-md" />
+            <Skeleton className="h-4 w-2/3 rounded-md" />
+          </div>
+        )}
       </div>
     );
   }
 
   if (state === "not-found") {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold mb-4">{t("CmsPage.notFound")}</h1>
-        <p className="text-muted-foreground">{t("CmsPage.notFoundDescription")}</p>
-      </div>
+      <EmptyState icon={FileQuestion} as="h1" title={t("CmsPage.notFound")} message={t("CmsPage.notFoundDescription")}>
+        <Link href={`/${locale}`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("StoreBuy.states.goHome")}</Link>
+      </EmptyState>
     );
   }
 
   if (state === "error") {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold mb-4">{t("Common.error")}</h1>
-        <p className="text-muted-foreground mb-6">{t("CmsPage.loadError")}</p>
-        <button
-          onClick={fetchPage}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-        >
-          <RefreshCw className="h-4 w-4" />
+      <EmptyState icon={WifiOff} as="h1" title={t("Common.error")} message={t("CmsPage.loadError")} role="alert">
+        <button type="button" onClick={fetchPage} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>
+          <RefreshCw className="size-4" aria-hidden="true" />
           {t("Common.retry")}
         </button>
-      </div>
+      </EmptyState>
     );
   }
 
-  // Success state — render sanitized HTML content
+  // Success state — render HTML content (sanitized server-side with sanitize-html on save)
   return (
-    <div className="container mx-auto px-4 py-8">
-      <article className="max-w-3xl mx-auto">
-        <h1 className="text-3xl font-bold mb-8">{page!.translation.title}</h1>
-        <div
-          className="prose prose-lg max-w-none
-            prose-headings:font-bold prose-headings:text-foreground
-            prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4
-            prose-h3:text-xl prose-h3:mt-6 prose-h3:mb-3
-            prose-h4:text-lg prose-h4:mt-4 prose-h4:mb-2
-            prose-p:text-base prose-p:leading-7 prose-p:text-foreground/80 prose-p:mb-4
-            prose-a:text-brand prose-a:underline hover:prose-a:text-brand/80
-            prose-strong:text-foreground prose-strong:font-semibold
-            prose-ul:list-disc prose-ul:pl-6 prose-ul:mb-4
-            prose-ol:list-decimal prose-ol:pl-6 prose-ol:mb-4
-            prose-li:mb-1
-            prose-blockquote:border-l-4 prose-blockquote:border-muted prose-blockquote:pl-4 prose-blockquote:italic
-            prose-img:rounded-lg prose-img:my-6"
-          dangerouslySetInnerHTML={{ __html: page!.translation.content }}
-        />
+    <div className="mx-auto w-full max-w-[1080px] px-4 pb-16 pt-6 sm:px-6 sm:pt-10 lg:pt-14">
+      <article className="d-rise">
+        <h1 className="max-w-[680px] text-[28px] font-bold leading-tight tracking-tight text-ink sm:text-[36px]">{page!.translation.title}</h1>
+        <div className={cn("mt-8", cmsContentClass)} dangerouslySetInnerHTML={{ __html: page!.translation.content }} />
       </article>
     </div>
   );

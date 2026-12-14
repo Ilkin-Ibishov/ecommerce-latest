@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useRef, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus } from "lucide-react";
 import { useSearch } from "wouter";
 import { createClient } from "@/lib/supabase/client";
@@ -15,7 +16,11 @@ import { buildCategoryTree, categoryTitle, moveInOrder, moveTargets, type Catego
 import { CategoryForm, EMPTY_CATEGORY_FORM, type CategoryFormState } from "./categories/CategoryForm";
 import { CategoryRows, type RowHandlers } from "./categories/CategoryRows";
 import { useUncategorizedCount } from "./categories/useUncategorizedCount";
+import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
+import { Notice } from "@/components/ui/notice";
 const PAGE_SIZE = 25;
 
 function matches(node: CategoryNode, q: string, locale: string): boolean {
@@ -153,36 +158,35 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("Admin.Categories.title")}</h1>
-        <div className="flex items-center gap-3">
-          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
-          <button onClick={() => openForm(null, null)} className="flex items-center gap-2 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition">
-            <Plus size={16} /> {t("Admin.Categories.newCategory")}
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.Categories.title")}
+        actions={
+          <>
+            <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+            <button onClick={() => openForm(null, null)} className={dButtonVariants()}>
+              <Plus size={16} /> {t("Admin.Categories.newCategory")}
+            </button>
+          </>
+        }
+      />
 
       {uncategorized !== null && uncategorized > 0 && (
-        <p className="text-sm bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3">
+        <p className="text-sm bg-warning/10 border border-warning/30 rounded-xl px-4 py-3">
           {t("Admin.Categories.uncategorized").replace("{count}", String(uncategorized))}
         </p>
       )}
 
       {loadError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
-          <span>{loadError.message}</span>
-          <button type="button" onClick={() => void load()} className="px-3 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition">
-            {t("Admin.Common.retry")}
-          </button>
-        </div>
+        <Notice
+          tone="danger"
+          action={<button type="button" onClick={() => void load()} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
+        >
+          {loadError.message}
+        </Notice>
       )}
 
       {actionError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} className="text-xs font-medium underline hover:no-underline shrink-0">{t("Admin.Common.cancel")}</button>
-        </div>
+        <Notice tone="danger" onDismiss={() => setActionError(null)}>{actionError}</Notice>
       )}
 
       {showForm && (
@@ -191,14 +195,14 @@ export default function AdminCategoriesPage() {
       )}
 
       {(!loadError || categories.length > 0) && (
-        <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="overflow-hidden border-t border-border">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="admin-cards w-full text-sm">
               <thead>
-                <tr className="border-b border-border text-muted-foreground">
+                <tr className="border-b border-border text-xs text-muted-foreground">
                   <th className="text-left px-4 py-3 font-medium">{t("Admin.Categories.columnName")}</th>
                   <th className="text-right px-4 py-3 font-medium">{t("Admin.Categories.columnProducts")}</th>
-                  <th className="text-left px-4 py-3 font-medium">{t("Admin.Categories.columnSlug")}</th>
+                  <th className="admin-col-secondary text-left px-4 py-3 font-medium">{t("Admin.Categories.columnSlug")}</th>
                   <th className="text-left px-4 py-3 font-medium">{t("Admin.Categories.columnStatus")}</th>
                   <th className="text-right px-4 py-3 font-medium">{t("Admin.Categories.columnActions")}</th>
                 </tr>
@@ -227,7 +231,7 @@ export default function AdminCategoriesPage() {
             <p>{t("Admin.Categories.deleteMoveProducts").replace("{products}", String(deleting.ownCount))}</p>
             <label className="block">
               <span className="block text-xs text-muted-foreground mb-1">{t("Admin.Categories.moveProductsTo")}</span>
-              <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-border bg-background">
+              <select value={moveTo} onChange={(e) => setMoveTo(e.target.value)} className={cn(controlVariantsD(), "w-full")}>
                 <option value="">{t("Admin.Categories.chooseCategory")}</option>
                 {moveTargets(allRoots.current, deleting.id).map((c) => (
                   <option key={c.id} value={c.id}>

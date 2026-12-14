@@ -4,7 +4,7 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-11 files. The subject column is the file's own first sentence, so a
+10 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -15,8 +15,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`control-plane-schema.md`](control-plane-schema.md) | Control plane in schema `control_plane` | Decided 2026-12-14: Ilkin said "Köçür" to moving the control plane into the store project, so test and production fit the Supabase free plan's two projects. | 3 KB |
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 13 KB |
-| [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276) | Who may do what in a store's admin. | 6 KB |
 | [`s15-plans-and-trial.md`](s15-plans-and-trial.md) | Design note: slice S15, plans and trial (backend) | Spec: `docs/archive/tasks/s15-plans-and-trial.md`. | 5 KB |
-| [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |
+| [`shop-redesign.md`](shop-redesign.md) | Shop window and shop admin redesign (design "D") | Goal: the shop window (#283) and the shop admin (#284) take the design from the owner's "E-commerce UI Redesign" canvas. | 4 KB |

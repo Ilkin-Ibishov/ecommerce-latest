@@ -84,8 +84,8 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
 
   return (
     <div>
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 focus-within:ring-2 focus-within:ring-ring">
-        <ScanLine className="h-5 w-5 text-muted-foreground" aria-hidden />
+      <div className="flex min-h-14 items-center gap-3 rounded-[12px] border-2 border-transparent bg-muted px-4 transition-colors duration-[220ms] focus-within:border-primary focus-within:bg-background">
+        <ScanLine className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
         <input
           ref={input}
           value={text}
@@ -107,21 +107,21 @@ export function LookupBox({ onResults, onBusyChange, disabled, resetSignal }: {
           }}
           placeholder={t("Admin.Counter.lookupPlaceholder")}
           aria-label={t("Admin.Counter.lookupAriaLabel")}
-          className="w-full bg-transparent py-3 text-lg outline-none"
+          className="w-full bg-transparent py-3 text-base text-ink outline-none placeholder:text-muted-foreground md:text-lg"
           autoComplete="off"
         />
         {text && !disabled && (
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-ink"
             aria-label={t("Admin.Counter.clearSearch")}
           >
             <X className="h-4 w-4" />
           </button>
         )}
       </div>
-      {miss && <p role="status" className="mt-1 text-sm text-destructive">{t(miss)}</p>}
+      {miss && <p role="status" className="d-fade mt-1.5 text-sm text-destructive">{t(miss)}</p>}
     </div>
   );
 }

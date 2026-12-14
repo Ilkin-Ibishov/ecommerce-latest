@@ -43,9 +43,9 @@ export function BankCardDays({ days, onSaved }: { days: CardDay[]; onSaved: () =
     <form onSubmit={save} aria-labelledby="card-days-caption" className="space-y-3">
       <div tabIndex={0} role="region" aria-labelledby="card-days-caption" className="overflow-x-auto">
         <table className="w-full text-sm">
-          <caption id="card-days-caption" className="text-left font-semibold">{t("Admin.Money.cardDaysTitle")}</caption>
+          <caption id="card-days-caption" className="pb-2 text-left font-semibold text-ink">{t("Admin.Money.cardDaysTitle")}</caption>
           <thead>
-            <tr className="border-b border-border text-left">
+            <tr className="border-b border-border text-left text-xs text-muted-foreground">
               <th scope="col" className="py-1">{t("Admin.Money.dayLabel")}</th>
               <th scope="col" className="text-right">{t("Admin.Money.cardTotal")}</th>
               <th scope="col" className="text-right">{t("Admin.Money.estCommission")}</th>

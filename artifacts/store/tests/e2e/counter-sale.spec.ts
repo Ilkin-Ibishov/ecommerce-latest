@@ -52,7 +52,7 @@ async function runCounterSaleFlow(page: Page, db: SupabaseClient, variantId: str
   // Expect one cart line with quantity 2 and total 8.00 AZN
   await expect(cartLines).toHaveCount(1);
   await expect(cartLines.first().getByRole("spinbutton")).toHaveValue("2");
-  await expect(page.getByText("8.00 AZN")).toBeVisible();
+  await expect(page.getByLabel("Payment", { exact: true }).getByText("8.00 AZN")).toBeVisible();
 
   // Payment method selection
   await page.getByRole("radio", { name: "Cash" }).click();

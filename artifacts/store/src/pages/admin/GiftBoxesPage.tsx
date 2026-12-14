@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Link, useLocation, useSearch } from "wouter";
 import { apiUrl } from "@/lib/api";
 import { adminJson } from "@/lib/admin-fetch";
@@ -10,6 +11,8 @@ import { SearchInput } from "@/components/admin/SearchInput";
 import { GiftBoxForm } from "@/components/admin/gift-boxes/GiftBoxForm";
 import { draftBody, emptyDraft, giftBoxError, money, type GiftBoxDraft, type GiftBoxRow } from "@/lib/gift-boxes";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 const PAGE_SIZE = 25;
 
 // S13 gift boxes list (AC 1-3): every seller sees the boxes and their stock; the owner also sees the average
@@ -52,22 +55,26 @@ export default function GiftBoxesPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t("Admin.GiftBoxes.title")}</h1>
-        <div className="flex items-center gap-3">
-          <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
-          {isOwner && !draft && (
-            <button type="button" onClick={() => { setError(null); setDraft({ ...emptyDraft, parts: [] }); }}
-              className="rounded-lg bg-primary px-3 py-2 text-sm text-primary-foreground">{t("Admin.GiftBoxes.new")}</button>
-          )}
-        </div>
-      </div>
+      <AdminPageHeader
+        title={t("Admin.GiftBoxes.title")}
+        actions={
+          <>
+            <SearchInput value={searchInput} onChange={setSearchInput} debounceMs={0} />
+            {isOwner && !draft && (
+              <button type="button" onClick={() => { setError(null); setDraft({ ...emptyDraft, parts: [] }); }}
+                className={dButtonVariants()}>{t("Admin.GiftBoxes.new")}</button>
+            )}
+          </>
+        }
+      />
 
       {loadError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 flex items-center justify-between gap-4 text-sm text-destructive">
-          <span>{loadError.message}</span>
-          <button type="button" onClick={() => void refetch()} className="px-3 py-2.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium">{t("Admin.Common.retry")}</button>
-        </div>
+        <Notice
+          tone="danger"
+          action={<button type="button" onClick={() => void refetch()} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
+        >
+          {loadError.message}
+        </Notice>
       )}
 
       {draft && (
@@ -83,7 +90,7 @@ export default function GiftBoxesPage() {
           {rows.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center gap-3 py-3">
               <div className="flex-1 min-w-48">
-                <Link href={`/admin/gift-boxes/${b.id}`} className="font-medium text-brand underline">{b.name}</Link>
+                <Link href={`/admin/gift-boxes/${b.id}`} className="font-medium text-foreground underline underline-offset-2">{b.name}</Link>
                 <p className="text-sm text-muted-foreground">
                   {[b.sku, `${money(b.price)} AZN`, t("Admin.GiftBoxes.onHand").replace("{n}", String(b.on_hand))].filter(Boolean).join(" · ")}
                 </p>

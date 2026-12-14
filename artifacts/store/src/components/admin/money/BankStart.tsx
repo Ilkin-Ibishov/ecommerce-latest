@@ -21,8 +21,8 @@ export function BankStart({ onStarted }: { onStarted: () => void }) {
     if (ready) void run(() => cashPost("/admin/bank/start", { balance: (cents ?? 0) / 100 }), () => { onStarted(); return null; });
   };
   return (
-    <form onSubmit={start} aria-labelledby="bank-start-title" className="space-y-3 rounded-lg border border-border p-4">
-      <h2 id="bank-start-title" className="text-base font-semibold">{t("Admin.Money.bankStartTitle")}</h2>
+    <form onSubmit={start} aria-labelledby="bank-start-title" className="space-y-3 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <h2 id="bank-start-title" className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Money.bankStartTitle")}</h2>
       <p className="text-sm text-muted-foreground">{t("Admin.Money.bankStartHint")}</p>
       <Field label={t("Admin.Money.bankBalanceLabel")} required error={cents === null ? t("Admin.Cash.errAmount") : undefined}>
         <Input name="balance" type="text" inputMode="decimal" autoComplete="off" value={balance} onChange={(e) => setBalance(e.target.value)} />

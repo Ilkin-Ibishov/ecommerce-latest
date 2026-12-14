@@ -3,6 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { adminFetch, adminJson, AdminApiError } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
 
+import { dButtonVariants } from "@/components/ui/button";
 interface Reservation {
   id: string;
   reservation_number: string;
@@ -59,23 +60,23 @@ export function PickupPanel() {
   };
 
   return (
-    <section aria-labelledby="pickup-title" className="rounded-xl border border-border p-4">
-      <h2 id="pickup-title" className="mb-2 font-semibold">{t("Admin.Counter.pickupTitle")}</h2>
+    <section aria-labelledby="pickup-title" className="rounded-2xl border border-border bg-card p-4 md:p-5">
+      <h2 id="pickup-title" className="mb-3 text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Counter.pickupTitle")}</h2>
       <div className="flex gap-2">
         <input value={query} onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") void search(); }}
           placeholder={t("Admin.Counter.pickupPlaceholder")} aria-label={t("Admin.Counter.pickupPlaceholder")}
-          className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm" />
+          className="h-11 min-w-0 flex-1 rounded-[10px] border border-input bg-background px-3 text-base text-ink focus:outline-none focus:ring-2 focus:ring-ring md:h-10 md:text-sm" />
         <button type="button" onClick={() => void search()} disabled={!query.trim()}
-          className="rounded-lg bg-secondary px-3 py-2 text-sm font-medium disabled:opacity-50">{t("Admin.Counter.pickupSearch")}</button>
+          className={dButtonVariants({ variant: "outline" })}>{t("Admin.Counter.pickupSearch")}</button>
       </div>
       {found.length > 0 && (
       <fieldset className="mt-2 flex flex-wrap items-center gap-3 text-sm">
         <legend className="mb-1 font-medium">{t("Admin.Counter.pickupMethod")}</legend>
         {(["cash", "card"] as const).map((m) => (
-          <span key={m} className="inline-flex items-center gap-1.5">
+          <span key={m} className="inline-flex min-h-11 items-center gap-2">
             <input type="radio" id={`pickup-method-${m}`} name="pickup_method" value={m} checked={method === m}
-              onChange={() => setMethod(m)} className="accent-primary" />
+              onChange={() => setMethod(m)} className="size-4 accent-primary" />
             <label htmlFor={`pickup-method-${m}`}>{m === "cash" ? t("Admin.Counter.paymentCash") : t("Admin.Counter.paymentCard")}</label>
           </span>
         ))}
@@ -84,13 +85,13 @@ export function PickupPanel() {
       {message && <p role="status" className="mt-2 text-sm">{message}</p>}
       <ul className="mt-2 space-y-2">
         {found.map((r) => (
-          <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/50 p-2 text-sm">
+          <li key={r.id} className="d-rise flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-muted p-3 text-sm">
             <span>
               <strong>{r.reservation_number}</strong> · {r.customer_name} · {r.product_title ?? ""} × {r.quantity}
               <br />{t("Admin.Counter.pickupBalance").replace("{amount}", Math.max(0, Number(r.agreed_price) - Number(r.paid_amount)).toFixed(2))}
             </span>
             <button type="button" onClick={() => void fulfil(r)}
-              className="rounded-lg bg-primary px-3 py-1.5 text-primary-foreground">{t("Admin.Counter.pickupHandOver")}</button>
+              className={dButtonVariants()}>{t("Admin.Counter.pickupHandOver")}</button>
           </li>
         ))}
       </ul>

@@ -1,22 +1,25 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { Filter, ArrowUpDown, ChevronDown, X } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
-import BouncingLoader from "@/components/ui/BouncingLoader";
 import { useI18n } from "@/lib/i18n/context";
-import { getTranslatedField } from "@/lib/utils";
+import { cn, getTranslatedField } from "@/lib/utils";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
+import { ListingHead } from "@/components/storefront/browse/ListingHead";
+import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortControl";
+import { ProductsFilters } from "@/components/storefront/browse/ProductsFilters";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { RemovableChip } from "@/components/storefront/browse/FilterChip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListingPagination } from "@/components/storefront/browse/ListingPagination";
 
-const SORT_OPTIONS = [
-  { value: "sort_order", labelKey: "Products.sortRecommended" },
-  { value: "price_asc", labelKey: "Products.sortPriceAsc" },
-  { value: "price_desc", labelKey: "Products.sortPriceDesc" },
-  { value: "newest", labelKey: "Products.sortNewest" },
-];
-
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
+import { fill } from "@/lib/i18n/fill";
 export default function ProductsPage({ locale }: { locale: string }) {
   const [, setLocation] = useLocation();
   const search = useSearch();
@@ -38,7 +41,6 @@ export default function ProductsPage({ locale }: { locale: string }) {
   const [brands, setBrands] = useState<string[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [sortOpen, setSortOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [priceMin, setPriceMin] = useState(priceMinParam);
   const [priceMax, setPriceMax] = useState(priceMaxParam);
@@ -151,282 +153,150 @@ export default function ProductsPage({ locale }: { locale: string }) {
     setLocation(`/${locale}/products${p.toString() ? `?${p.toString()}` : ""}`);
   };
 
-  const currentSort = SORT_OPTIONS.find((o) => o.value === sortParam) ?? SORT_OPTIONS[0];
-
   const activeFilterCount = [
     brandParam, inStockParam ? "1" : "", priceMinParam, priceMaxParam,
     sale === "true" ? "1" : "", deal === "true" ? "1" : "",
   ].filter(Boolean).length;
 
-  const FilterSidebar = () => (
-    <div className="space-y-5">
-      {/* Type filter */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("Products.typeLabel")}</p>
-        <div className="space-y-1">
-          <FilterLink href={buildUrl({ sale: null, deal: null })} active={!sale && !deal} label={t("Products.allProductsFilter")} />
-          <FilterLink href={buildUrl({ sale: "true", deal: null })} active={sale === "true"} label={t("Products.discounted")} />
-          <FilterLink href={buildUrl({ deal: "true", sale: null })} active={deal === "true"} label={t("Products.dealOfDayFilter")} />
-        </div>
-      </div>
 
-      {/* Stock filter */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("Products.stockLabel")}</p>
-        <FilterLink href={buildUrl({ instock: inStockParam ? null : "true" })} active={inStockParam} label={t("Products.inStockOnly")} />
-      </div>
+  const clearPrice = () => {
+    setPriceMin(""); setPriceMax("");
+    setLocation(buildUrl({ pmin: null, pmax: null }));
+  };
+  const pageHref = (n: number) => {
+    const p = new URLSearchParams(search);
+    p.set("page", String(n));
+    return `/${locale}/products?${p.toString()}`;
+  };
+  const clearAllHref = buildUrl({ sale: null, deal: null, brand: null, instock: null, pmin: null, pmax: null });
+  const showSkeleton = useDelayedFlag(loading && products.length === 0);
+  const firstLoad = loading && products.length === 0 && count === 0;
+  const title = brandParam ? brandParam
+    : sale === "true" ? t("Products.discountedProducts")
+    : deal === "true" ? t("Products.dealOfDay") : t("Products.allProducts");
+  const priceLabel = priceMinParam && priceMaxParam ? `${priceMinParam}–${priceMaxParam} AZN`
+    : priceMinParam ? fill(t("StoreBrowse.listing.priceFrom"), { amount: priceMinParam })
+    : fill(t("StoreBrowse.listing.priceUpTo"), { amount: priceMaxParam });
+  const removeLabel = (label: string) => fill(t("StoreBrowse.listing.removeFilter"), { label });
 
-      {/* Brand filter */}
-      {brands.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("Products.brandLabel")}</p>
-          <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
-            {brandParam && (
-              <FilterLink href={buildUrl({ brand: null })} active={false} label={t("Products.all")} />
-            )}
-            {brands.map((b) => (
-              <FilterLink key={b} href={buildUrl({ brand: b === brandParam ? null : b })} active={brandParam === b} label={b} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Price range */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("Products.priceLabel")}</p>
-        <div className="flex gap-2 items-center">
-          <input
-            type="number"
-            placeholder="Min"
-            value={priceMin}
-            onChange={(e) => setPriceMin(e.target.value)}
-            className="w-full px-2 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-          <span className="text-muted-foreground text-sm">—</span>
-          <input
-            type="number"
-            placeholder="Max"
-            value={priceMax}
-            onChange={(e) => setPriceMax(e.target.value)}
-            className="w-full px-2 py-1.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-1 focus:ring-ring"
-          />
-        </div>
-        <button
-          onClick={applyPriceFilter}
-          className="mt-2 w-full py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition"
-        >
-          {t("Products.applyPrice")}
-        </button>
-        {(priceMinParam || priceMaxParam) && (
-          <button
-            onClick={() => {
-              setPriceMin(""); setPriceMax("");
-              setLocation(buildUrl({ pmin: null, pmax: null }));
-            }}
-            className="mt-1 w-full py-1 text-xs text-muted-foreground hover:text-foreground transition flex items-center justify-center gap-1"
-          >
-            <X size={10} /> {t("Products.clearPriceFilter")}
-          </button>
-        )}
-      </div>
-
-      {/* Categories */}
-      {categories.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">{t("Products.categoryLabel")}</p>
-          <div className="space-y-1">
-            {categories.map((cat: any) => (
-              <FilterLink key={cat.id} href={`/${locale}/categories/${cat.slug}`} active={false} label={getTitle(cat.category_translations)} />
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
+  const filters = (onPick?: () => void) => (
+    <ProductsFilters
+      locale={locale}
+      buildUrl={buildUrl}
+      sale={sale === "true"}
+      deal={deal === "true"}
+      inStock={inStockParam}
+      brands={brands}
+      brand={brandParam}
+      categories={categories.map((cat: any) => ({ id: cat.id, slug: cat.slug, title: getTitle(cat.category_translations) }))}
+      priceMin={priceMin}
+      priceMax={priceMax}
+      onPriceMin={setPriceMin}
+      onPriceMax={setPriceMax}
+      onApplyPrice={applyPriceFilter}
+      onClearPrice={clearPrice}
+      hasPrice={Boolean(priceMinParam || priceMaxParam)}
+      onPick={onPick}
+    />
   );
 
   return (
-    <div className="container mx-auto px-3 sm:px-4 py-4 sm:py-8">
+    <div className={cn(D_CONTAINER, "pt-6 pb-20 md:pt-8 lg:pt-10")}>
+      <ListingHead
+        title={title}
+        count={firstLoad ? null : count}
+        right={<SortTabs className="hidden md:block" value={sortParam} hrefFor={(s) => buildUrl({ sort: s })} />}
+      />
 
-      {/* Mobile filter/sort bar */}
-      <div className="flex items-center gap-2 mb-4 md:hidden">
+      {/* Phone and tablet: filter (and, on phone, sort) open as bottom sheets. */}
+      <div className="mt-5 flex gap-2 lg:hidden">
         <button
-          onClick={() => setFilterOpen(!filterOpen)}
-          className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border text-sm font-medium hover:bg-accent transition ${filterOpen ? "border-primary text-brand" : "border-border"}`}
+          type="button"
+          onClick={() => setFilterOpen(true)}
+          aria-haspopup="dialog"
+          className={cn(dButtonVariants({ variant: "outline", size: "touch" }), "h-11 flex-1 px-3 text-sm font-semibold md:flex-none md:px-5")}
         >
-          <Filter size={15} /> {t("Products.filter")}
-          {activeFilterCount > 0 && (
-            <span className="w-5 h-5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-              {activeFilterCount}
-            </span>
-          )}
+          <SlidersHorizontal size={16} aria-hidden />
+          {activeFilterCount > 0
+            ? fill(t("StoreBrowse.listing.filterCount"), { count: activeFilterCount })
+            : t("StoreBrowse.listing.filter")}
         </button>
-        <div className="relative flex-1">
-          <button
-            onClick={() => setSortOpen(!sortOpen)}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border text-sm font-medium hover:bg-accent transition"
-          >
-            <ArrowUpDown size={15} /> {t("Products.sort")} <ChevronDown size={14} className={`ml-auto transition-transform ${sortOpen ? "rotate-180" : ""}`} />
-          </button>
-          {sortOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setSortOpen(false)} />
-              <div className="absolute left-0 right-0 top-full mt-1 bg-background border border-border rounded-xl shadow-lg z-40 overflow-hidden">
-                {SORT_OPTIONS.map((opt) => (
-                  <Link key={opt.value} href={buildUrl({ sort: opt.value })}
-                    onClick={() => setSortOpen(false)}
-                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold" : ""}`}>
-                    {t(opt.labelKey)}
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        <SortSheetButton className="flex-1 md:hidden" value={sortParam} hrefFor={(s) => buildUrl({ sort: s })} />
       </div>
 
-      {/* Mobile filter panel */}
-      {filterOpen && (
-        <div className="md:hidden bg-card border border-border rounded-xl p-4 mb-4">
-          <FilterSidebar />
+      {activeFilterCount > 0 && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {brandParam && <RemovableChip label={brandParam} removeLabel={removeLabel(brandParam)} href={buildUrl({ brand: null })} />}
+          {sale === "true" && <RemovableChip label={t("Products.discounted")} removeLabel={removeLabel(t("Products.discounted"))} href={buildUrl({ sale: null })} />}
+          {deal === "true" && <RemovableChip label={t("Products.dealOfDayFilter")} removeLabel={removeLabel(t("Products.dealOfDayFilter"))} href={buildUrl({ deal: null })} />}
+          {inStockParam && <RemovableChip label={t("Products.inStock")} removeLabel={removeLabel(t("Products.inStock"))} href={buildUrl({ instock: null })} />}
+          {(priceMinParam || priceMaxParam) && <RemovableChip label={priceLabel} removeLabel={removeLabel(priceLabel)} onRemove={clearPrice} />}
+          <Link href={clearAllHref} className="d-link ml-1 flex h-9 items-center text-[13px] font-medium text-text-2 hover:text-foreground">
+            {t("StoreBrowse.listing.clearAll")}
+          </Link>
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Desktop sidebar */}
-        <aside className="hidden md:block w-56 shrink-0">
-          <div className="bg-card border border-border rounded-xl p-4 sticky top-20">
-            <div className="font-semibold mb-4 flex items-center gap-2" role="heading" aria-level={2}>
-              <Filter size={16} /> {t("Products.filters")}
-              {activeFilterCount > 0 && (
-                <span className="ml-auto text-xs text-brand font-medium">{activeFilterCount} {t("Products.active")}</span>
-              )}
-            </div>
-            <FilterSidebar />
-          </div>
+      <div className="mt-6 items-start md:mt-8 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10">
+        <aside aria-label={t("StoreBrowse.listing.filtersTitle")} className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:pr-2">
+          {filters()}
         </aside>
 
-        <main className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-4 sm:mb-6 gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold">
-              {brandParam ? brandParam :
-               sale === "true" ? t("Products.discountedProducts") :
-               deal === "true" ? t("Products.dealOfDay") : t("Products.allProducts")}
-            </h1>
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-muted-foreground hidden sm:block">{loading ? "…" : t("Products.productCount").replace("{count}", String(count))}</span>
-              <div className="relative hidden md:block">
-                <button
-                  onClick={() => setSortOpen(!sortOpen)}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm hover:bg-accent transition"
-                >
-                  <ArrowUpDown size={14} />
-                  <span className="hidden lg:inline">{t(currentSort.labelKey)}</span>
-                  <span className="lg:hidden">{t("Products.sort")}</span>
-                  <ChevronDown size={13} className={`transition-transform ${sortOpen ? "rotate-180" : ""}`} />
-                </button>
-                {sortOpen && (
-                  <>
-                    <div className="fixed inset-0 z-30" onClick={() => setSortOpen(false)} />
-                    <div className="absolute right-0 top-full mt-1 w-52 bg-background border border-border rounded-xl shadow-lg z-40 overflow-hidden">
-                      {SORT_OPTIONS.map((opt) => (
-                        <Link key={opt.value} href={buildUrl({ sort: opt.value })}
-                          onClick={() => setSortOpen(false)}
-                          className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold bg-primary/5" : ""}`}>
-                          {t(opt.labelKey)}
-                        </Link>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
+        <div aria-busy={loading} className="min-w-0">
+          {products.length > 0 ? (
+            <div className={cn("transition-opacity duration-[220ms]", loading && "opacity-50")}>
+              <ProductGrid
+                products={products.map((product: any) => ({
+                  id: product.id,
+                  slug: product.slug,
+                  title: getTitle(product.product_translations),
+                  price: product.price,
+                  original_price: product.original_price,
+                  image: product.product_images?.[0]?.url ?? null,
+                  is_on_sale: product.is_on_sale,
+                  is_deal_of_day: product.is_deal_of_day,
+                  stock: product.stock,
+                  availableStock: product.available_quantity,
+                  available_quantity: product.available_quantity,
+                  brand: product.brand,
+                }))}
+                loading={false}
+                locale={locale}
+                headingLevel={2}
+                columns={3}
+              />
+              <ListingPagination page={page} totalPages={totalPages} count={count} pageSize={pageSize} hrefFor={pageHref} />
             </div>
-          </div>
-
-          {/* Active filter chips */}
-          {activeFilterCount > 0 && (
-            <div className="flex flex-wrap gap-2 mb-4">
-              {brandParam && (
-                <Link href={buildUrl({ brand: null })}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
-                  {brandParam} <X size={10} />
-                </Link>
-              )}
-              {inStockParam && (
-                <Link href={buildUrl({ instock: null })}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
-                  {t("Products.inStock")} <X size={10} />
-                </Link>
-              )}
-              {(priceMinParam || priceMaxParam) && (
-                <button
-                  onClick={() => {
-                    setPriceMin(""); setPriceMax("");
-                    setLocation(buildUrl({ pmin: null, pmax: null }));
-                  }}
-                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/10 text-brand text-xs font-medium hover:bg-primary/20 transition">
-                  {priceMinParam && priceMaxParam ? `${priceMinParam}–${priceMaxParam} AZN` :
-                   priceMinParam ? `${priceMinParam}+ AZN` : `≤${priceMaxParam} AZN`}
-                  <X size={10} />
-                </button>
-              )}
-              <Link href={buildUrl({ sale: null, deal: null, brand: null, instock: null, pmin: null, pmax: null })}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-muted text-muted-foreground text-xs font-medium hover:bg-muted/70 transition">
-                {t("Products.clearAll")} <X size={10} />
-              </Link>
-            </div>
-          )}
-
-          {loading ? (
-            <BouncingLoader className="py-32" />
-          ) : products.length === 0 ? (
-            <div className="text-center py-24 text-muted-foreground">
-              <p className="text-xl">{t("Products.noProductsFound")}</p>
-              <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline mt-2 block">{t("Products.resetFilters")}</Link>
-            </div>
+          ) : loading ? (
+            showSkeleton ? <ProductGrid products={[]} loading locale={locale} columns={3} /> : <div className="min-h-[50vh]" />
           ) : (
-            <ProductGrid
-              products={products.map((product: any) => ({
-                id: product.id,
-                slug: product.slug,
-                title: getTitle(product.product_translations),
-                price: product.price,
-                original_price: product.original_price,
-                image: product.product_images?.[0]?.url ?? null,
-                is_on_sale: product.is_on_sale,
-                is_deal_of_day: product.is_deal_of_day,
-                stock: product.stock,
-                availableStock: product.available_quantity,
-                available_quantity: product.available_quantity,
-                brand: product.brand,
-              }))}
-              loading={false}
-              locale={locale}
-              headingLevel={2}
-            />
+            <EmptyState variant="muted"
+              title={activeFilterCount > 0 ? t("StoreBrowse.listing.emptyFilteredTitle") : t("Products.noProductsFound")}
+              message={activeFilterCount > 0 ? t("StoreBrowse.listing.emptyFilteredBody") : undefined}
+            >
+              <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("Products.resetFilters")}</Link>
+            </EmptyState>
           )}
-
-          {totalPages > 1 && (
-            <div className="flex justify-center gap-2 mt-10">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <Link key={p}
-                  href={`/${locale}/products?page=${p}${sale ? "&sale=true" : ""}${deal ? "&deal=true" : ""}${sortParam !== "sort_order" ? `&sort=${sortParam}` : ""}${brandParam ? `&brand=${encodeURIComponent(brandParam)}` : ""}${inStockParam ? "&instock=true" : ""}${priceMinParam ? `&pmin=${priceMinParam}` : ""}${priceMaxParam ? `&pmax=${priceMaxParam}` : ""}`}
-                  className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition ${p === page ? "bg-primary text-primary-foreground" : "border border-border hover:bg-accent"}`}>
-                  {p}
-                </Link>
-              ))}
-            </div>
-          )}
-        </main>
+        </div>
       </div>
-    </div>
-  );
-}
 
-function FilterLink({ href, active, label }: { href: string; active: boolean; label: string }) {
-  return (
-    <Link href={href}
-      className={`block px-3 py-1.5 rounded-lg text-sm transition ${active ? "bg-primary text-primary-foreground font-medium" : "hover:bg-accent text-muted-foreground hover:text-foreground"}`}>
-      {label}
-    </Link>
+      <BottomSheet
+        open={filterOpen}
+        onOpenChange={setFilterOpen}
+        title={t("StoreBrowse.listing.filtersTitle")}
+        headerAction={activeFilterCount > 0 ? (
+          <Link href={clearAllHref} className="d-link mr-2 text-sm font-semibold text-muted-foreground hover:text-foreground">
+            {t("StoreBrowse.listing.clear")}
+          </Link>
+        ) : undefined}
+        footer={
+          <button type="button" onClick={() => setFilterOpen(false)} className={cn(dButtonVariants({ size: "touch" }), "h-14 w-full text-base")}>
+            {loading ? t("StoreBrowse.listing.showResultsLoading") : fill(t("StoreBrowse.listing.showResults"), { count })}
+          </button>
+        }
+      >
+        {filters()}
+      </BottomSheet>
+    </div>
   );
 }

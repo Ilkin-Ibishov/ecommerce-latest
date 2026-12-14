@@ -1,62 +1,96 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/context";
+import { ProxiedImage } from "./ProxiedImage";
 
-export function ImageLightbox({ images, initial, onClose }: { images: any[]; initial: number; onClose: () => void }) {
+import { fill } from "@/lib/i18n/fill";
+interface LightboxImage {
+  url: string;
+  alt_text?: string | null;
+}
+
+const ROUND =
+  "d-press flex size-11 items-center justify-center rounded-full bg-background/10 text-background transition-colors hover:bg-background/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background";
+
+/** Design D full-screen image viewer: ink backdrop, the photo fades between images, arrows and a counter. */
+export function ImageLightbox({ images, initial, onClose }: { images: LightboxImage[]; initial: number; onClose: () => void }) {
+  const { t } = useI18n();
   const [idx, setIdx] = useState(initial);
+  const [shown, setShown] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const many = images.length > 1;
   const prev = () => setIdx((i) => (i - 1 + images.length) % images.length);
   const next = () => setIdx((i) => (i + 1) % images.length);
 
   useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const raf = requestAnimationFrame(() => setShown(true));
+    closeRef.current?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") prev();
-      if (e.key === "ArrowRight") next();
+      if (e.key === "ArrowLeft") setIdx((i) => (i - 1 + images.length) % images.length);
+      if (e.key === "ArrowRight") setIdx((i) => (i + 1) % images.length);
     };
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", handler);
+      document.body.style.overflow = overflow;
+      opener?.focus();
+    };
   }, []);
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center" onClick={onClose}>
-      <button
-        onClick={onClose}
-        className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
-      >
-        <X size={20} />
+  const img = images[idx];
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("StoreBrowse.product.gallery")}
+      onClick={onClose}
+      className={cn(
+        "fixed inset-0 z-[60] flex items-center justify-center bg-foreground/95 transition-opacity duration-[220ms] ease-(--ease-d)",
+        shown ? "opacity-100" : "opacity-0",
+      )}
+    >
+      <button ref={closeRef} type="button" onClick={onClose} aria-label={t("Aria.closeLightbox")} className={cn(ROUND, "absolute top-4 right-4")}>
+        <X size={20} aria-hidden />
       </button>
-      {images.length > 1 && (
+      {many && (
         <>
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); prev(); }}
-            className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
+            aria-label={t("Aria.previousImage")}
+            className={cn(ROUND, "absolute top-1/2 left-3 -translate-y-1/2 md:left-6")}
           >
-            <ChevronLeft size={20} />
+            <ChevronLeft size={22} aria-hidden />
           </button>
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); next(); }}
-            className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition"
+            aria-label={t("Aria.nextImage")}
+            className={cn(ROUND, "absolute top-1/2 right-3 -translate-y-1/2 md:right-6")}
           >
-            <ChevronRight size={20} />
+            <ChevronRight size={22} aria-hidden />
           </button>
         </>
       )}
-      <img
-        src={images[idx]?.url}
-        alt=""
-        className="max-h-[85vh] max-w-[90vw] object-contain rounded-lg"
-        onClick={(e) => e.stopPropagation()}
-      />
-      {images.length > 1 && (
-        <div className="absolute bottom-4 flex gap-2">
-          {images.map((_, i) => (
-            <button
-              key={i}
-              onClick={(e) => { e.stopPropagation(); setIdx(i); }}
-              className={`w-2 h-2 rounded-full transition ${i === idx ? "bg-white" : "bg-white/40"}`}
-            />
-          ))}
+      {img && (
+        <div key={idx} className="d-fade" onClick={(e) => e.stopPropagation()}>
+          <ProxiedImage src={img.url} preset="lightbox" alt={img.alt_text ?? ""} className="max-h-[82vh] max-w-[88vw] rounded-lg object-contain" />
         </div>
       )}
-    </div>
+      {many && (
+        <p className="absolute bottom-6 rounded-full bg-background/10 px-3 py-1 text-sm font-medium tabular-nums text-background" aria-live="polite">
+          {fill(t("StoreBrowse.product.imageCounter"), { n: idx + 1, total: images.length })}
+        </p>
+      )}
+    </div>,
+    document.body,
   );
 }

@@ -1,73 +1,45 @@
-import { apiFetch } from "@/lib/api-client";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link, useLocation } from "wouter";
-import { ShoppingCart, Search, User, Menu, X, Heart, LogOut, Package } from "lucide-react";
+import { Search, Menu, Heart } from "lucide-react";
 import CartDrawer from "./CartDrawer";
 import { LoginModal } from "@/components/auth/LoginModal";
 import MobileBottomNav from "./MobileBottomNav";
 import AnnouncementBar from "./AnnouncementBar";
 import { SearchBar } from "./HeaderSearchBar";
 import { LocaleSwitcher } from "./LocaleSwitcher";
-import { useCart } from "@/lib/cart/context";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
-import { resolveNavPages } from "@/lib/nav-pages";
+import { cn } from "@/lib/utils";
+import { HeaderBrand } from "./header/HeaderBrand";
+import { HeaderNav, useHeaderLinks } from "./header/HeaderNav";
+import { HeaderMenuDrawer } from "./header/HeaderMenuDrawer";
+import { AccountMenu } from "./header/AccountMenu";
+import { CartIconButton } from "./header/CartIconButton";
+import { useHeaderPages } from "./header/useHeaderPages";
+import { useScrolledPast } from "./header/useScrolledPast";
 
-// ─── Navigation Pages Hook ───────────────────────────────────────────────────
-
-interface NavPage {
-  id: string;
-  slug: string;
-  title: string;
-  show_in_header: boolean;
-  show_in_footer: boolean;
-  sort_order: number;
-}
-
-function useHeaderPages(locale: string): NavPage[] {
-  const [pages, setPages] = useState<NavPage[]>([]);
-
-  useEffect(() => {
-    apiFetch(`/pages?locale=${locale}`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then(async (data: NavPage[]) => {
-        const headerPages = data
-          .filter((p) => p.show_in_header)
-          .sort((a, b) => a.sort_order - b.sort_order);
-        const needsFallback = headerPages.some((p) => !p.title?.trim());
-        let fallbackPages: NavPage[] = [];
-        if (needsFallback) {
-          const fallbackLocale = locale === "az" ? "en" : "az";
-          try {
-            const fbRes = await apiFetch(`/pages?locale=${fallbackLocale}`);
-            if (fbRes.ok) fallbackPages = await fbRes.json();
-          } catch {
-            // ignore fallback fetch failure
-          }
-        }
-        setPages(resolveNavPages(headerPages, fallbackPages));
-      })
-      .catch(() => setPages([]));
-  }, [locale]);
-
-  return pages;
-}
-
-// ─── Header Component ────────────────────────────────────────────────────────
-
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
+/**
+ * Shop window header (design D, StoreHeader board). A thin promo line, then a white sticky bar
+ * with a 1 px bottom line that gains a soft shadow and blur only once the page is scrolled.
+ * Desktop: brand, links with a sliding underline, a pill search that widens on focus, 44 px
+ * icon buttons. Below lg a menu button opens the drawer; phones also get the bottom bar.
+ */
 export default function StorefrontHeader({ locale }: { locale: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
-  const { itemCount } = useCart();
   const { t } = useI18n();
   const { settings, getStoreName } = useSettings();
   const headerPages = useHeaderPages(locale);
+  const links = useHeaderLinks(locale, headerPages);
   const supabase = createClient();
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const scrolled = useScrolledPast(sentinelRef);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }: any) => setUser(data.user ?? null));
@@ -78,7 +50,6 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
-    setUserMenuOpen(false);
   };
 
   const storeName = getStoreName(locale);
@@ -91,186 +62,89 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
     setSearchOpen(false);
   }, [location]);
 
-  // Cart badge bounce animation on add-to-cart success
-  const badgeRef = useRef<HTMLSpanElement>(null);
-  const handleBadgeBounce = useCallback(() => {
-    const badge = badgeRef.current;
-    if (!badge) return;
-    badge.classList.remove("animate-badge-bounce");
-    // Force reflow so re-adding the class restarts the animation
-    void badge.offsetWidth;
-    badge.classList.add("animate-badge-bounce");
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener("cart-badge-bounce", handleBadgeBounce);
-    return () => window.removeEventListener("cart-badge-bounce", handleBadgeBounce);
-  }, [handleBadgeBounce]);
-
   return (
     <>
       <AnnouncementBar />
+      <div ref={sentinelRef} aria-hidden="true" className="h-px -mb-px w-full" />
 
-      <header className="on-secondary sticky top-0 z-40 bg-[hsl(var(--header-bg,var(--secondary)))] border-b border-[hsl(var(--border))] w-full max-w-full overflow-x-clip">
-        <div className="container mx-auto px-3 sm:px-4 max-w-full">
+      <header
+        data-scrolled={scrolled ? "true" : undefined}
+        className={cn(
+          "sticky top-0 z-40 isolate w-full max-w-full border-b border-border overflow-x-clip",
+          "transition-shadow duration-200 ease-d",
+          "data-[scrolled=true]:shadow-[0_6px_24px_-12px_hsl(var(--foreground)/0.18)]",
+        )}
+      >
+        {/* The blur sits on its own layer: on the header itself it would trap the fixed
+            click-catcher of the account menu inside the header box. */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-0 -z-10 bg-background transition-colors duration-200 ease-d",
+            scrolled && "bg-background/85 backdrop-blur-md backdrop-saturate-150",
+          )}
+        />
+        <div className={cn(D_CONTAINER, "flex h-14 items-center gap-1 sm:gap-2 md:h-[68px] md:gap-4 lg:gap-6")}>
+          <button
+            type="button"
+            className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "-ml-2 lg:hidden")}
+            onClick={() => setMobileOpen(true)}
+            aria-label={t("Aria.openMenu")}
+            aria-expanded={mobileOpen}
+          >
+            <Menu size={22} strokeWidth={1.75} aria-hidden="true" />
+          </button>
 
-          {/* Main row */}
-          <div className="flex items-center justify-between h-14 sm:h-16 gap-2 min-w-0">
+          <HeaderBrand locale={locale} storeName={storeName} logoUrl={settings.logo_url} className="mr-auto lg:mr-0" />
 
-            {/* Logo — use logo_url from settings or display store name */}
-            <Link href={`/${locale}`} className="shrink-0 flex items-center py-1 min-w-0">
-              {settings.logo_url ? (
-                <img
-                  src={settings.logo_url}
-                  alt={storeName}
-                  className="h-10 sm:h-12 w-auto object-contain max-w-[45vw] sm:max-w-none"
-                />
-              ) : (
-                <span className="text-lg sm:text-xl font-bold text-[hsl(var(--primary))] truncate max-w-[45vw] sm:max-w-none">
-                  {storeName}
-                </span>
-              )}
-            </Link>
+          <HeaderNav links={links} />
 
-            {/* Desktop search bar */}
-            <div className="hidden md:flex flex-1 max-w-xl mx-4">
-              <SearchBar locale={locale} onClose={() => {}} inline />
-            </div>
-
-            {/* Desktop nav links */}
-            <nav className="hidden lg:flex items-center gap-5 text-sm shrink-0">
-              <Link href={`/${locale}/products`} className="text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] transition font-medium">{t("Header.products")}</Link>
-              <Link href={`/${locale}/categories`} className="text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] transition font-medium">{t("Header.categories")}</Link>
-              {headerPages.map((page) => (
-                <Link
-                  key={page.id}
-                  href={`/${locale}/page/${page.slug}`}
-                  className="text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] transition font-medium"
-                >
-                  {page.title}
-                </Link>
-              ))}
-            </nav>
-
-            {/* Action icons */}
-            <div className="flex items-center gap-0.5 shrink-0">
-
-              {/* Mobile search toggle */}
-              <button onClick={() => setSearchOpen(!searchOpen)}
-                className="md:hidden p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.search")}>
-                <Search size={20} />
-              </button>
-
-              {user && (
-                <Link href={`/${locale}/wishlist`}
-                  className="hidden sm:flex p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.wishlist")}>
-                  <Heart size={20} />
-                </Link>
-              )}
-
-              {/* Cart */}
-              <button onClick={() => setCartOpen(true)}
-                className="hidden md:flex relative p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.cart")}>
-                <ShoppingCart size={20} />
-                {itemCount > 0 && (
-                  <span ref={badgeRef} className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground,0_0%_100%))] text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {itemCount > 9 ? "9+" : itemCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Account */}
-              <div className="relative hidden md:block">
-                <button
-                  onClick={() => user ? setUserMenuOpen((v) => !v) : setLoginOpen(true)}
-                  className="p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition" aria-label={t("Aria.account")}>
-                  <User size={20} className={user ? "text-[hsl(var(--primary))]" : ""} />
-                </button>
-                {userMenuOpen && user && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setUserMenuOpen(false)} />
-                    <div className="absolute right-0 top-full mt-1 w-48 bg-background border border-border rounded-xl shadow-lg overflow-hidden z-50">
-                      <div className="px-3 py-2 border-b border-border">
-                        <p className="text-xs text-muted-foreground truncate">{user.phone ?? user.email ?? "Account"}</p>
-                      </div>
-                      <Link href={`/${locale}/profile`}
-                        className="flex items-center gap-2 px-3 py-2.5 hover:bg-accent text-sm transition"
-                        onClick={() => setUserMenuOpen(false)}>
-                        <Package size={15} /> {t("Header.myOrders")}
-                      </Link>
-                      <Link href={`/${locale}/wishlist`}
-                        className="flex items-center gap-2 px-3 py-2.5 hover:bg-accent text-sm transition"
-                        onClick={() => setUserMenuOpen(false)}>
-                        <Heart size={15} /> {t("Header.wishlist")}
-                      </Link>
-                      <button onClick={handleSignOut}
-                        className="flex items-center gap-2 w-full px-3 py-2.5 hover:bg-accent text-sm text-destructive transition border-t border-border">
-                        <LogOut size={15} /> {t("Header.signOut")}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              <LocaleSwitcher currentLocale={locale} />
-
-              {/* Hamburger — tablet */}
-              <button className="hidden sm:flex md:hidden p-2 rounded-lg text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] transition"
-                onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? t("Aria.closeMenu") : t("Aria.openMenu")}>
-                {mobileOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
-            </div>
+          <div className="hidden min-w-0 flex-1 md:block lg:w-64 lg:flex-none lg:transition-[width] lg:duration-300 lg:ease-d lg:focus-within:w-80">
+            <SearchBar locale={locale} onClose={() => {}} inline />
           </div>
 
-          {/* Mobile search dropdown */}
-          {searchOpen && (
-            <div className="md:hidden pb-3">
-              <SearchBar locale={locale} onClose={() => setSearchOpen(false)} autoFocus dark />
-            </div>
-          )}
+          <div className="-mr-2 flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => setSearchOpen((v) => !v)}
+              className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "md:hidden", searchOpen && "bg-muted")}
+              aria-label={t("Aria.search")}
+              aria-expanded={searchOpen}
+            >
+              <Search size={22} strokeWidth={1.6} aria-hidden="true" />
+            </button>
 
-          {/* Tablet nav dropdown */}
-          {mobileOpen && (
-            <div className="sm:flex md:hidden flex-col border-t border-[hsl(var(--border))] py-3 space-y-1">
-              <Link href={`/${locale}/products`}
-                className="block px-2 py-2 rounded text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] text-sm"
-                onClick={() => setMobileOpen(false)}>{t("Header.products")}</Link>
-              <Link href={`/${locale}/categories`}
-                className="block px-2 py-2 rounded text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] text-sm"
-                onClick={() => setMobileOpen(false)}>{t("Header.categories")}</Link>
-              {headerPages.map((page) => (
-                <Link
-                  key={page.id}
-                  href={`/${locale}/page/${page.slug}`}
-                  className="block px-2 py-2 rounded text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] text-sm"
-                  onClick={() => setMobileOpen(false)}
-                >
-                  {page.title}
-                </Link>
-              ))}
-              {user ? (
-                <>
-                  <Link href={`/${locale}/profile`}
-                    className="block px-2 py-2 rounded text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] text-sm"
-                    onClick={() => setMobileOpen(false)}>{t("Header.myOrders")}</Link>
-                  <Link href={`/${locale}/wishlist`}
-                    className="block px-2 py-2 rounded text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] text-sm"
-                    onClick={() => setMobileOpen(false)}>{t("Header.wishlist")}</Link>
-                  <button onClick={() => { handleSignOut(); setMobileOpen(false); }}
-                    className="block w-full text-left px-2 py-2 rounded text-sm text-destructive hover:bg-[hsl(var(--muted)/0.2)]">
-                    {t("Header.signOut")}
-                  </button>
-                </>
-              ) : (
-                <button onClick={() => { setLoginOpen(true); setMobileOpen(false); }}
-                  className="block w-full text-left px-2 py-2 rounded text-[hsl(var(--foreground)/0.7)] hover:text-[hsl(var(--primary))] hover:bg-[hsl(var(--muted)/0.2)] text-sm">
-                  {t("Header.signIn")}
-                </button>
-              )}
-            </div>
-          )}
+            {user && (
+              <Link href={`/${locale}/wishlist`} className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "hidden sm:inline-flex")} aria-label={t("Aria.wishlist")}>
+                <Heart size={22} strokeWidth={1.6} aria-hidden="true" />
+              </Link>
+            )}
+
+            <AccountMenu locale={locale} user={user} onSignIn={() => setLoginOpen(true)} onSignOut={handleSignOut} />
+            <CartIconButton onClick={() => setCartOpen(true)} />
+            <LocaleSwitcher currentLocale={locale} className="ml-1 hidden lg:flex" />
+          </div>
         </div>
+
+        {/* Phone search row */}
+        {searchOpen && (
+          <div className={cn(D_CONTAINER, "d-fade pb-3 md:hidden")}>
+            <SearchBar locale={locale} onClose={() => setSearchOpen(false)} autoFocus dark />
+          </div>
+        )}
       </header>
+
+      <HeaderMenuDrawer
+        open={mobileOpen}
+        onOpenChange={setMobileOpen}
+        locale={locale}
+        storeName={storeName}
+        logoUrl={settings.logo_url}
+        links={links}
+        user={user}
+        onSignIn={() => setLoginOpen(true)}
+        onSignOut={handleSignOut}
+      />
 
       {/* Mobile bottom navigation */}
       <MobileBottomNav

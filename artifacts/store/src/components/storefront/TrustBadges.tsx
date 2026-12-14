@@ -1,6 +1,7 @@
 import { Truck, CreditCard, RotateCcw, ShieldCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
+import { cn } from "@/lib/utils";
 
 export default function TrustBadges() {
   const { t } = useI18n();
@@ -42,19 +43,18 @@ export default function TrustBadges() {
   ];
 
   return (
-    <section className={`grid grid-cols-2 gap-2 sm:gap-3 ${badges.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4"}`}>
+    <section
+      aria-label={t("StoreChrome.home.perks")}
+      className={cn("grid grid-cols-2 border-y border-border", badges.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4")}
+    >
       {badges.map(({ icon: Icon, title, subtitle }) => (
         <div
           key={title}
-          className="flex items-center gap-3 bg-card border border-border rounded-xl p-3 md:p-4 max-md:last:odd:col-span-2 transition-shadow hover:shadow-md"
+          className="flex flex-col gap-1.5 border-border py-5 pr-4 max-md:last:odd:col-span-2 max-md:[&:nth-child(even)]:border-l max-md:[&:nth-child(even)]:pl-4 max-md:[&:nth-child(n+3)]:border-t md:border-l md:px-6 md:py-7 md:first:border-l-0 md:first:pl-0"
         >
-          <div className="w-9 h-9 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Icon size={18} className="text-brand" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-semibold leading-tight">{title}</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5 leading-tight">{subtitle}</p>
-          </div>
+          <Icon size={20} aria-hidden="true" className="mb-1 text-foreground" strokeWidth={1.75} />
+          <p className="text-[15px] font-semibold leading-snug text-foreground md:text-[17px]">{title}</p>
+          <p className="text-[13px] leading-normal text-muted-foreground md:text-[15px]">{subtitle}</p>
         </div>
       ))}
     </section>

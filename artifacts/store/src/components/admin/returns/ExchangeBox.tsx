@@ -36,8 +36,8 @@ export function ExchangeBox({ returnId, needs, onDone }: { returnId: string; nee
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-border p-4" data-testid="exchange-box">
-      <p className="font-medium">{t("Admin.Returns.exchangeTitle")}</p>
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4 md:p-6" data-testid="exchange-box">
+      <p className="text-base font-semibold tracking-[-0.01em] text-ink">{t("Admin.Returns.exchangeTitle")}</p>
       <p className="text-sm text-muted-foreground">{t("Admin.Returns.exchangeHint")}</p>
       <ReturnRefunds refunds={needs} feeRefund={0} />
       {error && <Notice tone="danger">{error}</Notice>}

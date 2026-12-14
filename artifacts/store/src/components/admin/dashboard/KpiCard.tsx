@@ -1,20 +1,22 @@
-import { TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import { RollingNumber } from "@/components/ui/rolling-number";
+import { StatTile } from "@/components/ui/stat-tile";
 
 // ─── Helpers ──────────────────────────────────────────────────
 export function deltaClass(pct: number | null) {
   if (pct === null) return "text-muted-foreground";
-  if (pct > 0) return "text-green-400";
-  if (pct < 0) return "text-red-400";
+  if (pct > 0) return "text-success";
+  if (pct < 0) return "text-destructive";
   return "text-muted-foreground";
 }
 
 export function DeltaIcon({ pct, inverted = false }: { pct: number | null; inverted?: boolean }) {
-  if (pct === null || pct === 0) return <Minus size={11} className="text-muted-foreground" />;
+  if (pct === null || pct === 0) return <Minus size={12} aria-hidden="true" className="text-muted-foreground" />;
   const isGood = inverted ? pct < 0 : pct > 0;
-  return isGood
-    ? <TrendingUp size={11} className="text-green-400" />
-    : <TrendingDown size={11} className="text-red-400" />;
+  const Icon = pct > 0 ? ArrowUpRight : ArrowDownRight;
+  return <Icon size={13} strokeWidth={2.2} aria-hidden="true" className={isGood ? "text-success" : "text-destructive"} />;
 }
 
 export function formatPct(pct: number | null): string {
@@ -28,25 +30,34 @@ export function computeDelta(current: number, prev: number): number | null {
   return ((current - prev) / prev) * 100;
 }
 
-// ─── KPI Card ─────────────────────────────────────────────────
+// ─── KPI tile ─────────────────────────────────────────────────
+/**
+ * A calm stat tile on hairlines (design D): small grey label, a large ink number that rolls into
+ * place, then the change against the period before. `accent` is kept for callers; D tiles are ink,
+ * and only the change line carries green or red.
+ */
 export function KpiCard({
-  label, value, sub, accent, pct, invertDelta = false,
+  label, value, sub, pct, invertDelta = false, delayMs = 0, size = "lg", className,
 }: {
   label: string; value: string | number; sub?: string; accent: string; pct: number | null; invertDelta?: boolean;
+  delayMs?: number; size?: "lg" | "sm"; className?: string;
 }) {
   const { t } = useI18n();
+  const tone = invertDelta && pct !== null ? deltaClass(-pct) : deltaClass(pct);
   return (
-    <div className="bg-card border border-border rounded-xl p-5 flex flex-col gap-2">
-      <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
-      <p className={`text-2xl font-bold ${accent}`}>{value}</p>
-      <div className="flex items-center gap-1.5">
+    <StatTile
+      surface="plain"
+      size={size === "lg" ? "lg" : "md"}
+      className={cn("gap-1.5", className)}
+      label={label}
+      value={<RollingNumber rollIn text={String(value)} delayMs={delayMs} />}
+      hint={sub}
+    >
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px]">
         <DeltaIcon pct={pct} inverted={invertDelta} />
-        <span className={`text-xs font-medium ${invertDelta && pct !== null ? (pct < 0 ? "text-green-400" : pct > 0 ? "text-red-400" : "text-muted-foreground") : deltaClass(pct)}`}>
-          {formatPct(pct)}
-        </span>
-        <span className="text-xs text-muted-foreground">{t("Admin.Dashboard.vsPrior")}</span>
+        <span className={cn("font-medium tabular-nums", tone)}>{formatPct(pct)}</span>
+        <span className="text-muted-foreground">{t("Admin.Dashboard.vsPrior")}</span>
       </div>
-      {sub && <p className="text-xs text-muted-foreground -mt-1">{sub}</p>}
-    </div>
+    </StatTile>
   );
 }

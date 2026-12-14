@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useSearch } from "wouter";
-import { ClipboardCheck, BookmarkCheck, Plus, RotateCcw } from "lucide-react";
+import { useLocation, useSearch } from "wouter";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { buildAdminListHref, parseAdminListParams } from "@/lib/hooks/useAdminList";
 import { SearchInput } from "@/components/admin/SearchInput";
@@ -9,7 +8,9 @@ import { CategoryFilter } from "@/components/admin/CategoryFilter";
 import { CSVExportButton } from "@/components/admin/CSVExportButton";
 import { CreateDepositModal } from "@/components/admin/CreateDepositModal";
 import { useI18n } from "@/lib/i18n/context";
+import { Notice } from "@/components/ui/notice";
 import { FilterTabs } from "./inventory/FilterTabs";
+import { InventoryHeader } from "./inventory/InventoryHeader";
 import { InventorySummary } from "./inventory/InventorySummary";
 import { InventoryTable } from "./inventory/InventoryTable";
 import { useDeadStock } from "./inventory/useDeadStock";
@@ -17,6 +18,7 @@ import { useInventoryData } from "./inventory/useInventoryData";
 import { INVENTORY_PAGE_SIZE } from "./inventory/types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./inventory/types";
 
+import { dButtonVariants } from "@/components/ui/button";
 export default function AdminInventoryPage() {
   const { t, locale } = useI18n();
   const { isAdmin } = useAdminRole();
@@ -158,58 +160,24 @@ export default function AdminInventoryPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold">{t("Admin.Inventory.title")}</h1>
-        <div className="flex items-center gap-2 flex-wrap">
-          {isAdmin && (
-            <Link
-              href="/admin/inventory/reorder"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
-            >
-              <RotateCcw size={14} className="text-brand" />
-              {t("Admin.Inventory.viewReorder")}
-            </Link>
-          )}
-          <Link
-            href="/admin/reservations"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
-          >
-            <BookmarkCheck size={15} className="text-brand" />
-            {t("Admin.Inventory.depositsHolds")}
-          </Link>
-          <button
-            onClick={() => setCreateDepositOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition shadow-sm"
-          >
-            <Plus size={14} /> {t("Admin.Inventory.newDeposit")}
-          </button>
-          <Link
-            href="/admin/stocktakes"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-input bg-card hover:bg-muted text-xs font-semibold text-foreground transition"
-          >
-            <ClipboardCheck size={15} className="text-brand" />
-            {t("Admin.Inventory.physicalStocktake")}
-          </Link>
-          {!loading && !loadError && isAdmin && (
-            <p className="text-sm text-muted-foreground ml-2">
-              {t("Admin.Inventory.totalValue")} <span className="font-semibold text-foreground">{totalValue.toFixed(2)} AZN</span>
-            </p>
-          )}
-        </div>
-      </div>
+      <InventoryHeader
+        isAdmin={isAdmin}
+        showTotals={!loading && !loadError}
+        productCount={products.length}
+        totalValue={totalValue}
+        onNewDeposit={() => setCreateDepositOpen(true)}
+      />
 
       {loadError ? (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl p-6 flex items-center justify-between gap-4">
-          <p className="text-sm font-medium text-destructive">{loadError}</p>
-          <button
-            type="button"
-            onClick={loadData}
-            className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition shadow-sm"
-          >
-            {t("Admin.Common.retry")}
-          </button>
-        </div>
+        <Notice tone="danger"
+          action={
+            <button type="button" onClick={loadData} className={dButtonVariants({ variant: "outline" })}>
+              {t("Admin.Common.retry")}
+            </button>
+          }
+        >
+          {loadError}
+        </Notice>
       ) : (
         <>
           {/* Summary cards */}
@@ -242,11 +210,9 @@ export default function AdminInventoryPage() {
 
       {/* Toolbar: Search, Category Filter, CSV Export */}
       {filter === "not_selling" && deadStockError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 text-sm text-destructive">
-          {deadStockError}
-        </div>
+        <Notice tone="danger">{deadStockError}</Notice>
       )}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex flex-wrap items-center gap-3">
         <SearchInput
           placeholder={t("Admin.Inventory.searchPlaceholder")}
           value={search}

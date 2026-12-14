@@ -12,8 +12,10 @@ import { CashCloseSection } from "@/components/admin/cash/CashCloseSection";
 import { CashMovementForm } from "@/components/admin/cash/CashMovementForm";
 import { CashPeriodSummary } from "@/components/admin/cash/CashPeriodSummary";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import type { CashMessage } from "@/components/admin/cash/use-cash-action";
 
+import { dButtonVariants } from "@/components/ui/button";
 // "Kassa" (S7, docs/archive/design-notes/s7-till-close.md §5): start the box, count it blind, close it, and record
 // cash put in or taken out. The owner also sees where expected cash comes from and what waits for them.
 export default function CashBoxPage() {
@@ -36,38 +38,44 @@ export default function CashBoxPage() {
   const counts = state?.my_counts ?? [];
   const last = counts.at(-1);
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-bold">{t("Admin.Cash.title")}</h1>
-          <p className="text-sm text-muted-foreground">{t("Admin.Cash.subtitle")}</p>
-        </div>
-        <div className="flex gap-4 text-sm">
-          <Link href="/admin/cash/courier" className="text-brand underline">{t("Admin.Cash.courierLink")}</Link>
-          {isOwner && <Link href="/admin/cash/history" className="text-brand underline">{t("Admin.Cash.historyLink")}</Link>}
-        </div>
-      </div>
+    <div className="space-y-5 md:space-y-6">
+      <AdminPageHeader
+        title={t("Admin.Cash.title")}
+        subtitle={t("Admin.Cash.subtitle")}
+        actions={
+          <>
+            <Link href="/admin/cash/courier" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.courierLink")}</Link>
+            {isOwner && <Link href="/admin/cash/history" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Cash.historyLink")}</Link>}
+          </>
+        }
+      />
       {error && <Notice tone="danger">{error}</Notice>}
       {closed && <Notice tone={closed.tone}>{closed.text}</Notice>}
       {!state && !error && <Spinner />}
       {state && !state.started && <CashStart isOwner={isOwner} onStarted={load} />}
       {state?.started && state.period_close_id && (
         <>
-          {state.since && <p className="text-sm">{t("Admin.Cash.since").replace("{date}", formatDateTime(state.since))}</p>}
+          {state.since && <p className="inline-flex items-center gap-2 text-sm text-text-2"><span aria-hidden="true" className="size-2 rounded-full bg-success" />{t("Admin.Cash.since").replace("{date}", formatDateTime(state.since))}</p>}
           {(state.closes_waiting ?? 0) > 0 && (
             <Notice tone="warning">{t("Admin.Cash.closesWaiting").replace("{n}", String(state.closes_waiting))}</Notice>
           )}
           {(state.handovers_waiting ?? 0) > 0 && (
             <Notice tone="warning">{t("Admin.Cash.handoversWaiting").replace("{n}", String(state.handovers_waiting))}</Notice>
           )}
-          <CashPeriodSummary state={state} />
-          <CashCountSection counts={counts} onCounted={load} />
-          {last && (
-            <CashCloseSection key={last.id} periodId={state.period_close_id} last={last}
-              countsInPeriod={counts.length} people={people} onClosed={(m) => { setClosed(m); load(); }} />
-          )}
-          <CashMovementForm people={people} onSaved={load} />
-          <ExpenseForm people={people} owner={false} onSaved={load} />
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:items-start">
+            <div className="min-w-0 space-y-5">
+              <CashCountSection counts={counts} onCounted={load} />
+              {last && (
+                <CashCloseSection key={last.id} periodId={state.period_close_id} last={last}
+                  countsInPeriod={counts.length} people={people} onClosed={(m) => { setClosed(m); load(); }} />
+              )}
+            </div>
+            <div className="min-w-0 space-y-5 lg:sticky lg:top-4">
+              <CashPeriodSummary state={state} />
+              <CashMovementForm people={people} onSaved={load} />
+              <ExpenseForm people={people} owner={false} onSaved={load} />
+            </div>
+          </div>
         </>
       )}
     </div>

@@ -1,12 +1,14 @@
 import { useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { getTranslatedField } from "@/lib/utils";
+import { Link } from "wouter";
+import { cn, getTranslatedField } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { useCart } from "@/lib/cart/context";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { AnimatedCartButton } from "./AnimatedCartButton";
-import { Shimmer } from "@/components/ui/shimmer";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ProxiedImage } from "./product-detail/ProxiedImage";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { fill } from "@/lib/i18n/fill";
 export interface QuickViewModalProps {
   productSlug: string;
   open: boolean;
@@ -84,12 +87,12 @@ async function fetchQuickViewProduct(
 
 function QuickViewSkeleton() {
   return (
-    <div className="flex flex-col sm:flex-row gap-4">
-      <Shimmer className="w-full sm:w-48 h-48 rounded-md" />
-      <div className="flex-1 space-y-3">
-        <Shimmer className="h-6 w-3/4 rounded" />
-        <Shimmer className="h-5 w-1/3 rounded" />
-        <Shimmer className="h-10 w-full rounded" />
+    <div aria-hidden className="d-fade flex flex-col">
+      <Skeleton className="h-[300px] w-full rounded-none" />
+      <div className="flex flex-col gap-3 p-5">
+        <Skeleton className="h-6 w-3/4 rounded" />
+        <Skeleton className="h-7 w-1/3 rounded" />
+        <Skeleton className="h-12 w-full rounded-[10px]" />
       </div>
     </div>
   );
@@ -150,64 +153,71 @@ export function QuickViewModal({
     }
   }, [product, hasValidPrice, addItem, t]);
 
+  const onSale = Boolean(product && product.original_price != null && product.original_price > product.price);
+  const percent = product && onSale && product.original_price
+    ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
+    : null;
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
+      <DialogContent
+        className={cn(
+          "d-rise w-[calc(100%-2rem)] max-w-[440px] gap-0 overflow-hidden rounded-2xl border-0 p-0 shadow-2xl sm:max-w-[440px] sm:rounded-2xl",
+          // The dialog's own close button sits on the photo: a round white button.
+          "[&>button:last-child]:top-3 [&>button:last-child]:right-3 [&>button:last-child]:flex [&>button:last-child]:size-10 [&>button:last-child]:items-center [&>button:last-child]:justify-center [&>button:last-child]:rounded-full [&>button:last-child]:bg-background/95 [&>button:last-child]:text-foreground [&>button:last-child]:opacity-100 [&>button:last-child]:shadow-sm",
+        )}
+      >
+        <DialogHeader className="sr-only">
           <DialogTitle>{t("QuickView.modalTitle")}</DialogTitle>
         </DialogHeader>
 
         {isLoading && <QuickViewSkeleton />}
 
         {isError && (
-          <div className="text-center py-6">
-            <p className="text-destructive text-sm">
+          <div className="px-6 py-12 text-center">
+            <p className="text-sm text-destructive">
               {t("QuickView.loadError")}
             </p>
           </div>
         )}
 
         {product && !isLoading && !isError && (
-          <div className="flex flex-col sm:flex-row gap-4">
-            {/* Product Image */}
-            <div className="w-full sm:w-48 shrink-0">
+          <div className="flex flex-col">
+            <div className="relative h-[300px] bg-muted">
               {product.image ? (
-                <img
-                  src={product.image}
-                  alt={product.title}
-                  className="w-full h-48 object-cover rounded-md"
-                />
+                <ProxiedImage src={product.image} preset="gallery" alt={product.title} className="d-fade h-full w-full object-cover" />
               ) : (
-                <div className="w-full h-48 bg-muted rounded-md flex items-center justify-center">
-                  <span className="text-muted-foreground text-xs">
-                    {t("Aria.noImage")}
-                  </span>
+                <div className="flex h-full items-center justify-center">
+                  <span className="text-xs text-muted-foreground">{t("Aria.noImage")}</span>
                 </div>
+              )}
+              {percent !== null && percent > 0 && (
+                <span className="absolute top-3 left-3 rounded-md bg-destructive px-2 py-1 text-[13px] font-semibold tabular-nums text-background">
+                  {fill(t("StoreBrowse.product.discount"), { percent })}
+                </span>
               )}
             </div>
 
-            {/* Product Info */}
-            <div className="flex-1 flex flex-col gap-3">
-              <h3 className="font-semibold text-base leading-tight">
+            <div className="flex flex-col gap-3 p-5">
+              <h3 className="line-clamp-2 text-lg leading-snug font-semibold">
                 {product.title}
               </h3>
 
-              <div className="flex items-baseline gap-2">
-                <span className="text-lg font-bold">
+              <p className="flex items-baseline gap-2 tabular-nums">
+                <span className={cn("text-[22px] font-semibold", onSale && "text-destructive")}>
                   {product.price.toFixed(2)} AZN
                 </span>
-                {product.original_price != null &&
-                  product.original_price > product.price && (
-                    <span className="text-sm text-muted-foreground line-through">
-                      {product.original_price.toFixed(2)} AZN
-                    </span>
-                  )}
-              </div>
+                {onSale && product.original_price != null && (
+                  <span className="text-[15px] font-medium text-muted-foreground line-through">
+                    {product.original_price.toFixed(2)}
+                  </span>
+                )}
+              </p>
 
               {/* Note: Variant selector placeholder for when variants feature is added */}
               {/* For now, products are treated as single-variant */}
 
-              <div className="mt-auto pt-2">
+              <div className="flex gap-2 pt-1">
                 <AnimatedCartButton
                   onAdd={handleAddToCart}
                   disabled={product.stock === 0 || !hasValidPrice}
@@ -216,9 +226,17 @@ export function QuickViewModal({
                       ? t("StickyBar.outOfStock")
                       : t("StickyBar.addToCart")
                   }
+                  successLabel={t("StoreBrowse.product.inCart")}
                   size="md"
-                  className="w-full"
+                  className="min-w-0 flex-1"
                 />
+                <Link
+                  href={`/${locale}/products/${product.slug}`}
+                  onClick={() => onClose()}
+                  className="d-press inline-flex h-12 shrink-0 items-center rounded-[10px] border border-input px-4 text-sm font-semibold transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {t("StoreBrowse.quickView.details")}
+                </Link>
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, useRef } from "react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Plus, Pencil, Trash2, Upload, X, ImageIcon, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { selectAdminBanners } from "@/lib/queries/admin-reads";
@@ -9,7 +10,12 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useConfirm } from "@/lib/hooks/useConfirm";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import imageCompression from "browser-image-compression";
+import { cn } from "@/lib/utils";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { controlVariantsD } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Notice } from "@/components/ui/notice";
 /**
  * Validates banner URLs (`cta_url` / `image_url`): allows empty strings, safe
  * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects
@@ -71,7 +77,7 @@ function BannerTextField({ label, value, onChange, placeholder, name }: BannerTe
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+        className={cn(controlVariantsD(), "w-full")}
       />
     </div>
   );
@@ -237,34 +243,31 @@ export default function BannersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Banners.title")}</h1>
-        <button onClick={openNew}
-          className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition">
-          <Plus size={16} /> {t("Admin.Banners.addBanner")}
-        </button>
-      </div>
-      <p className="text-sm text-muted-foreground">{t("Admin.Banners.description")}</p>
+      <AdminPageHeader
+        title={t("Admin.Banners.title")}
+        subtitle={t("Admin.Banners.description")}
+        actions={
+          <button onClick={openNew}
+            className={dButtonVariants()}>
+            <Plus size={16} /> {t("Admin.Banners.addBanner")}
+          </button>
+        }
+      />
 
       {pageError && (
-        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive text-sm px-4 py-3 rounded-lg flex items-center justify-between gap-4">
-          <span>{pageError}</span>
-          <div className="flex items-center gap-3 shrink-0">
-            <button type="button" onClick={() => void load()} className="text-xs underline">
-              {t("Admin.Common.retry")}
-            </button>
-            <button type="button" onClick={() => setPageError("")} className="text-xs underline">✕</button>
-          </div>
-        </div>
+        <Notice
+          tone="danger"
+          action={<button type="button" onClick={() => void load()} className={dButtonVariants({ variant: "outline" })}>{t("Admin.Common.retry")}</button>}
+          onDismiss={() => setPageError("")}
+        >
+          {pageError}
+        </Notice>
       )}
 
       {loading ? (
         <div className="text-muted-foreground text-sm">{t("Admin.Common.loading")}</div>
       ) : pageError && banners.length === 0 ? null : banners.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed border-border rounded-xl text-muted-foreground">
-          <ImageIcon size={40} className="mx-auto mb-3 opacity-30" />
-          <p>{t("Admin.Banners.emptyState")}</p>
-        </div>
+        <EmptyState variant="muted" icon={ImageIcon} message={t("Admin.Banners.emptyState")} />
       ) : (
         <div className="space-y-3">
           {banners.map((b) => (
@@ -342,13 +345,13 @@ export default function BannersPage() {
                 </div>
                 <div className="flex-1 space-y-2">
                   <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/50 text-sm hover:bg-muted transition disabled:opacity-50 w-full">
+                    className={cn(dButtonVariants({ variant: "outline" }), "w-full")}>
                     <Upload size={14} aria-hidden="true" /> {uploading ? t("Admin.Banners.uploading") : t("Admin.Banners.uploadImage")}
                   </button>
                   <input id={imageUrlId} type="text" value={form.image_url}
                     onChange={(e) => setForm((f) => ({ ...f, image_url: e.target.value }))}
                     placeholder={t("Admin.Banners.placeholderImageUrl")}
-                    className="w-full px-3 py-2 rounded-lg border border-border bg-background text-xs focus:outline-none focus:ring-2 focus:ring-ring" />
+                    className={cn(controlVariantsD(), "w-full")} />
                 </div>
               </div>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
@@ -372,7 +375,7 @@ export default function BannersPage() {
                 <label htmlFor={sortOrderId} className="block text-sm font-medium mb-1">{t("Admin.Banners.labelSortOrder")}</label>
                 <input id={sortOrderId} type="number" min={0} step={1} value={form.sort_order}
                   onChange={(e) => setForm((f) => ({ ...f, sort_order: parseInt(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" />
+                  className={cn(controlVariantsD(), "w-full")} />
               </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer pb-2">
                 <input type="checkbox" checked={form.active} onChange={(e) => setForm((f) => ({ ...f, active: e.target.checked }))}
@@ -383,7 +386,7 @@ export default function BannersPage() {
           </div>
           <div className="flex gap-3 px-6 pb-6">
             <button type="button" onClick={handleSave} disabled={saving}
-              className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50">
+              className={cn(dButtonVariants(), "flex-1")}>
               {saving ? t("Admin.Common.saving") : modal.editing ? t("Admin.Banners.saveChanges") : t("Admin.Banners.createBanner")}
             </button>
             <button type="button" onClick={requestCloseModal}

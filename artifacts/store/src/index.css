@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 @theme inline {
+  --color-text-2: hsl(var(--text-2));
+  --color-subtle: hsl(var(--subtle-foreground));
+  --color-success: hsl(var(--success));
+  --color-warning: hsl(var(--warning));
+  --ease-d: cubic-bezier(.2, .8, .2, 1);
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
   --color-border: hsl(var(--border));
@@ -73,6 +78,10 @@
 
 /* LIGHT MODE */
 :root {
+  --text-2: 222 47% 11%;
+  --subtle-foreground: 215 20% 46%;
+  --success: 142 71% 29%;
+  --warning: 32 95% 33%;
   --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(0,0,0, .05);
 
@@ -257,31 +266,6 @@
  * Even without handling focused or not, this is six possible combinations that
  * need to be distinguished from eachother visually.
  */
-/* ─── Shimmer skeleton loader ───────────────────────────── */
-@keyframes shimmer {
-  0%   { background-position: -500px 0; }
-  100% { background-position: 500px 0; }
-}
-.shimmer {
-  background: linear-gradient(
-    90deg,
-    hsl(210 40% 93%) 0px,
-    hsl(210 40% 86%) 120px,
-    hsl(210 40% 93%) 240px
-  );
-  background-size: 700px 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-.dark .shimmer {
-  background: linear-gradient(
-    90deg,
-    hsl(217 33% 13%) 0px,
-    hsl(217 33% 21%) 120px,
-    hsl(217 33% 13%) 240px
-  );
-  background-size: 700px 100%;
-}
-
 /* ─── Animated cart button shake (error feedback) ───────── */
 @keyframes cart-shake {
   0%, 100% { transform: translateX(0); }
@@ -410,28 +394,6 @@
   left: auto;
   right: 15%;
   animation-delay: 0.3s;
-}
-
-/* ─── Hero CTA button shimmer sweep ─────────────────────── */
-.btn-hero {
-  position: relative;
-  overflow: hidden;
-}
-.btn-hero::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 55%;
-  height: 100%;
-  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.38), transparent);
-  transform: skewX(-20deg);
-  animation: hero-shimmer 3.5s ease-in-out infinite;
-}
-@keyframes hero-shimmer {
-  0%   { left: -100%; }
-  35%  { left: 130%; }
-  100% { left: 130%; }
 }
 
 @layer utilities {
@@ -564,11 +526,9 @@
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes img-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.img-fade-in { animation: img-fade-in 0.25s ease-out both; }
 .hero-rise { animation: hero-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) {
-  .hero-rise, .img-fade-in { animation: none; }
+  .hero-rise { animation: none; }
 }
 
 body {
@@ -653,3 +613,133 @@ body {
 
 /* Numbers keep one width so price columns do not jump. */
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* ───────────────────────── Design "D" (shop window + shop admin) ─────────────────────────
+   Turned on by <DesignScope/> (class on <body>). Platform pages never get it and keep their
+   old look. White surface, ink text, 1 px lines, no card shadows. The store owner's accent
+   (--primary) is the only colour: it fills main actions, badges and progress, never text.
+   See docs/design-notes/shop-redesign.md. */
+body.theme-d {
+  --background: 0 0% 100%;
+  --foreground: 223 17% 8%;          /* ink #111318 */
+  --text-2: 222 10% 19%;             /* #2B2E35 */
+  --card: 0 0% 100%;
+  --card-foreground: 223 17% 8%;
+  --card-border: 225 9% 91%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 223 17% 8%;
+  --popover-border: 225 9% 91%;
+  --border: 225 9% 91%;              /* line #E7E8EB */
+  --input: 223 9% 84%;               /* control border #D3D5DA */
+  --muted: 220 18% 97%;              /* field #F5F6F8 */
+  --muted-foreground: 221 8% 40%;    /* #5E636E */
+  --subtle-foreground: 222 6% 63%;   /* #9A9EA6, hints only, never body text */
+  --secondary: 225 18% 96%;          /* segmented #F1F2F5 */
+  --secondary-foreground: 223 17% 8%;
+  --accent: 220 18% 97%;
+  --accent-foreground: 223 17% 8%;
+  --destructive: 4 74% 49%;          /* sale / danger #D92D20 */
+  --destructive-foreground: 0 0% 100%;
+  --success: 147 78% 27%;            /* #0F7B3F */
+  --warning: 25 92% 37%;             /* #B54708 */
+  --ring: var(--primary);            /* focus ring is the store accent (#320) */
+  --header-bg: 0 0% 100%;
+  --on-secondary-muted: var(--muted-foreground);
+  --on-secondary-border: var(--border);
+  --on-secondary-chip: var(--muted);
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 223 17% 8%;
+  --sidebar-border: 225 9% 91%;
+  --sidebar-accent: 220 18% 97%;
+  --sidebar-accent-foreground: 223 17% 8%;
+  --radius: .625rem;                 /* controls 10 px */
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: 0 8px 24px hsl(223 17% 8% / .08);
+  --shadow-lg: 0 16px 40px hsl(223 17% 8% / .12);
+  --shadow-xl: 0 24px 56px hsl(223 17% 8% / .16);
+  /* Motion: 120 ms touch, 220 ms change, 400 ms appear. */
+  --d-ease: cubic-bezier(.2, .8, .2, 1);
+  --d-touch: 120ms;
+  --d-change: 220ms;
+  --d-appear: 400ms;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+/* Phone bottom-nav heights (both navs hide from md up), read by components/ui/sticky-action-bar.tsx. */
+@media (width < 48rem) {
+  :root { --store-bottom-nav-h: calc(4rem + 1px + env(safe-area-inset-bottom, 0px)); }
+  .admin-theme { --admin-bottom-nav-h: calc(3.75rem + 1px + max(0.5rem, env(safe-area-inset-bottom, 0px))); }
+}
+
+@keyframes d-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes d-pop { 0% { transform: scale(.85); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes d-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes d-shimmer { from { background-position: -320px 0; } to { background-position: 320px 0; } }
+
+/* Appear: set style={{ "--i": index }} on list items for a 40 ms stagger. */
+.theme-d .d-rise { animation: d-rise var(--d-appear) var(--d-ease) calc(var(--i, 0) * 40ms) both; }
+.theme-d .d-fade { animation: d-fade var(--d-change) var(--d-ease) both; }
+.theme-d .d-pop { animation: d-pop 300ms var(--d-ease); }
+/* Skeleton block; show it only after 300 ms of loading (see useDelayedFlag). */
+.theme-d .d-skeleton {
+  background: linear-gradient(90deg, #E9EBEF 0, #F5F6F8 50%, #E9EBEF 100%);
+  background-size: 640px 100%;
+  animation: d-shimmer 1.2s linear infinite;
+  border-radius: 12px;
+}
+/* Press feedback for buttons and tappable cards. */
+.theme-d .d-press { transition: transform var(--d-touch) var(--d-ease), background-color var(--d-change) var(--d-ease), color var(--d-change) var(--d-ease), border-color var(--d-change) var(--d-ease); }
+.theme-d .d-press:active { transform: scale(.97); }
+/* Text link that underlines on hover. */
+.theme-d .d-link { background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--d-change) var(--d-ease); }
+.theme-d .d-link:hover, .theme-d .d-link:focus-visible { background-size: 100% 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-d .d-rise, .theme-d .d-fade, .theme-d .d-pop, .theme-d .d-skeleton { animation: none !important; }
+  .theme-d .d-press, .theme-d .d-link { transition: none !important; }
+  .theme-d .d-press:active { transform: none; }
+}
+
+/* ───────────────────────── Shop window A (design D): base parts, header, product card ─────────────────────────
+   Keyframes for the Radix dialog, sheet and toast parts in components/ui (used through Tailwind
+   `animate-[name_…]` classes, always behind `motion-safe:`), and the D product card hover. */
+@keyframes d-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes d-scale-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes d-scale-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.97); } }
+@keyframes d-sheet-left-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes d-sheet-left-out { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes d-sheet-right-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes d-sheet-right-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes d-sheet-up-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes d-sheet-up-out { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes d-toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes d-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* The old card lift (translateY + coloured shadow) is not part of D: cards have no shadow. */
+.theme-d .product-card:hover { transform: none; box-shadow: none; }
+
+/* Devices with a real hover (mouse, trackpad): the product card shows its quick-add bar on hover;
+   touch screens get a permanent 44 px "+" instead. */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
+/* Stagger for grids: put `d-stagger` on the grid and `d-rise` on its children. */
+.theme-d .d-stagger > :nth-child(2) { --i: 1; }
+.theme-d .d-stagger > :nth-child(3) { --i: 2; }
+.theme-d .d-stagger > :nth-child(4) { --i: 3; }
+.theme-d .d-stagger > :nth-child(5) { --i: 4; }
+.theme-d .d-stagger > :nth-child(6) { --i: 5; }
+.theme-d .d-stagger > :nth-child(7) { --i: 6; }
+.theme-d .d-stagger > :nth-child(8) { --i: 7; }
+.theme-d .d-stagger > :nth-child(n + 9) { --i: 8; }
+
+/* Home hero: the picture settles from a slight zoom when its slide appears. */
+@keyframes d-settle { from { transform: scale(1.06); } to { transform: none; } }
+/* The brand marquee stands still for reduced motion. */
+@media (prefers-reduced-motion: reduce) { .theme-d .animate-marquee { animation: none; } }
+
+/* ===== Admin A: the dashboard's vertical bars grow in. ===== */
+@keyframes admin-bar-grow { from { transform: scaleY(0); } to { transform: none; } }
+.theme-d .admin-bar-grow { transform-origin: bottom; animation: admin-bar-grow var(--d-appear) var(--d-ease) calc(var(--i, 0) * 30ms) both; }
+@media (prefers-reduced-motion: reduce) { .theme-d .admin-bar-grow { animation: none !important; } }

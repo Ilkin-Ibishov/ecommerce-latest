@@ -33,12 +33,12 @@ test.describe("Checkout Flow", () => {
     const heading = page.locator("h1");
     await expect(heading).toBeVisible({ timeout: 10_000 });
 
-    // Should show the product from cart
-    const orderItem = page.locator("ul li").first();
+    // Should show the product from cart (scoped to checkout form so the closed CartDrawer is ignored)
+    const orderItem = checkoutForm(page).locator("ul li").first();
     await expect(orderItem).toBeVisible({ timeout: 5_000 });
 
     // Should show the price
-    await expect(page.locator("text=AZN").first()).toBeVisible();
+    await expect(checkoutForm(page).locator("text=AZN").first()).toBeVisible();
   });
 
   test("form validation shows errors for empty fields", async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe("Checkout Flow", () => {
 
     // Should show validation error(s)
     // The form uses fieldErrors state to show red text beneath inputs
-    const errorMessages = page.locator(".text-destructive, [class*='destructive']");
+    const errorMessages = checkoutForm(page).locator("p.text-destructive");
     await expect(errorMessages.first()).toBeVisible({ timeout: 3_000 });
   });
 
@@ -74,8 +74,8 @@ test.describe("Checkout Flow", () => {
     await submitBtn.click();
 
     // Should show phone validation error
-    const phoneError = page.locator(".text-destructive, [class*='destructive']");
-    await expect(phoneError.first()).toBeVisible({ timeout: 3_000 });
+    const phoneError = checkoutForm(page).locator("#checkout-phone-error");
+    await expect(phoneError).toBeVisible({ timeout: 3_000 });
   });
 
   test("coupon code field shows error for invalid coupon", async ({ page }) => {
@@ -89,7 +89,7 @@ test.describe("Checkout Flow", () => {
     // page that regex instead matched the (closed, off-screen) cart drawer's
     // own promo toggle, which Playwright reported as "visible" but could
     // never actually scroll into the viewport — timing out the whole test.
-    const couponInput = page.locator('input[placeholder*="code" i], input[placeholder*="kod" i]').first();
+    const couponInput = checkoutForm(page).locator("#checkout-coupon");
     await expect(couponInput).toBeVisible({ timeout: 10_000 });
 
     // Enter invalid coupon code
@@ -97,7 +97,7 @@ test.describe("Checkout Flow", () => {
     await couponInput.press("Enter");
 
     // Should show error message for invalid coupon
-    const errorText = page.locator(".text-destructive, [class*='destructive']").first();
+    const errorText = checkoutForm(page).locator("#checkout-coupon-error");
     await expect(errorText).toBeVisible({ timeout: 5_000 });
   });
 

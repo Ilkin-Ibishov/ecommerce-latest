@@ -1,0 +1,108 @@
+import { useEffect, useState } from "react";
+import { Link } from "wouter";
+import { useI18n } from "@/lib/i18n/context";
+import { cn } from "@/lib/utils";
+import CheckoutSteps from "@/components/storefront/CheckoutSteps";
+
+import { dButtonVariants } from "@/components/ui/button";
+interface CheckoutSuccessProps {
+  locale: string;
+  name: string;
+  phone: string;
+  orderId: string;
+  total: number;
+  /** Delivery fee the server charged, or null when it is told at confirmation. */
+  fee: number | null;
+}
+
+const NEXT_STEPS = ["received", "confirm", "courier", "delivered"] as const;
+
+/**
+ * "Order received" screen (MShopSuccess board): a check that draws itself, the order chips, what happens
+ * next as a short timeline, and two ways on. With reduced motion the check is simply there.
+ */
+export function CheckoutSuccess({ locale, name, phone, orderId, total, fee }: CheckoutSuccessProps) {
+  const { t } = useI18n();
+  const [drawn, setDrawn] = useState(false);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setDrawn(true));
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
+  const shortId = orderId.slice(0, 8).toUpperCase();
+
+  return (
+    <div className="bg-muted">
+      <div className="mx-auto flex max-w-xl flex-col gap-3 px-4 py-6 sm:px-6 sm:py-12">
+        <div className="rounded-2xl bg-background px-5 py-7 sm:px-8 sm:py-9">
+          <CheckoutSteps current={3} />
+          <span
+            className="d-pop flex size-14 items-center justify-center rounded-full bg-success/15 text-success"
+            aria-hidden="true"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path
+                d="M5 12l5 5 9-10"
+                pathLength={1}
+                strokeDasharray={1}
+                className="transition-[stroke-dashoffset] delay-150 duration-[400ms] ease-d motion-reduce:transition-none"
+                style={{ strokeDashoffset: drawn ? 0 : 1 }}
+              />
+            </svg>
+          </span>
+          <h1 className="mt-4 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-3xl">
+            {t("Checkout.orderAccepted")}
+          </h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+            {t("Checkout.thankYou").replace("{name}", name)}
+          </p>
+          <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
+            {t(fee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall").replace("{phone}", phone).replace("{amount}", total.toFixed(2))}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-1.5 text-[13px] text-ink">
+            <span className="rounded-full bg-secondary px-3 py-1.5">
+              {t("Checkout.orderId")} <span className="font-mono font-semibold">#{shortId}</span>
+            </span>
+            <span className="tabular rounded-full bg-secondary px-3 py-1.5">
+              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", total.toFixed(2))}
+            </span>
+          </div>
+        </div>
+
+        <section aria-labelledby="checkout-next" className="d-rise rounded-2xl bg-background px-5 pb-2 pt-5 sm:px-8" style={{ "--i": 2 } as React.CSSProperties}>
+          <h2 id="checkout-next" className="mb-4 text-base font-semibold text-ink">{t("StoreBuy.checkout.nextTitle")}</h2>
+          <ol>
+            {NEXT_STEPS.map((key, i) => {
+              const done = i === 0;
+              const current = i === 1;
+              return (
+                <li key={key} className="grid min-h-[58px] grid-cols-[24px_1fr] gap-3" aria-current={current ? "step" : undefined}>
+                  <span className="flex flex-col items-center" aria-hidden="true">
+                    <span className={cn("mt-1 size-3.5 rounded-full border-2", done ? "border-ink bg-ink" : current ? "border-ink bg-background" : "border-input bg-background")} />
+                    {i < NEXT_STEPS.length - 1 && <span className={cn("w-0.5 flex-1", done ? "bg-primary" : "bg-border")} />}
+                  </span>
+                  <span className="flex flex-col gap-0.5 pb-3">
+                    <span className={cn("text-[15px]", current ? "font-bold text-ink" : done ? "font-medium text-ink" : "font-medium text-muted-foreground")}>
+                      {t(`StoreBuy.checkout.next.${key}`)}
+                    </span>
+                    <span className="text-[13px] text-muted-foreground">{t(`StoreBuy.checkout.next.${key}Hint`)}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <div className="d-rise flex flex-col gap-2 pt-2 sm:flex-row" style={{ "--i": 3 } as React.CSSProperties}>
+          <Link href={`/${locale}/profile`} className={cn(dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" }), "sm:flex-1")}>
+            {t("Checkout.trackOrder")}
+          </Link>
+          <Link href={`/${locale}`} className={cn(dButtonVariants({ variant: "outline", size: "touch", className: "w-full px-6 font-semibold sm:w-auto" }), "sm:flex-1")}>
+            {t("Checkout.continueShopping")}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

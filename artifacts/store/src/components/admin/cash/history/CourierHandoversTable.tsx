@@ -46,7 +46,7 @@ export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: n
     { key: "debtPaid", header: t("Admin.Cash.colDebtPaid"), align: "right", cell: (r) => <Money value={r.debt_paid} /> },
     {
       key: "extra", header: t("Admin.Cash.colExtra"), align: "right",
-      cell: (r) => <span className={r.extra_amount > 0 ? "font-semibold text-amber-800 dark:text-amber-300" : undefined}><Money value={r.extra_amount} /></span>,
+      cell: (r) => <span className={r.extra_amount > 0 ? "font-semibold text-warning" : undefined}><Money value={r.extra_amount} /></span>,
     },
     { key: "status", header: t("Admin.Cash.colStatus"), cell: (r) => t(STATUS_KEYS[r.status]) },
     {
@@ -62,8 +62,8 @@ export function CourierHandoversTable({ refreshKey, onChanged }: { refreshKey: n
     },
   ];
   return (
-    <section className="space-y-2">
-      <h2 className="text-lg font-semibold">{t("Admin.Cash.handoversTitle")}</h2>
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold tracking-[-0.02em] text-ink">{t("Admin.Cash.handoversTitle")}</h2>
       {message && <Notice tone={message.tone}>{message.text}</Notice>}
       <DataTable columns={columns} rows={rows} loading={loading} error={error} onRetry={reload} getRowKey={(r) => r.id}
         empty={<TableEmptyState colSpan={columns.length} message={t("Admin.Cash.emptyHandovers")} />} />

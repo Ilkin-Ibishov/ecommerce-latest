@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { useThemeD } from "@/components/ui/use-theme-d"
 
 /**
  * A native checkbox with its label, in the current look ("w-4 h-4" box, "flex items-center gap-2 text-sm"
@@ -15,6 +16,7 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
   ({ label, indeterminate = false, className, disabled, onChange, ...props }, ref) => {
     const innerRef = React.useRef<HTMLInputElement | null>(null)
+    const d = useThemeD()
     React.useImperativeHandle(ref, () => innerRef.current as HTMLInputElement)
     React.useEffect(() => {
       if (innerRef.current) innerRef.current.indeterminate = indeterminate
@@ -23,7 +25,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     return (
       <label
         className={cn(
-          "inline-flex items-center gap-2 text-sm",
+          d ? "inline-flex min-h-6 items-center gap-2.5 text-sm" : "inline-flex items-center gap-2 text-sm",
           disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
           className,
         )}
@@ -39,7 +41,11 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
             // If the parent changes the prop, the effect above sets the new value on the next render.
             event.currentTarget.indeterminate = indeterminate
           }}
-          className="h-4 w-4 cursor-[inherit] rounded border-border"
+          className={
+            d
+              ? "h-[18px] w-[18px] shrink-0 cursor-[inherit] accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              : "h-4 w-4 cursor-[inherit] rounded border-border"
+          }
         />
         <span>{label}</span>
       </label>

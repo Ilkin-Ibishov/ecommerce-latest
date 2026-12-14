@@ -12,7 +12,7 @@ export function DepositMethodPicker({ value, onChange, disabled = false }: {
   const { t } = useI18n();
   return (
     <div className="space-y-1">
-      <span className="block font-semibold">{t("Admin.Cash.paymentMethod")}</span>
+      <span className="block font-semibold text-ink">{t("Admin.Cash.paymentMethod")}</span>
       <SegmentedControl aria-label={t("Admin.Cash.paymentMethod")} value={value} onValueChange={onChange} disabled={disabled}
         options={[
           { value: "cash", label: t("Admin.Counter.paymentCash") },

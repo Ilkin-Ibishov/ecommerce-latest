@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { LEG_LABEL_KEYS } from "./SplitPaymentEditor";
 import type { TillPayment } from "./useTillPayment";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function PaymentConfirmationModal({
   open,
   onClose,
@@ -49,7 +50,7 @@ export function PaymentConfirmationModal({
     <Dialog open={open} onOpenChange={(val) => { if (!val && !pending) onClose(); }}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-xl">{t("Admin.Counter.confirmSaleTitle")}</DialogTitle>
+          <DialogTitle className="text-xl font-semibold tracking-[-0.02em]">{t("Admin.Counter.confirmSaleTitle")}</DialogTitle>
           <DialogDescription>
             {t("Admin.Counter.confirmSaleDescription")}
           </DialogDescription>
@@ -57,27 +58,27 @@ export function PaymentConfirmationModal({
 
         <div className="space-y-4 py-2">
           {/* Total Amount Display */}
-          <div className="rounded-xl border border-border bg-muted/40 p-4 text-center">
-            <span className="text-xs uppercase tracking-wider text-muted-foreground">{t("Admin.Counter.finalAmount")}</span>
-            <p className="text-3xl font-bold tracking-tight text-brand">
-              {totalAmount.toFixed(2)} <span className="text-lg">AZN</span>
+          <div className="rounded-2xl bg-muted p-5 text-center">
+            <span className="text-sm text-muted-foreground">{t("Admin.Counter.finalAmount")}</span>
+            <p className="tabular mt-1 text-[32px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+              {totalAmount.toFixed(2)} <span className="text-lg font-medium text-muted-foreground">AZN</span>
             </p>
           </div>
 
           {/* What the sale is paid with (S6): one line per leg, and who owes the debt part. */}
           <div>
-            <span className="mb-1.5 block text-xs font-semibold uppercase text-muted-foreground">
+            <span className="mb-1.5 block text-sm font-medium text-ink">
               {t("Admin.Counter.paymentMethodLabel")}
             </span>
-            <ul className="space-y-1 rounded-lg border border-border p-2.5 text-sm">
+            <ul className="divide-y divide-border rounded-[12px] border border-border px-3 text-sm">
               {till.legs.map((l) => (
-                <li key={l.method} className="flex justify-between">
+                <li key={l.method} className="flex justify-between py-2.5">
                   <span>{t(LEG_LABEL_KEYS[l.method])}</span>
-                  <span className="tabular-nums">{l.amount.toFixed(2)} AZN</span>
+                  <span className="tabular-nums font-semibold text-ink">{l.amount.toFixed(2)} AZN</span>
                 </li>
               ))}
               {till.customer && till.debtAmount > 0 && (
-                <li className="text-muted-foreground">
+                <li className="py-2.5 text-muted-foreground">
                   {t("Admin.Counter.debtOn").replace("{name}", till.customer.name).replace("{phone}", till.customer.phone)}
                 </li>
               )}
@@ -86,9 +87,9 @@ export function PaymentConfirmationModal({
 
           {/* Cash Change Calculator */}
           {isCash && (
-            <div className="space-y-3 rounded-lg border border-border bg-card p-3.5">
+            <div className="space-y-3 rounded-[12px] border border-border p-3.5">
               <div>
-                <label htmlFor="tendered-amount-modal" className="block text-sm font-medium">
+                <label htmlFor="tendered-amount-modal" className="block text-sm font-medium text-ink">
                   {t("Admin.Counter.tenderedCashLabel")}
                 </label>
                 <input
@@ -101,19 +102,19 @@ export function PaymentConfirmationModal({
                   value={tenderedAmount}
                   onChange={(e) => onTenderedAmountChange(e.target.value)}
                   placeholder="0.00"
-                  className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-lg font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="mt-1.5 h-14 w-full rounded-[10px] border border-input bg-background px-3 text-xl font-semibold tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
 
               {/* Quick Preset Buttons */}
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {quickSuggestions.map((amt) => (
                   <button
                     key={amt}
                     type="button"
                     disabled={pending}
                     onClick={() => onTenderedAmountChange(amt.toFixed(2))}
-                    className="rounded-md border border-border bg-muted/50 px-2 py-1 text-xs font-medium hover:bg-muted"
+                    className={`d-press min-h-12 rounded-[10px] border px-2 text-sm font-semibold tabular-nums text-ink hover:bg-muted ${tenderedAmount === amt.toFixed(2) ? "border-2 border-foreground" : "border-input bg-background"}`}
                   >
                     {amt === totalAmount ? t("Admin.Counter.exactAmount").replace("{amount}", amt.toFixed(2)) : `${amt} AZN`}
                   </button>
@@ -123,16 +124,14 @@ export function PaymentConfirmationModal({
               {/* Dynamic Change Due Display */}
               {hasTendered ? (
                 <div
-                  className={`rounded-lg p-3 transition-colors ${
-                    isSufficient
-                      ? "border border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400"
-                      : "border border-destructive/20 bg-destructive/10 text-destructive"
+                  className={`rounded-[10px] p-3 transition-colors duration-[220ms] ${
+                    isSufficient ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
                   }`}
                 >
                   {isSufficient ? (
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold">{t("Admin.Counter.changeDueLabel")}</span>
-                      <span className="text-xl font-bold tabular-nums">{changeDue.toFixed(2)} AZN</span>
+                      <span key={changeDue} className="d-pop text-2xl font-semibold tabular-nums">{changeDue.toFixed(2)} AZN</span>
                     </div>
                   ) : (
                     <p className="text-xs font-medium">
@@ -149,25 +148,25 @@ export function PaymentConfirmationModal({
           )}
 
           {till.choice === "card" && (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+            <div className="rounded-[12px] bg-muted p-3.5 text-sm text-text-2">
               {t("Admin.Counter.cardInstructions").replace("{amount}", totalAmount.toFixed(2))}
             </div>
           )}
 
           {till.choice === "card_to_card" && (
-            <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+            <div className="rounded-[12px] bg-muted p-3.5 text-sm text-text-2">
               {t("Admin.Counter.cardToCardInstructions").replace("{amount}", totalAmount.toFixed(2))}
               {till.cardToCardLabel && <span className="mt-1 block font-semibold text-foreground">{till.cardToCardLabel}</span>}
             </div>
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:gap-2">
           <button
             type="button"
             disabled={pending}
             onClick={onClose}
-            className="rounded-lg border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted disabled:opacity-50"
+            className="d-press min-h-12 rounded-[10px] border border-input bg-background px-5 text-sm font-medium text-ink hover:bg-muted disabled:opacity-50"
           >
             {t("Admin.Counter.cancel")}
           </button>
@@ -175,7 +174,7 @@ export function PaymentConfirmationModal({
             type="button"
             disabled={!canConfirm}
             onClick={onConfirm}
-            className="flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            className={dButtonVariants({ size: "lg" })}
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("Admin.Counter.confirmAndComplete")}

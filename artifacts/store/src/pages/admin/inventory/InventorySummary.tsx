@@ -1,5 +1,6 @@
 import { useI18n } from "@/lib/i18n/context";
-import { SummaryCard } from "./SummaryCard";
+import { StatTile } from "@/components/ui/stat-tile";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Props {
   loading: boolean;
@@ -9,42 +10,47 @@ interface Props {
   deficitCount: number;
 }
 
+/** Four stock figures: out (red), low (amber), enough (ink), set aside over stock (red). */
 export function InventorySummary({ loading, outOfStock, lowStock, healthyStock, deficitCount }: Props) {
   const { t } = useI18n();
   return loading ? (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4" aria-hidden="true">
       {[...Array(4)].map((_, i) => (
-        <div key={i} className="bg-card border border-border rounded-xl p-4 space-y-2">
-          <div className="h-3 w-20 bg-muted animate-pulse rounded" />
-          <div className="h-8 w-12 bg-muted animate-pulse rounded" />
+        <div key={i} className="space-y-3 rounded-2xl bg-muted p-4 md:p-5">
+          <Skeleton className="h-3 w-20 rounded" />
+          <Skeleton className="h-7 w-12 rounded" />
         </div>
       ))}
     </div>
   ) : (
-    <div data-testid="inventory-summary" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-      <SummaryCard
+    <div data-testid="inventory-summary" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+      <StatTile size="lg"
+        index={0}
         label={t("Admin.Inventory.outOfStock")}
         value={outOfStock}
-        color={outOfStock > 0 ? "text-red-400" : "text-muted-foreground"}
-        sub={outOfStock > 0 ? t("Admin.Inventory.needsRestocking") : t("Admin.Inventory.allInStock")}
+        tone={outOfStock > 0 ? "text-destructive" : "text-foreground"}
+        hint={outOfStock > 0 ? t("Admin.Inventory.needsRestocking") : t("Admin.Inventory.allInStock")}
       />
-      <SummaryCard
+      <StatTile size="lg"
+        index={1}
         label={t("Admin.Inventory.lowStock")}
         value={lowStock}
-        color={lowStock > 0 ? "text-amber-500" : "text-muted-foreground"}
-        sub={t("Admin.Inventory.lessThanTen")}
+        tone={lowStock > 0 ? "text-warning" : "text-foreground"}
+        hint={t("Admin.Inventory.lessThanTen")}
       />
-      <SummaryCard
+      <StatTile size="lg"
+        index={2}
         label={t("Admin.Inventory.healthyStock")}
         value={healthyStock}
-        color="text-green-400"
-        sub={t("Admin.Inventory.tenPlusUnits")}
+        tone="text-foreground"
+        hint={t("Admin.Inventory.tenPlusUnits")}
       />
-      <SummaryCard
+      <StatTile size="lg"
+        index={3}
         label={t("Admin.Inventory.promisesExceed")}
         value={deficitCount}
-        color={deficitCount > 0 ? "text-destructive" : "text-muted-foreground"}
-        sub={deficitCount > 0 ? t("Admin.Inventory.countBelowReservations") : t("Admin.Inventory.noDeficit")}
+        tone={deficitCount > 0 ? "text-destructive" : "text-foreground"}
+        hint={deficitCount > 0 ? t("Admin.Inventory.countBelowReservations") : t("Admin.Inventory.noDeficit")}
       />
     </div>
   );

@@ -22,17 +22,17 @@ export function VariantPicker({ items, onPick, onClose }: {
               <button
                 type="button"
                 onClick={() => onPick(item)}
-                className="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-left hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
+                className="d-press flex min-h-16 w-full items-center gap-3 rounded-[12px] border border-border p-3 text-left hover:border-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 {item.image
-                  ? <img src={item.image} alt="" className="h-12 w-12 rounded object-cover" />
-                  : <div className="h-12 w-12 rounded bg-muted" />}
+                  ? <img src={item.image} alt="" className="h-12 w-12 rounded-[8px] object-cover" />
+                  : <div className="h-12 w-12 rounded-[8px] bg-muted" />}
                 <div className="min-w-0 flex-1">
-                  <p className="text-lg font-semibold">{optionLabel(item.options) || item.sku}</p>
+                  <p className="text-lg font-semibold text-ink">{optionLabel(item.options) || item.sku}</p>
                   <p className="truncate text-sm text-muted-foreground">{item.title}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-medium">{item.price.toFixed(2)} AZN</p>
+                  <p className="tabular font-semibold text-ink">{item.price.toFixed(2)} AZN</p>
                   <p className={`text-xs ${item.available === null || item.available > 0 ? "text-muted-foreground" : "text-destructive"}`}>
                     {item.available === null ? "—" : t("Admin.Counter.pickerAvailable").replace("{count}", String(item.available))}
                   </p>

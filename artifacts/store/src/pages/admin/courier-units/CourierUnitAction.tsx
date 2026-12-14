@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useI18n } from "@/lib/i18n/context";
 
+import { dButtonVariants } from "@/components/ui/button";
 export type CourierStep = "receive" | "not-returned" | "waive";
 
 const STEP_LABEL: Record<CourierStep, string> = {
@@ -44,7 +45,7 @@ export function CourierUnitAction({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder={t("Admin.CourierUnits.waiveNotePlaceholder")}
-          className="px-2 py-1 rounded-md border border-border bg-background text-sm w-56 user-invalid:border-destructive"
+          className="h-11 w-full rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring user-invalid:border-destructive sm:w-56 md:h-9"
         />
       ) : (
         <input
@@ -57,13 +58,13 @@ export function CourierUnitAction({
           step={1}
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          className="px-2 py-1 rounded-md border border-border bg-background text-sm w-20 user-invalid:border-destructive"
+          className="tabular h-11 w-20 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring user-invalid:border-destructive md:h-9"
         />
       )}
-      <button type="submit" disabled={busy} className="px-3 py-1 rounded-md bg-primary text-primary-foreground text-xs font-medium disabled:opacity-50">
+      <button type="submit" disabled={busy} className={dButtonVariants()}>
         {t(STEP_LABEL[step])}
       </button>
-      <button type="button" onClick={onCancel} disabled={busy} className="px-3 py-1 rounded-md border border-border text-xs">
+      <button type="button" onClick={onCancel} disabled={busy} className="d-press inline-flex min-h-11 items-center rounded-[10px] border border-input px-3 text-sm text-ink hover:bg-muted md:min-h-9">
         {t("Admin.CourierUnits.cancel")}
       </button>
     </form>

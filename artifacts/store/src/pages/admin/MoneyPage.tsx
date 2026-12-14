@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, dButtonVariants } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
 import { Spinner } from "@/components/ui/spinner";
 import { useI18n } from "@/lib/i18n/context";
+import { Link } from "wouter";
+import { cn } from "@/lib/utils";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { MoneyTiles } from "@/components/admin/sell-ui/MoneyTiles";
 import { cashErrorKey, cashGet, type CashPerson } from "@/components/admin/cash/cash-api";
 import { BankPanel } from "@/components/admin/money/BankPanel";
 import { ExpenseForm } from "@/components/admin/money/ExpenseForm";
@@ -50,37 +54,51 @@ export default function MoneyPage() {
     { key: "Admin.Money.presetMonth", get: () => monthSoFar() },
   ] as const;
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">{t("Admin.Money.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("Admin.Money.subtitle")}</p>
-      </div>
-      <div role="group" aria-label={t("Admin.Money.presetsLabel")} className="flex flex-wrap gap-2">
+    <div className="space-y-5 md:space-y-6">
+      <AdminPageHeader
+        title={t("Admin.Money.title")}
+        subtitle={t("Admin.Money.subtitle")}
+        actions={<Link href="/admin/cash" className={dButtonVariants({ variant: "outline" })}>{t("Admin.Money.openCashBox")}</Link>}
+      />
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between">
+      <div role="group" aria-label={t("Admin.Money.presetsLabel")} className="flex w-full gap-1 rounded-[10px] bg-secondary p-1 sm:w-auto sm:self-start lg:self-end">
         {presets.map((p) => {
           const range = p.get();
           const on = range.from === period.from && range.to === period.to;
           return (
-            <Button key={p.key} type="button" variant={on ? "default" : "outline"} aria-pressed={on} onClick={() => preset(range)}>
+            <button key={p.key} type="button" aria-pressed={on} onClick={() => preset(range)}
+              className={cn(
+                "d-press min-h-11 flex-1 rounded-[8px] px-3.5 text-sm transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-none md:min-h-9",
+                on ? "bg-background font-semibold text-ink shadow-sm" : "text-muted-foreground hover:text-ink",
+              )}>
               {t(p.key)}
-            </Button>
+            </button>
           );
         })}
       </div>
-      <form role="search" onSubmit={apply} aria-label={t("Admin.Money.periodLabel")} className="flex flex-wrap items-end gap-3">
+      <form role="search" onSubmit={apply} aria-label={t("Admin.Money.periodLabel")} className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
         <Field label={t("Admin.Money.fromLabel")}>
           <Input name="from" type="date" value={draft.from} max={draft.to} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
         </Field>
         <Field label={t("Admin.Money.toLabel")} error={bad ? t("Admin.Money.errPeriod") : undefined}>
           <Input name="to" type="date" value={draft.to} min={draft.from} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
         </Field>
-        <Button type="submit" disabled={bad}>{t("Admin.Money.showPeriod")}</Button>
+        <Button type="submit" variant="outline" className="col-span-2 min-h-11 rounded-[10px] md:min-h-10" disabled={bad}>{t("Admin.Money.showPeriod")}</Button>
       </form>
+      </div>
       {error && <Notice tone="danger">{error}</Notice>}
       {!summary && !error && <Spinner />}
-      {summary && <MoneySummaryCard summary={summary} />}
-      {summary && <MoneyInByDay days={summary.money_in_by_day ?? []} />}
-      <CashNowCard refresh={summary} />
-      <ExpenseForm people={people} owner onSaved={load} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:items-start">
+        <div className="min-w-0 space-y-5">
+          {summary && <MoneyTiles summary={summary} />}
+          {summary && <MoneySummaryCard summary={summary} />}
+          {summary && <MoneyInByDay days={summary.money_in_by_day ?? []} />}
+        </div>
+        <div className="min-w-0 space-y-5">
+          <CashNowCard refresh={summary} />
+          <ExpenseForm people={people} owner onSaved={load} />
+        </div>
+      </div>
       {activity && <ExpenseList rows={activity.expenses} onChanged={load} />}
       {bank && <BankPanel bank={bank} activity={activity} onChanged={load} />}
     </div>

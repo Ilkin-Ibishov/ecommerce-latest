@@ -21,7 +21,7 @@ test("desktop nav visible", async ({ mount, page }) => {
   );
 
   // Scope assertions to the <header> element (excludes MobileBottomNav)
-  const header = component.locator("header");
+  const header = component.locator("header").first(); // the site header; the cart drawer has its own <header>
 
   // Logo link to the storefront home is visible (logo renders as either an
   // <img> when a logo_url is configured, or the store name text otherwise).
@@ -52,20 +52,25 @@ test("mobile menu toggle", async ({ mount, page }) => {
   );
 
   // Scope to the <header> element (excludes MobileBottomNav)
-  const header = component.locator("header");
+  const header = component.locator("header").first(); // the site header; the cart drawer has its own <header>
 
-  // The tablet dropdown panel (border-t div) is conditionally rendered only
-  // when mobileOpen is true, so it doesn't exist before clicking.
-  const dropdown = header.locator("div.border-t");
-  await expect(dropdown).toHaveCount(0);
+  // Design D: the menu is a full-height drawer (a dialog in a portal, outside <header>), so it
+  // is not in the page until the hamburger opens it.
+  const drawer = page.getByRole("dialog", { name: "Menyu" });
+  await expect(drawer).toHaveCount(0);
 
-  // The hamburger toggle is "hidden sm:flex md:hidden" — visible at 640–767px.
-  // It carries aria-label "Open menu" when closed.
+  // The hamburger is "lg:hidden" — visible below 1024px.
   const hamburger = header.getByRole("button", { name: /Menyunu aç/ });
+  await expect(hamburger).toHaveAttribute("aria-expanded", "false");
   await hamburger.click();
 
-  // After clicking, the tablet dropdown panel appears with the nav links.
-  await expect(dropdown).toHaveCount(1);
-  await expect(dropdown.getByRole("link", { name: "Məhsullar" })).toBeVisible();
-  await expect(dropdown.getByRole("link", { name: "Kateqoriyalar" })).toBeVisible();
+  // After clicking, the drawer opens with the shop's links.
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Bütün məhsullar" })).toBeVisible();
+  await expect(drawer.getByRole("link", { name: "Kateqoriyalar" }).first()).toBeVisible();
+
+  // Escape closes it again.
+  await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
+  await expect(hamburger).toHaveAttribute("aria-expanded", "false");
 });

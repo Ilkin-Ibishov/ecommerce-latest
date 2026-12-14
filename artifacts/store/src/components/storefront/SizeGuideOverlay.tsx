@@ -2,7 +2,7 @@ import { useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n/context";
 import { apiFetch } from "@/lib/api-client";
-import { Shimmer } from "@/components/ui/shimmer";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -39,13 +39,13 @@ async function fetchSizeGuide(
 function SizeGuideSkeleton() {
   return (
     <div className="space-y-3">
-      <Shimmer className="h-5 w-1/3 rounded" />
+      <Skeleton className="h-5 w-1/3 rounded" />
       <div className="space-y-2">
-        <Shimmer className="h-8 w-full rounded" />
-        <Shimmer className="h-6 w-full rounded" />
-        <Shimmer className="h-6 w-full rounded" />
-        <Shimmer className="h-6 w-full rounded" />
-        <Shimmer className="h-6 w-full rounded" />
+        <Skeleton className="h-8 w-full rounded" />
+        <Skeleton className="h-6 w-full rounded" />
+        <Skeleton className="h-6 w-full rounded" />
+        <Skeleton className="h-6 w-full rounded" />
+        <Skeleton className="h-6 w-full rounded" />
       </div>
     </div>
   );

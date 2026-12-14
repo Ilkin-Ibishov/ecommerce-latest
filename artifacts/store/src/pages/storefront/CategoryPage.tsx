@@ -6,20 +6,20 @@ import { ProductSkeletonGrid } from "@/components/storefront/ProductSkeleton";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { useDocumentHead } from "@/lib/useDocumentHead";
-import { getTranslatedField } from "@/lib/utils";
-import { ArrowUpDown, ChevronDown } from "lucide-react";
+import { cn, getTranslatedField } from "@/lib/utils";
+import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } from "@/components/storefront/StorefrontBreadcrumb";
 import { getCategoriesTree } from "@/lib/queries/categories";
 import { createClient } from "@/lib/supabase/client";
 import { CategoryChips } from "@/components/storefront/category/CategoryChips";
+import { ListingHead } from "@/components/storefront/browse/ListingHead";
+import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortControl";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ListingPagination } from "@/components/storefront/browse/ListingPagination";
 
-const SORT_OPTIONS = [
-  { value: "sort_order", labelKey: "CategoryPage.sortRecommended" },
-  { value: "price_asc", labelKey: "CategoryPage.sortPriceAsc" },
-  { value: "price_desc", labelKey: "CategoryPage.sortPriceDesc" },
-  { value: "newest", labelKey: "CategoryPage.sortNewest" },
-];
-
+import { dButtonVariants } from "@/components/ui/button";
+import { D_CONTAINER } from "@/lib/design/d-classes";
+import { Skeleton } from "@/components/ui/skeleton";
 export default function CategoryPage({ locale, slug }: { locale: string; slug: string }) {
   const search = useSearch();
   const { t } = useI18n();
@@ -38,7 +38,6 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [sortOpen, setSortOpen] = useState(false);
   const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
 
   const categoryName = category
@@ -110,15 +109,27 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
     return () => { cancelled = true; };
   }, [slug, page, sortParam, subParam]);
 
-  if (loading) return (
-    <div className="container mx-auto px-4 py-8">
-      <ProductSkeletonGrid count={8} />
+  const showSkeleton = useDelayedFlag(loading && !category);
+
+  if (loading && !category) return (
+    <div className={cn(D_CONTAINER, "pt-6 pb-20 md:pt-8 lg:pt-10")} aria-busy="true">
+      {showSkeleton && (
+        <>
+          <div className="mb-8 flex flex-col gap-3">
+            <Skeleton className="h-4 w-40 rounded-md" />
+            <Skeleton className="h-10 w-64 rounded-lg" />
+          </div>
+          <ProductSkeletonGrid count={8} className="grid-cols-2 md:grid-cols-3 lg:grid-cols-4" />
+        </>
+      )}
     </div>
   );
   if (notFound) return (
-    <div className="container mx-auto px-4 py-16 text-center">
-      <h1 className="text-2xl font-bold mb-4">{t("CategoryPage.notFound")}</h1>
-      <Link href={`/${locale}/categories`} className="text-brand hover:underline">{t("CategoryPage.backToCategories")}</Link>
+    <div className={cn(D_CONTAINER, "py-16 md:py-24")}>
+      <h1 className="sr-only">{t("CategoryPage.notFound")}</h1>
+      <EmptyState variant="muted" title={t("CategoryPage.notFound")}>
+        <Link href={`/${locale}/categories`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("CategoryPage.backToCategories")}</Link>
+      </EmptyState>
     </div>
   );
 
@@ -127,7 +138,6 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
 
   const catTitle = category ? getTitle(category.category_translations) : "";
   const totalPages = Math.ceil(count / pageSize);
-  const currentSort = SORT_OPTIONS.find(o => o.value === sortParam) ?? SORT_OPTIONS[0];
 
   const buildUrl = (overrides: Record<string, string | null>) => {
     const p = new URLSearchParams(search);
@@ -139,88 +149,52 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
     return `/${locale}/categories/${slug}${qs ? `?${qs}` : ""}`;
   };
 
+  const pageHref = (p: number) =>
+    `/${locale}/categories/${slug}?page=${p}${sortParam !== "sort_order" ? `&sort=${sortParam}` : ""}${subParam ? `&sub=${encodeURIComponent(subParam)}` : ""}`;
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Breadcrumb */}
-      <div className="mb-6">
-        <StorefrontBreadcrumb
-          segments={breadcrumbSegments}
-          currentLabel={catTitle}
-        />
+    <div className={cn(D_CONTAINER, "pt-5 pb-20 md:pt-6 lg:pt-8")}>
+      <ListingHead
+        top={<StorefrontBreadcrumb segments={breadcrumbSegments} currentLabel={catTitle} />}
+        title={catTitle}
+        count={count}
+        right={<SortTabs className="hidden md:block" value={sortParam} hrefFor={(s) => buildUrl({ sort: s })} />}
+      />
+
+      <div className="mt-5 flex flex-col gap-4 md:mt-6">
+        <CategoryChips locale={locale} total={category?.product_count ?? count} subcategories={subcategories}
+          activeSub={subParam} buildHref={(sub) => buildUrl({ sub })} />
+        <SortSheetButton className="w-full md:hidden" value={sortParam} hrefFor={(s) => buildUrl({ sort: s })} />
       </div>
 
-      <div className="flex items-end justify-between mb-6 pb-4 border-b border-border gap-3 flex-wrap">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight hero-rise">{catTitle}</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{t("CategoryPage.productCount").replace("{count}", String(count))}</p>
-        </div>
-        {/* Sort */}
-        <div className="relative">
-          <button
-            onClick={() => setSortOpen(!sortOpen)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm hover:bg-accent transition"
-          >
-            <ArrowUpDown size={14} />
-            {t(currentSort.labelKey)}
-            <ChevronDown size={13} className={`transition-transform ${sortOpen ? "rotate-180" : ""}`} />
-          </button>
-          {sortOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setSortOpen(false)} />
-              <div className="absolute right-0 top-full mt-1 w-52 bg-background border border-border rounded-xl shadow-lg z-40 overflow-hidden">
-                {SORT_OPTIONS.map((opt) => (
-                  <Link key={opt.value} href={buildUrl({ sort: opt.value })}
-                    onClick={() => setSortOpen(false)}
-                    className={`block px-4 py-2.5 text-sm transition hover:bg-accent ${sortParam === opt.value ? "text-brand font-semibold bg-primary/5" : ""}`}>
-                    {t(opt.labelKey)}
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+      <div aria-busy={loading} className={cn("mt-6 transition-opacity duration-[220ms] md:mt-8", loading && "opacity-50")}>
+        {products.length === 0 ? (
+          <EmptyState variant="muted" title={t("StoreBrowse.listing.emptyCategoryTitle")} message={t("StoreBrowse.listing.emptyCategoryBody")}>
+            <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("CategoryPage.browseAll")}</Link>
+          </EmptyState>
+        ) : (
+          <ProductGrid
+            products={products.map((product: any) => ({
+              id: product.id,
+              slug: product.slug,
+              title: getTitle(product.product_translations),
+              price: product.price,
+              original_price: product.original_price,
+              image: product.product_images?.[0]?.url ?? null,
+              is_on_sale: product.is_on_sale,
+              is_deal_of_day: product.is_deal_of_day,
+              stock: product.stock,
+              availableStock: product.available_quantity,
+              available_quantity: product.available_quantity,
+              brand: product.brand,
+            }))}
+            loading={false}
+            locale={locale}
+            headingLevel={2}
+          />
+        )}
+        <ListingPagination page={page} totalPages={totalPages} count={count} pageSize={pageSize} hrefFor={pageHref} />
       </div>
-
-      <CategoryChips locale={locale} total={category?.product_count ?? count} subcategories={subcategories}
-        activeSub={subParam} buildHref={(sub) => buildUrl({ sub })} />
-
-      {products.length === 0 ? (
-        <div className="text-center py-24 text-muted-foreground">
-          <p className="text-xl">{t("CategoryPage.noProducts")}</p>
-          <Link href={`/${locale}/products`} className="text-brand text-sm hover:underline mt-2 block">{t("CategoryPage.browseAll")}</Link>
-        </div>
-      ) : (
-        <ProductGrid
-          products={products.map((product: any) => ({
-            id: product.id,
-            slug: product.slug,
-            title: getTitle(product.product_translations),
-            price: product.price,
-            original_price: product.original_price,
-            image: product.product_images?.[0]?.url ?? null,
-            is_on_sale: product.is_on_sale,
-            is_deal_of_day: product.is_deal_of_day,
-            stock: product.stock,
-            availableStock: product.available_quantity,
-            available_quantity: product.available_quantity,
-            brand: product.brand,
-          }))}
-          loading={false}
-          locale={locale}
-          headingLevel={2}
-        />
-      )}
-
-      {totalPages > 1 && (
-        <div className="flex justify-center gap-2 mt-10">
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-            <Link key={p} href={`/${locale}/categories/${slug}?page=${p}${sortParam !== "sort_order" ? `&sort=${sortParam}` : ""}${subParam ? `&sub=${encodeURIComponent(subParam)}` : ""}`}
-              className={`w-9 h-9 flex items-center justify-center rounded-lg text-sm font-medium transition ${p === page ? "bg-primary text-primary-foreground" : "border border-border hover:bg-accent"}`}>
-              {p}
-            </Link>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

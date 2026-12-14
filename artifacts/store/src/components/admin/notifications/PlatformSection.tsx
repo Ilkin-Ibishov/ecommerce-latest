@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
@@ -66,37 +67,33 @@ export function PlatformSection() {
 
   return (
     <section className="space-y-3" aria-labelledby="platform-heading">
-      <h2 id="platform-heading" className="text-lg font-semibold">
+      <h2 id="platform-heading" className="text-lg font-semibold tracking-[-0.02em] text-ink">
         {t("Notifications.platformTitle")}
       </h2>
-      <div className="space-y-2">
+      <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
         {notifications.map((notification) => (
           <article
             key={notification.id}
-            className={`rounded-lg border p-4 transition-colors ${
-              notification.is_read
-                ? "border-border bg-card"
-                : "border-primary/30 bg-primary/5"
-            }`}
+            className={cn("px-4 py-3.5 transition-colors duration-[120ms] md:px-5", !notification.is_read && "bg-primary/5")}
           >
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   {!notification.is_read && (
-                    <span className="h-2 w-2 rounded-full bg-primary flex-shrink-0" />
+                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />
                   )}
                   <time className="text-xs text-muted-foreground" dateTime={notification.created_at}>
                     {formatDateTime(notification.created_at)}
                   </time>
                 </div>
-                <p className="text-sm">{notification.content}</p>
+                <p className={cn("text-sm", notification.is_read ? "text-text-2" : "font-medium text-ink")}>{notification.content}</p>
               </div>
 
               {!notification.is_read && (
                 <button
                   type="button"
                   onClick={() => markAsRead(notification.id)}
-                  className="flex-shrink-0 rounded-md px-3 py-1.5 text-xs font-medium text-brand hover:bg-primary/10 transition-colors focus-visible:ring-1 focus-visible:ring-ring"
+                  className="d-press inline-flex min-h-11 shrink-0 items-center rounded-[10px] border border-input px-3 text-xs font-medium text-ink hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-9"
                   aria-label={t("Notifications.markRead")}
                 >
                   {t("Notifications.markRead")}

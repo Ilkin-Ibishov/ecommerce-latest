@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useI18n } from "@/lib/i18n/context";
 import { CashClosesTable } from "@/components/admin/cash/history/CashClosesTable";
 import { CashMovementsTable } from "@/components/admin/cash/history/CashMovementsTable";
@@ -13,11 +13,8 @@ export default function CashHistoryPage() {
   const [courierTick, setCourierTick] = useState(0);
   const bump = () => setCourierTick((n) => n + 1);
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Admin.Cash.historyTitle")}</h1>
-        <Link href="/admin/cash" className="text-sm text-brand underline">{t("Admin.Cash.title")}</Link>
-      </div>
+    <div className="space-y-8">
+      <AdminPageHeader back={{ href: "/admin/cash", label: t("Admin.Cash.title") }} title={t("Admin.Cash.historyTitle")} subtitle={t("Admin.SellUi.cashHistorySubtitle")} />
       <CashClosesTable />
       <CashMovementsTable />
       <CourierHandoversTable refreshKey={courierTick} onChanged={bump} />

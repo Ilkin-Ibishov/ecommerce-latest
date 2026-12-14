@@ -41,8 +41,8 @@ export function ExpenseForm({ people, owner, onSaved }: { people: CashPerson[]; 
     });
   };
   return (
-    <form onSubmit={save} aria-labelledby="expense-form-title" className="space-y-3 rounded-lg border border-border p-4">
-      <h2 id="expense-form-title" className="text-base font-semibold">{t(owner ? "Admin.Money.expenseTitle" : "Admin.Money.cashExpenseTitle")}</h2>
+    <form onSubmit={save} aria-labelledby="expense-form-title" className="space-y-4 rounded-2xl border border-border bg-card p-4 md:p-6">
+      <h2 id="expense-form-title" className="text-base font-semibold tracking-[-0.01em] text-ink">{t(owner ? "Admin.Money.expenseTitle" : "Admin.Money.cashExpenseTitle")}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("Admin.Money.categoryLabel")} required>
           <NativeSelect name="category" value={category} onChange={(e) => edit(setCategory)(e.target.value as ExpenseCategory)}>

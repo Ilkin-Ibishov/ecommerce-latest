@@ -1,14 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation } from "wouter";
-import { ShieldCheck, Menu, Bell } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocation } from "wouter";
 import { I18nProvider, useI18n } from "@/lib/i18n/context";
-import { useStoreName } from "@/lib/settings/use-store-name";
 import { AdminRoleContext, type AdminUserRole } from "@/lib/hooks/useAdminRole";
 import { isStaffAllowedAdminPath } from "./admin-layout/nav";
 import { useAdminSession } from "./admin-layout/useAdminSession";
+import { useMobileDrawer } from "./admin-layout/useMobileDrawer";
+import { useStoreBrand } from "./admin-layout/useStoreBrand";
 import { AdminSidebar } from "./admin-layout/AdminSidebar";
+import { AdminTopBar } from "./admin-layout/AdminTopBar";
+import { AdminBottomNav } from "./admin-layout/AdminBottomNav";
+import { CommandPalette } from "./admin-layout/CommandPalette";
+import { PlusSheet } from "./admin-layout/PlusSheet";
+import { DesignScope } from "@/components/design/DesignScope";
 import { PlanBanner } from "@/components/admin/PlanBanner";
-import { AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen } from "./admin-layout/AuthScreens";
+import {
+  AdminLoading, AdminErrorScreen, AdminNotStaffScreen, AdminCourierScreen, AdminSignInScreen, AdminOwnerOnlyScreen,
+} from "./admin-layout/AuthScreens";
 
 import { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale } from "@/lib/admin-locale";
 export { VALID_LOCALES, LOCALE_STORAGE_KEY, DEFAULT_LOCALE, getStoredLocale };
@@ -29,6 +36,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <I18nProvider locale={adminLocale}>
+      <DesignScope />
       <AdminLayoutInner adminLocale={adminLocale} setAdminLocale={setAdminLocale}>
         {children}
       </AdminLayoutInner>
@@ -51,18 +59,11 @@ function AdminLayoutInner({
     authStatus, setAuthStatus, userRole, userId, bootstrapAvailable, inboxCount, authed, verifySession, handleSignOut,
   } = useAdminSession();
   const [loginOpen, setLoginOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(() =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia("(max-width: 767px)").matches
-      : false
-  );
-  const sidebarRef = useRef<HTMLElement>(null);
-  const mainContainerRef = useRef<HTMLDivElement>(null);
-  const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-  const wasSidebarOpenRef = useRef(false);
-  const storeName = useStoreName(adminLocale);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [plusOpen, setPlusOpen] = useState(false);
+  const drawer = useMobileDrawer(location);
+  // The shop's own name, logo and accent (see useStoreBrand).
+  const { storeName, logoUrl } = useStoreBrand(adminLocale);
 
   const roleContextValue = useMemo(
     () => ({
@@ -73,60 +74,26 @@ function AdminLayoutInner({
     [userRole, userId, authStatus],
   );
 
-  // Close sidebar on route change (mobile navigation)
-  useEffect(() => {
-    setSidebarOpen(false);
-  }, [location]);
-
-  // Track mobile breakpoint so the closed drawer is inert on mobile only
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(mql.matches);
-    update();
-    mql.addEventListener("change", update);
-    return () => mql.removeEventListener("change", update);
-  }, []);
-
-  // Keep closed mobile drawer out of tab order & AT tree; trap focus inside when open
-  useEffect(() => {
-    if (sidebarRef.current) {
-      sidebarRef.current.inert = isMobile && !sidebarOpen;
-    }
-    if (mainContainerRef.current) {
-      mainContainerRef.current.inert = isMobile && sidebarOpen;
-    }
-  }, [isMobile, sidebarOpen]);
-
-  // Move focus into the drawer on open and return it to the menu button on close
-  useEffect(() => {
-    if (sidebarOpen) {
-      wasSidebarOpenRef.current = true;
-      closeButtonRef.current?.focus();
-    } else if (wasSidebarOpenRef.current) {
-      wasSidebarOpenRef.current = false;
-      menuButtonRef.current?.focus();
-    }
-  }, [sidebarOpen]);
-
-  // Close mobile drawer on Escape
-  useEffect(() => {
-    if (!sidebarOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setSidebarOpen(false);
-      }
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [sidebarOpen]);
-
   // A staff user opening /admin is sent to /admin/counter
   useEffect(() => {
     if (userRole === "staff" && (location === "/admin" || location === "/admin/")) {
       setLocation("/admin/counter");
     }
   }, [userRole, location, setLocation]);
+
+  // Ctrl/⌘K opens the quick jump from anywhere in the admin
+  useEffect(() => {
+    if (!authed) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.altKey || e.shiftKey) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [authed]);
 
   if (authStatus === "checking") return <AdminLoading />;
 
@@ -150,6 +117,8 @@ function AdminLayoutInner({
       bootstrapAvailable={bootstrapAvailable}
       loginOpen={loginOpen}
       setLoginOpen={setLoginOpen}
+      storeName={storeName}
+      logoUrl={logoUrl}
       onLoginSuccess={() => {
         setLoginOpen(false);
         setAuthStatus("checking");
@@ -158,87 +127,58 @@ function AdminLayoutInner({
     />
   );
 
-  const Sidebar = (
-    <AdminSidebar
-      sidebarRef={sidebarRef}
-      closeButtonRef={closeButtonRef}
-      isMobile={isMobile}
-      sidebarOpen={sidebarOpen}
-      setSidebarOpen={setSidebarOpen}
-      storeName={storeName}
-      userRole={userRole}
-      location={location}
-      inboxCount={inboxCount}
-      adminLocale={adminLocale}
-      setAdminLocale={setAdminLocale}
-      onSignOut={() => void handleSignOut()}
-    />
-  );
-
   return (
-    <div className="admin-theme min-h-screen bg-background text-foreground">
+    <div className="admin-theme min-h-dvh bg-background text-foreground">
       <a
         href="#admin-main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-primary focus:text-primary-foreground focus:text-sm focus:font-medium"
       >
         {t("Admin.Layout.skipToContent")}
       </a>
-      {/* Mobile overlay — darkens content behind open sidebar */}
-      {sidebarOpen && (
+      {/* Phone: dims the page behind the open "More" sheet */}
+      {drawer.open && (
         <div
-          className="fixed inset-0 z-30 bg-black/50 md:hidden"
-          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-[35] bg-foreground/45 animate-[d-fade_220ms_var(--d-ease)_both] motion-reduce:animate-none md:hidden"
+          onClick={() => drawer.setOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      <div className="flex min-h-screen">
-        {/* Single sidebar: sticky on desktop, fixed drawer on mobile */}
-        {Sidebar}
+      <div className="flex min-h-dvh">
+        {/* Single menu: sticky sidebar on tablet/desktop, "More" sheet on phones */}
+        <AdminSidebar
+          sidebarRef={drawer.sidebarRef}
+          closeButtonRef={drawer.closeButtonRef}
+          isMobile={drawer.isMobile}
+          sidebarOpen={drawer.open}
+          setSidebarOpen={drawer.setOpen}
+          storeName={storeName}
+          logoUrl={logoUrl}
+          userRole={userRole}
+          location={location}
+          inboxCount={inboxCount}
+          adminLocale={adminLocale}
+          setAdminLocale={setAdminLocale}
+          onSignOut={() => void handleSignOut()}
+        />
 
-        {/* Main content */}
-        <div ref={mainContainerRef} className="flex-1 flex flex-col min-w-0">
-          {/* Mobile top bar */}
-          <header className="md:hidden sticky top-0 z-20 flex items-center gap-3 px-4 py-3 bg-card border-b border-border shrink-0">
-            <button
-              ref={menuButtonRef}
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="p-3 -m-1 rounded-lg hover:bg-muted text-muted-foreground transition"
-              aria-label={t("Admin.Layout.openMenu")}
-              aria-expanded={sidebarOpen}
-              aria-controls="admin-sidebar"
-            >
-              <Menu size={20} aria-hidden="true" />
-            </button>
-            <span className="font-bold text-brand">{storeName}</span>
-            <span className="text-xs text-muted-foreground">{t("Admin.Layout.mobileAdmin")}</span>
-            <Link
-              href="/admin/notifications"
-              className="relative ml-auto p-3 -m-1 rounded-lg hover:bg-muted text-muted-foreground transition"
-              aria-label={t("Admin.Nav.notifications")}
-            >
-              <Bell size={20} aria-hidden="true" />
-              {inboxCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-destructive-foreground">
-                  {inboxCount > 99 ? "99+" : inboxCount}
-                </span>
-              )}
-            </Link>
-          </header>
+        <div ref={drawer.mainContainerRef} className="flex min-w-0 flex-1 flex-col">
+          <AdminTopBar
+            storeName={storeName}
+            logoUrl={logoUrl}
+            location={location}
+            inboxCount={inboxCount}
+            onOpenSearch={() => setPaletteOpen(true)}
+          />
 
-          <main id="admin-main" tabIndex={-1} className="flex-1 p-4 md:p-6 overflow-y-auto focus:outline-none">
+          <main
+            id="admin-main"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-[1296px] flex-1 px-4 pb-28 pt-5 focus:outline-none md:px-6 md:pb-10 md:pt-6 lg:px-8 lg:pt-7"
+          >
             {userRole === "staff" && (location === "/admin" || location === "/admin/") ? null :
              userRole === "staff" && !isStaffAllowedAdminPath(location) ? (
-              <div className="flex flex-col items-center justify-center p-12 text-center min-h-[350px]">
-                <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-muted mb-4">
-                  <ShieldCheck size={24} className="text-muted-foreground" />
-                </div>
-                <h2 className="text-lg font-semibold mb-2">{t("Admin.Layout.notAvailable")}</h2>
-                <p className="text-sm text-muted-foreground max-w-md">
-                  {t("Admin.Layout.notAvailableDescription")}
-                </p>
-              </div>
+              <AdminOwnerOnlyScreen />
             ) : (
               <AdminRoleContext.Provider value={roleContextValue}>
                 {userRole === "admin" && <PlanBanner />}
@@ -246,8 +186,20 @@ function AdminLayoutInner({
               </AdminRoleContext.Provider>
             )}
           </main>
+
+          <AdminBottomNav
+            userRole={userRole}
+            location={location}
+            menuButtonRef={drawer.menuButtonRef}
+            menuOpen={drawer.open}
+            onOpenMenu={() => drawer.setOpen(true)}
+            onOpenPlus={() => setPlusOpen(true)}
+          />
         </div>
       </div>
+
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} userRole={userRole} />
+      <PlusSheet open={plusOpen} onOpenChange={setPlusOpen} userRole={userRole} />
     </div>
   );
 }

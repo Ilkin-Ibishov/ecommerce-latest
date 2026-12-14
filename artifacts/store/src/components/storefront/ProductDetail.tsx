@@ -1,25 +1,30 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Minus, Plus, MessageSquare, Star, ZoomIn, Ruler } from "lucide-react";
+import { Ruler, Flame } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { createClient } from "@/lib/supabase/client";
-import { getTranslatedField } from "@/lib/utils";
+import { cn, getTranslatedField } from "@/lib/utils";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { WishlistButton } from "./WishlistButton";
 import { LoginModal } from "@/components/auth/LoginModal";
 import RecentlyViewed from "./RecentlyViewed";
-import ProductCard from "./ProductCard";
-import { ReviewForm } from "./product-detail/ReviewForm";
+import { ProductGrid } from "./ProductGrid";
+import ProductGallery from "./ProductGallery";
 import { StarDisplay } from "./product-detail/StarDisplay";
-import { ImageLightbox } from "./product-detail/ImageLightbox";
+import { PriceRoll } from "./product-detail/PriceRoll";
+import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { InfoRows } from "./product-detail/InfoRows";
+import { Disclosure } from "./product-detail/Disclosure";
+import { ProductReviews } from "./product-detail/ProductReviews";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
 
+import { fill } from "@/lib/i18n/fill";
 interface Props {
   product: any;
   images: any[];
@@ -33,18 +38,10 @@ interface Props {
 
 export default function ProductDetail({ product, images, translation, comments: initialComments, locale, specs, related }: Props) {
   const { settings } = useSettings();
-  const [mainImage, setMainImage] = useState(images[0] ?? null);
-  const [mainImageIdx, setMainImageIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const primaryCtaRef = useRef<HTMLDivElement>(null);
 
-  // Reset main image when images prop changes (e.g. navigating between products)
-  useEffect(() => {
-    setMainImage(images[0] ?? null);
-    setMainImageIdx(0);
-  }, [product.id]);
   const [showLogin, setShowLogin] = useState(false);
-  const [showLightbox, setShowLightbox] = useState(false);
   const [comments, setComments] = useState(initialComments);
   const [user, setUser] = useState<any>(null);
   const { addItem, updateQty, getItemQty } = useCart();
@@ -78,11 +75,6 @@ export default function ProductDetail({ product, images, translation, comments: 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => setUser(session?.user ?? null));
     return () => subscription.unsubscribe();
   }, []);
-
-  const handleSetMainImage = (img: any, idx: number) => {
-    setMainImage(img);
-    setMainImageIdx(idx);
-  };
 
   const hasValidPrice = typeof product.price === "number"
     ? Number.isFinite(product.price) && product.price > 0
@@ -122,274 +114,175 @@ export default function ProductDetail({ product, images, translation, comments: 
     : null;
 
   const getRelatedTitle = (p: any) =>
-    getTranslatedField(p.product_translations, locale, "title", "Məhsul");
+    getTranslatedField(p.product_translations, locale, "title", t("StoreBrowse.product.fallbackTitle"));
+
+  const onSale = Boolean(originalPrice && originalPrice > product.price);
+  const relatedCards = (related ?? []).map((p: any) => ({
+    id: p.id,
+    slug: p.slug,
+    title: getRelatedTitle(p),
+    price: p.price,
+    original_price: p.original_price,
+    image: p.product_images?.[0]?.url ?? null,
+    is_on_sale: p.is_on_sale,
+    is_deal_of_day: p.is_deal_of_day,
+    stock: p.stock,
+    availableStock: p.available_quantity,
+    available_quantity: p.available_quantity,
+    brand: p.brand,
+  }));
 
   return (
-    <div className="py-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-12 mb-16">
-        {/* Image gallery */}
-        <div className="space-y-3 md:sticky md:top-24 md:self-start">
-          <div
-            className="relative aspect-square rounded-2xl overflow-hidden bg-muted border border-border cursor-zoom-in group"
-            onClick={() => images.length > 0 && setShowLightbox(true)}
-          >
-            {mainImage ? (
-              <img
-                key={mainImage.url}
-                src={mainImage.url}
-                alt={mainImage.alt_text ?? translation.title}
-                className="img-fade-in object-contain w-full h-full transition-transform duration-300 group-hover:scale-105"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-muted-foreground">No image</div>
-            )}
-            {product.is_on_sale && (
-              <span className="absolute top-3 left-3 bg-red-500 text-white text-sm font-bold px-3 py-1 rounded-full">
-                {discount ? `-${discount}%` : "SALE"}
-              </span>
-            )}
-            <div className="absolute top-3 right-3 w-9 h-9 bg-black/30 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition">
-              <ZoomIn size={16} />
-            </div>
+    <div className="pt-2 pb-16 md:pb-20">
+      <div className="grid gap-6 md:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
+        <ProductGallery
+          images={images}
+          title={translation.title}
+          badge={product.is_on_sale ? (
+            <span className="rounded-md bg-destructive px-2.5 py-1 text-sm font-semibold tabular-nums text-background">
+              {discount ? fill(t("StoreBrowse.product.discount"), { percent: discount }) : t("ProductCard.sale")}
+            </span>
+          ) : undefined}
+        />
+
+        {/* Buy box (Product board): sticky beside the gallery on desktop */}
+        <div className="d-rise flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+          <div className="flex flex-col gap-2">
+            {product.brand && <p className="text-sm text-muted-foreground">{product.brand}</p>}
+            <h1 className="text-[28px] leading-[1.15] font-semibold tracking-[-0.02em] md:text-[32px] lg:text-[36px] lg:leading-[1.1] lg:tracking-[-0.03em]">
+              {translation.title}
+            </h1>
+            {avgRating != null && <StarDisplay rating={avgRating} count={ratingsWithVal.length} />}
           </div>
 
-          {images.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1">
-              {images.map((img: any, i: number) => (
-                <button
-                  key={img.id}
-                  onClick={() => handleSetMainImage(img, i)}
-                  className={`relative w-16 h-16 shrink-0 rounded-lg overflow-hidden border-2 transition ${mainImage?.id === img.id ? "border-primary" : "border-border hover:border-primary/50"}`}
-                >
-                  <img src={img.url} alt={img.alt_text ?? ""} className="object-cover w-full h-full" />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Product info */}
-        <div className="space-y-5">
-          {product.brand && (
-            <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">{product.brand}</p>
-          )}
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold leading-tight">{translation.title}</h1>
-
-            {avgRating != null && (
-              <div className="mt-2">
-                <StarDisplay rating={avgRating} count={ratingsWithVal.length} />
-              </div>
-            )}
-
-            <div className="flex items-baseline gap-3 mt-3 flex-wrap">
-              <span className="text-3xl md:text-4xl font-bold tracking-tight tabular-nums text-brand">{Number(product.price).toFixed(2)} AZN</span>
-              {originalPrice && originalPrice > product.price && (
-                <span className="text-lg text-muted-foreground line-through">{Number(originalPrice).toFixed(2)} AZN</span>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <PriceRoll value={Number(product.price)} className={cn("text-[28px] md:text-[32px]", onSale && "text-destructive")} />
+              {onSale && (
+                <span className="text-lg font-medium text-muted-foreground tabular-nums line-through">{Number(originalPrice).toFixed(2)} AZN</span>
               )}
               {product.is_deal_of_day && (
-                <span className="text-xs bg-orange-100 text-orange-600 font-semibold px-2 py-1 rounded-full">🔥 {t("ProductDetail.dealOfDay")}</span>
+                <span className="inline-flex items-center gap-1 self-center rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                  <Flame size={13} aria-hidden />
+                  {t("ProductDetail.dealOfDay")}
+                </span>
               )}
             </div>
-
             {INSTALLMENTS_ENABLED && (
-              <p className="text-sm text-muted-foreground mt-1">
+              <p className="text-sm text-muted-foreground">
                 {t("ProductDetail.installment").replace("{amount}", monthlyPrice).replace("{months}", String(INSTALLMENT_MONTHS))}
               </p>
             )}
           </div>
 
-          {/* Stock */}
-          <div>
-            {inStock ? (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-green-600">
-                <span className="w-2 h-2 rounded-full bg-green-500" />
-                {t("ProductDetail.inStock")}
-                {!isUnlimited && availableStock < 10 && <span className="text-orange-500">— {t("ProductDetail.onlyLeft").replace("{count}", String(availableStock))}</span>}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-                <span className="w-2 h-2 rounded-full bg-gray-400" />
-                {t("ProductDetail.outOfStock")}
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
+              {!inStock
+                ? t("StoreBrowse.product.outOfStock")
+                : !isUnlimited && availableStock < 10
+                ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
+                : t("StoreBrowse.product.inStock")}
+            </p>
+            {/* Size Guide link — only renders if size guide data exists (Req 7.1, 7.7) */}
+            {inStock && sizeGuide && (
+              <button
+                ref={sizeGuideTriggerRef}
+                type="button"
+                onClick={() => setSizeGuideOpen(true)}
+                className="d-link inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              >
+                <Ruler size={16} aria-hidden />
+                {t("SizeGuide.header")}
+              </button>
             )}
           </div>
 
-          {/* Quantity */}
-          {inStock && (
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium">{t("ProductDetail.quantity")}</span>
-              <div className="flex items-center rounded-full border-2 border-border bg-background overflow-hidden shadow-sm">
-                <button
-                  onClick={() => setQty(Math.max(1, qty - 1))}
-                  className="w-10 h-10 flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-all duration-200"
-                >
-                  <Minus size={14} />
-                </button>
-                <span className="w-11 text-center text-sm font-semibold select-none">{qty}</span>
-                <button
-                  onClick={() => setQty(isUnlimited ? qty + 1 : Math.min(availableStock, qty + 1))}
-                  className="w-10 h-10 flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-all duration-200"
-                >
-                  <Plus size={14} />
-                </button>
+          {/* Quantity, cart and wishlist */}
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            {inStock && (
+              <QuantityStepper
+                value={qty}
+                onDecrease={() => setQty(Math.max(1, qty - 1))}
+                onIncrease={() => setQty(isUnlimited ? qty + 1 : Math.min(availableStock, qty + 1))}
+                canIncrease={isUnlimited || qty < availableStock}
+                className="w-full sm:w-[132px]"
+              />
+            )}
+            <div className="flex min-w-0 flex-1 gap-2.5">
+              <div ref={primaryCtaRef} className="min-w-0 flex-1">
+                <AnimatedCartButton
+                  onAdd={handleAddToCart}
+                  disabled={!inStock || !hasValidPrice}
+                  label={
+                    !inStock
+                      ? t("ProductDetail.outOfStock")
+                      : isInCart
+                      ? t("ProductDetail.updateCart")
+                      : t("ProductDetail.addToCart")
+                  }
+                  successLabel={t("StoreBrowse.product.inCart")}
+                  size="lg"
+                  className="w-full"
+                />
               </div>
-
-              {/* Size Guide link — only renders if size guide data exists (Req 7.1, 7.7) */}
-              {sizeGuide && (
-                <button
-                  ref={sizeGuideTriggerRef}
-                  type="button"
-                  onClick={() => setSizeGuideOpen(true)}
-                  className="ml-auto inline-flex items-center gap-1.5 text-sm text-brand hover:text-brand/80 underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring rounded"
-                >
-                  <Ruler size={14} />
-                  {t("SizeGuide.header")}
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Cart + Wishlist */}
-          <div className="flex gap-3">
-            <div ref={primaryCtaRef} className="flex-1">
-              <AnimatedCartButton
-                onAdd={handleAddToCart}
-                disabled={!inStock || !hasValidPrice}
-                label={
-                  !inStock
-                    ? t("ProductDetail.outOfStock")
-                    : isInCart
-                    ? t("ProductDetail.updateCart")
-                    : t("ProductDetail.addToCart")
-                }
-                size="lg"
-                className="w-full py-3.5 rounded-full"
+              <WishlistButton
+                productId={product.id}
+                productName={translation.title}
+                onAuthRequired={() => setShowLogin(true)}
+                className="size-14"
               />
             </div>
-            <WishlistButton
-              productId={product.id}
-              productName={translation.title}
-              onAuthRequired={() => setShowLogin(true)}
-              className="w-12 h-12"
-            />
           </div>
 
-          {/* Payment info */}
-          <div className="bg-secondary rounded-xl p-4 text-sm space-y-1.5">
-            <p className="font-medium">{t("ProductDetail.payOnDelivery")}</p>
-            <p className="text-muted-foreground">{t("ProductDetail.payOnDeliveryDesc")}</p>
-            {settings.delivery_fee_azn !== null &&
-              settings.free_delivery_threshold_azn !== null &&
-              Number(settings.free_delivery_threshold_azn) > 0 && (
-                <p className="font-medium mt-1">
-                  {t("ProductDetail.freeDeliveryOver").replace(
-                    "{amount}",
-                    String(settings.free_delivery_threshold_azn),
-                  )}
-                </p>
-              )}
-          </div>
-
-          {/* Description */}
-          {translation.description && (
-            <div>
-              <h3 className="font-semibold mb-2">{t("ProductDetail.aboutProduct")}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">{translation.description}</p>
-            </div>
-          )}
+          <InfoRows locale={locale} />
         </div>
       </div>
 
-      {/* Specs table */}
-      {specs && specs.length > 0 && (
-        <div className="mb-12">
-          <h2 className="text-xl font-bold mb-4">{t("ProductDetail.specs")}</h2>
-          <div className="rounded-xl border border-border overflow-hidden">
-            {specs.map((spec: any, i: number) => (
-              <div
-                key={spec.id ?? i}
-                className={`flex ${i % 2 === 0 ? "bg-muted/50" : "bg-background"}`}
-              >
-                <div className="w-2/5 px-4 py-3 text-sm font-medium text-muted-foreground border-r border-border">{spec.spec_key}</div>
-                <div className="flex-1 px-4 py-3 text-sm">{spec.spec_value}</div>
-              </div>
-            ))}
-          </div>
+      {/* Description and specs: accordions with animated height */}
+      {(translation.description || (specs && specs.length > 0)) && (
+        <div className="mt-12 max-w-[760px] border-t border-border md:mt-16">
+          {translation.description && (
+            <Disclosure title={t("StoreBrowse.product.description")} defaultOpen>
+              <p className="max-w-[65ch] text-base leading-[1.65] whitespace-pre-line text-text-2">{translation.description}</p>
+            </Disclosure>
+          )}
+          {specs && specs.length > 0 && (
+            <Disclosure title={t("StoreBrowse.product.specs")} defaultOpen={!translation.description}>
+              <dl className="flex flex-col">
+                {specs.map((spec: any, i: number) => (
+                  <div key={spec.id ?? i} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 border-b border-border py-3 text-[15px] last:border-b-0 md:grid-cols-[220px_1fr]">
+                    <dt className="text-muted-foreground">{spec.spec_key}</dt>
+                    <dd className="tabular-nums">{spec.spec_value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Disclosure>
+          )}
         </div>
       )}
 
       {/* Related products */}
-      {related && related.length > 0 && (
-        <div className="mb-12">
-          <h2 className="text-xl font-bold mb-5">{t("ProductDetail.relatedProducts")}</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
-            {related.map((p: any) => (
-              <ProductCard
-                key={p.id}
-                productId={p.id}
-                slug={p.slug}
-                title={getRelatedTitle(p)}
-                price={p.price}
-                originalPrice={p.original_price}
-                image={p.product_images?.[0]?.url ?? null}
-                isOnSale={p.is_on_sale}
-                isDealOfDay={p.is_deal_of_day}
-                stock={p.stock}
-                availableStock={p.available_quantity}
-                available_quantity={p.available_quantity}
-                brand={p.brand}
-                locale={locale}
-              />
-            ))}
-          </div>
-        </div>
+      {relatedCards.length > 0 && (
+        <section className="mt-14 flex flex-col gap-5 md:mt-20" aria-labelledby="product-related">
+          <h2 id="product-related" className="text-xl font-semibold tracking-tight md:text-2xl">{t("StoreBrowse.product.related")}</h2>
+          <ProductGrid products={relatedCards} loading={false} locale={locale} />
+        </section>
       )}
 
       {/* Reviews */}
-      <div className="border-t border-border pt-10">
-        <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
-          <MessageSquare size={20} />
-          {t("ProductDetail.reviews")} ({comments.length})
-        </h2>
-
-        <ReviewForm productId={product.id} userId={user?.id ?? null} onSignIn={() => setShowLogin(true)} />
-
-        {comments.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t("ProductDetail.noReviews")}</p>
-        ) : (
-          <div className="space-y-4">
-            {comments.map((c: any) => (
-              <div key={c.id} className="bg-secondary/50 rounded-xl p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">{c.users?.full_name ?? t("ProductDetail.anonymous")}</span>
-                    {c.rating != null && (
-                      <div className="flex gap-0.5">
-                        {[1, 2, 3, 4, 5].map((s) => (
-                          <Star
-                            key={s}
-                            size={12}
-                            className={s <= c.rating ? "fill-yellow-400 text-yellow-400" : "fill-muted text-muted"}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                  <span className="text-xs text-muted-foreground">{new Date(c.created_at).toLocaleDateString("az-AZ")}</span>
-                </div>
-                <p className="text-sm text-muted-foreground">{c.content}</p>
-              </div>
-            ))}
-          </div>
-        )}
+      <div className="mt-14 border-t border-border pt-10 md:mt-20 md:pt-14">
+        <ProductReviews
+          productId={product.id}
+          comments={comments}
+          avgRating={avgRating}
+          ratedCount={ratingsWithVal.length}
+          userId={user?.id ?? null}
+          locale={locale}
+          onSignIn={() => setShowLogin(true)}
+        />
       </div>
 
       <RecentlyViewed locale={locale} excludeId={product.id} />
-
-      {showLightbox && (
-        <ImageLightbox images={images} initial={mainImageIdx} onClose={() => setShowLightbox(false)} />
-      )}
 
       <LoginModal open={showLogin} onClose={() => setShowLogin(false)} onSuccess={() => {}} />
 
@@ -409,6 +302,7 @@ export default function ProductDetail({ product, images, translation, comments: 
           slug: product.slug,
           title: translation.title,
           price: product.price,
+          original_price: onSale ? Number(originalPrice) : null,
           image: images[0]?.url ?? null,
           stock: isUnlimited ? null : availableStock,
         }}

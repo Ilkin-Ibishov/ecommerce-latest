@@ -1,3 +1,5 @@
+import { CheckCheck } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
@@ -7,6 +9,9 @@ import { NeedsYouSection } from "@/components/admin/notifications/NeedsYouSectio
 import { HappenedSection } from "@/components/admin/notifications/HappenedSection";
 import { PlatformSection } from "@/components/admin/notifications/PlatformSection";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Notice } from "@/components/ui/notice";
 export default function NotificationCenterPage() {
   const { t } = useI18n();
   const [data, setData] = useState<InboxResponse | null>(null);
@@ -59,35 +64,31 @@ export default function NotificationCenterPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{t("Notifications.title")}</h1>
-        {data?.events && data.events.length > 0 && (
-          <button
-            type="button"
-            onClick={handleMarkSeen}
-            disabled={markingSeen}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
-          >
+    <div className="max-w-4xl space-y-6 md:space-y-8">
+      <AdminPageHeader
+        title={t("Notifications.title")}
+        subtitle={t("Admin.SellUi.notificationsSubtitle")}
+        actions={data?.events && data.events.length > 0 ? (
+          <button type="button" onClick={handleMarkSeen} disabled={markingSeen} className={dButtonVariants({ variant: "outline" })}>
+            <CheckCheck className="size-4" aria-hidden="true" />
             {t("Notifications.markAllSeen")}
           </button>
-        )}
-      </div>
+        ) : undefined}
+      />
 
       {loading && (
-        <div className="flex items-center justify-center py-12">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        <div role="status" aria-label={t("Admin.Common.loading")} className="space-y-3">
+          <Skeleton className="h-16 rounded-2xl" />
+          <Skeleton className="h-40 rounded-2xl" />
         </div>
       )}
 
       {error && !loading && (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
-          {error}
-        </div>
+        <Notice tone="danger">{error}</Notice>
       )}
 
       {!loading && !error && data && (
-        <div className="space-y-6">
+        <div className="space-y-8">
           <NeedsYouSection items={data.needs_you} />
           {data.events !== null && (
             <HappenedSection events={data.events} />

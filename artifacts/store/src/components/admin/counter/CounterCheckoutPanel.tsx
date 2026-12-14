@@ -5,6 +5,7 @@ import { ReservedTakeConfirm } from "./ReservedTakeConfirm";
 import { TillPaymentSection } from "./TillPaymentSection";
 import type { TillPayment } from "./useTillPayment";
 
+import { dButtonVariants } from "@/components/ui/button";
 export function CounterCheckoutPanel({
   priced,
   isOwner,
@@ -54,14 +55,14 @@ export function CounterCheckoutPanel({
   // Taking reserved units waits for the seller's confirm (S4 AC 13).
   const reservedBlocked = reservedTakes.length > 0 && !reservedConfirmed;
   return (
-    <section className="space-y-3 rounded-xl border border-border p-4">
+    <section id="till-checkout" aria-label={t("Admin.SellUi.paymentTitle")} className="scroll-mt-20 space-y-4 rounded-2xl bg-muted p-4 md:p-5">
       {priced.bundle_discount > 0 && (
         <p className="flex justify-between text-sm">
-          <span>{t("Admin.Counter.bundleDiscount")}</span>
-          <span>−{priced.bundle_discount.toFixed(2)}</span>
+          <span className="text-muted-foreground">{t("Admin.Counter.bundleDiscount")}</span>
+          <span className="tabular text-ink">−{priced.bundle_discount.toFixed(2)}</span>
         </p>
       )}
-      <label className="flex items-center justify-between gap-2 text-sm">
+      <label className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
         {t("Admin.Counter.ownerDiscountLabel")}
         <input
           type="number"
@@ -71,20 +72,22 @@ export function CounterCheckoutPanel({
           value={discount}
           disabled={pending}
           onChange={(e) => onDiscountChange(e.target.value)}
-          className="w-24 rounded border border-border bg-background px-2 py-1 text-right"
+          className="tabular h-11 w-28 rounded-[10px] border border-input bg-background px-3 text-right text-base text-ink focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 md:h-10 md:text-sm"
         />
       </label>
-      <p className="flex justify-between text-2xl font-bold">
-        <span>{t("Admin.Counter.total")}</span>
-        <span>{priced.total_amount.toFixed(2)} AZN</span>
+      <p className="flex items-baseline justify-between gap-3 border-t border-input pt-4 text-ink">
+        <span className="text-base font-semibold">{t("Admin.Counter.total")}</span>
+        <span key={priced.total_amount} className="d-pop tabular text-[28px] font-semibold leading-none tracking-[-0.02em] md:text-[32px]">
+          {priced.total_amount.toFixed(2)} <span className="text-base font-medium text-muted-foreground">AZN</span>
+        </span>
       </p>
 
       <TillPaymentSection till={till} total={priced.total_amount} isOwner={isOwner} disabled={pending} />
 
       {/* Cash Change Calculator */}
       {till.choice === "cash" && (
-        <div className="space-y-1.5 rounded-lg border border-border bg-muted/20 p-2.5 text-sm">
-          <label className="flex items-center justify-between gap-2">
+        <div className="d-fade space-y-2 rounded-[12px] bg-background p-3 text-sm">
+          <label className="flex items-center justify-between gap-3">
             <span className="text-muted-foreground">{t("Admin.Counter.tenderedAmountLabel")}</span>
             <input
               type="number"
@@ -94,13 +97,13 @@ export function CounterCheckoutPanel({
               value={tenderedAmount}
               onChange={(e) => onTenderedAmountChange(e.target.value)}
               placeholder={priced.total_amount > 0 ? priced.total_amount.toFixed(2) : "0.00"}
-              className="w-24 rounded border border-border bg-background px-2 py-1 text-right font-semibold tabular-nums"
+              className="h-12 w-32 rounded-[10px] border border-input bg-background px-3 text-right text-lg font-semibold tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
             />
           </label>
           {tenderedAmount.trim() !== "" && (
-            <p className="flex justify-between text-xs font-medium">
+            <p className="flex items-baseline justify-between gap-3 font-medium">
               <span className="text-muted-foreground">{t("Admin.Counter.changeLabel")}</span>
-              <span className={`tabular-nums ${hasValidCashTender ? "font-bold text-green-600 dark:text-green-400" : "text-destructive"}`}>
+              <span className={`tabular-nums transition-colors duration-[220ms] ${hasValidCashTender ? "text-lg font-semibold text-ink" : "text-destructive"}`}>
                 {hasValidCashTender ? `${changeAmount.toFixed(2)} AZN` : t("Admin.Counter.insufficientAmount")}
               </span>
             </p>
@@ -115,7 +118,7 @@ export function CounterCheckoutPanel({
         type="button"
         onClick={onCompleteClick}
         disabled={!hasLines || lookupBusy || reservedBlocked || till.problem !== null || (pending && outcome?.kind !== "error")}
-        className="w-full rounded-lg bg-primary py-3 text-lg font-semibold text-primary-foreground disabled:opacity-50"
+        className={dButtonVariants({ size: "xl", className: "min-h-14 w-full rounded-[12px] px-4 md:text-lg" })}
       >
         {pending && outcome?.kind === "error" ? t("Admin.Counter.resend") : t("Admin.Counter.complete")}
       </button>
@@ -124,7 +127,7 @@ export function CounterCheckoutPanel({
         <button
           type="button"
           onClick={onDiscard}
-          className="w-full rounded-lg border border-border py-2 text-sm font-semibold hover:bg-muted"
+          className="d-press min-h-11 w-full rounded-[10px] border border-input bg-background text-sm font-medium text-ink hover:bg-secondary"
         >
           {t("Admin.Counter.startOver")}
         </button>
@@ -133,8 +136,8 @@ export function CounterCheckoutPanel({
       {outcome && (
         <p
           role="status"
-          className={`text-sm ${
-            outcome.kind === "posted" ? "text-green-700" : outcome.kind === "needs_owner" ? "text-amber-700" : "text-destructive"
+          className={`d-fade rounded-[10px] px-3 py-2.5 text-sm ${
+            outcome.kind === "posted" ? "bg-success/10 text-success" : outcome.kind === "needs_owner" ? "bg-warning/10 text-warning" : "bg-destructive/10 text-destructive"
           }`}
         >
           {outcome.text}{" "}

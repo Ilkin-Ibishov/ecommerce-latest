@@ -2,7 +2,7 @@ import { couponItems } from "@/lib/cart/coupon-items";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
-import { Trash2, Tag, CheckCircle, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
 import { useSettings } from "@/lib/settings/context";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
@@ -14,9 +14,21 @@ import { toastCouponApplied } from "@/hooks/use-toast";
 import CheckoutSteps from "@/components/storefront/CheckoutSteps";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
 import { useDeliveryOptions, feeOf } from "@/lib/delivery";
+import { Field } from "@/components/ui/field";
+import { Input, Textarea } from "@/components/ui/input";
+import { CheckoutSection } from "@/components/storefront/checkout/CheckoutSection";
+import { CheckoutSummary } from "@/components/storefront/checkout/CheckoutSummary";
+import { CheckoutCoupon } from "@/components/storefront/checkout/CheckoutCoupon";
+import { CheckoutSubmit } from "@/components/storefront/checkout/CheckoutSubmit";
+import { CheckoutPayBar } from "@/components/storefront/checkout/CheckoutPayBar";
+import { CheckoutSuccess } from "@/components/storefront/checkout/CheckoutSuccess";
+import { FreeDeliveryBar } from "@/components/storefront/cart/FreeDeliveryBar";
+import { EmptyState } from "@/components/ui/empty-state";
 
+import { dButtonVariants } from "@/components/ui/button";
 const PROMO_STORAGE_KEY = "ilk_promo";
 const CHECKOUT_DRAFT_KEY = "checkout_form_draft";
+const FORM_ID = "checkout-form";
 
 function loadCheckoutDraft() {
   try {
@@ -52,6 +64,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
   // One Idempotency-Key per order attempt, kept until the server answers, so a retry after a timeout or a
   // double tap cannot place a second order (stock audit AR-13).
   const attemptKey = useRef<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const [couponCode, setCouponCode] = useState("");
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState("");
@@ -252,7 +265,7 @@ export default function CheckoutPage({ locale }: { locale: string }) {
           setError(t(deliveryError[data.error]));
           return;
         }
-        setError(data.error ?? "Failed to place order");
+        setError(data.error ?? t("StoreBuy.checkout.placeFailed"));
         return;
       }
       setOrderId(data.orderId);
@@ -262,191 +275,172 @@ export default function CheckoutPage({ locale }: { locale: string }) {
       clearCart();
       localStorage.removeItem(PROMO_STORAGE_KEY);
       sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
-    } catch { setError("Network error. Please try again."); }
+    } catch { setError(t("StoreBuy.states.networkError")); }
     finally { setLoading(false); }
   };
 
   if (placed) return (
-    <div className="container mx-auto px-4 py-16 max-w-lg text-center">
-      <div className="text-left"><CheckoutSteps current={3} /></div>
-      <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-6">
-        <CheckCircle size={40} className="text-green-500" />
-      </div>
-      <h1 className="text-2xl font-bold mb-2">{t("Checkout.orderAccepted")}</h1>
-      <p className="text-muted-foreground mb-2">{t("Checkout.thankYou").replace("{name}", form.customer_name)}</p>
-      <p className="text-sm text-muted-foreground mb-1">{t("Checkout.orderId")} <span className="font-mono font-medium">#{orderId.slice(0, 8).toUpperCase()}</span></p>
-      <p className="text-sm text-muted-foreground mb-8">
-        {t(placedFee === null ? "Checkout.courierWillCallGoods" : "Checkout.courierWillCall").replace("{phone}", form.customer_phone).replace("{amount}", placedTotal.toFixed(2))}
-      </p>
-      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <Link href={`/${locale}/profile`} className="inline-block bg-primary text-primary-foreground px-8 py-3 rounded-xl font-semibold hover:bg-primary/90 transition">
-          {t("Checkout.trackOrder")}
-        </Link>
-        <Link href={`/${locale}`} className="inline-block border border-border px-8 py-3 rounded-xl font-semibold hover:bg-accent transition">
-          {t("Checkout.continueShopping")}
-        </Link>
-      </div>
-    </div>
+    <CheckoutSuccess
+      locale={locale}
+      name={form.customer_name}
+      phone={form.customer_phone}
+      orderId={orderId}
+      total={placedTotal}
+      fee={placedFee}
+    />
   );
 
   if (items.length === 0) return (
-    <div className="container mx-auto px-4 py-16 text-center">
-      <ShoppingBag size={48} className="mx-auto text-muted-foreground/30 mb-4" />
-      <p className="text-muted-foreground mb-4">{t("Checkout.emptyCart")}</p>
-      <Link href={`/${locale}/products`} className="text-brand hover:underline text-sm">{t("Checkout.viewProducts")}</Link>
-    </div>
+    <EmptyState
+      as="h1"
+      icon={ShoppingBag}
+      title={t("Checkout.emptyCart")}
+      message={t("StoreBuy.cart.emptyHint")}
+    >
+      <Link href={`/${locale}/products`} className={dButtonVariants({ size: "touch", className: "w-full px-6 sm:w-auto" })}>{t("Checkout.viewProducts")}</Link>
+    </EmptyState>
   );
 
+  const shownTotal = deliveryQuote === null ? goodsAmt : total;
+  const totalLabel = deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.total");
+  const submitLabel = deliveryQuote === null
+    ? `${t("Checkout.goodsTotal")} · ${goodsAmt.toFixed(2)} AZN`
+    : `${t("Checkout.placeOrder")} · ${total.toFixed(2)} AZN`;
+  const clearError = (key: string) => setFieldErrors((e) => ({ ...e, [key]: "" }));
+  const threshold = settings.delivery_fee_azn !== null && settings.free_delivery_threshold_azn !== null
+    ? Number(settings.free_delivery_threshold_azn) : null;
+
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <h1 className="text-2xl font-bold mb-4">{t("Checkout.placeOrder")}</h1>
-      <CheckoutSteps current={2} />
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8">
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="bg-card border border-border rounded-xl p-5 space-y-4">
-            <h2 className="font-semibold">{t("Checkout.yourInfo")}</h2>
-            {!user && (
-              <div className="bg-primary/10 text-brand text-sm px-4 py-3 rounded-lg">
-                {t("Checkout.signInRequired")}{" "}
-                <button type="button" onClick={() => setShowLogin(true)} className="underline font-medium">{t("Checkout.signInLink")}</button>.
+    <div className="bg-muted pb-44 md:pb-32 lg:bg-background lg:pb-0">
+      <div className="mx-auto w-full max-w-[1180px] px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        <h1 className="mb-4 text-[26px] font-semibold tracking-tight text-ink sm:text-3xl lg:text-4xl">{t("Checkout.placeOrder")}</h1>
+        <CheckoutSteps current={2} />
+        <form
+          ref={formRef}
+          id={FORM_ID}
+          noValidate
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 items-start gap-3 sm:gap-4 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14"
+        >
+          <div className="order-2 flex flex-col gap-3 sm:gap-4 lg:order-1 lg:gap-10">
+            <CheckoutSection step={1} title={t("StoreBuy.checkout.contactTitle")} hint={t("StoreBuy.checkout.contactHint")}>
+              {!user && (
+                <p className="d-fade rounded-xl bg-muted px-4 py-3 text-sm leading-relaxed text-text-2 lg:bg-secondary">
+                  {t("Checkout.signInRequired")}{" "}
+                  <button type="button" onClick={() => setShowLogin(true)} className="d-link font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+                    {t("Checkout.signInLink")}
+                  </button>.
+                </p>
+              )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="checkout-name" label={t("Checkout.nameLabel")} required error={fieldErrors.customer_name}>
+                  <Input size="touch" className="rounded-[10px]" autoComplete="name" value={form.customer_name} maxLength={100}
+                    placeholder={t("Checkout.namePlaceholder")}
+                    onChange={(e) => { setForm((f) => ({ ...f, customer_name: e.target.value })); clearError("customer_name"); }} />
+                </Field>
+                <Field id="checkout-phone" label={t("Checkout.phoneLabel")} required error={fieldErrors.customer_phone}>
+                  <Input size="touch" className="rounded-[10px]" type="tel" inputMode="tel" autoComplete="tel" value={form.customer_phone} maxLength={25}
+                    placeholder={t("Checkout.phonePlaceholder")}
+                    onChange={(e) => { setForm((f) => ({ ...f, customer_phone: e.target.value })); clearError("customer_phone"); }} />
+                </Field>
               </div>
-            )}
-            <div className="grid sm:grid-cols-2 gap-4">
-              <Field id="checkout-name" autoComplete="name" label={t("Checkout.nameLabel")} value={form.customer_name} onChange={(v) => { setForm((f) => ({ ...f, customer_name: v })); setFieldErrors((e) => ({ ...e, customer_name: "" })); }} placeholder={t("Checkout.namePlaceholder")} required maxLength={100} error={fieldErrors.customer_name} />
-              <Field id="checkout-phone" autoComplete="tel" inputMode="tel" label={t("Checkout.phoneLabel")} value={form.customer_phone} onChange={(v) => { setForm((f) => ({ ...f, customer_phone: v })); setFieldErrors((e) => ({ ...e, customer_phone: "" })); }} placeholder={t("Checkout.phonePlaceholder")} type="tel" required maxLength={25} error={fieldErrors.customer_phone} />
-            </div>
-            <Field id="checkout-address" autoComplete="street-address" label={t("Checkout.addressLabel")} value={form.delivery_address} onChange={(v) => { setForm((f) => ({ ...f, delivery_address: v })); setFieldErrors((e) => ({ ...e, delivery_address: "" })); }} placeholder={t("Checkout.addressPlaceholder")} required maxLength={250} error={fieldErrors.delivery_address} />
-            <DeliveryPicker
-              options={delivery}
-              city={city}
-              methodId={methodId}
-              goods={goodsAmt}
-              onCityChange={(c) => { setCity(c); setMethodId(""); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
-              onMethodChange={(m) => { setMethodId(m); setFieldErrors((e) => ({ ...e, delivery_method: "" })); }}
-              cityError={fieldErrors.city}
-              methodError={fieldErrors.delivery_method}
-            />
-            <div>
-              <label htmlFor="checkout-notes" className="block text-sm font-medium mb-1">{t("Checkout.notesLabel")}</label>
-              <textarea id="checkout-notes" value={form.notes} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
-                placeholder={t("Checkout.notesPlaceholder")} rows={2} maxLength={500}
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring resize-none" />
-            </div>
-          </div>
+            </CheckoutSection>
 
-          <div className="bg-card border border-border rounded-xl p-5">
-            <h2 className="font-semibold mb-3 flex items-center gap-2"><Tag size={16} />{t("Checkout.promoCode")}</h2>
-            {coupon ? (
-              <div className="flex items-center gap-3">
-                <div className="flex-1 flex items-center gap-2 px-3 py-2 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-900/40 text-green-700 dark:text-green-400 text-sm">
-                  <CheckCircle size={14} />
-                  <span className="font-medium">{couponCode}</span>
-                  <span className="text-xs opacity-80">— -{discountAmount.toFixed(2)} AZN {t("Checkout.discount").toLowerCase()}</span>
-                </div>
-                <button type="button" onClick={() => { setCoupon(null); setCouponCode(""); localStorage.removeItem(PROMO_STORAGE_KEY); }}
-                  className="px-3 py-2 rounded-lg border border-border text-xs text-muted-foreground hover:text-destructive hover:border-destructive/50 transition">
-                  {t("Checkout.remove")}
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex gap-2">
-                  <label htmlFor="checkout-coupon" className="sr-only">{t("Checkout.promoCode")}</label>
-                  <input id="checkout-coupon" type="text" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                    onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), applyCoupon())}
-                    placeholder={t("Checkout.enterCode")}
-                    maxLength={50}
-                    className="flex-1 px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring uppercase tracking-wide" />
-                  <button type="button" onClick={() => applyCoupon()} disabled={couponLoading || !couponCode.trim()}
-                    className="px-4 py-2 rounded-lg bg-secondary text-sm font-medium hover:bg-secondary/80 transition disabled:opacity-50">
-                    {couponLoading ? "…" : t("Checkout.apply")}
-                  </button>
-                </div>
-                {couponError && <p className="text-destructive text-xs mt-1">{couponError}</p>}
-              </>
-            )}
-          </div>
+            <CheckoutSection step={2} title={t("StoreBuy.checkout.deliveryTitle")}>
+              <Field id="checkout-address" label={t("Checkout.addressLabel")} required error={fieldErrors.delivery_address}>
+                <Input size="touch" className="rounded-[10px]" autoComplete="street-address" value={form.delivery_address} maxLength={250}
+                  placeholder={t("Checkout.addressPlaceholder")}
+                  onChange={(e) => { setForm((f) => ({ ...f, delivery_address: e.target.value })); clearError("delivery_address"); }} />
+              </Field>
+              <DeliveryPicker
+                options={delivery}
+                city={city}
+                methodId={methodId}
+                goods={goodsAmt}
+                onCityChange={(c) => { setCity(c); setMethodId(""); setFieldErrors((e) => ({ ...e, city: "", delivery_method: "" })); }}
+                onMethodChange={(m) => { setMethodId(m); clearError("delivery_method"); }}
+                cityError={fieldErrors.city}
+                methodError={fieldErrors.delivery_method}
+              />
+            </CheckoutSection>
 
-          {error && <div className="bg-destructive/10 text-destructive text-sm px-4 py-3 rounded-lg">{error}</div>}
-
-          <button type="submit" disabled={loading}
-            className="w-full bg-primary text-primary-foreground font-bold py-4 rounded-xl hover:bg-primary/90 transition disabled:opacity-60 text-lg">
-            {loading
-              ? t("Checkout.placingOrder")
-              : deliveryQuote === null
-              ? `${t("Checkout.goodsTotal")} · ${goodsAmt.toFixed(2)} AZN`
-              : `${t("Checkout.placeOrder")} · ${total.toFixed(2)} AZN`}
-          </button>
-          <p className="text-xs text-center text-muted-foreground">{t("Checkout.cashPayment")}</p>
-        </form>
-
-        <div className="space-y-3">
-          <div className="bg-card border border-border rounded-xl p-5">
-            <h2 className="font-semibold mb-4">{t("Checkout.orderSummary")}</h2>
-            <ul className="space-y-3 divide-y divide-border">
-              {items.map((item) => (
-                <li key={item.product_id} className="flex gap-3 pt-3 first:pt-0">
-                  <div className="w-12 h-12 rounded-lg overflow-hidden bg-muted shrink-0">
-                    {item.image ? <img src={item.image} alt={item.title} className="object-cover w-full h-full" />
-                      : <div className="w-full h-full bg-muted" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium line-clamp-2">{item.title}</p>
-                    <p className="text-xs text-muted-foreground">×{item.quantity}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-bold">{(item.price * item.quantity).toFixed(2)} AZN</p>
-                    <button type="button" onClick={() => removeItem(item.product_id)} className="text-muted-foreground hover:text-destructive transition">
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-            <div className="border-t border-border mt-4 pt-4 space-y-2">
-              <div className="flex justify-between text-sm"><span>{t("Checkout.subtotal")}</span><span>{subtotal.toFixed(2)} AZN</span></div>
-              {coupon && <div className="flex justify-between text-sm text-green-600"><span>{t("Checkout.discount")}</span><span>-{discountAmount.toFixed(2)} AZN</span></div>}
-              <div className="flex justify-between text-sm">
-                <span>{t("Checkout.delivery")}</span>
-                <span>
-                  {deliveryQuote === null ? (
-                    <span className="text-muted-foreground">{t(delivery.hasMethods ? "Delivery.chooseMethod" : "Checkout.deliveryToldAtConfirmation")}</span>
-                  ) : deliveryQuote.fee === 0 ? (
-                    <span className="text-green-600">{t("Checkout.free")}</span>
-                  ) : (
-                    <span>{deliveryQuote.fee.toFixed(2)} AZN</span>
-                  )}
+            <CheckoutSection step={3} title={t("StoreBuy.checkout.paymentTitle")}>
+              <div className="flex items-center gap-3.5 rounded-xl border border-ink p-4 shadow-[inset_0_0_0_1px_hsl(var(--foreground))]">
+                <span aria-hidden="true" className="size-5 shrink-0 rounded-full border-[6px] border-primary" />
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-[15px] font-medium text-ink">{t("StoreBuy.checkout.payOnDelivery")}</span>
+                  <span className="text-[13px] text-muted-foreground">{t("Checkout.cashPayment")}</span>
                 </span>
               </div>
-              <div className="flex justify-between font-bold text-lg border-t border-border pt-3 mt-1">
-                <span>{deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.total")}</span>
-                <span className="text-brand">{(deliveryQuote === null ? goodsAmt : total).toFixed(2)} AZN</span>
-              </div>
-            </div>
-            {deliveryQuote === null && !delivery.hasMethods && (
-              <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">
-                {t("Checkout.deliveryExplanation")}
-              </p>
+              <Field id="checkout-notes" label={t("Checkout.notesLabel")}>
+                <Textarea size="touch" className="rounded-[10px] resize-none" rows={2} maxLength={500} value={form.notes}
+                  placeholder={t("Checkout.notesPlaceholder")}
+                  onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+              </Field>
+            </CheckoutSection>
+
+            {error && (
+              <div role="alert" className="d-rise rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">{error}</div>
             )}
           </div>
-        </div>
+
+          <div className="order-1 lg:order-2 lg:sticky lg:top-24">
+            <CheckoutSummary
+              items={items}
+              onRemove={removeItem}
+              subtotal={subtotal}
+              discount={coupon ? discountAmount : null}
+              deliveryValue={
+                deliveryQuote === null ? (
+                  <span className="text-muted-foreground">{t(delivery.hasMethods ? "Delivery.chooseMethod" : "Checkout.deliveryToldAtConfirmation")}</span>
+                ) : deliveryQuote.fee === 0 ? (
+                  <span key="free" className="d-pop inline-block font-medium text-success">{t("Checkout.free")}</span>
+                ) : (
+                  <span key={deliveryQuote.fee} className="d-pop inline-block text-ink">{deliveryQuote.fee.toFixed(2)} AZN</span>
+                )
+              }
+              totalLabel={totalLabel}
+              totalAmount={shownTotal}
+              progress={!delivery.hasMethods && threshold !== null && threshold > 0
+                ? <FreeDeliveryBar amount={subtotal} threshold={threshold} className="bg-background lg:bg-background" />
+                : null}
+              coupon={
+                <CheckoutCoupon
+                  applied={Boolean(coupon)}
+                  code={couponCode}
+                  discount={discountAmount}
+                  error={couponError}
+                  loading={couponLoading}
+                  onCodeChange={setCouponCode}
+                  onApply={() => applyCoupon()}
+                  onRemove={() => { setCoupon(null); setCouponCode(""); localStorage.removeItem(PROMO_STORAGE_KEY); }}
+                />
+              }
+              footnote={deliveryQuote === null && !delivery.hasMethods
+                ? <p className="text-[13px] leading-relaxed text-muted-foreground">{t("Checkout.deliveryExplanation")}</p>
+                : null}
+              submit={
+                <div className="flex flex-col gap-2.5">
+                  <CheckoutSubmit loading={loading} label={submitLabel} />
+                  <p className="text-center text-[13px] leading-relaxed text-muted-foreground">{t("StoreBuy.checkout.confirmNote")}</p>
+                </div>
+              }
+            />
+          </div>
+        </form>
       </div>
+
+      <CheckoutPayBar
+        onPress={() => formRef.current?.requestSubmit()}
+        loading={loading}
+        label={deliveryQuote === null ? t("Checkout.goodsTotal") : t("Checkout.placeOrder")}
+        totalLabel={totalLabel}
+        totalAmount={shownTotal}
+        note={t("StoreBuy.checkout.payOnDeliveryShort")}
+      />
 
       <LoginModal open={showLogin} onClose={() => setShowLogin(false)}
         onSuccess={() => supabase.auth.getUser().then(({ data }: any) => setUser(data.user))} />
-    </div>
-  );
-}
-
-function Field({ id, label, value, onChange, placeholder, type = "text", inputMode, autoComplete, required, error, maxLength }: {
-  id: string; label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]; autoComplete?: string; required?: boolean; error?: string; maxLength?: number;
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium mb-1">{label}</label>
-      <input id={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} maxLength={maxLength}
-        className={`w-full px-3 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring ${error ? "border-destructive" : "border-border"}`} />
-      {error && <p className="text-destructive text-xs mt-1">{error}</p>}
     </div>
   );
 }

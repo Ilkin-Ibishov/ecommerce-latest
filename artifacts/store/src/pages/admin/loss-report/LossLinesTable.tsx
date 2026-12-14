@@ -15,7 +15,7 @@ export function reasonLabel(t: (key: string) => string, reason: string | null): 
 export function LossLinesTable({ caption, lines }: { caption: string; lines: LossLine[] }) {
   const { t } = useI18n();
   return (
-    <div className="bg-card border border-border rounded-xl overflow-x-auto">
+    <div className="rounded-2xl border border-border bg-card overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="text-left px-4 py-3 font-semibold text-foreground">{caption}</caption>
         <thead className="text-xs text-muted-foreground border-y border-border bg-muted/30">

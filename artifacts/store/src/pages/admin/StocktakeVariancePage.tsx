@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { AlertTriangle, Layers } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
 import { getTranslatedField } from "@/lib/utils";
@@ -24,6 +24,7 @@ import {
   readOpeningCostsFailure,
   type FreeInputs,
 } from "./stocktake-variance/opening-costs";
+import { Notice } from "@/components/ui/notice";
 
 export { formatLocalTime } from "./stocktake-variance/types";
 export type { StocktakeVarianceResponse, VarianceItemResponse } from "./stocktake-variance/types";
@@ -217,16 +218,14 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       />
 
       {errorMsg && (
-        <div role="alert" aria-live="polite" className="p-4 text-sm text-destructive bg-destructive/10 rounded-xl">
-          {errorMsg}
-        </div>
+        <Notice tone="danger">{errorMsg}</Notice>
       )}
 
       {costSavedMsg && (
         <div
           role="status"
           aria-live="polite"
-          className="p-3 text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 rounded-xl"
+          className="p-3 text-sm text-success bg-success/10 border border-success/30 rounded-xl"
         >
           {costSavedMsg}
         </div>
@@ -236,9 +235,9 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         <div
           role="status"
           aria-live="polite"
-          className="p-3.5 text-sm text-amber-800 dark:text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl flex items-start gap-2.5"
+          className="p-3.5 text-sm text-warning bg-warning/10 border border-warning/30 rounded-xl flex items-start gap-2.5"
         >
-          <AlertTriangle size={18} className="shrink-0 text-amber-600 mt-0.5" aria-hidden="true" />
+          <AlertTriangle size={18} className="shrink-0 text-warning mt-0.5" aria-hidden="true" />
           <div className="space-y-0.5">
             {missingOpeningCostCount > 0 && (
               <p>
@@ -265,7 +264,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
       {conflicts.length > 0 && isDraft && (
         <div className="space-y-3 bg-muted/20 p-5 rounded-2xl border border-border">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
-            <Layers size={18} className="text-brand" />
+            <Layers size={18} className="text-muted-foreground" />
             {t("Admin.Stocktakes.multiCounter").replace("{count}", String(conflicts.length))}
           </h2>
           <div className="space-y-3">

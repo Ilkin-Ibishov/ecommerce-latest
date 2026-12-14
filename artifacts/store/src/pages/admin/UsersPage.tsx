@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { UserPlus } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
@@ -16,6 +17,8 @@ import { AddStaffModal } from "@/components/admin/AddStaffModal";
 import { userErrorKey } from "@/components/admin/user-error-key";
 import { type AdminUser, type AssignableRole, type StoreRole, createUsersColumns } from "@/components/admin/UserRoleControl";
 
+import { dButtonVariants } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 const VALID_ROLES = new Set(["admin", "staff", "courier", "customer"]);
 
 export function parseUsersRoleFilter(rawSearch: string): string {
@@ -124,15 +127,7 @@ function UsersListView({
   return (
     <div className="space-y-6">
       {actionError && (
-        <div
-          role="alert"
-          className="bg-destructive/10 border border-destructive/20 text-destructive text-xs p-3 rounded-lg flex items-center justify-between"
-        >
-          <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} className="text-xs underline ml-2">
-            ✕
-          </button>
-        </div>
+        <Notice tone="danger" onDismiss={() => setActionError(null)}>{actionError}</Notice>
       )}
       <SearchInput
         value={searchInput}
@@ -184,24 +179,25 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold">{t("Admin.Users.title")}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
+    <div className="space-y-5 md:space-y-6">
+      <AdminPageHeader
+        title={t("Admin.Users.title")}
+        subtitle={
+          <span className="tabular">
             {summary.search
               ? t("Admin.Users.resultCount")
                   .replace("{count}", String(summary.count))
                   .replace("{query}", summary.search)
               : t("Admin.Users.registeredCount").replace("{count}", String(summary.count))}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
+          </span>
+        }
+        actions={
+        <>
           <select
             value={roleFilter}
             onChange={(e) => handleRoleFilterChange(e.target.value)}
             aria-label={t("Admin.Users.filterRole")}
-            className="h-9 px-3 text-xs rounded-lg border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-11 min-w-0 flex-1 rounded-[10px] border border-input bg-background px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ring sm:flex-none md:h-10"
           >
             <option value="all">{t("Admin.Users.allRoles")}</option>
             <option value="admin">{t("Admin.Users.roleAdmin")}</option>
@@ -212,13 +208,14 @@ export default function AdminUsersPage() {
           <button
             type="button"
             onClick={() => setAddStaffOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-semibold transition shadow-sm"
+            className={dButtonVariants()}
           >
-            <UserPlus size={14} />
+            <UserPlus className="size-4" aria-hidden="true" />
             {t("Admin.Users.addStaff")}
           </button>
-        </div>
-      </div>
+        </>
+        }
+      />
       <UsersListView
         key={`${roleFilter}|${refreshKey}`}
         roleFilter={roleFilter}

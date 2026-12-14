@@ -24,15 +24,17 @@ test.describe("Admin Panel", () => {
 
   test.describe("Dashboard", () => {
     test("shows KPI cards with revenue and order data", async ({ page }) => {
-      await expect(page.getByText("Revenue").first()).toBeVisible();
+      await expect(page.getByText("Sales", { exact: true }).first()).toBeVisible();
       await expect(page.getByText("Orders").first()).toBeVisible();
-      await expect(page.getByText("Avg Order Value")).toBeVisible();
+      await expect(page.getByText("Average basket")).toBeVisible();
       await expect(page.getByText("AZN").first()).toBeVisible();
     });
 
     test("date range selector changes displayed data", async ({ page }) => {
-      await page.getByRole("button", { name: "7D" }).click();
-      await expect(page.getByText("Revenue — Last 7 days")).toBeVisible({ timeout: 10000 });
+      const btn7d = page.getByRole("button", { name: "7D" });
+      await btn7d.click();
+      await expect(btn7d).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByText("Last 7 days").first()).toBeVisible({ timeout: 10000 });
     });
 
     test("low stock alert section is visible", async ({ page }) => {
@@ -97,13 +99,13 @@ test.describe("Admin Panel", () => {
     });
 
     test("displays summary cards", async ({ page }) => {
-      await expect(summary(page).getByText("Out of Stock")).toBeVisible();
-      await expect(summary(page).getByText("Low Stock", { exact: true })).toBeVisible();
-      await expect(summary(page).getByText("Healthy Stock")).toBeVisible();
+      await expect(summary(page).getByText("Out of stock")).toBeVisible();
+      await expect(summary(page).getByText("Running low", { exact: true })).toBeVisible();
+      await expect(summary(page).getByText("Enough", { exact: true })).toBeVisible();
     });
 
     test("search filters inventory", async ({ page }) => {
-      const searchInput = page.getByPlaceholder(/Search by name/i);
+      const searchInput = page.getByPlaceholder(/Name, code or brand/i);
       await expect(searchInput).toBeVisible();
       await searchInput.fill("iphone");
       const rows = page.locator("table tbody tr");
@@ -111,8 +113,8 @@ test.describe("Admin Panel", () => {
     });
 
     test("sortable columns work", async ({ page }) => {
-      await page.locator("th").filter({ hasText: "On Hand" }).click();
-      await expect(page.locator("th").filter({ hasText: "On Hand" }).locator("svg")).toBeVisible();
+      await page.locator("th").filter({ hasText: "On shelf" }).click();
+      await expect(page.locator("th").filter({ hasText: "On shelf" }).locator("svg")).toBeVisible();
     });
 
     test("CSV export button exists", async ({ page }) => {
@@ -178,7 +180,7 @@ test.describe("Admin Panel", () => {
   test.describe("Settings Page", () => {
     test("loads settings page with branding tab", async ({ page }) => {
       await page.goto("/admin/settings");
-      await expect(page.getByRole("tab", { name: /Branding/i })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("button", { name: /Branding/i })).toBeVisible({ timeout: 20000 });
     });
   });
 });

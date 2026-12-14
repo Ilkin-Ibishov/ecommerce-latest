@@ -18,13 +18,19 @@ import adminGiftBoxes from "./admin/gift-boxes";
 import adminReturns from "./admin/returns";
 import adminCash from "./admin/cash";
 import adminMoney from "./admin/money";
+import adminSellUi from "./admin/sell-ui";
 import adminDelivery from "./admin/delivery";
+import adminShell from "./admin/shell";
 import delivery from "./delivery";
 import signIn from "./sign-in";
+import adminStockUi from "./admin/stock-ui";
+import storeBuy from "./store-buy";
+import storeBrowse from "./store-browse";
+import storeChrome from "./store-chrome";
 
 const az = {
-  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn,
-  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney },
+  ...core, ...catalog, ...account, ...platform, ...delivery, ...signIn, ...storeBuy, ...storeBrowse, ...storeChrome,
+  Admin: { ...adminInventory, ...adminCatalog, ...adminContent, ...adminLayout, ...adminCounter, ...adminSales, ...adminSettings, ...adminProcurement, ...adminCourier, ...adminStockLoss, ...adminPlan, ...adminOrderDesk, ...adminGiftBoxes, ...adminDelivery, ...adminCash, ...adminReturns, ...adminMoney, ...adminShell, ...adminSellUi, ...adminStockUi },
 };
 
 export default az;
