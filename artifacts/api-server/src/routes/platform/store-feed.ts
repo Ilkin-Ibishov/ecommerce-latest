@@ -92,10 +92,15 @@ async function verifyStoreCredential(
     return null;
   }
 
-  // Constant-time compare the provided bearer against the stored credential hash
-  // Shared stores (shared_store_id set) authenticate with the derived credential; one-instance rows with the stored one.
-  const derived = store.shared_store_id === storeId ? deriveStoreCredential(storeId) : null;
-  const ok = derived ? safeCompare(bearerSecret, derived) : safeCompare(bearerSecret, store.per_store_credential_hash);
+  // Shared stores (shared_store_id set) authenticate strictly as their shared_store_id using the
+  // HMAC credential derived from PLATFORM_SECRET_MASTER — never fall back to the "shared" placeholder.
+  let ok = false;
+  if (store.shared_store_id) {
+    const derived = store.shared_store_id === storeId ? deriveStoreCredential(store.shared_store_id) : null;
+    ok = derived ? safeCompare(bearerSecret, derived) : false;
+  } else if (store.per_store_credential_hash && store.per_store_credential_hash !== "shared") {
+    ok = safeCompare(bearerSecret, store.per_store_credential_hash);
+  }
   if (!ok) {
     res.status(403).json({ error: "Forbidden" });
     return null;

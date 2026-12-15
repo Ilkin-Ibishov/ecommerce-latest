@@ -7,6 +7,7 @@ const BASE = {
   PLATFORM_DOMAIN: "satio.az",
   ALLOWED_ORIGINS: "https://satio.az",
   MESSAGING_CREDENTIALS_KEY: "k",
+  PLATFORM_SECRET_MASTER: "m",
   ULTRAMSG_INSTANCE: "i",
   ULTRAMSG_TOKEN: "t",
   SENTRY_DSN: "https://x@sentry.io/1",
@@ -56,9 +57,9 @@ describe("checkProductionConfig (S16 launch gate)", () => {
   });
 
   it("only warns when a recommended setting is missing, so the test host still starts", () => {
-    const { PLATFORM_DOMAIN: _d, SENTRY_DSN: _s, ...rest } = BASE;
+    const { PLATFORM_DOMAIN: _d, PLATFORM_SECRET_MASTER: _m, SENTRY_DSN: _s, ...rest } = BASE;
     const r = checkProductionConfig({ ...rest, NODE_ENV: "production" });
     expect(r.errors).toEqual([]);
-    expect(r.warnings.map((w) => w.split(" ")[0])).toEqual(["PLATFORM_DOMAIN", "SENTRY_DSN"]);
+    expect(r.warnings.map((w) => w.split(" ")[0])).toEqual(["PLATFORM_DOMAIN", "PLATFORM_SECRET_MASTER", "SENTRY_DSN"]);
   });
 });

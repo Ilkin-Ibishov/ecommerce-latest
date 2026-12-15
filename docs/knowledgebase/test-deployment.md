@@ -1,7 +1,7 @@
 # Test & Production deployments (free plans)
 
-Updated 2026-12-14: frontend moved to Cloudflare Workers Static Assets on `satio.website` (Namecheap → Cloudflare DNS)
-and Production Supabase (`satio-prod`) is separate from Test (`ecommerce-warehouse`). Do not put real customer data in
+Updated 2026-12-16: frontend moved to Cloudflare Workers Static Assets on `satio.website` (Namecheap → Cloudflare DNS)
+and Production Supabase (`satio-prod`) is separate from Test (`satio-test`). Do not put real customer data in
 the **test** project.
 
 | Part | Test / Staging (`main` branch) | Production (`production` branch) |
@@ -20,7 +20,7 @@ Railway lives in workspace "Ilkin Ateshgah's Projects".
   - `satio-storefront` (`production`, `npx wrangler deploy`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`hitzpsmcgyehhngakalg`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=satio.website`, `VITE_SENTRY_DSN` (`satio-store`), `VITE_SENTRY_ENVIRONMENT=production`.
   - `VITE_*` are **build** variables (Settings > Build), read by Vite at build time; rebuild after a change.
   - Deploy via Workers Builds or Cloudflare MCP (local `wrangler` CLI may point to another account).
-- **Railway `api` (`ecommerce-test`):** `NODE_ENV=production`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `ALLOWED_ORIGINS` (includes `https://test.satio.website`), `LEGACY_FIRST_STORE_HOSTS` (includes `test.satio.website`), `RAILPACK_NODE_VERSION=24`, `RAILPACK_BUILD_CMD`, `RAILPACK_START_CMD`, `SESSION_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`.
+- **Railway `api` (`ecommerce-test`):** `NODE_ENV=production`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `CONTROL_PLANE_SUPABASE_URL`, `CONTROL_PLANE_SUPABASE_SERVICE_KEY`, `PLATFORM_DOMAIN=test.satio.website`, `MULTI_TENANT_ACTIVATION=1`, `PLATFORM_SECRET_MASTER`, `MESSAGING_CREDENTIALS_KEY` (verified 32-byte base64), `ALLOWED_ORIGINS` (includes `https://test.satio.website`), `LEGACY_FIRST_STORE_HOSTS` (includes `test.satio.website`), `RAILPACK_NODE_VERSION=24`, `RAILPACK_BUILD_CMD`, `RAILPACK_START_CMD`, `SESSION_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT=test`.
 - **GitHub Secrets (prod DB):** `PROD_SUPABASE_PROJECT_REF`, `PROD_SUPABASE_DB_PASSWORD`, `PROD_SUPABASE_ANON_KEY`, org-wide `SUPABASE_ACCESS_TOKEN`, `BACKUP_PASSPHRASE`.
 - **Login:** OTP via UltraMsg (WhatsApp). Admin phone: `+994556195907`.
 

@@ -19,7 +19,7 @@ export interface WorkerEnv {
 }
 
 const DEFAULT_PLATFORM_DOMAIN = "satio.website";
-const DEFAULT_LEGACY_DOMAINS = "ilk-electronics.xyz";
+const DEFAULT_LEGACY_DOMAINS = "";
 const DEFAULT_API_ORIGIN = "https://api-production-2c05c05d.up.railway.app";
 
 export function isPlatformHost(
