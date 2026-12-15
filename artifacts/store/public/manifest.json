@@ -1,12 +1,12 @@
 {
-  "name": "E-Commerce Store",
-  "short_name": "Store",
+  "name": "Satio",
+  "short_name": "Satio",
   "description": "Quality products with fast delivery across Azerbaijan",
   "start_url": "/az",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#ffffff",
-  "theme_color": "#4f46e5",
+  "theme_color": "#0F766E",
   "lang": "az",
   "icons": [
     {

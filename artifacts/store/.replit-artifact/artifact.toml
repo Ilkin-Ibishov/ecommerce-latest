@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "E-Commerce Store"
+title = "Satio"
 version = "1.0.0"
 id = "artifacts/store"
 router = "path"
