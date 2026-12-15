@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
 import cfg from "../../landing/platform-config.json";
 import { renderLanding, renderSitemap, legalPath, type PlatformConfig } from "@/lib/landing/render-landing";
 import { renderLegal } from "@/lib/landing/render-legal";
@@ -107,4 +108,114 @@ describe("landing sign-up code resend", () => {
     expect(html).toContain('ld(R,1)');
     expect(html).toContain('.btn.ld::after');
   });
+});
+
+describe("landing QA fixes (D1-D5, D7)", () => {
+  it("hides [hidden] controls even when .btn or .su label sets display (D1)", () => {
+    const html = renderLanding("az", config);
+    expect(html).toContain("[hidden]{display:none!important}");
+    expect(html).toMatch(/<button[^>]*id="rs"[^>]*hidden>[^<]+<\/button>/);
+    expect(html).toMatch(/<label[^>]*id="cw"[^>]*hidden>/);
+  });
+
+  it("uses Russian pluralization for plan limits and trial days (D3)", () => {
+    const ru = renderLanding("ru", config);
+    expect(ru).toContain("1 точка продаж");
+    expect(ru).toContain("3 точки продаж");
+    expect(ru).toContain("2 аккаунта сотрудников");
+    expect(ru).toContain("5 аккаунтов сотрудников");
+    expect(ru).toContain("15 аккаунтов сотрудников");
+    expect(ru).toContain("14 дней бесплатно");
+    expect(ru).not.toContain("1 точек");
+    expect(ru).not.toContain("3 точек");
+    expect(ru).not.toContain("2 аккаунтов");
+  });
+
+  it("uses nominative legal titles in RU footer while keeping instrumental in consent checkbox (D4)", () => {
+    const ru = renderLanding("ru", config);
+    expect(ru).toMatch(/<footer>[\s\S]*>Условия использования<\/a> · <a [^>]+>Политика конфиденциальности<\/a>/);
+    expect(ru).toContain("Условиями использования</a> и <a");
+    expect(ru).toContain("Политикой конфиденциальности</a>.");
+  });
+
+  it("uses the configured domain instead of placeholder .platforma text (D5)", () => {
+    const cfgTest = { ...config, domain: "test.satio.website" };
+    const az = renderLanding("az", cfgTest);
+    const ru = renderLanding("ru", cfgTest);
+    expect(az).toContain("adiniz.test.satio.website");
+    expect(az).not.toContain("adiniz.platforma");
+    expect(ru).toContain("вашеимя.test.satio.website");
+    expect(ru).not.toContain("вашеимя.платформа");
+  });
+
+  it("keeps the header pricing link visible on mobile viewports (D7)", () => {
+    const html = renderLanding("az", config);
+    expect(html).not.toContain(".np{display:none}");
+    expect(html).toContain('href="#pricing"');
+  });
+
+  it("validates per-field, highlights & focuses invalid input, accepts AZ store names, and clears stale errors on edit (D2, Q1)", () => {
+    const html = renderLanding("az", config);
+    const dom = new JSDOM(html, { runScripts: "dangerously", url: `https://${config.domain}/landing/` });
+    const doc = dom.window.document;
+    const form = doc.getElementById("su") as HTMLFormElement;
+    const name = form.elements.namedItem("name") as HTMLInputElement;
+    const slug = form.elements.namedItem("slug") as HTMLInputElement;
+    const phone = form.elements.namedItem("phone") as HTMLInputElement;
+    const terms = form.elements.namedItem("terms") as HTMLInputElement;
+    const status = doc.getElementById("sm")!;
+    const submit = () => form.dispatchEvent(new dom.window.Event("submit", { cancelable: true }));
+
+    expect(name.getAttribute("aria-invalid")).toBe("false");
+    expect(slug.getAttribute("aria-invalid")).toBe("false");
+
+    submit();
+    expect(status.textContent).toBe(COPY.az.form.nameRequired);
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    expect(name.getAttribute("aria-describedby")).toBe("sm");
+    expect(doc.activeElement).toBe(name);
+
+    name.value = "Test Mağaza";
+    name.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    expect(name.getAttribute("aria-invalid")).toBe("false");
+    expect(status.textContent).toBe("");
+
+    slug.value = "";
+    submit();
+    expect(status.textContent).toBe(COPY.az.form.slugRequired);
+    expect(slug.getAttribute("aria-invalid")).toBe("true");
+    expect(doc.activeElement).toBe(slug);
+
+    slug.value = "a--b";
+    submit();
+    expect(status.textContent).toBe(COPY.az.form.invalid);
+    expect(slug.getAttribute("aria-invalid")).toBe("true");
+
+    slug.value = "Test Shop_1";
+    slug.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    expect(slug.value).toBe("testshop1");
+    expect(slug.getAttribute("aria-invalid")).toBe("false");
+    expect(status.textContent).toBe("");
+
+    submit();
+    expect(status.textContent).toBe(COPY.az.form.phoneRequired);
+    expect(phone.getAttribute("aria-invalid")).toBe("true");
+
+    phone.value = "+99450123";
+    submit();
+    expect(status.textContent).toBe(COPY.az.form.badPhone);
+
+    phone.value = "+994501234567";
+    phone.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    expect(status.textContent).toBe("");
+
+    submit();
+    expect(status.textContent).toBe(COPY.az.form.terms_required);
+    expect(terms.getAttribute("aria-invalid")).toBe("true");
+
+    terms.checked = true;
+    terms.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    expect(terms.getAttribute("aria-invalid")).toBe("false");
+    expect(status.textContent).toBe("");
+  }, 15_000);
 });
