@@ -92,7 +92,7 @@ export default function HeroCarousel({ locale, spotlight }: HeroCarouselProps) {
             {banners.length > 1 && (
               <span className="text-sm tabular-nums text-text-2">{current + 1} / {banners.length}</span>
             )}
-            <h2 className={cn(HEADLINE, "line-clamp-4")}>{banner.title}</h2>
+            <h1 className={cn(HEADLINE, "line-clamp-4")}>{banner.title}</h1>
             {banner.subtitle && (
               <p className="max-w-[25rem] text-base leading-relaxed text-text-2 md:text-[17px] line-clamp-3">{banner.subtitle}</p>
             )}

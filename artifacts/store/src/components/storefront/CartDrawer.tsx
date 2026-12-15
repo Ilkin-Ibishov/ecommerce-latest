@@ -114,7 +114,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
         aria-hidden="true"
         onClick={onClose}
         className={cn(
-          "fixed inset-0 z-40 bg-ink/50 transition-opacity duration-[220ms] ease-d motion-reduce:transition-none",
+          "fixed inset-0 z-[55] bg-ink/50 transition-opacity duration-[220ms] ease-d motion-reduce:transition-none",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
@@ -125,7 +125,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
         aria-labelledby={titleId}
         inert={!open}
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex h-dvh w-full flex-col bg-background shadow-xl sm:max-w-[440px] sm:rounded-l-2xl",
+          "fixed inset-y-0 right-0 z-[60] flex h-dvh w-full flex-col bg-background shadow-xl sm:max-w-[440px] sm:rounded-l-2xl",
           "transition-[transform,visibility] duration-300 ease-d motion-reduce:transition-none",
           open ? "visible translate-x-0" : "invisible translate-x-full",
         )}

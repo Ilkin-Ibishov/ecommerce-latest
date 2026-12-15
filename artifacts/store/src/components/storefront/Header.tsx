@@ -97,7 +97,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
           <HeaderBrand locale={locale} storeName={storeName} logoUrl={settings.logo_url} className="mr-auto lg:mr-0" />
 
-          <HeaderNav links={links} />
+          <HeaderNav links={links} locale={locale} />
 
           <div className="hidden min-w-0 flex-1 md:block lg:w-64 lg:flex-none lg:transition-[width] lg:duration-300 lg:ease-d lg:focus-within:w-80">
             <SearchBar locale={locale} onClose={() => {}} inline />
@@ -115,7 +115,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
             </button>
 
             {user && (
-              <Link href={`/${locale}/wishlist`} className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "hidden sm:inline-flex")} aria-label={t("Aria.wishlist")}>
+              <Link href={`/${locale}/wishlist`} className={cn(dButtonVariants({ variant: "ghost", size: "iconBare" }), "inline-flex")} aria-label={t("Aria.wishlist")}>
                 <Heart size={22} strokeWidth={1.6} aria-hidden="true" />
               </Link>
             )}
@@ -129,7 +129,7 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
         {/* Phone search row */}
         {searchOpen && (
           <div className={cn(D_CONTAINER, "d-fade pb-3 md:hidden")}>
-            <SearchBar locale={locale} onClose={() => setSearchOpen(false)} autoFocus dark />
+            <SearchBar locale={locale} onClose={() => setSearchOpen(false)} autoFocus />
           </div>
         )}
       </header>
@@ -149,7 +149,6 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
       {/* Mobile bottom navigation */}
       <MobileBottomNav
         locale={locale}
-        onSearchClick={() => setSearchOpen(true)}
         onCartClick={() => setCartOpen(true)}
         onAccountClick={() => {
           if (user) {
