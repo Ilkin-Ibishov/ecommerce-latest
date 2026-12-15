@@ -24,7 +24,7 @@ counts as D, the owner may veto. Sources in brackets. Index: `docs/business-rule
   Otherwise (reserved units, a box, or no correction) the sale is held for the owner (`needs_owner`) and takes its
   cost at approval (#316) [stock audit #11; delegated 2026-12-13, S4].
 - D Quantities are whole units in v1: no weights or lengths (kg, metres) [delegated 2026-12-13, stock audit
-  follow-up].
+  follow-up]. Selling by kg, litre and metre is specced for V2 in `docs/tasks/sell-by-measure.md`.
 - B Stocktake counts are blind (the system quantity is not shown while counting).
 - D A full stocktake shows every item nobody counted as a "0 sayılacaq" (will be set to 0) list, and the owner
   confirms that list explicitly before the stocktake is posted [Ilkin 2026-12-13, stock audit Q5].

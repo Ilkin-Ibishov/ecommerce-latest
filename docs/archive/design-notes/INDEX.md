@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-50 files. The subject column is the file's own first sentence, so a
+55 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -12,7 +12,9 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | Kept as a record only; nothing below was cut over. | 5 KB |
+| [`cash-and-expenses.md`](cash-and-expenses.md) | Design note: cash/card accounting and expense tracking | immutable, supports split tender). | 5 KB |
 | [`chore-counter-sale-payments.md`](chore-counter-sale-payments.md) | Design Note: `counter_sale_payments` | In retail point-of-sale systems, recording money taken at the till as a single flat column (`counter_sales.payment_method`) is an architectural anti-pattern tha | 19 KB |
+| [`control-plane-schema.md`](control-plane-schema.md) | Control plane in schema `control_plane` | Decided 2026-12-14: Ilkin said "Köçür" to moving the control plane into the store project, so test and production fit the Supabase free plan's two projects. | 3 KB |
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Design note: delivery fee as a shop setting | `discount_azn`, `total_azn` and **no `subtotal_azn`**. | 16 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
@@ -30,6 +32,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`p-design-system-base.md`](p-design-system-base.md) | Design note: slice P, design system base | Spec: `docs/archive/tasks/p-design-system-base.md`. | 3 KB |
 | [`password-sign-in.md`](password-sign-in.md) | Phone and password sign-in | Ilkin asked on 2026-12-14 that every user (owner, seller, courier, customer) sets a password when they first sign up and then signs in with phone and password. | 9 KB |
 | [`per-store-auth-whatsapp.md`](per-store-auth-whatsapp.md) | Design note — Per-store sign-in and WhatsApp (shared multi-tenancy T2 §2.3–2.5, T4 §4.3) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4.1, §6), `docs/tasks/store-whatsapp-sender.md`. | 6 KB |
+| [`platform-landing-signup.md`](platform-landing-signup.md) | Design note: platform landing page and instant sign-up | Owner request (2026-12-06): pick working placeholders for brand, domain and prices; sign-up must open instantly, with no manual approval; landing first, then sign-up. | 4 KB |
 | [`platform-plan-payments.md`](platform-plan-payments.md) | Design note: platform Plan payments page | ("is there no admin page for me in v1?"). | 2 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
@@ -43,6 +46,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s11-returns.md`](s11-returns.md) | Design note: S11 returns | Spec `docs/archive/tasks/s11-returns.md`. | 4 KB |
 | [`s12-catalog-backend.md`](s12-catalog-backend.md) | S12a design note: catalog backend | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 3 KB |
 | [`s13-gift-boxes.md`](s13-gift-boxes.md) | S13 gift boxes: design | Spec `docs/archive/tasks/s13-gift-boxes.md`. | 6 KB |
+| [`s15-plans-and-trial.md`](s15-plans-and-trial.md) | Design note: slice S15, plans and trial (backend) | Spec: `docs/archive/tasks/s15-plans-and-trial.md`. | 5 KB |
 | [`s2-roles.md`](s2-roles.md) | Design note: S2, roles in the database | Spec: `docs/archive/tasks/s2-roles.md`. | 3 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | S3 design: freeze cost | Spec: `docs/archive/tasks/s3-freeze-cost.md`. | 6 KB |
 | [`s4-stock-flows.md`](s4-stock-flows.md) | S4 design: stock flows | Online orders reserve and leave on hand at courier assignment, units "with the courier" are tracked to the qəpik, the till gets its correction, void day and hol | 22 KB |
@@ -55,6 +59,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |
 | [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |
 | [`shared-multi-tenancy-t1.md`](shared-multi-tenancy-t1.md) | Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`. | 7 KB |
+| [`shop-redesign.md`](shop-redesign.md) | Shop window and shop admin redesign (design "D") | Goal: the shop window (#283) and the shop admin (#284) take the design from the owner's "E-commerce UI Redesign" canvas. | 4 KB |
 | [`staff-provisioning.md`](staff-provisioning.md) | Design note: staff provisioning | One proposal beyond the spec: **the role change and its audit line are one database call**, a function `set_user_role`, instead of an update followed by the fir | 17 KB |
 | [`store-deletion-retention.md`](store-deletion-retention.md) | Design note: per-store deletion with 30-day retention | Closes "per-store hard delete" left open in `docs/archive/design-notes/multi-tenancy-t4-t5.md` §4 (4.4). | 4 KB |
 | [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |
