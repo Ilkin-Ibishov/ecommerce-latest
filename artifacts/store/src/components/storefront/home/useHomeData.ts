@@ -104,3 +104,33 @@ export function useBrandBanner() {
 
   return { brands, bannerEnabled, brandsLoaded };
 }
+
+export interface HomeBanner {
+  id: string;
+  title: string;
+  subtitle?: string;
+  image_url?: string;
+  cta_text?: string;
+  cta_url?: string;
+  sort_order: number;
+}
+
+/** Starts `/banners` immediately on HomePage mount so HeroCarousel does not wait on products/categories. */
+export function useHomeBanners(): HomeBanner[] {
+  const [banners, setBanners] = useState<HomeBanner[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch("/banners")
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data) && data.length > 0) setBanners(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return banners;
+}

@@ -10,7 +10,7 @@ import { HomeCategories } from "@/components/storefront/home/HomeCategories";
 import { HomeShelf } from "@/components/storefront/home/HomeShelf";
 import { DealOfDayCard } from "@/components/storefront/home/DealOfDayCard";
 import { BrandStrip } from "@/components/storefront/home/BrandStrip";
-import { useHomeData, useBrandBanner } from "@/components/storefront/home/useHomeData";
+import { useHomeData, useBrandBanner, useHomeBanners } from "@/components/storefront/home/useHomeData";
 
 import { D_CONTAINER } from "@/lib/design/d-classes";
 function SetupBanner() {
@@ -35,6 +35,7 @@ export default function HomePage({ locale }: { locale: string }) {
   const configured = isSupabaseConfigured();
   const { featured, onSale, dealOfDay, categories, loading } = useHomeData(configured);
   const { brands, bannerEnabled, brandsLoaded } = useBrandBanner();
+  const banners = useHomeBanners();
   const showSkeleton = useDelayedFlag(loading);
 
   if (loading) return showSkeleton ? <HomeSkeleton /> : <div className="min-h-[70vh]" aria-busy="true" />;
@@ -51,7 +52,7 @@ export default function HomePage({ locale }: { locale: string }) {
 
   return (
     <div className={cn(D_CONTAINER, "flex flex-col gap-14 pb-4 md:gap-20 lg:gap-[88px]")}>
-      <HeroCarousel locale={locale} spotlight={spotlight} />
+      <HeroCarousel locale={locale} spotlight={spotlight} banners={banners} />
 
       {!configured && import.meta.env.DEV && <SetupBanner />}
 
