@@ -26,6 +26,7 @@ export function ThemeApplier() {
         link.rel = "icon";
         document.head.appendChild(link);
       }
+      link.removeAttribute("type");
       link.href = faviconUrl;
     } else {
       // Fall back to default Satio /favicon.svg
