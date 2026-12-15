@@ -242,7 +242,7 @@ export function ReceiptLinesTable({
                               missingCost ? "border-amber-500" : "border-border"
                             }`}
                           />
-                          <span className="text-muted-foreground">₼</span>
+                          <span className="text-muted-foreground">AZN</span>
                         </div>
                       )}
                     </td>
@@ -277,16 +277,16 @@ export function ReceiptLinesTable({
                                 missingCost ? "border-amber-500" : "border-border"
                               }`}
                             />
-                            <span className="text-muted-foreground">₼</span>
+                            <span className="text-muted-foreground">AZN</span>
                           </div>
                         ) : line.unit_cost != null ? (
-                          `${Number(line.unit_cost).toFixed(2)} ₼`
+                          `${Number(line.unit_cost).toFixed(2)} AZN`
                         ) : (
                           "—"
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right font-mono font-medium text-xs">
-                        {line.total_cost != null ? `${Number(line.total_cost).toFixed(2)} ₼` : "—"}
+                      <td className="px-4 py-3 text-right tabular font-medium text-xs">
+                        {line.total_cost != null ? `${Number(line.total_cost).toFixed(2)} AZN` : "—"}
                       </td>
                     </>
                   )}

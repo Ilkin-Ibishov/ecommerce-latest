@@ -12,8 +12,8 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
           <TrendingDown size={16} className="text-destructive" />
           <span>{t("Admin.Stocktakes.shrinkage")}</span>
         </div>
-        <div className="text-2xl font-bold text-foreground font-mono">
-          {summary.shrinkage_value.toFixed(2)} ₼
+        <div className="text-2xl font-bold text-foreground tabular">
+          {summary.shrinkage_value.toFixed(2)} AZN
         </div>
         <p className="text-[11px] text-muted-foreground">{t("Admin.Stocktakes.shrinkageHint")}</p>
       </div>

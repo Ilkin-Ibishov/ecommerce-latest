@@ -23,7 +23,7 @@ export function OpeningCostCell({ item, title, costInputs, setCostInputs, freeIn
   if (!takesOpeningCost(item)) {
     return (
       <div className="flex flex-col items-start gap-0.5">
-        <span>{`${item.unit_cost.toFixed(2)} ₼`}</span>
+        <span>{`${item.unit_cost.toFixed(2)} AZN`}</span>
         <span className="text-[11px] font-sans text-muted-foreground">{t("Admin.Stocktakes.keepsOwnCost")}</span>
       </div>
     );
@@ -52,7 +52,7 @@ export function OpeningCostCell({ item, title, costInputs, setCostInputs, freeIn
             missing ? "border-warning/30" : "border-border"
           }`}
         />
-        <span className="text-xs">₼</span>
+        <span className="text-xs">AZN</span>
       </div>
       <label className="inline-flex items-center gap-1.5 text-[11px] font-sans text-muted-foreground cursor-pointer select-none">
         <input

@@ -29,10 +29,10 @@ export function dChip(selected: boolean): string {
   }`;
 }
 
-/** Plain list table: no card, 1 px lines between rows. */
-export const D_TABLE_WRAP = "overflow-x-auto border-t border-border";
+/** Plain list table: no card, 1 px lines between rows. md+: max-h makes sticky headers work (#391). */
+export const D_TABLE_WRAP = "overflow-x-auto md:max-h-[75dvh] border-t border-border";
 export const D_TABLE = "w-full text-sm";
 export const D_THEAD = "border-b border-border";
 export const D_TH = "px-3 py-2.5 text-left text-xs font-medium text-muted-foreground first:pl-0 md:first:pl-2";
-export const D_TR = "border-b border-border transition-colors duration-200 hover:bg-muted/60";
+export const D_TR = "border-b border-border transition-colors duration-[var(--d-change,220ms)] motion-reduce:transition-none hover:bg-muted/60";
 export const D_TD = "px-3 py-3 align-middle first:pl-0 md:first:pl-2";

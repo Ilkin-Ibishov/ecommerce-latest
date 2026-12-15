@@ -103,7 +103,7 @@ describe("STK-001 / STK-002 / STK-006: Receipts UI contracts", () => {
     expect(screen.getByText("Baku Wholesale")).toBeTruthy();
     expect(screen.getByText("Check fragile boxes")).toBeTruthy();
     // Grand total = 40.00 items + 15.00 additional_costs = 55.00
-    expect(screen.getByText("55.00 ₼")).toBeTruthy();
+    expect(screen.getByText("55.00 AZN")).toBeTruthy();
 
     // Post button is disabled while line-2 lacks unit_cost
     const postBtn = screen.getByRole("button", { name: /Admin\.Receipts\.post/i }) as HTMLButtonElement;
