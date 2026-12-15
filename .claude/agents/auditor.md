@@ -38,7 +38,8 @@ this review exists to prevent.
   names its coverage is a useful result; an invented finding to look thorough is not.
 
 ## Output
-Write `docs/audits/<branch-name>-audit.md` and commit only that file:
+Write `docs/audits/<branch-name>-audit.md` and commit only that file. For an issue PR, post the same report as a PR
+comment instead. Open an issue labelled `found-by:auditor` for each finding that needs a fix.
 
 ```
 # Audit: <branch>

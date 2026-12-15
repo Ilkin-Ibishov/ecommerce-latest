@@ -26,7 +26,8 @@ Layout: `artifacts/store` (UI), `artifacts/api-server` (API), `lib/*` (shared, g
   approval. Never skip this design-note step.
 - **v1 slices** (a row in `docs/planning/v1-slices.md`): follow skill `slice-cycle` (gates G0–G5, `ba` and `qa`
   agents, gap log). The owner signs off at G1 (design) and G4 (demo).
-- **Simple tasks** (a bug fix, a test fix, a docs fix): fix it directly.
+- **Simple tasks** (a bug fix, a test fix, a docs fix): fix it directly, then run the reviewers that
+  `docs/agent-workflow.md` § Roles on a PR names for the diff.
 - Suggest a better approach than the spec in the design note, with the trade-off. Never deviate silently.
 - AGY (Gemini) builds the phase code. Its tiers: `flash` by default, `pro` only for SQL, money, the ledger and auth.
   Claude sub-agents: Haiku for lookups and mechanical work, Sonnet or the main model for judgement and audits.
