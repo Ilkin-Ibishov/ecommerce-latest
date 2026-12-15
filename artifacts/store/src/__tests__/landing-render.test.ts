@@ -217,5 +217,72 @@ describe("landing QA fixes (D1-D5, D7)", () => {
     terms.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
     expect(terms.getAttribute("aria-invalid")).toBe("false");
     expect(status.textContent).toBe("");
+    dom.window.close();
+  }, 15_000);
+
+  it("strips trailing hyphens on 30-char slug autofill, enforces 6-digit OTP, clears prior errors on resend, and surfaces 429 on slug-check", async () => {
+    const html = renderLanding("az", config);
+    const dom = new JSDOM(html, { runScripts: "dangerously", url: `https://${config.domain}/landing/` });
+    const w = dom.window;
+    const doc = w.document;
+    const form = doc.getElementById("su") as HTMLFormElement;
+    const name = form.elements.namedItem("name") as HTMLInputElement;
+    const slug = form.elements.namedItem("slug") as HTMLInputElement;
+    const phone = form.elements.namedItem("phone") as HTMLInputElement;
+    const code = form.elements.namedItem("code") as HTMLInputElement;
+    const terms = form.elements.namedItem("terms") as HTMLInputElement;
+    const resend = doc.getElementById("rs") as HTMLButtonElement;
+    const status = doc.getElementById("sm")!;
+    const submit = () => form.dispatchEvent(new w.Event("submit", { cancelable: true }));
+
+    try {
+      // 30th char would be "-" after replacing space; must strip trailing "-"
+      name.value = "a".repeat(29) + " b";
+      name.dispatchEvent(new w.Event("input", { bubbles: true }));
+      expect(slug.value).toBe("a".repeat(29));
+
+      slug.value = "valid-shop";
+      slug.dispatchEvent(new w.Event("input", { bubbles: true }));
+      phone.value = "+994501234567";
+      terms.checked = true;
+
+      let step = 0;
+      (w as unknown as { fetch: typeof fetch }).fetch = (async (url: string) => {
+        step += 1;
+        if (step === 1) return { status: 429, json: async () => ({ error: "Too many" }) } as Response;
+        if (String(url).includes("slug-check")) return { status: 200, json: async () => ({ available: true }) } as Response;
+        if (step === 3) return { status: 200, json: async () => ({ success: true }) } as Response;
+        if (step === 4) return { status: 400, json: async () => ({ reason: "invalid_code" }) } as Response;
+        return { status: 409, json: async () => ({ reason: "phone_used" }) } as Response;
+      }) as typeof fetch;
+
+      submit();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(status.textContent).toBe(COPY.az.form.wait);
+
+      submit();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(status.textContent).toBe(COPY.az.form.codeSent);
+
+      code.value = "12345";
+      submit();
+      expect(status.textContent).toBe(COPY.az.form.badCode);
+      expect(code.getAttribute("aria-invalid")).toBe("true");
+
+      code.value = "000000";
+      submit();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(code.getAttribute("aria-invalid")).toBe("true");
+
+      resend.disabled = false;
+      resend.click();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(code.getAttribute("aria-invalid")).toBe("false");
+      expect(code.hasAttribute("aria-describedby")).toBe(false);
+      expect(phone.getAttribute("aria-invalid")).toBe("true");
+      expect(status.textContent).toBe(COPY.az.form.phone_used);
+    } finally {
+      w.close();
+    }
   }, 15_000);
 });

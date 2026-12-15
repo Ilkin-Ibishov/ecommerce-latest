@@ -86,9 +86,9 @@ const SIGNUP_JS = `(function(){var F=document.getElementById("su"),C=JSON.parse(
 var N=F.elements.name,L=F.elements.slug,P=F.elements.phone,K=F.elements.code,T=F.elements.terms;
 [N,L,P,K,T].forEach(function(el){el.setAttribute("aria-invalid","false")});
 function say(t,bad){S.textContent=t;S.className=bad?"er":""}
-function clr(el){if(el){el.setAttribute("aria-invalid","false");el.removeAttribute("aria-describedby")}if(!el||badEl===el){badEl=null;if(S.className==="er")say("")}}
+function clr(el){var t=el||badEl;if(t){t.setAttribute("aria-invalid","false");t.removeAttribute("aria-describedby")}if(!el||badEl===el){badEl=null;if(S.className==="er")say("")}}
 function bad(el,msg){if(badEl&&badEl!==el){badEl.setAttribute("aria-invalid","false");badEl.removeAttribute("aria-describedby")}badEl=el;if(el){el.setAttribute("aria-invalid","true");el.setAttribute("aria-describedby","sm");el.focus()}say(msg,1)}
-N.addEventListener("input",function(){clr(N);if(!L.dataset.t){L.value=N.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30);clr(L)}});
+N.addEventListener("input",function(){clr(N);if(!L.dataset.t){L.value=N.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30).replace(/-+$/,"");clr(L)}});
 L.addEventListener("input",function(){L.dataset.t=1;L.value=L.value.toLowerCase().replace(/[^a-z0-9-]/g,"");clr(L)});
 P.addEventListener("input",function(){clr(P)});
 K.addEventListener("input",function(){clr(K)});
@@ -105,11 +105,11 @@ if(!slug)return bad(L,M.slugRequired);
 if(!/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/.test(slug)||slug.indexOf("--")!==-1)return bad(L,M.invalid);
 if(!phone||phone==="+994")return bad(P,M.phoneRequired);
 if(!/^\\+994\\d{9}$/.test(phone))return bad(P,M.badPhone);
-if(sent&&!K.value.trim())return bad(K,M.codeRequired);
+if(sent){var code=K.value.trim();if(!code)return bad(K,M.codeRequired);if(!/^\\d{6}$/.test(code))return bad(K,M.badCode)}
 if(!T.checked)return bad(T,M.terms_required);
 busy=true;B.disabled=true;ld(B,1);clr();say("");
-var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim(),accepted_terms:true}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json()}).then(function(j){if(!j.available){return{s:409,j:{reason:j.reason}}}return post("/public/signup/otp",{phone:phone})});
-p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;R.hidden=false;cool(30);K.focus();B.textContent=M.create;say(M.codeSent)}else{F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false;ld(B,0)})})})();`;
+var p=sent?post("/public/signup",{name:N.value,slug:slug,phone:phone,code:K.value.trim(),accepted_terms:true}):fetch(C.api+"/public/signup/slug-check?slug="+slug).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{s:r.status,j:j}})}).then(function(r){if(r.s>=400)return r;if(!r.j.available)return{s:409,j:{reason:r.j.reason}};return post("/public/signup/otp",{phone:phone})});
+p.then(function(r){if(r.s>=400)return fail(r);if(!sent){sent=true;W.hidden=false;R.hidden=false;cool(30);K.focus();B.textContent=M.create;say(M.codeSent)}else{clearInterval(tm);F.innerHTML="";var d=document.createElement("p");d.className="ok";var n=document.createElement("p");var h=slug+"."+C.domain;if(r.j&&r.j.status==="active"){d.textContent=M.okActive;var a=document.createElement("a");a.href="https://"+h+"/admin";a.textContent=h+"/admin";n.textContent=M.okActiveNote+" ";n.append(a)}else{d.textContent=M.ok+" "+h;n.textContent=M.okNote}F.append(d,n)}}).catch(function(){say(M.error,1)}).then(function(){busy=false;B.disabled=false;ld(B,0)})})})();`;
 
 
 function signupForm(c: LandingCopy, cfg: PlatformConfig, locale: LandingLocale): string {
