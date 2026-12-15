@@ -7,22 +7,22 @@ admin phone and courier, **and the platform pages**. Source of findings: the 202
 
 ## Owner decisions taken for this note (2026-12-15, in chat)
 1. Scope: everything, including platform (Landing, sign-up, Platform admin). This **replaces** the 2026-12-14 rule
-   "platform pages keep their old look" (`docs/rules/09-design.md` line 8, `shop-redesign.md`, `STATUS.md`).
-   Needs a row in `docs/decisions.md` (the orchestrator adds it; this note does not edit it).
-2. Canvas items that need new data or endpoints are built in later phases, each with its own design note.
-3. The audit's P0/P1 bugs are fixed together with the screen they sit on, not in a separate PR.
+   "platform pages keep their old look" (`docs/rules/09-design.md`, `shop-redesign.md`, `STATUS.md`).
+2. Font: **Geologica** (`300;400;500;600;700`, replacing Inter). Match the design canvas faithfully across all screens.
+3. Canvas items that need new data or endpoints are built in later phases, each with its own design note.
+4. The audit's P0/P1 bugs are fixed together with the screen they sit on, not in a separate PR.
+5. `AdminSuppliers` and `AdminCustomerErase` stay post-v1.
 
 ## Kept from earlier decisions
-Inter stays (Geologica is a mock-up font). One accent per shop, never text colour. Radius 6/10/16, no card shadows.
-Amounts `12.50 AZN`, missing `—`. Gift is a module, off by default. Visual and structural only: no business logic, API,
-route or permission change, except where a phase below says so.
+One accent per shop, never text colour. Radius 6/10/16, no card shadows. Amounts `12.50 AZN`, missing `—`.
+Gift is a module, off by default. Visual and structural only unless a phase says so.
 
 ## Phases (one branch and PR per phase, 2-4 tasks per round, max 2-3 in parallel)
 
 ### R0 Foundation (first, everything depends on it)
 - Tokens: make D shadows real (Tailwind v4 ignores `--shadow-*` overrides today); `rounded-xl` = 12 px under D
   (add `--radius-photo`); dark text tokens for danger and warning (AA); `--primary-text` computed against white and
-  also set in admin; `pickOnColors` uses `#FFFFFF`; pin Inter under D.
+  also set in admin; `pickOnColors` uses `#FFFFFF`; pin Geologica under D.
 - Mount `DesignScope` on `/admin/setup`; `useLayoutEffect` in `DesignScope`.
 - Loading: replace `PageFallback` bouncing loader with a delayed D skeleton; one `prefers-reduced-motion` rule for all
   animation (spinners, sheets, inputs, switch, tabs).

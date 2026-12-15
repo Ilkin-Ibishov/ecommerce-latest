@@ -153,12 +153,12 @@ describe("stale-while-revalidate cache helpers", () => {
       expect(DEFAULT_SETTINGS.colors.text).toBe("220 20% 10%");
     });
 
-    it("has Inter as the default body font (system sans-serif)", () => {
-      expect(DEFAULT_SETTINGS.fonts.body).toBe("Inter");
+    it("has Geologica as the default body font", () => {
+      expect(DEFAULT_SETTINGS.fonts.body).toBe("Geologica");
     });
 
-    it("has Inter as the default heading font", () => {
-      expect(DEFAULT_SETTINGS.fonts.heading).toBe("Inter");
+    it("has Geologica as the default heading font", () => {
+      expect(DEFAULT_SETTINGS.fonts.heading).toBe("Geologica");
     });
 
     it("has empty updated_at (signals no cache)", () => {
@@ -191,9 +191,9 @@ describe("default rendering without custom settings", () => {
       expect(DEFAULT_SETTINGS.colors.text).toBe("220 20% 10%");
     });
 
-    it("fonts default to Inter (system sans-serif)", () => {
-      expect(DEFAULT_SETTINGS.fonts.body).toBe("Inter");
-      expect(DEFAULT_SETTINGS.fonts.heading).toBe("Inter");
+    it("fonts default to Geologica", () => {
+      expect(DEFAULT_SETTINGS.fonts.body).toBe("Geologica");
+      expect(DEFAULT_SETTINGS.fonts.heading).toBe("Geologica");
     });
 
     it("logo_url is null (no logo configured)", () => {

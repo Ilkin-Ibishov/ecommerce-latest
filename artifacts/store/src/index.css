@@ -145,7 +145,7 @@
   --chart-4: 280 65% 60%;
   --chart-5: 340 75% 55%;
 
-  --app-font-sans: 'Inter', sans-serif;
+  --app-font-sans: 'Geologica', system-ui, sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: Menlo, monospace;
   --radius: .5rem; /* 8px */
@@ -668,7 +668,7 @@ body.theme-d {
   --success: 147 78% 27%;            /* #0F7B3F */
   --warning: 25 92% 37%;             /* #B54708 */
   --warning-text: 19 84% 31%;        /* #93370D — AA 7.04:1 on bg-warning/10 */
-  --app-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --app-font-sans: 'Geologica', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --ring: var(--primary);            /* focus ring is the store accent (#320) */
   --header-bg: 0 0% 100%;
   --on-secondary-muted: var(--muted-foreground);

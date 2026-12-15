@@ -65,7 +65,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     text: "220 20% 10%",
     muted: "220 10% 60%",
   },
-  fonts: { heading: "Inter", body: "Inter" },
+  fonts: { heading: "Geologica", body: "Geologica" },
   logo_url: null,
   favicon_url: null,
   contact: { phone: "", email: "", address: "", social_links: {} },
