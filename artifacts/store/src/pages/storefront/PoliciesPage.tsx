@@ -1,4 +1,8 @@
 import { InfoLayout } from "@/components/storefront/info/InfoLayout";
+import { useI18n } from "@/lib/i18n/context";
+import { useSettings } from "@/lib/settings/context";
+import { D_PANEL_MUTED } from "@/lib/design/d-classes";
+import { cn } from "@/lib/utils";
 
 const DELIVERY_CONTENT: Record<string, { title: string; points: string[] }> = {
   az: { title: "Çatdırılma Məlumatı", points: ["Çatdırılma yalnız Azərbaycan ərazisini əhatə edir.", "Çatdırılma müddəti: adətən 1-3 iş günü.", "Ödəniş çatdırılma zamanı nağd şəkildə həyata keçirilir (AZN).", "Minimum sifariş məbləği yoxdur.", "Sifarişin statusunu WhatsApp vasitəsilə izləmək olar."] },
@@ -34,9 +38,42 @@ function PointList({ points }: { points: string[] }) {
 }
 
 export function DeliveryPage({ locale }: { locale: string }) {
+  const { t } = useI18n();
+  const { settings } = useSettings();
   const page = DELIVERY_CONTENT[locale] ?? DELIVERY_CONTENT.en;
+
+  const feeNum = settings.delivery_fee_azn !== null && settings.delivery_fee_azn !== undefined
+    ? Number(settings.delivery_fee_azn)
+    : null;
+  const feeValue = feeNum !== null
+    ? feeNum === 0
+      ? t("Checkout.free")
+      : `${feeNum.toFixed(2)} AZN`
+    : t("Checkout.deliveryToldAtConfirmation");
+
+  const thresholdNum = settings.free_delivery_threshold_azn !== null && settings.free_delivery_threshold_azn !== undefined
+    ? Number(settings.free_delivery_threshold_azn)
+    : null;
+  const freeValue = thresholdNum !== null && thresholdNum > 0
+    ? t("TrustBadges.freeDeliverySubtitle").replace("{amount}", Number.isInteger(thresholdNum) ? String(thresholdNum) : thresholdNum.toFixed(2))
+    : "—";
+
   return (
     <InfoLayout locale={locale} title={page.title}>
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
+          <span className="text-[13px] text-muted-foreground">{t("Checkout.delivery")}</span>
+          <span className="tabular text-lg font-bold tracking-tight text-ink">{feeValue}</span>
+        </div>
+        <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
+          <span className="text-[13px] text-muted-foreground">{t("TrustBadges.freeDelivery")}</span>
+          <span className="tabular text-lg font-bold tracking-tight text-ink">{freeValue}</span>
+        </div>
+        <div className={cn(D_PANEL_MUTED, "flex flex-col gap-1 p-4 md:p-5")}>
+          <span className="text-[13px] text-muted-foreground">{t("StoreBuy.checkout.paymentTitle")}</span>
+          <span className="text-lg font-bold tracking-tight text-ink">{t("StoreBuy.checkout.payOnDelivery")}</span>
+        </div>
+      </div>
       <PointList points={page.points} />
     </InfoLayout>
   );

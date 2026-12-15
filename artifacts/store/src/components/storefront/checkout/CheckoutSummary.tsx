@@ -3,10 +3,12 @@ import { ChevronDown, Package, X } from "lucide-react";
 import type { CartItem } from "@/lib/cart/context";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { QuantityStepper } from "@/components/ui/quantity-stepper";
 
 interface CheckoutSummaryProps {
   items: CartItem[];
   onRemove: (productId: string) => void;
+  onUpdateQty?: (productId: string, quantity: number) => void;
   subtotal: number;
   /** Discount amount when a coupon is applied, otherwise null. */
   discount: number | null;
@@ -27,7 +29,7 @@ interface CheckoutSummaryProps {
  * above the form that folds open from a one-line "Cart · N items · total" bar.
  */
 export function CheckoutSummary({
-  items, onRemove, subtotal, discount, deliveryValue, totalLabel, totalAmount, progress, coupon, footnote, submit,
+  items, onRemove, onUpdateQty, subtotal, discount, deliveryValue, totalLabel, totalAmount, progress, coupon, footnote, submit,
 }: CheckoutSummaryProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -80,9 +82,20 @@ export function CheckoutSummary({
                       </span>
                     )}
                   </span>
-                  <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="flex min-w-0 flex-col gap-1">
                     <span className="line-clamp-2 text-sm leading-snug text-ink">{item.title}</span>
-                    <span className="tabular text-[13px] text-muted-foreground">×{item.quantity}</span>
+                    {onUpdateQty ? (
+                      <QuantityStepper
+                        size="sm"
+                        value={item.quantity}
+                        canIncrease={item.quantity < 99}
+                        onDecrease={() => onUpdateQty(item.product_id, item.quantity - 1)}
+                        onIncrease={() => onUpdateQty(item.product_id, item.quantity + 1)}
+                        className="w-fit"
+                      />
+                    ) : (
+                      <span className="tabular text-[13px] text-muted-foreground">×{item.quantity}</span>
+                    )}
                   </span>
                   <span className="flex items-center gap-1">
                     <span className="tabular text-sm font-semibold text-ink">{(item.price * item.quantity).toFixed(2)} AZN</span>
