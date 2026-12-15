@@ -11,6 +11,11 @@ export interface CachedStoreContext {
 
 const TTL_MS = 30_000;
 const cache = new Map<string, { store: CachedStoreContext; expiresAt: number }>();
+let cacheEpoch = 0;
+
+export function getStoreHostCacheEpoch(): number {
+  return cacheEpoch;
+}
 
 export function getCachedStoreByHost(host: string, now = Date.now()): CachedStoreContext | null {
   const key = host.trim().toLowerCase();
@@ -23,12 +28,19 @@ export function getCachedStoreByHost(host: string, now = Date.now()): CachedStor
   return entry.store;
 }
 
-export function setCachedStoreByHost(host: string, store: CachedStoreContext, now = Date.now()): void {
+export function setCachedStoreByHost(
+  host: string,
+  store: CachedStoreContext,
+  now = Date.now(),
+  expectedEpoch?: number,
+): void {
   if (store.status !== "active") return;
+  if (expectedEpoch !== undefined && expectedEpoch !== cacheEpoch) return;
   cache.set(host.trim().toLowerCase(), { store, expiresAt: now + TTL_MS });
 }
 
 export function invalidateStoreHostCache(storeId?: string): void {
+  cacheEpoch += 1;
   if (!storeId) {
     cache.clear();
     return;

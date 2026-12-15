@@ -63,6 +63,7 @@ import { storeContext } from "../../src/middlewares/storeContext";
 import storeByHostRouter from "../../src/routes/store-by-host";
 import {
   getCachedStoreByHost,
+  getStoreHostCacheEpoch,
   invalidateStoreHostCache,
   setCachedStoreByHost,
 } from "../../src/lib/store-host-cache";
@@ -137,6 +138,12 @@ describe("storeContext host cache & store-by-host concurrency", () => {
     setCachedStoreByHost("ttl.test.satio.website", { id: "store-a", slug: "alpha", status: "active" }, 1_000);
     expect(getCachedStoreByHost("ttl.test.satio.website", 30_999)?.id).toBe("store-a");
     expect(getCachedStoreByHost("ttl.test.satio.website", 31_000)).toBeNull();
+
+    // Concurrent invalidation during an in-flight lookup must prevent stale write-back.
+    const epoch = getStoreHostCacheEpoch();
+    invalidateStoreHostCache("store-a");
+    setCachedStoreByHost("stale.test.satio.website", { id: "store-a", slug: "alpha", status: "active" }, 1_000, epoch);
+    expect(getCachedStoreByHost("stale.test.satio.website", 1_001)).toBeNull();
   });
 
   it("runs plan state and primary domain lookup concurrently and sets Cache-Control on 200", async () => {
