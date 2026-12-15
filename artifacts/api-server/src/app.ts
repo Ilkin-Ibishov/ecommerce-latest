@@ -43,6 +43,7 @@ app.use(
           }
         : true,
     credentials: true,
+    maxAge: 86_400,
   }),
 );
 // A refused origin gets a clean 403, not the central handler's 500 (#384).

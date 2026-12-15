@@ -3,6 +3,7 @@ import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
 import { FIRST_STORE_ID } from "../lib/store-scope";
 import { config } from "../lib/config";
+import { getCachedStoreByHost, setCachedStoreByHost } from "../lib/store-host-cache";
 
 const HOSTNAME = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/;
 
@@ -73,6 +74,13 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
     return;
   }
 
+  const cached = getCachedStoreByHost(host);
+  if (cached) {
+    req.store = cached;
+    next();
+    return;
+  }
+
   const { data, error } = await getAdminSupabase()
     .from("store_domains")
     .select("verified_at, stores!inner(id, slug, status)")
@@ -93,5 +101,8 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
     return;
   }
   req.store = { id, slug, status };
+  if (status === "active") {
+    setCachedStoreByHost(host, req.store);
+  }
   next();
 }

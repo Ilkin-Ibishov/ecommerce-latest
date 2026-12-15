@@ -6,6 +6,7 @@
 import { getAdminSupabase } from "../supabase";
 import { vercelEnv } from "../custom-domain";
 import { clearStoreOriginCache } from "../store-origins";
+import { invalidateStoreHostCache } from "../store-host-cache";
 import { removeProjectDomain } from "./own-domain-vercel";
 
 const db = () => getAdminSupabase();
@@ -63,6 +64,7 @@ export async function markTxtVerified(row: OwnDomainRow, now: Date): Promise<voi
     .eq("store_id", row.store_id);
   if (error) throw new OwnDomainError(`own domain verify failed: ${error.message}`, error.code);
   clearStoreOriginCache();
+  invalidateStoreHostCache(row.store_id);
 }
 
 /** Makes `domainId` the store's primary host. The old primary is cleared first (one primary per store). */
@@ -76,6 +78,7 @@ async function setPrimary(storeId: string, domainId: string): Promise<void> {
   const { error } = await db().from("store_domains").update({ is_primary: true }).eq("id", domainId).eq("store_id", storeId);
   if (error) throw new OwnDomainError(`primary set failed: ${error.message}`, error.code);
   clearStoreOriginCache();
+  invalidateStoreHostCache(storeId);
 }
 
 export async function makeOwnDomainPrimary(row: OwnDomainRow): Promise<void> {
@@ -115,6 +118,7 @@ export async function removeOwnDomain(row: OwnDomainRow): Promise<boolean> {
   const { error } = await db().from("store_domains").delete().eq("id", row.id).eq("store_id", row.store_id);
   if (error) throw new OwnDomainError(`own domain delete failed: ${error.message}`, error.code);
   clearStoreOriginCache();
+  invalidateStoreHostCache(row.store_id);
   return true;
 }
 

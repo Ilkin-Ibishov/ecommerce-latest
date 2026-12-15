@@ -59,6 +59,15 @@ describe("request id", () => {
         headers: { "x-request-id": "bad id!" },
       });
       expect(b.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+      const preflight = await fetch(`http://127.0.0.1:${port}/api/health`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://test.satio.website",
+          "Access-Control-Request-Method": "GET",
+          "Access-Control-Request-Headers": "x-store-id",
+        },
+      });
+      expect(preflight.headers.get("access-control-max-age")).toBe("86400");
     } finally {
       server.close();
     }
