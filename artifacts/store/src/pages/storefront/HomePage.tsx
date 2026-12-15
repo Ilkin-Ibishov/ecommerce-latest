@@ -38,7 +38,7 @@ export default function HomePage({ locale }: { locale: string }) {
   const banners = useHomeBanners();
   const showSkeleton = useDelayedFlag(loading);
 
-  if (loading) return showSkeleton ? <HomeSkeleton /> : <div className="min-h-[70vh]" aria-busy="true" />;
+  if (loading) return showSkeleton ? <HomeSkeleton /> : <div className="min-h-[100dvh]" aria-busy="true" />;
 
   const lead = featured.find((p) => p.product_images?.[0]?.url) ?? null;
   const spotlight: HeroSpotlight | null = lead

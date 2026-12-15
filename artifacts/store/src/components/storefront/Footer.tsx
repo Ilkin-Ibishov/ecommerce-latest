@@ -46,7 +46,7 @@ export default function StorefrontFooter({ locale }: { locale: string }) {
           {/* Brand column */}
           <div className="flex flex-col gap-3 pb-2 md:pb-0">
             {logoUrl ? (
-              <img src={logoUrl} alt={storeName} className="h-10 w-auto self-start object-contain" />
+              <img src={logoUrl} alt={storeName} width={160} height={40} className="h-10 w-auto max-w-[160px] self-start object-contain" />
             ) : (
               <p className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.03em] text-foreground">
                 <span aria-hidden="true" className="h-3 w-3 rounded-full bg-primary" />
