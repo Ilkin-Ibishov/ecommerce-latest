@@ -29,6 +29,25 @@ the `ba` and `qa` agents.
 `scripts/audit/check-invariants.mjs` runs the invariant checks, one file each in `scripts/audit/rules/`, in CI.
 Every audit finding that can be expressed mechanically should become one.
 
+## Roles on a PR
+
+v1 slices run the full cycle (skill `slice-cycle`). Any other PR (an issue, a bug from the owner's testing) gets
+only the roles its diff needs, each in a fresh session that did not write the code.
+
+| Role | Runs when | Hands on | Before merge |
+|---|---|---|---|
+| `ba` (BA/PO) | an issue adds or changes behaviour | acceptance criteria in the issue | each has a test or is under Not verified |
+| `auditor` (QA) | code changes beyond UX, copy, i18n, a11y | verdict as a PR comment | PASS, or FIX items fixed and rechecked |
+| `money-reviewer` | stock, cost, prices, payments, till, migrations | verdict as a PR comment | PASS, a database test per change |
+
+A UX, copy, i18n or a11y-only PR gets the main session's diff check, a docs-only PR none. The owner's test
+steps in the issue go to the auditor as cases to try. Antigravity does not load `.claude/agents/`: open the role
+by telling the session to act as `.claude/agents/<role>.md`, in a new conversation.
+
+**Does a role earn its place?** A finding that needs a fix becomes an issue labelled `found-by:<role>`; a bug
+the owner finds after merge gets `found-by:owner-test`. Every 5 merged PRs, count them by label. Drop a role
+with no real finding in its last 5 runs. If `found-by:owner-test` does not fall, the roles are not helping.
+
 ## Sub-agent model tiering & token discipline
 
 `flash` and `pro` are AGY's Gemini tiers (the builder). Claude sub-agents use Haiku for lookups and
@@ -50,9 +69,7 @@ quota mid-wave and multiplied token spend through restarts and quadratic context
 - **Run targeted tests during iteration; run the full suite once.** While coding, run only the
   touched test files (`pnpm exec vitest run --project store-unit <file>`). Run full
   `pnpm test:unit -- --maxWorkers=2` once at final verification (or once on the integrated branch).
-- **Audit selectively.** Spawn a clean-context adversarial auditor for **money, stock ledger,
-  auth/security, and SQL migrations**. For Medium/Low UX, i18n, and a11y rounds, a direct
-  coordinator diff check is sufficient.
+- **Audit selectively.** Which reviewer runs on which diff: § Roles on a PR.
 - **Claude sub-agents as builders** (owner's instruction, 2026-11-28): Sonnet built two fix rounds
   well at ~150k tokens each; Haiku suits mechanical work and stopped correctly on a judgement item.
   Put "no new `as any`" and "never show server text" in the prompt — both came back once otherwise.

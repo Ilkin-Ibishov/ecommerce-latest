@@ -4,7 +4,7 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-51 files. The subject column is the file's own first sentence, so a
+52 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
@@ -44,6 +44,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s11-returns.md`](s11-returns.md) | Design note: S11 returns | Spec `docs/archive/tasks/s11-returns.md`. | 4 KB |
 | [`s12-catalog-backend.md`](s12-catalog-backend.md) | S12a design note: catalog backend | Spec: `docs/archive/tasks/s12-catalog-backend.md`. | 3 KB |
 | [`s13-gift-boxes.md`](s13-gift-boxes.md) | S13 gift boxes: design | Spec `docs/archive/tasks/s13-gift-boxes.md`. | 6 KB |
+| [`s15-plans-and-trial.md`](s15-plans-and-trial.md) | Design note: slice S15, plans and trial (backend) | Spec: `docs/archive/tasks/s15-plans-and-trial.md`. | 5 KB |
 | [`s2-roles.md`](s2-roles.md) | Design note: S2, roles in the database | Spec: `docs/archive/tasks/s2-roles.md`. | 3 KB |
 | [`s3-freeze-cost.md`](s3-freeze-cost.md) | S3 design: freeze cost | Spec: `docs/archive/tasks/s3-freeze-cost.md`. | 6 KB |
 | [`s4-stock-flows.md`](s4-stock-flows.md) | S4 design: stock flows | Online orders reserve and leave on hand at courier assignment, units "with the courier" are tracked to the qəpik, the till gets its correction, void day and hol | 22 KB |
