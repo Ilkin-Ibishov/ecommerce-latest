@@ -16,8 +16,9 @@ Railway lives in workspace "Ilkin Ateshgah's Projects".
 ## Configuration (names only, never values)
 
 - **Cloudflare Workers Builds** (account `64b750e043dc8bb286db11a1f8f79119`, zone `satio.website`):
-  - `satio-storefront-test` (`main`, `npx wrangler deploy --env test`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`jcvsnoiacrknzejouxah`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=test.satio.website`. Routes `test.satio.website/*` + `*.test.satio.website/*` override `*.satio.website/*`.
-  - `satio-storefront` (`production`, `npx wrangler deploy`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`hitzpsmcgyehhngakalg`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=satio.website`.
+  - `satio-storefront-test` (`main`, `npx wrangler deploy --env test`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`jcvsnoiacrknzejouxah`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=test.satio.website`, `VITE_SENTRY_DSN` (`satio-store`), `VITE_SENTRY_ENVIRONMENT=test`. Routes `test.satio.website/*` + `*.test.satio.website/*` override `*.satio.website/*`.
+  - `satio-storefront` (`production`, `npx wrangler deploy`): `VITE_API_URL`, `VITE_SUPABASE_URL` (`hitzpsmcgyehhngakalg`), `VITE_SUPABASE_ANON_KEY`, `VITE_PLATFORM_DOMAIN=satio.website`, `VITE_SENTRY_DSN` (`satio-store`), `VITE_SENTRY_ENVIRONMENT=production`.
+  - `VITE_*` are **build** variables (Settings > Build), read by Vite at build time; rebuild after a change.
   - Deploy via Workers Builds or Cloudflare MCP (local `wrangler` CLI may point to another account).
 - **Railway `api` (`ecommerce-test`):** `NODE_ENV=production`, `SUPABASE_URL`, `VITE_SUPABASE_URL`, `ALLOWED_ORIGINS` (includes `https://test.satio.website`), `LEGACY_FIRST_STORE_HOSTS` (includes `test.satio.website`), `RAILPACK_NODE_VERSION=24`, `RAILPACK_BUILD_CMD`, `RAILPACK_START_CMD`, `SESSION_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ULTRAMSG_INSTANCE`, `ULTRAMSG_TOKEN`.
 - **GitHub Secrets (prod DB):** `PROD_SUPABASE_PROJECT_REF`, `PROD_SUPABASE_DB_PASSWORD`, `PROD_SUPABASE_ANON_KEY`, org-wide `SUPABASE_ACCESS_TOKEN`, `BACKUP_PASSPHRASE`.
