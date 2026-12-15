@@ -57,8 +57,8 @@ function AdminLayoutInner({
   const [location, setLocation] = useLocation();
   const {
     authStatus, setAuthStatus, userRole, userId, bootstrapAvailable, inboxCount, authed, verifySession, handleSignOut,
+    sessionExpired,
   } = useAdminSession();
-  const [loginOpen, setLoginOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [plusOpen, setPlusOpen] = useState(false);
   const drawer = useMobileDrawer(location);
@@ -115,12 +115,10 @@ function AdminLayoutInner({
   if (!authed) return (
     <AdminSignInScreen
       bootstrapAvailable={bootstrapAvailable}
-      loginOpen={loginOpen}
-      setLoginOpen={setLoginOpen}
       storeName={storeName}
       logoUrl={logoUrl}
+      expired={sessionExpired}
       onLoginSuccess={() => {
-        setLoginOpen(false);
         setAuthStatus("checking");
         void verifySession();
       }}

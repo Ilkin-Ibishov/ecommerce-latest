@@ -18,6 +18,7 @@ export function useAdminSession() {
   const [userId, setUserId] = useState<string | null>(null);
   const [bootstrapAvailable, setBootstrapAvailable] = useState(false);
   const [inboxCount, setInboxCount] = useState<number>(0);
+  const [sessionExpired, setSessionExpired] = useState(false);
   const authed = authStatus === "authed";
   const checkSeqRef = useRef(0);
 
@@ -86,6 +87,7 @@ export function useAdminSession() {
       if (data?.role === "admin" || data?.role === "staff") {
         setUserRole(data.role);
         setUserId(user.id ?? null);
+        setSessionExpired(false);
         setAuthStatus("authed");
       } else if (data?.role === "courier") {
         // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
@@ -166,6 +168,7 @@ export function useAdminSession() {
       setUserRole(null);
       setAuthStatus("unauthenticated");
       setInboxCount(0);
+      setSessionExpired(true);
       toast({
         title: tRef.current("Admin.Common.error"),
         description: tRef.current("Admin.Counter.sessionExpired"),
@@ -197,5 +200,5 @@ export function useAdminSession() {
     }
   };
 
-  return { authStatus, setAuthStatus, userRole, userId, bootstrapAvailable, inboxCount, authed, verifySession, handleSignOut };
+  return { authStatus, setAuthStatus, userRole, userId, bootstrapAvailable, inboxCount, authed, sessionExpired, verifySession, handleSignOut };
 }

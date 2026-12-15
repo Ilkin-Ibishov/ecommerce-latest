@@ -42,25 +42,14 @@ export function PlatformAuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setUser(s?.user ?? null);
 
-      // If we have a Supabase session, ensure server-side session exists
+      // If we have a Supabase session, verify whether a server-side session is already active
       if (s?.access_token) {
         try {
-          const res = await platformFetch("/platform/auth/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-          });
-          // 200 = new session created, or we could get 403 if already has active session
-          // Either way, if user is in platform_admins, proceed
-          if (res.ok) {
+          const probe = await platformFetch("/platform/stores?page=1&pageSize=1");
+          if (probe.ok || probe.status !== 403) {
             setServerSessionReady(true);
-          } else {
-            // Check if the user already has a valid session by probing a platform endpoint
-            const probe = await platformFetch("/platform/stores?page=1&pageSize=1");
-            if (probe.ok || probe.status !== 403) {
-              setServerSessionReady(true);
-            }
-            // If 403, server session is not valid — user stays on login
           }
+          // If 403, server session is missing, expired, or awaiting MFA — stay on login
         } catch {
           // Network error — assume not ready
         }

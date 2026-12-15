@@ -289,22 +289,24 @@ function PlatformAuthGuard({ children }: { children: React.ReactNode }) {
 
 function PlatformRoutes() {
   return (
-    <PlatformAuthProvider>
-      <PlatformAuthGuard>
-        <PlatformLayout>
-          <Switch>
-            <Route path="/platform" component={StoreDashboardPage} />
-            <Route path="/platform/stores/new" component={CreateStorePage} />
-            <Route path="/platform/stores/:id">{() => <StoreDetailPage />}</Route>
-            <Route path="/platform/plans" component={PlansPage} />
-            <Route path="/platform/billing" component={BillingPage} />
-            <Route path="/platform/plan-payments" component={PlanPaymentsPage} />
-            <Route path="/platform/analytics" component={AnalyticsPage} />
-            <Route>{() => <Redirect to="/platform" />}</Route>
-          </Switch>
-        </PlatformLayout>
-      </PlatformAuthGuard>
-    </PlatformAuthProvider>
+    <I18nProvider locale="az">
+      <PlatformAuthProvider>
+        <PlatformAuthGuard>
+          <PlatformLayout>
+            <Switch>
+              <Route path="/platform" component={StoreDashboardPage} />
+              <Route path="/platform/stores/new" component={CreateStorePage} />
+              <Route path="/platform/stores/:id">{() => <StoreDetailPage />}</Route>
+              <Route path="/platform/plans" component={PlansPage} />
+              <Route path="/platform/billing" component={BillingPage} />
+              <Route path="/platform/plan-payments" component={PlanPaymentsPage} />
+              <Route path="/platform/analytics" component={AnalyticsPage} />
+              <Route>{() => <Redirect to="/platform" />}</Route>
+            </Switch>
+          </PlatformLayout>
+        </PlatformAuthGuard>
+      </PlatformAuthProvider>
+    </I18nProvider>
   );
 }
 
